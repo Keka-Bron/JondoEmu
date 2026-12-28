@@ -138,7 +138,7 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
         CharacterSheet sheet = SheetOf(character) with { Bags = belongings?.Sheets ?? [], QuestItems = belongings?.QuestItems ?? new Dictionary<int, int>(), Worn = builds.Seen, Outfit = OutfitOf(character), HavenBag = HavenBagOf(character), Gobgob = GobgobOf(character)?.Sheet, Phoenix = PhoenixOf(character.Id), Shortcuts = ShortcutsOf(character.Id), LearnsFaster = LearnsFaster(character.Id), DungeonRecords = RecordsOf(character.Id), Lineage = LineageOf(character, builds, quests.LogOf(character.Id)) };
         if (Challengers is { } challengers)
             sheet = sheet with { Health = challengers.HealthOf(character, builds) };
-        return Spells is { } book ? sheet with { Spells = SpellDeck.Of(book, character.Breed, LevelOf(character), builds.All) } : sheet;
+        return Spells is { } book ? sheet with { Spells = SpellDeck.Of(book, character.Breed, LevelOf(character), builds.All, PlayerQuestions.LineagesOf(quests.LogOf(character.Id))) } : sheet;
     }
 
     /// <summary>What the others see of a character that is not the one its player leads.</summary>

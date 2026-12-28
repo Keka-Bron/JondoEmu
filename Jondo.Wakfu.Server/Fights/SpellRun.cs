@@ -36,6 +36,9 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         /// <summary>Whether the group it is in goes by cells: then it has been given nobody (fcv.a of the client).</summary>
         public bool ByCells { get; init; }
 
+        /// <summary>The group with an area of its own that has found the target, or the cell, there is now.</summary>
+        public SpellEffect? FoundBy { get; init; }
+
         /// <summary>Whether a group has given the part of the caster to somebody else.</summary>
         public bool IsHanded { get; init; }
 
@@ -233,6 +236,10 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         if (scene.Target is { Who.Kind: not ActorKind.Ground, CarriedBy: null } sharing && who == EffectTargets.InArea && effect.Area == AreaShape.Point
             && sharing.Cell == scene.Cell && fight.Fighters.Any(other => other != sharing && other.Alive && !other.Gone && other.CarriedBy is null && other.Cell == sharing.Cell))
             return CanGo(sharing) ? [sharing] : [];
+        // Its group has already gone over the very same area: what it says again is only for the client to show, and it is for the one
+        // that has been found. Shiny Orbs and Moonbeam have it so in the rows of a hit, or of a critical one, and a single cell in the others.
+        if (scene.Target is { Who.Kind: not ActorKind.Ground } found && Repeats(effect, scene) && Fits(effect.Targets, found, scene))
+            return CanGo(found) ? [found] : [];
         // Without a mark for the area it goes for whoever fits, wherever it is: such as the caster, or everybody who meets its condition.
         HashSet<(int, int)>? area = !who.HasFlag(EffectTargets.InArea) && (who != EffectTargets.Anybody || effect.Area == AreaShape.Nothing)
             ? null
@@ -252,6 +259,19 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
             && (fighter.CarriedBy is null || byWho || fighter == scene.Target) && Fits(effect.Targets, fighter, scene)
             && (area is null || fighter.Body(fighter.Cell).Any(area.Contains)) && CanGo(fighter));
     }
+
+    /// <summary>Whether what an effect reaches is what its group did. Another group may well start again from there: a shot that rebounds.</summary>
+    private static bool Repeats(SpellEffect effect, Scene scene) => scene.FoundBy is { } group && effect.Targets.HasFlag(EffectTargets.InArea)
+        && !EffectAction.Gathers(effect.Action) && effect.Action != EffectAction.GroupOnTargets
+        && effect.Area == group.Area && effect.AreaSize.SequenceEqual(group.AreaSize);
+
+    /// <summary>What a group hands on besides whom it has come to: a group for a single cell goes on with the area of the one above.</summary>
+    private static Scene Come(Scene scene, SpellEffect group, Fighter target) => scene with
+    {
+        Cell = target.Cell,
+        FoundBy = group.Area is not (AreaShape.Point or AreaShape.Nothing) && group.Targets.HasFlag(EffectTargets.InArea) ? group
+            : scene.Target is null || scene.Target == target ? scene.FoundBy : null,
+    };
 
     private IEnumerable<(int X, int Y)> AreaOf(SpellEffect effect, Scene scene, int? areaFacing = null) => EffectArea.Cells(
         effect.Area, effect.AreaSize, scene.Cell,
@@ -280,6 +300,8 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
             && !(Has(EffectTargets.AreaOwner) && scene.From?.Caster != fighter)
             && !(Has(EffectTargets.NotAreaOwner) && (scene.From is not { } from || from.Caster == fighter))
             && !(Has(EffectTargets.KnockedOut) && fighter.Alive)
+            && !(Has(EffectTargets.InPlay) && (area || !fighter.Present))
+            && !(Has(EffectTargets.OriginalController) && fighter != FightQuestions.Player(caster))
             && !Has(EffectTargets.OnlySomethingElse);
     }
 
@@ -409,7 +431,7 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
                 if (EffectAction.Gathers(effect.Action))
                 {
                     Cell[] around = [.. AreaOf(effect, scene).Select(at => fight.Arena.At(at.X, at.Y)).OfType<Cell>()];
-                    Scene there = scene with { Target = null };
+                    Scene there = scene with { Target = null, FoundBy = effect.Area is AreaShape.Point or AreaShape.Nothing ? scene.FoundBy : effect };
                     return LevelOf(effect, there, null) is { } own ? Children(effect, there with { Level = own }, deep, own: true, around) : Children(effect, there, deep, cells: around);
                 }
                 break;
@@ -568,7 +590,7 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         else if (EffectAction.Gathers(effect.Action) || effect.Action is EffectAction.GroupOnTargets or EffectAction.GroupByLot
                 or EffectAction.GroupByDistance or EffectAction.GroupSomeByLot or EffectAction.GroupTimes or EffectAction.OneAfterAnother
                 or EffectAction.GroupForEachAlly or EffectAction.GroupByPowers or EffectAction.GroupByDifficulty or EffectAction.GroupByDungeon)
-            outcome = Gather(effect, scene with { Cell = target.Cell }, target, deep);
+            outcome = Gather(effect, Come(scene, effect, target), target, deep);
         else
             outcome = new Outcome(true, Do(effect, scene, target, what, deep));
         // A vetoed state change or an empty transfer cannot spend a finite reaction.
@@ -1153,6 +1175,8 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
             foreach (SpellEffect inner in all)
                 if (target.Lasting.Contains(put))
                     Run(inner, new Scene(caster, target.Cell, target, level, State: put), Deepest);
+            if (target.Lasting.Contains(put))
+                fight.Reveal(put);
             if (state.IsInstant)
                 target.Lasting.Remove(put);
             return true;
@@ -1199,7 +1223,7 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         scene = scene with { ByCells = group.Action == EffectAction.Group && Says(2, 1) == 0 };
         (int most, bool onlyDone) = gathers ? (Says(0, 0), Says(1, 0) == 1) : (0, false);
         if (gathers && Says(5, 0) is 1 or 2 && scene.Target is { } turned)
-            scene = Says(5, 0) == 2 ? scene with { Caster = turned, Target = scene.Doer, Cell = scene.Doer.Cell, IsHanded = true } : scene with { Caster = turned, IsHanded = true };
+            scene = Says(5, 0) == 2 ? scene with { Caster = turned, Target = scene.Doer, Cell = scene.Doer.Cell, IsHanded = true, FoundBy = null } : scene with { Caster = turned, IsHanded = true };
         if (!own && !group.Has(EffectMark.HandsOnLevel))
             scene = scene with { Level = scene.Container };
         IEnumerable<SpellEffect> children = Within(group, scene.Level);

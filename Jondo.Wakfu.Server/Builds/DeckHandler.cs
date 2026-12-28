@@ -24,7 +24,7 @@ public sealed class DeckHandler(FightHandler fights, BuildHandler owners, Action
         if (index != build.Index || place < 0 || place >= SpellDeck.PlacesFor(character.Breed, level, passive)
             || fights.Of(client) is not { } fight || !fight.CanPlace(client)
             || owner.IsHero && !fight.Fighters.Any(each => each.Present && each.Who.Client == client && each.Who.Hero?.Id == who)
-            || spell != 0 && !book.Of(character.Breed, level).Any(known => known.Id == spell))
+            || spell != 0 && !book.Of(character.Breed, level, owners.LineagesOf(character)).Any(known => known.Id == spell))
         {
             log($"character {character.Id} cannot put spell {spell} at {place} now");
             await client.SendAsync(new DeckRefused());
@@ -35,12 +35,12 @@ public sealed class DeckHandler(FightHandler fights, BuildHandler owners, Action
         var saved = passive ? build.Passive : build.Active;
         if (saved is null)
         {
-            DeckSheet defaults = SpellDeck.Of(book, character.Breed, level, build);
+            DeckSheet defaults = SpellDeck.Of(book, character.Breed, level, build, owners.LineagesOf(character));
             saved = passive ? defaults.Passive : defaults.Active;
         }
         var changed = With(saved, spell, place);
         Build updated = passive ? build with { Passive = changed } : build with { Active = changed };
-        DeckSheet deck = SpellDeck.Of(book, character.Breed, level, updated);
+        DeckSheet deck = SpellDeck.Of(book, character.Breed, level, updated, owners.LineagesOf(character));
         builds.Save(updated);
         await fights.RearmAsync(client, character.Id);
         await client.SendAsync(new DeckNow(character.Id, deck));

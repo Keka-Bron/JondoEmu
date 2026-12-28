@@ -1,4 +1,5 @@
 using Jondo.Wakfu.Protocol.Messages;
+using Jondo.Wakfu.Server.Builds;
 using Jondo.Wakfu.Server.Characters;
 using Jondo.Wakfu.Server.Data;
 using Jondo.Wakfu.Server.Items;
@@ -635,6 +636,12 @@ public sealed partial class QuestHandler(
             if (quest.Id == 2170 && reward is { Kind: QuestReward.Item, Values: [18722, ..] } && client.Bags?.Count(18722) > 0)
                 continue;
             await RewardAsync(client, reward);
+        }
+
+        if (character.Breed == Lineage.Breed && PlayerQuestions.LineageOf(quest.Id) > 0)
+        {
+            CharacterBuilds? builds = !client.IsHero ? client.Client.Builds : client.Bags is { } bags ? items.BuildsOf(character, bags) : null;
+            await Learning.TellLineageAsync(client.Client, character, WorldEntry.LineageOf(character, builds, quests)!, PlayerQuestions.LineageOf(quest.Id), builds?.All ?? []);
         }
 
         await DoAsync(client, _ => book.ByQuest[quest.Id].Select(goal => (goal, 1)));

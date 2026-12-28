@@ -31,7 +31,7 @@ public sealed partial class BuildHandler
         List<Build> made = [];
         foreach (LevelBracket bracket in LevelBracket.All.Where(each => each.Level <= level && builds.All.All(build => !build.IsFixed || build.Level != each.Level)).ToList())
         {
-            Build build = WithEmblem(belongings, Copy(builds.Find(0)!, bracket, builds.NextIndex, belongings, character.Breed, spells, abilities));
+            Build build = WithEmblem(belongings, Copy(builds.Find(0)!, bracket, builds.NextIndex, belongings, character, spells, abilities));
             builds.Save(build);
             made.Add(build);
         }
@@ -45,9 +45,9 @@ public sealed partial class BuildHandler
     /// A build of a bracket begins as a copy of the one of the own level, without the spells and the points that are too much
     /// for its level. Equipment that is too much for it goes out whole, and the emblem of anybody comes in its place.
     /// </summary>
-    private Build Copy(Build own, LevelBracket bracket, int index, Belongings belongings, int breed, SpellBook spells, AbilityBook abilities)
+    private Build Copy(Build own, LevelBracket bracket, int index, Belongings belongings, WakfuCharacter character, SpellBook spells, AbilityBook abilities)
     {
-        DeckSheet deck = SpellDeck.Of(spells, breed, bracket.Level, own);
+        DeckSheet deck = SpellDeck.Of(spells, character.Breed, bracket.Level, own, LineagesOf(character));
         IReadOnlyDictionary<int, long> worn = items.Wearable(belongings, own.Worn, bracket.Level);
         return new Build(index, "")                      // its client has a name for it
         {
@@ -116,7 +116,7 @@ public sealed partial class BuildHandler
         await Unlocked(client);
         await client.SendAsync(ItemHandler.EquipmentOf(character.Id, owner.Belongings));
         foreach (Build build in made)
-            await client.SendAsync(new LevelBuildOpened(character.Id, build.Sheet, build.Equipment, SpellDeck.Of(Spells!, character.Breed, build.Level, build), build.Aptitudes));
+            await client.SendAsync(new LevelBuildOpened(character.Id, build.Sheet, build.Equipment, SpellDeck.Of(Spells!, character.Breed, build.Level, build, LineagesOf(character)), build.Aptitudes));
     }
 
     /// <summary>

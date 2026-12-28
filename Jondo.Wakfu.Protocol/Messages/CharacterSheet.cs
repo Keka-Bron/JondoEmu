@@ -250,4 +250,5 @@ public enum CharacterForm
     Position = 28,
     Pets = 29,
     Outfit = 30,
+    OfItsBreed = 31,
 }

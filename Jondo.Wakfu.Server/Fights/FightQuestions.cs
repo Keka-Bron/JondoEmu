@@ -48,7 +48,7 @@ internal sealed class FightQuestions(
             "getteamid" => holder is null ? OfNobody : fight.NumberOf(holder.Team),
             "geteffectcaster" => caster.Id,
             "geteffecttarget" => target?.Id ?? 0,
-            "geteffecttargetoriginalcontroller" => target is null ? 0 : Player(target).Id,
+            "geteffecttargetoriginalcontroller" => target is null ? 0 : Whose(target).Id,
             "getcurrentfighterid" => fight.Current?.Id ?? 0,
             "isnextfighterwithbreedintimeline" => Yes(fight.NextInTimeline()?.Who.Breed == (int)first),
             "ischaracter" => Yes(either is { Who.Kind: not ActorKind.Ground }),    // monsters too: only what lies on the ground is none (eRO and eLr of the client)
@@ -168,7 +168,7 @@ internal sealed class FightQuestions(
             "istriggeringeffectcritical" => Yes(cause?.Critical == true),
             "istriggeringeffectblocked" => Yes(cause?.Blocked == true),
             "gettriggeringcontainerstateid" => cause?.State ?? 0,
-            "casterandtargethavesameoriginalcontroller" => Yes(target is not null && Player(caster) == Player(target)),
+            "casterandtargethavesameoriginalcontroller" => Yes(target is not null && Player(caster) == Whose(target)),
             "isoriginalcontroller" => Yes(target is not null && Player(caster) == target),
             "geteffectcasteroriginalcontroller" => Player(caster).Id,
             "gethumanalliescountinrange" => Counted(Others, given, holder, more: true).Count(each => each.Team == caster.Team && IsHuman(each) && !each.Has(FightProperty.HasNoTurns)),
@@ -339,7 +339,7 @@ internal sealed class FightQuestions(
                 case "caster": return caster;
                 case "castercontroller": return Player(caster);
                 case "target": return target;
-                case "targetcontroller": return target is null ? null : Player(target);
+                case "targetcontroller": return target is null ? null : Whose(target);
                 case "triggeringcaster": return cause?.Caster;
                 case "triggeringtarget": return cause?.OutsideTarget;
             }
@@ -355,7 +355,10 @@ internal sealed class FightQuestions(
     };
 
     /// <summary>Whoever is behind somebody called to the fight, or behind who called it.</summary>
-    private static Fighter Player(Fighter who) => who.Summoner is { } by ? Player(by) : who;
+    /// <summary>The same for what lies on the ground too, which is of whoever has put it there.</summary>
+    private Fighter Whose(Fighter who) => Player(ZoneOf(who)?.Caster ?? who);
+
+    internal static Fighter Player(Fighter who) => who.Summoner is { } by ? Player(by) : who;
 
     /// <summary>What there is on the ground of one type, by how far its middle is; below zero, however far.</summary>
     private IEnumerable<Zone> OfType(Cell from, double least, double most, double type) => fight.Zones.Where(each =>

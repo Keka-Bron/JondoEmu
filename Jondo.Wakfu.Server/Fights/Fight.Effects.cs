@@ -518,6 +518,21 @@ public sealed partial class Fight
         return what;
     }
 
+    /// <summary>
+    /// The client lists the states of somebody by what is active of each (bke.w and bmL.dww): one that only waits for something,
+    /// such as the shields of the Feca, has nothing there for its icon. One of those that wait is told then, without carrying it out.
+    /// </summary>
+    internal void Reveal(Lasting state)
+    {
+        if (state is not { State.IsSeen: true, Shown: true } || state.Holder is not { Who.Kind: not ActorKind.Ground } holder)
+            return;
+        List<Lasting> its = [.. holder.Lasting.Where(each => each.Source == state)];
+        if (its.Exists(each => each.Shown) || its.Where(each => each.Waits).OrderByDescending(each => each.Times < 0).FirstOrDefault() is not { } waiting)
+            return;
+        waiting.Shown = true;
+        Tell(new EffectApplication(Of(waiting)));
+    }
+
     /// <summary>Takes away something that lasted, and with a state all that came with it.</summary>
     internal void TakeAway(Lasting what)
     {
@@ -547,6 +562,8 @@ public sealed partial class Fight
             Tell(new EffectRemoval(Of(what)));
         if (what.Zone is { } zone)
             Clear(zone, told: true);
+        if (what is { Shown: true, Source: { } state } && holder.Lasting.Contains(state))
+            Reveal(state);                               // it may have been all that the client had of it
     }
 
     /// <summary>A turn of somebody starts or ends: what lasts by its turns has one less, and what has none goes.</summary>

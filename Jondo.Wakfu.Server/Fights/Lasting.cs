@@ -73,7 +73,7 @@ public sealed class Lasting(long uid, SpellEffect effect, Fighter caster, Fighte
     public bool Waits => Run is not null;
 
     /// <summary>Whether the clients know of it: what only waits, or is only there to be asked for, is the server's.</summary>
-    public bool Shown { get; init; } = true;
+    public bool Shown { get; internal set; } = true;
 }
 
 /// <summary>A characteristic that has more for as much as somebody has of another one.</summary>

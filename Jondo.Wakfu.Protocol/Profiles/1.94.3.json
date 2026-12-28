@@ -184,6 +184,7 @@
     "Rests": { "opcode": 12733, "class": "cBJ" },
     "RecipeLearnt": { "opcode": 12302, "class": "cxp" },
     "PetsSeen": { "opcode": 13399, "class": "cvV" },
+    "LineageNow": { "opcode": 13399, "class": "cvV" },
     "PetChanged": { "opcode": 13542, "class": "cCp" },
     "RideBegins": { "opcode": 13047, "class": "cBi" },
     "RideEnds": { "opcode": 13053, "class": "cBj" },

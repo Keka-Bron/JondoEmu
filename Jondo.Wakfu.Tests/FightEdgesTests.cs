@@ -169,7 +169,7 @@ public sealed class FightEdgesTests : IAsyncLifetime
                 Fighter me = Assert.IsType<Fighter>(fight.FighterOf(side));
                 Assert.Same(me, fight.Current);
                 DeckSheet deck = SpellDeck.Of(book, breed, 40, side.Builds!.Current);
-                Assert.NotEmpty(deck.Passive);
+                Assert.Equal(breed == Lineage.Breed, deck.Passive.Count == 0); // a Bellaphone has to earn its own
                 Assert.All(deck.Passive.Where(id => id != 0), id => Assert.Contains(me.Who.Passives, p => p.Id == id));
                 var options = from cell in fight.Fighters.Where(f => f.Team != me.Team).Select(f => f.Cell).Concat(fight.Arena.Nearest(me.Cell))
                               from spell in me.Castable

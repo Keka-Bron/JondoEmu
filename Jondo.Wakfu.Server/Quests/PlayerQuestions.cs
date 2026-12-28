@@ -148,10 +148,15 @@ public sealed class PlayerQuestions(WakfuConnection client, QuestBook book, Ques
     }
 
     /// <summary>The quests of the six lineages of the Bellaphones, three of each one after another: each one done is a level.</summary>
-    private const int FirstLineage = 5815, LineageSteps = 3;
+    private const int FirstLineage = 5815, LineageSteps = 3, Lineages = 6;
 
     public static int LineageLevel(QuestLog log, int lineage) =>
         Enumerable.Range(FirstLineage + (lineage - 1) * LineageSteps, LineageSteps).Count(log.Finished.ContainsKey);
+
+    internal static Func<int, int> LineagesOf(QuestLog log) => lineage => LineageLevel(log, lineage);
+
+    /// <summary>The dragon that a quest is of; zero for the others.</summary>
+    internal static int LineageOf(int quest) => quest is >= FirstLineage and < FirstLineage + Lineages * LineageSteps ? (quest - FirstLineage) / LineageSteps + 1 : 0;
 
     private IEnumerable<Quest> Of(int category) => book.Quests.Values.Where(quest => quest.Category == category);
 
