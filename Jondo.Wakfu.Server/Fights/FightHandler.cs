@@ -182,7 +182,8 @@ public sealed partial class FightHandler(
             _fights.TryRemove(client, out _);
             foreach (Fighter each in fight.Fighters.Where(each => each.Who.Client == client))
                 _byFighter.TryRemove(each.Id, out _);
-            Settle(client, gone, 0);
+            if (fight.Game is not { Kitchen: > 0 })
+                Settle(client, gone, 0);
             FightShare[] shares = [.. fight.Fighters.Where(each => each.Summoner is null).Select(each => ShareOf(each, 0, 0, []))];
             await SayGoneAsync(client, new FightReport(fight.Id, fight.NextNumber(), 1 - gone.Team, fight.Fighters[0].Id, shares)
                 { Lasted = fight.Lasted, Rounds = fight.Round, Kind = fight.Kind }, fight);
@@ -618,6 +619,9 @@ public sealed partial class FightHandler(
         List<Fighter> players = [.. fight.Fighters.Where(fighter => fighter.Who.IsPlayer && !fighter.Gone)];
         bool rift = fight.NextWave is not null;
         var rewards = new FightRewards(result);
+        // The kitchen uses a monster as a movable ingredient. A recipe has
+        // its own completion callback, no kill, loot or normal combat XP.
+        bool kitchen = fight.Game is { Kitchen: > 0 };
         var beaten = rewards.Beaten(id => Challengers?.KindOf(id));
         bool won = rift ? beaten.Count > 0 : group is not null && players.Any(fighter => fighter.Team == winner); // out of a rift with all that was beaten in it
         if (won && winner == 0 && fight.Ogrest is { Suffered: > 0 } boss
@@ -681,8 +685,8 @@ public sealed partial class FightHandler(
             }
 
             earned = ModulatedExperience.Of((long)(earned * faster[client.Character.Id]), Experience.LevelAt(client.Character.Experience), fighter.Who.Level, levels.DefaultIfEmpty().Max());
-            long before = Settle(client, fighter, earned);
-            shares.Add(ShareOf(fighter, before, earned, won && !client.IsSimulated ? await LootAsync(client, fighter, beaten, run, result.DungeonBoss, fight, tries) : []));
+            long before = kitchen ? client.Character.Experience : Settle(client, fighter, earned);
+            shares.Add(ShareOf(fighter, before, earned, won && !kitchen && !client.IsSimulated ? await LootAsync(client, fighter, beaten, run, result.DungeonBoss, fight, tries) : []));
         }
 
         var report = new FightReport(fight.Id, fight.NextNumber(), winner, fight.Fighters[0].Id, shares)
@@ -724,7 +728,7 @@ public sealed partial class FightHandler(
                 await Lost(client);
             if (group?.After is { } after)
                 await after(client, won);
-            if (!won)
+            if (!won || kitchen)
                 continue;
             await Found(client, [.. beaten.Select(monster => monster.Kind.Id)]);
             var level = players.First(p => p.Who.Client == client).Who.Level;
@@ -741,7 +745,7 @@ public sealed partial class FightHandler(
         }
 
         WakfuConnection[] winners = [.. players.Select(fighter => fighter.Who.Client!)];
-        if (won && group is not null && winners.Length > 0)
+        if (won && !kitchen && group is not null && winners.Length > 0)
             await GroupBeaten(winners, [.. beaten.Select(monster => monster.Kind.Id)], group);
         if (won && rewards.Ranked([.. winners.Select(client => client.Run)]) is { } done)
             await DungeonDone(winners, done, result.Rounds);

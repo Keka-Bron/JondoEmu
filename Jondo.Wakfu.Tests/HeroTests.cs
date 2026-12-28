@@ -134,6 +134,70 @@ public sealed partial class HeroTests : IAsyncLifetime
     }
 
     [Theory]
+    [InlineData(527, -90, -43, 4, 8332)]
+    [InlineData(546, -8, 14, 0, 8336)]
+    [InlineData(1134, 56, -15, 7, 0)]
+    public async Task Hunters_only_count_at_the_requested_Astrub_post(int world, int x, int y, short altitude, int goal)
+    {
+        if (MapTests.Client is null)
+            return;
+        var post = NpcContent.Load(new WakfuSettings().ContentFolder).Npcs.Index()
+            .Single(pair => pair.Item.World == world && pair.Item.Kind == 5818 && pair.Item.X == x && pair.Item.Y == y);
+        foreach (long id in new[] { _first, _hero })
+        {
+            _store.Save(_store.Of(Player).Single(c => c.Id == id) with { Place = new Place(world, x, y + 1, altitude),
+                Experience = Server.Data.Experience.Of(21) });
+            _store.Storage.Quests.Save(id, new QuestLog { Started = { [2676] = 1 }, Finished = { [2170] = 1, [2675] = 1 },
+                Goals = { 8330 } });
+        }
+        using var client = await EnterWithHeroAsync();
+        await client.SayAsync("NpcActionRequest", WorldChannel, new WireWriter().Long(-1_000_001 - post.Index).Long(1).ToArray());
+        await client.WaitForAsync("DialogOpen");
+        await SettleAsync(client);
+        foreach (long id in new[] { _first, _hero })
+        {
+            var journal = _store.Storage.Quests.Of(id);
+            Assert.Equal(goal == 8332, journal.Goals.Contains(8332));
+            Assert.Equal(goal == 8336, journal.Goals.Contains(8336));
+        }
+    }
+
+    [Theory]
+    [InlineData(527, 12, 48, 3275, 8331, 2805, 6772, 2807, 6779, 6773, 2808, 6781)]
+    [InlineData(546, -26, 15, 3293, 8333, 2825, 6872, 2828, 6881, 6873, 2829, 6883)]
+    public async Task Mercenary_posts_follow_the_client_markers_and_explain_both_options(
+        int world, int x, int y, int kind, int goal, int welcome, int noWork, int conditions, int back,
+        int explain, int ranks, int again)
+    {
+        if (MapTests.Client is null)
+            return;
+        var post = NpcContent.Load(new WakfuSettings().ContentFolder).Npcs.Index()
+            .Single(pair => pair.Item.World == world && pair.Item.Kind == kind);
+        Assert.Equal((x, y, (short)8), (post.Item.X, post.Item.Y, post.Item.Altitude));
+        foreach (long id in new[] { _first, _hero })
+        {
+            var who = _store.Of(Player).Single(c => c.Id == id);
+            _store.Save(who with { Place = new Place(world, x, y + 1, 8), Experience = Server.Data.Experience.Of(21) });
+            var journal = new QuestLog { Started = { [2676] = 1 }, Finished = { [2170] = 1, [2675] = 1 } };
+            if (id == _first)
+                journal.Goals.Add(8330);
+            _store.Storage.Quests.Save(id, journal);
+        }
+        using var client = await EnterWithHeroAsync();
+        await client.SayAsync("NpcActionRequest", WorldChannel, new WireWriter().Long(-1_000_001 - post.Index).Long(1).ToArray());
+        Assert.Equal(welcome, (await client.WaitForAsync("DialogOpen")).Int());
+        foreach (var (dialog, reply, next) in new[] { (welcome, noWork, conditions), (conditions, back, welcome),
+                     (welcome, explain, ranks), (ranks, again, welcome) })
+        {
+            await client.SayAsync("DialogReplyRequest", WorldChannel, new WireWriter().Int(dialog).Int(reply).ToArray());
+            Assert.Equal(next, (await client.WaitForAsync("DialogStep")).Int());
+        }
+        await SettleAsync(client);
+        Assert.Contains(goal, _store.Storage.Quests.Of(_first).Goals);
+        Assert.DoesNotContain(goal, _store.Storage.Quests.Of(_hero).Goals);
+    }
+
+    [Theory]
     [InlineData(24104, 592, -63, 106, 4252)]
     [InlineData(24113, 598, -63, 111, 4254)]
     [InlineData(24114, 590, -56, 114, 4256)]
@@ -171,6 +235,38 @@ public sealed partial class HeroTests : IAsyncLifetime
         Assert.All(team, id => Assert.DoesNotContain(goal, _store.Storage.Quests.Of(id).Goals));
         await outcome(owner, true);
         Assert.All(team, id => Assert.Contains(goal, _store.Storage.Quests.Of(id).Goals));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Arcade_kitchen_win_rewards_only_party_members_with_the_contract_once(bool accepted)
+    {
+        if (MapTests.Client is null)
+            return;
+        const int xp = 135_638;
+        foreach (long id in new[] { _first, _hero })
+        {
+            _store.Save(_store.Of(Player).Single(c => c.Id == id) with { Place = new Place(885, 1, 0, 0), Experience = xp });
+            if (id == _first || accepted)
+                _store.Storage.Quests.Save(id, new QuestLog { Started = { [2149] = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() } });
+        }
+        using var client = await EnterWithHeroAsync();
+        await client.SayAsync("ElementActionRequest", WorldChannel, new WireWriter().Long(23620).Short(542).Short(0).ToArray());
+        await client.WaitForAsync("FightCreationEnd");
+        var owner = Of(Player);
+        var outcome = _server.Parts.Fights.Of(owner)!.Against!.After!;
+        await outcome(owner, false);
+        foreach (long id in new[] { _first, _hero })
+            Assert.DoesNotContain(4261, _store.Storage.Quests.Of(id).Goals);
+        await outcome(owner, true);
+        await outcome(owner, true);
+        foreach (long id in new[] { _first, _hero })
+        {
+            bool eligible = id == _first || accepted;
+            Assert.Equal(eligible, _store.Storage.Quests.Of(id).Finished.ContainsKey(2149));
+            Assert.Equal(eligible ? xp + 8_851 : xp, _store.Of(Player).Single(c => c.Id == id).Experience);
+        }
     }
 
     [Fact]

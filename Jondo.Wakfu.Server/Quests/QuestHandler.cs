@@ -242,7 +242,9 @@ public sealed partial class QuestHandler(
     }
 
     /// <summary>Somebody has been talked to.</summary>
-    public Task TalkedAsync(WakfuConnection client, int kind) => DoAsync(client, book => book.ByTalk[kind].Select(goal => (goal, 1)));
+    public Task TalkedAsync(WakfuConnection client, int kind) => DoAsync(client, book => book.ByTalk[kind]
+        .Where(goal => !content.Goals[goal].TalkAtMarker || book.Goals[goal].Places.Contains((client.TalksTo.X, client.TalksTo.Y, client.TalksTo.Altitude, client.TalksTo.World)))
+        .Select(goal => (goal, 1)));
 
     /// <summary>Something has been said to somebody: it may give a quest, or be what one asked for.</summary>
     /// <param name="criterion">What saying it asks for: the one that talks has met it, and it counts only for the heroes that would too.</param>

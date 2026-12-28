@@ -74,6 +74,8 @@ public sealed partial class Fight
     {
         if (Over || !fighter.Alive || fighter.Gone || zone.Body.Gone || !_zones.Contains(zone) || (zone.SparesAllies && fighter.Team == zone.Caster.Team))
             return;
+        if (_puzzle is { Kitchen: > 0 } && fighter.Team == 0 && zone.Row.Id is 768 or 772)
+            return;
         bool due = false, undo = false, end = false;
         foreach (int id in events)
         {

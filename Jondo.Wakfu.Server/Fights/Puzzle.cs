@@ -43,6 +43,9 @@ public sealed record Puzzle(IReadOnlyList<int> Start)
     /// <summary>Whether it runs away from the player, after doing whatever it can to it.</summary>
     public bool Flees { get; init; }
 
+    /// <summary>The normal (1) or arcade (2) kitchen, otherwise zero.</summary>
+    public int Kitchen { get; init; }
+
     internal bool IsCatching => Targets.Count + Fetch.Count == 0;
 
     /// <summary>What marks the cells, among the areas of the client; 0 is nothing.</summary>
@@ -53,6 +56,8 @@ public sealed record Puzzle(IReadOnlyList<int> Start)
     {
         get
         {
+            if (Kitchen != 0)
+                return (0, -6);
             List<IReadOnlyList<int>> all = [Start, .. Crates, .. Targets, .. Fetch];
             return ((all.Min(cell => cell[0]) + all.Max(cell => cell[0])) / 2, (all.Min(cell => cell[1]) + all.Max(cell => cell[1])) / 2);
         }
