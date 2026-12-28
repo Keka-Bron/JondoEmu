@@ -134,6 +134,35 @@ public sealed class HeroTests : IAsyncLifetime
     }
 
     [Theory]
+    [InlineData(527, -90, -43, 4, 8332)]
+    [InlineData(546, -8, 14, 0, 8336)]
+    [InlineData(1134, 56, -15, 7, 0)]
+    public async Task Hunters_only_count_at_the_requested_Astrub_post(int world, int x, int y, short altitude, int goal)
+    {
+        if (MapTests.Client is null)
+            return;
+        var post = NpcContent.Load(new WakfuSettings().ContentFolder).Npcs.Index()
+            .Single(pair => pair.Item.World == world && pair.Item.Kind == 5818 && pair.Item.X == x && pair.Item.Y == y);
+        foreach (long id in new[] { _first, _hero })
+        {
+            _store.Save(_store.Of(Player).Single(c => c.Id == id) with { Place = new Place(world, x, y + 1, altitude),
+                Experience = Server.Data.Experience.Of(21) });
+            _store.Storage.Quests.Save(id, new QuestLog { Started = { [2676] = 1 }, Finished = { [2170] = 1, [2675] = 1 },
+                Goals = { 8330 } });
+        }
+        using var client = await EnterWithHeroAsync();
+        await client.SayAsync("NpcActionRequest", WorldChannel, new WireWriter().Long(-1_000_001 - post.Index).Long(1).ToArray());
+        await client.WaitForAsync("DialogOpen");
+        await SettleAsync(client);
+        foreach (long id in new[] { _first, _hero })
+        {
+            var journal = _store.Storage.Quests.Of(id);
+            Assert.Equal(goal == 8332, journal.Goals.Contains(8332));
+            Assert.Equal(goal == 8336, journal.Goals.Contains(8336));
+        }
+    }
+
+    [Theory]
     [InlineData(527, 12, 48, 3275, 8331, 2805, 6772, 2807, 6779, 6773, 2808, 6781)]
     [InlineData(546, -26, 15, 3293, 8333, 2825, 6872, 2828, 6881, 6873, 2829, 6883)]
     public async Task Mercenary_posts_follow_the_client_markers_and_explain_both_options(

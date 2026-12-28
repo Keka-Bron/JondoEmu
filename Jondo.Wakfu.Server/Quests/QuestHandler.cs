@@ -239,7 +239,10 @@ public sealed partial class QuestHandler(
 
     /// <summary>Somebody has been talked to.</summary>
     public Task TalkedAsync(WakfuConnection client, int kind) =>
-        WithHeroesAsync(client, member => DoAsync(member, book => book.ByTalk[kind].Select(goal => (goal, 1))));
+        WithHeroesAsync(client, member => DoAsync(member, book => book.ByTalk[kind]
+            .Where(goal => !content.Goals[goal].TalkAtMarker || book.Goals[goal].Places.Contains(
+                (client.TalksTo.X, client.TalksTo.Y, client.TalksTo.Altitude, client.TalksTo.World)))
+            .Select(goal => (goal, 1))));
 
     /// <summary>Something has been said to somebody: it may give a quest, or be what one asked for.</summary>
     public async Task RepliedAsync(WakfuConnection client, int reply)
