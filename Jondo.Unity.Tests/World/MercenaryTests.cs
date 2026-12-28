@@ -1,4 +1,5 @@
 using Jondo.Unity.Server.Managers;
+using Jondo.Unity.Server.Network;
 using Microsoft.Data.Sqlite;
 using Xunit;
 
@@ -9,6 +10,20 @@ public sealed class MercenaryTests : IDisposable
 {
     public MercenaryTests() => Matchmaking.Clear();
     public void Dispose() => Matchmaking.Clear();
+
+    [Fact]
+    public void Random_search_icon_is_visible_once_without_modifying_gameplay_alterations()
+    {
+        var original = new[] { new Alterations.Active { Id = 635, FromMs = 5, Kind = Alterations.Kind.Lasting } };
+        var first = AlterationSnapshotService.Visible(original, 100).ToArray();
+        Assert.Equal(2, first.Length);
+        Assert.Same(original[0], first[0]);
+        Assert.Equal(875, first[1].Id);
+        Assert.Equal(100, first[1].FromMs);
+        Assert.Equal(2, AlterationSnapshotService.Visible(first, 100).Count());
+        Assert.Single(AlterationSnapshotService.Visible(original, 0));
+        Assert.Single(original);
+    }
 
     [Theory]
     [InlineData(0,0)]

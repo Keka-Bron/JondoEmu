@@ -371,6 +371,7 @@ namespace Jondo.Unity.Server
         /// to spend it once a destination is chosen, and which choice.
         /// </summary>
         public (long ItemUid, int ChoiceId)? ItemChoice { get; set; }
+        internal long MercenarySince { get; set; }
         internal Managers.TravelData.Choice? MercenaryOffer { get; set; }
 
         /// <summary>

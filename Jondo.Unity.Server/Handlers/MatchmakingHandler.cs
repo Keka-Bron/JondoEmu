@@ -363,7 +363,10 @@ public static class MatchmakingHandler
                 await session.SendAsync(success);
                 bool randomEntry = match.RandomFor(id);
                 if (await DungeonHandler.EnterByMatchAsync(session, dungeon, room, randomEntry) && randomEntry)
+                {
                     Matchmaking.MarkMercenary(party.Id, id);
+                    await AlterationHandler.RefreshMercenaryAsync(session);
+                }
             }
             return true;
         }

@@ -174,8 +174,11 @@ internal sealed class MapInformationService(IMapInformationBackend backend)
                 .Select(npc => (npc.ContextualId, npc.NpcId, npc.Cell)).ToHashSet();
             return !previouslyVisible!.SetEquals(nowVisible);
         }
-        public Task EnterAchievementMapAsync(GameSession session, int subAreaId)
-            => Managers.Achievements.OnMapEnteredAsync(session, session.MapId, subAreaId);
+        public async Task EnterAchievementMapAsync(GameSession session, int subAreaId)
+        {
+            await AlterationHandler.RefreshMercenaryAsync(session);
+            await Managers.Achievements.OnMapEnteredAsync(session, session.MapId, subAreaId);
+        }
         public Task EnterConquestMapAsync(GameSession session, int subAreaId)
             => ConquestHandler.OnMapEnteredAsync(session, subAreaId);
         public async Task EnterLingeringRoomAsync(GameSession session)
