@@ -28,7 +28,7 @@ public sealed class HeroesControlTests
     private static readonly string[] Routes =
     [
         "list", "connect", "disconnect", "portrait", "quests", "autopass",
-        "loot", "sheet", "switch", "create", "name", "preview",
+        "loot", "sheet", "switch", "create", "name", "preview", "harvest", "harvest/cancel",
     ];
 
     [Fact]

@@ -13,6 +13,7 @@ internal sealed partial class HeroGroups
         if (master.IsInFight || hero.Session.IsInFight) return "fight";
         if (!companions.OwnsCharacter(master, heroId)) return "account";
 
+        CancelHarvests(formerId);
         var group = Of(formerId);
         long lootTo = LootTo(formerId);
         var position = master.Position;
@@ -199,7 +200,10 @@ internal sealed partial class HeroGroups
     }
 
     public Task MasterMovedAsync(ICharacterSession master, long mapLeft)
-        => MoveFollowersAsync(master, mapLeft, Of(master.CharacterId).Where(hero => !hero.Session.IsInFight));
+    {
+        CancelHarvests(master.CharacterId);
+        return MoveFollowersAsync(master, mapLeft, Of(master.CharacterId).Where(hero => !hero.Session.IsInFight));
+    }
 
     private async Task MoveFollowersAsync(ICharacterSession master, long mapLeft, IEnumerable<ICompanion> followers)
     {
@@ -221,20 +225,29 @@ internal sealed partial class HeroGroups
         if (cellsOfMap == null) return;
         var walkable = new HashSet<int>(cellsOfMap);
         int end = cells[^1];
-        var taken = new HashSet<int> { end };
-        foreach (var hero in Of(master.CharacterId))
+        var heroes = Of(master.CharacterId);
+        // Whoever is gathering finishes first, and comes back beside him on his own.
+        var gathering = heroes.Where(hero => IsHarvesting(hero.CharacterId)).ToHashSet();
+        var taken = gathering.Select(hero => hero.Session.Position).Where(at => at.MapId == position.MapId)
+            .Select(at => at.CellId).Append(end).ToHashSet();
+        foreach (var hero in heroes)
         {
-            var current = hero.Session.Position;
-            if (hero.Session.IsInFight || current.MapId != position.MapId) continue;
-            int target = NearestFree(end, walkable, taken);
-            taken.Add(target);
-            if (target == current.CellId) continue;
-            var path = movement.FindPath(current.CellId, target, walkable);
-            if (path.Count < 2) path = [current.CellId, target];
-            hero.Session.Position = position with { CellId = target };
-            try { await movement.WalkFollowerAsync(master, hero.CharacterId, path); }
-            catch (Exception ex) { log($"{hero.CharacterId} could not follow: {ex.Message}"); }
+            if (gathering.Contains(hero) || hero.Session.IsInFight || hero.Session.Position.MapId != position.MapId) continue;
+            await FollowAsync(master, hero, position with { CellId = end }, walkable, taken);
         }
+    }
+
+    private async Task FollowAsync(ICharacterSession master, ICompanion hero, CharacterPosition beside, HashSet<int> walkable, HashSet<int> taken)
+    {
+        int current = hero.Session.Position.CellId;
+        int target = NearestFree(beside.CellId, walkable, taken);
+        taken.Add(target);
+        if (target == current) return;
+        var path = movement.FindPath(current, target, walkable);
+        if (path.Count < 2) path = [current, target];
+        hero.Session.Position = beside with { CellId = target };
+        try { await movement.WalkFollowerAsync(master, hero.CharacterId, path); }
+        catch (Exception ex) { log($"{hero.CharacterId} could not follow: {ex.Message}"); }
     }
 
     private int NearestFree(int cell, IEnumerable<int> walkable, HashSet<int> taken)

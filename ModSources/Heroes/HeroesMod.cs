@@ -131,6 +131,8 @@ namespace Heroes
                 if (_listCode == 401) _nextPoll = now + 120f;
                 Poll();
             }
+            try { HarvestQueue.Watch(now, _list); }
+            catch (Exception ex) { HarvestQueue.GiveUp(ex); }
             try { WatchPreview(); } catch { }
             if (_reframe.Count > 0) { try { Reframe(); } catch { } }
             if (_escapePressed)
@@ -374,7 +376,10 @@ namespace Heroes
 
         // ─── The server ──────────────────────────────────────────────────────────────────
 
-        private static async Task<(int Code, JsonElement? Body)> AskAsync(string route, Dictionary<string, object> body = null)
+        /// <summary>Runs on the game's thread at its next frame.</summary>
+        internal static void OnUnity(Action action) => _toUnity.Enqueue(action);
+
+        internal static async Task<(int Code, JsonElement? Body)> AskAsync(string route, Dictionary<string, object> body = null)
         {
             body ??= new Dictionary<string, object>();
             body["token"] = _token;
