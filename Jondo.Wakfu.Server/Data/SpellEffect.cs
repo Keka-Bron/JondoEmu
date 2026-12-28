@@ -169,6 +169,9 @@ public sealed record SpellEffect(int Id, int Action, int Parent)
     /// <summary>Put on somebody in its own turn, that turn is not one of them.</summary>
     public bool NotThisTurn { get; init; }
 
+    /// <summary>Whether it is the turns of who puts it on that count, and not those of who has it (aZl of the client).</summary>
+    public bool CountsCasterTurns { get; init; }
+
     /// <summary>
     /// What it waits for, by the client's numbers: before something is worked out, before and (fourth) after it is done, after
     /// all of it is, and whatever has nothing to do with that. The third list ends it, and the last one tells what this is.
@@ -270,7 +273,7 @@ public sealed record SpellEffect(int Id, int Action, int Parent)
         for (int flag = 0; flag < 5; flag++)
             row.Bool();
         int script = row.Int();
-        row.Bool();
+        bool castersTurns = row.Bool();
         int[] marks = row.Ints();
         for (int flag = 0; flag < 5; flag++)
             row.Bool();
@@ -288,6 +291,7 @@ public sealed record SpellEffect(int Id, int Action, int Parent)
             Turns = turns,
             EndsWithTurn = endsWithTurn,
             NotThisTurn = notThisTurn,
+            CountsCasterTurns = castersTurns,
             Triggers = triggers,
             Listens = listens,
             HitsWhenSetOff = hits,

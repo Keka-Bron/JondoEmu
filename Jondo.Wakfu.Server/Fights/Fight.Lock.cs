@@ -13,11 +13,7 @@ public sealed partial class Fight
     /// <summary>The points lost on leaving a cell: half of them, and the odd one, of movement.</summary>
     internal (int Action, int Movement) LossAt(Fighter who, Cell cell)
     {
-        if (who.CarriedBy is not null || who.Has(FightProperty.CannotBeLocked))
-            return (0, 0);
-        List<Fighter> enemies = [.. Fighters.Where(other => other.Alive && other.Team != who.Team && other.CarriedBy is null && Arena.Distance(other.Cell, cell, other.Radius + who.Radius) == 1
-                && !other.Gone && other.Who.Kind != ActorKind.Ground && !other.Has(FightProperty.CannotLock) && other.Visible)
-            .OrderByDescending(other => other.Stat(FighterStat.Lock))];
+        List<Fighter> enemies = LockedBy(who, cell);
         if (enemies.Count == 0)
             return (0, 0);
 
@@ -28,6 +24,12 @@ public sealed partial class Fight
         int movement = (lost + 1) / 2;
         return (lost - movement, movement);
     }
+
+    /// <summary>The enemies beside a cell that hold somebody there, from the one that locks the most on.</summary>
+    private List<Fighter> LockedBy(Fighter who, Cell cell) => who.CarriedBy is not null || who.Has(FightProperty.CannotBeLocked) ? []
+        : [.. Fighters.Where(other => other.Alive && other.Team != who.Team && other.CarriedBy is null && Arena.Distance(other.Cell, cell, other.Radius + who.Radius) == 1
+                && !other.Gone && other.Who.Kind != ActorKind.Ground && !other.Has(FightProperty.CannotLock) && other.Visible)
+            .OrderByDescending(other => other.Stat(FighterStat.Lock))];
 
     /// <summary>How little an enemy looks at a cell beside it: nothing in front, one at its sides and two behind.</summary>
     private static int TurnedFrom(Fighter enemy, Cell cell)

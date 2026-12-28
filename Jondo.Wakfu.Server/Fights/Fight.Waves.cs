@@ -61,6 +61,7 @@ public sealed partial class Fight
                     new SpellRun(this, passive).Stand(fighter);
         foreach (var enemy in come.Where(f => f.Present))
             InheritArtifacts(enemy);
+        Broadcast(FightEvent.Reinforcements);
         OfferArtifacts(Wave - 1);
         Tell(new FightActionsEnd(Id));                   // the client throws away what is still open when the turns are told anew
         Tell(new FightTimelineNow(Id, Now()));

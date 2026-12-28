@@ -71,14 +71,23 @@ public sealed partial class Fight
         return now;
     }
 
+    /// <summary>
+    /// Whether a blow is blocked. It is drawn as the blow is worked out (fbI.C of the client): what waits for it to be done knows
+    /// already, and may take more off it or put more on.
+    /// </summary>
+    internal bool Blocks(Fighter caster, Fighter target, SpellEffect effect) =>
+        caster != target && !effect.Has(EffectMark.CannotBeBlocked) && target.Stat(FighterStat.Block) is > 0 and var block && Luck(block);
+
     internal int Hurt(Fighter caster, Fighter target, SpellEffect effect, int amount, Happening hit)
     {
         if (!target.Alive || amount <= 0 || IsCryptGuardian(target))
             return 0;
         // A death reaction may cause another blow before this one returns.
-        hit.Blocked = caster != target && !effect.Has(EffectMark.CannotBeBlocked) && target.Stat(FighterStat.Block) is > 0 and var block && Luck(block);
         if (hit.Blocked)
+        {
             amount = Blow.AfterBlock(amount);
+            hit.IsAlso(FightEvent.BlockedBlow);
+        }
         amount = InLesson(caster, target, amount);
         int taken = target.Hurt(amount, effect.Has(EffectMark.ThroughArmor));
         if (taken > 0)
@@ -104,6 +113,9 @@ public sealed partial class Fight
     // still has its original listeners, including any reaction currently in use.
     private readonly HashSet<Fighter> _pendingDeaths = [];
 
+    /// <summary>Whether somebody has just fallen and those that wait for a death are hearing of it.</summary>
+    internal bool IsFalling(Fighter fighter) => _pendingDeaths.Contains(fighter);
+
     /// <summary>A share of a blow or of a heal goes to somebody else, as if it had been for them; what is left goes on.</summary>
     /// <param name="most">No more than this; zero is no limit.</param>
     internal int TakeShare(Fighter target, Happening cause, int percent, int most)
@@ -118,7 +130,7 @@ public sealed partial class Fight
             return 0;
         cause.Value -= part;
         return heals ? Heal(from, target, effect, part)
-            : Hurt(from, target, effect, part, new Happening(cause.Ids, from, target) { Effect = effect, Spell = cause.Spell, Indirect = cause.Indirect, Critical = cause.Critical });
+            : Hurt(from, target, effect, part, new Happening(cause.Ids, from, target) { Effect = effect, Spell = cause.Spell, Indirect = cause.Indirect, Critical = cause.Critical, Blocked = Blocks(from, target, effect) });
     }
 
     /// <summary>Takes from somebody all that its passive spells and what it is by nature have put on it.</summary>
@@ -508,7 +520,11 @@ public sealed partial class Fight
 
     internal Lasting Stay(Lasting what)
     {
-        if (what.State is null && what.Turns >= 0 && what.Effect.NotThisTurn && what.Clock == Current)
+        // By the timeline of the client (TH.a): what goes as a turn starts has a whole turn before it. For somebody in its own turn that is
+        // the one it is in; for anybody else, and between two turns, it is the next one it plays, and not the start of that one.
+        if (_phase == FightPhase.Going && what.Turns > 0 && !what.EndsWithTurn && what.Clock != _playing)
+            what.Turns++;
+        else if (what.State is null && what.Turns >= 0 && what.Effect.NotThisTurn && what.Clock == Current)
             what.Turns++;
         what.Holder.Lasting.Add(what);
         if (!what.Shown)
@@ -567,20 +583,9 @@ public sealed partial class Fight
     }
 
     /// <summary>A turn of somebody starts or ends: what lasts by its turns has one less, and what has none goes.</summary>
-    /// <returns>Those that wait for the start of a turn, which have to hear it before they run out: most of them last one turn and are for that start alone.
-    /// They are for <see cref="Age(IEnumerable{Lasting}, bool)"/> once it has been told.</returns>
-    internal IReadOnlyList<Lasting> Age(Fighter fighter, bool starting)
+    internal void Age(Fighter fighter, bool starting)
     {
-        ILookup<bool, Lasting> all = Holders.SelectMany(each => each.Lasting).Where(each => each.Clock == fighter && each.Turns >= 0)
-            .ToLookup(each => starting && WaitsForTurnStart(each.Effect));
-        Lasting[] waiting = [.. all[true]];
-        Age([.. all[false]], starting);
-        return waiting;
-    }
-
-    private void Age(IEnumerable<Lasting> all, bool starting)
-    {
-        foreach (Lasting what in all)
+        foreach (Lasting what in Holders.SelectMany(each => each.Lasting).Where(each => each.Clock == fighter && each.Turns >= 0).ToList())
         {
             if (starting == what.EndsWithTurn || !what.Holder.Lasting.Contains(what))
                 continue;                                // it counts the starts of the turns, or their ends
@@ -591,8 +596,8 @@ public sealed partial class Fight
         }
     }
 
-    private static bool WaitsForTurnStart(SpellEffect effect) => effect.Waits && effect.Triggers.Count > (int)Moment.Event
-        && effect.Triggers[(int)Moment.Event].Any(id => id is FightEvent.TurnStart or FightEvent.AnyTurnStart);
+    /// <summary>Who is in the middle of its turn: from what goes as it starts until what goes as it ends.</summary>
+    private Fighter? _playing;
 
     /// <summary>What counts the turns of somebody who no longer has any loses one as each round begins, as in the client.</summary>
     private void AgeOfTheFallen()

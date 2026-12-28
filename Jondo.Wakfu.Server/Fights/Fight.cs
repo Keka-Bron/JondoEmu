@@ -637,6 +637,7 @@ public sealed partial class Fight
             return 1;
         }
         List<Cell> done = [fighter.Cell];
+        List<Fighter> lockers = [];
         int lostAction = 0, lostMovement = 0, reach = rides ? fighter.MovementPoints : fighter.Reach;
         bool byGate = way.Count == 2 && !Arena.Around(fighter.Cell).Contains(way[1]) && fighter.MovementPoints > 0 && IsFree(way[1])
             && !fighter.Has(FightProperty.CannotUseGates) && GateAt(fighter.Cell) is { } gate && GateAt(way[1])?.Caster.Team == gate.Caster.Team;
@@ -650,6 +651,8 @@ public sealed partial class Fight
             if (!Arena.Around(done[^1]).Contains(next) || !HasRoom(fighter, next) || lostAction + action > fighter.ActionPoints || lostMovement + movement + Price(done.Count) > reach)
                 break;
             (lostAction, lostMovement) = (lostAction + action, lostMovement + movement);
+            if (action + movement > 0 && LockedBy(fighter, done[^1]).FirstOrDefault() is { } holds)
+                lockers.Add(holds);
             done.Add(next);
             if (i + 1 < way.Count && lostMovement + Price(done.Count) <= reach
                 && CrossesGround(fighter, done[^2], next) && Arena.Around(next).Contains(way[i + 1]) && HasRoom(fighter, way[i + 1]))
@@ -672,6 +675,8 @@ public sealed partial class Fight
         Tell(EffectExecution.Spend(Id, NextNumber(), fighter.Id, lostAction, spent, 0));
         PutDown(fighter.CarriedBy);
         RaisePaid(fighter, 0, done.Count - 1, 0, null);
+        foreach (Fighter holds in lockers.Where(holds => holds.Present && fighter.Present))
+            Raise(FightEvent.Locked, holds, fighter);
         // A displacement during payment has already resolved its own landing.
         if (fighter.Present && fighter.Cell == done[^1])
             Moved(fighter, before, stops: !crossing);
@@ -777,7 +782,7 @@ public sealed partial class Fight
             (Cell, Fighter?) aimed = (target, StandingAt(target));
             Happening CastEvent(int id) => new(new HashSet<int> { id }, fighter, fighter)
                 { Aimed = aimed, Spell = spell, Critical = critical };
-            Happening start = CastEvent(FightEvent.BeforeCast);
+            Happening start = CastEvent(spell.IsItem ? FightEvent.BeforeWeapon : FightEvent.BeforeCast);
             Raise(start, Moment.Event); // with all its points still, which the Hand of the Xelor counts
             if (start.Elsewhere is { } elsewhere)
                 (target, aimed) = (elsewhere, (elsewhere, StandingAt(elsewhere)));
@@ -786,8 +791,12 @@ public sealed partial class Fight
             RaisePaid(fighter, spell.Cost, spell.MovementCost, spell.WakfuCost, spell);
             if (fighter.Alive && !fighter.Gone && !Over)
             {
+                if (critical)
+                    Raise(CastEvent(FightEvent.CriticalHit), Moment.Event);
+                if (!spell.IsItem)
+                    Raise(new Happening(new HashSet<int> { FightEvent.SpellBegins }, fighter, StandingAt(target)) { Spell = spell, Critical = critical }, Moment.BeforeWorkingOut);
                 new SpellRun(this, spell, critical).Go(fighter, target);
-                Raise(CastEvent(FightEvent.AfterCast), Moment.Event);
+                Raise(CastEvent(spell.IsItem ? FightEvent.AfterWeapon : FightEvent.AfterCast), Moment.Event);
             }
         }
         finally
@@ -1010,10 +1019,12 @@ public sealed partial class Fight
         Lasting? goesOn = Quiet(fighter, atStart: false);
         if (fighter.Present && goesOn is null)
             Raise(FightEvent.TurnEnding, fighter);
+        // What lasts until the end of the turn is still there when it is about to end, and no longer once it has ended: by the rows of
+        // the client what waits for this second moment never ends with the turn, and what is put on then "for the next turn" ends with one.
+        Age(fighter, starting: false);
+        _playing = null;
         if (fighter.Present && goesOn is null)
             Raise(FightEvent.TurnEnd, fighter);
-
-        Age(fighter, starting: false);
         if (goesOn is null)
             fighter.Rest();
         Tell(TurnEndOf(fighter));
@@ -1063,7 +1074,8 @@ public sealed partial class Fight
             Lasting? goesOn = Quiet(fighter, atStart: true);
             if (goesOn is null)
                 fighter.StartTurn();
-            IReadOnlyList<Lasting> hearing = Age(fighter, starting: true);
+            Age(fighter, starting: true);
+            _playing = fighter;
             bool shortTurn = Unattended(fighter) || fighter.Has(FightProperty.SkipsTurn);
             _wholeTurn = TimeOf(fighter);
             _turnTime = fighter.Has(FightProperty.SkipsTurn) ? AbsentTurn : shortTurn ? UnplayedTurn : _wholeTurn;
@@ -1075,11 +1087,11 @@ public sealed partial class Fight
                 TakeAway(goesOn);
             if (fighter.Present)
                 StartDelayed(fighter);
-            if (fighter.Present && goesOn is null)
-                Raise(FightEvent.AnyTurnStart, fighter);
+            // In this order: some look at the start of their turn at what only lasts until "a turn starts", such as Lunatic II.
             if (fighter.Present && goesOn is null)
                 Raise(FightEvent.TurnStart, fighter);
-            Age(hearing, starting: true);
+            if (fighter.Present && goesOn is null)
+                Raise(FightEvent.AnyTurnStart, fighter);
             if (fighter.Present && goesOn is null)
                 StandsAtTurnStart(fighter);
             Tell(new FightActionsEnd(Id));

@@ -90,6 +90,7 @@ internal sealed class FightQuestions(
             "iscasterfacingfighter" => Yes(EffectArea.Step(caster.Direction) is var (x, y) && fight.Arena.At(caster.Cell.X + x, caster.Cell.Y + y) is { } faced && fight.StandingAt(faced) is not null),
             "hasfightproperty" => Yes(either?.Has((int)first) == true),
             "isspellindeck" => Yes(holder?.Who is { Kind: ActorKind.Player } owner && owner.Spells.Concat(owner.Passives).Any(each => each.Id == (int)first)),
+            "hasweapontype" => Yes(given.Any(each => each.Text is null && caster.Who.WeaponTypes.Contains((int)each.Number))),
             "getspaceinsymbiot" => caster.Who.Gobgob?.Room ?? -1,
             "hasbreedinsymbiot" => Yes(caster.Who.Gobgob?.Has((int)first) == true),
             "isselectedcreatureavailable" => Yes(caster.Who.Gobgob is { } gobgob && fight.IsReady(caster, gobgob.At(gobgob.Chosen))),

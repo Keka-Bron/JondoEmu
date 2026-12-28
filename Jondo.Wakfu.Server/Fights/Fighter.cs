@@ -111,6 +111,9 @@ public sealed record Challenger(long Id, int Kind, int Breed, int Level, World.P
     /// <summary>What it wears that can be used on somebody.</summary>
     public IReadOnlyList<FightSpell> Weapons { get; init; } = [];
 
+    /// <summary>The families of what it wears in its hands, with those above them: a shield, a dagger, two hands…</summary>
+    public IReadOnlySet<int> WeaponTypes { get; init; } = new HashSet<int>();
+
     /// <summary>Those that are not cast: they work by being there.</summary>
     public IReadOnlyList<FightSpell> Passives { get; init; } = [];
 

@@ -116,6 +116,9 @@ public sealed partial class Fight
                 Tell(new FightChallengeNow(each.What.Id, each.Stage), only: only);
     }
 
+    /// <summary>Hears of each effect once it has been carried out on somebody, and how much it came to: those that nobody is told of too.</summary>
+    internal Action<SpellEffect, Fighter, int>? CarriedOut { get; init; }
+
     /// <summary>An effect is carried out: there are some that only say that a challenge is met, or that it is not.</summary>
     internal void Hears(SpellEffect effect)
     {

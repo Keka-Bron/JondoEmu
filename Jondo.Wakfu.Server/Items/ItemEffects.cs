@@ -30,6 +30,17 @@ public sealed class ItemEffects(ItemBook items, SpellBook effects)
     public IReadOnlyList<SpellEffect> UsesOf(Item item) =>
         [.. item.Effects.Select(effects.Effect).OfType<SpellEffect>().Where(effect => effect.ParentKind == WhenUsed)];
 
+    /// <summary>The families of what somebody has in its hands, those above them included (eRg of the client looks at both places).</summary>
+    public IReadOnlySet<int> WeaponTypes(IEnumerable<OwnedItem> worn)
+    {
+        HashSet<int> all = [];
+        foreach (int type in worn.Select(KindOf).OfType<Item>().Select(kind => kind.Type))
+            if (items.Types.GetValueOrDefault(type) is { } its && its.Positions.Any(place => place is WornAt.FirstWeapon or WornAt.SecondWeapon))
+                for (ItemType? each = its; each is not null && all.Add(each.Id);)
+                    each = items.Types.GetValueOrDefault(each.Parent);
+        return all;
+    }
+
     public Item? KindOf(OwnedItem item) => items.Items.GetValueOrDefault(item.Kind);
 
     /// <summary>The effects of something on whoever wears it that count at a level.</summary>

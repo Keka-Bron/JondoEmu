@@ -58,15 +58,22 @@ public sealed partial class Fight
             Raise(paid, moment);
     }
 
-    /// <summary>Sets off all that was waiting for something, and takes away what lasted only until then.</summary>
+    /// <summary>
+    /// Sets off all that was waiting for something, and takes away what lasted only until then. The order is that of the client
+    /// (feg.L and fen): first what whoever does it has on for what it does, then what whoever it is done to has on, and then what
+    /// waits for anybody, one fighter after another. In each of them the highest priority goes first, then the lowest row and then
+    /// what was put on first; so it does not matter where something is worn, nor whether it is a passive spell or a sublimation.
+    /// </summary>
     internal void Raise(Happening what, Moment moment)
     {
         if (what.Effect?.Has(EffectMark.Silent) == true)
             return;
         bool quiet = what.Effect is { } effect && (effect.Quiet || effect.Has(EffectMark.Quiet));
         List<Lasting> ended = [], ready = [];
+        Dictionary<Fighter, int> places = [];
         foreach (Lasting each in Holders.SelectMany(fighter => fighter.Lasting))
         {
+            places.TryAdd(each.Holder, places.Count);
             if (each.Holder.Gone || each.Effect == what.Effect || (quiet && !each.Effect.Has(EffectMark.AlwaysSetOff)) || !Concerns(each, what))
                 continue;
             if (moment is Moment.AfterDoing or Moment.Event && (Meets(each.Effect, 2, what) || (each.State?.EndedBy.Any(what.Ids.Contains) ?? false)))
@@ -75,11 +82,18 @@ public sealed partial class Fight
                 ready.Add(each);
         }
 
-        foreach (Lasting each in ended)
-            TakeAway(each);
-        foreach (Lasting each in ready.OrderByDescending(each => each.Effect.Priority).ThenBy(each => each.Effect.Id).ThenBy(each => each.Uid))
+        // Once something is done the client sets off what waited for it and only then takes away what lasted until then (Qj.a, its
+        // moments 3 and 4); no row says which goes first in an event, and there what is put on by it has to last to the next one.
+        if (moment != Moment.AfterDoing)
+            ended.ForEach(TakeAway);
+        foreach (Lasting each in ready.OrderBy(each => what.ToAll ? 0 : Turn(each.Effect.Listens)).ThenBy(each => places[each.Holder])
+            .ThenByDescending(each => each.Effect.Priority).ThenBy(each => each.Effect.Id).ThenBy(each => each.Uid))
             if (!each.Holder.Gone && each.Holder.Lasting.Contains(each))
                 SetOff(each, what);
+        if (moment == Moment.AfterDoing)
+            ended.ForEach(TakeAway);
+
+        static int Turn(TriggerListener listens) => listens switch { TriggerListener.Caster => 0, TriggerListener.Anybody => 2, _ => 1 };
     }
 
     private static bool Meets(SpellEffect effect, int list, Happening what) =>

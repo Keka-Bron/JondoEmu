@@ -22,8 +22,8 @@ public sealed class Lasting(long uid, SpellEffect effect, Fighter caster, Fighte
     /// <summary>How many turns are left to it; below zero it does not end by itself.</summary>
     public int Turns { get; set; } = turns;
 
-    /// <summary>Whose turns count.</summary>
-    public Fighter Clock { get; init; } = holder;
+    /// <summary>Whose turns count: those of whom it was cast on, unless its row says that they are those of who has cast it (feg.fUH of the client).</summary>
+    public Fighter Clock { get => field ?? (Effect.CountsCasterTurns ? Caster : Target); init; }
 
     /// <summary>Whether it goes when a turn of its clock ends, and not when it starts.</summary>
     public bool EndsWithTurn { get; init; }
