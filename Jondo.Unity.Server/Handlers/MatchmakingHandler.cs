@@ -92,7 +92,22 @@ public static class MatchmakingHandler
     // Preserve the server's 20-level bands. Do not widen December's seventh choice to level 200.
     internal static bool MatchesRandomTier(DungeonManager.Dungeon dungeon, IReadOnlyList<Slice> requested)
     {
-        Slice tier = dungeon.OptimalLevel switch
+        Slice tier = RandomTier(dungeon);
+        return tier != Slice.Unknown0 && requested.Contains(tier);
+    }
+
+    // A reserve player volunteering for a random seeker should use the same
+    // public queue and key rules. A classic reservation still names one dungeon.
+    internal static DungeonMatchmakingSearchRequest? ReservedSearch(DungeonManager.Dungeon dungeon, bool random)
+    {
+        if (!random) return new(new DungeonMatchmakingSearchRequestCaseClassic(new([dungeon.Id])));
+        var tier = RandomTier(dungeon);
+        if (tier == Slice.Unknown0) return null;
+        return new(new DungeonMatchmakingSearchRequestCaseRandom(new([tier])));
+    }
+
+    private static Slice RandomTier(DungeonManager.Dungeon dungeon)
+        => dungeon.OptimalLevel switch
         {
             <= 0 => Slice.Unknown0,
             <= 20 => Slice.Slice1,
@@ -110,8 +125,6 @@ public static class MatchmakingHandler
             _ => Slice.Slice10,
 #endif
         };
-        return tier != Slice.Unknown0 && requested.Contains(tier);
-    }
 
     private static DungeonMatchmakingSearchStartedEvent Started(Matchmaking.Seeker seeker) => new(
         new DungeonMatchmakingSearchStartedEventCaseActive(new(seeker.Dungeons.ToArray())),

@@ -1,3 +1,5 @@
+using Jondo.Unity.Protocol.Game;
+using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 using Microsoft.Data.Sqlite;
@@ -9,6 +11,24 @@ namespace Jondo.Unity.Tests.World;
 public sealed class MercenaryTests : IDisposable
 {
     public MercenaryTests() => Matchmaking.Clear();
+
+    [Theory]
+    [InlineData(20, 1)]
+    [InlineData(21, 2)]
+    [InlineData(120, 6)]
+    public void Reserved_search_preserves_the_request_kind(int level, int band)
+    {
+        var dungeon = new DungeonManager.Dungeon { Id = 8, OptimalLevel = level };
+        var random = MatchmakingHandler.ReservedSearch(dungeon, true);
+        var choice = Assert.IsType<DungeonMatchmakingSearchRequestCaseRandom>(random!.Search);
+        Assert.Equal((DungeonMatchmakingLevelSlice)band, Assert.Single(choice.Value.LevelSlices));
+        Assert.True(MatchmakingHandler.MatchesRandomTier(dungeon, choice.Value.LevelSlices));
+        var classic = MatchmakingHandler.ReservedSearch(dungeon, false);
+        var named = Assert.IsType<DungeonMatchmakingSearchRequestCaseClassic>(classic!.Search);
+        Assert.Equal(8, Assert.Single(named.Value.DungeonIds));
+        dungeon.OptimalLevel = 0;
+        Assert.Null(MatchmakingHandler.ReservedSearch(dungeon, true));
+    }
     public void Dispose() => Matchmaking.Clear();
 
     [Fact]
