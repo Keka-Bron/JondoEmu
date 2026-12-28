@@ -182,8 +182,7 @@ public sealed partial class FightHandler(
             _fights.TryRemove(client, out _);
             foreach (Fighter each in fight.Fighters.Where(each => each.Who.Client == client))
                 _byFighter.TryRemove(each.Id, out _);
-            if (fight.Game is not { Kitchen: > 0 })
-                Settle(client, gone, 0);
+            Settle(client, gone, 0);
             FightShare[] shares = [.. fight.Fighters.Where(each => each.Summoner is null).Select(each => ShareOf(each, 0, 0, []))];
             await SayGoneAsync(client, new FightReport(fight.Id, fight.NextNumber(), 1 - gone.Team, fight.Fighters[0].Id, shares)
                 { Lasted = fight.Lasted, Rounds = fight.Round, Kind = fight.Kind }, fight);
@@ -685,7 +684,8 @@ public sealed partial class FightHandler(
             }
 
             earned = ModulatedExperience.Of((long)(earned * faster[client.Character.Id]), Experience.LevelAt(client.Character.Experience), fighter.Who.Level, levels.DefaultIfEmpty().Max());
-            long before = kitchen ? client.Character.Experience : Settle(client, fighter, earned);
+            earned = kitchen ? 0 : earned;
+            long before = Settle(client, fighter, earned); // it stays on the cell where its client has it, out of a kitchen too
             shares.Add(ShareOf(fighter, before, earned, won && !kitchen && !client.IsSimulated ? await LootAsync(client, fighter, beaten, run, result.DungeonBoss, fight, tries) : []));
         }
 

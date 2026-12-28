@@ -423,6 +423,23 @@ public sealed partial class HeroTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Whoever_leaves_the_kitchen_is_where_its_client_shows_it()
+    {
+        if (MapTests.Client is null)
+            return;
+        _store.Save(_store.Of(Player).Single(c => c.Id == _first) with { Place = new Place(885, 1, 0, 0) });
+        using var client = await EnterWithHeroAsync();
+        await client.SayAsync("ElementActionRequest", WorldChannel, new WireWriter().Long(23619).Short(541).Short(0).ToArray());
+        await client.WaitForAsync("FightCreationEnd");
+        var chef = _server.Parts.Fights.Of(Of(Player))!.FighterOf(Of(Player))!;
+        await client.SayAsync("FightGiveUpRequest", WorldChannel, []);
+        await SettleAsync(client);
+        Place left = Of(Player).Character!.Place;
+        Assert.Equal((chef.Cell.X, chef.Cell.Y), (left.X, left.Y));
+        Assert.NotEqual((1, 0), (left.X, left.Y));
+    }
+
+    [Fact]
     public async Task Inspecting_a_guard_post_shows_one_bubble_and_rewards_each_eligible_hero_once()
     {
         if (MapTests.Client is null)
