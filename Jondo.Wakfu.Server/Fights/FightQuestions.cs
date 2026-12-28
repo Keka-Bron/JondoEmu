@@ -30,7 +30,7 @@ internal sealed class FightQuestions(
             "geteffecttargetoriginalcontroller" => target is null ? 0 : Player(target).Id,
             "getcurrentfighterid" => fight.Current?.Id ?? 0,
             "isnextfighterwithbreedintimeline" => Yes(fight.NextInTimeline()?.Who.Breed == (int)first),
-            "ischaracter" => Yes(who?.Who.Kind == ActorKind.Player),
+            "ischaracter" => Yes(holder is { Who.Kind: not ActorKind.Ground }),    // monsters too: only what lies on the ground is none (eRO and eLr of the client)
             "getdistancebetweencasterandtarget" => target is null ? (doer ?? caster).DistanceTo(cell) : (doer ?? caster).DistanceTo(target),
             "istargetcellfree" => Yes(fight.IsFree(cell)),
             "hasvalidpathtotarget" => Yes(HasPath(given)),
