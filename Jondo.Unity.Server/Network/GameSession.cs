@@ -9,7 +9,7 @@ using Jondo.Unity.ServerMods;
 namespace Jondo.Unity.Server.Network
 {
     /// <summary>One connected game client and all state that belongs exclusively to it.</summary>
-    public sealed class GameSession : ICharacterSession
+    public sealed partial class GameSession : ICharacterSession
     {
         private static readonly IGameCodec DefaultCodec = new GameCodec();
         private static long _nextHaapiSessionUid;
@@ -156,6 +156,7 @@ namespace Jondo.Unity.Server.Network
 
             if (message is InventoryWeightEvent) OwesWeight = false;
             else if (InventoryMessages.ChangesWeight(message)) OwesWeight = true;
+            if (await HoldsSequenceAsync(message)) return;
             await SendAsync(_codec.Encode(new GameFrame(message)));
 
             if (message is InventoryWeightEvent)

@@ -412,19 +412,21 @@ namespace Jondo.Unity.Server.Handlers
         /// <paramref name="room"/>, where the group one comes to complete is. False when the key
         /// is gone by now.
         /// </summary>
-        internal static async Task<bool> EnterByMatchAsync(GameSession session, DungeonManager.Dungeon dungeon, long room = 0)
+        internal static async Task<bool> EnterByMatchAsync(GameSession session, DungeonManager.Dungeon dungeon, long room = 0, bool randomEntry = false)
         {
             var state = session.State;
             bool freeEntryLeft = dungeon.OnKeyring && DungeonKeyring.FreeEntryLeft(state.CharacterId, dungeon.Id, DateTime.Now);
             var method = Chosen(session, dungeon, new DungeonDoor.Options(), 0, freeEntryLeft) ?? EntryMethod.Key;
             bool freeEntry = method == EntryMethod.Keyring && freeEntryLeft;
-            if (!TryTakeTheKey(session, dungeon, method, freeEntry, out long uid, out int item))
+            long uid = 0;
+            int item = 0;
+            if (!randomEntry && !TryTakeTheKey(session, dungeon, method, freeEntry, out uid, out item))
             {
                 await TellAsync(session, Refusal(session, dungeon, method, false, freeEntryLeft, DateTime.Now));
                 return false;
             }
             long to = room != 0 && dungeon.Rooms.Contains(room) ? room : dungeon.FirstRoom;
-            var admission = await CommitAdmissionAsync(session, dungeon, to, uid, method == EntryMethod.Keyring,
+            var admission = await CommitAdmissionAsync(session, dungeon, to, uid, !randomEntry && method == EntryMethod.Keyring,
                 weigh: true, warnOnFailure: false);
             if (admission == null) return false;
             if (uid != 0)

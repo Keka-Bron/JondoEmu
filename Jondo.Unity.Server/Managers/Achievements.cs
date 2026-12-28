@@ -144,7 +144,7 @@ namespace Jondo.Unity.Server.Managers
             // them, with who did it (the captured lists name up to four different characters). The
             // character's own row is preferred, then a paid one. One another character did is still
             // his to earn and be paid for (AchievementLog.Owner), as the game has had it since 2.45:
-            // only the items of the Donjons, Monstres and Événements ones are paid once per account.
+            // dungeon, monster, event and seasonal Ovaton items are paid once per account.
             long account = DatabaseManager.GetCharacterById(characterId)?.AccountId ?? 0;
             var rowsOf = account != 0
                 ? DatabaseManager.LoadAccountAchievements(account)
@@ -754,7 +754,7 @@ namespace Jondo.Unity.Server.Managers
                 owed.AddRange(log.Unclaimed().Where(Mine).OrderBy(i => i));
             }
 
-            // The items of the Donjons, Monstres and Événements ones are paid once per account: those
+            // For categories that pay items once per account, those
             // another character of it has already taken are not paid again.
             HashSet<int>? takenByOthers = null;
             bool ItemsTaken(int id)
@@ -872,8 +872,7 @@ namespace Jondo.Unity.Server.Managers
                 // young's equipment the monsters drop keeps it from the fifth Temporis only.
                 "ST" => ServerSeason,
 
-                // Sv is the server-wide, week-long world quest where players gather items to open
-                // the Grozilla and Grasmera door. Its event ID and state are not mapped yet.
+                // Sv needs a key. Only the sheet for Bo Peye's wager is identified.
                 "Sv" => null,
 
                 // The date on the server's clock, Paris's, the client's DayCriterion and
@@ -899,6 +898,9 @@ namespace Jondo.Unity.Server.Managers
 
                 // Every account is subscribed here: its end date is a year away (Subscription).
                 "PZ" => 1,
+                // Same account policy as Dofus2ItemCriteria. The 3.6 client supplies Pz=0
+                // for Peltifera (2514) but does not define the server-side check.
+                "Pz" => 0,
 
                 // The client's AlwaysTrueCriterion (mw.ood): «BT=1» on 45 old quests.
                 "BT" => 1,
@@ -937,9 +939,15 @@ namespace Jondo.Unity.Server.Managers
                 // A world event going on (WorldEvents): «WE=230», Osavora's Repos.
                 "WE" => WorldEvents.IsActive((int)key, new DateTimeOffset(Almanax.Clock())) ? 1 : 0,
 
-                // Keep Sv unresolved until its world-quest event ID and state are mapped; guessing
+                "Nf" when key == FossilAmber.Mission =>
+                    FossilAmber.Available(S.CharacterId, new DateTimeOffset(QuestLog.Clock())) ? 0 : 1,
+
+                // Use the same week as the NPC dialogue in PlayerCriteria and quest 758.
+                "Sv" when key == 970 && flag == "" => VulkaniaWager.Sheet(QuestLog.Clock()),
+                // Keep the rest of Sv unresolved until its world-quest event ID and state are mapped; guessing
                 // here could turn the Grozilla and Grasmera door requirement into a false match.
                 "Sv" => null,
+                "PJ" when key == 0 && flag == "a" => S.Jobs.Values.Select(job => job.Level).DefaultIfEmpty(1).Max(),
 
                 // A content switch, on, or a yearly event while it runs (SeasonalEvents): «Sc=967», Halouine.
                 "Tw" => OsatopiaSeason.Enabled ? Tally("Tw", key) : 0,

@@ -51,6 +51,9 @@ public sealed record Deed
     public IReadOnlyList<int> Goals { get; init; } = [];
     public IReadOnlyList<int> Quests { get; init; } = [];
 
+    /// <summary>Whether they are hunts: each of a party is given those of its own level, and all the same one of the category below.</summary>
+    public bool ShareHunt { get; init; }
+
     /// <summary>The category of the client's quests of which it gives one, any of those that the player may have; 0 is none.</summary>
     public int OneOf { get; init; }
 
@@ -175,7 +178,10 @@ public sealed record Reveal(long Element, string When)
 /// <summary>What happens to whoever uses something of a world.</summary>
 /// <param name="Element">Its number, among the elements of the client.</param>
 /// <param name="When">What has to hold, in the client's own words; the first one that does is the one that happens.</param>
-public sealed record Touch(long Element, string When, Deed Deed);
+public sealed record Touch(long Element, string When, Deed Deed)
+{
+    public long World { get; init; }
+}
 
 /// <summary>What our own content file says of them: where each one stands and what is said after each reply.</summary>
 public sealed record NpcContent(IReadOnlyList<Npc> Npcs, IReadOnlyDictionary<int, int> Replies, IReadOnlyList<int> Endings)
@@ -294,6 +300,7 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
         handlers["DialogCloseRequest"] = (client, _) =>
         {
             client.ModuleOffer = null;
+            client.Boarding = null;
             return Task.CompletedTask;
         };
     }
@@ -316,6 +323,7 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
     public void Forget(WakfuConnection client)
     {
         client.ModuleOffer = null;
+        client.Boarding = null;
         lock (_playing)
             _playing.Remove(client);
         _waiting.Remove(client);
@@ -495,7 +503,8 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
     /// <summary>A player uses something of a world; false when that does nothing for it.</summary>
     public async Task<bool> TouchAsync(WakfuConnection client, long element)
     {
-        if (_dialogs.Count == 0 || IsPlaying(client) || content.Touches.FirstOrDefault(touch => touch.Element == element && quests.QuestionsOf(client)?.Holds(touch.When) == true) is not { } what)
+        if (_dialogs.Count == 0 || IsPlaying(client) || content.Touches.FirstOrDefault(touch => touch.Element == element
+            && (touch.World == 0 || touch.World == client.Character?.Place.World) && quests.QuestionsOf(client)?.Holds(touch.When) == true) is not { } what)
             return false;
         await DoAsync(client, what.Deed);
         return true;
@@ -518,10 +527,15 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
                 await GiveAsync(client, item, missing);
         }
         await quests.DoneAsync(client, deed.Goals);
-        foreach (int quest in deed.Quests)
-            await quests.StartAsync(client, quest);
-        if (deed.OneOf != 0)
-            await quests.StartOneAsync(client, deed.OneOf);
+        if (deed.ShareHunt)
+            await quests.StartHuntAsync(client, deed.Quests, deed.OneOf);
+        else
+        {
+            foreach (int quest in deed.Quests)
+                await quests.StartAsync(client, quest);
+            if (deed.OneOf != 0)
+                await quests.StartOneAsync(client, deed.OneOf);
+        }
         foreach (var (name, value) in deed.Notes)
             quests.Note(client, name, value);
         if (afterFight)
@@ -640,6 +654,7 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
     private async Task TalkAsync(WakfuConnection client, WireReader body)
     {
         client.ModuleOffer = null;
+        client.Boarding = null;
         (long id, long action) = NpcActionRequest.Read(body);
         long index = FirstId - id;
         if (index < 0 || index >= _npcs.Count || _npcs[(int)index] is not { } npc
@@ -669,6 +684,8 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
                 client.ModuleOffer = (client.Character.Id, client.TalksTo with { Copy = place.Copy });
             }
         }
+        if (dialog is 1729 or 3212)
+            client.Boarding = (client.Character.Id, client.TalksTo with { Copy = place.Copy }, dialog);
         if (dialog != 0)
             await client.SendAsync(new DialogOpen(dialog, id));
         await quests.TalkedAsync(client, npc.Kind);
@@ -698,6 +715,27 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
         DialogReplyRequest request = DialogReplyRequest.Read(body);
         DialogReply? reply = _dialogs.GetValueOrDefault(request.DialogId)?.Replies.FirstOrDefault(each => each.Id == request.ReplyId);
         bool allowed = reply is not null && quests.QuestionsOf(client)?.Holds(reply.Criterion) != false;
+        var boarding = client.Boarding;
+        client.Boarding = null;
+        if (allowed && request.DialogId is 1729 or 3206 or 3207 or 3212)
+        {
+            // The final confirmation has no condition of its own. Recheck the
+            // original travel option for every journal before granting passage.
+            int origin = request.DialogId switch { 3206 => 7990, 3207 => 7991, _ => request.DialogId };
+            if (boarding is not { } ticket || client.Character is not { } passenger
+                || ticket.Character != passenger.Id || ticket.Reply != origin
+                || passenger.Place.World != ticket.At.World || passenger.Place.Copy != ticket.At.Copy
+                || Math.Abs(passenger.Place.X - ticket.At.X) > Earshot || Math.Abs(passenger.Place.Y - ticket.At.Y) > Earshot)
+                allowed = false;
+            else if (origin is 7990 or 7991)
+            {
+                reply = _dialogs[1729].Replies.FirstOrDefault(option => option.Id == origin);
+                allowed = reply is not null && quests.QuestionsOf(client)?.Holds(reply.Criterion) == true;
+            }
+            else if (request.ReplyId is 7990 or 7991)
+                client.Boarding = (ticket.Character, ticket.At, request.ReplyId);
+        }
+
         var module = client.ModuleOffer;
         client.ModuleOffer = null;
         if (request is { DialogId: 4105, ReplyId: 10270 })

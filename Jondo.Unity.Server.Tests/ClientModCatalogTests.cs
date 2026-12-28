@@ -9,6 +9,52 @@ namespace Jondo.Unity.Server.Tests;
 public sealed class ClientModCatalogTests
 {
     [Fact]
+    public void Standalone_client_metadata_is_published_only_with_the_enabled_dll()
+    {
+        var folder = Directory.CreateTempSubdirectory();
+        try
+        {
+            File.WriteAllBytes(Path.Combine(folder.FullName, "NpcPortraits.dll"), [1]);
+            string path = Path.Combine(folder.FullName, "NpcPortraits.manifest.json");
+            File.WriteAllText(path, """
+                {"id":"NpcPortraits.dll","clientAsset":"NpcPortraits.dll",
+                 "description":{"fr":"Portrait animé"},"settings":{"title":{"fr":"Portraits des PNJ"}}}
+                """);
+            Assert.Empty(new ClientModCatalog(folder.FullName, []).CreateManifest().Mods);
+            var catalog = new ClientModCatalog(folder.FullName, ["NpcPortraits.dll"]);
+            var entry = Assert.Single(catalog.CreateManifest().Mods);
+            Assert.Equal("NpcPortraits.dll", entry.Id);
+            Assert.Equal("Portrait animé", entry.Description!["fr"]);
+            Assert.Equal("Portraits des PNJ", entry.Title!["fr"]);
+
+            File.WriteAllText(path, "{");
+            Assert.Null(Assert.Single(catalog.CreateManifest().Mods).Description);
+            using var download = catalog.OpenDownload("NpcPortraits.dll");
+            Assert.NotNull(download);
+        }
+        finally { folder.Delete(recursive: true); }
+    }
+
+    [Fact]
+    public void Package_metadata_is_published_with_its_client_asset()
+    {
+        var folder = Directory.CreateTempSubdirectory();
+        try
+        {
+            File.WriteAllBytes(Path.Combine(folder.FullName, "Heroes.dll"), [1]);
+            var asset = new ClientModCatalog.Asset(folder.FullName, "Heroes.dll")
+            {
+                Id = "heroes", Description = new() { ["fr"] = "Groupe de héros" },
+                Title = new() { ["fr"] = "Héros" },
+            };
+            var entry = Assert.Single(new ClientModCatalog(folder.FullName, [], [asset]).CreateManifest().Mods);
+            Assert.Equal("heroes", entry.Id);
+            Assert.Equal("Groupe de héros", entry.Description!["fr"]);
+            Assert.Equal("Héros", entry.Title!["fr"]);
+        }
+        finally { folder.Delete(recursive: true); }
+    }
+    [Fact]
     public void Manifest_preserves_configured_order_and_omits_unavailable_mods()
     {
         var folder = Directory.CreateTempSubdirectory();

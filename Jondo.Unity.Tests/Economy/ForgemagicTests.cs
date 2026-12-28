@@ -140,6 +140,24 @@ namespace Jondo.Unity.Tests.Economy
         }
 
         [Fact]
+        public void Exotic_and_over_lines_share_the_101_budget_after_natural_rolls()
+        {
+            Weights();
+            var mp = new Forgemagic.Rune(1, MP, 1);
+            Assert.True(Forgemagic.OddsOf(Boots, new[] { E(Strength, 31) }, mp).Clean > 0);
+            Assert.Equal(0, Forgemagic.OddsOf(Boots, new[] { E(Strength, 32) }, mp).Clean);
+            Assert.Equal(0, Forgemagic.OddsOf(Boots, new[] { E(Strength, 31), E(Vitality, 21) }, mp).Clean);
+            Assert.Equal(0, Forgemagic.OddsOf(Boots, new[] { E(Strength, 16), E(Strength, 16) }, mp).Clean);
+            var stat = new Forgemagic.Rune(1, Strength, 1);
+            var full = new[] { E(MP, 1), E(Strength, 31), E(Forgemagic.PoolEffect, 500) };
+            Assert.Equal(new Forgemagic.Odds(0, 0, 1), Forgemagic.OddsOf(Boots, full, stat));
+            Assert.Equal(Forgemagic.Outcome.Failure, Forgemagic.Apply(Boots, full, stat, new Scripted(0)).Outcome);
+            var partial = Forgemagic.Apply(Boots, new[] { E(MP, 1), E(Strength, 31) }, stat, new Scripted(0));
+            Assert.Equal(Forgemagic.Outcome.Partial, partial.Outcome);
+            Assert.DoesNotContain(partial.Effects, e => e.Effect == MP);
+        }
+
+        [Fact]
         public void Nothing_goes_over_a_weight_of_101()
         {
             Weights();

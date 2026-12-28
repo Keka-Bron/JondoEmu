@@ -33,11 +33,13 @@ public sealed class Dungeons
     private readonly ConcurrentDictionary<long, Lazy<DungeonPlan>> _plans = new();
     private readonly ConcurrentDictionary<long, IReadOnlyList<MonsterArea>> _areas = new();
     private readonly IReadOnlyDictionary<long, IReadOnlyList<(int X, int Y)>> _gaps;
+    private readonly ILookup<long, Placement> _placements;
 
     /// <param name="contentFolder">Where what the client's maps do not close is said.</param>
     public Dungeons(string clientFolder, WorldMaps maps, IReadOnlyDictionary<int, Monster> kinds, string? contentFolder = null)
     {
         _gaps = DungeonPlan.Gaps(contentFolder);
+        _placements = Placement.Load(contentFolder);
         (_maps, _elements, _teleporters, _kinds) = (maps, new WorldElements(clientFolder), Teleporter.All(clientFolder), kinds);
         _byWorld = Dungeon.All(clientFolder).Values.Where(dungeon => dungeon.World != 0 && dungeon.Monsters.Count > 0)
             .DistinctBy(dungeon => dungeon.World).ToDictionary(dungeon => dungeon.World);
@@ -79,15 +81,22 @@ public sealed class Dungeons
         foreach (DungeonRoom room in plan.Rooms.Where(room => room.Groups > 0))
         {
             List<Place> spots = SpotsIn(plan, room, room.Id == plan.Last);
+            Placement[] known = [.. _placements[world].Where(placement => placement.Room == room.Id)];
             for (int at = 0; at < room.Groups; at++)
             {
                 bool last = room.Id == plan.Last && at == room.Groups - 1;
                 if (!last && others.Length == 0)
                     continue;
                 Place spot = last ? spots[^1] : spots[at % spots.Count];
+                // Where the game's cells are known, the group stands among those of the monsters.
+                Placement? placement = known.Length == 0 ? null : last ? known[^1] : known[at % known.Length];
+                if (placement is not null && CellNear(room, placement.Middle) is { } start && CellNear(room, Placement.MiddleOf(placement.Monsters)) is { } among)
+                    (spot, placement) = (among, placement with { Start = start });
+                else
+                    placement = null;
                 areas.Add(new MonsterArea(world, spot.X, spot.Y, 2, 1, others.Length > 0 ? others : [boss])
                 {
-                    Name = $"Dungeon {dungeon.Id}, {areas.Count + 1}", Dungeon = dungeon.Id, Boss = last ? boss : 0, Room = room.Id, Order = at,
+                    Name = $"Dungeon {dungeon.Id}, {areas.Count + 1}", Dungeon = dungeon.Id, Boss = last ? boss : 0, Room = room.Id, Order = at, Placement = placement,
                     Ground = GroundAround(plan, room, spot), Within = cell => plan.RoomOf(cell) == room.Id,
                     Smallest = last ? Math.Min(WithBoss, others.Length + 1) : FewestTogether,
                     Biggest = last ? Math.Min(WithBoss, others.Length + 1) : MostTogether,
@@ -97,6 +106,11 @@ public sealed class Dungeons
 
         return [.. areas.OrderBy(area => area.Boss != 0)];
     }
+
+    /// <summary>The cell of a room nearest to a place on the map, the lowest of them where there are floors over floors.</summary>
+    private static Place? CellNear(DungeonRoom room, (int X, int Y) at) => room.Cells.Keys
+        .OrderBy(cell => Math.Abs(cell.X - at.X) + Math.Abs(cell.Y - at.Y)).ThenBy(cell => cell.Altitude).ThenBy(cell => cell.X).ThenBy(cell => cell.Y)
+        .Select(cell => (Place?)cell).FirstOrDefault();
 
     /// <summary>The ground of a fight that broke out in a cell, with all the doors shut: one climbs less in a fight than walking.</summary>
     private Arena ArenaAt(DungeonPlan plan, Place cell) => new(cell, _maps, shut: (x, y) => plan.GatesAt(x, y).Any());

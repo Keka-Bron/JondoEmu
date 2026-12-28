@@ -26,13 +26,14 @@ internal static class PlayerCardMessages
             ? Alignments.Level(target) : 0;
 
         // The client looks up every displayed job in the levels map, including untrained jobs.
-        var xp = DatabaseManager.LoadJobExperience(characterId);
+        var owner = DatabaseManager.GetCharacterById(characterId);
+        long accountId = owner?.AccountId ?? 0;
+        var xp = owner == null ? new() : DatabaseManager.LoadJobExperience(owner.AccountId, owner.ServerId);
         var jobs = ArtisanHandler.Jobs().Where(j => j != WorkshopHandler.BaseJob).Union(xp.Keys).Order()
             .ToDictionary(j => j, j => xp.TryGetValue(j, out long value) ? Managers.JobExperience.LevelOf(value) : 1);
         var shown = Wardrobe.CardJobsOf(characterId).Where(jobs.ContainsKey).ToArray();
         var guild = GuildStore.GuildOf(characterId) is { } g ? GuildStateMessages.Information(g) : null;
         var alliance = AllianceStore.AllianceOf(characterId) is { } a ? MapActorMessages.Alliance(a) : null;
-        long accountId = DatabaseManager.GetCharacterById(characterId)?.AccountId ?? 0;
         var house = accountId == 0 ? null : HouseStore.OwnedBy(accountId).Select(HouseHandler.OwnedOf).FirstOrDefault(h => h != null);
         return new(new(level, alignment.HonourGrade, CharacteristicsMessages.AlignmentSide(alignment.Side)),
             guild == null ? null : new(guild.Id, guild.SocialInformation?.Emblem, guild.Name), jobs, null, shown,

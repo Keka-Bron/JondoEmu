@@ -193,15 +193,16 @@ namespace Jondo.Unity.Tests.Economy
         {
             var asker = Player(9_000_000_016, 0);
             var asked = Player(9_000_000_017, 0);
+            const string forged = "[[118,7,0,0],[-1,950,0,0],[988,0,0,0,\"Test\"]]";
             long whole = Jondo.Unity.Server.DatabaseManager.NextItemUid();
             long stack = Jondo.Unity.Server.DatabaseManager.NextItemUid();
             try
             {
                 using (SessionContext.Push(asker))
                 {
-                    Assert.True(Jondo.Unity.Server.DatabaseManager.InsertCharacterItem(whole, asker.CharacterId, 6902, 1, Jondo.Unity.Server.Managers.Equipment.Bag, null));
+                    Assert.True(Jondo.Unity.Server.DatabaseManager.InsertCharacterItem(whole, asker.CharacterId, 6902, 1, Jondo.Unity.Server.Managers.Equipment.Bag, forged));
                     Assert.True(Jondo.Unity.Server.DatabaseManager.InsertCharacterItem(stack, asker.CharacterId, 6903, 10, Jondo.Unity.Server.Managers.Equipment.Bag, null));
-                    Jondo.Unity.Server.Managers.Equipment.Add(asker, whole, 6902, 1, Jondo.Unity.Server.Managers.Equipment.Bag, null);
+                    Jondo.Unity.Server.Managers.Equipment.Add(asker, whole, 6902, 1, Jondo.Unity.Server.Managers.Equipment.Bag, forged);
                     Jondo.Unity.Server.Managers.Equipment.Add(asker, stack, 6903, 10, Jondo.Unity.Server.Managers.Equipment.Bag, null);
                 }
 
@@ -222,6 +223,10 @@ namespace Jondo.Unity.Tests.Economy
                 {
                     var got = new List<Jondo.Unity.Server.Managers.Equipment.Item>(Jondo.Unity.Server.Managers.Equipment.All(asked));
                     Assert.Equal(2, got.Count);
+                    var exchanged = Assert.Single(got, i => i.Template == 6902);
+                    Assert.Equal(0d, Jondo.Unity.Server.Managers.Forgemagic.PoolOf(exchanged.Effects));
+                    Assert.Equal("[[118,7,0,0],[988,0,0,0,\"Test\"]]",
+                        Jondo.Unity.Server.Managers.HavenBagStore.FromInventory(asked.CharacterId, exchanged.Uid)!.Effects);
                     Assert.Contains(got, i => i.Template == 6902 && i.Quantity == 1 && i.Uid != whole);
                     Assert.Contains(got, i => i.Template == 6903 && i.Quantity == 4 && i.Uid != stack);
                     Assert.All(got, i => Assert.NotNull(Jondo.Unity.Server.Managers.HavenBagStore.FromInventory(asked.CharacterId, i.Uid)));

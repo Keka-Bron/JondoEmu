@@ -278,7 +278,7 @@ public static class MonsterMind
         int breed = effect.Values[0].Rounded(known.Level);
         if (!known.OnFreeCellOnly || known.PerTurn == 0 && known.Cooldown == 0 || known.Others.Count != 0
             || known.Criterion.Contains("GetRandomNumber", StringComparison.OrdinalIgnoreCase) || effect.Criterion.Length != 0
-            || effect.Values.Count > 4 && effect.Values[4].Rounded(known.Level) is >= 0 and <= 1 and var side && side != self.Team
+            || effect.Values.Count > 4 && effect.Values[4].Rounded(known.Level) is >= 0 and <= 1 and var side && fight.NumberOf(side) != self.Team
             || fight.Fighters.Any(other => other.Summoner == self && other.Who.Breed == breed && other.Present)
             || !self.HasLeft(known, self.Cell))
             return null;

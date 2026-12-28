@@ -18,6 +18,23 @@ public sealed class ClientModSyncTests : IDisposable
     private readonly string _cache = Path.Combine(Path.GetTempPath(), $"jondo-mod-sync-{Guid.NewGuid():N}");
 
     [Fact]
+    public void Downloaded_manifests_preserve_localized_mod_metadata()
+    {
+        var mod = Entry("Heroes.dll", [1]) with
+        {
+            Id = "heroes", Description = new() { ["fr"] = "Groupe de héros" },
+            Title = new() { ["fr"] = "Héros" },
+        };
+        using var feed = new Feed(mod);
+        feed.Blobs.Add(mod.Name, [1]);
+        using var http = new HttpClient(feed);
+        var kept = Assert.Single(Read(Prepare(http, "", (_, _, _) => true)).Mods);
+        Assert.Equal("heroes", kept.Id);
+        Assert.Equal("Groupe de héros", kept.Description!["fr"]);
+        Assert.Equal("Héros", kept.Title!["fr"]);
+    }
+
+    [Fact]
     public void An_approved_manifest_downloads_missing_blobs_and_reuses_them_after_reordering()
     {
         byte[] firstDll = [1, 2, 3];

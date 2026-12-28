@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
@@ -174,6 +174,7 @@ namespace Jondo.Unity.Server.Handlers
                 return null;
             }
 
+            harvest.Instance = instance;
             session.State.Harvest = harvest;
             try
             {
@@ -221,6 +222,35 @@ namespace Jondo.Unity.Server.Handlers
             const int width = Jondo.Unity.World.Maps.MapGeometry.MapWidth;
             const int half = Jondo.Unity.World.Maps.MapGeometry.MapHeight / 2;
             return (width * across + half * down, width * across - half * down);
+        }
+
+        /// <summary>
+        /// Whoever leaves in the middle of gathering (another character taken in hand, the way back to the
+        /// character list, a connection gone) gets nothing and the resource is whole again at once. Moving away
+        /// cancels it that way, but these leave the client and the map as they are, so both are told here: the one
+        /// who gathered that the use is over, everybody that the resource is free.
+        /// </summary>
+        /// <param name="session">The one gathering.</param>
+        /// <param name="tellHimself">False for a connection that is gone.</param>
+        internal static async Task StopAsync(GameSession session, bool tellHimself = true)
+        {
+            if (session.State.Harvest is not { } harvest) return;
+            var resource = harvest.Resource;
+            session.State.CancelHarvest();
+            using var context = SessionContext.Push(session);
+            try
+            {
+                if (tellHimself) await session.SendAsync(InteractiveUseMessages.Ended(resource.ElementId));
+                // A quest's site is not one of the map's resources: it declares itself.
+                if (!Resources.Is(resource.MapId, resource.ElementId))
+                {
+                    await QuestHarvests.PublishAsync(resource.MapId, resource.ElementId);
+                    return;
+                }
+                if (tellHimself) await ShowStateAsync(session, resource, harvest.Instance, ResourceState.Full);
+                await TellTheMapAsync(session, resource, harvest.Instance);
+            }
+            catch (Exception ex) { Console.WriteLine($"[Jobs] Element {resource.ElementId} was freed but not announced: {ex.Message}"); }
         }
 
         // A map transfer must close the client's use before discarding the source map.
@@ -403,15 +433,32 @@ namespace Jondo.Unity.Server.Handlers
                 if (teaches)
                 {
                     subeNivel = SessionContext.State.AddJobExperience(resource.JobId, awardXp, out total, out nivel);
-                    DatabaseManager.SaveJobExperience(characterId, resource.JobId, total);
+                    var (accountId, serverId) = WorkshopHandler.JobOwnerOf(session);
+                    long saved = DatabaseManager.SaveJobExperience(accountId, serverId, resource.JobId, total, allowDecrease: false);
+                    if (saved > total)
+                    {
+                        int newLevel = JobExperience.LevelOf(saved);
+                        subeNivel |= newLevel > nivel;
+                        nivel = newLevel;
+                        total = saved;
+                        SessionContext.State.Jobs[resource.JobId] = new JobExperience.Progress
+                        {
+                            JobId = resource.JobId,
+                            Experience = total,
+                        };
+                    }
                 }
 
                 // The new level goes before the experience, as the wheat that took the farmer to
                 // level 2 sends it: isz, then irq.
                 if (subeNivel) await WorkshopHandler.SendLevelUpAsync(session, resource.JobId, nivel);
 
-                if (teaches) await session.SendAsync(new Game.JobExperiencesUpdateEvent([new(resource.JobId, JobExperience.Next(nivel),
-                    nivel, JobExperience.Floor(nivel), total)]));
+                if (teaches)
+                {
+                    await session.SendAsync(new Game.JobExperiencesUpdateEvent([new(resource.JobId, JobExperience.Next(nivel),
+                        nivel, JobExperience.Floor(nivel), total)]));
+                    await WorkshopHandler.SyncJobExperienceAsync(session, [(resource.JobId, total)]);
+                }
 
                 // The job achievements: "Alcanzar el nivel 10 en 1 oficio" and its kind.
                 if (subeNivel) await Managers.Achievements.AfterJobLevelAsync(session);

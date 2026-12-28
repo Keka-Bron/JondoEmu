@@ -21,10 +21,10 @@ public sealed partial class Fight
     }
 
     /// <summary>Has the clients play what an effect is only there to show, on somebody or on a cell.</summary>
-    internal void Play(Fighter caster, Fighter? target, SpellEffect effect, Cell cell)
+    internal void Play(Fighter caster, Fighter? target, SpellEffect effect, Cell cell, IReadOnlyList<(int Field, long Value)>? detail = null)
     {
         if (effect.Script > 0)
-            Tell(new EffectExecution(Id, NextNumber(), effect.Action, effect.Id, caster.Id, target is null || target.Who.Kind == ActorKind.Ground ? EffectExecution.Nobody : target.Id, 0) { At = cell });
+            Tell(new EffectExecution(Id, NextNumber(), effect.Action, effect.Id, caster.Id, target is null || target.Who.Kind == ActorKind.Ground ? EffectExecution.Nobody : target.Id, 0) { At = cell, Detail = detail ?? [] });
     }
 
     /// <summary>Tells of a characteristic that is so much from now on.</summary>

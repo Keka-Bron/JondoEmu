@@ -12,7 +12,7 @@ using Game = Jondo.Unity.Protocol.Game;
 
 namespace Jondo.Unity.Tests.Quests;
 
-[Collection(AlmanaxTests.AlmanaxClock)]
+[Collection(HeldEvents.Alone)]
 public sealed class VulkaniaBloodTests
 {
     private const int Serum = 15586, Blood = 15588, Orichor = 15206;

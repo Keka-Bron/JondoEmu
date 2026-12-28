@@ -168,7 +168,7 @@ public sealed class DeviceHandler(QuestHandler quests, ItemHandler items, Travel
         ["1737"] => [3262, 3265],
         ["1738"] => [3261, 3264],
         ["1739"] => [3263, 3266],
-        ["1743"] when step.Id == 1569 => [3277],
+        ["1743"] when step.Id == 1569 => [3277, 3278, 3278],
         ["1749"] => [3285],
         ["1751"] => [3286],
         ["1753"] => [3287],

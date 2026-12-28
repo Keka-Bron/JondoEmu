@@ -291,6 +291,36 @@ public sealed partial class HeroTests
         }
     }
 
+    /// <summary>The lessons of the dojo of Rii (quest 5143, "Principles of Combat"), as its replies begin them.</summary>
+    [Theory]
+    [InlineData(13322, 10574)]
+    [InlineData(13323, 10575)]
+    public async Task A_lesson_is_fought_by_the_leader_alone_and_counts_for_its_heroes(int reply, int goal)
+    {
+        if (MapTests.Client is null)
+            return;
+        const int principles = 5143, right = 1102, wrong = 1103;
+        _store.Save(Kept(_first) with { Place = new Place(1388, 0, -17, 0) });
+        foreach (long id in new[] { _first, _hero })
+            _store.Storage.Quests.Save(id, new QuestLog { Started = { [principles] = 1 }, Goals = [10606, .. goal == 10574 ? Array.Empty<int>() : [10574]] });
+        using FakeClient client = await EnterWithHeroAsync();
+        WakfuConnection me = Of(Player);
+        Deed lesson = NpcContent.Load(new WakfuSettings().ContentFolder).Deeds[reply];
+        await _server.Parts.Residents.DoAsync(me, lesson);
+        await client.WaitForAsync("FightCreationEnd");
+        Fight fight = _server.Parts.Fights.Of(me)!;
+        Assert.Equal(_first, Assert.Single(fight.Fighters, each => each.Team == 0).Id);
+        await client.SayAsync("FightReadyRequest", WorldChannel, new WireWriter().Bool(true).ToArray());
+        await client.WaitForAsync("FighterTurnStart");
+        if (lesson.FromBehind)                           // the cell behind the bag, and those from where it is not hit well
+            Assert.Equal((1, 3), (fight.Zones.Count(zone => zone.Row.Id == right), fight.Zones.Count(zone => zone.Row.Id == wrong)));
+
+        await WinAsync();
+        await client.WaitForAsync("FightReport");
+        await SettleAsync(client);
+        Assert.All(new[] { _first, _hero }, id => Assert.Contains(goal, _store.Storage.Quests.Of(id).Goals));
+    }
+
     /// <summary>The players that have come into sight.</summary>
     private static IEnumerable<long> Spawned(FakeClient client) => client.Heard.Where(each => each.Name == "ActorSpawn").SelectMany(each =>
     {

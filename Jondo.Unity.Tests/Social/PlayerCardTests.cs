@@ -114,7 +114,7 @@ public sealed class PlayerCardTests
         long id = Create("Ficha-Tres");
         try
         {
-            DatabaseManager.SaveJobExperience(id, 26, JobExperience.Floor(200));
+            DatabaseManager.SaveJobExperience(Account, 1, 26, JobExperience.Floor(200));
             await using var owner = await ClientPipe.OpenAsync(Account, id, Map, "Ficha-Tres");
             async Task<PlayerCardGeneralInformation> General() => Assert.IsType<PlayerCardTabSuccessCaseGeneral>(
                 await Tab(owner, id, PlayerCardTab.General, 7)).Value;

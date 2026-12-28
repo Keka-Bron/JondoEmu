@@ -363,7 +363,8 @@ public sealed partial class Dofus2FightOptionsTests(ITestOutputHelper output)
         var join = One<GameFightJoinMessage>(heard);
         Assert.True(join.IsSpectator && join.IsFightStarted);
         Assert.Equal(3, heard.OfType<GameFightShowFighterMessage>().Count());
-        Assert.Single(heard.OfType<GameFightSpectateMessage>());
+        // The first round: the client shows one less than it is told.
+        Assert.Equal(2u, Assert.Single(heard.OfType<GameFightSpectateMessage>()).GameTurn);
         Assert.Single(heard.OfType<GameFightTurnListMessage>());
         Assert.True(Says(await leader.HeardAsync(), 0, 36));
 

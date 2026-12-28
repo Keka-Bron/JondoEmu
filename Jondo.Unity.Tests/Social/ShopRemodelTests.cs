@@ -48,8 +48,14 @@ public sealed class ShopRemodelTests
             Assert.NotEmpty(CharacterPresets.ForEdit(character, preset.Uuid)!.Spells);
             using (var connection = Open())
                 ColorPaletteManager.SavePaletteDirect(connection, character, 1, [1, 2, 3, 4, 5, 6]);
-            _ = KoliseoLadder.Of(character, 1, 200);
-            Sql(character, "UPDATE KoliseoRatings SET Rating=2500, League=3, BestLeague=3, PlacementLeft=0 WHERE CharacterId=$c;");
+            // Of() does not persist a fresh standing. Seed two real rows, including a demotion.
+            int season = KoliseoLadder.Current().Number;
+            Sql(character, $"""
+                INSERT INTO KoliseoRatings (CharacterId,Mode,Season,Rating,League,BestLeague,
+                    PlacementLeft,SeasonWins,SeasonFights,DayWins,DayFights,Day)
+                VALUES ($c,1,{season},2500,8,9,0,8,11,0,0,''),
+                       ($c,2,{season},1300,7,7,0,5,7,0,0,'');
+                """);
 
             Assert.True(CharacterRemodel.RequestAndSpend(Account, character, potion, ClassPotion, CharacterRemodel.Change.Class));
             Assert.Equal(0, Count(character, "SELECT COUNT(*) FROM CharacterItems WHERE CharacterId=$c AND Gid=16147;"));
@@ -79,8 +85,19 @@ public sealed class ShopRemodelTests
             Assert.Equal(2, Count(character, "SELECT COUNT(*) FROM CharacterQuests WHERE CharacterId=$c;"));
             Assert.Equal(1, Count(character, "SELECT COUNT(*) FROM CharacterQuests WHERE CharacterId=$c AND QuestId=1938 AND CompletedAt=12345;"));
             Assert.Equal(1, Count(character, "SELECT COUNT(*) FROM CharacterColorPalettes WHERE CharacterId=$c AND PaletteIndex=1 AND ColorsJson='[1,2,3,4,5,6]';"));
-            foreach (string table in new[] { "CharacterSpellChoices", "CharacterSpellBar", "CharacterSpellBarLevel", "KoliseoRatings" })
+            foreach (string table in new[] { "CharacterSpellChoices", "CharacterSpellBar", "CharacterSpellBarLevel" })
                 Assert.Equal(0, Count(character, $"SELECT COUNT(*) FROM {table} WHERE CharacterId=$c;"));
+            foreach (int mode in new[] { 1, 2 })
+            {
+                var standing = KoliseoLadder.Of(character, mode, 200);
+                Assert.Equal(KoliseoLadder.StartingRating(200), standing.Rating);
+                Assert.Equal(KoliseoLeagues.None, standing.League);
+                Assert.Equal(KoliseoLadder.PlacementFights, standing.PlacementLeft);
+                Assert.Equal(mode == 1 ? 9 : 7, standing.BestLeague);
+                Assert.Equal(mode == 1 ? 8 : 5, standing.SeasonWins);
+                Assert.Equal(mode == 1 ? 11 : 7, standing.SeasonFights);
+            }
+            Assert.Equal(9, KoliseoLadder.HighestLeague(character, 200));
             var retained = CharacterPresets.Find(character, preset.Uuid)!;
             Assert.Equal(equipment, retained.Items[1]);
             Assert.Empty(retained.Spells);

@@ -55,6 +55,7 @@ namespace Jondo.Unity.Launcher
 
             /// <summary>The Temporis editions this machine's own server says it has open.</summary>
             public int[] Editions { get; set; } = [];
+            public Dictionary<string, bool>? Mods { get; set; }
         }
 
         // ─── Operations ─────────────────────────────────────────────────────────
@@ -883,6 +884,8 @@ namespace Jondo.Unity.Launcher
                 Version = cuerpo.Value.TryGetProperty("version", out var v) ? (v.GetString() ?? Version) : Version,
                 Protocol = cuerpo.Value.TryGetProperty("protocolo", out var p) ? (p.GetString() ?? "") : GameVersion.Stable.Protocol,
                 Editions = ControlClient.EditionsIn(cuerpo),
+                Mods = cuerpo.Value.TryGetProperty("mods", out var mods) && mods.ValueKind == JsonValueKind.Object
+                    ? mods.Deserialize<Dictionary<string, bool>>() : null,
             };
         }
 

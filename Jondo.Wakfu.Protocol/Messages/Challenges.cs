@@ -77,3 +77,28 @@ public sealed record CreatureTouched(long Creature, long Player, long Action) : 
 {
     public void Write(WireWriter writer) => writer.Long(Creature).Long(Player).Long(Action);
 }
+
+/// <summary>How a challenge of a fight goes, by the client's numbers (fjm).</summary>
+public enum FightChallengeStage : byte
+{
+    Running = 0,
+    Met = 1,
+    Failed = 2,
+}
+
+/// <summary>The challenges of the fight one is in, each with how much prospecting and wisdom it gives.</summary>
+public sealed record FightChallengesOffered(IReadOnlyList<(int Id, int Prospecting, int Wisdom)> All) : IToClient
+{
+    public void Write(WireWriter writer)
+    {
+        writer.Byte((byte)All.Count);
+        foreach (var (id, prospecting, wisdom) in All)
+            writer.Int(id).Int(prospecting).Int(wisdom);
+    }
+}
+
+/// <summary>One of them has been met, or cannot be any more.</summary>
+public sealed record FightChallengeNow(int Id, FightChallengeStage Stage) : IToClient
+{
+    public void Write(WireWriter writer) => writer.Int(Id).Byte((byte)Stage);
+}

@@ -243,7 +243,10 @@ namespace Jondo.Unity.World.Achievements
         /// "Événementiel" ne peuvent être obtenus qu'une seule fois par compte et par serveur».
         /// </summary>
         public bool PaysItemsOncePerAccount(int achievementId)
-            => Of(achievementId) is { } achievement && ItemsOncePerAccount.Contains(RootCategoryOf(achievement.CategoryId));
+            // 3.6 guide 140 (text 1120365) limits seasonal Ovaton cosmetics to
+            // one per account. League achievements are in a different branch.
+            => Of(achievementId) is { } achievement &&
+               (achievement.CategoryId == 153 || ItemsOncePerAccount.Contains(RootCategoryOf(achievement.CategoryId)));
 
         /// <summary>The achievements of one category, in the order the category lists them.</summary>
         public IReadOnlyList<Achievement> InCategory(int categoryId)

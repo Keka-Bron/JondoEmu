@@ -210,6 +210,8 @@ internal sealed class FightQuestions(
             "getplayermaxlevel" => HighestLevel,                                   // it can be reached, not the one of anybody here
             "getfightersmaxlevel" => Levels(given).DefaultIfEmpty(0).Max(),
             "getfightersminlevel" => Levels(given).DefaultIfEmpty(short.MaxValue).Min(),
+            "getfighterslevelsum" => Levels(given).Sum(),
+            "getfightersleveldiff" => Levels(given).DefaultIfEmpty(0).Max() - Levels(given).DefaultIfEmpty(short.MaxValue).Min(),
             "gettriggeringeffecttargetbreedid" => cause?.OutsideTarget?.Who.Breed ?? OfNobody,
             "gettriggeringapplystatestateid" => cause?.AppliedState ?? OfNobody,
             "getfighterid" or "getcharacterid" => holder?.Id ?? OfNobody,

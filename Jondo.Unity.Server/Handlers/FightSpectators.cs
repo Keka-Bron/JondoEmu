@@ -48,6 +48,10 @@ namespace Jondo.Unity.Server.Handlers
             return sessions;
         }
 
+        /// <summary>Those of them who already have the board: what happens before it is on it.</summary>
+        private static IEnumerable<GameSession> WatchingNow(FightInstance fight)
+            => SpectatorsOf(fight).Where(session => !session.State.SpectatorBoardPending);
+
         /// <summary>Why this character may not watch that fight, or null when he may.</summary>
         internal static string? WhyNotWatch(FightInstance? fight, SessionState who, bool fromTheMap)
         {
@@ -238,6 +242,70 @@ namespace Jondo.Unity.Server.Handlers
             return true;
         }
 
+        /// <summary>The rows of the end screen as one of the fight sees them, or, with no character, as whoever watched it does.</summary>
+        private static List<Network.FightProtocol.FightResult> EndScreenOf(FightInstance fight, bool azulGana, long yo = 0,
+            long xpGained = 0, Network.FightProtocol.Spoils spoils = null, bool gane = false)
+        {
+            spoils ??= new Network.FightProtocol.Spoils();
+            var results = new List<Network.FightProtocol.FightResult>();
+            foreach (var f in fight.Azul)
+            {
+                if (f.EsInvocado || f.EsIlusion) continue;
+                results.Add(FinDe(f, azulGana, f.Id == yo, xpGained, spoils, gane, RewardOf(fight, f.Id)));
+            }
+            int lastWave = fight.Rojo.Count == 0 ? 0 : fight.Rojo.Max(f => f.Wave);
+            // A monster of the group brought back by another is still one of the group: Sylargh
+            // killed and revived by a zombie was missing from the end screen's enemies.
+            foreach (var f in fight.Rojo)
+            {
+                if (!f.BeatenAsGroupMember || f.EsIlusion) continue;
+                if (FellInAnEarlierWave(f, lastWave)) continue;
+                results.Add(FinDe(f, !azulGana, f.Id == yo, xpGained, spoils, gane, RewardOf(fight, f.Id)));
+            }
+
+            // An aggression between the cities: each one's honour, in the end screen's honour column.
+            foreach (var result in results) result.Pvp = AlignmentWar.ResultOf(fight, result.Fighter);
+            // And the tax collectors of the territory, among the winners, with what they took.
+
+            // The tax collector that was fought is a row on its side, the same for both sides, with
+            // its level: the client names it after its first and last name, which it knows from the
+            // fight. A bare entry, with no level, was «???», level 0; told again as monster 3859
+            // before the end, the screen drew it as an enemy's icon on the losers' side whatever it
+            // did -- under the defenders' winners and the attackers' losers alike. Its head stays a
+            // «?»: the client draws one for a player only.
+            if (fight.TaxCollectorUuid != null)
+            {
+                foreach (var result in results)
+                {
+                    var collector = fight.Buscar(result.Fighter);
+                    if (collector == null || collector.TaxCollectorFirstName <= 0) continue;
+                    result.Level = Math.Max(1, collector.Level);
+                    result.Xp = ExperienceTable.LevelFloor(result.Level);
+                }
+            }
+
+            return results;
+        }
+
+        /// <summary>The end screen, to those who watch: everybody's rows, and nothing of theirs in it.</summary>
+        private static async Task SpectatorsSeeTheEndAsync(FightInstance fight, bool azulGana)
+        {
+            var watching = WatchingNow(fight).ToList();
+            if (watching.Count == 0) return;
+            int duration = (int)Math.Max(0, (DateTime.UtcNow - fight.StartedAt).TotalMilliseconds);
+            var end = new Game.FightEndEvent(null, EndScreenOf(fight, azulGana).Select(FightSettlementMessages.Row)
+                .Concat(CollectorRows(fight)).ToArray(), [], duration, 0, null, -1);
+            foreach (var session in watching)
+            {
+                try
+                {
+                    await session.SendAsync(end);
+                    session.State.SpectatorSawTheEnd = true;
+                }
+                catch (Exception ex) { Program.LogDebug($"[Fight] Could not show {session.Id} the end: {ex.Message}"); }
+            }
+        }
+
         /// <summary>A fight over: its spectators go back where they were.</summary>
         private static async Task SpectatorsHomeAsync(FightInstance fight)
         {
@@ -260,14 +328,21 @@ namespace Jondo.Unity.Server.Handlers
                 var state = me.State;
                 long fightId = state.SpectatingFightId;
                 if (_spectators.TryGetValue(fightId, out var watching)) watching.TryRemove(me.CharacterId, out _);
+                bool boardShown = !state.SpectatorBoardPending, sawTheEnd = state.SpectatorSawTheEnd;
                 state.SpectatingFightId = 0;
                 state.SpectatorBoardPending = false;
+                state.SpectatorSawTheEnd = false;
                 state.FightId = 0;
                 BackToRoleplayMap();
 
+                // An end with no results is how the client knows that a spectator goes: it puts away
+                // the panel of the fighter in play, which stayed over the bar of whoever left before.
+                if (boardShown && !sawTheEnd) await me.SendAsync(new Game.FightEndEvent(null, [], [], 0, 0, null, 0));
                 await SendLeaveContextAsync(me);
                 await me.SendAsync(new Game.MapCurrentEvent(state.MapId));
                 await me.SendAsync(ServerTimeMessages.Snapshot());
+                // His own life and points again: after the end screen his bar kept those of the last fighter he saw.
+                await me.SendAsync(CharacteristicsMessages.Live.Snapshot(me));
                 await BackOnTheMapAsync(me);
                 Program.LogDebug($"[Fight] {state.CharacterName} stops watching fight #{fightId}.");
             }
@@ -367,6 +442,7 @@ namespace Jondo.Unity.Server.Handlers
             if (_spectators.TryGetValue(fightId, out var watching)) watching.TryRemove(me.CharacterId, out _);
             me.State.SpectatingFightId = 0;
             me.State.SpectatorBoardPending = false;
+            me.State.SpectatorSawTheEnd = false;
             me.State.FightId = 0;
         }
     }

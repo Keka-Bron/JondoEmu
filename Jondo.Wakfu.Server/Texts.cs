@@ -65,6 +65,12 @@ internal static class Texts
     public static string Reported(string language, string by, string who) => In(language,
         $"{by} says that {who} is played by a machine.", $"{by} dice que a {who} lo juega una máquina.", $"{by} dit que {who} est joué par une machine.", $"{by} diz que {who} é jogado por uma máquina.");
 
+    public static string NoHeroes(string language) => In(language,
+        "No hero of yours is with you.", "No tienes ningún héroe contigo.", "Aucun de vos héros n'est avec vous.", "Nenhum herói seu está com você.");
+
+    public static string HeroUsage(string language, string names) => In(language,
+        $"Command: .hero NAME. With you: {names}", $"Comando: .hero NOMBRE. Contigo: {names}", $"Commande : .hero NOM. Avec vous : {names}", $"Comando: .hero NOME. Com você: {names}");
+
     internal static string In(string language, string en, string es, string fr, string pt) => language switch
     {
         "es" => es,
