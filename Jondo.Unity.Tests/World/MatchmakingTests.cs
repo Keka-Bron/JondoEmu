@@ -58,7 +58,8 @@ public sealed class MatchmakingTests : IDisposable
         Assert.Null(state.BanSeconds);
         Assert.Equal(DungeonManager.All.Values.Where(d => d.AutoGroup && d.FirstRoom != 0).Select(d => d.Id).Order(),
             state.Dungeons.Select(d => d.DungeonId));
-        Assert.All(state.Dungeons, d => Assert.Equal(0, d.AnomalyPercentage));
+        Assert.All(state.Dungeons, d => Assert.Equal(
+            AnomalyHandler.ZoneBonusAt(DungeonManager.Get(d.DungeonId).FirstRoom), d.AnomalyPercentage));
         Assert.Contains(state.Dungeons, d => d.DungeonId == 141);
         await player.Send(new DungeonMatchmakingSearchRequest(new DungeonMatchmakingSearchRequestCaseNone()));
         Assert.Equal(Refusal.InvalidRequest, Refused(player));

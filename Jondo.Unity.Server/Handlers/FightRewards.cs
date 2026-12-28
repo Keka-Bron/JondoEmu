@@ -242,6 +242,17 @@ namespace Jondo.Unity.Server.Handlers
                 else if (dream != null)
                     xp = DreamExperienceFor(xp, dream.Difficulty, session.State);
                 // And last, as the client cuts its tooltip: the limit he set on what he earns.
+                if (dream == null && inDungeon && MercenaryRewards.Active(fighter.Id, fight.RoleplayMapId))
+                {
+                    xp = ServerSettings.WithBonus(xp, MercenaryRewards.Bonus);
+                    var dungeon = DungeonManager.OfRoom(fight.RoleplayMapId);
+                    if (dungeon.LastRoom == fight.RoleplayMapId && paying.Any(m => dungeon.Bosses.Contains(m.MonsterId)) &&
+                        MercenaryRewards.Finish(fighter.Id, dungeon) is > 0 and var chest)
+                    {
+                        loot[chest] = loot.GetValueOrDefault(chest) + 1;
+                        own[chest] = own.GetValueOrDefault(chest) + 1;
+                    }
+                }
                 xp = ExperienceLimit.ApplyFor(fighter.Id, xp);
                 plan[fighter.Id] = new Reward
                 {
