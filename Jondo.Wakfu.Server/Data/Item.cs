@@ -164,7 +164,8 @@ public sealed record Item(int Id, int Type, int Level)
 /// <param name="Positions">Where one can be worn; none for what is not worn.</param>
 /// <param name="Blocks">What else it leaves no room for, such as the other hand.</param>
 /// <param name="InParent">Whether its items look like any of the family above it.</param>
-public sealed record ItemType(int Id, int Parent, IReadOnlyList<WornAt> Positions, IReadOnlyList<WornAt> Blocks, bool InParent = false)
+/// <param name="Order">Which it is when they are put in order.</param>
+public sealed record ItemType(int Id, int Parent, IReadOnlyList<WornAt> Positions, IReadOnlyList<WornAt> Blocks, bool InParent = false, int Order = 0)
 {
     internal static ItemType Read(RowReader row)
     {
@@ -174,8 +175,7 @@ public sealed record ItemType(int Id, int Parent, IReadOnlyList<WornAt> Position
         string[] worn = row.Texts(), blocks = row.Texts();
         row.Bool();
         row.Bool();
-        row.Short();
-        return new ItemType(id, parent, Places(worn), Places(blocks), inParent);
+        return new ItemType(id, parent, Places(worn), Places(blocks), inParent, row.Short());
     }
 
     private static WornAt[] Places(IEnumerable<string> names) =>

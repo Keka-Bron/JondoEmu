@@ -33,7 +33,7 @@ public sealed partial class FightHandler(
 
     /// <summary>Who waits for the answer of whom: to a duel, or to come to its fight beside somebody.</summary>
     private readonly ConcurrentDictionary<(WakfuConnection Asked, long From), (WakfuConnection From, (int FightId, long Beside)? Join)> _questions = new();
-    private readonly ConcurrentDictionary<WakfuConnection, (WakfuCharacter Character, long Earned)> _gains = new();
+    private readonly ConcurrentDictionary<WakfuConnection, IReadOnlyList<(WakfuCharacter Character, long Earned)>> _gains = new();
 
     /// <summary>Those of a fight that is over whom each client still has to let go of, once it has shown all of it.</summary>
     private readonly ConcurrentDictionary<WakfuConnection, ActorDespawn> _partings = new();
@@ -147,7 +147,11 @@ public sealed partial class FightHandler(
     /// <summary>How many times over a character learns.</summary>
     public Func<WakfuCharacter, float> FactorOf { get; set; } = _ => 1;
 
-    public Func<WakfuConnection, long, long, Task<long>> HeroEarnsAsync { get; set; } = (_, _, _) => Task.FromResult(0L);
+    /// <summary>A hero knows more than its party had been told.</summary>
+    public Func<WakfuConnection, WakfuCharacter, Task> HeroWiser { get; set; } = (_, _) => Task.CompletedTask;
+
+    /// <summary>Keeps what a hero has learned, and says what it knew before.</summary>
+    public Func<WakfuConnection, long, long, long> HeroEarns { get; set; } = (_, _, _) => 0;
 
     public int HealthOf(WakfuConnection client) => client.Character is not { } character ? 0
         : Challengers?.HealthOf(character, client.Builds) ?? CharacterSheet.HealthAt(Experience.LevelAt(character.Experience));
@@ -187,7 +191,11 @@ public sealed partial class FightHandler(
     }
 
     /// <summary>Somebody is out of the game, and will not close its last fight.</summary>
-    public void Forget(WakfuConnection client) => _partings.TryRemove(client, out _);
+    public void Forget(WakfuConnection client)
+    {
+        _partings.TryRemove(client, out _);
+        _gains.TryRemove(client, out _);
+    }
 
     /// <summary>It neither looks at the fights of others nor waits for an answer any more.</summary>
     private void Unask(WakfuConnection client)
@@ -209,14 +217,19 @@ public sealed partial class FightHandler(
     /// <summary>The client has closed the fight and is in the world again, where everybody is whole.</summary>
     private async Task LeftAsync(WakfuConnection client)
     {
-        if (client.Character is not { } character)
+        if (client.Character is null)
             return;
         if (_partings.TryRemove(client, out ActorDespawn? partings))
             await client.SendAsync(partings);
         if (population.Monsters is { } monsters)
             await monsters.LetGoAsync(client);
-        if (_gains.TryRemove(client, out var gain))
-            await Learning.TellAsync(client, gain.Character, gain.Earned);
+        if (_gains.TryRemove(client, out var gains))
+            foreach (var (who, earned) in gains)
+            {
+                await Learning.TellAsync(client, who, earned);
+                if (who.Id != client.Character?.Id)
+                    await HeroWiser(client, who);
+            }
         await Rests(client);
         await HealAsync(client);
         await Back(client);
@@ -497,7 +510,7 @@ public sealed partial class FightHandler(
                      (run is null ? fight.RewardPercent : Stasis.Gain(run.Level, run.Competitive)) * better / 100, run, boss, fight.NextWave is not null, shared, fight.Score).Concat(ofThePlace))
         {
             var (own, apart) = await ShareAsync(client, item, quantity);
-            if (apart + await items.GiveAsync(client, item, own, announced: false) is > 0 and var got)
+            if (apart + await items.GiveToAsync(client, winner.Id, item, own, announced: false) is > 0 and var got)
                 loot.Add((item, got));
         }
 
@@ -519,9 +532,16 @@ public sealed partial class FightHandler(
         };
         characters.Save(character);
         if (earned > 0)
-            _gains[client] = (character, earned);
+            Gains(client, character, earned);
         return before;
     }
+
+    /// <summary>
+    /// What somebody has learned in a fight is told once its client has closed it, of its heroes as well: it shows who goes
+    /// up at once, on the one of the world, and that cannot be while it is still taking the fight away.
+    /// </summary>
+    private void Gains(WakfuConnection client, WakfuCharacter wiser, long earned) =>
+        _gains.AddOrUpdate(client, [(wiser, earned)], (_, others) => [.. others, (wiser, earned)]);
 
     private static FightShare ShareOf(Fighter fighter, long before, long earned, IReadOnlyList<(int Item, int Quantity)> loot) =>
         fighter.Who.Client?.Character is not { } character ? new FightShare(fighter.Id, fighter.Team, fighter.Who.Breed) { IsPlayer = fighter.Who.Client is not null, Name = fighter.Who.Name, Dead = !fighter.Alive }
@@ -538,7 +558,7 @@ public sealed partial class FightHandler(
         if (fight.IsAbsent(client))
             return;
         await Population.TellAsync([(client, report), (client, new FightActionsEnd(fight.Id))]);
-        if (fight.Partings is { } partings)
+        if (fight.PartingsFor(client) is { } partings)
             _partings[client] = partings;
         if (fight.Against is { } group)
             population.Monsters!.Hold(group, client);
@@ -591,7 +611,9 @@ public sealed partial class FightHandler(
             if (fighter.Who.Hero is { } hero)
             {
                 earned = (long)(earned * FactorOf(hero));
-                long knew = await HeroEarnsAsync(client, hero.Id, earned);
+                long knew = HeroEarns(client, hero.Id, earned);
+                if (earned > 0)
+                    Gains(client, hero with { Experience = knew + earned }, earned);
                 shares.Add(new FightShare(fighter.Id, fighter.Team, fighter.Who.Breed)
                 {
                     IsPlayer = true, IsHero = true, OwnerId = hero.AccountId, Name = hero.Name, Dead = !fighter.Alive, Male = !fighter.Who.Female,

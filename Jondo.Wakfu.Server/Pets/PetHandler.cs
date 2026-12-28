@@ -30,8 +30,16 @@ public sealed class PetHandler(ItemHandler items, LooksHandler looks, Population
             return ChangeAsync(client, asked.Pet, (kind, pet) =>
                 asked.Item == 0 || looks.Knows(client, kind.IsMount ? CosmeticKind.Mount : CosmeticKind.Pet, asked.Item) ? pet with { Worn = asked.Item } : null);
         };
-        handlers["RideRequest"] = (client, _) => RideAsync(client);
-        handlers["RideEndRequest"] = (client, _) => GetOffAsync(client);
+        handlers["RideRequest"] = async (client, _) =>
+        {
+            await RideAsync(client);
+            client.LikesToRide |= client.Rides;
+        };
+        handlers["RideEndRequest"] = (client, _) =>
+        {
+            client.LikesToRide = false;
+            return GetOffAsync(client);
+        };
     }
 
     /// <summary>The pet and the mount somebody has with it.</summary>
@@ -70,6 +78,10 @@ public sealed class PetHandler(ItemHandler items, LooksHandler looks, Population
         await client.SendAsync(new RideEnds(character.Id));
         await population.TellAroundAsync(client, new RideEnds(character.Id));
     }
+
+    /// <summary>Whoever had to get off, for a fight or to become another of its characters, rides again when it has a mount that can.</summary>
+    public Task RideAgainAsync(WakfuConnection client) =>
+        client is { LikesToRide: true, Rides: false } && Of(client).Mount is { Pet: { } mount } && PetCare.IsFit(mount) && !items.IsBusy(client) ? RideAsync(client) : Task.CompletedTask;
 
     private async Task RideAsync(WakfuConnection client)
     {

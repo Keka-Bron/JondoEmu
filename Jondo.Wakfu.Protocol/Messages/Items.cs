@@ -254,10 +254,13 @@ public sealed record KnownAccountItems(IReadOnlyDictionary<int, int> Known) : IT
     }
 }
 
-/// <summary>What changes in the bags of the player.</summary>
+/// <summary>What changes in the bags of the player and of its heroes: the client finds by itself whose each item and each bag is.</summary>
 /// <param name="Announced">Whether the client tells of it on the screen.</param>
 public sealed record InventoryChanges(IReadOnlyList<ItemChange> Changes, bool Announced) : IToClient
 {
+    /// <summary>Whose the things for quests among them are; 0 is of the one played.</summary>
+    public long CharacterId { get; init; }
+
     /// <summary>These changes in as many messages as they need: what is for quests goes in others.</summary>
     /// <param name="bags">What tells of those of the bags.</param>
     public static IEnumerable<IToClient> Apart(long characterId, IReadOnlyList<ItemChange> changes, Func<IReadOnlyList<ItemChange>, IToClient> bags)
@@ -295,12 +298,13 @@ public sealed record InventoryChanges(IReadOnlyList<ItemChange> Changes, bool An
     }
 }
 
-/// <summary>The same for a hero, who has bags of its own.</summary>
-public sealed record HeroInventoryChanges(long CharacterId, IReadOnlyList<ItemChange> Changes) : IToClient
+/// <summary>A bag that was carried is an item now: its client does the changes, which put it in another, and then takes the bag away.</summary>
+/// <param name="CharacterId">Whose the bag it goes to is.</param>
+public sealed record BagPutAway(long CharacterId, long Bag, IReadOnlyList<ItemChange> Changes) : IToClient
 {
     public void Write(WireWriter writer)
     {
-        writer.Long(CharacterId).Long(CharacterId);
+        writer.Long(CharacterId).Long(Bag);
         foreach (ItemChange change in InventoryChanges.Joined(Changes))
         {
             writer.Long(change.Uid);

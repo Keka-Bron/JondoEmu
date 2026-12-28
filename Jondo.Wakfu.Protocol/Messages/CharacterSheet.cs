@@ -56,6 +56,9 @@ public sealed record CharacterSheet(long Id, long OwnerId, string Name, int Bree
     /// <summary>True until the character has entered the world for the first time.</summary>
     public bool IsNew { get; init; }
 
+    /// <summary>It goes along with another character of its player, who may not be the one that is told of it.</summary>
+    public bool IsHero { get; init; }
+
     /// <summary>What it may change of itself before it is played again, by <see cref="LookChange"/>; 0 is nothing.</summary>
     public int Change { get; init; }
 
@@ -182,7 +185,7 @@ public sealed record CharacterSheet(long Id, long OwnerId, string Name, int Bree
         writer.Bool(true);                               // visible
         Outfit.Write(writer);
         writer.Short(LoweredLevel);
-        writer.Bool(false);                              // hero of another player
+        writer.Bool(IsHero);
         return writer.ToArray();
     }
 

@@ -6,6 +6,9 @@ namespace Jondo.Wakfu.Server.Quests;
 /// <param name="day">The date that what is of a season goes by; that of now unless it is held somewhere else.</param>
 public sealed class PlayerQuestions(WakfuConnection client, QuestBook book, QuestLog log, Func<long> kamas, DateTime now, DateTime day)
 {
+    /// <summary>The hero that is asked about, with what it carries and wears, when it is not the character that its player leads.</summary>
+    public (Characters.WakfuCharacter Character, Items.Belongings? Bags, Builds.CharacterBuilds? Builds)? Hero { get; init; }
+
     internal Func<bool> OgrestDown { get; init; } = () => false;
     public Func<int, int> CraftLevel { get; init; } = _ => 0;
 
@@ -52,7 +55,7 @@ public sealed class PlayerQuestions(WakfuConnection client, QuestBook book, Ques
     {
         int first = given.Count > 0 ? (int)given[0].Number : 0;
         string? text = given.Select(each => each.Text).FirstOrDefault(each => each is not null);
-        var character = client.Character!;
+        var character = Hero?.Character ?? client.Character!;
         int level = Experience.LevelAt(character.Experience);
         return name switch
         {
@@ -78,8 +81,8 @@ public sealed class PlayerQuestions(WakfuConnection client, QuestBook book, Ques
             "getnationid" => character.Nation,
             "isbreed" => Yes(given.Any(each => each.Text is { } breed && Breeds.GetValueOrDefault(breed) == character.Breed)),
             "isbreedid" => Yes(given.Any(each => each.Text is null && (int)each.Number == character.Breed)),
-            "getitemquantity" => client.Belongings?.Count(first) ?? 0,
-            "hasequipmentid" => Yes(client.Builds?.Worn.Any(each => each.Item.Kind == first) == true),
+            "getitemquantity" => (Hero is { } hero ? hero.Bags : client.Belongings)?.Count(first) ?? 0,
+            "hasequipmentid" => Yes((Hero is { } hero ? hero.Builds : client.Builds)?.Worn.Any(each => each.Item.Kind == first) == true),
             "getkamascount" => kamas(),
             "getcraftlevel" => CraftLevel(first),
             "isknownrecipe" => Yes(given.Count > 1 && KnowsRecipe((int)given[1].Number)),

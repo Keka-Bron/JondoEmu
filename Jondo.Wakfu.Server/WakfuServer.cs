@@ -115,7 +115,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _items = new ItemHandler(storage.Items, storage.Builds, log);
         _items.AddTo(_handlers);
         _builds = new BuildHandler(_items, _population, log);
-        _items.BagsOf = _builds.BagsOf;
+        (_items.BagsOf, _items.AllOf) = (_builds.BagsOf, _builds.AllBagsOf);
         _builds.AddTo(_handlers);
         LooksHandler looks = _looks = new LooksHandler(storage.Looks, _population, log);
         looks.AddTo(_handlers);
@@ -171,7 +171,9 @@ public sealed partial class WakfuServer : IAsyncDisposable
         HeroHandler heroes = _heroes = new HeroHandler(characters, _items, _parties, world, log);
         heroes.AddTo(_handlers);
         _fights.FollowersOf = client => [.. heroes.FightersOf(client), .. companions.FightersOf(client)];
-        _fights.HeroEarnsAsync = heroes.EarnAsync;
+        (_fights.HeroEarns, _fights.HeroWiser) = (heroes.Earn, heroes.RiseAsync);
+        (_quests.HeroesOf, _quests.HeroEarns, _quests.HeroWiser) = (heroes.With, heroes.Earn, heroes.RiseAsync);
+        heroes.GuildOf = id => _guilds!.Of(id)?.Mark ?? Protocol.Messages.GuildMark.None;
         _builds.HeroesOf = heroes.With;
         _builds.HeroChanged = (client, hero) => _parties.ChangeAsync(client, hero.Id, hero.Id, heroes.SheetOf(hero));
         _fights.FollowerEarnsAsync = companions.EarnAsync;
@@ -301,6 +303,8 @@ public sealed partial class WakfuServer : IAsyncDisposable
         {
             await _gobgobs.RestAsync(client);
             await deaths.RestAsync(client);
+            if (!deaths.IsDead(client))
+                await pets.RideAgainAsync(client);
         };
         _fights.IsDead = deaths.IsDead;
         var consumables = new Consumables(_items, _quests, _states, log) { IsDead = deaths.IsDead };
@@ -504,7 +508,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _furniture.UseClient(folder);
         _items.Names = _market.Names = _chests.Names = new ItemNames(folder);
         _builds.Spells = _decks.Spells = spells;
-        _fights.Learning = _heroes.Learning = _quests.Learning = new Learning { Spells = spells };
+        _fights.Learning = _quests.Learning = new Learning { Spells = spells };
         _quests.UseClient(folder);
         _devices.UseClient(folder);
         _uses.UseClient(folder);

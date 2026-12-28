@@ -17,10 +17,17 @@ public sealed partial class ItemHandler
     /// <summary>What a character has, if it is the one a player plays or one of its heroes.</summary>
     public Func<WakfuConnection, long, Belongings?> BagsOf { get; set; } = (client, id) => client.Character?.Id == id ? client.Belongings : null;
 
-    private static async Task TellAsync(WakfuConnection client, long character, IReadOnlyList<ItemChange> news)
+    /// <summary>What each character that a player leads has: the one it plays first, and then its heroes.</summary>
+    public Func<WakfuConnection, IEnumerable<Belongings>> AllOf { get; set; } = client => client.Belongings is { } own ? [own] : [];
+
+    /// <summary>Who has an item or a bag. The client names them by their number alone, whichever of its characters it is that has them.</summary>
+    public Belongings? With(WakfuConnection client, long uid) => AllOf(client).FirstOrDefault(each => each.Find(uid) is not null);
+
+    /// <summary>Its client looks by itself for who has each thing: the character only counts for what is for quests.</summary>
+    internal static async Task TellAsync(WakfuConnection client, long character, IReadOnlyList<ItemChange> news)
     {
         foreach (IReadOnlyList<ItemChange> part in InTurns(news))
-            await client.SendAsync(client.Character?.Id == character ? new InventoryChanges(part, Announced: false) : new HeroInventoryChanges(character, part));
+            await client.SendAsync(new InventoryChanges(part, Announced: false) { CharacterId = character });
     }
 
     /// <summary>
@@ -43,17 +50,20 @@ public sealed partial class ItemHandler
         if (IsBusy(client) || BagsOf(client, asked.CharacterId) is not { } belongings)
             return;
         const int byKind = 0, byName = 2, byRarity = 4, byType = 6, byLevel = 8, byQuantity = 10, bySockets = 12, byShards = 14, bySublimation = 16;
+        if (Book is not { } book)
+            return;
+        var order = new ItemOrder(book, Effects);
         Func<OwnedItem, IComparable>? key = (asked.Order & ~1) switch
         {
             byKind => item => item.Kind,
             byName => item => Names?.Of(item.Kind, client.Language) ?? "",
-            byRarity => item => belongings.KindOf(item)?.Rarity ?? 0,
-            byType => item => belongings.KindOf(item)?.Type ?? 0,
-            byLevel => item => belongings.KindOf(item)?.Level ?? 0,
+            byRarity => order.Rarity,
+            byType => order.Type,
+            byLevel => order.Level,
             byQuantity => item => item.Quantity,
-            bySockets => item => item.Sockets.Count,
-            byShards => item => item.Sockets.Count(socket => socket.Rune != 0),
-            bySublimation => item => item.Sublimation,
+            bySockets => item => ItemOrder.Sockets(item),
+            byShards => item => (ItemOrder.Shards(item), ItemOrder.Sockets(item)),
+            bySublimation => order.Sublimation,
             _ => null,
         };
         if (key is null)
@@ -66,16 +76,7 @@ public sealed partial class ItemHandler
     {
         if (asked.To == asked.From || IsBusy(client) || BagsOf(client, asked.From) is not { } from || BagsOf(client, asked.To) is not { } to)
             return;
-        List<ItemChange> gone = [], come = [];
-        foreach (long uid in asked.Uids.Distinct())
-        {
-            if (from.Find(uid) is not { Bag: > 0, Locked: false } item || from.KindOf(item)?.IsOfOneCharacter == true
-                || !to.HasRoom(item, item.Quantity))
-                continue;
-            gone.AddRange(from.Remove(uid));
-            come.AddRange(to.Receive(item, asked.Bag));
-        }
-
+        var (gone, come) = from.Hand(to, asked.Uids, asked.Bag);
         await TellAsync(client, asked.From, gone);
         await TellAsync(client, asked.To, come);
     }

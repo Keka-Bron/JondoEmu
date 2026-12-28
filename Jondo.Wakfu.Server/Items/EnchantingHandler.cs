@@ -49,9 +49,9 @@ public sealed class EnchantingHandler(ItemHandler items, Scenery scenery, Action
 
     private Task SacrificeAsync(WakfuConnection client, SacrificeRequest asked) => DoAsync(client, asked.Item, atTable: true, (item, kind, news) =>
     {
-        if (client.Belongings!.Find(asked.Other) is not { Bag: > 0, Locked: false } other || other.Uid == item.Uid || other.Kind != item.Kind || Enchanting.Improved(item, kind, asked, Random.Shared) is not { } after)
+        if (items.With(client, asked.Other) is not { } belongings || belongings.Find(asked.Other) is not { Bag: > 0, Locked: false } other || other.Uid == item.Uid || other.Kind != item.Kind || Enchanting.Improved(item, kind, asked, Random.Shared) is not { } after)
             return null;
-        news.AddRange(client.Belongings.Remove(other.Uid, 1));
+        news.AddRange(belongings.Remove(other.Uid, 1));
         return after;
     }, (error, who, item) => new SacrificeDone(error, who, item, asked.For));
 
@@ -59,14 +59,14 @@ public sealed class EnchantingHandler(ItemHandler items, Scenery scenery, Action
         WakfuConnection client, long uid, bool atTable, Func<OwnedItem, Item, List<ItemChange>, OwnedItem?> how, Func<EnchantingError, long, ItemSheet?, IToClient> answer,
         EnchantingError otherwise = EnchantingError.WrongItem)
     {
-        if (client is not { Character: { } character, Belongings: { } belongings })
+        if (client.Character is not { } character)
             return;
         List<ItemChange> news = [];
         EnchantingError error = items.IsBusy(client) ? EnchantingError.InTrade : atTable && !IsAtTable(client) ? EnchantingError.NotAtTable : EnchantingError.None;
         OwnedItem? after = null;
         if (error == EnchantingError.None)
         {
-            if (belongings.Find(uid) is not { Quantity: 1 } item || belongings.KindOf(item) is not { } kind)
+            if (items.With(client, uid) is not { } belongings || belongings.Find(uid) is not { Quantity: 1 } item || belongings.KindOf(item) is not { } kind)
                 error = EnchantingError.NoItem;
             else if ((after = how(item, kind, news)) is null)
                 error = otherwise;
