@@ -11,6 +11,48 @@ namespace Jondo.Unity.Server.Managers;
 
 internal static class OsatopiaSeason
 {
+    // VIII has tradable consumables, distinct from the bound Dofus they grant.
+    // Key = wrapper, value = (Dofus, eligible boss templates).
+    internal static readonly System.Collections.Generic.Dictionary<int,(int Target,int[] Bosses)> Tempofus = new()
+    {
+        [25821] = (737, [107, 232]),
+        [25822] = (19629, [799, 147, 928]),
+        [25823] = (20987, [669, 2995, 792, 797]),
+        [25824] = (972, [180, 3460, 669]),
+        [25825] = (10907, [3100, 4621]),
+        [25826] = (17078, [2960, 230, 226]),
+        [25827] = (13344, [289, 5819, 3476]),
+        [25828] = (16061, [3652, 3753, 3852, 4278]),
+        [25829] = (8072, [780, 670]),
+        [25830] = (694, [121, 827]),
+        [25831] = (15235, [3618]),
+        [25832] = (23237, [6249, 6218, 6326, 6256, 6212, 6204]),
+        [25833] = (23408, [6388, 6394]),
+        [25834] = (7754, [423]),
+        [25835] = (739, [113, 257]),
+        [25836] = (7043, [3384, 3391, 3397, 3409, 3416]),
+        [25837] = (20286, [5955, 5990, 6014, 6026]),
+        [25838] = (6980, [854, 5806]),
+        [25839] = (18043, [3534, 4444, 4453, 4460]),
+        [25840] = (7112, [6472, 6478, 6490, 6496]),
+        [25841] = (7115, [4967]),
+        [25842] = (19398, [5100, 5110]),
+        [25843] = (7114, [4882, 5319, 4744]),
+        [25844] = (8698, [3648, 3726, 3835, 4263]),
+        [27328] = (26066, [6654, 6792]),
+    };
+    private static readonly ILookup<int,int> EggsByBoss =
+        Tempofus.SelectMany(x=>x.Value.Bosses.Select(id=>(Boss:id, Item:x.Key))).ToLookup(x=>x.Boss,x=>x.Item);
+    private static bool hasEggs;
+    internal static bool EggsEnabled => hasEggs && Enabled;
+    internal static System.Collections.Generic.IEnumerable<int> Eggs(int monster) => EggsByBoss[monster];
+    internal static double EggPercent(bool boosted) => boosted ? 0.6 : 0.3;
+    internal static bool DoubleEggs(long character)
+    {
+        if (!EggsEnabled || character<=0) return false;
+        long now=DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        return Alterations.Of(character).Any(a=>a.Id==35 && a.UntilMs>now && ActiveDaily(35));
+    }
     internal const int DailyQuest = 2456;
     internal sealed record Specimen(int Weight, int Item, int[] States, string Look, int[] Spells, int[] Capture);
     internal sealed record Variant(int Weight, Specimen[] Outcomes);
@@ -127,6 +169,14 @@ internal static class OsatopiaSeason
                     g.Count()!=2 || g.Count(o => o.States.Contains(4958))!=1))
                 throw new InvalidDataException("Invalid capture bonuses");
             treats = entries;
+        }
+        if (data.RootElement.TryGetProperty("tempofus", out var eggs))
+        {
+            if (!eggs.EnumerateArray().Select(e=>e.GetInt32()).SequenceEqual(Tempofus.Keys.Order()) ||
+                !Tempofus.Keys.All(id=>data.RootElement.GetProperty("items").EnumerateArray().Any(row=>
+                    row.GetProperty("id").GetInt32()==id && row.GetProperty("typeId").GetInt32()==226)))
+                throw new InvalidDataException("Incomplete VIII Tempofus catalogue");
+            hasEggs=true;
         }
         variants = parsed;
         return true;
@@ -275,6 +325,17 @@ internal static class OsatopiaSeason
     internal static bool RequiresDailyReward(int starts, int quest, int objective)
         => starts == DailyQuest || quest == DailyQuest && objective == 18595;
 
+    internal static bool IsSophrie(int npc) => npc==6777 && Enabled && variants.Length>0;
+
+    // The old voucher grants the 3.6 diploma (27203). Offer that diploma
+    // directly and keep the one-per-character check on the server.
+    internal static bool CanBuyDiploma(GameSession session)
+        => session.MapId==218105856 && DailyReward()==49 &&
+           Alterations.Of(session.CharacterId).Any(a=>a.Id==49 && a.UntilMs>DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()) &&
+           Titles.Knows(session.CharacterId,346)==false && !Equipment.All(session).Any(i=>i.Template==27203 && i.Quantity>0);
+
+    internal static TokenShops.Shop DiplomaShop() => new() { TokenGid=27068, Prices={ [27203]=100 } };
+
     internal static int DailyReward()
     {
         if (!Enabled || variants.Length == 0) return 0;
@@ -309,6 +370,7 @@ internal static class OsatopiaSeason
 
     internal static (int Item, int Chance) DailyDrop(int id) => id switch
     {
+        36 => (27091, 100),
         37 => (27092, 5),
         38 => (29338, 5),
         39 => (29339, 5),
@@ -345,15 +407,24 @@ internal static class OsatopiaSeason
 
     // One roll for this winner, never one per monster. Keep the bonus personal
     // when the rest of the party pools its drops.
-    internal static void RollDaily(long character, System.Collections.Generic.Dictionary<int,int> loot,
+    internal static void RollDaily(GameSession session, System.Collections.Generic.Dictionary<int,int> loot,
         System.Collections.Generic.Dictionary<int,int>? own, Random random)
     {
+        long character=session.CharacterId;
         if (!Enabled || variants.Length==0 || character<=0) return;
         long now=DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
         foreach (var active in Alterations.Of(character))
         {
             if (active.UntilMs<=now || DailyDrop(active.Id).Item==0 || !ActiveDaily(active.Id)) continue;
-            int item=RollItem(active.Id,random.Next(100));
+            // The Super Sablé replaces the single replenishable biscuit. Neither
+            // variant stacks, even if a normal one already rolled for this fight.
+            if (active.Id==36)
+            {
+                if (loot.ContainsKey(27091) || Equipment.All(session).Any(i =>
+                    i.Quantity>0 && i.Template is 23025 or 27091)) continue;
+                if (loot.Remove(23025)) own?.Remove(23025);
+            }
+            int item=RollItem(active.Id,active.Id==36 ? 0 : random.Next(100));
             if (item==0) continue;
             loot.TryGetValue(item,out int n);
             loot[item]=n+1;
@@ -370,7 +441,7 @@ internal static class OsatopiaSeason
         {
             var pair = entry.Split('=');
             if (pair.Length != 2 || pair[0] != day || !int.TryParse(pair[1], out int id)) continue;
-            if (id is <29 or >48) return 0;
+            if (id is <29 or >49) return 0;
             var bonus = lookup(id);
             if (bonus == null || bonus.Id != id || bonus.Category != 9) return 0;
             if (id is 45 or 46)
@@ -380,9 +451,15 @@ internal static class OsatopiaSeason
             if (id>34)
             {
                 var (item,_) = DailyDrop(id);
-                if (item==0 || bonus.Criterion!="" || bonus.Effects.Count!=1 ||
+                if (bonus.Criterion!="" || bonus.Effects.Count!=1 ||
                     bonus.Effects[0].Effect!=AlterationCatalogue.Expiry ||
                     Alterations.CountOf(bonus.Effects[0])!=1440) return 0;
+                if (id==49) return hasEggs && Titles.HasTitle(346) &&
+                    DatabaseManager.GetItemTemplateType(27203)==200 ? id : 0;
+                if (id==35) return EggsEnabled && Tempofus.All(pair=>
+                    DatabaseManager.GetItemTemplateType(pair.Key)==226 &&
+                    DatabaseManager.GetItemTemplateType(pair.Value.Target)==23) ? id : 0;
+                if (item==0) return 0;
                 // The archived client references box groups 233-235, missing in some builds.
                 if (id is 37 or 44 or 47 or 48 && LootBoxes.BoxOf(item)==null) return 0;
                 if (id is >=38 and <=42 && !treats.Any(t=>t.Item==item)) return 0;

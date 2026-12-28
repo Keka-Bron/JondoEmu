@@ -100,8 +100,7 @@ Enregistrer. The launcher must supply the normal authenticated game session.
 The Unity window adapts the 2.69.3.9 Grimoire layout from the locally supplied
 collectionTab.xml and forgettableModstersUi.xml. It uses a left detail panel,
 seven columns of portraits, search by name or number, a normal/Kroma switch,
-achievement counts, habitat names and a team strip. The portraits are the
-supplied spell icons. Paging replaces Flash scrolling. The counts reflect the
+achievement counts, habitat names and a team strip. The optional albums supply portraits. Paging replaces Flash scrolling. The counts reflect the
 current bag. The interface does not run ActionScript or import Flash themes.
 Saved team presets, map navigation and sharing remain outside this change.
 Keep the UI archive, artwork and generated catalogues local.
@@ -109,7 +108,7 @@ Keep the UI archive, artwork and generated catalogues local.
 ## Daily rewards in VIII
 
 In the VIII world's config/server_settings.json set
-`"OsatopiaDailyRotation": [29, 32, 38, 45, 30, 33, 39, 40, 31, 34, 41, 46, 42]` and restart. An empty
+`"OsatopiaDailyRotation": [29, 49, 45, 40, 35, 32, 38, 30, 33, 39, 31, 34, 41, 46, 42, 36]` and restart. An empty
 array leaves the existing explicit schedule in control. The example is a
 custom cycle anchored on 26 September 2023 using the server quest day (07:00).
 A dated JONDO_OSATOPIA_CALENDAR entry overrides that date, even if disabled.
@@ -134,10 +133,9 @@ do not establish the historical sequence. The example above is a custom cycle.
 | 38, 39, 40, 41, 42 | One personal roll per eligible victory for a treat at 5%, 5%, 10%, 5% or 5% respectively |
 | 37, 44, 47, 48 | Box rolls require working loot groups 233–235. Leave these days off in 3.6 when the groups are missing. |
 
-The archive also lists a Tempofus multiplier, a biscuit substitution, a purse
-and an exclusive shop title (35, 36, 43 and 49). Those entries have no verified
-reward path here and cannot charge a player. A dated override always wins,
-including an explicitly disabled date. The daily cycle only applies to VIII.
+Day 43 specifies a 10% purse roll but gives no verified amount. Keep it
+and the four missing chest groups off the rotation. Unsupported days never
+debit the player. The cycle only applies to VIII.
 
 ## Optional VIII Mobédex illustrations
 
@@ -153,10 +151,54 @@ The importer checks the inputs, places the Normal and Chroma symbols on
 separate stages and exports 300 unique 120 × 120 portraits without running
 ActionScript. It writes `album.json` and `album/` beside `icons.json`.
 The client checks the index and individual image hashes. An absent album
-keeps the existing spell icons. VII always uses its own icons. The visible
+keeps the existing spell icons. VII uses its own album or spell icons. The visible
 VIII achievements use 203 and 78. The hidden achievement icon 82 stays
 in the archive. Keep all generated images and both indexes outside Git.
 
 In a test world, press F8, switch the first entry to Kroma, then browse all six
 pages in each filter. Page six should select number 141. Returning one page
 should select number 113. VII should have no Kroma controls.
+
+## VIII Tempofus and daily exchanges
+
+After generating the VIII trainers, run the following command before staging a
+fresh database. Use the same resulting file on the client and the server.
+
+```sh
+python -B AssetImport/Osatopia/osatopia_tempofus.py eight-with-classes.json VIII.zip eight-full.json
+```
+
+The optional extension adds 25 consumables. Each eligible boss has a roll
+per wrapper, so the Legendary Crackler can give both Cacao and Cawwot.
+The [season VIII guide](https://www.millenium.org/guide/407249.html)
+reports a 0.3% base chance. The [boss list](https://www.gamosaurus.com/jeux/dofus/dofus-temporis-8-ou-obtenir-les-dofus-drop-et-quetes-osatopia-2)
+attributes 0.6% to VII. The list also uses the [October 2023 video description](https://www.youtube.com/watch?v=u7GO0jMUH_w).
+The server applies its regular prospecting, zone, challenge and rate modifiers.
+Using a wrapper exchanges one copy for its character-bound Dofus in a transaction.
+
+| ID | Behaviour on the extended VIII profile |
+| --- | --- |
+| 35 | Doubles the Tempofus base roll to 0.6%. Requires all 25 templates and targets. |
+| 36 | Provides a Super Sablé Yé on a qualifying victory with neither biscuit in the bag. |
+| 49 | Sophrie sells the Opportuniste diploma for 100 Osatons on the active day after claiming the alteration. Only one can be purchased and used. |
+
+Day 36 uses the [replenishment rule documented in VII](https://www.millenium.org/news/391876.html).
+The VIII activation itself qualifies the player because the historical
+preregistration magnet is absent from 3.6. Day 49 uses the existing 3.6
+diploma 27203 directly, skipping the old event voucher 29351 and its
+cross-server transfer marker. Ownership is persisted in CharacterTitles.
+The existing wardrobe may already display all titles on unrestricted servers.
+
+## Optional VII illustrations
+
+Place the 151 numbered SWFs from the private 2.64.7.22 modsters directory
+in INPUT. Use JPEXS 26.6.0 and Node with @resvg/resvg-js 2.6.2 resolvable
+by the importer. Keep dependencies outside Git.
+
+```sh
+python -B AssetImport/Osatopia/osatopia_album_vii.py INPUT ffdec.jar VII_ICONS
+```
+
+The script verifies the source set and the output index. Verify all six
+pages in the client, including Miaou at position 151. Keep each season's
+album in its own icons directory. The old spell icons remain the fallback.

@@ -15620,6 +15620,20 @@ namespace Jondo.Unity.Server.Handlers
                     almanax += Managers.Almanax.BonusPercent(Managers.Almanax.BonusType.DreamDrops, Managers.Almanax.Where.Anywhere);
                 double WithAlmanax(double chance) => almanax > 0 ? Math.Min(100.0, chance * (100.0 + almanax) / 100.0) : chance;
 
+                if (OsatopiaSeason.EggsEnabled)
+                {
+                    foreach (int wrapper in OsatopiaSeason.Eggs(monster.MonsterId))
+                    {
+                        double chance = OsatopiaSeason.EggPercent(OsatopiaSeason.DoubleEggs(session.CharacterId));
+                        chance = AnomalyHandler.WithZoneBonus(Math.Min(100.0,chance*prospecting),zoneBonus);
+                        if (extra>0) chance = Math.Min(100.0,chance*(100.0+extra)/100.0);
+                        chance = ServerSettings.ChanceWithBonus(WithAlmanax(chance),ServerSettings.Current.DropBonusPercent);
+                        if (TirarPorcentaje()>=chance) continue;
+                        loot.TryGetValue(wrapper,out int previous);
+                        loot[wrapper]=previous+1;
+                    }
+                }
+
                 // And in a dungeon, now and then a second roll of its tables: «un 20% de probabilidad
                 // de generar un segundo botín con todos los monstruos de las mazmorras» (type 35).
                 int passes = 1 + Managers.Almanax.ChancesMet(1, Managers.Almanax.BonusPercent(Managers.Almanax.BonusType.SecondLoot,
@@ -15742,7 +15756,7 @@ namespace Jondo.Unity.Server.Handlers
             }
 
             if (OsatopiaSeason.Enabled && PayingMonsters(fight).Any())
-                OsatopiaSeason.RollDaily(session.CharacterId, loot, own, Random.Shared);
+                OsatopiaSeason.RollDaily(session, loot, own, Random.Shared);
             NpcHarvests.RollReward(GameState.CharacterId, fight.FightId, loot, own);
             return loot;
         }

@@ -42,6 +42,7 @@ public sealed class TemporisProspectingTests
     }
 
     [Theory]
+    [InlineData(36,27091,100)]
     [InlineData(37,27092,5)]
     [InlineData(38,29338,5)]
     [InlineData(39,29339,5)]
@@ -59,12 +60,33 @@ public sealed class TemporisProspectingTests
 
     [Theory]
     [InlineData(35)]
-    [InlineData(36)]
     [InlineData(43)]
     [InlineData(49)]
     public void NoOsatonChargeWithoutRewardData(int id)
         => Assert.Equal(0,OsatopiaSeason.Calendar("",Day,[id],
             _=>new(id,9,0,"",[new Equipment.ItemEffect(2833,1440,0,0)])));
+
+    [Fact]
+    public void BiscuitDayRequiresTheOneDayAlteration()
+    {
+        int Reward(int minutes) => OsatopiaSeason.Calendar("",Day,[36],
+            _=>new(36,9,0,"",[new Equipment.ItemEffect(2833,minutes,0,0)]));
+        Assert.Equal(36,Reward(1440));
+        Assert.Equal(0,Reward(1439));
+    }
+
+    [Fact]
+    public void TempofusBonusChangesChanceAndPreservesBothDropsOnTheCrackler()
+    {
+        Assert.Equal(0.3,OsatopiaSeason.EggPercent(false));
+        Assert.Equal(2*OsatopiaSeason.EggPercent(false),OsatopiaSeason.EggPercent(true));
+        Assert.Equal(25,OsatopiaSeason.Tempofus.Count);
+        Assert.Equal(new[]{25823,25824},OsatopiaSeason.Eggs(669));
+        Assert.Empty(OsatopiaSeason.Eggs(31));
+        Assert.Equal(19629,OsatopiaSeason.Tempofus[25822].Target);
+        Assert.Equal(26066,OsatopiaSeason.Tempofus[27328].Target);
+        Assert.All(OsatopiaSeason.Tempofus, pair=>Assert.NotEmpty(pair.Value.Bosses));
+    }
 
     const string Day = "2023-10-02";
 

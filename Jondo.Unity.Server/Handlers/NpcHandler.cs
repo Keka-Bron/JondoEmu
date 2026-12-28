@@ -193,6 +193,8 @@ namespace Jondo.Unity.Server.Handlers
             var subscribedDays = new Lazy<double>(ShopSubscriptionDays);
             var catalogue = NpcShops.CatalogueFor(npc.NpcId,
                 criterion => PlayerCriteria.Met(criterion, SessionContext.State.MapId), () => subscribedDays.Value);
+            if (OsatopiaSeason.IsSophrie(npc.NpcId))
+                catalogue = OsatopiaSeason.CanBuyDiploma(session) ? [27203] : [];
             if (catalogue.Count == 0)
             {
                 Console.WriteLine($"[NPC] {npc.NpcId} has no available shop items.");
@@ -204,7 +206,7 @@ namespace Jondo.Unity.Server.Handlers
 
             // If this vendor charges in tokens, the client is told which the currency is. Without
             // this f3 does not travel and the client draws the price in kamas, which is the usual.
-            var tokenShop = TokenShops.Of(npc.NpcId);
+            var tokenShop = OsatopiaSeason.IsSophrie(npc.NpcId) ? OsatopiaSeason.DiplomaShop() : TokenShops.Of(npc.NpcId);
             await session.SendAsync(ShopCatalogue(npc.ContextualId, catalogue, tokenShop, npc.NpcId));
 
             string moneda = tokenShop == null ? "kamas" : $"token {tokenShop.TokenGid}";
@@ -2722,7 +2724,9 @@ namespace Jondo.Unity.Server.Handlers
 
             // That the vendor who is open really has it: the catalogue is sent by us, so asking for
             // something else is not a valid purchase.
-            if (!NpcShops.CanBuy(OpenShopNpc, gid,
+            bool sophrie = OsatopiaSeason.IsSophrie(OpenShopNpc);
+            if (sophrie ? (gid!=27203 || quantity!=1 || !OsatopiaSeason.CanBuyDiploma(session))
+                : !NpcShops.CanBuy(OpenShopNpc, gid,
                     criterion => PlayerCriteria.Met(criterion, session.MapId), ShopSubscriptionDays, quantity))
             {
                 Console.WriteLine($"[NPC] Vendor {OpenShopNpc} does not sell item {gid}.");
@@ -2730,7 +2734,7 @@ namespace Jondo.Unity.Server.Handlers
             }
 
             // What is paid with here. Without a token shop it is the usual: kamas.
-            var tokenShop = TokenShops.Of(OpenShopNpc);
+            var tokenShop = sophrie ? OsatopiaSeason.DiplomaShop() : TokenShops.Of(OpenShopNpc);
             long unit = tokenShop == null ? NpcShops.PriceOf(OpenShopNpc, gid) : TokenShops.PriceOf(tokenShop, gid);
             long price;
             try
@@ -2865,7 +2869,7 @@ namespace Jondo.Unity.Server.Handlers
                 Forget();
                 return;
             }
-            if (TokenShops.Of(OpenShopNpc) != null)
+            if (OsatopiaSeason.IsSophrie(OpenShopNpc) || TokenShops.Of(OpenShopNpc) != null)
             {
                 Console.WriteLine($"[NPC] Vendor {OpenShopNpc} takes tokens and buys nothing back.");
                 return;
