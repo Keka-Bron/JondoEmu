@@ -30,6 +30,15 @@ internal sealed partial class Dofus2Fighter
         && (spell.CastInterval <= 0 || !_lastCast.TryGetValue(spell.SpellId, out int last) || Turns - last >= spell.CastInterval)
         && Turns >= Waits.GetValueOrDefault(spell.SpellId) && StatesAllow(spell);
 
+    /// <summary>How many more times this turn it may cast the spell on that one, its points aside.</summary>
+    public int CastsLeft(Dofus2SpellLevel spell, Dofus2Fighter? target)
+    {
+        int left = spell.CastInterval > 0 ? 1 : int.MaxValue;
+        if (spell.MaxCastPerTurn > 0) left = Math.Min(left, spell.MaxCastPerTurn - _casts.GetValueOrDefault(spell.SpellId));
+        if (spell.MaxCastPerTarget > 0 && target is not null) left = Math.Min(left, spell.MaxCastPerTarget - _castsOn.GetValueOrDefault((spell.SpellId, target.Id)));
+        return Math.Max(0, left);
+    }
+
     public bool HasCast(Dofus2SpellLevel spell) => _casts.ContainsKey(spell.SpellId);
 
     public bool ReadyOn(Dofus2SpellLevel spell, Dofus2Fighter? target) =>
@@ -178,6 +187,14 @@ internal sealed partial class Dofus2Fight
     private Plan? BestCast(Dofus2Fighter fighter, int from, Func<Dofus2SpellLevel, bool>? among = null)
     {
         Plan? best = null;
+        foreach (var (plan, _) in Casts(fighter, from, among))
+            if (plan.Worth > (best?.Worth ?? 0)) best = plan;
+        return best;
+    }
+
+    /// <summary>Every cast from a cell that does some good, its worth by the AP, and whom it is aimed at.</summary>
+    private IEnumerable<(Plan Plan, Dofus2Fighter Aimed)> Casts(Dofus2Fighter fighter, int from, Func<Dofus2SpellLevel, bool>? among)
+    {
         foreach (var spell in fighter.Arsenal)
         {
             if (!fighter.Ready(spell) || among?.Invoke(spell) == false) continue;
@@ -190,10 +207,9 @@ internal sealed partial class Dofus2Fight
                 if (eats && aimed.Summoner is null) continue;
                 if (!fighter.ReadyOn(spell, aimed) || !CanAim(fighter, spell, from, cell)) continue;
                 double worth = rows.Sum(r => Worth(fighter, spell, r, from, cell)) / Math.Max(1, spell.ApCost);
-                if (worth > 0 && worth > (best?.Worth ?? 0)) best = new Plan(spell, cell, worth);
+                if (worth > 0) yield return (new Plan(spell, cell, worth), aimed);
             }
         }
-        return best;
     }
 
     /// <summary>The rules of where a spell can be aimed: its range, line, sight, and whether the cell must be empty or taken.</summary>
@@ -273,7 +289,8 @@ internal sealed partial class Dofus2Fight
                 >= 1067 and <= 1071 => target.Life * dice / 100,
                 >= 85 and <= 89 => caster.Life * dice / 100,
                 672 => caster.MaxLife * dice / 200,
-                _ => dice * Math.Max(0, 100 + Stat(caster, "power")) / 100 + Stat(caster, "damage"),
+                _ when caster.Player is null => dice * Math.Max(0, 100 + Stat(caster, "power")) / 100 + Stat(caster, "damage"),
+                _ => Expected(caster, target, row.EffectId, dice),
             };
             double loss = Math.Min(target.Life + target.Shield, blow * Math.Clamp(row.Duration, 1, 3));
             // Felling someone is worth more than the life it had left.
@@ -300,6 +317,22 @@ internal sealed partial class Dofus2Fight
             Immunity => side * boost,
             _ => 0,
         };
+    }
+
+    /// <summary>
+    /// What a character's blow takes off, as the fight will reckon it: the element's characteristic and damage bonuses,
+    /// and what the target resists of it.
+    /// </summary>
+    private static double Expected(Dofus2Fighter caster, Dofus2Fighter target, int effect, double dice)
+    {
+        int element = Dofus2Effects.DamageElement(effect);
+        int stat = Stat(caster, element switch { 96 => "chance", 98 => "agility", 99 => "intelligence", _ => "strength" });
+        double blow = dice * Math.Max(0, 100 + stat + Stat(caster, "power")) / 100
+                      + Stat(caster, "damage") + Stat(caster, ElementOf(element) + "Damage")
+                      + (element is 97 or 100 ? Stat(caster, "physicalDamage") : 0);
+        var resist = target.Resist;
+        int percent = element switch { 96 => resist.Water, 97 => resist.Earth, 98 => resist.Air, 99 => resist.Fire, _ => resist.Neutral };
+        return Math.Max(0, (blow - Stat(target, ElementOf(element) + "Reduction")) * (100 - Math.Min(percent, 100)) / 100);
     }
 
     // ----- walking --------------------------------------------------------------------------------------------
