@@ -375,7 +375,7 @@ public sealed partial class FightHandler(
             await Hunts(client, group);
         var run = Fight.RunFor(group, client.Run);
         List<Challenger> friends = group.Ordeal.IsLesson ? [] : [.. FollowersOf(client)];
-        if (group.Ordeal.Starts is null && friends.Count + 1 < Fight.MostWithAlly && group.Area.Ally > 0 && challengers.KindOf(group.Area.Ally) is { } friend
+        if (starts is null && !group.Ordeal.IsLesson && friends.Count + 1 < Fight.MostWithAlly && group.Area.Ally > 0 && challengers.KindOf(group.Area.Ally) is { } friend
             && (group.Area.AllyWhen.Length == 0 || quests.QuestionsOf(client)?.Holds(group.Area.AllyWhen) == true))
         {
             // The group has its own unique id, distinct from each monster's.
@@ -397,7 +397,7 @@ public sealed partial class FightHandler(
     {
         if (client.Character is not { Place: var place } || IsFighting(client) || population.Monsters is not { } monsters)
             return;
-        IReadOnlyList<MonsterGroup> come = await monsters.BringAsync(new MonsterArea(place.World, place.X, place.Y, Beside, 1, kinds) { Passing = true, Together = true, Level = Experience.LevelAt(client.Character.Experience) }, place.Copy);
+        IReadOnlyList<MonsterGroup> come = await monsters.BringAsync(new MonsterArea(place.World, place.X, place.Y, Beside, 1, kinds) { Passing = true, Together = true, Ally = how.Ally, Level = Experience.LevelAt(client.Character.Experience) }, place.Copy);
         foreach (MonsterGroup group in come)
         {
             // Those that the server plays only know how to hit.

@@ -16,6 +16,9 @@ public readonly record struct Ordeal(int Health, int Rounds, long Damage)
     /// <summary>Whether it is won by a blow from behind, which is the hardest one, and by no other.</summary>
     public bool FromBehind { get; init; }
 
+    /// <summary>The monster kind fighting alongside the player, if any.</summary>
+    public int Ally { get; init; }
+
     /// <summary>
     /// Whether it is a lesson, which says how it has to be won: whoever takes it does so alone, for the client's states give the
     /// spells and the points of the lesson to that one only. The heroes that are with it learn what it learns all the same.
