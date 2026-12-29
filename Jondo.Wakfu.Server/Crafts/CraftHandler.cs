@@ -138,13 +138,21 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
 
     public int LevelOf(WakfuConnection client, int craft) => CraftExperience.LevelAt(store.Of(client.Account!.Id).GetValueOrDefault(craft));
 
+    internal static bool CanClear(QuestLog? log, Place cell, int action) => (cell, action) switch
+    {
+        ({ World: 713, X: 11, Y: 3 }, 1346) => log != null && (log.Finished.ContainsKey(1631) || log.Variables.GetValueOrDefault("BontaGallery") >= 1),
+        ({ World: 713, X: 18, Y: 7 }, 1346) => log != null && (log.Finished.ContainsKey(1631) || QuestHandler.NextRubble(log, cell)),
+        ({ World: 713, X: 29, Y: 2 }, 1347) => log != null && (log.Finished.ContainsKey(1632) || log.Variables.GetValueOrDefault("BontaGallery") == 3),
+        _ => true
+    };
+
     private async Task CollectAsync(WakfuConnection client, CollectRequest asked)
     {
         await LeaveAsync(client);
         if (client is not { Character: { Place: var place } character, Account: not null } || Fields?.At(place with { X = asked.X, Y = asked.Y }) is not { } resource
             || resource.Kind.Steps.GetValueOrDefault(resource.Step)?.FirstOrDefault(each => each.Id == asked.Collect) is not { } collect)
             return;
-        if (!IsAtHand(place, resource.Place, collect.Craft) || (collect.Craft != 0 && LevelOf(client, collect.Craft) < collect.Level)
+        if (!CanClear(client.Quests, resource.Place, collect.Id) || !IsAtHand(place, resource.Place, collect.Craft) || (collect.Craft != 0 && LevelOf(client, collect.Craft) < collect.Level)
             || quests.QuestionsOf(client)?.Holds(collect.When) == false || !MayTouch(client) || !Fields.Hold(resource, client))
         {
             log($"character {character.Id} cannot get {asked.Collect} of the resource at {asked.X}, {asked.Y}");
@@ -385,13 +393,15 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
                 int count = extra > 0 && list.Entries.Any(entry => entry.Item == item && entry.List is null && entry.Fewest == 1 && entry.Most == 3)
                     ? Random.Shared.Next(1, 4 + extra) : quantity;
                 await items.GiveGatheredAsync(client, item, (await ShareAsync(client, item, More(client, collect.Craft, count))).Own, collect.Craft);
+                if (resource.Place.World == 723 && collect.Id == 1343 && item == 17820 && client.Belongings?.Count(item) > 0)
+                    await quests.DoneAsync(client, [3105]);
             }
         }
         await LearnAsync(client, collect.Craft, local.Experience(CraftExperience.Gain(LevelOf(client, collect.Craft), collect.Level, collect.Ratio)));
         if (cut && local.Effect(planting: false) is { } law)
             await Citizenship(client, local.Nation, law);
         await quests.CollectedAsync(client, resource.Kind);
-        await quests.GatheredAsync(client, collect.Id);
+        await quests.GatheredAsync(client, collect.Id, resource.Place);
         await Collected(client, resource);
     }
 
