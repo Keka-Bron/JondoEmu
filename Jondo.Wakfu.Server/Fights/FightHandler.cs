@@ -644,7 +644,8 @@ public sealed partial class FightHandler(
             if (quantity <= 0)
                 continue;
             var (own, apart) = await ShareAsync(client, item, quantity);
-            if (apart + await items.GiveToAsync(client, winner.Id, item, own, announced: false) is > 0 and var got)
+            // Announced: it is what makes the client show each thing over the head of whichever of its characters has got it (bLo.a and bLA.a).
+            if (apart + await items.GiveToAsync(client, winner.Id, item, own) is > 0 and var got)
                 loot.Add((item, got));
         }
 

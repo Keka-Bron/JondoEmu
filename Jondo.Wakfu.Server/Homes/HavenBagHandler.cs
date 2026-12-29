@@ -248,21 +248,29 @@ public sealed class HavenBagHandler(IWakfuHavenBags store, WorldEntry worlds, It
             .Select(each => (each, (IToClient)new HavenBagTune(tune))));
     }
 
-    /// <summary>A gem opens a closed room, or goes with another like it.</summary>
+    /// <summary>
+    /// A gem opens a closed room, goes with another like it, or takes the place of one of another kind: also of the first, which cannot be
+    /// taken out but can be changed (fzH.b). Its client only hears of the new one, and the old one comes to where that was in the bags.
+    /// </summary>
     private async Task PutAsync(WakfuConnection client, long uid, int place)
     {
         if (!IsAtHome(client) || place >= HavenBag.RoomCount || items.With(client, uid) is not { } belongings || belongings.Find(uid) is not { Bag: > 0, Quantity: 1 } gem || !HavenBag.IsGem(gem.Kind))
             return;
-        await ChangeAsync(client, bag =>
+        ItemChange? back = null;
+        bool put = await ChangeAsync(client, bag =>
         {
             HavenRoom room = bag.Rooms[place];
-            room = room.Gem == 0 ? new HavenRoom(gem.Kind, uid)
-                : room.Second == 0 && room.Gem == gem.Kind ? room with { Second = gem.Kind, SecondUid = uid } : room;
-            if (room == bag.Rooms[place])
+            if (room.Second != 0)
                 return null;
             belongings.Remove(uid);
-            return bag.With(place, room);
+            if (room.Gem != 0 && room.Gem != gem.Kind)
+                back = belongings.PutAt(new OwnedItem(room.GemUid != 0 ? room.GemUid : belongings.NextUid(), belongings.Owner, room.Gem), gem.Bag, gem.Place);
+            return bag.With(place, room.Gem == gem.Kind ? room with { Second = gem.Kind, SecondUid = uid } : room with { Gem = gem.Kind, GemUid = uid });
         }, new HavenGemPut(uid, place));
+        if (!put || back is null)
+            return;
+        await client.SendAsync(new InventoryChanges([back], Announced: false));
+        await UprootAsync(client, place);
     }
 
     private async Task TakeAsync(WakfuConnection client, HavenGemTakeRequest asked)

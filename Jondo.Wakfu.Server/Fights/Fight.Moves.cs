@@ -38,20 +38,33 @@ public sealed partial class Fight
 
     private bool IsOnOwnHour(Fighter fighter, Cell cell) => _zones.Exists(zone => zone.Row.Kind == "HOUR" && zone.Caster == fighter && zone.Covers(cell));
 
-    private void GoByDial(Fighter fighter, Cell hour)
+    /// <summary>
+    /// It is no way out of the reach of an enemy: the client adds to that point what is lost on leaving the cell, as for any other
+    /// way, and does not let one go who cannot pay it (dbZ.ffV and dbZ.a).
+    /// </summary>
+    private bool GoByDial(Fighter fighter, Cell hour)
     {
         Cell before = fighter.Cell;
+        var (action, movement) = LossAt(fighter, before);
+        if (action > fighter.ActionPoints || movement > fighter.MovementPoints)
+            return false;
+        Fighter? holds = action + movement > 0 ? LockedBy(fighter, before).FirstOrDefault() : null;
         fighter.WakfuPoints -= DialCost;
+        fighter.ActionPoints -= action;
+        fighter.MovementPoints -= movement;
         fighter.Cell = hour;
         fighter.Direction = Towards(before, hour);
         Tell(new FighterMove(Id, NextNumber(), fighter.Id, fighter.Direction, [before, hour]) { Way = FighterMove.OnDial });
-        Tell(EffectExecution.Spend(Id, NextNumber(), fighter.Id, 0, 0, DialCost));
+        Tell(EffectExecution.Spend(Id, NextNumber(), fighter.Id, action, movement, DialCost));
         PutDown(fighter.CarriedBy);
         RaisePaid(fighter, 0, 0, DialCost, null);
         Raise(FightEvent.ByDial, fighter);
+        if (holds is { Present: true } && fighter.Present)
+            Raise(FightEvent.Locked, holds, fighter);
         if (fighter.Present && fighter.Cell == hour)
             Moved(fighter, before);
         Tell(new FightActionsEnd(Id));
         Finish();
+        return true;
     }
 }

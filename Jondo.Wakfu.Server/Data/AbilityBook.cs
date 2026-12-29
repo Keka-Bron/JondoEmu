@@ -12,9 +12,8 @@ public sealed class AbilityBook(string clientFolder)
     public IReadOnlyList<AbilityCategory> Categories => _categories.Value;
 
     /// <summary>
-    /// What stays of those points at a level that gives fewer: they are kept from the first characteristic of each kind on,
-    /// as the client lists them, until there are no more to give. The client only says that they are copied; which ones
-    /// are left out is ours.
+    /// What stays of those points at a level that gives fewer: in each kind the characteristic with most of them is kept first, as far
+    /// as they go, and then the next one. The client only says that they are copied; which ones are left out is what players ask for.
     /// </summary>
     public IReadOnlyDictionary<int, int> Within(IReadOnlyDictionary<int, int> points, int level)
     {
@@ -22,7 +21,7 @@ public sealed class AbilityBook(string clientFolder)
         foreach (AbilityCategory category in Categories)
         {
             int left = category.PointsAt(level);
-            foreach (int id in category.Abilities.Where(Abilities.ContainsKey))
+            foreach (int id in category.Abilities.Where(Abilities.ContainsKey).OrderByDescending(id => points.GetValueOrDefault(id)))
                 if (Math.Min(left, Abilities[id].Max is > 0 and var most ? Math.Min(most, points.GetValueOrDefault(id)) : points.GetValueOrDefault(id)) is > 0 and var some)
                 {
                     kept[id] = some;

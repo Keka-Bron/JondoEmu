@@ -61,6 +61,10 @@ public sealed class NationTests : IAsyncLifetime
             await client.SayAsync("DiplomacyRequest", WorldChannel, []);
             await client.WaitForAsync("NationsNow");
             Assert.Equal(Bonta, _store.Of(staff).Single().Nation);
+            // Its client shows most of the achievements only to who has done this one, which it never shows itself.
+            for (int wait = 0; wait < 100 && !_store.Storage.Quests.Of(id).Finished.ContainsKey(2192); wait++)
+                await Task.Delay(20);
+            Assert.True(_store.Storage.Quests.Of(id).Finished.ContainsKey(2192));
             Assert.Equal(1, _store.Citizens()[Bonta]);
         }
     }

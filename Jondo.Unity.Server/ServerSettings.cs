@@ -21,6 +21,13 @@ namespace Jondo.Unity.Server
         /// <summary>Server ID used by the world and advertised to the client.</summary>
         public int ServerId { get; set; } = 290;
 
+        /// <summary>
+        /// Optional second classic 3.6 server in the same process (290..294).
+        /// Separate character selection and shared world, markets and Koliseo.
+        /// Zero hides this server without moving or deleting its characters.
+        /// </summary>
+        public int LinkedClassicServerId { get; set; }
+
         /// <summary>Start the isolated Osatopia worlds installed under temporis at the next boot.</summary>
         public bool EnableTemporisVII { get; set; }
         public bool EnableTemporisVIII { get; set; }

@@ -72,6 +72,19 @@ public sealed class HavenBagTests : IAsyncLifetime
             await client.WaitForAsync("HavenGemTaken");
             Assert.Equal(gem, _store.Storage.Items.Of(id).Single(item => item.Kind == Craft));
 
+            // The first room keeps its lock, and the gem it had comes to where the other was; dragged back, all is as before.
+            await client.SayAsync("HavenGemPutRequest", WorldChannel, new WireWriter().Long(gem.Uid).Byte(0).Byte(0).ToArray());
+            await client.WaitForAsync("HavenGemPut");
+            await client.WaitForAsync("InventoryChanges");
+            Assert.Equal(new HavenRoom(Craft, gem.Uid, Locked: true), _store.Storage.HavenBags.Of(id).Rooms[0]);
+            OwnedItem first = _store.Storage.Items.Of(id).Single(item => HavenBag.IsGem(item.Kind));
+            Assert.Equal((HavenBag.FirstGem, gem.Bag, gem.Place, 1), (first.Kind, first.Bag, first.Place, first.Quantity));
+            await client.SayAsync("HavenGemPutRequest", WorldChannel, new WireWriter().Long(first.Uid).Byte(0).Byte(0).ToArray());
+            await client.WaitForAsync("HavenGemPut");
+            await client.WaitForAsync("InventoryChanges");
+            Assert.Equal(new HavenRoom(HavenBag.FirstGem, first.Uid, Locked: true), _store.Storage.HavenBags.Of(id).Rooms[0]);
+            Assert.Equal(gem, _store.Storage.Items.Of(id).Single(item => HavenBag.IsGem(item.Kind)));
+
             await client.SayAsync("LeaveHavenBagRequest", WorldChannel, []);
             await client.WaitForAsync("HavenBagLeft");
             await client.WaitForAsync("EnterWorld");

@@ -18,6 +18,12 @@ public sealed partial class QuestHandler(
     /// <summary>The world of Astrub, the quest that goes round it and the one that leaves it.</summary>
     private const int Astrub = 527, TourOfAstrub = 5569, LeavingAstrub = 2675;
 
+    /// <summary>
+    /// The goal of the quest of pledging allegiance (2192), which no client shows: without it done its client hides more than a thousand
+    /// achievements, whole categories of them. Those that are of a nation already get it on coming in.
+    /// </summary>
+    internal const int Allegiance = 4332;
+
     /// <summary>How near of its first goal a quest that nobody gives begins, in cells.</summary>
     private const int InView = 15;
 
@@ -212,10 +218,10 @@ public sealed partial class QuestHandler(
     }
 
     /// <summary>Something has been made.</summary>
-    public async Task MadeAsync(WakfuConnection client, Recipe recipe, int? profession = null)
+    public async Task MadeAsync(WakfuConnection client, Recipe recipe, int? profession = null, int times = 1)
     {
-        await DoAsync(client, book => recipe.Products.SelectMany(product => book.ByMake[product.Item].Select(goal => (goal, product.Quantity))));
-        await CountAsync(client, how => recipe.Products.Where(product => how.AnyMade || how.Make.Contains(product.Item)).Sum(product => product.Quantity),
+        await DoAsync(client, book => recipe.Products.SelectMany(product => book.ByMake[product.Item].Select(goal => (goal, product.Quantity * times))));
+        await CountAsync(client, how => recipe.Products.Where(product => how.AnyMade || how.Make.Contains(product.Item)).Sum(product => product.Quantity) * times,
             profession.HasValue && Math.Abs((long)profession.Value - recipe.Level) > 35 ? 0 : null);
     }
 
@@ -395,6 +401,8 @@ public sealed partial class QuestHandler(
         Place place = client.Character.Place;
         await RenewAsync(client);
         int level = client.Level;
+        if (client.Character.Nation != 0)
+            await DoAsync(client, _ => [(Allegiance, 1)]);
         await OfferUlluAsync(client);
         // Tour of Astrub spans levels 10 to 35. Older journals only offered it at 35
         // and credited the rescue on the first conversation with Pappy Pal.

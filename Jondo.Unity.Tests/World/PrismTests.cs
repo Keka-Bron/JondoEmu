@@ -19,6 +19,19 @@ namespace Jondo.Unity.Tests.World
     {
         private readonly string _file;
 
+        [Fact]
+        public void Prism_travel_rechecks_membership_and_active_crystals()
+        {
+            var alliance = AllianceStore.Create(51, "Travel", "TRV", 1, 1, 1, 1, 1);
+            var prism = PrismStore.Place(alliance.Id, 839, 144445704, 300, 1)!;
+            Assert.True(PrismHandler.IsDestination(51, prism.MapId));
+            Assert.False(PrismHandler.IsDestination(52, prism.MapId));
+            Assert.Empty(PrismHandler.Destinations(52, 191105026));
+            prism.State = PrismStore.Pacified;
+            PrismStore.SetCrystal(prism, 1, 1);
+            Assert.False(PrismHandler.IsDestination(51, prism.MapId));
+        }
+
         public PrismTests()
         {
             _file = Path.Combine(Path.GetTempPath(), $"jondo-prisma-{Guid.NewGuid():N}.db");

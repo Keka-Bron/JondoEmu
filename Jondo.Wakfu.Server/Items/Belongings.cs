@@ -195,19 +195,19 @@ public sealed partial class Belongings
         return [.. Enumerable.Range(0, quantity).Chunk(StackOf(kind)).Select(some => made with { Uid = _store.NextUid(), Quantity = some.Length })];
     }
 
-    /// <summary>Leaves an item by itself, with the others of its pile somewhere else in the bags.</summary>
-    /// <returns>What has changed; null when the others have no room.</returns>
-    public IReadOnlyList<ItemChange>? LeaveOne(long uid)
+    /// <summary>Takes one of a pile apart, to the first free place of the bags; the others stay where they were.</summary>
+    /// <returns>What has changed and the number of that one, which is its own when it was alone; null when it has no room.</returns>
+    public (IReadOnlyList<ItemChange> News, long One)? TakeOneApart(long uid)
     {
         if (Find(uid) is not { Quantity: > 1 } item)
-            return [];
-        foreach (OwnedItem bag in Bags.Where(bag => Fits(bag, item.Kind)).OrderBy(bag => bag.Uid != item.Bag).ToList())
+            return ([], uid);
+        foreach (OwnedItem bag in Bags.Where(bag => Fits(bag, item.Kind)).ToList())
             if (FreePlace(bag) is { } place)
             {
-                OwnedItem others = Put(item with { Uid = _store.NextUid(), Quantity = item.Quantity - 1, Bag = bag.Uid, Place = place });
-                Put(item with { Quantity = 1 });
+                OwnedItem one = Put(item with { Uid = _store.NextUid(), Quantity = 1, Bag = bag.Uid, Place = place });
+                Put(item with { Quantity = item.Quantity - 1 });
                 Keep();
-                return [new ItemCount(uid, 1), new ItemPut(others.Sheet, bag.Uid, place, Quiet: true)];
+                return ([new ItemCount(uid, item.Quantity - 1), new ItemPut(one.Sheet, bag.Uid, place, Quiet: true)], one.Uid);
             }
 
         return null;

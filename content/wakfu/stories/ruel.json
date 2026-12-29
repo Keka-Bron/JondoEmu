@@ -1,5 +1,5 @@
 {
-  "about": "Ours: Ruel the Bounty Hunter: the offer, the thief, the three of the hideout and the court with its judge, where each one testifies; only the Sadida, with all the clues, is the right one to accuse.",
+  "about": "Ours: Ruel the Bounty Hunter: the offer, the thief, the three of the hideout and the court with its judge, where each one testifies; only the Sadida, with all the clues, is the right one to accuse. What each suspect says is a few pages, and a page has another wording once its clue is held: next and previous go to the wording that goes with the clues, as their conditions ask.",
   "npcs": [
     {"name": "Ruel Stroud, by the court", "kind": 4573, "world": 527, "x": -25, "y": 2, "altitude": 0, "direction": 3, "dialog": 4194, "dialogs": [4144, 4195, 4150, 4142, 4146]},
     {"name": "Pandawa of Ogrest's Cult, in the hideout", "kind": 4693, "world": 1213, "x": 0, "y": -14, "altitude": 0, "direction": 7, "dialog": 0},
@@ -32,16 +32,23 @@
     "10344": 0,
     "10463": 0,
     "10434": 0,
-    "10433": 0
+    "10359": 4156, "10368": 4159, "10362": 4158, "10360": 4157, "10369": 4160, "10372": 4155, "10363": 4159, "10364": 4157, "10370": 4160, "10373": 4155,
+    "10367": 4161, "10361": 0, "10374": 4156, "10375": 4159, "10366": 4160, "10365": 0, "10376": 4156, "10377": 4159,
+    "10381": 4164, "10382": 4166, "10380": 4168, "10390": 4166, "10379": 4165, "10395": 4167, "10396": 4162, "10383": 4165, "10384": 4167, "10385": 4162,
+    "10394": 4169, "10391": 4170, "10392": 4171, "10393": 4167, "10397": 0, "10398": 4164, "10399": 4166, "10387": 0, "10388": 4164, "10389": 4166,
+    "10409": 4176, "10408": 4175, "10401": 4174, "10402": 4177, "10426": 4184, "10427": 4174, "10428": 4177, "10429": 4184,
+    "10431": 4180, "10419": 4181, "10420": 4182, "10421": 4177, "10403": 4178, "10404": 4173, "10405": 4175,
+    "10432": 4185, "10433": 4184, "10410": 4178, "10411": 4173, "10412": 4175, "10423": 4178, "10424": 4173, "10425": 4175,
+    "10430": 4183, "10422": 4178, "10413": 4179, "10414": 4174, "10415": 4177, "10416": 4184, "10417": 0, "10418": 4178
   },
   "deeds": {
-    "10363": {"when": "GetItemQuantity(25013) == 0", "gives": {"25013": 1}},
-    "10366": {"when": "GetItemQuantity(25014) == 0", "gives": {"25014": 1}},
-    "10390": {"when": "GetItemQuantity(25015) == 0", "gives": {"25015": 1}},
-    "10393": {"when": "GetItemQuantity(25016) == 0", "gives": {"25016": 1}},
-    "10408": {"when": "GetItemQuantity(25017) == 0", "gives": {"25017": 1}},
-    "10421": {"when": "GetItemQuantity(25018) == 0", "gives": {"25018": 1}},
-    "10433": {"when": "GetItemQuantity(25019) == 0", "gives": {"25019": 1}}
+    "10363": {"when": "IsAchievementRunning(3973) and GetItemQuantity(25013) == 0", "gives": {"25013": 1}},
+    "10366": {"when": "IsAchievementRunning(3973) and GetItemQuantity(25014) == 0", "gives": {"25014": 1}},
+    "10390": {"when": "IsAchievementRunning(3973) and GetItemQuantity(25015) == 0", "gives": {"25015": 1}},
+    "10393": {"when": "IsAchievementRunning(3973) and GetItemQuantity(25016) == 0", "gives": {"25016": 1}},
+    "10408": {"when": "IsAchievementRunning(3973) and GetItemQuantity(25017) == 0", "gives": {"25017": 1}},
+    "10421": {"when": "IsAchievementRunning(3973) and GetItemQuantity(25018) == 0", "gives": {"25018": 1}},
+    "10433": {"when": "IsAchievementRunning(3973) and GetItemQuantity(25019) == 0", "gives": {"25019": 1}}
   },
   "goals": {
     "8451": {},

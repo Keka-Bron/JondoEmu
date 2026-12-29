@@ -432,6 +432,7 @@
     "ArtisanRequest": { "opcode": 12759, "class": "crk" },
     "ArtisanRulesRequest": { "opcode": 13688, "class": "crl" },
     "SteleRequest": { "opcode": 12856, "class": "cvG" },
+    "StelePreviewRequest": { "opcode": 13883, "class": "cvH" },
     "ChallengeRequest": { "opcode": 13437, "class": "cvB" },
     "NationCommand": { "opcode": 12551, "class": "cuh" },
     "CandidateListRequest": { "opcode": 15231, "class": "cFs" },
