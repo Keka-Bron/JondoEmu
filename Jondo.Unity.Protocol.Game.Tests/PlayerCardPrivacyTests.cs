@@ -1,4 +1,4 @@
-#if !JONDO_MODERN_PROTOCOL
+#if !JONDO_MODERN_PROTOCOL   // the switches and these two rankings are mapped for 3.6 alone
 using Google.Protobuf;
 using Jondo.Unity.Protocol.Game.Wire;
 using Xunit;
