@@ -75,6 +75,9 @@ namespace Jondo.Unity.Tests
             db.Open();
             Jondo.Unity.Server.Database.Migrations.ShortcutRowsMigration.Apply(db);
             Jondo.Unity.Server.Database.Migrations.InventoryBoxesMigration.Apply(db);
+            // Entering the world asks for these two, and the tests of the modules begin on a base that no server has opened.
+            Jondo.Unity.Server.Managers.Marriages.Initialize(db);
+            Jondo.Unity.Server.Managers.PlayerCardPrivacy.Initialize(db);
         }
 
         /// <summary>
