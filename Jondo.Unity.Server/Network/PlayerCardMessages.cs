@@ -34,9 +34,12 @@ internal static class PlayerCardMessages
         var shown = Wardrobe.CardJobsOf(characterId).Where(jobs.ContainsKey).ToArray();
         var guild = GuildStore.GuildOf(characterId) is { } g ? GuildStateMessages.Information(g) : null;
         var alliance = AllianceStore.AllianceOf(characterId) is { } a ? MapActorMessages.Alliance(a) : null;
+        long spouseId = Marriages.SpouseOf(characterId);
+        var spouse = spouseId > 0 && DatabaseManager.GetCharacterById(spouseId) is { } partner
+            ? new PlayerCardSpouse(partner.Id, partner.Name) : null;
         var house = accountId == 0 ? null : HouseStore.OwnedBy(accountId).Select(HouseHandler.OwnedOf).FirstOrDefault(h => h != null);
         return new(new(level, alignment.HonourGrade, CharacteristicsMessages.AlignmentSide(alignment.Side)),
-            guild == null ? null : new(guild.Id, guild.SocialInformation?.Emblem, guild.Name), jobs, null, shown,
+            guild == null ? null : new(guild.Id, guild.SocialInformation?.Emblem, guild.Name), jobs, spouse, shown,
             house == null ? null : new(new(house.StreetMapId, house.WorldX, house.SubAreaId, house.WorldY)),
             alliance == null ? null : new(alliance.Uid, alliance.Name, alliance.Emblem), Achievements.PointsOf(characterId));
     }
