@@ -340,6 +340,10 @@ namespace Jondo.Unity.Server.Handlers
             if (!Alguno(fight)) return;
             if (quien.TeamId != 0)
             {
+                if (quien.MonsterId == 5990 && quien.IsAlive && !quien.Buffs.TieneEstado(1559)
+                    && Notes(fight).CollectionRound != fight.RoundNumber)
+                    await BreakRuleAsync(fight, Challenges.BossRule.MiseryFirstAndCollect,
+                                         "Misery finished her turn without Collection");
                 await EarlySpecialTurnEndedAsync(fight, quien);
                 LateSpecialEnemyTurnEnded(fight, quien);
                 MidSpecialEnemyTurnEnded(fight, quien);
@@ -745,6 +749,15 @@ namespace Jondo.Unity.Server.Handlers
             }
             else if (quienPega is { TeamId: 0 })
             {
+                // Spell 26079 groups the two schools by template, including the older variants.
+                if (RuleInPlay(fight, Challenges.BossRule.WindSchoolDistance))
+                {
+                    bool distant = MapGeometry.Distance(quienPega.CellId, quien.CellId) > 1;
+                    if (distant ? quien.MonsterId is 6204 or 6214 or 6215 or 2511 or 2398
+                                : quien.MonsterId is 6212 or 6213 or 6216 or 6217 or 2512 or 2412)
+                        await BreakRuleAsync(fight, Challenges.BossRule.WindSchoolDistance,
+                                             $"{quien.Name} takes damage at the wrong distance");
+                }
                 bool ranged = MapGeometry.Distance(quienPega.CellId, quien.CellId) > 1;
                 await BreakRuleAsync(fight,
                     ranged ? Challenges.BossRule.NoRangedDamageToEnemies : Challenges.BossRule.NoMeleeDamageToEnemies,
@@ -928,6 +941,7 @@ namespace Jondo.Unity.Server.Handlers
 
             await EarlySpecialMonsterDiedAsync(fight, victima);
             await EarlySpecialDiedAsync(fight, victima, quienRemata);
+            await CheckSpecialFinishAsync(fight, victima, quienRemata);
             await PuppetDiedAsync(fight, victima);
             await DazahkAndWarEnemyDiedAsync(fight, victima, quienRemata);
             await MidSpecialZombieEnemyDiedAsync(fight, victima, victima.Buffs.TieneEstado(74));
@@ -1196,6 +1210,15 @@ namespace Jondo.Unity.Server.Handlers
         {
             var end = new EndVerdict();
 
+            if (won && RuleInPlay(fight, Challenges.BossRule.EachAllyGhouled))
+            {
+                var untouched = fight.Azul.FirstOrDefault(a => !a.EsInvocado && !a.IsMonster &&
+                    !Notes(fight).Ghouled.Contains(a.Id));
+                if (untouched != null)
+                    foreach (int id in WithRule(fight, Challenges.BossRule.EachAllyGhouled))
+                        await BreakOneAsync(fight, id, "an ally was never ghouled", untouched.Name, end.Frames);
+            }
+
             if (won && Notes(fight).AlliesWithoutChocomatosis is { Count: > 0 } missing)
             {
                 var ally = fight.Buscar(missing.First());
@@ -1348,6 +1371,8 @@ namespace Jondo.Unity.Server.Handlers
 
             public Dictionary<(long Source, long Target), int>? MaxiluboHits { get; set; }
             public Dictionary<long, int>? UshLastHitRound { get; set; }
+            public HashSet<long> Ghouled { get; } = new();
+            public int CollectionRound { get; set; } = -1;
             public HashSet<long>? AlliesWithoutChocomatosis { get; set; }
         }
 

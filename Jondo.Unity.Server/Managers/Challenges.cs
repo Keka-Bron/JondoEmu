@@ -199,6 +199,13 @@ namespace Jondo.Unity.Server.Managers
             BossUntouchedUntilAlone,
             MinotauroroUntouchedWhileTofuAlive,
             DamageInLine,
+            RequireIntrepidEnemy,
+            WindSchoolDistance,
+            KeepFiresOut,
+            EachAllyGhouled,
+            MoonPhaseKills,
+            MiseryFirstAndCollect,
+            DemonicArmFinish,
             DamageInLineOrDiagonal,
             DamageOnlyToAdjacentFighters,
             DamageFarFromAllies,
@@ -247,6 +254,13 @@ namespace Jondo.Unity.Server.Managers
         // needs to be modeled so the rule can check it when the second wave arrives.
         private static readonly Dictionary<int, BossRule> _byHand = new()
         {
+            [1006] = BossRule.RequireIntrepidEnemy,
+            [1041] = BossRule.WindSchoolDistance,
+            [1042] = BossRule.KeepFiresOut,
+            [1084] = BossRule.EachAllyGhouled,
+            [1089] = BossRule.MoonPhaseKills,
+            [1092] = BossRule.MiseryFirstAndCollect,
+            [1096] = BossRule.DemonicArmFinish,
             [1037] = BossRule.EndInLineWithEnemy,          // Roblenlace
             [1056] = BossRule.EndDiagonalToEnemy,          // Untouched
             [1054] = BossRule.NeverInLineWithEnemy,        // Maternal emancipation

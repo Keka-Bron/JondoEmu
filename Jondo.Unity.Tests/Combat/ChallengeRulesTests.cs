@@ -656,5 +656,84 @@ namespace Jondo.Unity.Tests.Combat
             Assert.Contains(special, fight.ChallengesBroken);
             ChallengeWatcher.Forget(fight);
         }
+
+        [Theory]
+        [InlineData(1006, 1362, 0)]
+        [InlineData(1089, 1199, 0)]
+        [InlineData(1089, 1203, 0)]
+        [InlineData(1096, 0, 6655)]
+        [InlineData(1096, 0, 6689)]
+        public async Task Required_kill_states_and_demonic_arms(int id, int state, int killer)
+        {
+            if (!Available) return;
+            Load();
+            var (fight, hero, _, enemy) = Fight(id, 990000 + id);
+            if (state > 0) enemy.Buffs.PonerEstado(state);
+            hero.MonsterId = killer;
+            enemy.CurrentHP = 0;
+            await ChallengeWatcher.DiedAsync(fight, enemy, false, hero);
+            Assert.DoesNotContain(id, fight.ChallengesBroken);
+            var (other, player, _, victim) = Fight(id, 995000 + id);
+            victim.CurrentHP = 0;
+            await ChallengeWatcher.DiedAsync(other, victim, false, player);
+            Assert.Contains(id, other.ChallengesBroken);
+        }
+
+        [Theory]
+        [InlineData(6212, false)]
+        [InlineData(6217, false)]
+        [InlineData(6204, true)]
+        [InlineData(6215, true)]
+        public async Task Wind_damage_uses_the_targets_school(int monster, bool melee)
+        {
+            if (!Available) return;
+            Load();
+            var (fight, ally, _, target) = Fight(1041, 960000 + monster);
+            target.MonsterId = monster;
+            target.CellId = melee ? 214 : 228;
+            await ChallengeWatcher.DamagedAsync(fight, target, 1, ally, 1);
+            Assert.DoesNotContain(1041, fight.ChallengesBroken);
+            target.CellId = melee ? 228 : 214;
+            await ChallengeWatcher.DamagedAsync(fight, target, 1, ally, 1);
+            Assert.Contains(1041, fight.ChallengesBroken);
+        }
+
+        [Fact]
+        public async Task Fires_and_lunar_orb_observe_the_specific_trigger()
+        {
+            if (!Available) return;
+            Load();
+            var (fight, _, _, orb) = Fight(1089, 961089);
+            fight.ChallengesFixed.Add((1042, 0));
+            await ChallengeWatcher.SpecialTriggerAsync(fight, orb, "DBE");
+            await ChallengeWatcher.SpecialTriggerAsync(fight, orb, "EON1882");
+            Assert.Empty(fight.ChallengesBroken);
+            orb.MonsterId = 5812;
+            await ChallengeWatcher.SpecialTriggerAsync(fight, orb, "DBE");
+            Assert.Contains(1089, fight.ChallengesBroken);
+            await ChallengeWatcher.SpecialTriggerAsync(fight, orb, "EOFF1882");
+            Assert.Contains(1042, fight.ChallengesBroken);
+        }
+
+        [Fact]
+        public async Task Misery_requires_collection_and_first_kill()
+        {
+            if (!Available) return;
+            Load();
+            var (fight, a, _, boss) = Fight(1092, 961092);
+            boss.MonsterId = 5990;
+            await ChallengeWatcher.LateSpecialStateAddedAsync(fight, boss, 1559);
+            await ChallengeWatcher.TurnEndedAsync(fight, boss);
+            Assert.DoesNotContain(1092, fight.ChallengesBroken);
+            var minion = fight.Buscar(-2);
+            minion.MonsterId = 5991;
+            minion.CurrentHP = 0;
+            await ChallengeWatcher.DiedAsync(fight, minion, false, a);
+            Assert.Contains(1092, fight.ChallengesBroken);
+            var (other, _, _, missing) = Fight(1092, 961093);
+            missing.MonsterId = 5990;
+            await ChallengeWatcher.TurnEndedAsync(other, missing);
+            Assert.Contains(1092, other.ChallengesBroken);
+        }
     }
 }
