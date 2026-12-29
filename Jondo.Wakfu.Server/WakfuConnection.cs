@@ -82,6 +82,8 @@ public sealed class WakfuConnection(TcpClient client, ProtocolProfile profile)
     /// <summary>Whether what it is doing is the plain sitting down that everybody can do.</summary>
     public bool Rests { get; set; }
 
+    internal Quests.DigSite? DigSite { get; set; }
+
     /// <summary>What its character has done of its quests.</summary>
     public Quests.QuestLog? Quests { get; set; }
 

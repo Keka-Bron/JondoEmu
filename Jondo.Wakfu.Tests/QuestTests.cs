@@ -864,4 +864,21 @@ public sealed class QuestTests : IAsyncLifetime
         Assert.Equal([986, -6, -8, 0], scene.Deed.Then!.Travel);
         Assert.DoesNotContain(5309, scene.Deed.Then.Goals);
     }
+
+    [Fact]
+    public void Amakna_archaeology_requires_a_victory_then_Lauras_last_answer()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        var book = Book(folder);
+        var people = NpcContent.Load(new WakfuSettings().ContentFolder);
+        var laura = Assert.Single(people.Npcs, npc => npc.World == 1134 && npc.Kind == 3814);
+        Assert.Contains(book.Goals[5313].Places, p => p.World == laura.World && p.X == laura.X
+            && p.Y == laura.Y && p.Altitude == laura.Altitude);
+        Assert.DoesNotContain(5313, book.ByWorld[1134]);
+        Assert.Contains(new Saying(3219, "IsAchievementObjectiveComplete(5312)"), laura.Says);
+        Assert.Equal([3226, 3228, 3229, 3230], new[] { 8010, 8011, 8015, 8016 }.Select(id => people.Replies[id]));
+        Assert.Equal(5313, book.Content.Ends[8017]);
+        Assert.Contains(2698, book.After[2692]);
+    }
 }

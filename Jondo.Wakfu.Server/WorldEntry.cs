@@ -214,6 +214,7 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
         await Leaving(client);
         if (!sameWorld)
         {
+            client.DigSite = null;
             Remember(client);
             await Parting(client);
             await population.LeaveAsync(client, stays: true);

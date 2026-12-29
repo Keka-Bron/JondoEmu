@@ -145,6 +145,29 @@ public sealed class DeviceHandler(QuestHandler quests, ItemHandler items, Travel
         foreach (ActivableStep step in chosen.Steps)
         {
             bool Counts(long who) => (who == character.Id ? steps : ofHeroes.GetValueOrDefault(who))?.Contains(step) == true;
+            if (character.Place.World == 1001 && step.Id is >= 2416 and <= 2425)
+            {
+                if (!steps.Contains(step))
+                    continue;
+                DigSite site = client.DigSite ??= new();
+                if (step.Id == 2416)
+                {
+                    if (site.Identify(elementId))
+                        await quests.DoneAsync(client, [5331], Counts);
+                }
+                else if (step.Id == 2417 && elementId == 25491)
+                {
+                    site.PickUp(ofHeroes.Keys.Where(Counts).Append(character.Id));
+                    await StaffCommands.SayAsync(client, Texts.CarryRelic(client.Language));
+                }
+                else if (DigSite.Chapter(elementId) is > 0 and var chapter && (step.Id >= 2422 || site.Read(chapter)))
+                {
+                    await client.SendAsync(new ElementScript(elementId, 2421 + chapter));
+                    if (chapter == 4 && step.Id < 2422)
+                        await quests.DoneAsync(client, [5330], Counts);
+                }
+                continue;
+            }
             if (steps.Contains(step))
                 await StepAsync(client, elementId, step);
             if (step.Effect == ActivableEffect.Quest)
