@@ -159,6 +159,32 @@ public sealed class FriendListTests
     }
 
     [Fact]
+    public async Task Changing_and_clearing_mood_refreshes_only_mutual_friends()
+    {
+        var backend = new Backend();
+        var codec = new RecordingCodec();
+        var oneWay = new RecordingCodec();
+        var playing = Recipient(71_002, new());
+        playing.State.CharacterId = 300_000_000_002;
+        backend.Lists[71_001] = [71_002];
+        backend.Lists[71_002] = [71_001, 71_003];
+        backend.Lists[71_003] = [];
+        backend.Sessions[71_001] = Recipient(71_001, codec);
+        backend.Sessions[71_002] = playing;
+        backend.Sessions[71_003] = Recipient(71_003, oneWay);
+        var service = new FriendListService(backend);
+        foreach (var mood in new[] { 12, 0 })
+        {
+            playing.State.MoodSmileyId = mood;
+            await service.AnnouncePresenceAsync(71_002);
+            var friends = Assert.IsType<FriendListEvent>(codec.Frames.Last().Content);
+            Assert.Equal(mood, Assert.Single(friends.Friends).OnlineInformation!.MoodSmileyId);
+        }
+        Assert.Equal(2, codec.Frames.Count);
+        Assert.Empty(oneWay.Frames);
+    }
+
+    [Fact]
     public void Online_friend_carries_the_player_card_guild_alliance_points_and_mood()
     {
         var backend = new Backend();

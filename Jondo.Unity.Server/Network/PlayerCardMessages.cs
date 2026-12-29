@@ -144,7 +144,7 @@ internal static class PlayerCardMessages
         var modes = new List<PlayerCardArenaRanking>();
         for (int mode = 0; mode < 3; mode++)
         {
-            var standing = Ladders.Koliseo(mode).FirstOrDefault(row => row.Who.Id == characterId);
+            var standing = Ladders.Koliseo(mode).FirstOrDefault(row => !row.Remote && row.Who.Id == characterId);
             if (standing != null)
                 modes.Add(new(ArenaMessages.TypeFor(mode), standing.Rating, standing.Rank, standing.WinRate));
         }

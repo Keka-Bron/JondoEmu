@@ -104,8 +104,19 @@ namespace Jondo.Unity.Server
         /// <summary>Interpolate missing ranked rows from the observed 2v2 range. False keeps flat payouts.</summary>
         public bool EstimateKoliseoPayouts { get; set; } = true;
 
+        /// <summary>Optional 3.6 community estimate for natural rolls above 80% of the line's range.</summary>
+        public bool EstimateNaturalRuneThreshold { get; set; }
+
         /// <summary>Offer the best ranked tier's title and ornament this season. Off keeps the free wardrobe.</summary>
         public bool EarnKoliseoOrnaments { get; set; }
+
+        /// <summary>3.6 only. Require personal unlocks for titles and ornaments, including league awards.
+        /// False preserves the free wardrobe and the independent EarnKoliseoOrnaments option.</summary>
+        public bool EarnTitlesAndOrnaments { get; set; }
+
+        /// <summary>3.6 standings only. Remote world id to absolute local path of a trusted SQLite
+        /// snapshot with Characters, KoliseoRatings and KoliseoSeasons. Opened read-only.</summary>
+        public Dictionary<int,string> KoliseoPeerDatabases { get; set; } = new();
 
         /// <summary>Optional victory payouts by "mode:league" (use * for every league).
         /// Modes 0/1/2 = 1v1/2v2/3v3. League -1 is placement. XP in level-band basis points.

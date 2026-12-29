@@ -93,6 +93,7 @@ public sealed class TypedCombatMovementTests
         using var battle = new Battle(pipe.Session);
         var fight = battle.Fight;
         fight.KoliseoMode = 2;
+        typeof(FightInstance).GetProperty(nameof(FightInstance.RoundNumber))!.SetValue(fight, 3);   // no vote before turn 3 in 3.6
         fight.Azul.Add(new Fighter { Id = ally.Session.CharacterId, CurrentHP = 100, MaxHP = 100 });
         ally.Session.State.IsInFight = true;
         ally.Session.State.FightId = fight.FightId;
@@ -150,13 +151,21 @@ public sealed class TypedCombatMovementTests
         Assert.Equal(Convert.FromHexString("0A020A0012020A00"), reply.Content.Value.ToByteArray());
 #else
         Assert.Equal("luw", reply.Alias);
-        Assert.Equal(FightProtocol.BuildSurrenderOptions(), reply.Content.Value.ToByteArray());
+        // 3.6 (help 1180971): neither before turn 3, and leaving costs a sanction in the first turns.
+        var early = Assert.IsType<SurrenderInfoResponse>(Codec.Decode(frame).Content);
+        Assert.True(early.HasSanction);
+        Assert.IsType<SurrenderAvailabilityCaseBeforeTurn>(early.SurrenderResponse!.ResponseCase);
+        Assert.IsType<SurrenderVoteAvailabilityCaseBeforeTurn>(early.SurrenderVoteResponse!.ResponseCase);
+        await pipe.Finish();
+        return;
 #endif
+#pragma warning disable CS0162 // the later protocols keep both open
         var options = Assert.IsType<SurrenderInfoResponse>(Codec.Decode(frame).Content);
         Assert.False(options.HasSanction);
         Assert.IsType<SurrenderAvailabilityCaseAvailable>(options.SurrenderResponse!.ResponseCase);
         Assert.IsType<SurrenderVoteAvailabilityCaseAvailable>(options.SurrenderVoteResponse!.ResponseCase);
         await pipe.Finish();
+#pragma warning restore CS0162
     }
 
     [Fact]

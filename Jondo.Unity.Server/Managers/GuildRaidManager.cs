@@ -778,7 +778,8 @@ namespace Jondo.Unity.Server.Managers
             long seconds = (long)(raid.EndsUtc - raid.StartedUtc).TotalSeconds;
             if (raid.Score > 0)
             {
-                GuildStore.RecordRaidScore(raid.GuildId, raid.RaidId, raid.Score, now, seconds * 1000);
+                GuildStore.RecordRaidScore(raid.GuildId, raid.RaidId, raid.Score, now, seconds * 1000,
+                     GuildRaidLadder.UsesPodium36 ? raid.Members.Where(id => !raid.HasLeft(id)).ToArray() : null);
             }
             var goals = MetGoals(raid);
 

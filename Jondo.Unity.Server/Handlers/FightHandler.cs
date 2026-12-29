@@ -5841,7 +5841,9 @@ namespace Jondo.Unity.Server.Handlers
             }
 
             int trainerGrade = OsatopiaTrainers.Grade(GameState.Breed,caster.Level,spell);
-            var limites = trainerGrade>0 ? LimitesDeGrado(spell,trainerGrade) :
+            if (spell == WithdrawSpell && !MayWithdraw(fight, caster)) return;
+            var limites = spell == WithdrawSpell ? LimitesDeGrado(spell, 1) :
+                trainerGrade>0 ? LimitesDeGrado(spell,trainerGrade) :
                 form != null ? LimitesDeGrado(spell, form.At(caster.Level).Rank) :
                 dreamGrade > 0 ? LimitesDeGrado(spell, dreamGrade) : LimitesDelQueLanza(caster, spell);
             int cost = limites.Cost, spellLevel = limites.LevelId, grade = limites.Grade;
@@ -6237,6 +6239,7 @@ namespace Jondo.Unity.Server.Handlers
 
             if (await EffectEndedTheFightAsync(stream, fight)) return;
             if (await CheckFightOverAsync(stream, fight, cierre)) return;
+            if (spell == WithdrawSpell) await OfferWithdrawalAsync(fight);
 
             if (await TurnOfTheDeadPassesAsync(stream, fight)) return;
 
@@ -14393,6 +14396,11 @@ namespace Jondo.Unity.Server.Handlers
         /// </summary>
         private static async Task AbandonAsync(NetworkStream stream, FightInstance fight)
         {
+#if !JONDO_MODERN_PROTOCOL
+            if (OpensSurrender(fight, GameState.CharacterId) &&
+                CurrentSurrender(fight, fight.EquipoDe(GameState.CharacterId)).SurrenderResponse?.ResponseCase
+                    is not Game.SurrenderAvailabilityCaseAvailable) return;
+#endif
             // Leaving during the placement is captured now: «meterse en combate de otra persona
             // haciendo click en la espadita y luego abandonar para salirse», frames 50-55.
             if (fight.State == FightState.Placement)
@@ -14420,6 +14428,14 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
 
+#if !JONDO_MODERN_PROTOCOL
+            if (OpensSurrender(fight, quitter.Id) && _failedVotes.ContainsKey((fight.FightId, fight.EquipoDe(quitter.Id))))
+            {
+                var until = DateTime.UtcNow.AddMinutes(30);
+                if (Managers.KoliseoOffers.BannedUntil(quitter.Id) is not { } ban || ban < until)
+                    Managers.KoliseoOffers.Ban(quitter.Id, until);
+            }
+#endif
             // The heroes he plays go with him: left standing they had nobody to play them, and the
             // fight went on without a player who could take their turns.
             var leaving = LeavingWith(fight, quitter);
@@ -14553,7 +14569,7 @@ namespace Jondo.Unity.Server.Handlers
             if (!skipWaves && alliesAlive && fight.State == Jondo.Unity.World.Fights.FightState.Ongoing)
                 await AdvanceTempleAsync(stream, fight);
             // A quest's fight may be won without a kill: the five yokais asleep at once.
-            bool enemiesAlive = fight.SigueVivo(FightInstance.Rojos)
+            bool enemiesAlive = !Withdrew(fight) && fight.SigueVivo(FightInstance.Rojos)
                                 && !fight.EnemiesAllHoldTheWinState()
                                 && !fight.MatchingFightersShareAWinState();
 
@@ -14631,11 +14647,12 @@ namespace Jondo.Unity.Server.Handlers
             bool azulGana = fight.SigueVivo(FightInstance.Azules);
 
             var gente = Publico(fight);
+            Managers.GargandiasWeek.Finish(fight, azulGana);
             PlanRewards(fight);
             await SettleSoulCapturesAsync(fight);
             AlignmentWar.Plan(fight, azulGana);
             RecordLadder(fight);
-            if (ServerSettings.Current.EarnKoliseoOrnaments && fight.Reglas.PagaElKoliseo
+            if ((ServerSettings.Current.EarnKoliseoOrnaments || EarnedWardrobe.Enabled) && fight.Reglas.PagaElKoliseo
                 && fight.KoliseoMode >= 0 && fight.KoliseoMode != KoliseoHandler.JondoBotMode)
                 await ACadaUnoAsync(fight, player =>
                     player.SendAsync(WardrobeStateService.Live.OwnedFor(player.CharacterId)));

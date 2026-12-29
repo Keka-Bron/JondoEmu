@@ -253,7 +253,7 @@ public sealed class WebApiFlowTests : IDisposable
         {
             async Task<JsonElement> Board(string query = "") => (await Call("GET", "ladders/experience", token, query: query)).Body;
             var before = await Board();
-            Assert.Equal(id, before.GetProperty("lines")[0].GetProperty("character").GetProperty("id").GetInt64());
+            Assert.Contains(id, before.GetProperty("lines").EnumerateArray().Select(l => l.GetProperty("character").GetProperty("id").GetInt64()));
             Assert.Equal(1, before.GetProperty("mine").GetArrayLength());
 
             Sql("UPDATE Accounts SET Role = 5 WHERE Id = $id;");
@@ -295,10 +295,11 @@ public sealed class WebApiFlowTests : IDisposable
         try
         {
             async Task<JsonElement> Board(string query) => (await Call("GET", "ladders/experience", token, query: query)).Body;
-            static string? First(JsonElement board) => board.GetProperty("lines").EnumerateArray().Select(l => l.GetProperty("character").GetProperty("name").GetString()).FirstOrDefault();
-            Assert.Equal(name, First(await Board("")));
+            // Not «the first»: another test's character can stand above it meanwhile.
+            static string?[] Names(JsonElement board) => board.GetProperty("lines").EnumerateArray().Select(l => l.GetProperty("character").GetProperty("name").GetString()).ToArray();
+            Assert.Contains(name, Names(await Board("")));
             var without = await Board("hideBots=1");
-            Assert.NotEqual(name, First(without));
+            Assert.DoesNotContain(name, Names(without));
             Assert.All(without.GetProperty("lines").EnumerateArray().Take(1), l => Assert.Equal(1, l.GetProperty("rank").GetInt32()));
             Assert.Equal(0, (await Board("hideBots=1&search=" + name)).GetProperty("lines").GetArrayLength());
             Assert.Equal(1, (await Board("search=" + name)).GetProperty("lines").GetArrayLength());

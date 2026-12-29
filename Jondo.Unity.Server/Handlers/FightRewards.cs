@@ -120,7 +120,8 @@ namespace Jondo.Unity.Server.Handlers
         // A revived Calciné still belongs to the original group. Roll once for each
         // member, including repeated templates, and never for a summon or an illusion.
         internal static IEnumerable<Fighter> PayingMonsters(FightInstance fight)
-            => fight.Rojo.Where(m => m.IsMonster && m.BeatenAsGroupMember && !m.EsIlusion);
+            => fight.Rojo.Where(m => m.IsMonster && m.BeatenAsGroupMember && !m.EsIlusion
+                && (!Withdrew(fight) || (!m.IsAlive && m.MonsterId != Managers.Gargandias.Titan)));
 
         /// <summary>
         /// The shares of a won fight against monsters, for every player who won it: each one's

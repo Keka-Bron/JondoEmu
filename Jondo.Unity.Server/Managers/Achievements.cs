@@ -786,6 +786,7 @@ namespace Jondo.Unity.Server.Managers
                 }
                 if (!log.MarkClaimed(id)) continue;
                 Titles.Grant(state.CharacterId, payout.Titles);
+                EarnedWardrobe.Grant(state.CharacterId, payout.Ornaments);
                 // Paid on his own row: every character of the account is paid for what he achieved.
                 DatabaseManager.SaveAchievement(state.CharacterId, id, claimed: true);
 

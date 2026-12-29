@@ -96,6 +96,7 @@ namespace Jondo.Unity.Server.Handlers
 
         private static bool LoadSelected(long characterIdToLoad)
         {
+            Managers.GargandiasWeek.Collect(characterIdToLoad);
             bool dbCharacterLoaded = DatabaseManager.LoadCharacter(characterIdToLoad);
             if (!dbCharacterLoaded)
             {

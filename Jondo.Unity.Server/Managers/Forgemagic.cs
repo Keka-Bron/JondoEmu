@@ -405,6 +405,13 @@ namespace Jondo.Unity.Server.Managers
         private static bool IsApMpRange(int effect)
             => effect == ActionPoints || effect == MovementPoints || effect == Range;
 
+        // Community measurements for natural rolls, not an Ankama probability table.
+        // https://www.reddit.com/r/DOFUS_FRANCE/comments/1xqwk01/
+        // https://www.reddit.com/r/DOFUS_FRANCE/comments/1xl9s6y/
+        internal static bool NearNaturalMaximum(TemplateLine line, int after)
+            => line.Min >= 0 && line.Max > Math.Max(1, line.Min) && after <= line.Max
+               && 5L * after > 4L * line.Max + line.Min;
+
         /// <summary>How likely a rune is to enter this item.</summary>
         public static Odds OddsOf(Template template, IReadOnlyList<Equipment.ItemEffect> effects, Rune rune)
         {
@@ -488,7 +495,18 @@ namespace Jondo.Unity.Server.Managers
             var (c, f) = Base(template, effects);
             double cleanOdds = c, failureOdds = f, partialOdds = 1 - c - f;
 
-            // The rune's reach: past 30·√weight of the characteristic it fades.
+            if (ServerSettings.Current.EstimateNaturalRuneThreshold
+                && Jondo.Unity.Protocol.Game.Wire.GameCodec.JondoVersion.StartsWith("3.6.", StringComparison.Ordinal)
+                && !eatsMalus && !IsApMpRange(rune.Effect)
+                && NearNaturalMaximum(template.Lines.FirstOrDefault(l => l.Effect == rune.Effect), after))
+            {
+                // Both observations report a step, rather than a second linear fade.
+                // Keep the existing neutral probability and apply the observed ratio.
+                double adjusted = cleanOdds * (25.0 / 47.0);
+                failureOdds += cleanOdds - adjusted;
+                cleanOdds = adjusted;
+            }
+
             double reach = ReachCoefficient * Math.Sqrt(rune.Weight);
             double x = current * w / reach;
             if (x > 1)

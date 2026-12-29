@@ -20,6 +20,7 @@ internal sealed class WardrobeStateService(IWardrobeStateBackend backend, Wardro
     internal TitlesAndOrnamentsEvent OwnedFor(long characterId)
     {
         var owned = backend.Owned();
+        if (EarnedWardrobe.Enabled) return EarnedWardrobe.Of(characterId).Filter(owned);
         if (!ServerSettings.Current.EarnKoliseoOrnaments) return owned;
         int earned = KoliseoLadder.SeasonOrnament(characterId);
         int title = KoliseoLadder.TitleFor(earned);
