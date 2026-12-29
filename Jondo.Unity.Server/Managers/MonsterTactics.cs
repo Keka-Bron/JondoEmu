@@ -495,6 +495,7 @@ namespace Jondo.Unity.Server.Managers
         {
             // Scoped to the current PvE companion's plan. Monsters, PvP and Heroes use the normal weights.
             internal bool PartyBot { get; init; }
+            internal bool DungeonBot { get; init; }
 
             public Func<int, bool> Walkable { get; init; } = _ => true;
             public Func<int, int, bool> Sees { get; init; } = (_, _) => true;
@@ -1123,7 +1124,10 @@ namespace Jondo.Unity.Server.Managers
                 // from two cells and are only beaten by reaching all five at once.
                 int standoff = MonsterStandoffs.For(monster.MonsterId);
                 int want = standoff > 0 ? standoff : attack!.ReachFor(monster);
+                // Keep a useful firing lane for the next turn rather than retreating to maximum range.
+                if (board.DungeonBot && standoff == 0) want = Math.Min(want, Math.Max(4, attack!.MinRange));
                 chosen = cells.OrderBy(kv => Math.Abs(Nearest(kv.Key) - want)
+                                             + (board.DungeonBot && !enemies.Any(e => board.Sees(kv.Key, e.CellId)) ? 3 : 0)
                                              + (Seen(kv.Key) ? HiddenWorth : 0) + (Stuck(kv.Key) ? StuckCost : 0))
                               .ThenByDescending(kv => Nearest(kv.Key))
                               .ThenBy(kv => kv.Value.Count).First();
@@ -1468,12 +1472,12 @@ namespace Jondo.Unity.Server.Managers
             // Aimed at the one of its side it names, the blow lands round him on the enemies only.
             if (namedAlly && spell.Damage > 0)
                 foreach (var hit in enemies.Where(e => Hit(spell, from, aim, e)))
-                    value += TargetWorth(spell, monster, hit, board.PartyBot);
+                    value += TargetWorth(spell, monster, hit, board.PartyBot, board.DungeonBot);
 
             if (spell.Damage > 0 && (onEnemy || spell.OnSelf))
             {
                 foreach (var hit in enemies.Where(e => Hit(spell, from, aim, e)))
-                    value += TargetWorth(spell, monster, hit, board.PartyBot) + StripWorth(spell, monster, hit);
+                    value += TargetWorth(spell, monster, hit, board.PartyBot, board.DungeonBot) + StripWorth(spell, monster, hit);
                 if (spell.HurtsAllies)
                     foreach (var own in allies.Where(a => Hit(spell, from, aim, a)))
                     {
@@ -1615,7 +1619,7 @@ namespace Jondo.Unity.Server.Managers
         private static double Worth(Spell spell, Fighter monster, Fighter enemy)
             => TargetWorth(spell, monster, enemy, false);
 
-        private static double TargetWorth(Spell spell, Fighter monster, Fighter enemy, bool partyBot)
+        private static double TargetWorth(Spell spell, Fighter monster, Fighter enemy, bool partyBot, bool dungeonBot = false)
         {
             // An opponent's summon must strike the Kolosso to trigger its vulnerability.
             if (monster.EsInvocado && monster.TeamId != enemy.TeamId && enemy.MonsterId == 2986
@@ -1623,7 +1627,7 @@ namespace Jondo.Unity.Server.Managers
                 return 150;
 
             return SpellStates.IsInvulnerable(enemy) || !spell.DamagesByMask(monster, enemy)
-                ? 0 : WorthOfBlow(Blow(spell, monster, enemy), enemy, partyBot);
+                ? 0 : WorthOfBlow(Blow(spell, monster, enemy), enemy, partyBot, dungeonBot);
         }
 
         // Both the beam search and revalidation use the current (possibly simulated) HP.
@@ -1636,10 +1640,13 @@ namespace Jondo.Unity.Server.Managers
             if (!board.PartyBot) return effective * (who.CurrentHP * 2 < who.MaxHP ? 1.5 : 1.0);
             if (who.EsInvocado) return effective * 0.55;
             double fraction = (double)who.CurrentHP / who.MaxHP;
+            // Save endangered allies first. At safe HP spend AP on the encounter instead.
+            if (board.DungeonBot)
+                return effective * (fraction <= 0.35 ? 7.0 : fraction <= 0.55 ? 3.8 : fraction <= 0.70 ? 1.6 : 0.40);
             return effective * (fraction <= 0.30 ? 4.5 : fraction <= 0.5 ? 2.6 : fraction <= 0.7 ? 1.45 : 0.85);
         }
 
-        private static double WorthOfBlow(double blow, Fighter enemy, bool partyBot = false)
+        private static double WorthOfBlow(double blow, Fighter enemy, bool partyBot, bool dungeonBot)
         {
             double worth = Math.Min(blow, enemy.CurrentHP);
             if (blow >= enemy.CurrentHP) worth += enemy.MaxHP * 0.5;
@@ -1649,6 +1656,7 @@ namespace Jondo.Unity.Server.Managers
                 // Removing a source of damage buys a whole party turn. If nobody can
                 // finish it now, focus fire instead of splitting damage evenly.
                 worth *= 1 + 0.65 * (1 - (double)enemy.CurrentHP / enemy.MaxHP);
+                if (dungeonBot) worth *= 1.25 + 0.35 * (1 - (double)enemy.CurrentHP / enemy.MaxHP);
                 if (blow >= enemy.CurrentHP) worth += Math.Min(enemy.MaxHP * 0.45, blow * 1.5);
             }
             if (enemy.EsInvocado) worth *= 0.6;
@@ -2445,7 +2453,7 @@ namespace Jondo.Unity.Server.Managers
             Rows(spell.Id, spell.Rows, monster, from, aim, 1.0, 0);
 
             if (friendlyDamage != null && friendlyDamage.Any(pair => pair.Value >= pair.Key.CurrentHP)) return 0;
-            foreach (var (enemy, blow) in blows) value += WorthOfBlow(blow, enemy, board.PartyBot);
+            foreach (var (enemy, blow) in blows) value += WorthOfBlow(blow, enemy, board.PartyBot, board.DungeonBot);
             foreach (var (own, healed) in heals) value += HealWorth(board, own, healed);
             return value;
         }

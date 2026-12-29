@@ -111,6 +111,7 @@ namespace Jondo.Unity.Server.Handlers
             var dungeon = DungeonManager.AtEntrance(mapId, npcId);
             if (dungeon == null || dungeon.FirstRoom == 0) return false;
 
+            if (ServerSettings.Current.UnlimitedDungeonKeys) return false;
             return !dungeon.OnKeyring
                    || FindInBag(session, Keyring, 1) == 0
                    || !DungeonKeyring.FreeEntryLeft(session.CharacterId, dungeon.Id, DateTime.Now);
@@ -785,7 +786,7 @@ namespace Jondo.Unity.Server.Handlers
                         item = wanted;
                         break;
                     }
-                return method == EntryMethod.Key || dungeon.OnKeyring;
+                return true;
             }
 
             if (method == EntryMethod.Keyring)

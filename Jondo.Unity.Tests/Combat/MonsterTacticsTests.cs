@@ -15,6 +15,23 @@ namespace Jondo.Unity.Tests.Combat
     {
         private const int Centre = 300;
 
+        [Theory]
+        [InlineData(320, 3)]
+        [InlineData(500, 3)]
+        [InlineData(810, 1)]
+        public void Dungeon_bot_rescues_an_injured_ally_but_attacks_instead_of_topping_off(int hp, int expected)
+        {
+            var bot = Monster(ap: 3, mp: 0);
+            var ally = new Fighter { Id = -2, TeamId = bot.TeamId, CellId = CellAt(Centre, 1),
+                MaxHP = 1000, CurrentHP = hp };
+            var enemy = Player(1, CellAt(Centre, 1, skip: 1));
+            var board = Board(bot, ally, enemy) with { PartyBot = true, DungeonBot = true };
+            var heal = new MonsterTactics.Spell { Id = 3, Grade = 1, Cost = 3, MinRange = 0, MaxRange = 3, Heal = 100 };
+            var action = MonsterTactics.Next(board, bot, [Hit(damage: 220), heal]);
+            Assert.Equal(expected, action!.Spell.Id);
+            Assert.Same(expected == 3 ? ally : enemy, action.Target);
+        }
+
         [Fact]
         public void Dark_hornbeam_replaces_only_an_enemy_summon()
         {
