@@ -7,8 +7,8 @@
     {"name": "Jenry Hones Jr., at the ruins", "kind": 3828, "world": 1033, "x": 1, "y": 8, "altitude": 0, "direction": 3, "dialog": 3362},
     {"name": "Jenry Hones Jr., at the cemetery", "kind": 3828, "world": 1034, "x": 0, "y": 1, "altitude": -4, "direction": 3, "dialog": 3362},
     {"name": "Jenry Hones Jr., at the stadium", "kind": 3828, "world": 1035, "x": -5, "y": 2, "altitude": 0, "direction": 3, "dialog": 3362},
-    {"name": "Khan Karkass's ghostof, by the graves", "kind": 3915, "world": 1034, "x": 20, "y": -4, "altitude": -20, "direction": 3, "dialog": 3421},
-    {"name": "Mimi the Marvelous, before the stadium", "kind": 3905, "world": 1034, "x": 21, "y": -46, "altitude": -4, "direction": 3, "dialog": 3381}
+    {"name": "Khan Karkass's ghostof, by the graves", "kind": 3915, "world": 1034, "x": 27, "y": -19, "altitude": -20, "direction": 3, "dialog": 3421, "when": "IsAchievementRunning(2765) or IsAchievementComplete(2765)"},
+    {"name": "Mimi the Marvelous, before the stadium", "kind": 3905, "world": 1034, "x": 24, "y": -42, "altitude": -4, "direction": 3, "dialog": 3381}
   ],
   "replies": {
     "8245": 3332,
@@ -163,9 +163,9 @@
     "5653": {},
     "5565": {"world": 1033},
     "5566": {},
-    "5567": {"use": [26303]},
-    "5568": {"kill": [3901, 3902]},
-    "5570": {"use": [26236, 26237, 26238]},
+    "5567": {},
+    "5568": {},
+    "5570": {},
     "5571": {},
     "5572": {},
     "5573": {},
@@ -190,11 +190,16 @@
     {"world": 1031, "x": 0, "y": 0, "reach": 8, "when": "IsAchievementRunning(2756) and not IsAchievementObjectiveComplete(5560)", "deed": {"goals": [5560]}},
     {"world": 1031, "x": 0, "y": 0, "reach": 8, "when": "IsAchievementRunning(2757) and not IsAchievementObjectiveComplete(5562)", "deed": {"fight": 4090, "with": [4091, 4090], "won": {"goals": [5562]}}},
     {"world": 1033, "x": -32, "y": 27, "reach": 5, "when": "IsAchievementRunning(2760) and not IsAchievementObjectiveComplete(5566)", "deed": {"goals": [5566]}},
-    {"world": 1034, "x": 22, "y": -6, "reach": 8, "when": "IsAchievementRunning(2764) and not IsAchievementObjectiveComplete(5571)", "deed": {"fight": 3840, "with": [3841], "won": {"goals": [5571]}}},
     {"world": 1034, "x": 27, "y": -46, "reach": 5, "when": "IsAchievementRunning(2766) and not IsAchievementObjectiveComplete(5573)", "deed": {"goals": [5573]}},
     {"world": 1035, "x": -18, "y": -154, "reach": 8, "when": "IsAchievementRunning(2769) and not IsAchievementObjectiveComplete(5577)", "deed": {"fight": 3893, "won": {"goals": [5577]}}}
   ],
-  "areas": [
-    {"name": "Old Bonta Library, the Mimiclopedias", "world": 1033, "x": -40, "y": 24, "radius": 5, "groups": 2, "biggest": 2, "maxLevel": 30, "monsters": [3901, 3902]}
+  "touches": [
+    {"element": 26236, "world": 1034, "when": "IsAchievementRunning(2763) and IsAchievementObjectiveComplete(5569)", "deed": {"fight": 3903, "health": 154}},
+    {"element": 26237, "world": 1034, "when": "IsAchievementRunning(2763) and IsAchievementObjectiveComplete(5569)", "deed": {"fight": 3903, "health": 154}},
+    {"element": 26238, "world": 1034, "when": "(IsAchievementRunning(2763) and IsAchievementObjectiveComplete(5569)) or IsAchievementRunning(2764)", "deed": {"goals": [5570], "fight": 3961, "with": [3960, 3966], "won": {"goals": [5571]}}},
+    {"element": 26303, "world": 1033, "when": "IsAchievementRunning(2761) or IsAchievementRunning(2762)", "deed": {"goals": [5567], "fight": 3901, "with": [3902, 3901], "health": 125, "won": {"goals": [5568]}}},
+    {"element": 26304, "world": 1033, "when": "IsAchievementRunning(2761) or IsAchievementRunning(2762)", "deed": {"fight": 3901, "with": [3902], "health": 125}},
+    {"element": 26305, "world": 1033, "when": "IsAchievementRunning(2761) or IsAchievementRunning(2762)", "deed": {"fight": 3901, "with": [3902], "health": 125}},
+    {"element": 26306, "world": 1033, "when": "IsAchievementRunning(2761) or IsAchievementRunning(2762)", "deed": {"fight": 3901, "with": [3902], "health": 125}}
   ]
 }
