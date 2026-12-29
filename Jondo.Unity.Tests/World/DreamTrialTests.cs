@@ -47,6 +47,24 @@ namespace Jondo.Unity.Tests.World
             Dreams.OlvidarTodo();
         }
 
+        [Theory]
+        [InlineData(3, true, false, false)]
+        [InlineData(4, false, false, false)]
+        [InlineData(4, true, false, true)]
+        [InlineData(5, false, false, false)]
+        [InlineData(5, true, false, true)]
+        [InlineData(5, false, true, true)]
+        public void Reversed_rogue_requires_a_late_hard_room_or_the_final(int band, bool hard, bool final, bool allowed)
+        {
+            var trial = DreamTrials.BySeed("REVERSED")! with
+            {
+                Enemies = System.Array.Empty<int>(),
+                RareEnemies = System.Array.Empty<int>()
+            };
+            var enemy = DreamTrials.DrawEnemy(trial, band, final, new System.Random(1), hard);
+            Assert.Equal(allowed ? trial.LateEnemies.Single() : 0, enemy);
+        }
+
         [Fact]
         public void Reversed_rooms_hold_the_adventurers_scraps()
         {
