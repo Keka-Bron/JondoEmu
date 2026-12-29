@@ -1382,6 +1382,20 @@ namespace Jondo.Unity.Server.Handlers
             return found;
         }
 
+        // Circulez and Liberté prohibit attempts, including a complete dodge.
+        // Silf's objective instead requires an actual AP loss.
+        internal static async Task RemovalAsync(FightInstance fight, Fighter source, Fighter target,
+                                                int stat, int change, int dodged)
+        {
+            if (source.TeamId != 0 || target.TeamId != 1 || (change >= 0 && dodged <= 0) || !Alguno(fight)) return;
+            if (stat == 1 && change < 0)
+                await BreakRuleAsync(fight, Challenges.BossRule.NoEnemyApLoss, "enemy lost AP");
+            if (stat == 23)
+                await BreakRuleAsync(fight, Challenges.BossRule.NoEnemyMpAttempt, "MP removal attempted");
+            if (stat is 23 or 19)
+                await BreakRuleAsync(fight, Challenges.BossRule.NoEnemyMpOrRangeAttempt, "MP or range removal attempted");
+        }
+
         private static bool RuleInPlay(FightInstance fight, Challenges.BossRule rule)
             => fight.ChallengesFixed.Any(challenge => !fight.ChallengesBroken.Contains(challenge.Id)
                 && Challenges.Get(challenge.Id)?.Rule == rule);

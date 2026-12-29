@@ -188,7 +188,15 @@ namespace Jondo.Unity.Tests.Content
             foreach (int id in Challenges.HandWired)
             {
                 var reto = Challenges.Get(id);
-                string criterion = id == 1030 ? "CK#1188,1&Ma=1" : "Ma=1";
+                const string noMp = "Ta=0,77,1&Ta=0,127,1&Ta=0,169,1&Ta=0,1080,1";
+                string criterion = id switch
+                {
+                    1030 => "CK#1188,1&Ma=1",
+                    182 => "Ta=0,168,1&Ta=0,84,1&Ta=0,101,1&Ta=0,1079,1",
+                    213 or 219 or 312 or 324 or 405 or 417 => noMp,
+                    207 or 310 or 356 or 380 or 389 or 399 or 408 or 434 => noMp + "&Ta=0,116,1&Ta=0,320,1",
+                    _ => "Ma=1"
+                };
                 Assert.True(reto != null && reto.NeedsMonster && reto.Completion == criterion && reto.Judged,
                             $"challenge {id}");
             }

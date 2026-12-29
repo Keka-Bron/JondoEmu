@@ -4461,6 +4461,10 @@ namespace Jondo.Unity.Server.Handlers
                 var caster = fight.Buscar(result.CasterId) ?? result.Target;
                 var waiting = result.Waiting;
 
+                if (result.PointsDodged > 0 || result.Live?.Cuanto < 0)
+                    await ChallengeWatcher.RemovalAsync(fight, caster, result.Target, waiting.Caracteristica,
+                        result.Live?.Cuanto ?? 0, result.PointsDodged);
+
                 // A waiting removal is rolled when its round comes: what was dodged goes out first,
                 // as at the cast, and one dodged whole is nothing more than that.
                 if (result.PointsDodged > 0)
@@ -9802,6 +9806,14 @@ namespace Jondo.Unity.Server.Handlers
                 {
                     await ApproachAsync(stream, fight, c.Caster ?? quienLanza, c.Sobre);
                     continue;
+                }
+
+                if (c.Efecto.Delay <= 0 && (c.PuntosEsquivados > 0 || c.Cuanto < 0))
+                {
+                    int stat = c.PuntosEsquivados > 0 && c.Caracteristica == 0
+                        ? (c.Efecto.EffectId is 1079 or 101 or 84 or 440 ? ActionPointsCharacteristic : MovementPointsCharacteristic)
+                        : c.Caracteristica;
+                    await ChallengeWatcher.RemovalAsync(fight, c.Caster ?? quienLanza, c.Sobre, stat, c.Cuanto, c.PuntosEsquivados);
                 }
 
                 // What the target dodged of a removal goes out first, and a removal dodged
