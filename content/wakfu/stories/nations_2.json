@@ -47,7 +47,7 @@
   "goals": {
     "5335": {},
     "5336": {},
-    "5346": {},
+    "5346": {"kill": [3840]},
     "5349": {}
   },
   "ends": {
@@ -73,8 +73,5 @@
     {"element": 25482, "world": 1004, "when": "IsAchievementRunning(2706) and not IsAchievementObjectiveComplete(5341)", "deed": {"scene": [2043, 16141], "cast": [-1, 0, 0, 0, 0, 0, 3836, 3836, 3836, 3836, 3836, 3836, 3836, 3836, 0], "sceneDurationMs": 14100, "then": {"fight": 3836, "with": [3836, 3836, 3836, 3836, 3836, 3836, 3836], "won": {"goals": [5341], "travel": [1134, 35, 84, 0]}, "lost": {"travel": [1134, 35, 84, 0]}}}},
     {"element": 25457, "action": 1, "world": 1134, "when": "IsAchievementRunning(2706) and not IsAchievementObjectiveComplete(5340)", "deed": {"scene": [2040, 16118], "then": {"fight": 3812, "with": [3811], "won": {"goals": [5340]}}}},
     {"element": 25603, "when": "IsAchievementRunning(2701)", "deed": {"scene": [2055, 16299], "cast": [3827, 3828, 3829, 3831, 3830], "then": {"goals": [5335]}}}
-  ],
-  "snares": [
-    {"world": 1002, "x": 8, "y": -14, "reach": 5, "when": "IsAchievementRunning(2711) and not IsAchievementObjectiveComplete(5346)", "deed": {"fight": 3838, "with": [3838, 3900], "won": {"goals": [5346]}}}
   ]
 }

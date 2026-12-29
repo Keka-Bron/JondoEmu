@@ -55,8 +55,31 @@ public sealed class Dungeons
         dungeon.Monsters.Where(_kinds.ContainsKey).Reverse().OrderByDescending(kind => _kinds[kind].MinLevel).FirstOrDefault();
 
     /// <summary>The rooms of a dungeon and what closes them; null for a world that is none.</summary>
-    public DungeonPlan? PlanOf(long world) =>
-        _byWorld.TryGetValue(world, out Dungeon? dungeon) && _maps.Exists(world) ? _plans.GetOrAdd(world, _ => new Lazy<DungeonPlan>(() => Plan(dungeon))).Value : null;
+    public DungeonPlan? PlanOf(long world)
+    {
+        // Scenario 2045 has mapped gates but no competitive dungeon row. Keep it out of Of/All and stasis runs.
+        Dungeon? dungeon = Of(world) ?? (world == Bovis.World ? Bovis : null);
+        return dungeon is not null && _maps.Exists(world) ? _plans.GetOrAdd(world, _ => new Lazy<DungeonPlan>(() => Plan(dungeon))).Value : null;
+    }
+
+    private static readonly Dungeon Bovis = new(2045, 23, 1134, 1002, 4, [3847, 3838, 3839, 3848, 3840, 3841, 3842, 3845]);
+
+    internal bool IsStoryMap(long world) => world == Bovis.World && Of(world) is null;
+
+    internal static MonsterArea BovisGroup(MonsterArea area) => area with
+    {
+        Together = true,
+        Boss = 0, // A quest victory, not a ranked dungeon clear.
+        Ally = area.Room is 2 or 3 ? 3854 : 0,
+        Monsters = area.Room switch
+        {
+            0 => [3847, 3847, 3838, 3839],
+            1 => [3847, 3848, 3900],
+            2 => [3840, 3841, 3842],
+            3 => [3845],
+            _ => throw new ArgumentOutOfRangeException(nameof(area))
+        }
+    };
 
     private DungeonPlan Plan(Dungeon dungeon)
     {
@@ -104,6 +127,8 @@ public sealed class Dungeons
             }
         }
 
+        if (dungeon == Bovis)
+            return [.. areas.Select(BovisGroup)];
         return [.. areas.OrderBy(area => area.Boss != 0)];
     }
 
