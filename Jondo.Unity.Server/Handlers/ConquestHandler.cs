@@ -497,22 +497,28 @@ namespace Jondo.Unity.Server.Handlers
                                                 me.State.MapId, rules: FightRules.Agresion);
         }
 
+        // Client 3.6 information messages 1570/1571 (translations 1008263/1008264).
+        internal static Game.TextInformationEvent CombatNotice(bool won, int role, int defeated)
+            => new(Game.TextInformationType.TextInformationMessage, won ? 1570 : 1571,
+                   [Conquests.CombatPoints(role, won ? defeated : 1).ToString(System.Globalization.CultureInfo.InvariantCulture)]);
+
         /// <summary>An aggression over: the zone's conquest counts it -- points won and lost -- and its score goes out.</summary>
         internal static async Task AggressionEndedAsync(FightInstance fight, bool attackersWon)
         {
             var war = Conquests.In(SubAreaOf(fight.RoleplayMapId));
             if (war == null) return;
 
-            List<(long, int)> AlliancesOf(IEnumerable<Fighter> side)
+            List<(long Character, long Alliance, int Role)> AlliancesOf(IEnumerable<Fighter> side)
                 => side.Where(f => !f.IsMonster && !f.EsInvocado)
-                       .Select(f => (AllianceStore.AllianceOf(f.Id)?.Id ?? 0,
+                       .Select(f => (f.Id, AllianceStore.AllianceOf(f.Id)?.Id ?? 0,
                                      war.Admitted.TryGetValue(f.Id, out var admitted) ? admitted.Role : AllianceData.DefaultKothRole))
-                       .Where(a => a.Item1 != 0)
+                       .Where(a => a.Item2 != 0)
                        .ToList();
 
             var winners = AlliancesOf(attackersWon ? fight.Azul : fight.Rojo);
             var losers = AlliancesOf(attackersWon ? fight.Rojo : fight.Azul);
-            Conquests.FightOver(war, winners, losers);
+            Conquests.FightOver(war, winners.Select(p => (p.Alliance, p.Role)).ToArray(),
+                                     losers.Select(p => (p.Alliance, p.Role)).ToArray());
 
             // The losers fall: a tomb where they fought, or, the champion, his soul freed at once
             // -- «cuando lo derrotan, su alma se libera, lo que impide su reencarnación in situ».
@@ -527,6 +533,14 @@ namespace Jondo.Unity.Server.Handlers
             }
             await SendScoreAsync(war);
             await SendRolesAsync(war);
+
+            if (losers.Count == 0) return;
+            foreach (var player in winners)
+                if (SessionRegistry.FindByCharacter(player.Character) is { } winner)
+                    await winner.SendAsync(CombatNotice(true, player.Role, losers.Count));
+            foreach (var player in losers)
+                if (SessionRegistry.FindByCharacter(player.Character) is { } loserSession)
+                    await loserSession.SendAsync(CombatNotice(false, player.Role, losers.Count));
         }
 
         // ─── The fallen ─────────────────────────────────────────────────────────

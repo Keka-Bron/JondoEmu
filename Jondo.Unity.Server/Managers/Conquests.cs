@@ -271,6 +271,9 @@ namespace Jondo.Unity.Server.Managers
             return winners.OrderByDescending(s => s.Total).ThenBy(s => s.AllianceId).First().AllianceId;
         }
 
+        internal static int CombatPoints(int role, int count)
+            => PointsPerFighter * count * (role == KothRoles.Champion ? ChampionFactor : 1);
+
         /// <summary>
         /// An aggression of the zone over: each winner's alliance gets the points of the enemies
         /// beaten, each loser's loses his; a champion's, won or lost, weigh <see cref="ChampionFactor"/>.
@@ -280,9 +283,9 @@ namespace Jondo.Unity.Server.Managers
         {
             if (war == null) return;
             foreach (var (alliance, role) in winners)
-                war.SideOf(alliance).Scores[ScoreOfFights] += PointsPerFighter * losers.Count * (role == KothRoles.Champion ? ChampionFactor : 1);
+                war.SideOf(alliance).Scores[ScoreOfFights] += CombatPoints(role, losers.Count);
             foreach (var (alliance, role) in losers)
-                war.SideOf(alliance).Scores[ScoreOfFights] -= PointsPerFighter * (role == KothRoles.Champion ? ChampionFactor : 1);
+                war.SideOf(alliance).Scores[ScoreOfFights] -= CombatPoints(role, 1);
         }
 
         // ─── The winner's priority ──────────────────────────────────────────────
