@@ -14,3 +14,11 @@ Le 29 décembre 2026, Alizane, Belliane et Liorane ont terminé cette quête sur
 ## Limites du test
 
 Le [guide de Sufokia](https://methodwakfu.com/quetes/principales/sufokia/) et les indications du client décrivent une défense du navire au harpon. Ici, Belliane a pu vaincre directement le Nekark en un coup. La mise en scène, l’accès à Merkator et la progression ont été vérifiés. Les tentacules, les barils, les postures et la défense du navire restent à reproduire. La défaite au levier ou sur le pont reste à tester. La recherche sur Wakfuli n’a pas donné de fiche exploitable sur ce combat.
+
+## Les deux bassins sacrés (3012)
+
+Dans la même session QA189, le groupe entre dans le temple par le hangar de Sufokia. Après le signal 18043, les trois personnages battent trois créatures en deux tours (captures 10 à 20). Les trois journaux enregistrent 6337, 6338 et 6336. Les trois créatures ont 140 PV chacune, en dessous de la fourchette de 281 à 510 indiquée par le guide. Leur composition et leur niveau restent à vérifier.
+
+Alizane plonge seule dans le bassin Turquoise (captures 23 à 35), ramasse l’orichalque et revient au départ en six tours. Le groupe valide 6341. Elle termine le bassin Azur en cinq tours (captures 39 à 46), puis les trois personnages valident 6340. À l’approche de la porte, ils valident 6342 et 6339. La capture 48 montre les trois confirmations de fin à 17 h 47 min 28 s. Le signal 18050 conduit au monde 1117 et la capture 49 montre le début de « L’Artefact » (3013).
+
+Les deux quêtes comptent pour deux entrées au total. Le tableau mesure les quêtes terminées en jeu. Les écarts de combat décrits ci-dessus restent ouverts.
