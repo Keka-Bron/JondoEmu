@@ -46,6 +46,36 @@ namespace Jondo.Unity.Tests.Combat
 
         private static byte[] Hex(string hex) => Convert.FromHexString(hex);
 
+#if !JONDO_MODERN_PROTOCOL
+        [Fact]
+        public void Podium_keeps_three_placed_legends_per_ranked_mode_across_worlds()
+        {
+            using var db = new Microsoft.Data.Sqlite.SqliteConnection("Data Source=:memory:");
+            db.Open();
+            using var cmd = db.CreateCommand();
+            cmd.CommandText = @"
+                CREATE TABLE Characters(Id INTEGER PRIMARY KEY, ServerId INTEGER);
+                INSERT INTO Characters VALUES (1,1),(2,2),(3,1),(4,2),(5,1);
+                CREATE TABLE KoliseoRatings(CharacterId, Mode, Season, Rating, League, PlacementLeft);
+                CREATE TABLE KoliseoPodiums(Season, Mode, Place, CharacterId);
+                INSERT INTO KoliseoRatings VALUES
+                    (1,0,7,4100,47,0),(2,0,7,4200,47,0),(3,0,7,4200,47,0),(4,0,7,4099,47,0),
+                    (5,0,7,4300,47,1),(6,0,7,4500,47,0),(5,1,7,4150,47,0),(1,1,7,3900,46,0),
+                    (1,2,6,4400,47,0),(1,3,7,4400,47,0);";
+            cmd.ExecuteNonQuery();
+            using (var tx = db.BeginTransaction())
+            {
+                KoliseoLadder.SavePodium(db, tx, 7, 8);
+                tx.Commit();
+            }
+            cmd.CommandText = "DELETE FROM KoliseoRatings";
+            cmd.ExecuteNonQuery();
+            cmd.CommandText = @"SELECT group_concat(Mode || ':' || Place || ':' || CharacterId)
+                FROM (SELECT * FROM KoliseoPodiums WHERE Season=8 ORDER BY Mode, Place)";
+            Assert.Equal("0:1:2,0:2:3,0:3:1,1:1:5", cmd.ExecuteScalar());
+        }
+#endif
+
         [Fact]
         public void League_ornament_requires_placement_and_expires_with_the_season()
         {
