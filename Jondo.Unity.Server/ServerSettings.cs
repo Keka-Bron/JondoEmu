@@ -104,7 +104,7 @@ namespace Jondo.Unity.Server
         /// <summary>Interpolate missing ranked rows from the observed 2v2 range. False keeps flat payouts.</summary>
         public bool EstimateKoliseoPayouts { get; set; } = true;
 
-        /// <summary>Offer only the best ranked tier's ornament this season. Off keeps the free wardrobe.</summary>
+        /// <summary>Offer the best ranked tier's title and ornament this season. Off keeps the free wardrobe.</summary>
         public bool EarnKoliseoOrnaments { get; set; }
 
         /// <summary>Optional victory payouts by "mode:league" (use * for every league).
