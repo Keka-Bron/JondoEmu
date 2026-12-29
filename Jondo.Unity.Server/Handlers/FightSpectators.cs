@@ -52,19 +52,52 @@ namespace Jondo.Unity.Server.Handlers
         private static IEnumerable<GameSession> WatchingNow(FightInstance fight)
             => SpectatorsOf(fight).Where(session => !session.State.SpectatorBoardPending);
 
+        // 3.6 help texts 1120362 and 1176656 direct spectators to the Koliseo.
+        // Never put arena fights in FightsOnMap: those fights have no joinable swords.
+        private const long KoliseoHall = 81788928;
+        private static bool IsKoliseoHall(long map)
+            => map == KoliseoHall && Jondo.Unity.Protocol.Game.Wire.GameCodec.JondoVersion.StartsWith("3.6.", StringComparison.Ordinal);
+
+        private static List<FightInstance> SpectatorList(long map)
+        {
+            var result = FightsOnMap(map);
+            if (IsKoliseoHall(map))
+                result.AddRange(_activeFights.Values.Where(f => f.Reglas.PagaElKoliseo &&
+                    f.State == FightState.Ongoing).OrderBy(f => f.FightId));
+            return result;
+        }
+
+        // 3.6 echoes only the low 16 bits from the fight window (7100087 -> 22199).
+        // Only resolve IDs actually shown to this session. Ambiguous rows are never guessed.
+        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<GameSession, Dictionary<ushort, long>>
+            HallRows = new();
+
+        private static FightInstance? ListedFight(GameSession session, int id)
+        {
+            if (IsKoliseoHall(session.MapId) && id is >= short.MinValue and <= ushort.MaxValue &&
+                HallRows.TryGetValue(session, out var rows) && rows.TryGetValue(unchecked((ushort)id), out long full))
+                return full == 0 ? null : FightById(full);
+            return FightById(id);
+        }
+
+        private static Task UpdateHallCountAsync()
+            => IsKoliseoHall(KoliseoHall)
+                ? SessionRegistry.BroadcastToMapAsync(KoliseoHall, new Game.MapFightCountEvent(SpectatorList(KoliseoHall).Count), fightId: 0)
+                : Task.CompletedTask;
+
         /// <summary>Why this character may not watch that fight, or null when he may.</summary>
         internal static string? WhyNotWatch(FightInstance? fight, SessionState who, bool fromTheMap)
         {
             if (who == null || who.CharacterId <= 0) return "no character";
             if (fight == null) return "no such fight";
             if (fight.State != FightState.Ongoing) return "the fight has not started";
-            if (fight.Reglas.PagaElKoliseo) return "a koliseo fight is not watched";
+            if (fight.Reglas.PagaElKoliseo && !IsKoliseoHall(who.MapId)) return "not in the koliseo hall";
             if (who.IsInFight || who.FightId != 0 || who.SpectatingFightId != 0 || FightOf(who.CharacterId) != null)
                 return "already in a fight";
             if (fight.OptionOn(FightInstance.Azules, FightInstance.OptionSecret)
                 || fight.OptionOn(FightInstance.Rojos, FightInstance.OptionSecret))
                 return "the fight takes no spectators";
-            if (fromTheMap && who.MapId != fight.RoleplayMapId) return "not on the map of the fight";
+            if (fromTheMap && !fight.Reglas.PagaElKoliseo && who.MapId != fight.RoleplayMapId) return "not on the map of the fight";
             return null;
         }
 
@@ -364,7 +397,7 @@ namespace Jondo.Unity.Server.Handlers
         internal static async Task RunningFightsAsync(GameSession session, int uid)
         {
             var listed = new List<Game.RunningFightInformation>();
-            foreach (var fight in FightsOnMap(session.MapId))
+            foreach (var fight in SpectatorList(session.MapId))
             {
                 await InTurnAsync(fight, () =>
                 {
@@ -372,12 +405,25 @@ namespace Jondo.Unity.Server.Handlers
                     {
                         bool secret = fight.OptionOn(FightInstance.Azules, FightInstance.OptionSecret)
                                       || fight.OptionOn(FightInstance.Rojos, FightInstance.OptionSecret);
-                        listed.Add(new(null, new(checked((int)fight.FightId), FightTypeOf(fight),
+                        var arena = fight.Reglas.PagaElKoliseo && fight.KoliseoMode is >= 0 and <= 3
+                            ? ArenaMessages.TypeFor(fight.KoliseoMode) : (Game.ArenaType?)null;
+                        listed.Add(new(arena, new(checked((int)fight.FightId), FightTypeOf(fight),
                             fight.StartedAt.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture),
                             secret, [ListTeam(fight, FightInstance.Azules), ListTeam(fight, FightInstance.Rojos)])));
                     }
                     return Task.CompletedTask;
                 });
+            }
+            if (IsKoliseoHall(session.MapId))
+            {
+                var rows = new Dictionary<ushort, long>();
+                foreach (var row in listed)
+                {
+                    int id = row.FightExternalInformation!.FightId;
+                    var key = unchecked((ushort)id);
+                    if (!rows.TryAdd(key, id)) rows[key] = 0;
+                }
+                HallRows.AddOrUpdate(session, rows);
             }
             await session.SendAsync(new Game.MapRunningFightsResponse(listed), uid);
         }
@@ -400,13 +446,14 @@ namespace Jondo.Unity.Server.Handlers
         /// <summary>One fight's people, for the spectator window's detail.</summary>
         internal static async Task FightDetailsAsync(GameSession session, Game.MapRunningFightDetailsRequest request, int uid)
         {
-            var fight = FightById(request.FightId);
+            var fight = ListedFight(session, request.FightId);
             if (fight == null) return;
 
             Game.MapRunningFightDetailsResponse? details = null;
             await InTurnAsync(fight, () =>
             {
-                if (FightById(request.FightId) == fight)
+                if (FightById(fight.FightId) == fight &&
+                    (!fight.Reglas.PagaElKoliseo || (IsKoliseoHall(session.MapId) && fight.State == FightState.Ongoing)))
                     details = new(ListedFighters(fight, FightInstance.Rojos).Select(FighterDetail).ToArray(),
                                   ListedFighters(fight, FightInstance.Azules).Select(FighterDetail).ToArray());
                 return Task.CompletedTask;

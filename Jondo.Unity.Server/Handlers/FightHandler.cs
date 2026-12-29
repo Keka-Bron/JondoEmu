@@ -3238,6 +3238,7 @@ namespace Jondo.Unity.Server.Handlers
             Managers.AdventureScaling.Apply(fight);
 
             if (fight.State != Jondo.Unity.World.Fights.FightState.Ongoing) fight.StartFight();
+            if (fight.Reglas.PagaElKoliseo) await UpdateHallCountAsync();
             fight.CancelPlacementTimer();
 
             // A dimension dungeon's boss is fought in waves, as many monsters each as the first
