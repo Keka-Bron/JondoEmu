@@ -30,6 +30,46 @@ namespace Jondo.Unity.Server.Handlers
             internal bool SwappedSinceLastTurn;
         }
 
+        // 26032 grade 3 gives each of the five starting templates a 20% draw.
+        // Copies summoned during the encounter are not additional starting dolls.
+        private static bool IsDoll(Fighter f) => !f.EsInvocado && f.MonsterId is 673 or 675 or 676 or 677 or 681;
+        private static bool IsLivingDoll(Fighter f) => f.IsAlive && IsDoll(f);
+
+        internal static async Task MarkNextDollAsync(FightInstance fight, Fighter? fallen = null)
+        {
+            var dolls = fight.Rojo.Where(f => f != fallen && IsLivingDoll(f)).ToArray();
+            if (dolls.Length == 0)
+            {
+                fight.ChallengeTargets.Remove(1027);
+                return;
+            }
+            await SenalarAsync(fight, 1027, dolls[_dado.Next(dolls.Length)]);
+        }
+
+        private static async Task MarkAllyAsync(FightInstance fight, int challenge)
+        {
+            var allies = fight.Azul.Where(a => a.IsAlive && !a.EsInvocado && !a.IsMonster).ToArray();
+            if (allies.Length != 0)
+                await SenalarAsync(fight, challenge, allies[_dado.Next(allies.Length)]);
+        }
+
+        private static async Task CheckSightTargetAsync(FightInstance fight, Fighter boss)
+        {
+            if (!fight.ChallengeTargets.Remove(1098, out long id)) return;
+            var target = fight.Buscar(id);
+            if (target is { IsAlive: true })
+            {
+                MapManager.LosBlockingCells.TryGetValue(fight.MapId, out var walls);
+                var blocked = fight.Azul.Concat(fight.Rojo)
+                    .Where(f => f.IsAlive && f != target && f != boss)
+                    .Select(f => f.CellId).ToHashSet();
+                if (walls != null) blocked.UnionWith(walls);
+                if (Jondo.Unity.World.Maps.MapGeometry.HasLineOfSight(boss.CellId, target.CellId, blocked))
+                    return;
+            }
+            await BreakRuleAsync(fight, Challenges.BossRule.BelladonnaSight, "marked ally out of sight");
+        }
+
         private static readonly ConditionalWeakTable<FightInstance, LateSpecialState> _lateSpecialStates = new();
 
         private static LateSpecialState LateState(FightInstance fight) => _lateSpecialStates.GetValue(fight, _ => new LateSpecialState());
