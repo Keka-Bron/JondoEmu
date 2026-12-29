@@ -506,7 +506,7 @@ public sealed partial class QuestHandler(
                 continue;
             }
 
-            if (how is { Items.Count: > 0 } && !(client.IsHero && quest.Category != OfDisciples && done?.Contains(goal) == true) && !await HandOverAsync(client, how.Items))
+            if (how is { Items.Count: > 0 } && RequiresHandIn(client.IsHero, quest.Category, how, done?.Contains(goal) == true) && !await HandOverAsync(client, how.Items))
                 continue;
             if (!client.IsHero)
                 done?.Add(goal);
@@ -593,6 +593,9 @@ public sealed partial class QuestHandler(
     /// <summary>Whether using an item counts for something that a player is at.</summary>
     public bool Wants(WakfuConnection client, int item) => Book is { } book && client.Quests is { } quests && content.Counters.Any(counter => counter.Value.Item.Contains(item)
         && book.ByCount[counter.Key].Any(goal => !quests.Goals.Contains(goal) && QuestionsOf(client)?.IsRunning(book.OfGoal[goal].Id) == true));
+
+    internal static bool RequiresHandIn(bool hero, int category, GoalContent goal, bool alreadyPaid) =>
+        !hero || category == OfDisciples || goal.IndividualHandIn || !alreadyPaid;
 
     private async Task<bool> HandOverAsync(Doer who, IReadOnlyDictionary<int, int> wanted)
     {

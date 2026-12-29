@@ -79,6 +79,9 @@ public sealed record GoalContent
     /// <summary>Whether that level only counts with a fight won after it.</summary>
     public bool Win { get; init; }
 
+    /// <summary>Each hero must exchange their own item even after the leader has paid.</summary>
+    public bool IndividualHandIn { get; init; }
+
     /// <summary>What has to be handed over, by its number and how many.</summary>
     public IReadOnlyDictionary<int, int> Items { get; init; } = new Dictionary<int, int>();
 }
