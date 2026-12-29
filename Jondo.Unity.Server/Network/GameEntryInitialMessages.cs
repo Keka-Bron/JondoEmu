@@ -23,7 +23,8 @@ internal sealed class GameEntryInitialMessages(
     Func<AlmanachCalendarDateEvent?> calendar,
     Func<TextInformationEvent?> previousConnection,
     AfterSelectionMessages afterSelection,
-    InitialPresentationMessages presentation)
+    InitialPresentationMessages presentation,
+    bool hasSpouse = false)
 {
     internal async Task<int> SendAsync(GameSession session)
     {
@@ -78,7 +79,7 @@ internal sealed class GameEntryInitialMessages(
         await SendAsync(new SequenceNumberEvent());
         await SendAsync(EntryInformationMessages.InitialWarning());
         if (previousConnection() is { } previous) await SendAsync(previous);
-        await SendAsync(AfterSelectionMessages.Spouse());
+        await SendAsync(new SpouseStatusEvent(hasSpouse));
         // The recording carried its owner's 763, 764, 766 and quest alteration 102.
         // This snapshot is the selected character's state, including an empty list.
         await SendAsync(alterations());

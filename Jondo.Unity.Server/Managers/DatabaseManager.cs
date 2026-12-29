@@ -411,6 +411,8 @@ namespace Jondo.Unity.Server
                 ";
                 createDream.ExecuteNonQuery();
 
+                Marriages.Initialize(worldConnection);
+
                 // The dungeon challenges already achieved. They carry an achievement, and an achievement
                 // is done ONCE: once the challenge is met, it is never offered to that character again.
                 // Normal challenges do not go through here, those always come up.
