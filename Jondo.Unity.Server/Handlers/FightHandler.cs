@@ -9476,6 +9476,12 @@ namespace Jondo.Unity.Server.Handlers
             bool bothStood = fight.SigueVivo(FightInstance.Azules) && fight.SigueVivo(FightInstance.Rojos);
             foreach (var c in consecuencias)
             {
+                if (c.BlockedChallengeMove)
+                {
+                    await ChallengeWatcher.ForcedMoveAsync(fight, c.Caster ?? quienLanza, c.Sobre, false);
+                    continue;
+                }
+
                 // A child held back for the creatures summoned before it: cast now they are born.
                 if (c.HeldChild)
                 {
@@ -10320,6 +10326,12 @@ namespace Jondo.Unity.Server.Handlers
                 {
                     int effect = c.Efecto.EffectId;
                     var displacementSource = c.Caster ?? quienLanza;
+                    if (c.Mueve && !c.Lanza)
+                    {
+                        await ChallengeWatcher.ForcedMoveAsync(fight, displacementSource, c.Sobre, true);
+                        if (c.MueveTambien)
+                            await ChallengeWatcher.ForcedMoveAsync(fight, displacementSource, c.Tambien, true);
+                    }
                     await ChallengeWatcher.DisplacedAsync(fight, c.Sobre, displacementSource,
                         pushed: effect is World.Combat.EffectSupport.Push or World.Combat.EffectSupport.PushWithoutDamage
                             or World.Combat.EffectSupport.PushToTargetCell or 1021,

@@ -1415,12 +1415,33 @@ namespace Jondo.Unity.Server.Handlers
             return found;
         }
 
+        // 25981 requires an actual displacement. 26070/26043 also forbid a
+        // failed attempt. Carrying and throwing are separate from these moves.
+        internal static async Task ForcedMoveAsync(FightInstance fight, Fighter source, Fighter target, bool moved)
+        {
+            if (target.TeamId != 1 || !Alguno(fight)) return;
+            await BreakRuleAsync(fight, Challenges.BossRule.FairBrawl, "attempt to move an enemy");
+            if (source.TeamId != 0) return;
+            await BreakRuleAsync(fight, Challenges.BossRule.GloursonRestraint, "ally tried to move an enemy");
+            if (moved)
+                await BreakRuleAsync(fight, Challenges.BossRule.TakeRoot, "enemy displaced by ally");
+        }
+
         // Circulez and Liberté prohibit attempts, including a complete dodge.
         // Silf's objective instead requires an actual AP loss.
         internal static async Task RemovalAsync(FightInstance fight, Fighter source, Fighter target,
                                                 int stat, int change, int dodged)
         {
-            if (source.TeamId != 0 || target.TeamId != 1 || (change >= 0 && dodged <= 0) || !Alguno(fight)) return;
+            if (target.TeamId != 1 || (change >= 0 && dodged <= 0) || !Alguno(fight)) return;
+            if (stat is 1 or 19 or 23)
+            {
+                await BreakRuleAsync(fight, Challenges.BossRule.FairBrawl, "enemy targeted by a removal");
+                if (source.TeamId == 0)
+                    await BreakRuleAsync(fight, Challenges.BossRule.GloursonRestraint, "ally attempted a removal");
+            }
+            if (source.TeamId != 0) return;
+            if (stat == 23)
+                await BreakRuleAsync(fight, Challenges.BossRule.TakeRoot, "ally attempted MP removal");
             if (stat == 1 && change < 0)
                 await BreakRuleAsync(fight, Challenges.BossRule.NoEnemyApLoss, "enemy lost AP");
             if (stat == 23)

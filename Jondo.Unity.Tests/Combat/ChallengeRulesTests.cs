@@ -115,6 +115,61 @@ namespace Jondo.Unity.Tests.Combat
         }
 
         [Theory]
+        [InlineData(1039, 1, false)]
+        [InlineData(1039, 23, true)]
+        [InlineData(1039, 19, false)]
+        [InlineData(1058, 1, true)]
+        [InlineData(1058, 23, true)]
+        [InlineData(1058, 19, true)]
+        [InlineData(1064, 1, true)]
+        [InlineData(1064, 19, true)]
+        [InlineData(1064, 23, true)]
+        [InlineData(1064, 10, false)]
+        public async Task Restraint_checks_removal_attempts(int id, int stat, bool fails)
+        {
+            if (!Available) return;
+            Load();
+            var (fight, ally, _, enemy) = Fight(id, 853000 + id);
+            Assert.True(Challenges.Get(id)!.Judged);
+            await ChallengeWatcher.RemovalAsync(fight, ally, enemy, stat, 1, 0);
+            await ChallengeWatcher.RemovalAsync(fight, enemy, ally, stat, -2, 0);
+            Assert.DoesNotContain(id, fight.ChallengesBroken);
+            await ChallengeWatcher.RemovalAsync(fight, ally, enemy, stat, stat == 19 ? -1 : 0, stat == 19 ? 0 : 1);
+            Assert.Equal(fails, fight.ChallengesBroken.Contains(id));
+        }
+
+        [Theory]
+        [InlineData(1039, false, false)]
+        [InlineData(1039, true, true)]
+        [InlineData(1058, false, true)]
+        [InlineData(1058, true, true)]
+        [InlineData(1064, false, true)]
+        [InlineData(1064, true, true)]
+        public async Task Restraint_checks_blocked_moves(int id, bool moved, bool fails)
+        {
+            if (!Available) return;
+            Load();
+            var (fight, ally, _, enemy) = Fight(id, 854000 + id);
+            await ChallengeWatcher.ForcedMoveAsync(fight, enemy, ally, moved);
+            Assert.DoesNotContain(id, fight.ChallengesBroken);
+            await ChallengeWatcher.ForcedMoveAsync(fight, ally, enemy, moved);
+            Assert.Equal(fails, fight.ChallengesBroken.Contains(id));
+        }
+
+        [Theory]
+        [InlineData(1039, false)]
+        [InlineData(1058, true)]
+        [InlineData(1064, false)]
+        public async Task Only_fair_brawl_observes_enemy_casters(int id, bool fails)
+        {
+            if (!Available) return;
+            Load();
+            var (fight, _, _, enemy) = Fight(id, 855000 + id);
+            await ChallengeWatcher.ForcedMoveAsync(fight, fight.Rojo.Last(), enemy, true);
+            Assert.Equal(fails, fight.ChallengesBroken.Contains(id));
+        }
+
+        [Theory]
         [InlineData(213, 23)]
         [InlineData(219, 23)]
         [InlineData(312, 23)]
