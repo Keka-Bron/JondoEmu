@@ -531,8 +531,8 @@ namespace Jondo.Unity.Server.Managers
             foreach (var route in TeleportManager.All)
             {
                 if (route.NpcId != 0) continue;
-                // The door of a house is the house's, even when the passages were read before the houses.
-                if (_byElement.TryGetValue((route.SourceMapId, route.ElementId), out var door) && door.Type == Houses.DoorType) continue;
+                // What has a system of its own, such as the door of a house, is that system's, even when the passages were read before it.
+                if (_byElement.TryGetValue((route.SourceMapId, route.ElementId), out var owned) && owned.Type != route.InteractiveType) continue;
                 // A statue's ways are its own (RegisterWays): the graph's one route would offer
                 // the gods' territory to everybody.
                 var passage = Declared(route.SourceMapId,
