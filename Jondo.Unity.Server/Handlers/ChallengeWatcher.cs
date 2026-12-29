@@ -388,6 +388,11 @@ namespace Jondo.Unity.Server.Handlers
             // Zombi: exactly one MP a turn. The MP lost getting out of a tackle do not count, its
             // description says (1008205), so they are taken off what he spent.
             int spentMp = fight.TurnStartMp - quien.CurrentMP - fight.TurnTackledMp;
+            if (LateSpecialInPlay(fight, 1046) && !LateState(fight).MinaComplete &&
+                LateState(fight).RequiredElement.ContainsKey(quien.Id))
+                await BreakRuleAsync(fight, Challenges.BossRule.HellMinaElement,
+                                     $"{quien.Name} missed Hell Mina's required element");
+
             if (Vivo(fight, Zombi) && spentMp != 1)
             {
                 await BreakAsync(fight, Zombi,
@@ -538,6 +543,10 @@ namespace Jondo.Unity.Server.Handlers
 
             await EarlySpecialEnemyTurnStartedAsync(fight, enemigo);
             await LateSpecialEnemyTurnStartedAsync(fight, enemigo);
+            if (LateSpecialInPlay(fight, 1009) && enemigo.IsAlive &&
+                LateState(fight).SwapDeadline.TryGetValue(enemigo.Id, out int due) && fight.RoundNumber >= due)
+                await BreakRuleAsync(fight, Challenges.BossRule.ChouqueSwapDeadline,
+                                     "swapped pirate survived two turns");
             await MidSpecialEnemyTurnStartedAsync(fight, enemigo);
 
             if (!FirstTurnOf(fight, enemigo) && enemigo.IsAlive && AnyRule(fight))
@@ -601,6 +610,7 @@ namespace Jondo.Unity.Server.Handlers
             if (quien.TeamId == 1 && quienPega is { TeamId: 0 } && (cuanto > 0 || shieldLoss > 0))
             {
                 await CountSpecialDamageLinesAsync(fight, quienPega, quien);
+                await CheckMarkedHitAsync(fight, quienPega, quien);
                 await CheckDiseaseDamageAsync(fight, quienPega, quien);
 
                 // Hundimiento (506) applies 4256, which Special spell 25955 checks on the attacker.
@@ -1023,6 +1033,7 @@ namespace Jondo.Unity.Server.Handlers
             await MidSpecialKaoEnemyDiedAsync(fight, victima);
 
             fight.Wounded.Remove(victima.Id);
+            await CheckMarkedKillAsync(fight, victima);
             fight.KilledOnRound[victima.Id] = fight.RoundNumber;
             if (quienRemata != null && quienRemata.TeamId == 0)
             {

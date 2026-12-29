@@ -20,6 +20,105 @@ namespace Jondo.Unity.Tests.Combat
     [Collection("Challenges table")]   // Challenges.Initialize reloads a static table
     public class ChallengeRulesTests
     {
+        [Theory]
+        [InlineData(1004, 1051, 4308)]
+        [InlineData(1047, 1046, 4273)]
+        [InlineData(1082, 4447, 394)]
+        public async Task Required_mark_and_shell_link(int challenge, int template, int mark)
+        {
+            if (!Available) return;
+            Load();
+            foreach (bool marked in new[] { true, false })
+            {
+                var (fight, a, _, foe) = Fight(challenge, 812000 + challenge + (marked ? 0 : 500));
+                foe.MonsterId = template;
+                if (marked || challenge == 1082) foe.Buffs.PonerEstado(mark);
+                if (challenge == 1082) a.Buffs.PonerEstado(marked ? mark : mark + 1);
+                if (challenge == 1004) await ChallengeWatcher.DiedAsync(fight, foe, false, a);
+                else await ChallengeWatcher.DamagedAsync(fight, foe, 1, a, 2);
+                Assert.Equal(!marked, fight.ChallengesBroken.Contains(challenge));
+            }
+        }
+
+        [Theory]
+        [InlineData(2726, 2)]
+        [InlineData(2727, 3)]
+        [InlineData(2728, 4)]
+        [InlineData(2729, 1)]
+        public async Task Hell_Mina_target_and_element_are_per_player(int state, int element)
+        {
+            if (!Available) return;
+            Load();
+            var (fight, a, b, boss) = Fight(1046, 826000 + state);
+            boss.MonsterId = 107;
+            foreach (var actor in new[] { a, b })
+                await ChallengeWatcher.LateSpecialStateAddedAsync(fight, actor, state);
+            ChallengeWatcher.MinaHit(fight, a, boss, element);
+            ChallengeWatcher.MinaHit(fight, b, boss, 0);
+            await ChallengeWatcher.TurnEndedAsync(fight, a);
+            Assert.DoesNotContain(1046, fight.ChallengesBroken);
+            await ChallengeWatcher.TurnEndedAsync(fight, b);
+            Assert.Contains(1046, fight.ChallengesBroken);
+        }
+
+        [Fact]
+        public async Task Altar_only_accepts_the_boss_and_pirate_gets_two_turns()
+        {
+            if (!Available) return;
+            Load();
+            var (fight, _, _, boss) = Fight(2086, 842086);
+            boss.MonsterId = 8037;
+            await ChallengeWatcher.LateSpecialStateAddedAsync(fight, boss, 6311);
+            Assert.DoesNotContain(2086, fight.ChallengesBroken);
+            await ChallengeWatcher.LateSpecialStateAddedAsync(fight, fight.Buscar(-2), 6311);
+            Assert.Contains(2086, fight.ChallengesBroken);
+            var (pirates, _, _, enemy) = Fight(1009, 841009);
+            pirates.StartFight();
+            await ChallengeWatcher.LateSpecialStateAddedAsync(pirates, enemy, 4258);
+            for (int i = 0; i < pirates.TurnOrder.Count; ++i) pirates.NextTurn();
+            await ChallengeWatcher.EnemyTurnStartedAsync(pirates, enemy);
+            Assert.DoesNotContain(1009, pirates.ChallengesBroken);
+            for (int i = 0; i < pirates.TurnOrder.Count; ++i) pirates.NextTurn();
+            await ChallengeWatcher.EnemyTurnStartedAsync(pirates, enemy);
+            Assert.Contains(1009, pirates.ChallengesBroken);
+        }
+
+        [Fact]
+        public async Task Nowel_protects_the_separated_parent_until_the_half_dies()
+        {
+            if (!Available) return;
+            Load();
+            var (fight, a, _, parent) = Fight(1279, 841279);
+            parent.MonsterId = 872;
+            await ChallengeWatcher.DamagedAsync(fight, parent, 12, a, 1);
+            await ChallengeWatcher.LateSpecialStateAddedAsync(fight, parent, 17);
+            Assert.DoesNotContain(1279, fight.ChallengesBroken);
+            await ChallengeWatcher.DamagedAsync(fight, parent, 12, a, 1);
+            Assert.Contains(1279, fight.ChallengesBroken);
+            var (other, b, _, early) = Fight(1279, 841280);
+            early.MonsterId = 872;
+            await ChallengeWatcher.DiedAsync(other, early, false, b);
+            Assert.Contains(1279, other.ChallengesBroken);
+        }
+
+        [Fact]
+        public async Task Vortex_compares_the_clock_not_the_round()
+        {
+            if (!Available) return;
+            Load();
+            var (fight, a, _, foe) = Fight(1078, 841078);
+            var clock = fight.Buscar(-2);
+            clock.MonsterId = 3833;
+            clock.Buffs.PonerEstado(221);
+            await ChallengeWatcher.DiedAsync(fight, foe, false, a);
+            await ChallengeWatcher.DiedAsync(fight, foe, false, a);
+            Assert.DoesNotContain(1078, fight.ChallengesBroken);
+            clock.Buffs.QuitarEstado(221);
+            clock.Buffs.PonerEstado(232);
+            await ChallengeWatcher.DiedAsync(fight, foe, false, a);
+            Assert.Contains(1078, fight.ChallengesBroken);
+        }
+
         private static bool Available => File.Exists(Paths.Resolve("retos_3.6.10.10.json"));
 
         private static readonly object _once = new object();

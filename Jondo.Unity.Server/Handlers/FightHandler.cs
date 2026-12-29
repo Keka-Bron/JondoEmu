@@ -8062,6 +8062,8 @@ namespace Jondo.Unity.Server.Handlers
             if (disparador == "EOFF1882" || disparador == Managers.EffectEngine.CuandoMePegan)
                 await ChallengeWatcher.SpecialTriggerAsync(fight, quien, disparador);
             quien.Buffs.BarrerEnganches(fight.RoundNumber);
+            if (quien.MonsterId == 107 && disparador == "EOFF56")
+                ChallengeWatcher.MinaVulnerable(fight);
 
             // Inside ONE sequence of the bearer's, opened when the first frame goes out, the
             // way the attitudes do: the client applies nothing that arrives outside an open
@@ -11526,6 +11528,7 @@ namespace Jondo.Unity.Server.Handlers
                                                            int inicial = -1)
         {
             var antes = fight.TriggeringAttacker;
+            if (target.MonsterId == 107) ChallengeWatcher.MinaHit(fight, caster, target, elemento);
             var danoAntes = fight.DanoDelDisparo;
             var inicialAntes = fight.DanoInicialDelDisparo;
             fight.DanoInicialDelDisparo = inicial < 0 ? null : inicial;
