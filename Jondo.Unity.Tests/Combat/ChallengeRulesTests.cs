@@ -372,6 +372,101 @@ namespace Jondo.Unity.Tests.Combat
             Assert.Equal(50, ChallengeWatcher.EndBonus(fight, true));
         }
 
+        [Theory]
+        [InlineData(470, 6214, 6215)]
+        [InlineData(473, 6220, 6223)]
+        [InlineData(476, 6220, 6221)]
+        [InlineData(477, 6221, 6223)]
+        [InlineData(479, 6219, 6222)]
+        [InlineData(488, 6251, 6252)]
+        [InlineData(501, 6391, 6393)]
+        [InlineData(505, 6393, 6390)]
+        [InlineData(522, 6473, 6474)]
+        [InlineData(523, 6467, 6468)]
+        [InlineData(524, 6473, 6474)]
+        [InlineData(529, 6467, 6467)]
+        [InlineData(537, 6650, 6651)]
+        public void Special_area_conditions(int id, int first, int second)
+        {
+            if (!Available) return;
+            Load();
+            var pack = new[] { first, second };
+            var empty = System.Array.Empty<int>();
+            var skills = new[] { 17295 };
+            Assert.Contains(Challenges.Candidates(600, (1, 2), empty, pack, skills, 8), c => c.Id == id);
+            Assert.DoesNotContain(Challenges.Candidates(600, (1, 2), empty, new[] { 1, 2 }, skills, 8), c => c.Id == id);
+            if (id == 488) Assert.DoesNotContain(Challenges.Candidates(600, (1, 2), empty, pack, skills, 9), c => c.Id == id);
+            if (id == 529) Assert.DoesNotContain(Challenges.Candidates(600, (1, 2), empty, new[] { 6467, 6468 }), c => c.Id == id);
+        }
+
+        [Theory]
+        [InlineData(522, 6473)]
+        [InlineData(529, 6467)]
+        public async Task Lotus_checks_other_living_members_at_next_turn(int id, int monster)
+        {
+            if (!Available) return;
+            Load();
+            foreach (bool all in new[] { false, true })
+            {
+                var (fight, _, _, actor) = Fight(id, 870000 + id + (all ? 1000 : 0));
+                var other = fight.Rojo.Last();
+                actor.MonsterId = other.MonsterId = monster;
+                await ChallengeWatcher.MidSpecialStateAddedAsync(fight, actor, 2114);
+                if (all) other.Buffs.PonerEstado(2114);
+                Assert.DoesNotContain(id, fight.ChallengesBroken);
+                await ChallengeWatcher.EnemyTurnStartedAsync(fight, actor);
+                Assert.Equal(!all, fight.ChallengesBroken.Contains(id));
+            }
+        }
+
+        [Theory]
+        [InlineData(523, 99, true)]
+        [InlineData(523, 100, false)]
+        [InlineData(524, 99, true)]
+        [InlineData(524, 100, true)]
+        public async Task Lotus_regeneration_distinguishes_full_and_partial(int id, int hp, bool failed)
+        {
+            if (!Available) return;
+            Load();
+            var (fight, ally, _, target) = Fight(id, 876000 + id);
+            target.MonsterId = 6473;
+            target.CurrentHP = hp;
+            target.Buffs.PonerEstado(2114);
+            await ChallengeWatcher.HealedAsync(fight, target, target);
+            await ChallengeWatcher.DiedAsync(fight, target, false, ally);
+            Assert.Equal(failed, fight.ChallengesBroken.Contains(id));
+        }
+
+        [Theory]
+        [InlineData(214, true)]
+        [InlineData(229, false)]
+        [InlineData(272, false)]
+        [InlineData(287, true)]
+        public async Task Safe_distance_checks_the_nearest_enemy(int cell, bool failed)
+        {
+            if (!Available) return;
+            Load();
+            var (fight, ally, _, target) = Fight(488, 878488 + cell);
+            target.CellId = cell;
+            await ChallengeWatcher.TurnEndedAsync(fight, ally);
+            Assert.Equal(failed, fight.ChallengesBroken.Contains(488));
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public async Task Hitting_the_mirror_caster_cancels_the_deadline(bool hit)
+        {
+            if (!Available) return;
+            Load();
+            var (fight, ally, _, target) = Fight(479, 879479);
+            target.MonsterId = 6219;
+            await ChallengeWatcher.MidSpecialStateAddedAsync(fight, target, 1977);
+            if (hit) await ChallengeWatcher.DamagedAsync(fight, target, 1, ally, 1);
+            await ChallengeWatcher.EnemyTurnStartedAsync(fight, target);
+            Assert.Equal(!hit, fight.ChallengesBroken.Contains(479));
+        }
+
         private static readonly object _once = new object();
         private static bool _loaded;
 

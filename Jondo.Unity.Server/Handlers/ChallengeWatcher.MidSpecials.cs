@@ -179,6 +179,15 @@ namespace Jondo.Unity.Server.Handlers
         public static async Task MidSpecialStateAddedAsync(FightInstance fight,
                                                             Fighter target, int state)
         {
+            if (state == 2066 && target.TeamId == 0 && target.IsAlive && target.Buffs.TieneEstado(2067)
+                && LateSpecialInPlay(fight, 501))
+                await MeetOneAsync(fight, 501, "survived Noroi after accepting the offering");
+            if (state == 1977 && target.TeamId == 1 && target.MonsterId == 6219 && LateSpecialInPlay(fight, 479))
+                ProgressInArea(fight).Mirrors.Add(target.Id);
+            if (state == 2114 && target.TeamId == 1 && target.MonsterId is >= 6467 and <= 6478
+                && (LateSpecialInPlay(fight, 522) || LateSpecialInPlay(fight, 529)))
+                ProgressInArea(fight).Lotus.Add(target.Id);
+
             if (state == 2069 && target.TeamId == 1 && target.MonsterId is 6385 or 2471 or 6438
                 && LateSpecialInPlay(fight, 513))
                 await BreakOneAsync(fight, 513, "Onabu-Geisha entered Senbonzakura");

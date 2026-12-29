@@ -4333,6 +4333,7 @@ namespace Jondo.Unity.Server.Handlers
                 if (session == null) continue;
                 AssignAllyController(monster, foe);
                 monster.SeizedByAFoe = true;
+                await ChallengeWatcher.AreaControlTakenAsync(fight, monster);
                 // Not the spell that laid the row: it is what its threshold casts, not a move of his.
                 monster.HechizosDeInvocado = monster.HechizosDeInvocado.Where(h => h.Spell != row!.HechizoOrigen).ToList();
                 await session.SendAsync(SpellCooldowns(monster.Id, monster));
@@ -5503,6 +5504,8 @@ namespace Jondo.Unity.Server.Handlers
                 glifo.SoloParaSuBando = false;
             }
             await ATodosAsync(fight, CombatActions.GlyphTriggered(dueno.Id, glifo.Id, celda, quien.Id, walkedIn: alPisar));
+            if (glifo.Hechizo == 16649 || glifo.HechizoQueLoPuso == 16648)
+                await ChallengeWatcher.AreaTrapTriggeredAsync(fight);
 
             // A trap leaves the board as it goes off, not after its blows: the sweeps that follow
             // find it spent and say nothing more (MarcaQuitadaAsync tells the client once).

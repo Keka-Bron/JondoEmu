@@ -337,6 +337,7 @@ namespace Jondo.Unity.Server.Handlers
                                                       Fighter quien)
         {
             if (quien.TeamId != 0 || !Alguno(fight)) return;
+            await AreaAllyStartAsync(fight, quien);
 
             // Rakoopeur's weakness rows 215..219 (spell 23632). Stacks of
             // the same element count once. Character equipment is irrelevant.
@@ -950,6 +951,9 @@ namespace Jondo.Unity.Server.Handlers
                                              Fighter quienCura, Fighter curado)
         {
             if (!Alguno(fight)) return;
+            if (curado.TeamId == 1 && curado.MonsterId is >= 6467 and <= 6478 && !curado.EsInvocado
+                && curado.Buffs.TieneEstado(2114))
+                await AreaRegeneratedAsync(fight, curado);
 
             // Nova's heal (4689, effect 1109) is only available to blue Bonbombes.
             if (curado.TeamId == 0 && quienCura.MonsterId == 3725)
