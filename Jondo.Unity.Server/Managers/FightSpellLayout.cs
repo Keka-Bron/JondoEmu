@@ -91,6 +91,8 @@ namespace Jondo.Unity.Server.Managers
             }
 
             var layout = Current(breed, level, accountId);
+            if (Handlers.FightHandler.TempleFight(Handlers.FightHandler.FightOf(me)))
+                AddOnFreeSlot(layout, Handlers.FightHandler.WithdrawSpell, 1);
             if (OsatopiaDeck.Active && OsatopiaSeason.WornTreat(Network.SessionContext.Current) is { } food)
                 AddOnFreeSlot(layout,food.Spell,1);
             int net = RideCapture.SpellOfEquippedNet();

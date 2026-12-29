@@ -317,6 +317,11 @@ namespace Jondo.Unity.Server.Handlers
         {
             using var context = SessionContext.Push(session);
             long me = session.CharacterId;
+            if (GetCurrentFight() is { } temple && WithdrawalVotes.TryGetValue(temple, out var vote))
+            {
+                await AnswerWithdrawalAsync(session, temple, vote, answer);
+                return true;
+            }
             if (!_choices.ContainsKey(me)) return false;
 
             // A choice of a fight that is over is let go, and the kso is the ankla's.
