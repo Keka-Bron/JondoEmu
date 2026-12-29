@@ -1433,6 +1433,72 @@ namespace Jondo.Unity.Tests.Combat
             Assert.DoesNotContain(1040, done.ChallengesBroken);
         }
 
+        [Theory]   // A Sadida's tree between the two hides them from each other, as it does from a spell.
+        [InlineData("none", true)]
+        [InlineData("tree", false)]
+        [InlineData("dead tree", true)]
+        [InlineData("invisible", true)]
+        public async Task A_fighter_in_between_blocks_the_challenges_sight(string between, bool seen)
+        {
+            if (!Available) return;
+            Load();
+            const int enemiesInSight = 1016;
+            foreach (int id in new[] { ChallengeWatcher.LineaDeMira, ChallengeWatcher.SiNoSeVe, enemiesInSight })
+            {
+                var (fight, a, b, enemy) = InSight(id);
+                if (between != "none")
+                {
+                    // An ally's tree would itself see the enemy, which is all 1016 asks: there it is the enemy's.
+                    int side = id == enemiesInSight ? 1 : 0;
+                    var tree = new Fighter
+                    {
+                        Id = -5, TeamId = side, CellId = 214, MaxHP = 50, CurrentHP = between == "dead tree" ? 0 : 50,
+                        IsMonster = true, Invocador = side == 0 ? a.Id : enemy.Id, Name = "Arbol"
+                    };
+                    if (between == "invisible") Hide(tree);
+                    if (side == 0) fight.AddPlayer(tree); else fight.AddMonster(tree);
+                }
+                if (id == enemiesInSight)
+                {
+                    b.CurrentHP = 0;
+                    await ChallengeWatcher.EnemyTurnStartedAsync(fight, enemy);
+                    Assert.DoesNotContain(id, fight.ChallengesBroken);   // not judged on its first turn
+                    await ChallengeWatcher.EnemyTurnStartedAsync(fight, enemy);
+                }
+                else await ChallengeWatcher.TurnEndedAsync(fight, a);
+
+                bool broken = id == ChallengeWatcher.SiNoSeVe ? seen : !seen;
+                Assert.Equal(broken, fight.ChallengesBroken.Contains(id));
+            }
+        }
+
+        [Fact]   // 968 says «un enemigo visible»; 969 only «un enemigo».
+        public async Task An_invisible_enemy_does_not_break_out_of_sight()
+        {
+            if (!Available) return;
+            Load();
+            foreach (int id in new[] { ChallengeWatcher.LineaDeMira, ChallengeWatcher.SiNoSeVe })
+            {
+                var (fight, a, _, enemy) = InSight(id);
+                Hide(enemy);
+                await ChallengeWatcher.TurnEndedAsync(fight, a);
+                Assert.DoesNotContain(id, fight.ChallengesBroken);
+            }
+        }
+
+        /// <summary>A on 200 and the only living enemy on 229, with 214 between them.</summary>
+        private static (FightInstance Fight, Fighter A, Fighter B, Fighter Enemy) InSight(int challenge)
+        {
+            var set = Fight(challenge, 8_960_200_000 + challenge * 10);
+            set.Enemy.CellId = 229;
+            set.Fight.Buscar(-2).CurrentHP = 0;
+            return set;
+        }
+
+        private static void Hide(Fighter fighter)
+            => fighter.Buffs.Poner(new Buff { EffectId = Jondo.Unity.World.Combat.EffectSupport.Visibility,
+                                              Disparador = "I", CaducaEnRonda = 5, EmpiezaEnRonda = 0 }, () => 1);
+
         [Theory]
         [InlineData(0)]
         [InlineData(1)]
