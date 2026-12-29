@@ -203,9 +203,10 @@ public sealed record MakingBegins(long TableId, int Recipe, long Milliseconds) :
 }
 
 /// <summary>What came of wanting to make something.</summary>
-public sealed record MakingAnswer(byte Result, int Craft, int Level) : IToClient
+/// <param name="Quantity">How many of those that were asked for are over with, well or not.</param>
+public sealed record MakingAnswer(byte Result, int Craft, int Quantity) : IToClient
 {
     public const byte Fine = 0, UnknownRecipe = 3, TooFar = 7, NotOnThisTable = 8, BadIngredients = 10, TooEarly = 12, Failed = 13;
 
-    public void Write(WireWriter writer) => writer.Byte(Result).Int(Craft).Short(Level);
+    public void Write(WireWriter writer) => writer.Byte(Result).Int(Craft).Short(Quantity);
 }

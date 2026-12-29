@@ -2,6 +2,7 @@ using System.Reflection;
 using Jondo.Wakfu.Protocol.Messages;
 using Jondo.Wakfu.Protocol.Wire;
 using Jondo.Wakfu.Server;
+using Jondo.Wakfu.Server.Builds;
 using Jondo.Wakfu.Server.Data;
 using Jondo.Wakfu.Server.Fights;
 using Jondo.Wakfu.Server.Items;
@@ -118,8 +119,13 @@ public sealed partial class HeroTests
         Assert.Null(Has(_hero).Find(uid));
     }
 
-    [Fact]
-    public async Task What_a_hero_has_goes_into_what_its_leader_makes()
+    /// <summary>Its client takes the number of the answer from those it asked for: with any other it asks again, or never lets another recipe be chosen.</summary>
+    [Theory]
+    [InlineData(1)]
+    [InlineData(4)]
+    public Task What_a_hero_has_goes_into_what_its_leader_makes_all_at_once(int times) => MakesAsync(times);
+
+    private async Task MakesAsync(int times)
     {
         if (MapTests.Client is not { } folder)
             return;
@@ -130,18 +136,21 @@ public sealed partial class HeroTests
         Recipe recipe = Recipe.All(folder).Values.Where(each => each.Craft == table.Craft && (table.Recipes.Count == 0 || table.Recipes.Contains(each.Id)) && each.Level <= 1 && each.When.Length == 0 && each.Luck == 100
             && each.Ingredients.Select(part => part.Item).Distinct().Count() > 1 && each.Ingredients.All(part => book.Items[part.Item] is { IsForQuests: false, IsForAccountQuests: false })).MinBy(each => each.Milliseconds)!;
         var (kind, quantity) = recipe.Ingredients[0];
-        Give(_hero, kind, quantity + 1);
+        Give(_hero, kind, quantity * times + 1);
         foreach (var part in recipe.Ingredients.Skip(1))
-            Give(_first, part.Item, part.Quantity);
+            Give(_first, part.Item, part.Quantity * times);
         _store.Save(_store.Find(_first)! with { Place = new Place(527, tap.X, tap.Y, tap.Altitude) });
         using FakeClient client = await EnterWithHeroAsync();
-        await client.SayAsync("MakeRequest", WorldChannel, new WireWriter().Long(tap.Id).Int(recipe.Id).Int(1).ToArray());
+        await client.SayAsync("MakeRequest", WorldChannel, new WireWriter().Long(tap.Id).Int(recipe.Id).Int(times).ToArray());
         await client.WaitForAsync("MakingBegins");
+        client.Heard.Clear();
         await Task.Delay(TimeSpan.FromMilliseconds(recipe.Milliseconds));
         await client.SayAsync("OccupationEndRequest", WorldChannel, new WireWriter().Byte(OccupationEndRequest.Done).Short(Occupation.Making).ToArray());
-        Assert.Equal(MakingAnswer.Fine, (await client.WaitForAsync("MakingAnswer")).Byte());
+        WireReader answer = await client.WaitForAsync("MakingAnswer");
+        Assert.Equal((MakingAnswer.Fine, recipe.Craft, times), (answer.Byte(), answer.Int(), answer.Short()));
         await SettleAsync(client);
-        Assert.Equal(recipe.Products.Select(each => each.Item).Order(), Pockets(_first).Select(each => each.Kind).Order());
+        Assert.DoesNotContain(client.Heard, each => each.Name == "MakingBegins");
+        Assert.Equal(recipe.Products.Select(each => (each.Item, each.Quantity * times)).Order(), Pockets(_first).Select(each => (each.Kind, each.Quantity)).Order());
         Assert.Equal([(kind, 1)], Pockets(_hero).Select(each => (each.Kind, each.Quantity)));
     }
 
@@ -800,6 +809,106 @@ public sealed partial class HeroTests
             await PlayedAsync(2321, moment, 3, 42);
             Assert.Equal(near, side.Character.Place);
         }
+    }
+
+    /// <summary>
+    /// Equipment with elements to choose is identified by choosing them: its client asks nothing else, and until it sees the sockets as
+    /// well the piece is still one to identify. One of a pile goes apart, whoever of them has it.
+    /// </summary>
+    [Fact]
+    public async Task What_has_elements_to_choose_is_identified_whole_also_out_of_a_pile()
+    {
+        if (MapTests.Client is null)
+            return;
+        var book = new ItemBook(MapTests.Client);
+        var effects = Items.Effects!;
+        Item kind = book.Items.Values.Where(item => item.Level == 50 && item.MostSockets > 0 && item.Id != Hat && effects.ElementsOf(item, Bonuses.SomeMastery) == 2 && effects.ElementsOf(item, Bonuses.SomeResistance) == 0
+            && book.Types.GetValueOrDefault(item.Type)?.Positions.Count > 0).MinBy(item => item.Id)!;
+        long pile = Give(_hero, kind.Id, 3);
+        long bag = Has(_hero).Find(pile)!.Bag;
+        Assert.Equal(3, Has(_hero).Find(pile)!.Quantity);
+        Assert.True(Has(_hero).Move(pile, bag, 5));
+        using FakeClient client = await EnterWithHeroAsync();
+        client.Heard.Clear();
+        const int two = 0b110;
+        await client.SayAsync("ChooseElementsRequest", WorldChannel, new WireWriter().Long(pile).Byte(two).Byte(0).ToArray());
+        await SettleAsync(client);
+        Assert.Contains(client.Heard, each => each.Name == "ItemRevealed");
+        OwnedItem[] all = [.. Carried(Has(_hero)).Where(item => item.Kind == kind.Id)];
+        Assert.Equal(2, all.Length);
+        OwnedItem others = all.Single(item => item.Uid == pile), one = all.Single(item => item.Uid != pile);
+        Assert.Equal((2, 5, 0, 0), (others.Quantity, others.Place, others.Damage, others.Sockets.Count));
+        Assert.Equal((1, two), (one.Quantity, one.Damage));
+        Assert.True(one.Place < 5 && one.Sockets.Count > 0);
+    }
+
+    /// <summary>
+    /// The seven clues of the three testimonies, read page by page as a player does, with each question and each arrow of the client; then
+    /// the Sadida can be accused, by the one that leads and by any of its heroes. So too for who had only the first clues.
+    /// </summary>
+    [Theory]
+    [InlineData(new int[0], new int[0])]
+    [InlineData(new[] { 25013 }, new int[0])]
+    [InlineData(new[] { 25013, 25014, 25015, 25016 }, new[] { 25015 })]
+    public async Task The_clues_of_the_court_come_one_after_another_to_all_and_the_guilty_one_can_be_accused(int[] had, int[] heroHad)
+    {
+        if (MapTests.Client is null)
+            return;
+        const int truth = 3973, judged = 8458, sadida = 4694;
+        const long accuse = 974;
+        int[] clues = [.. Enumerable.Range(25013, 7)];
+        foreach (var (id, some) in new[] { (_first, had), (_hero, heroHad) })
+        {
+            _store.Save(_store.Of(Player).Single(each => each.Id == id) with { Place = new Place(1214, 5, -9, 6), Experience = Experience.Of(42) });
+            _store.Storage.Quests.Save(id, new QuestLog { Started = { [truth] = 1 }, Finished = { [3972] = 1 }, Goals = { 8535 } });
+            foreach (int clue in some)
+                Has(id).Add(clue, 1, out _);
+        }
+
+        using FakeClient client = await EnterWithHeroAsync();
+        Npc[] people = [.. NpcContent.Load(new WakfuSettings().ContentFolder).Npcs];
+        IReadOnlyDictionary<int, Dialog> pages = Dialog.All(MapTests.Client);
+        PlayerQuestions Asked() => _server.Parts.Quests.QuestionsOf(Of(Player))!;
+        long Suspect(int kind) => -1_000_001 - Array.FindIndex(people, each => each.World == 1214 && each.Kind == kind);
+        async Task<int> SayAsync(int page, int reply)
+        {
+            client.Heard.Clear();
+            await client.SayAsync("DialogReplyRequest", WorldChannel, new WireWriter().Int(page).Int(reply).ToArray());
+            await SettleAsync(client);
+            return new WireReader(client.Heard.Last(each => each.Name == "DialogStep").Body).Int();
+        }
+
+        foreach (var (kind, talk) in new[] { (4693, 971L), (4695, 972L), (sadida, 973L) })
+        {
+            client.Heard.Clear();
+            await client.SayAsync("NpcActionRequest", WorldChannel, new WireWriter().Long(Suspect(kind)).Long(talk).ToArray());
+            await SettleAsync(client);
+            int page = new WireReader(client.Heard.Last(each => each.Name == "DialogOpen").Body).Int();
+            HashSet<int> asked = [];
+            for (int step = 0; step < 40 && page > 0; step++)
+            {
+                DialogReply[] shown = [.. pages[page].Replies.Where(reply => Asked().Holds(reply.Criterion))];
+                Assert.NotEmpty(shown);
+                // Questions first, then on, and the end only when there is nothing else.
+                DialogReply said = shown.OrderBy(reply => asked.Contains(reply.Id)).ThenBy(reply => reply.Kind switch { 1 => 0, 10 => 2, _ => 1 }).First();
+                asked.Add(said.Id);
+                int next = await SayAsync(page, said.Id);
+                Assert.True(next > 0 == (said.Kind != 10), $"page {page}, reply {said.Id} goes to {next}");
+                page = next;
+            }
+        }
+
+        Assert.All(clues, clue => Assert.Equal(1, Has(_first).Count(clue)));
+        Assert.All(clues.Except(had).Union(heroHad), clue => Assert.Equal(1, Has(_hero).Count(clue)));  // what is said from now on
+
+        client.Heard.Clear();
+        await client.SayAsync("NpcActionRequest", WorldChannel, new WireWriter().Long(Suspect(sadida)).Long(accuse).ToArray());
+        await SettleAsync(client);
+        Assert.Contains(client.Heard, each => each.Name == "SceneMoment");
+        await client.SayAsync("SceneMomentRequest", WorldChannel, new WireWriter().Int(42).ToArray());
+        await SettleAsync(client);
+        foreach (long id in new[] { _first, _hero })
+            Assert.True(_store.Storage.Quests.Of(id).Goals.Contains(judged) && _store.Storage.Quests.Of(id).Finished.ContainsKey(truth));
     }
 
     [Fact]

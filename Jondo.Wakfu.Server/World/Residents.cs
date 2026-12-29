@@ -100,6 +100,9 @@ public sealed record Deed
     /// <summary>The game of crates the player has to play; what comes of it is told as that of a fight.</summary>
     public Fights.Puzzle? Puzzle { get; init; }
 
+    /// <summary>Whether all it does is to give something, or to take it, with nothing to see.</summary>
+    public bool IsOnlyKept => Gives.Count > 0 && Dialog == 0 && Scene.Count == 0 && Travel.Count == 0 && Fight == 0 && AttackGroup == 0 && Puzzle is null && !GivesUp && Instead is null;
+
     /// <summary>It and all that comes after it.</summary>
     public IEnumerable<Deed> All => new[] { Then, Won, Lost, Over, Instead }.OfType<Deed>().SelectMany(deed => deed.All).Prepend(this);
 
@@ -602,6 +605,7 @@ public sealed partial class Residents(NpcContent content, QuestHandler quests, A
             if (missing > 0)
                 await GiveAsync(client, item, missing);
         }
+        await quests.GiveHeroesAsync(client, deed, deed.When.Length > 0 ? deed.When : noteCriterion);
         await quests.DoneAsync(client, deed.Goals);
         if (deed.ShareHunt)
             await quests.StartHuntAsync(client, deed.Quests, deed.OneOf);
@@ -857,6 +861,15 @@ public sealed partial class Residents(NpcContent content, QuestHandler quests, A
             await client.SendAsync(new DialogStep(next));
             return;
         }
+        // The client chooses what can be answered to a page when it opens it: whatever a reply gives has to be there by then.
+        if (next != 0 && content.Deeds.GetValueOrDefault(request.ReplyId) is { IsOnlyKept: true } kept)
+        {
+            await quests.RepliedAsync(client, request.ReplyId, reply!.Criterion);
+            await DoAsync(client, kept);
+            await client.SendAsync(new DialogStep(next));
+            return;
+        }
+
         await client.SendAsync(new DialogStep(next != 0 ? next : DialogStep.End));
         if (allowed)
             await quests.RepliedAsync(client, request.ReplyId, reply!.Criterion);

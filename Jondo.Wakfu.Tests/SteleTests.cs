@@ -161,6 +161,9 @@ public sealed class SteleTests : IAsyncLifetime
             await client.SayAsync("CharacterSelectionRequest", Channel, new WireWriter().Long(id).LongText("Belnador").ToArray());
             await client.WaitForAsync("EnterWorld");
             await client.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+            // The window of the dungeons shows it from anywhere, asleep.
+            await client.SayAsync("StelePreviewRequest", WorldChannel, new WireWriter().Int(Stone).ToArray());
+            Assert.Equal((Stone, false), Active(await client.WaitForAsync("SteleSheet")));
             await client.SayAsync("TeleporterUseRequest", WorldChannel, new WireWriter().Long(Door).Int(Exit).Bool(true).Int(Normal).ToArray());
             await client.WaitForAsync("EnterWorld");
             await client.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());    // it has loaded it
