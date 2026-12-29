@@ -176,6 +176,14 @@ namespace Jondo.Unity.Server.Handlers
                         .ToHashSet();
             }
 
+            if (LateSpecialInPlay(fight, 1027))
+            {
+                if (!fight.ChallengeTargets.ContainsKey(1027))
+                    await MarkNextDollAsync(fight);
+                else
+                    await session.SendAsync(TargetEvent(1027, 0, TargetsOf(fight, 1027)));
+            }
+
             foreach (int reto in SenalanAlEmpezar.Append(Imprevisible))
             {
                 if (!Vivo(fight, reto)) continue;
@@ -370,6 +378,8 @@ namespace Jondo.Unity.Server.Handlers
                                          "Misery finished her turn without Collection");
                 await EarlySpecialTurnEndedAsync(fight, quien);
                 LateSpecialEnemyTurnEnded(fight, quien);
+                if (quien.MonsterId == 7210 && quien.IsAlive && LateSpecialInPlay(fight, 1098))
+                    await MarkAllyAsync(fight, 1098);
                 MidSpecialEnemyTurnEnded(fight, quien);
                 // «Kardorim must never finish his turn adjacent to a fighter» (1121929) counts, in
                 // the official game, the players only: ending beside a player breaks it, ending
@@ -544,6 +554,10 @@ namespace Jondo.Unity.Server.Handlers
                                      "Ronin starts with a living illusion");
 
             await EarlySpecialEnemyTurnStartedAsync(fight, enemigo);
+            if (enemigo.MonsterId == 2848 && LateSpecialInPlay(fight, 1040))
+                await MarkAllyAsync(fight, 1040);
+            if (enemigo.MonsterId == 7210 && LateSpecialInPlay(fight, 1098))
+                await CheckSightTargetAsync(fight, enemigo);
             await LateSpecialEnemyTurnStartedAsync(fight, enemigo);
             if (LateSpecialInPlay(fight, 1009) && enemigo.IsAlive &&
                 LateState(fight).SwapDeadline.TryGetValue(enemigo.Id, out int due) && fight.RoundNumber >= due)
@@ -654,6 +668,11 @@ namespace Jondo.Unity.Server.Handlers
             if (quien.TeamId == 1 && quien.MonsterId == Chadarib && (cuanto > 0 || shieldLoss > 0))
                 await BreakRuleAsync(fight, Challenges.BossRule.KardorimSpecial,
                                      $"{quien.Name} takes damage");
+
+            if (quien.MonsterId == 780 && (cuanto > 0 || shieldLoss > 0) && LateSpecialInPlay(fight, 1027)
+                && fight.Rojo.Any(IsLivingDoll))
+                await BreakRuleAsync(fight, Challenges.BossRule.SkeunkDolls, "hit Skeunk before the last doll");
+
             if (cuanto <= 0) return;
 
             EarlySpecialEnemyDamaged(fight, quien, cuanto);
@@ -935,6 +954,11 @@ namespace Jondo.Unity.Server.Handlers
                 curado.TeamId == 0 ? Challenges.BossRule.NoHealAllies : Challenges.BossRule.NoHealEnemies,
                 $"{curado.Name} gets healed by {quienCura.Name}");
 
+            if (curado.TeamId == 0 && LateSpecialInPlay(fight, 1040) &&
+                fight.Rojo.Any(m => m.MonsterId == 2848 && m.IsAlive) &&
+                fight.ChallengeTargets.TryGetValue(1040, out long chosen) && chosen != curado.Id)
+                await BreakRuleAsync(fight, Challenges.BossRule.RoyalHeal, "healed an unmarked ally");
+
             if (!Vivo(fight, SinCorazon)) return;
             if (curado.TeamId != 0 || quienCura.TeamId != 0 || quienCura.Id == curado.Id) return;
 
@@ -947,6 +971,10 @@ namespace Jondo.Unity.Server.Handlers
                                                Fighter? killer)
         {
             if (!Alguno(fight) || quien.TeamId != 0) return;
+
+            if (LateSpecialInPlay(fight, 1098) && fight.ChallengeTargets.TryGetValue(1098, out long marked)
+                && marked == quien.Id)
+                await BreakRuleAsync(fight, Challenges.BossRule.BelladonnaSight, "the marked ally died");
 
             if (quien.EsInvocado && killer is { TeamId: 1 })
                 await BreakRuleAsync(fight, Challenges.BossRule.NoAllySummonKilledByEnemy,
@@ -1048,6 +1076,13 @@ namespace Jondo.Unity.Server.Handlers
             if (!Alguno(fight) || victima.TeamId == 0) return;
 
             await EarlySpecialMonsterDiedAsync(fight, victima);
+            if (LateSpecialInPlay(fight, 1027) && IsDoll(victima))
+            {
+                if (!fight.ChallengeTargets.TryGetValue(1027, out long next) || next != victima.Id)
+                    await BreakRuleAsync(fight, Challenges.BossRule.SkeunkDolls, "wrong doll defeated");
+                else
+                    await MarkNextDollAsync(fight, victima);
+            }
             await EarlySpecialDiedAsync(fight, victima, quienRemata);
             await CheckSpecialFinishAsync(fight, victima, quienRemata);
             await PuppetDiedAsync(fight, victima);

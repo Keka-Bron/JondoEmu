@@ -1040,6 +1040,74 @@ namespace Jondo.Unity.Tests.Combat
             ChallengeWatcher.Forget(fight);
         }
 
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public async Task Skeunk_draws_only_living_dolls_and_checks_the_actual_kill(bool wrong)
+        {
+            if (!Available) return;
+            Load();
+            var (fight, hero, _, first) = Fight(1027, wrong ? 861027 : 862027);
+            first.MonsterId = 673;
+            var second = fight.Buscar(-2);
+            second.MonsterId = 676;
+            await ChallengeWatcher.MarkNextDollAsync(fight);
+            var expected = fight.Buscar(fight.ChallengeTargets[1027]);
+            var other = expected == first ? second : first;
+            var victim = wrong ? other : expected;
+            victim.CurrentHP = 0;
+            await ChallengeWatcher.DiedAsync(fight, victim, false, hero);
+            Assert.Equal(wrong, fight.ChallengesBroken.Contains(1027));
+            if (wrong) return;
+            Assert.Equal(other.Id, fight.ChallengeTargets[1027]);
+            other.CurrentHP = 0;
+            await ChallengeWatcher.DiedAsync(fight, other, false, hero);
+            Assert.False(fight.ChallengeTargets.ContainsKey(1027));
+        }
+
+        [Fact]
+        public async Task Royal_heal_restriction_expires_with_the_boss()
+        {
+            if (!Available) return;
+            Load();
+            var (fight, a, b, boss) = Fight(1040, 861040);
+            boss.MonsterId = 2848;
+            await ChallengeWatcher.EnemyTurnStartedAsync(fight, boss);
+            var marked = fight.Buscar(fight.ChallengeTargets[1040]);
+            var other = marked == a ? b : a;
+            await ChallengeWatcher.HealedAsync(fight, other, marked);
+            Assert.DoesNotContain(1040, fight.ChallengesBroken);
+            await ChallengeWatcher.HealedAsync(fight, marked, other);
+            Assert.Contains(1040, fight.ChallengesBroken);
+            var (done, x, y, dead) = Fight(1040, 862040);
+            dead.MonsterId = 2848;
+            done.ChallengeTargets[1040] = x.Id;
+            dead.CurrentHP = 0;
+            await ChallengeWatcher.HealedAsync(done, x, y);
+            Assert.DoesNotContain(1040, done.ChallengesBroken);
+        }
+
+        [Theory]
+        [InlineData(0)]
+        [InlineData(1)]
+        [InlineData(2)]
+        public async Task Belladonna_checks_sight_at_her_next_turn(int obstruction)
+        {
+            if (!Available) return;
+            Load();
+            var (fight, a, b, boss) = Fight(1098, 861098 + obstruction);
+            boss.MonsterId = 7210;
+            boss.CellId = 229;
+            await ChallengeWatcher.TurnEndedAsync(fight, boss);
+            var target = fight.Buscar(fight.ChallengeTargets[1098]);
+            var other = target == a ? b : a;
+            target.CellId = 200;
+            other.CellId = obstruction == 1 ? 214 : 300;
+            if (obstruction == 2) await ChallengeWatcher.AllyDiedAsync(fight, target, boss);
+            await ChallengeWatcher.EnemyTurnStartedAsync(fight, boss);
+            Assert.Equal(obstruction != 0, fight.ChallengesBroken.Contains(1098));
+        }
+
         [Fact]
         public async Task Dazahk_checks_the_Nanoimpatience_state_of_the_enemy_that_dies()
         {
