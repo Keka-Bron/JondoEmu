@@ -223,6 +223,8 @@ public sealed class MachineHandler(ItemHandler items, QuestHandler quests, Trave
             }
 
             await items.GiveAsync(client, own, own == Water ? Buckets : 1);
+            if (id == 314)
+                await quests.WildWoolAsync(client, belongings.Count(own));
             if (own == Pebbles)
                 await Broke(client);
             return;

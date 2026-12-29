@@ -884,6 +884,26 @@ public sealed class QuestTests : IAsyncLifetime
     }
 
     [Fact]
+    public void Excavation_needs_two_different_passages_and_the_guarding_skeletons()
+    {
+        QuestLog log = new();
+        Place first = new(713, 11, 3, 0), second = new(713, 18, 7, 0), exit = new(713, 29, 2, 0);
+        Assert.False(QuestHandler.NextRubble(log, first));
+        log.Variables["BontaGallery"] = 1;
+        Assert.True(QuestHandler.NextRubble(log, first));
+        Assert.False(QuestHandler.NextRubble(log, second));
+        log.Progress[3041] = 1;
+        Assert.False(QuestHandler.NextRubble(log, first));
+        Assert.False(QuestHandler.NextRubble(log, second));
+        log.Variables["BontaGallery"] = 2;
+        Assert.True(QuestHandler.NextRubble(log, second));
+        Assert.False(QuestHandler.NextRubble(log, second with { World = 711 }));
+        Assert.False(Server.Crafts.CraftHandler.CanClear(log, exit, 1347));
+        log.Variables["BontaGallery"] = 3;
+        Assert.True(Server.Crafts.CraftHandler.CanClear(log, exit, 1347));
+    }
+
+    [Fact]
     public void The_trail_starts_only_after_all_camp_clues()
     {
         if (MapTests.Client is not { } folder) return;
@@ -893,7 +913,7 @@ public sealed class QuestTests : IAsyncLifetime
         Assert.Contains(1617, book.After[1616]);
         log.Finished[1616] = 1;
         Assert.True(book.Unlocked(1617, log));
-        foreach (var (next, previous) in new[] { (1618, 1617), (1631, 1618), (1632, 1631) })
+        foreach (var (next, previous) in new[] { (1618, 1617), (1631, 1618), (1632, 1631), (1620, 1632), (1621, 1620), (1622, 1621), (1623, 1622), (1677, 1623), (1678, 1677), (1679, 1678) })
         {
             Assert.False(book.Unlocked(next, log));
             Assert.Contains(next, book.After[previous]);

@@ -412,6 +412,8 @@ public sealed partial class WakfuServer : IAsyncDisposable
             if (_doors.Wakes(client, element) is not null)
                 await _doors.CallAsync(client, element);
             await battles.DidAsync(client, element, action);
+            if (element.Id == 20428 && action == 249)
+                await _scenery.RefreshAsync(client);
         };
         _fights.MayAttack = (one, other) => battles.IsIn(one) ? battles.MayAttack(one, other) : _pacts.MayAttack(one, other) || prisons.MayArrest(one, other);
         _fights.MayHunt = (client, group) => battles.MayHunt(client, group) && doors.CanFight(group);
@@ -574,6 +576,8 @@ public sealed partial class WakfuServer : IAsyncDisposable
             await _challenges.CollectedAsync(client, resource);
             await _battles.CollectedAsync(client, resource);
             await _lands.CollectAsync(client, resource);
+            if (resource.Place.World == 713 && resource.Kind.Id == 544)
+                await _scenery.RefreshAsync(client);
         };
         _residents.Touched = async (client, id, action) => await _havens.TouchAsync(client, id) || await _challenges.TouchedAsync(client, id, action)
             || await _fights.TryCryptAttackAsync(client, id, action);

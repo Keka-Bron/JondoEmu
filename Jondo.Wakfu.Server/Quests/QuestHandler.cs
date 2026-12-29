@@ -216,7 +216,26 @@ public sealed partial class QuestHandler(
     }
 
     /// <summary>One of the things that can be done to a resource, or to a monster, has been done.</summary>
-    public Task GatheredAsync(WakfuConnection client, int collect) => DoAsync(client, book => book.ByGather[collect].Select(goal => (goal, 1)));
+    public Task GatheredAsync(WakfuConnection client, int collect, Place? cell = null)
+    {
+        if (collect == 1347 && cell is { World: 713, X: 29, Y: 2 } && client.Quests?.Variables.GetValueOrDefault("BontaGallery") == 3)
+            Note(client, "BontaExit", 1);
+        return DoAsync(client, (book, who) => book.ByGather[collect]
+            .Where(goal => goal != 3041 || NextRubble(who.Quests, cell)).Select(goal => (goal, 1)));
+    }
+
+    // Credit existing wool too when resuming an earlier save. Reopening an empty pile gives no credit.
+    public Task WildWoolAsync(WakfuConnection client, int held) => DoAsync(client, (_, who) =>
+        Math.Min(10, held) - who.Quests.Progress.GetValueOrDefault(3055) is > 0 and var gained ? [(3055, gained)] : []);
+
+    // Both passages use the same action. Clearing the first one again after it respawns is not a second discovery.
+    internal static bool NextRubble(QuestLog log, Place? cell) =>
+        (cell, log.Progress.GetValueOrDefault(3041), log.Variables.GetValueOrDefault("BontaGallery")) switch
+        {
+            ({ World: 713, X: 11, Y: 3 }, 0, >= 1) => true,
+            ({ World: 713, X: 18, Y: 7 }, 1, >= 2) => true,
+            _ => false
+        };
 
     /// <summary>Something has been put in the ground.</summary>
     public async Task PlantedAsync(WakfuConnection client, int resource)
@@ -550,6 +569,11 @@ public sealed partial class QuestHandler(
             quests.Goals.Add(goal);
             store.Save(character.Id, quests);
             log($"character {character.Id} does {goal} of quest {quest.Id}");
+            // The chief's gate checks each party member. Also cover heroes who finished
+            // the hand-in before the miner started supplying the whole party.
+            if ((quest.Id == 1646 && goal == 3056 || quest.Id == 1637 && goal == 3057 && quests.Finished.ContainsKey(1646))
+                && client.Bags?.Count(17828) == 0)
+                await items.GiveToAsync(client.Client, character.Id, 17828, 1);
             await client.SendAsync(new QuestGoalDone(character.Id, goal));
             if (!client.IsHero && content.Scenes.TryGetValue(goal, out IReadOnlyList<int>? scene) && IsNear(book, goal, client.Character.Place, SceneReach))
                 await client.SendAsync(new SceneMoment(scene[0], scene[1]));

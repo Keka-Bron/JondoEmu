@@ -174,7 +174,7 @@ public sealed class DeviceHandler(QuestHandler quests, ItemHandler items, Travel
                 await quests.StartAsync(client, Number(step, 0), Counts);
             // Waiting at the campfire starts an ambush. Only a victory can complete the watch.
             else if (step.Effect == ActivableEffect.Script && step.Id != 2411 && !IsInspectionFallback(step.Id))
-                await quests.DoneAsync(client, step.Goals, Counts);
+                await quests.DoneAsync(client, step.Id == 474 && elementId == 20428 ? [3107] : step.Goals, Counts);
         }
 
         return action;
@@ -225,7 +225,7 @@ public sealed class DeviceHandler(QuestHandler quests, ItemHandler items, Travel
                 if (step.Id == Orchestrion)
                     await client.SendAsync(new ElementScript(elementId, step.Id));
                 // The sanctuary frescos and Astrub guard post bubbles use no server parameters.
-                if (step.Id is 442 or 445 or (>= 450 and <= 463) or 467 or 470 or 471 or 1460 or 1461 or 1506 or 1509 or 1512 or 1515 or 2428 or 2429 or 2430 || IsInspectionFallback(step.Id))
+                if (step.Id is 442 or 445 or (>= 450 and <= 463) or 467 or 470 or 471 or 479 or 480 or 482 or 483 or 1460 or 1461 or 1506 or 1509 or 1512 or 1515 or 2428 or 2429 or 2430 || IsInspectionFallback(step.Id))
                     await client.SendAsync(new ElementScript(elementId, step.Id));
                 break;
             case ActivableEffect.Teleport when Place.Read(step.Parameters) is { } place:
