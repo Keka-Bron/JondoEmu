@@ -49,6 +49,8 @@ public sealed class TravelEncounterTests
         run.Go(me, Second);
         Assert.Equal((Last, 0, 3, 3), (enemy.Cell, me.Armor, ally.Armor, enemy.Armor));
         Assert.Contains(me.Lasting, item => item.Effect == after);
+        fight.NewRound();
+        fight.NewRound();                                // until its next turn starts
         fight.Age(enemy, starting: true);
         run.Go(me, Second);
         Assert.NotEqual(Last, enemy.Cell);

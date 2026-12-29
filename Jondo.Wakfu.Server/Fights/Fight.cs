@@ -1023,11 +1023,19 @@ public sealed partial class Fight
         // the client what waits for this second moment never ends with the turn, and what is put on then "for the next turn" ends with one.
         Age(fighter, starting: false);
         _playing = null;
-        if (fighter.Present && goesOn is null)
-            Raise(FightEvent.TurnEnd, fighter);
-        if (goesOn is null)
-            fighter.Rest();
+        // The client dates the states by itself, from whether it has been told that the turn is over (SZ.a): told of them before, it would
+        // take away a turn early those that are put on now. It gives the points back at once too (fgm.y), so what is lost now is lost of
+        // the new ones; but what waits for this moment asks for those that were left.
         Tell(TurnEndOf(fighter));
+        if (goesOn is null)
+        {
+            var (action, movement) = fighter.Spent;
+            if (fighter.Present)
+                Raise(FightEvent.TurnEnd, fighter);
+            var (actionNow, movementNow) = fighter.Spent;
+            fighter.Rest(Math.Max(0, actionNow - action), Math.Max(0, movementNow - movement));
+        }
+
         if (goesOn is not null)
             TakeAway(goesOn);
         _skippingTurn = false;
@@ -1075,7 +1083,7 @@ public sealed partial class Fight
             if (goesOn is null)
                 fighter.StartTurn();
             Age(fighter, starting: true);
-            _playing = fighter;
+            _playing = _last = fighter;
             bool shortTurn = Unattended(fighter) || fighter.Has(FightProperty.SkipsTurn);
             _wholeTurn = TimeOf(fighter);
             _turnTime = fighter.Has(FightProperty.SkipsTurn) ? AbsentTurn : shortTurn ? UnplayedTurn : _wholeTurn;

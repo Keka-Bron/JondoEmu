@@ -164,6 +164,9 @@ public sealed partial class FightHandler(
     public int HealthOf(WakfuConnection client) => client.Character is not { } character ? 0
         : Challengers?.HealthOf(character, client.Builds) ?? CharacterSheet.HealthAt(Experience.LevelAt(character.Experience));
 
+    public (int Now, int Most)? FightHealthOf(WakfuConnection client) =>
+        Of(client)?.Fighters.FirstOrDefault(each => each.Id == client.Character?.Id) is { } fighter ? (Math.Max(0, fighter.Health), fighter.MostHealth) : null;
+
     public bool IsFighting(WakfuConnection client) => _fights.ContainsKey(client);
 
     public bool IsWatching(WakfuConnection client) => _going.Values.Any(fight => fight.IsWatching(client));

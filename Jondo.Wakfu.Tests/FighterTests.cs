@@ -247,6 +247,41 @@ public sealed class FighterTests
         Assert.Equal((100, 100), (me.Health, me.MostHealth));
     }
 
+    /// <summary>The client adds the share cut to the whole (fju.aYl): 7839 with 30 in 100 less are 5488, and not 5487.</summary>
+    [Theory]
+    [InlineData(3, -30, 73)]
+    [InlineData(4, 15, 119)]
+    public void A_share_of_health_is_cut_as_in_the_client(int more, int share, int most)
+    {
+        FightSpell spell = Spell(Does(EffectAction.HealthShare, Anybody, share, 1, 1) with { Turns = new PerLevel(1, 0) });
+        var (fight, me, _, _) = Met(spell, (2, 0), (4, 0));
+        fight.Cast(me, Spell(Does(EffectAction.HealthBoost, Anybody, more, 1, 0) with { Turns = new PerLevel(1, 0) }), me.Cell);
+        fight.Cast(me, spell, me.Cell);
+        Assert.Equal(most, me.MostHealth);
+    }
+
+    /// <summary>
+    /// Blood Transfer of the Sacrier: once its room for health goes, the client keeps what there was over it, and takes the blows from there.
+    /// Cut at once by the server, the client showed more health than there was for the rest of the fight.
+    /// </summary>
+    [Fact]
+    public void Health_over_the_most_there_is_goes_with_the_blows_or_with_a_cure()
+    {
+        FightSpell spell = Spell(Does(EffectAction.HealthShare, Anybody, 40, 1, 0) with { Turns = new PerLevel(1, 0) });
+        var (fight, me, _, _) = Met(spell, (2, 0), (4, 0));
+        fight.Cast(me, spell, me.Cell);
+        fight.TakeAway(me.Lasting.Single());
+        Assert.Equal((100, 40), (me.Health, me.HealthBeyond));
+        me.Hurt(30);
+        Assert.Equal((100, 10), (me.Health, me.HealthBeyond));
+        me.Hurt(30);
+        Assert.Equal((80, 0), (me.Health, me.HealthBeyond));
+        me.Heal(50);
+        Assert.Equal((100, 0), (me.Health, me.HealthBeyond));
+        me.Hurt(100);
+        Assert.False(me.Alive);
+    }
+
     [Fact]
     public void Portals_take_whoever_walks_and_what_is_cast()
     {

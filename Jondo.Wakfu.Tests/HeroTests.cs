@@ -698,6 +698,18 @@ public sealed partial class HeroTests : IAsyncLifetime
         }
     }
 
+    /// <summary>The client has one body for a member of the party and for the fighter: the health of the world would fill it up in the middle of the fight.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void The_news_of_a_party_leave_alone_the_health_of_those_who_fight(bool fights)
+    {
+        const int healthPart = 5;
+        var member = new PartyMember(Player, 1, "Belnador", 8) { Level = 40, Fights = fights, Health = 700, MostHealth = 900 };
+        Assert.Equal(!fights, SerialParts.Unpack(member.PackNews()).ContainsKey(healthPart));
+        Assert.Equal(700, new WireReader(SerialParts.Unpack(member.Pack())[healthPart]).Int());
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]

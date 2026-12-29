@@ -154,10 +154,12 @@ public sealed class SublimationTests(ITestOutputHelper output) : IAsyncLifetime
         }
     }
 
-    private async Task<(Fight Fight, Fighter Me, Fighter Friend)> TwoAsync(params FightSpell[] passives)
+    private Task<(Fight Fight, Fighter Me, Fighter Friend)> TwoAsync(params FightSpell[] passives) => TwoAsync(null, passives);
+
+    private async Task<(Fight Fight, Fighter Me, Fighter Friend)> TwoAsync(List<IToClient>? told, params FightSpell[] passives)
     {
         Challenger me = Me(new Dictionary<FighterStat, int>(), []) with { Passives = passives }, friend = me with { Id = 2, Initiative = 500, Passives = [] };
-        Fight fight = Of(me, [Bag() with { Properties = [FightProperty.HasNoTurns] }], [friend]);
+        Fight fight = Of(me, [Bag() with { Properties = [FightProperty.HasNoTurns] }], [friend], told: told);
         await StartedAsync(fight);
         return (fight, fight.Fighters[0], fight.Fighters[1]);
     }
@@ -195,6 +197,48 @@ public sealed class SublimationTests(ITestOutputHelper output) : IAsyncLifetime
         }
     }
 
+    /// <summary>
+    /// The client works out by itself until when a state lasts, by whether the turn is over for it. Told of one of those of the end of a turn before
+    /// being told of that end, it took it for one of this turn: the end of the Fury of the Sacrier went a whole turn early from its icons.
+    /// </summary>
+    [Fact]
+    public async Task A_turn_is_told_to_be_over_before_what_waits_for_its_end()
+    {
+        if (Client.Value is null)
+            return;
+        List<IToClient> told = [];
+        SpellEffect ends = RoundEncounterTests.Listen(FightEvent.TurnEnd) with { Id = 9_000_201, Listens = TriggerListener.Caster, MaxLevel = 1000 };
+        var (fight, me, friend) = await TwoAsync(told, SpellRunTests.Spell(ends) with { Inside = effect => effect == ends ? [Gift(EffectTargets.Caster)] : [] });
+        await PassAsync(fight, friend);
+        int over = told.FindIndex(each => each is FighterTurnEnd end && end.FighterId == me.Id);
+        int put = told.FindIndex(each => each is EffectApplication { Effect.EffectUid: 9_000_200 });
+        Assert.InRange(over, 0, put - 1);
+        Assert.Equal((me.Id, 3, false), ((EffectApplication)told[put]).Effect.Ends);
+    }
+
+    /// <summary>
+    /// What waits for the end of a turn asks for the points that were left of it, as the Treasure Hunter of the Enutrof does. The client has
+    /// given them back by then (fgm.y): what is lost at that moment is missing in the next turn, on both sides.
+    /// </summary>
+    [Theory]
+    [InlineData(2, 2, 1)]
+    [InlineData(2, 3, 0)]
+    public async Task The_end_of_a_turn_knows_the_points_left_and_takes_from_the_next(int left, int asks, int lost)
+    {
+        if (Client.Value is null)
+            return;
+        SpellEffect ends = RoundEncounterTests.Listen(FightEvent.TurnEnd) with { Id = 9_000_202, Listens = TriggerListener.Caster, MaxLevel = 1000 };
+        SpellEffect takes = SpellRunTests.Does(EffectAction.ActionPointsLoss, EffectTargets.Caster, 1) with
+        {
+            Id = 9_000_203, MaxLevel = 1000, Criterion = $"GetCharac(\"AP\", \"caster\") == {asks}",
+        };
+        var (fight, me, friend) = await TwoAsync(SpellRunTests.Spell(ends) with { Inside = effect => effect == ends ? [takes] : [] });
+        me.ActionPoints = left;
+        await PassAsync(fight, friend);
+        Assert.Equal(me.MostActionPoints - lost, me.ActionPoints);
+        Assert.Equal(me.MostMovementPoints, me.MovementPoints);
+    }
+
     /// <summary>TH.a of the client: a turn that has not started is whole, whoever gives it; one's own, already begun, is the one that counts.</summary>
     [Theory]
     [InlineData(false)]
@@ -212,6 +256,90 @@ public sealed class SublimationTests(ITestOutputHelper output) : IAsyncLifetime
         Assert.Equal(castersTurns ? 0 : 1, Gifts(friend));
         await PassAsync(fight, friend);
         Assert.Equal(0, Gifts(friend));
+    }
+
+    /// <summary>
+    /// The client writes "N turns left" beside the icon of a state from the round and the turn in which it goes, which it is told with
+    /// each effect (bSr.m); and it does go then.
+    /// </summary>
+    [Theory]
+    [InlineData(1, 1, true, 1)]                          // who plays, on itself: until this turn ends
+    [InlineData(1, 1, false, 2)]                         // or until its next one starts
+    [InlineData(1, 2, true, 1)]                          // on who has still to play in the round
+    [InlineData(1, 2, false, 2)]
+    [InlineData(2, 1, true, 2)]                          // on who has played already
+    [InlineData(2, 1, false, 3)]
+    public async Task The_client_is_told_when_each_effect_goes(int caster, int target, bool atEnd, int round)
+    {
+        if (Client.Value is null)
+            return;
+        List<IToClient> told = [];
+        var (fight, me, friend) = await TwoAsync(told);
+        if (caster == 2)
+            await PassAsync(fight, friend);
+        Fighter on = target == 1 ? me : friend;
+        new SpellRun(fight, SpellRunTests.Spell(Gift(EffectTargets.InArea, atEnd))).Go(fight.Current!, on.Cell);
+        Assert.Equal((on.Id, round, atEnd), told.OfType<EffectApplication>().Last(each => each.Effect.EffectUid == 9_000_200).Effect.Ends);
+        while (fight.Round < round || fight.Current != on)
+        {
+            Assert.Equal(1, Gifts(on));
+            await PassAsync(fight, fight.Current == me ? friend : me);
+        }
+        Assert.Equal(atEnd ? 1 : 0, Gifts(on));
+        await PassAsync(fight, on == me ? friend : me);
+        Assert.Equal(0, Gifts(on));
+    }
+
+    /// <summary>
+    /// What is put on a doll or a bag, which has no turns, goes as the round after the one it was for begins (TH.c of the client). Counting its
+    /// turns, it would never go.
+    /// </summary>
+    [Theory]
+    [InlineData(true, 2)]
+    [InlineData(false, 3)]
+    public async Task What_is_put_on_somebody_without_turns_goes_with_the_rounds(bool atEnd, int gone)
+    {
+        if (Client.Value is null)
+            return;
+        var (fight, me, friend) = await TwoAsync();
+        Fighter bag = fight.Fighters[2];
+        new SpellRun(fight, SpellRunTests.Spell(Gift(EffectTargets.InArea, atEnd))).Go(me, bag.Cell);
+        for (int round = 1; round <= gone; round++)
+        {
+            Assert.Equal((round, round < gone ? 1 : 0), (fight.Round, Gifts(bag)));
+            await PassAsync(fight, friend);
+            await PassAsync(fight, me);
+        }
+    }
+
+    /// <summary>The turns left are counted from the last round each one has finished (Th.bhM): whoever comes back in the middle of one is told those.</summary>
+    [Theory]
+    [InlineData(3, 1, false, 3, 2, 2)]
+    [InlineData(3, 1, true, 3, 3, 2)]
+    [InlineData(3, -1, false, 2, 2, 2)]
+    [InlineData(0, -1, false, 0, 0, 0)]
+    public void A_timeline_says_which_round_each_one_has_finished(short round, int current, bool between, int first, int second, int third)
+    {
+        var order = new WireReader(new FightTimeline(round, 9, [(10, 1), (20, 1), (30, 1)], current) { Between = between }.Pack());
+        const int header = sizeof(short) + sizeof(int) + 1 + sizeof(long), listed = 1 + 3 * sizeof(long);
+        order.Raw(header + 2 * listed);
+        Assert.Equal(3, order.Byte());
+        foreach (var (id, done) in new[] { (10L, first), (20L, second), (30L, third) })
+            Assert.Equal((id, done), (order.Long(), (int)order.Short()));
+    }
+
+    /// <summary>What a state brings is dated as the state is, for the icon is of the state and the date is read from what it brings (fdz.c).</summary>
+    [Fact]
+    public async Task What_a_state_brings_is_told_to_go_with_it()
+    {
+        if (Client.Value is not { } client)
+            return;
+        List<IToClient> told = [];
+        var (fight, me, _) = await TwoAsync(told);
+        SpellState state = client.Book.State(9315)! with { Turns = new PerLevel(1, 0), EndsWithTurn = true };
+        Lasting its = fight.PutOn(me, me, Gift(EffectTargets.Caster), state, 1, null);
+        fight.PutOn(me, me, Gift(EffectTargets.Caster), 2, -1, its, null, shown: true);
+        Assert.Equal((me.Id, 1, true), told.OfType<EffectApplication>().Last().Effect.Ends);
     }
 
     /// <summary>Qj.a of the client: once something is done, what waited for it still finds what lasts only until then.</summary>

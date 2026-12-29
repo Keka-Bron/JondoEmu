@@ -43,8 +43,11 @@ public sealed record PartyMember(long AccountId, long CharacterId, string Name, 
             (CompanionPart, sheet.ToArray()));
     }
 
-    /// <summary>Only what changes all the time.</summary>
-    public byte[] PackNews() => SerialParts.Pack((FightPart, new WireWriter().Bool(Fights).ToArray()), Natural, Where, Healthy, Lowered);
+    /// <summary>
+    /// Only what changes all the time. Not the health of one that fights: the client puts it on the very body it has in the fight, with the
+    /// most of it too, and there it already follows it blow by blow.
+    /// </summary>
+    public byte[] PackNews() => SerialParts.Pack([(FightPart, new WireWriter().Bool(Fights).ToArray()), Natural, Where, .. Fights ? Array.Empty<(int, byte[])>() : [Healthy], Lowered]);
 
     /// <summary>Only where it is, and whether it fights: that is the same for the heroes that go along with it.</summary>
     public byte[] PackPlace() => SerialParts.Pack((FightPart, new WireWriter().Bool(Fights).ToArray()), Where);

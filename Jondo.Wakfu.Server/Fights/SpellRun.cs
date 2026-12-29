@@ -893,7 +893,10 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
             EffectAction.ActionPointsLoss => Math.Min(amount, target.ActionPoints),
             EffectAction.MovementPointsLoss => Math.Min(amount, target.MovementPoints),
             EffectAction.WakfuPointsLoss => Math.Min(amount, target.WakfuPoints),
-            EffectAction.WakfuPointsGain => Math.Min(amount, target.MostWakfuPoints - target.WakfuPoints),
+            // What is given back does not go above the most there is of it (fbf.d and fju.nx of the client); for more there are the boosts.
+            EffectAction.ActionPointsGain => Math.Min(amount, Math.Max(0, target.MostActionPoints - target.ActionPoints)),
+            EffectAction.MovementPointsGain => Math.Min(amount, Math.Max(0, target.MostMovementPoints - target.MovementPoints)),
+            EffectAction.WakfuPointsGain => Math.Min(amount, Math.Max(0, target.MostWakfuPoints - target.WakfuPoints)),
             _ => amount,
         };
         if (amount == 0 || (amount < 0 && StatChange.Of(effect) is null

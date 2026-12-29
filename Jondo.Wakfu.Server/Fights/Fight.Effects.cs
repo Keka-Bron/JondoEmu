@@ -520,12 +520,7 @@ public sealed partial class Fight
 
     internal Lasting Stay(Lasting what)
     {
-        // By the timeline of the client (TH.a): what goes as a turn starts has a whole turn before it. For somebody in its own turn that is
-        // the one it is in; for anybody else, and between two turns, it is the next one it plays, and not the start of that one.
-        if (_phase == FightPhase.Going && what.Turns > 0 && !what.EndsWithTurn && what.Clock != _playing)
-            what.Turns++;
-        else if (what.State is null && what.Turns >= 0 && what.Effect.NotThisTurn && what.Clock == Current)
-            what.Turns++;
+        what.Until = DateOf(what);
         what.Holder.Lasting.Add(what);
         if (!what.Shown)
             return what;
@@ -582,29 +577,44 @@ public sealed partial class Fight
             Reveal(state);                               // it may have been all that the client had of it
     }
 
-    /// <summary>A turn of somebody starts or ends: what lasts by its turns has one less, and what has none goes.</summary>
-    internal void Age(Fighter fighter, bool starting)
+    /// <summary>
+    /// The round in which something goes, by the timeline of the client (SZ.a and TH.a). What goes as a turn starts has a whole turn before
+    /// it: for somebody in its own turn that is the one it is in; for anybody else, and between two turns, the next one it plays.
+    /// </summary>
+    private int? DateOf(Lasting what)
     {
-        foreach (Lasting what in Holders.SelectMany(each => each.Lasting).Where(each => each.Clock == fighter && each.Turns >= 0).ToList())
-        {
-            if (starting == what.EndsWithTurn || !what.Holder.Lasting.Contains(what))
-                continue;                                // it counts the starts of the turns, or their ends
-            if (what.Turns > 0)
-                what.Turns--;
-            if (what.Turns == 0)
-                TakeAway(what);
-        }
+        if (what.Turns < 0)
+            return null;
+        bool playing = what.Clock == _playing;
+        int place = what.Clock.Present ? _order.IndexOf(what.Clock) : -1, round = Math.Max(Round, 1);
+        int first = !playing && place >= 0 && (place < _turn || place == _turn && what.Clock == _last) ? round + 1 : round;
+        if (what.Turns == 0 && !what.EndsWithTurn)
+            return playing ? first + 1 : first;          // it is there until its next turn, whichever that is
+        int more = playing && what.State is null && what.Effect.NotThisTurn ? 1 : 0;
+        return Math.Max(first, first + what.Turns - (what.EndsWithTurn ? 1 : 0) + more);
     }
 
-    /// <summary>Who is in the middle of its turn: from what goes as it starts until what goes as it ends.</summary>
-    private Fighter? _playing;
+    /// <summary>A turn of somebody starts or ends: what was to last until then goes.</summary>
+    internal void Age(Fighter fighter, bool starting) => Expire(each => each.Clock == fighter && each.EndsWithTurn != starting && each.Until <= Math.Max(Round, 1));
 
-    /// <summary>What counts the turns of somebody who no longer has any loses one as each round begins, as in the client.</summary>
+    /// <summary>Who is in the middle of its turn, from what goes as it starts until what goes as it ends; and who has begun the last one there has been.</summary>
+    private Fighter? _playing, _last;
+
+    private void Expire(Func<Lasting, bool> goes)
+    {
+        foreach (Lasting what in Holders.SelectMany(each => each.Lasting).Where(goes).ToList())
+            if (what.Holder.Lasting.Contains(what))
+                TakeAway(what);
+    }
+
+    /// <summary>
+    /// As a round begins the client takes away what was to go in it with a turn of the fallen, and what is left of the one before
+    /// (TH.b and TH.c): that of who has no turns, such as a doll or a bag, would stay for ever otherwise.
+    /// </summary>
     private void AgeOfTheFallen()
     {
-        foreach (Lasting what in Holders.SelectMany(each => each.Lasting).Where(each => each.Clock is { Present: false } && each.Turns > 0).ToList())
-            if (--what.Turns == 0)
-                TakeAway(what);
+        Expire(each => !each.Clock.Present && each.Until <= Round);
+        Expire(each => each.Until < Round);
         // The client counts these rounds too, and shows them over the body.
         foreach (Fighter body in _fighters.Where(each => !each.Alive && CanBeRaised(each) && each.RoundsDown is > 0).ToList())
             if (--body.RoundsDown == 0)
@@ -615,10 +625,14 @@ public sealed partial class Fight
             }
     }
 
+    /// <summary>When something goes, as the client is told; what a state brings goes with it, unless it goes before (fdz.c).</summary>
+    private static (long Clock, int Round, bool AtEnd)? EndOf(Lasting what) =>
+        what.Until is { } round ? (what.Clock.Id, round, what.EndsWithTurn) : what.Source is { } state ? EndOf(state) : null;
+
     private EffectExecution Of(Lasting what) =>
         new(Id, NextNumber(), what.State is null ? what.Effect.Action : EffectAction.State, what.State is null ? what.Effect.Id : EffectExecution.NoRow, what.Caster.Id, what.Holder.Id, what.Value)
         {
-            Stays = what.State is null && what.Zone is null,
+            Stays = what.State is null && what.Zone is null, Ends = EndOf(what),
             Origin = what.Source is { State: { } state } source ? (EffectOrigin.State, EffectExecution.StateOf(state.Id, source.Level)) : what.From is { } left ? (EffectOrigin.Area, left.Uid) : null,
             Boost = EffectAction.Boosts(what.Effect.Action) is null ? null : (Says(what.Effect, 1) ? what.Value : 0, Says(what.Effect, 2)),
             Detail = what.Detail, Uid = what.Uid, Ground = what.Zone is { } zone ? GroundOf(zone) : null, At = what.Zone?.Cell, State = what.State is { } own ? EffectExecution.StateOf(own.Id, what.Level) : null,

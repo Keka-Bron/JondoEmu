@@ -33,11 +33,12 @@ public sealed class PassiveFlowTests
     {
         var (fight, me, _, _) = Party();
         var wait = Listen(FightEvent.TurnStart) with { Times = new(1, 0) };
+        (me.ActionPoints, me.MovementPoints) = (2, 0);
         new SpellRun(fight, Watch(wait, Does(action, EffectTargets.Caster, 2))).Stand(me);
         fight.Raise(FightEvent.TurnStart, me);
         fight.Raise(FightEvent.TurnStart, me);
         Assert.Empty(me.Lasting);
-        Assert.Equal(action == EffectAction.ActionPointsGain ? (8, 3) : (6, 5), (me.ActionPoints, me.MovementPoints));
+        Assert.Equal(action == EffectAction.ActionPointsGain ? (4, 0) : (2, 2), (me.ActionPoints, me.MovementPoints));
         me.Rest();
         Assert.Equal((6, 3), (me.ActionPoints, me.MovementPoints));
     }
@@ -46,10 +47,46 @@ public sealed class PassiveFlowTests
     public void Losing_action_capacity_keeps_an_independent_movement_gain()
     {
         var (fight, me, _, _) = Party();
+        me.MovementPoints = 1;
         new SpellRun(fight, Spell(Does(EffectAction.ActionPointsBoost, EffectTargets.Caster, 3, 1, 0),
             Does(EffectAction.MovementPointsGain, EffectTargets.Caster, 2))).Stand(me);
-        Assert.Equal((9, 5), (me.ActionPoints, me.MovementPoints));
+        Assert.Equal((9, 3), (me.ActionPoints, me.MovementPoints));
         fight.TakeAway(Assert.Single(me.Lasting));
-        Assert.Equal((6, 5), (me.ActionPoints, me.MovementPoints));
+        Assert.Equal((6, 3), (me.ActionPoints, me.MovementPoints));
+    }
+
+    /// <summary>
+    /// The gauge of each breed is set anew with each spell, by a loss of all there is and a gain. The client changes it at once (fbf and fbg);
+    /// kept as things that last, they pile up, and whoever comes back to a long fight is not told of all that it has on.
+    /// </summary>
+    [Fact]
+    public void The_gauge_of_a_breed_changes_at_once_and_leaves_nothing_behind()
+    {
+        const int archers = (int)FighterStat.FecaResource + 2;
+        var (fight, me, _, _) = Party();
+        foreach (int now in new[] { 20, 50, 80 })
+        {
+            new SpellRun(fight, Spell(Does(EffectAction.AnyLoss, EffectTargets.Caster, me.Stat((FighterStat)archers), 0, archers),
+                Does(EffectAction.AnyGain, EffectTargets.Caster, now, 0, archers))).Go(me, me.Cell);
+            Assert.Equal(now, me.Stat((FighterStat)archers));
+        }
+
+        Assert.Empty(me.Lasting);
+    }
+
+    /// <summary>The client fills its gauge up to the most and no further: with more here, it would refuse steps that the server lets it take.</summary>
+    [Theory]
+    [InlineData(EffectAction.ActionPointsGain, 4, 6)]
+    [InlineData(EffectAction.ActionPointsGain, 6, 6)]
+    [InlineData(EffectAction.MovementPointsGain, 2, 3)]
+    [InlineData(EffectAction.MovementPointsGain, 3, 3)]
+    public void What_is_given_back_does_not_go_above_the_most_there_is(int action, int before, int after)
+    {
+        var (fight, me, _, _) = Party();
+        bool ofAction = action == EffectAction.ActionPointsGain;
+        me.ActionPoints = ofAction ? before : me.ActionPoints;
+        me.MovementPoints = ofAction ? me.MovementPoints : before;
+        new SpellRun(fight, Spell(Does(action, EffectTargets.Caster, 5))).Go(me, me.Cell);
+        Assert.Equal(after, ofAction ? me.ActionPoints : me.MovementPoints);
     }
 }

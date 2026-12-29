@@ -115,8 +115,8 @@ public sealed record FightTimeline(short Round, int Turns, IReadOnlyList<(long I
         }
 
         writer.Byte(Order.Count);
-        foreach (var (id, _) in Order)
-            writer.Long(id).Short(Round);                // the last round each one has begun
+        foreach (var (place, (id, _)) in Order.Index())  // the last round of which each one has ended its turn: the turns left are counted from it (Th.a)
+            writer.Long(id).Short(place < Current || place == Current && Between ? Round : Math.Max(0, Round - 1));
         writer.Byte(Current);
         writer.Byte(Waiting.Count);
         foreach (var (id, round, place) in Waiting)
@@ -584,6 +584,12 @@ public sealed record EffectExecution(int FightId, int Number, int Kind, long Eff
     /// <summary>It stays until it is told to go: without this the client keeps for ever what is not a state.</summary>
     public bool Stays { get; init; }
 
+    /// <summary>
+    /// When it goes: in which round, at the start or at the end of the turn of whom. The client writes "N turns left" beside the icon
+    /// with it, and nothing without it (bSr.m); it is told all the same when it goes.
+    /// </summary>
+    public (long Clock, int Round, bool AtEnd)? Ends { get; init; }
+
     /// <summary>How it has ended, for the few effects of which the client asks it.</summary>
     public int? Outcome { get; init; }
 
@@ -674,8 +680,8 @@ public sealed record EffectExecution(int FightId, int Number, int Kind, long Eff
             effect.Message(8, Detailed(new ProtoWriter()));
         if (Origin is { } from)
             effect.Number(9, (int)from.Kind).Number(10, from.Id);
-        if (Stays || Outcome is not null)                // the client is given no date: it is told when it goes
-            effect.Message(11, new ProtoWriter().Flag(1, Stays).Number(2, Outcome ?? -1).Message(3, new ProtoWriter().Number(1, 0).Number(2, -1).Flag(3, false))
+        if (Stays || Outcome is not null)
+            effect.Message(11, new ProtoWriter().Flag(1, Stays).Number(2, Outcome ?? -1).Message(3, new ProtoWriter().Number(1, Ends?.Clock ?? 0).Number(2, Ends?.Round ?? -1).Flag(3, Ends?.AtEnd == true))
                 .Number(4, -1).Flag(5, Done));
         return effect.ToArray();
     }
