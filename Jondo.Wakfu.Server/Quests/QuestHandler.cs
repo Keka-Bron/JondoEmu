@@ -128,6 +128,10 @@ public sealed partial class QuestHandler(
         if (Book is not { } book)
             return QuestSheet.Fresh;
         bool changed = Renew(book, quests).Count > 0;
+        // The cook used to record the hand-in on the first conversation, preventing all quest drops.
+        if (quests.Started.ContainsKey(1640) && !quests.Finished.ContainsKey(1640)
+            && !quests.Goals.Contains(3085) && quests.Goals.Remove(3086))
+            changed = true;
         // Older journals offered Wild Estate and Ullu before their level. Only withdraw
         // untouched invitations. Ullu is offered again when the character is ready.
         foreach (int id in new[] { 1612, LeavingAstrub })

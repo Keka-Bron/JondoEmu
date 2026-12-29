@@ -92,6 +92,17 @@ public sealed partial class QuestHandler
         }
     }
 
+    // Each monster rolls before any of the fight's rewards reach the bags.
+    internal int LimitDrop(WakfuConnection client, long character, int item, int rolled)
+    {
+        if (!content.DropLimits.TryGetValue(item, out int limit))
+            return rolled;
+        var bags = DoersOf(client, id => id == character).FirstOrDefault()?.Bags;
+        return bags is null ? 0 : RemainingDrop(limit, bags.Count(item), rolled);
+    }
+
+    internal static int RemainingDrop(int limit, int held, int rolled) => Math.Min(rolled, Math.Max(0, limit - held));
+
     /// <summary>What each hero that is with a player answers for itself, by its number.</summary>
     internal IReadOnlyDictionary<long, T> AskHeroes<T>(WakfuConnection client, Func<PlayerQuestions, T> what)
     {
