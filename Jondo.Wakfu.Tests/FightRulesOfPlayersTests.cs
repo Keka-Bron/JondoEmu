@@ -188,7 +188,7 @@ public sealed class FightRulesOfPlayersTests : IAsyncLifetime
         Challenger me = Me() with { Level = 200, Place = At(0), Passives = Being(deed.OwnStates) };
         Challenger[] bags = [.. Enumerable.Range(1, deed.Starts.Count - 1).Select(which => spells.Of(kinds[5466], 1, -1 - which, At(which)) with { Passives = Being(deed.States) })];
         var over = new TaskCompletionSource<FightResult>();
-        var fight = new Fight(1, new Arena(At(0), maps), [me], bags, _clock, result => { over.TrySetResult(result); return Task.CompletedTask; }, startsInPlace: true)
+        var fight = new Fight(1, new Arena(At(0), maps, centre: (deed.Ground[0], deed.Ground[1]), reach: deed.Ground[2]), [me], bags, _clock, result => { over.TrySetResult(result); return Task.CompletedTask; }, startsInPlace: true)
             { Lots = new Random(3), Overheard = _told.Add, Burying = TimeSpan.Zero };
         await fight.StartAsync();
         await fight.ReadyAsync(_player, true);
@@ -252,7 +252,7 @@ public sealed class FightRulesOfPlayersTests : IAsyncLifetime
                             int way = tool == push ? 1 : -1;
                             Cell to = new(bag.Cell.X + way * Math.Sign(bag.Cell.X - from.X), bag.Cell.Y + way * Math.Sign(bag.Cell.Y - from.Y), 0);
                             left = Left(to);
-                            return (from.X == bag.Cell.X || from.Y == bag.Cell.Y) && fight.InReach(self, Tool(tool), from, bag.Cell) && left < Left(bag.Cell);
+                            return to != from && (from.X == bag.Cell.X || from.Y == bag.Cell.Y) && fight.InReach(self, Tool(tool), from, bag.Cell) && left < Left(bag.Cell);
                         }
 
                         int[] tools = bag.InState(8011)!.Level switch { 1 => [push], 2 => [pull], _ => [push, pull] };

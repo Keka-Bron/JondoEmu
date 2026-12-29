@@ -6132,6 +6132,113 @@
       "defaultOneofs": {},
       "kind": "event"
     },
+    "hof": {
+      "name": "SpouseInformationRequest",
+      "fields": {},
+      "oneofs": {},
+      "ignoredStableMembers": [],
+      "defaultOnAbsence": [],
+      "defaultOneofs": {},
+      "kind": "request"
+    },
+    "hnr": {
+      "name": "SpouseJoinRequest",
+      "fields": {},
+      "oneofs": {},
+      "ignoredStableMembers": [],
+      "defaultOnAbsence": [],
+      "defaultOneofs": {},
+      "kind": "request"
+    },
+    "hpd": {
+      "name": "SpouseFollowRequest",
+      "fields": {
+        "fqvq": "Enabled"
+      },
+      "oneofs": {},
+      "ignoredStableMembers": [],
+      "defaultOnAbsence": [],
+      "defaultOneofs": {},
+      "kind": "request"
+    },
+    "hnu": {
+      "name": "SpouseInformationEvent",
+      "fields": {
+        "fqra": "Alignment",
+        "fqqy": "Online",
+        "fqrb": "Name",
+        "fqrh": "Look",
+        "fqrc": "BreedId",
+        "fqqv": "Gender",
+        "fqqx": "Alliance",
+        "fqre": "Level",
+        "fqrg": "Guild"
+      },
+      "oneofs": {},
+      "ignoredStableMembers": [
+        "CharacterId",
+        "AccountId"
+      ],
+      "defaultOnAbsence": [],
+      "defaultOneofs": {},
+      "kind": "event"
+    },
+    "hns": {
+      "name": "SpouseOnlineInformation",
+      "fields": {
+        "fqqn": "InFight",
+        "fqqo": "PvpGrade",
+        "fqqp": "Following",
+        "fqqq": "MapId",
+        "fqqr": "SubAreaId"
+      },
+      "oneofs": {},
+      "ignoredStableMembers": [],
+      "defaultOnAbsence": [],
+      "defaultOneofs": {}
+    },
+    "lvm": {
+      "name": "CompassResetEvent",
+      "fields": {
+        "ghjr": "Type"
+      },
+      "oneofs": {},
+      "ignoredStableMembers": [
+        "SecondaryType"
+      ],
+      "defaultOnAbsence": [],
+      "defaultOneofs": {},
+      "kind": "event"
+    },
+    "ldc": {
+      "name": "PlayerCardVisibilityRequest",
+      "kind": "request",
+      "fields": {
+        "geka": "Tabs"
+      }
+    },
+    "kzw": {
+      "name": "PlayerCardVisibilityEvent",
+      "kind": "event",
+      "oneofs": {
+        "gdxv": {
+          "member": "ResultCase",
+          "noneType": "PlayerCardVisibilityCaseNone",
+          "cases": {
+            "gdxu": {
+              "type": "PlayerCardVisibilityCaseSuccess",
+              "member": "Value"
+            }
+          }
+        }
+      }
+    },
+    "kzt": {
+      "name": "PlayerCardVisibilitySuccess",
+      "fields": {
+        "gdxl": "Tabs"
+      }
+    },
     "hoi": {
       "name": "SpouseStatusEvent",
       "fields": {
@@ -13697,6 +13804,14 @@
           "member": "RankingCase",
           "noneType": "PlayerCardRankingEntryCaseNone",
           "cases": {
+            "gehe": {
+              "type": "PlayerCardRankingEntryCaseDreams",
+              "member": "Value"
+            },
+            "gehh": {
+              "type": "PlayerCardRankingEntryCaseArena",
+              "member": "Value"
+            },
             "gehf": {
               "type": "PlayerCardRankingEntryCaseExperience",
               "member": "Value"
@@ -13709,6 +13824,30 @@
         }
       },
       "fields": {}
+    },
+    "lbz": {
+      "name": "PlayerCardDreamRanking",
+      "fields": {
+        "gegj": "Turn",
+        "gegk": "Intensity",
+        "gegl": "Waves",
+        "gegm": "Rank"
+      }
+    },
+    "lcc": {
+      "name": "PlayerCardArenaRankings",
+      "fields": {
+        "gegz": "Modes"
+      }
+    },
+    "lca": {
+      "name": "PlayerCardArenaRanking",
+      "fields": {
+        "gegq": "WinRate",
+        "gegr": "Mode",
+        "gegs": "Rating",
+        "gegt": "Rank"
+      }
     },
     "lbv": {
       "name": "PlayerCardExperienceRanking",
@@ -13737,7 +13876,8 @@
         "gdym": "Gender",
         "gdyc": "Name",
         "gdyi": "AuraId",
-        "gdyp": "LookWithOutfit"
+        "gdyp": "LookWithOutfit",
+        "gdye": "Status"
       }
     },
     "lag": {

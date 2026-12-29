@@ -16,6 +16,26 @@ namespace Jondo.Unity.Tests.World
     /// </summary>
     public class MonsterAggressionTests
     {
+        [Fact]
+        public void Leaving_and_returning_to_the_same_group_starts_a_fresh_raid_delay()
+        {
+            var watches = new MonsterAggression.RaidWatches();
+            var first = watches.Begin(1, 200, -4);
+            Assert.Null(watches.Begin(1, 200, -4));
+            watches.Leave(1);
+            var second = watches.Begin(1, 200, -4);
+            Assert.False(watches.Current(1, first));
+            watches.End(1, first);
+            Assert.True(watches.Current(1, second));
+            var moved = watches.Begin(1, 201, -4);
+            Assert.False(watches.Current(1, second));
+            Assert.True(watches.Current(1, moved));
+            var closer = watches.Begin(1, 201, -5);
+            Assert.False(watches.Current(1, moved));
+            watches.End(1, closer);
+            Assert.False(watches.Current(1, closer));
+        }
+
         private const int Madrepeora = 8324, Rokoncha = 8365, Willorque = 8252, Tofu = 494;
         private const int Here = 300;
 

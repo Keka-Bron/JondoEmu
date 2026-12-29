@@ -137,9 +137,9 @@ public sealed partial class BuildHandler(ItemHandler items, Population populatio
     }
 
     /// <summary>What takes the points of all the builds of a character back; null when there are none, or it is too late.</summary>
-    public Func<Task>? PointsBack(WakfuConnection client)
+    public Func<Task>? PointsBack(WakfuConnection client, long who)
     {
-        if (client is not { Character: { } character, Builds: { } builds } || items.IsBusy(client) || Spells is null || builds.All.All(build => build.Points.Count == 0))
+        if (Of(client, who) is not { Character: var character, Builds: var builds } owner || items.IsBusy(client) || Spells is null || builds.All.All(build => build.Points.Count == 0))
             return null;
         return async () =>
         {
@@ -147,10 +147,10 @@ public sealed partial class BuildHandler(ItemHandler items, Population populatio
             foreach (Build build in builds.All.Where(build => build.Points.Count > 0).ToList())
             {
                 Build clear = build with { Points = new Dictionary<int, int>() };
-                await TellAsync(client, new Owner(character, builds, client.Belongings, false), builds.Save(clear), () => client.SendAsync(NowOf(character, level, clear, BuildSaved.Ok)));
+                await TellAsync(client, owner, builds.Save(clear), () => client.SendAsync(NowOf(character, level, clear, BuildSaved.Ok)));
             }
             // Its client only works its health out again when it is told which build it plays.
-            await TellAsync(client, new Owner(character, builds, client.Belongings, false), [], () => client.SendAsync(new BuildInUse(character.Id, builds.InUse)), same: true);
+            await TellAsync(client, owner, [], () => client.SendAsync(new BuildInUse(character.Id, builds.InUse)), same: true);
             log($"character {character.Id} has all its points back");
         };
     }

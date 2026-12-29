@@ -35,6 +35,16 @@ public sealed class MonsterGroup(long id, MonsterArea area, IReadOnlyList<WorldM
     internal long LivingId { get; set; }
     public IReadOnlyList<WorldMonster> Monsters { get; } = monsters;
 
+    /// <summary>
+    /// The green circle on the ground of whom everybody is after together (bjR.COLLABORATIVE). The client draws it by itself under the
+    /// monsters that are only for the challenges, and those of the dominant sort, who come in the same hordes, are not among them.
+    /// </summary>
+    private const int GreenCircle = 800163;
+
+    /// <summary>What a group with somebody of the dominant sort has under each of its own.</summary>
+    internal IEnumerable<ActorParticle> Circles => BodiesOf is null && Monsters.Any(monster => monster.Kind.Rank == MonsterRank.Dominant)
+        ? Monsters.Select(monster => new ActorParticle(monster.Id, GreenCircle, ActorParticle.Longest)) : [];
+
     /// <summary>What it is all worth to those who beat it.</summary>
     public long Experience => Monsters.Sum(monster => monster.Kind.ExperienceAt(monster.Level));
 

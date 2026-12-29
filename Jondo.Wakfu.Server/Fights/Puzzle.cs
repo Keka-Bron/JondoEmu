@@ -27,6 +27,9 @@ public readonly record struct Ordeal(int Health, int Rounds, long Damage)
 
     /// <summary>The cells where it begins, the player's first and then those of the others; what some of them ask for cannot be done from anywhere.</summary>
     public IReadOnlyList<IReadOnlyList<int>>? Starts { get; init; }
+
+    /// <summary>The x and y of the middle of its ground and how far that goes each way; without it, as far as any other fight.</summary>
+    public IReadOnlyList<int>? Ground { get; init; }
 }
 
 /// <summary>A game which the client plays as a fight: pushing crates onto some cells, or fetching things and coming back with them.</summary>

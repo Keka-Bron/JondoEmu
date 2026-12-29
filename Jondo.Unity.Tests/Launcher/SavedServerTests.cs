@@ -270,6 +270,63 @@ public sealed class SavedServerTests : IDisposable
         Assert.Equal(settings, File.ReadAllText(_file));
     }
 
+    private static SavedServer? Built(params (string Key, string Value)[] metadata)
+        => LauncherPreferences.ParseBuiltServer(key => metadata.FirstOrDefault(m => m.Key == key).Value);
+
+    [Fact]
+    public void A_build_with_a_server_offers_it_chosen_beside_the_local_one_until_a_server_is_saved()
+    {
+        var built = Built(("JondoServerName", "Mine"), ("JondoServerUrl", "https://play.example:8443"), ("JondoServerPortGame", "15555"))!;
+        Assert.Equal("Mine", built.Name);
+        Assert.Equal("https://play.example:8443", built.Host);
+        Assert.Equal(15555, built.Ports.Game);
+        Assert.Equal(8443, built.Ports.Haapi);
+        Assert.Equal(PublicServerPorts.Default.Zaap, built.Ports.Zaap);
+
+        var fresh = LauncherPreferences.ReadSavedServers(new Dictionary<string, string> { ["idioma"] = "fr" }, built);
+        Assert.Equal(built, fresh.Active);
+        Assert.True(Assert.Single(fresh.Servers, server => server.Id != built.Id).IsLocal);
+
+        foreach (string key in new[] { "servidor", "servidorModo", "cuentas" })
+        {
+            var used = LauncherPreferences.ReadSavedServers(
+                new Dictionary<string, string> { [key] = key == "servidorModo" ? "local" : "" }, built);
+            Assert.True(Assert.Single(used.Servers).IsLocal);
+        }
+    }
+
+    [Fact]
+    public void A_build_without_a_server_address_has_none_and_a_wrong_one_is_refused()
+    {
+        Assert.Null(Built());
+        Assert.Null(Built(("JondoServerName", "Mine"), ("JondoServerUrl", " ")));
+        Assert.Equal("play.example", Built(("JondoServerUrl", "play.example"))!.Name);
+        Assert.Throws<ArgumentException>(() => Built(("JondoServerUrl", "https://play.example/path")));
+        Assert.Throws<ArgumentException>(() => Built(("JondoServerUrl", "play.example"), ("JondoServerPortGame", "70000")));
+    }
+
+    [Fact]
+    public void The_setup_keeps_the_builds_server_whatever_is_chosen()
+    {
+        var built = Built(("JondoServerUrl", "play.example"), ("JondoServerPortGame", "15555"))!;
+        LauncherPreferences.SaveServerProfile(built, _file);
+        LauncherPreferences.SelectServerProfile(built.Id, _file);
+
+        LauncherPreferences.SaveInstalledServer(false, built.Host, built.Ports, _file);
+        Assert.Equal(built, LauncherPreferences.ReadSavedServers(_file).Active);
+
+        LauncherPreferences.SaveInstalledServer(true, "", PublicServerPorts.Default, _file);
+        var local = LauncherPreferences.ReadSavedServers(_file);
+        Assert.Equal("legacy", local.ActiveId);
+        Assert.Contains(built, local.Servers);
+
+        LauncherPreferences.SelectServerProfile(built.Id, _file);
+        LauncherPreferences.SaveInstalledServer(false, "other.example", PublicServerPorts.Default, _file);
+        var other = LauncherPreferences.ReadSavedServers(_file);
+        Assert.Equal("other.example", other.Active.Host);
+        Assert.Contains(built, other.Servers);
+    }
+
     [Fact]
     public void Invalid_edits_and_unknown_selections_do_not_change_the_saved_configuration()
     {

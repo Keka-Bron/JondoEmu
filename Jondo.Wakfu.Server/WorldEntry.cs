@@ -55,6 +55,9 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
     /// <summary>Where somebody comes in who had left the game in a place: there, or somewhere else when it could not go anywhere from it.</summary>
     public Func<WakfuConnection, WakfuCharacter, Place> Freed { get; set; } = (_, character) => character.Place;
 
+    /// <summary>Whether somebody has to stay where it is instead of going to a place: a prisoner goes nowhere.</summary>
+    public Func<WakfuConnection, Place, bool> Keeps { get; set; } = (_, _) => false;
+
     /// <summary>What it has to leave when it goes somewhere else at once.</summary>
     public Func<WakfuConnection, Task> Leaving { get; set; } = _ => Task.CompletedTask;
 
@@ -209,6 +212,13 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
     {
         if (client.Character is not { } character)
             return;
+        if (Keeps(client, place))
+        {
+            log($"character {character.Id} is kept in {character.Place} and does not go to {place}");
+            await StaffCommands.SayAsync(client, Texts.InPrison(client.Language));
+            return;
+        }
+
         place = Copies.Into(client, character.Id, place, character.Place);
         bool sameWorld = character.Place.IsWith(place);
         await Leaving(client);

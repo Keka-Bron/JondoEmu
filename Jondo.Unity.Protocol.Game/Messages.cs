@@ -1932,7 +1932,7 @@ public sealed record SpouseStatusEvent(bool HasSpouse) : GameEvent;
 public sealed record SpouseInformationRequest() : GameRequest;
 public sealed record SpouseJoinRequest() : GameRequest;
 public sealed record SpouseFollowRequest(bool Enabled) : GameRequest;
-public sealed record CompassResetEvent(CompassType Type, CompassType SecondaryType) : GameEvent;
+public sealed record CompassResetEvent(CompassType Type, CompassType SecondaryType = CompassType.Simple) : GameEvent;
 public sealed record SpouseOnlineInformation(int SubAreaId, bool Following, int PvpGrade, long MapId, bool InFight);
 public sealed record SpouseInformationEvent(Alignment Alignment, SpouseOnlineInformation? Online, string Name,
     EntityLook Look, int BreedId, Gender Gender, long CharacterId, AllianceInformation? Alliance, int Level,

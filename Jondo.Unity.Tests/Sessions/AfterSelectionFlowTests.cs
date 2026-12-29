@@ -68,8 +68,8 @@ public sealed class AfterSelectionFlowTests
         Forget();
         try
         {
-            Assert.True(await Bank.AddKamasAsync(account, 9_000_000_001));
-            Assert.True(await Bank.AddKamasAsync(otherAccount, 17));
+            Assert.True(await Bank.AddKamasAsync(new(account, 1), 9_000_000_001));
+            Assert.True(await Bank.AddKamasAsync(new(otherAccount, 1), 17));
             foreach (var (template, quantity, position) in new[] { (2411, 1, 0), (2414, 1, 2), (303, 7, Equipment.Bag) })
                 Assert.True(DatabaseManager.InsertCharacterItem(DatabaseManager.NextItemUid(), character, template, quantity, position, null));
             var ownCodec = new CountingCodec();
@@ -118,7 +118,7 @@ public sealed class AfterSelectionFlowTests
 
             // A later entry observes current state and storage, never a cached initial snapshot.
             own.Session.State.EquipmentItems.Clear();
-            Assert.True(await Bank.AddKamasAsync(account, 13));
+            Assert.True(await Bank.AddKamasAsync(new(account, 1), 13));
             var second = await Send(own);
             Assert.Empty(second.OfType<SetUpdateEvent>());
             Assert.Empty(Assert.Single(second.OfType<InventoryContentEvent>()).Objects);

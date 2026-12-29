@@ -51,7 +51,7 @@ namespace Jondo.Unity.Server.Managers
     ///
     /// It is kept as one more line of the item's effects, <see cref="PoolEffect"/>, in hundredths
     /// of weight. The client never sees it (it is not a real effect and it is left off the wire),
-    /// but it lives where the item lives: the bag, a chest, a bank, the next owner.
+    /// and equipping, banking, listing or trading the item clears it.
     /// </remarks>
     public static partial class Forgemagic
     {
@@ -416,8 +416,16 @@ namespace Jondo.Unity.Server.Managers
             if (ExcessWeight(template, lines) <= Math.Max(WeightCap, before) + 1e-9) return odds;
 
             // Losing another over or exotic line can still make a partial success legal.
+#if JONDO_MODERN_PROTOCOL
             // A pool covering the entire rune guarantees that no line will fall.
             double partial = PoolOf(effects) >= rune.Weight - 1e-9 ? 0 : odds.Partial;
+#else
+            // Lose spends other surplus lines before touching the pool. Let Apply
+            // check the resulting budget after those losses, even with a full pool.
+            bool canPay = lines.Any(kv => kv.Key != rune.Effect && !InfoOf(kv.Key).IsMalus
+                && kv.Value > Math.Max(0, template.MaxOf(kv.Key) ?? 0) && WeightOf(kv.Key) > 0);
+            double partial = canPay || PoolOf(effects) < rune.Weight - 1e-9 ? odds.Partial : 0;
+#endif
             return new Odds(0, partial, 1 - partial);
         }
 
@@ -581,7 +589,7 @@ namespace Jondo.Unity.Server.Managers
         }
 
         /// <summary>
-        /// What an outcome does to the item, with the pool paying first. Kept apart from the roll
+        /// What an outcome does to the item, including loss priority. Kept apart from the roll
         /// so a test can ask for one outcome and check the arithmetic against the captures.
         /// </summary>
         public static Result Resolve(Template template, IReadOnlyList<Equipment.ItemEffect> effects, Rune rune,
@@ -653,15 +661,27 @@ namespace Jondo.Unity.Server.Managers
         }
 
         /// <summary>
-        /// The item loses <paramref name="weight"/>: out of the pool first, then point by point
-        /// off its characteristics, over-maximum ones first, the rune's own last. Whatever a whole
-        /// point takes beyond the weight goes back to the pool.
+        /// Spend unrelated exotic and over-maximum points before the pool. The rune's own
+        /// line still benefits from the pool. Whole points return their excess to the pool.
         /// </summary>
         private static double Lose(Template template, Dictionary<int, int> lines, Rune rune, double weight,
                                    double pool, Dictionary<int, int> lost, Random dice, bool spareTarget)
         {
-            if (pool >= weight - 1e-9) return pool - weight;
-            double need = weight - pool;
+            double need = weight;
+            int Excess(int id) => lines[id] - Math.Max(0, template.MaxOf(id) ?? 0);
+            // Keep the existing random tie-break between surplus lines. Never debit
+            // the natural part here, even when one rune costs more than the excess.
+            while (need > 1e-9)
+            {
+                var surplus = lines.Where(kv => kv.Key != rune.Effect && !InfoOf(kv.Key).IsMalus
+                    && Excess(kv.Key) > 0 && WeightOf(kv.Key) > 0)
+                    .Select(kv => kv.Key).ToList();
+                if (surplus.Count == 0) break;
+                int effect = surplus[dice.Next(surplus.Count)];
+                Debit(effect, Excess(effect));
+            }
+            if (pool >= need - 1e-9) return Math.Max(0, pool - need);
+            need -= pool;
             pool = 0;
 
             while (need > 1e-9)
@@ -678,14 +698,18 @@ namespace Jondo.Unity.Server.Managers
                 var from = over.Count > 0 ? over : candidates;
                 int effect = from[dice.Next(from.Count)];
 
+                Debit(effect, lines[effect]);
+            }
+            return Math.Max(0, -need);
+
+            void Debit(int effect, int available)
+            {
                 double w = WeightOf(effect);
-                int points = Math.Min(lines[effect], Math.Max(1, (int)Math.Ceiling(need / w - 1e-9)));
+                int points = Math.Min(available, Math.Max(1, (int)Math.Ceiling(need / w - 1e-9)));
                 lines[effect] -= points;
                 lost[effect] = (lost.TryGetValue(effect, out int had) ? had : 0) + points;
                 need -= points * w;
             }
-            if (need < 0) pool += -need;
-            return pool;
         }
 
         // ─── Transcendence ──────────────────────────────────────────────────────────────────

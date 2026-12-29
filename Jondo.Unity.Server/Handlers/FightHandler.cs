@@ -2496,7 +2496,7 @@ namespace Jondo.Unity.Server.Handlers
 
         /// <summary>A blow landed: written down for whoever dealt it and for whoever took it.</summary>
         private static void AnotarElGolpe(FightInstance fight, Fighter author, Fighter victim, int amount,
-                                          bool fromTurnTrigger = false, bool push = false)
+                                          bool fromTurnTrigger = false, bool push = false, int spell = -1)
         {
             if (amount <= 0) return;
 
@@ -2513,6 +2513,8 @@ namespace Jondo.Unity.Server.Handlers
             else if (fromTurnTrigger) dealt.TriggerDamage += amount;
             else if (fight.CurrentDamageSource == Jondo.Unity.World.Fights.DamageSource.Glyph) dealt.GlyphDamage += amount;
             else dealt.DirectDamage += amount;
+
+            if (spell >= 0) NoteBestHit(fight, author, spell, amount, fromTurnTrigger);
         }
 
         /// <summary>A heal landed: given by one, received by the other.</summary>
@@ -2806,6 +2808,7 @@ namespace Jondo.Unity.Server.Handlers
                 if (fight.CurrentFighter == quitter) PararElReloj(fight);
                 var author = (fight.CurrentFighter ?? quitter).Id;
                 quitter.CurrentHP = 0;
+                RecordLifetimeStatistics(fight, quitter, Managers.CharacterStatistics.FightOutcome.Abandoned);
                 var timeline = FightTimeline(fight);
                 // A carry he was part of ends with him (FallsAsync), told to the others alone too.
                 var carrier = fight.Buscar(quitter.CarriedBy);
@@ -3235,6 +3238,7 @@ namespace Jondo.Unity.Server.Handlers
             Managers.AdventureScaling.Apply(fight);
 
             if (fight.State != Jondo.Unity.World.Fights.FightState.Ongoing) fight.StartFight();
+            if (fight.Reglas.PagaElKoliseo) await UpdateHallCountAsync();
             fight.CancelPlacementTimer();
 
             // A dimension dungeon's boss is fought in waves, as many monsters each as the first
@@ -12309,7 +12313,7 @@ namespace Jondo.Unity.Server.Handlers
             }
 
             target.TakeDamage(aplicado);
-            AnotarElGolpe(fight, caster, target, aplicado, fromTurnTrigger);
+            AnotarElGolpe(fight, caster, target, aplicado, fromTurnTrigger, spell: spell);
             if (caster.IncarnatedMonster == 8350 || caster.EsInvocado)
                 await DofousseProgress.Hit(fight, caster, target, spell, aplicado);
 
@@ -13070,7 +13074,8 @@ namespace Jondo.Unity.Server.Handlers
             // (MonsterSpellGates): the Waddicts' Twagón, once somebody is in Chocomatose.
             bool Allowed(Managers.MonsterTactics.Spell s) => !refused.Contains(s.Id) && Managers.SpellCriteria.Allows(monster, s.Id, s.Grade)
                                                              && Managers.MonsterSpellGates.Open(fight, monster, s.Id)
-                                                             && Managers.MonsterBehaviours.MayCast(monster);
+                                                             && Managers.MonsterBehaviours.MayCast(monster)
+                                                             && SharedCastAvailable36(fight, monster, s.Id, 0);
 
             for (int step = 0; step < TopeDeLanzamientosPorTurno; step++)
             {
@@ -13909,6 +13914,20 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         /// <summary>Whether the cast was made: a refused one charged nothing and must not be tried again this turn.</summary>
+        private static bool SharedCastAvailable36(FightInstance fight, Fighter caster, int spell, long target)
+            => !Jondo.Unity.Protocol.Game.Wire.GameCodec.JondoVersion.StartsWith("3.6.", StringComparison.Ordinal)
+                || Managers.SharedCasts.For(fight, spell)?.Allowed(fight.RoundNumber, caster.TeamId, spell, target) != false;
+
+        internal static bool TrySpendSharedCast36(FightInstance fight, Fighter caster, int spell, long target)
+        {
+            if (!Jondo.Unity.Protocol.Game.Wire.GameCodec.JondoVersion.StartsWith("3.6.", StringComparison.Ordinal)) return true;
+            var ledger = Managers.SharedCasts.For(fight, spell);
+            if (ledger == null) return true;
+            if (!ledger.Allowed(fight.RoundNumber, caster.TeamId, spell, target)) return false;
+            ledger.Record(fight.RoundNumber, caster.TeamId, spell, target);
+            return true;
+        }
+
         private static async Task<bool> MonsterCastAsync(NetworkStream stream, FightInstance fight, Fighter monster,
                                                    Managers.MonsterTactics.Spell chosen, Fighter objetivo, int aim)
         {
@@ -13964,6 +13983,9 @@ namespace Jondo.Unity.Server.Handlers
                 critico = TirarCritico(probabilidad);
             }
 
+            // Use the actual target after portal projection. Refusals cost no AP and
+            // leave the normal AI loop free to choose a different spell.
+            if (!TrySpendSharedCast36(fight, monster, spell, objetivo?.Id ?? 0)) return false;
             monster.CurrentAP -= data.APCost;
             if (Managers.MonsterTactics.IsInvisible(monster)) monster.LastSeenCell = monster.CellId;
 
@@ -14423,6 +14445,7 @@ namespace Jondo.Unity.Server.Handlers
             {
                 await FallsAsync(stream, fight, falls.Id, falls);
                 await CaenSusInvocadosAsync(stream, fight, falls);
+                RecordLifetimeStatistics(fight, falls, Managers.CharacterStatistics.FightOutcome.Abandoned);
             }
             await ReenviarLaListaAsync(stream, fight);
 
@@ -14612,7 +14635,12 @@ namespace Jondo.Unity.Server.Handlers
             await SettleSoulCapturesAsync(fight);
             AlignmentWar.Plan(fight, azulGana);
             RecordLadder(fight);
+            if (ServerSettings.Current.EarnKoliseoOrnaments && fight.Reglas.PagaElKoliseo
+                && fight.KoliseoMode >= 0 && fight.KoliseoMode != KoliseoHandler.JondoBotMode)
+                await ACadaUnoAsync(fight, player =>
+                    player.SendAsync(WardrobeStateService.Live.OwnedFor(player.CharacterId)));
             await SettleControlledLineagesAsync(fight);
+            RecordLifetimeStatistics(fight);
             await ACadaUnoAsync(fight, sesion =>
             {
                 return TerminarParaUnoAsync(sesion, fight,
@@ -14836,7 +14864,7 @@ namespace Jondo.Unity.Server.Handlers
             else
             {
                 loot = won && fight.Reglas != FightRules.GigalodonEscape
-                    ? RollFightLoot(fight, extraDeRetos, out caidos) : new Dictionary<int, int>();
+                    ? RollFightLoot(fight, ChallengeHandler.BonusFor(session.State, extraDeRetos).Drop, out caidos) : new Dictionary<int, int>();
             }
 
             // Pay the exact double stake outside challenge and server multipliers.
@@ -14877,7 +14905,7 @@ namespace Jondo.Unity.Server.Handlers
 
             if (extraDeRetos > 0)
             {
-                Program.LogDebug($"[Challenges] The challenges met add {extraDeRetos} % more: " +
+                Program.LogDebug($"[Challenges] Challenge bonus {extraDeRetos}% for {session.State.ChallengeReward}: " +
                                  $"{xpGained} experience and {kamas} kamas.");
             }
 
@@ -14907,7 +14935,11 @@ namespace Jondo.Unity.Server.Handlers
                     await SpellHandler.SendSpellsAndBarAsync(SessionContext.Current);
                 }
             }
-            if (kamas > 0) GameState.Kamas += kamas;
+            if (kamas > 0)
+            {
+                GameState.Kamas += kamas;
+                Managers.CharacterStatistics.Add(GameState.CharacterId, Managers.CharacterStatistics.FightKamas, kamas);
+            }
             if (xpGained > 0 || kamas > 0 || loot.Count > 0) DatabaseManager.SaveCurrentCharacter();
             // And as much for the lineage a Beliade follows: "c'est la lignée active au moment du combat
             // remporté qui obtient de l'expérience" (Dofus pour les noobs).
@@ -15686,7 +15718,8 @@ namespace Jondo.Unity.Server.Handlers
         {
             var perfect = new List<Managers.RandomLoot.Drop>();
             var loot = RollLoot(fight, extra, perfect);
-            Managers.GuildRaidManager.ShareFightSalt(fight.FightId, new Dictionary<long, Dictionary<int, int>> { [GameState.CharacterId] = loot });
+            Managers.GuildRaidManager.ShareFightSalt(fight.FightId, new Dictionary<long, Dictionary<int, int>> { [GameState.CharacterId] = loot },
+                PayingMonsters(fight).Select(m => m.MonsterId), TirarPorcentaje);
             EntregarBotin(Managers.GuildRaidManager.ForTheBag(GameState.CharacterId, loot), out caidos, perfect);
             return loot;
         }
@@ -15819,6 +15852,9 @@ namespace Jondo.Unity.Server.Handlers
                 {
                     // The anomaly fragment's row is the client's display of it: rolled below instead.
                     if (drop.ObjectId == Managers.AnomalyLoot.Fragment || drop.ObjectId == captive) continue;
+                    // The shared salt roll happens once after the winners' individual loot.
+                    if (drop.ObjectId == Jondo.Unity.World.Content.Luminomachine.SaltItem &&
+                        GuildRaidManager.SharedSalt36(session.CharacterId)) continue;
                     if (!SeLoLleva(fight, drop.ReceiverCriterion, Held, monster.MonsterId)) continue;
 
                     double probabilidad = extra > 0

@@ -140,7 +140,7 @@
     {"name": "Brossar", "kind": 5621, "world": 1401, "x": -17, "y": -70, "altitude": 4, "direction": 3, "dialog": 0, "dialogs": [6481]},
     {"name": "The Heart", "kind": 5735, "world": 1407, "x": 2, "y": 5, "altitude": 0, "direction": 3, "dialog": 0, "dialogs": [6375, 7093, 7091, 7092]},
     {"name": "Grambo", "kind": 5749, "world": 1401, "x": 24, "y": -227, "altitude": 8, "direction": 3, "dialog": 0, "dialogs": [6867]},
-    {"name": "Convolvula", "kind": 5936, "world": 1478, "x": -81, "y": -153, "altitude": -18, "direction": 3, "dialog": 0, "dialogs": [7538, 7497, 7548]},
+    {"name": "Convolvula", "kind": 5936, "world": 1478, "x": -81, "y": -153, "altitude": -18, "direction": 3, "dialog": 0, "dialogs": [7538, 7497, 7548], "actions": {"1494": 3790}},
     {"name": "Strange Individual", "kind": 5903, "world": 1492, "x": -2, "y": 2, "altitude": 1, "direction": 3, "dialog": 0, "dialogs": [7234, 7232]}
   ],
   "replies": {
@@ -1278,7 +1278,8 @@
     "15545": 7308,
     "15546": 7310,
     "15548": 7311,
-    "15551": 4447,
+    "15550": 7311,
+    "15551": 7311,
     "15552": 7312,
     "15553": 7313,
     "15554": 7314,

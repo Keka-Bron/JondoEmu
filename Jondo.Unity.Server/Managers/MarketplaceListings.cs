@@ -46,6 +46,11 @@ namespace Jondo.Unity.Server.Managers
             public int House { get; init; }
             public long SellerCharacterId { get; init; }
             public long SellerAccountId { get; init; }
+
+            /// <summary>Whose bank the kamas and the unsold lot go to: on the server of the character who sells.</summary>
+            internal AccountOnServer SellerBank
+                => AccountOnServer.OfCharacter(SellerCharacterId) is var seller && seller.AccountId == SellerAccountId
+                    ? seller : AccountOnServer.Main(SellerAccountId);
             public int Gid { get; init; }
             public int ItemType { get; init; }
 
@@ -710,6 +715,7 @@ namespace Jondo.Unity.Server.Managers
                     || buyer.CharacterId <= 0 || !Marketplaces.TryGet(listing.House, out var house))
                     return null;
 
+                var sellerBank = listing.SellerBank;
                 using var connection = Open();
                 using var transaction = connection.BeginTransaction();
                 if (quota != null && !UsePurchaseQuota(connection, transaction, buyer.CharacterId, listing, quota, nowUtc))
@@ -719,7 +725,7 @@ namespace Jondo.Unity.Server.Managers
                 remove.CommandText = "DELETE FROM MarketplaceListings WHERE Id=$id AND Price=$price;";
                 remove.Parameters.AddWithValue("$id", listing.Id);
                 remove.Parameters.AddWithValue("$price", price);
-                if (remove.ExecuteNonQuery() != 1 || !Bank.TryAddKamas(connection, transaction, listing.SellerAccountId, price))
+                if (remove.ExecuteNonQuery() != 1 || !Bank.TryAddKamas(connection, transaction, sellerBank, price))
                     return null;
                 WriteSale(connection, transaction, listing, buyer.CharacterId, nowUtc);
                 WriteHistory(connection, transaction, listing, sold: true, nowUtc);

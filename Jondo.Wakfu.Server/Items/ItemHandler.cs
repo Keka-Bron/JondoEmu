@@ -17,6 +17,9 @@ public sealed partial class ItemHandler(IWakfuItems store, IWakfuBuilds builds, 
     /// <summary>Whether somebody has its hands full, such as in a fight: then what it wears stays as it is.</summary>
     public Func<WakfuConnection, bool> IsBusy { get; set; } = _ => false;
 
+    /// <summary>Somebody has got something that its whole account shares: it may let it do more in the worlds.</summary>
+    public Func<WakfuConnection, Task> SharedAsync { get; set; } = _ => Task.CompletedTask;
+
     /// <summary>The effects a character has from its guild.</summary>
     public Func<long, IReadOnlyList<int>> FromGuild { get; set; } = _ => [];
 
@@ -176,6 +179,8 @@ public sealed partial class ItemHandler(IWakfuItems store, IWakfuBuilds builds, 
         IReadOnlyList<ItemChange> news = belongings.Add(kind, quantity, out int left);
         if (news.Count > 0)
             await client.SendAsync(new InventoryChanges(news, announced));
+        if (news.Any(change => change is AccountItemChange))
+            await SharedAsync(client);
         if (left <= 0)
             return quantity;
         log($"character {belongings.Owner} has no room for {left} of item {kind}");
@@ -193,6 +198,8 @@ public sealed partial class ItemHandler(IWakfuItems store, IWakfuBuilds builds, 
         IReadOnlyList<ItemChange> news = belongings.Add(kind, quantity, out int left);
         if (news.Count > 0)
             await client.SendAsync(new InventoryChanges(news, announced) { CharacterId = character });
+        if (news.Any(change => change is AccountItemChange))
+            await SharedAsync(client);
         return left <= 0 ? quantity : quantity - left + await GiveAsync(client, kind, left, announced);
     }
 

@@ -3708,6 +3708,38 @@ namespace Heroes
             Patch("set_m_currentPageIndex", prefix: nameof(HeroPageWritten));
             Patch("RefreshPageIndex", prefix: nameof(PageArrowsIn), postfix: nameof(PageArrowsOut));
             Patch("get_m_updateUiFromSlaves", prefix: nameof(NotASlavesBar));
+
+            try
+            {
+                harmony.Patch(HarmonyLib.AccessTools.Method(typeof(Il2Cpp.fiw), nameof(Il2Cpp.fiw.bfoo)),
+                              prefix: new HarmonyLib.HarmonyMethod(typeof(HeroesMod).GetMethod(nameof(WeaponAimedByWhoPlays))));
+            }
+            catch (Exception ex)
+            {
+                MelonLogger.Warning($"[Heroes] The weapon's aim is not watched: {ex.Message}");
+            }
+        }
+
+        /// <summary>
+        /// Harmony's prefix on the fight's «aim this spell» (fiw.bfoo of a dab: the spell, its caster;
+        /// Cpp2IL of 3.6.10.11): the weapon, spell 0, is aimed by whoever is being played. A hero's
+        /// spells carry the hero's id, but the client gives the weapon the logged-in character's:
+        /// UIActionBar.OnWeaponUpdate makes its shortcut again with that id each time the weapon in
+        /// slot 1 changes -- which the server does at a hero's turn --, and OnCac, its key, always
+        /// sends it. The range was then drawn around the master on the hero's turn.
+        /// </summary>
+        public static void WeaponAimedByWhoPlays(Il2Cpp.fiw __instance, Il2Cpp.dab __0)
+        {
+            try
+            {
+                if (!_heroesOn || __0 == null || __0.dhpd != 0) return;
+                long playing = __instance.dsni?.fkly?.fkkm ?? 0;
+                if (playing > 0) __0.dhpe = playing;
+            }
+            catch (Exception ex)
+            {
+                MelonLogger.Warning($"[Heroes] The weapon's aim: {ex.Message}");
+            }
         }
 
         /// <summary>The main bar, on its spells, while heroes are connected: the one whose pages are theirs to turn.</summary>

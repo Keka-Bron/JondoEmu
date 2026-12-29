@@ -143,12 +143,13 @@ public sealed partial class Scenery
 
     /// <summary>Something of a copy of a world is in another state, for all those that have it around.</summary>
     /// <param name="appears">It was not there for them until now.</param>
-    public Task ChangeAsync(Place copy, WorldElement element, ElementState now, bool appears)
-    {
-        IToClient news = appears ? new ElementsAppear([now]) : new ElementChanges(now);
-        return Population.TellAsync(_seers(copy).Where(client => _views.TryGetValue(client, out View? view) && view.World == copy.World
-            && Touch(SquareOf(element.X, element.Y), view.Square)).Select(client => (client, news)));
-    }
+    public Task ChangeAsync(Place copy, WorldElement element, ElementState now, bool appears) =>
+        TellAroundAsync(copy with { X = element.X, Y = element.Y }, appears ? new ElementsAppear([now]) : new ElementChanges(now));
+
+    /// <summary>Tells something to all those whose client has the square of a cell.</summary>
+    public Task TellAroundAsync(Place cell, IToClient news) =>
+        Population.TellAsync(_seers(cell).Where(client => _views.TryGetValue(client, out View? view) && view.World == cell.World && Touch(SquareOf(cell), view.Square))
+            .Select(client => (client, news)));
 
     private Func<Place, IEnumerable<WakfuConnection>> _seers = _ => [];
 

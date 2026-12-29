@@ -14,6 +14,27 @@ namespace Jondo.Unity.Tests.Combat
     /// </summary>
     public class CompanionTests
     {
+#if !JONDO_MODERN_PROTOCOL
+        [Theory]
+        [InlineData(50)]
+        [InlineData(200)]
+        public void The_fighter_keeps_the_signs_summons_and_prospecting(int level)
+        {
+            Companions.Initialize();
+            var master = new Fighter { Id = 20, Level = level };
+            int seen = 0;
+            foreach (int id in Enumerable.Range(1, 94))
+            {
+                if (Companions.Of(id) is not { } companion) continue;
+                var fighter = FightHandler.BuildCompanionFighter(companion, master, -1);
+                Assert.Equal(3, FightHandler.SummonLimitFor(fighter, 1));
+                Assert.Equal(100, fighter.Otra(Jondo.Unity.Server.Stat.Prospecting));
+                seen++;
+            }
+            Assert.Equal(52, seen);
+        }
+#endif
+
         [Fact]
         public void A_joiners_companion_uses_a_free_cell_after_the_leader_changes_placement()
         {

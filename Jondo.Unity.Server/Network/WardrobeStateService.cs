@@ -17,10 +17,23 @@ internal sealed class WardrobeStateService(IWardrobeStateBackend backend, Wardro
 {
     internal static WardrobeStateService Live { get; } = new(new LiveBackend(), WardrobeMessages.Live);
 
+    internal TitlesAndOrnamentsEvent OwnedFor(long characterId)
+    {
+        var owned = backend.Owned();
+        if (!ServerSettings.Current.EarnKoliseoOrnaments) return owned;
+        int earned = KoliseoLadder.SeasonOrnament(characterId);
+        int title = KoliseoLadder.TitleFor(earned);
+        return owned with
+        {
+            Titles = owned.Titles.Where(id => id == title || !KoliseoLadder.IsLeagueTitle(id)).ToArray(),
+            Ornaments = owned.Ornaments.Where(id => id == earned || !KoliseoLadder.IsLeagueOrnament(id)).ToArray()
+        };
+    }
+
     internal async Task SendOwnedAsync(GameSession owner)
     {
         using var context = SessionContext.Push(owner);
-        var owned = backend.Owned();
+        var owned = OwnedFor(owner.CharacterId);
         await owner.SendAsync(owned);
         await owner.SendAsync(backend.Cosmetics(owner.AccountId));
         var character = backend.Character(owner.CharacterId);

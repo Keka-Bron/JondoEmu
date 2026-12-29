@@ -87,6 +87,150 @@ public sealed partial class HeroTests
         }
     }
 
+    [Fact]
+    public async Task Who_has_a_scroll_is_who_learns_from_it()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        const int learns = ItemUses.Use.Experience;
+        Item scroll = new ItemBook(folder).Items.Values.First(item => item.Actions is [{ Kind: learns, Consumes: true } only] && ItemUses.NumbersOf(only).First() > 0);
+        int worth = ItemUses.NumbersOf(scroll.Actions[0]).First();
+        long uid = Give(_hero, scroll.Id, 2);
+        using FakeClient client = await EnterWithHeroAsync();
+        await client.SayAsync("ItemUseRequest", WorldChannel, new WireWriter().Int(scroll.Actions[0].Id).Long(uid).ToArray());
+        await SettleAsync(client);
+        Assert.Equal(1, Has(_hero).Find(uid)!.Quantity);
+        Assert.Equal((100_000L, 50_000L + worth), (_store.Find(_first)!.Experience, _store.Find(_hero)!.Experience));
+    }
+
+    [Fact]
+    public async Task What_comes_out_of_a_thing_of_a_hero_is_for_the_hero()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        Item whole = new ItemBook(folder).Items.Values.First(item => item.Actions is [{ Kind: ItemUses.Use.SplitSet, Consumes: true }] && item.ToUse.Length == 0);
+        long uid = Give(_hero, whole.Id);
+        using FakeClient client = await EnterWithHeroAsync();
+        await client.SayAsync("ItemUseRequest", WorldChannel, new WireWriter().Int(whole.Actions[0].Id).Long(uid).ToArray());
+        await SettleAsync(client);
+        Assert.Empty(Pockets(_first));
+        Assert.True(Pockets(_hero).Length > 1);
+        Assert.Null(Has(_hero).Find(uid));
+    }
+
+    [Fact]
+    public async Task What_a_hero_has_goes_into_what_its_leader_makes()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        var tables = CraftTable.All(folder);
+        var book = new ItemBook(folder);
+        WorldElement tap = new WorldElements(folder).Of(527).Values.First(each => each.Kind == ElementKind.CraftTable && int.TryParse(each.Parameter, out int id) && tables.ContainsKey(id));
+        CraftTable table = tables[int.Parse(tap.Parameter)];
+        Recipe recipe = Recipe.All(folder).Values.Where(each => each.Craft == table.Craft && (table.Recipes.Count == 0 || table.Recipes.Contains(each.Id)) && each.Level <= 1 && each.When.Length == 0 && each.Luck == 100
+            && each.Ingredients.Select(part => part.Item).Distinct().Count() > 1 && each.Ingredients.All(part => book.Items[part.Item] is { IsForQuests: false, IsForAccountQuests: false })).MinBy(each => each.Milliseconds)!;
+        var (kind, quantity) = recipe.Ingredients[0];
+        Give(_hero, kind, quantity + 1);
+        foreach (var part in recipe.Ingredients.Skip(1))
+            Give(_first, part.Item, part.Quantity);
+        _store.Save(_store.Find(_first)! with { Place = new Place(527, tap.X, tap.Y, tap.Altitude) });
+        using FakeClient client = await EnterWithHeroAsync();
+        await client.SayAsync("MakeRequest", WorldChannel, new WireWriter().Long(tap.Id).Int(recipe.Id).Int(1).ToArray());
+        await client.WaitForAsync("MakingBegins");
+        await Task.Delay(TimeSpan.FromMilliseconds(recipe.Milliseconds));
+        await client.SayAsync("OccupationEndRequest", WorldChannel, new WireWriter().Byte(OccupationEndRequest.Done).Short(Occupation.Making).ToArray());
+        Assert.Equal(MakingAnswer.Fine, (await client.WaitForAsync("MakingAnswer")).Byte());
+        await SettleAsync(client);
+        Assert.Equal(recipe.Products.Select(each => each.Item).Order(), Pockets(_first).Select(each => each.Kind).Order());
+        Assert.Equal([(kind, 1)], Pockets(_hero).Select(each => (each.Kind, each.Quantity)));
+    }
+
+    [Fact]
+    public async Task What_each_has_drunk_goes_to_the_fight_with_that_one_alone()
+    {
+        if (MapTests.Client is null)
+            return;
+        const int potion = 27576, state = 6254;
+        var spells = new SpellBook(MapTests.Client);
+        Assert.Contains((FighterStat.MoreExperience, 1), spells.State(state)!.Effects.Select(spells.Effect).Select(each => StatChange.Of(each!) ?? default));
+        long uid = Give(_hero, potion, 2), own = Give(_first, potion);
+        using FakeClient client = await EnterWithHeroAsync();
+        WakfuConnection me = Of(Player);
+        bool Took(long who) => _server.Parts.Fights.Challengers!.Of(_store.Find(who)!, me).Passives.Any(each => each.Id == -state);
+        await client.SayAsync("ItemEffectsRequest", WorldChannel, new WireWriter().Long(uid).Byte(0).ToArray());
+        await SettleAsync(client);
+        Assert.Equal((false, true), (Took(_first), Took(_hero)));
+        Assert.Empty(me.States);
+        Assert.Equal(1, Has(_hero).Find(uid)!.Quantity);
+        await client.SayAsync("ItemEffectsRequest", WorldChannel, new WireWriter().Long(own).Byte(0).ToArray());
+        await SettleAsync(client);
+        Assert.Equal((true, true), (Took(_first), Took(_hero)));
+
+        // One of each, by the item's own condition: the state of the leader says nothing of the hero, nor the other way.
+        await client.SayAsync("ItemEffectsRequest", WorldChannel, new WireWriter().Long(uid).Byte(0).ToArray());
+        await SettleAsync(client);
+        Assert.Equal(1, Has(_hero).Find(uid)!.Quantity);
+        _store.Storage.Traits.Forget(_hero, _store.Storage.Traits.Starting(_hero, "state:").Single().Key);
+        Assert.Equal((true, false), (Took(_first), Took(_hero)));
+    }
+
+    [Fact]
+    public async Task A_hero_comes_into_the_guild_of_its_leader_with_no_questions()
+    {
+        if (MapTests.Client is null)
+            return;
+        const byte social = 6;
+        using FakeClient client = await EnterAsync("one", _hero, "Tilvena");
+        await client.SayAsync("HeroFollowRequest", WorldChannel, new WireWriter().Long(_first).ToArray());
+        Assert.Equal(FollowerAnswer.Ok, (await client.WaitForAsync("FollowerAnswer")).Byte());
+        await client.SayAsync("GuildInviteRequest", social, new WireWriter().ShortText("Belnador").ToArray());
+        await client.WaitForAsync("GuildNews");
+        await SettleAsync(client);
+        Assert.Equal(new[] { _first, _hero }.Order(), _store.Storage.Guilds.All().Single().Members.Select(each => each.Id).Order());
+    }
+
+    [Fact]
+    public async Task The_pet_of_a_hero_eats_what_either_of_them_has()
+    {
+        if (MapTests.Client is null)
+            return;
+        const int pet = 15819, meal = 18378;
+        long its = Give(_hero, pet), own = Give(_first, meal, 2);
+        using FakeClient client = await EnterWithHeroAsync();
+        await client.SayAsync("PetFeedRequest", WorldChannel, new WireWriter().Long(its).Long(own).Int(1).ToArray());
+        WireReader told = await client.WaitForAsync("PetChanged");
+        Assert.Equal((_hero, its), (told.Long(), told.Long()));
+        await SettleAsync(client);
+        Assert.Equal(1, Has(_first).Find(own)!.Quantity);
+        Assert.True(Has(_hero).Find(its)!.Pet!.Experience > 0);
+    }
+
+    [Fact]
+    public async Task What_a_hero_has_is_sold_out_of_as_many_piles_as_it_takes()
+    {
+        if (MapTests.Client is null)
+            return;
+        long balm = Give(_hero, Balm, 5);
+        Give(_first, Balm, 1);
+        _store.Save(_store.Find(_first)! with { Place = new Place(527, -2, -28, 3) });                 // by the board of the market
+        using FakeClient client = await EnterWithHeroAsync();
+        long pockets = PocketsOf(_hero), apart = _store.Storage.Items.NextUid();
+        await client.SayAsync("MoveItemRequest", WorldChannel, new WireWriter().Long(balm).Long(pockets).Long(pockets).Short(9).Bool(true).Long(apart).Short(2).ToArray());
+        await SettleAsync(client);
+        Assert.Equal(2, Pockets(_hero).Length);
+        async Task<MarketAnswer> SellAsync(int quantity)
+        {
+            await client.SayAsync("MarketSellRequest", WorldChannel, new WireWriter().Long(balm).Int(quantity).Long(100).Byte(0).ToArray());
+            return (MarketAnswer)(await client.WaitForAsync("MarketSellResult")).Byte();
+        }
+
+        Assert.Equal(MarketAnswer.NotSoMany, await SellAsync(6));
+        Assert.Equal(MarketAnswer.Done, await SellAsync(4));
+        await SettleAsync(client);
+        Assert.Equal(1, Pockets(_hero).Sum(item => item.Quantity));
+        Assert.Equal([(Balm, 0, 1)], Pockets(_first));
+    }
+
     /// <summary>The larvae leave their powder to who is at the quest that asks for it, whichever of those that are together.</summary>
     [Fact]
     public async Task What_monsters_leave_for_a_quest_falls_to_who_is_at_it_until_it_has_enough()
@@ -492,6 +636,9 @@ public sealed partial class HeroTests
         await client.WaitForAsync("FightCreationEnd");
         Fight fight = _server.Parts.Fights.Of(me)!;
         Assert.Equal(_first, Assert.Single(fight.Fighters, each => each.Team == 0).Id);
+        // The mat in the middle of the dojo and what goes round it, with the bag on its middle and the player three cells in front.
+        Assert.Equal((-5, 5, -18, -8), (fight.Arena.All.Min(cell => cell.X), fight.Arena.All.Max(cell => cell.X), fight.Arena.All.Min(cell => cell.Y), fight.Arena.All.Max(cell => cell.Y)));
+        Assert.Equal([(0, -10), (0, -13)], fight.Fighters.Select(each => (each.Cell.X, each.Cell.Y)));
         await client.SayAsync("FightReadyRequest", WorldChannel, new WireWriter().Bool(true).ToArray());
         await client.WaitForAsync("FighterTurnStart");
         if (lesson.FromBehind)                           // the cell behind the bag, and those from where it is not hit well
@@ -566,6 +713,71 @@ public sealed partial class HeroTests
     }
 
     private ItemHandler Items => (ItemHandler)typeof(WakfuServer).GetField("_items", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(_server)!;
+
+    /// <summary>
+    /// The three of the hideout are found out and taken to the court, where each one testifies when asked, with a hero along; and who
+    /// had come out of an empty hideout goes on in the court.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task The_suspects_of_the_hideout_testify_in_the_court(bool alreadyOut)
+    {
+        if (MapTests.Client is null)
+            return;
+        const int hunt = 3972, truth = 3973, judge = 4573;
+        (int Kind, long Action, int Moment)[] suspects = [(4693, 979, 19559), (4695, 977, 19564), (4694, 978, 19568)];
+        foreach (long id in new[] { _first, _hero })
+        {
+            _store.Save(_store.Of(Player).Single(each => each.Id == id) with { Place = alreadyOut ? new Place(527, -23, 2, 0) : new Place(1094, -18, -91, 30), Experience = Experience.Of(42) });
+            _store.Storage.Quests.Save(id, alreadyOut
+                ? new QuestLog { Started = { [truth] = 1 }, Finished = { [hunt] = 1 } }
+                : new QuestLog { Started = { [hunt] = 1 }, Goals = { 8452, 8453, 8454, 8455 } });
+        }
+
+        using FakeClient client = await EnterWithHeroAsync();
+        async Task PlayedAsync(int scene, int moment, int actors, int ends)
+        {
+            await SettleAsync(client);
+            var told = new WireReader(client.Heard.Last(each => each.Name == "SceneMoment").Body);
+            Assert.False(told.Bool());
+            Assert.Equal((moment, scene, actors), (told.Int(), told.Int(), told.Byte()));
+            Assert.All(Enumerable.Range(0, actors), _ => Assert.NotEqual(0, told.Long()));
+            await client.SayAsync("SceneMomentRequest", WorldChannel, new WireWriter().Int(ends).ToArray());
+            await SettleAsync(client);
+        }
+
+        async Task ThroughAsync(long door, int exit)
+        {
+            await client.SayAsync("TeleporterUseRequest", WorldChannel, new WireWriter().Long(door).Int(exit).Bool(false).Int(0).ToArray());
+            await client.WaitForAsync("EnterWorld");
+            await client.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+        }
+
+        if (alreadyOut)
+            await ThroughAsync(29381, 3152);
+        else
+        {
+            await ThroughAsync(29378, 3149);
+            await PlayedAsync(2327, 19571, 3, 2);
+            await client.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+        }
+
+        Assert.All(new[] { _first, _hero }, id => Assert.Contains(truth, _store.Storage.Quests.Of(id).Started.Keys));
+        await PlayedAsync(2321, 19518, 3, 2);
+        Npc[] people = [.. NpcContent.Load(new WakfuSettings().ContentFolder).Npcs];
+        Assert.Contains(people, each => each.World == 1214 && each.Kind == judge);
+        var near = new Place(1214, 5, -9, 6);
+        foreach (var (kind, action, moment) in suspects)
+        {
+            int index = Array.FindIndex(people, each => each.World == 1214 && each.Kind == kind);
+            WakfuConnection side = _server.Parts.Population.Everybody().Single();
+            side.Character = side.Character! with { Place = new Place(1214, 0, 0, 0) };         // the client asks from the entrance, without walking up
+            await client.SayAsync("NpcActionRequest", WorldChannel, new WireWriter().Long(-1_000_001 - index).Long(action).ToArray());
+            await PlayedAsync(2321, moment, 3, 42);
+            Assert.Equal(near, side.Character.Place);
+        }
+    }
 
     [Fact]
     public async Task What_a_player_does_counts_for_the_quests_of_its_heroes_too()

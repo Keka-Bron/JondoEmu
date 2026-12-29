@@ -35,8 +35,8 @@ namespace Jondo.Unity.Server.Managers
     ///   * The starting rating: five points a level, 1000 at level 200 (<see cref="StartingRating"/>).
     ///   * The season: <see cref="SeasonLength"/> from the first one this server opened.
     ///   * The day of the day counters: the server's local date.
-    ///   * Not modelled: levels gained outside the Koliseo raising the rating, a change of class
-    ///     resetting it, and the season's ornament and title.
+    ///   * CharacterRemodel resets placements on class change and preserves BestLeague.
+    ///   * Not modelled: level gains outside the arena.
     /// </remarks>
     public static class KoliseoLadder
     {
@@ -66,6 +66,7 @@ namespace Jondo.Unity.Server.Managers
             public int Season { get; set; }
             public int Rating { get; set; }
             public int League { get; set; } = KoliseoLeagues.None;
+            public int LadderPosition { get; set; }
             public int BestLeague { get; set; } = KoliseoLeagues.None;
             public int PlacementLeft { get; set; } = PlacementFights;
             public int SeasonWins { get; set; }
@@ -110,6 +111,24 @@ namespace Jondo.Unity.Server.Managers
             }
         }
 
+        // 3.6 client help 1180972: Legend players see their position. Follow the
+        // ladder tie-break across all Unity worlds, excluding deleted characters.
+        internal static int LegendPosition(SqliteConnection connection, Standing row)
+        {
+            using var query = connection.CreateCommand();
+            query.CommandText = $@"SELECT 1 + COUNT(*) FROM KoliseoRatings r
+                JOIN Characters c ON c.Id = r.CharacterId
+                WHERE c.ServerId IS NOT {Dofus2.Dofus2Settings.CharacterServerId} AND r.Season = $season AND r.Mode = $mode
+                AND r.PlacementLeft = 0 AND r.League = $league
+                AND (r.Rating > $rating OR (r.Rating = $rating AND r.CharacterId < $actor))";
+            query.Parameters.AddWithValue("$season", row.Season);
+            query.Parameters.AddWithValue("$mode", row.Mode);
+            query.Parameters.AddWithValue("$league", row.League);
+            query.Parameters.AddWithValue("$rating", row.Rating);
+            query.Parameters.AddWithValue("$actor", row.CharacterId);
+            return Convert.ToInt32(query.ExecuteScalar());
+        }
+
         /// <summary>A character's standing in every mode, in the protocol's order.</summary>
         public static IReadOnlyList<Standing> AllOf(long characterId, int level)
         {
@@ -117,7 +136,12 @@ namespace Jondo.Unity.Server.Managers
             {
                 using var connection = Open();
                 var season = CurrentSeason(connection, Clock());
-                return Modes.Select(m => Read(connection, characterId, m, level, season, Clock())).ToList();
+                var rows = Modes.Select(m => Read(connection, characterId, m, level, season, Clock())).ToList();
+                if (Jondo.Unity.Protocol.Game.Wire.GameCodec.JondoVersion.StartsWith("3.6.", StringComparison.Ordinal))
+                    foreach (var row in rows.Where(row => row.Placed && row.Mode is >= 0 and <= 2 &&
+                                KoliseoLeagues.All.Any(l => l.Last && l.Id == row.League)))
+                        row.LadderPosition = LegendPosition(connection, row);
+                return rows;
             }
         }
 
@@ -131,6 +155,34 @@ namespace Jondo.Unity.Server.Managers
                    .Where(s => s.Mode != Handlers.KoliseoHandler.JondoBotMode)
                    .Aggregate(KoliseoLeagues.None,
                               (best, s) => KoliseoLeagues.Higher(best, KoliseoLeagues.Higher(s.League, s.BestLeague)));
+
+        // A local wardrobe rule, not a permanent end-of-season grant. The 26 client
+        // divisions share six ornaments. An unplayed mode never supplies a league.
+        internal static int SeasonOrnament(long characterId)
+        {
+            // Level only seeds the rating of missing rows, which have no league.
+            int best = HighestLeague(characterId, level: 1);
+            return KoliseoLeagues.All.FirstOrDefault(l => l.Id == best)?.OrnamentId ?? 0;
+        }
+
+        internal static bool IsLeagueOrnament(int id)
+            => id > 0 && KoliseoLeagues.All.Any(l => l.OrnamentId == id);
+
+        // Help 1120365: title and ornament last until the next season. The six
+        // unnumbered titles in category 12 follow the same Bronze-to-Legend order
+        // as ornaments 127..132. Leave numbered commemorative titles alone.
+        internal static int TitleFor(int ornament)
+            => ornament is >= 127 and <= 132 ? 383 + ornament - 127 : 0;
+
+        internal static bool IsLeagueTitle(int id) => id is >= 383 and <= 388;
+
+        internal static bool CanWearTitle(long characterId, int id)
+            => !ServerSettings.Current.EarnKoliseoOrnaments || !IsLeagueTitle(id)
+                || TitleFor(SeasonOrnament(characterId)) == id;
+
+        internal static bool CanWear(long characterId, int id)
+            => !ServerSettings.Current.EarnKoliseoOrnaments || !IsLeagueOrnament(id)
+                || SeasonOrnament(characterId) == id;
 
         /// <summary>
         /// Every character placed in a mode this season, with a league: who the ladder window's Koliseo
@@ -236,13 +288,65 @@ namespace Jondo.Unity.Server.Managers
                     Day TEXT NOT NULL,
                     PRIMARY KEY (CharacterId, Mode)
                 );";
+#if !JONDO_MODERN_PROTOCOL
+            create.CommandText += @"
+                CREATE TABLE IF NOT EXISTS KoliseoPodiums (
+                    Season INTEGER NOT NULL, Mode INTEGER NOT NULL, Place INTEGER NOT NULL,
+                    CharacterId INTEGER NOT NULL, PRIMARY KEY (Season, Mode, Place)
+                );";
+#endif
             create.ExecuteNonQuery();
             _schema = true;
             return connection;
         }
 
+#if !JONDO_MODERN_PROTOCOL
+        // Client help 1120365. The first match next season overwrites the old rating,
+        // so freeze the winners in the same transaction that opens the season.
+        internal static void SavePodium(SqliteConnection db, SqliteTransaction transaction, int previous, int current)
+        {
+            var legend = KoliseoLeagues.All.FirstOrDefault(l => l.Last);
+            if (legend == null) return;
+            using var save = db.CreateCommand();
+            save.Transaction = transaction;
+            save.CommandText = @"
+                INSERT INTO KoliseoPodiums (Season, Mode, Place, CharacterId)
+                SELECT $current, Mode, Position, CharacterId FROM (
+                    SELECT Mode, CharacterId,
+                        ROW_NUMBER() OVER (PARTITION BY Mode ORDER BY Rating DESC, CharacterId) AS Position
+                    FROM KoliseoRatings
+                    WHERE Season = $previous AND Mode BETWEEN 0 AND 2
+                        AND PlacementLeft = 0 AND League = $legend
+                        AND EXISTS (SELECT 1 FROM Characters WHERE Id = CharacterId)
+                ) WHERE Position <= 3;";
+            save.Parameters.AddWithValue("$previous", previous);
+            save.Parameters.AddWithValue("$current", current);
+            save.Parameters.AddWithValue("$legend", legend.Id);
+            save.ExecuteNonQuery();
+        }
+
+        internal static List<(int Mode, int Place, long Character)> Podium()
+        {
+            lock (Gate)
+            {
+                using var db = Open();
+                var season = CurrentSeason(db, Clock());
+                using var query = db.CreateCommand();
+                query.CommandText = "SELECT Mode, Place, CharacterId FROM KoliseoPodiums WHERE Season = $s ORDER BY Mode, Place;";
+                query.Parameters.AddWithValue("$s", season.Number);
+                using var rows = query.ExecuteReader();
+                var winners = new List<(int, int, long)>();
+                while (rows.Read()) winners.Add((rows.GetInt32(0), rows.GetInt32(1), rows.GetInt64(2)));
+                return winners;
+            }
+        }
+#endif
+
         private static Season CurrentSeason(SqliteConnection connection, DateTime nowUtc)
         {
+#if !JONDO_MODERN_PROTOCOL
+            int previous = 0;
+#endif
             using (var read = connection.CreateCommand())
             {
                 read.CommandText = "SELECT Id, StartedAt FROM KoliseoSeasons ORDER BY Id DESC LIMIT 1;";
@@ -251,13 +355,24 @@ namespace Jondo.Unity.Server.Managers
                 {
                     var season = new Season(reader.GetInt32(0), DateTimeOffset.FromUnixTimeMilliseconds(reader.GetInt64(1)).UtcDateTime);
                     if (nowUtc < season.StartUtc + SeasonLength) return season;
+#if !JONDO_MODERN_PROTOCOL
+                    previous = season.Number;
+#endif
                 }
             }
             using var open = connection.CreateCommand();
+#if !JONDO_MODERN_PROTOCOL
+            using var transaction = connection.BeginTransaction();
+            open.Transaction = transaction;
+#endif
             open.CommandText = "INSERT INTO KoliseoSeasons (StartedAt) VALUES ($t); SELECT last_insert_rowid();";
             var start = DateTime.SpecifyKind(nowUtc, DateTimeKind.Utc);
             open.Parameters.AddWithValue("$t", new DateTimeOffset(start).ToUnixTimeMilliseconds());
             int number = Convert.ToInt32(open.ExecuteScalar());
+#if !JONDO_MODERN_PROTOCOL
+            if (previous > 0) SavePodium(connection, transaction, previous, number);
+            transaction.Commit();
+#endif
             Console.WriteLine($"[Koliseo] Season {number} opens: every rating back to its start, placement first.");
             return new Season(number, start);
         }

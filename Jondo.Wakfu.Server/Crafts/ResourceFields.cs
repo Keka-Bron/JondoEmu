@@ -251,7 +251,7 @@ public sealed class ResourceFields : IAsyncDisposable
         if (made.Count > 0)
             Tell(made[0].Place);
         await Population.TellAsync(_population.Everybody().SelectMany(client =>
-            VisibleTo(client, made).Select(each => (client, (IToClient)new ResourceAppears(each.Sheet)))));
+            VisibleTo(client, made).Where(each => client.Character is { } character && Scenery.IsAround(character.Place, each.Place)).Select(each => (client, (IToClient)new ResourceAppears(each.Sheet)))));
         return made;
     }
 

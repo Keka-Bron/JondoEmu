@@ -13945,7 +13945,10 @@
         "fzyy": "Name",
         "fzyz": "AuraId",
         "fzzc": "LookWithOutfit"
-      }
+      },
+      "ignoredStableMembers": [
+        "Status"
+      ]
     },
     "lad": {
       "name": "PlayerCardResponse",

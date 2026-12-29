@@ -29,7 +29,8 @@ public sealed record PlayerCardError(PlayerCardErrorReason Reason);
 public sealed record PlayerCardSuccess(IReadOnlyList<PlayerCardTab> AvailableTabs, string LastUpdated,
     CharacterCardInformation? Character);
 public sealed record CharacterCardInformation(int? OrnamentId, int BreedId, int? TitleId, bool IsOnline,
-    int Level, EntityLook? Look, int BackgroundId, Gender Gender, string Name, int? AuraId, EntityLook? LookWithOutfit);
+    int Level, EntityLook? Look, int BackgroundId, Gender Gender, string Name, int? AuraId, EntityLook? LookWithOutfit,
+    CharacterStatus? Status = null);
 
 [JsonDerivedType(typeof(PlayerCardResponseCaseNone), "None")]
 [JsonDerivedType(typeof(PlayerCardResponseCaseError), "Error")]
@@ -77,7 +78,7 @@ public sealed record PlayerCardCosmeticInformation(int CosmeticId, bool Visibili
 
 public sealed record PlayerCardRankingInformation(IReadOnlyList<PlayerCardRankingEntry> Rankings);
 public sealed record PlayerCardRankingEntry(PlayerCardRankingEntryCase RankingCase);
-#if !JONDO_MODERN_PROTOCOL
+#if !JONDO_PROTOCOL_3_8_1_2
 public sealed record PlayerCardDreamRanking(int Turn, int Waves, long Rank, int Intensity);
 public sealed record PlayerCardArenaRankings(IReadOnlyList<PlayerCardArenaRanking> Modes);
 public sealed record PlayerCardArenaRanking(ArenaType Mode, int Rating, long Rank, int WinRate);
@@ -85,7 +86,7 @@ public sealed record PlayerCardArenaRanking(ArenaType Mode, int Rating, long Ran
 public sealed record PlayerCardExperienceRanking(long Experience, long Rank);
 public sealed record PlayerCardAchievementRanking(long AchievementPoints, long Rank);
 
-#if !JONDO_MODERN_PROTOCOL   // the 3.8 clients have both too, with fields that are not known yet
+#if !JONDO_PROTOCOL_3_8_1_2   // that client has both too, with fields that are not known yet
 [JsonDerivedType(typeof(PlayerCardRankingEntryCaseDreams), "Dreams")]
 [JsonDerivedType(typeof(PlayerCardRankingEntryCaseArena), "Arena")]
 #endif
@@ -93,7 +94,7 @@ public sealed record PlayerCardAchievementRanking(long AchievementPoints, long R
 [JsonDerivedType(typeof(PlayerCardRankingEntryCaseExperience), "Experience")]
 [JsonDerivedType(typeof(PlayerCardRankingEntryCaseAchievements), "Achievements")]
 public abstract record PlayerCardRankingEntryCase;
-#if !JONDO_MODERN_PROTOCOL
+#if !JONDO_PROTOCOL_3_8_1_2
 public sealed record PlayerCardRankingEntryCaseDreams(PlayerCardDreamRanking Value) : PlayerCardRankingEntryCase;
 public sealed record PlayerCardRankingEntryCaseArena(PlayerCardArenaRankings Value) : PlayerCardRankingEntryCase;
 #endif

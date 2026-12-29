@@ -165,7 +165,7 @@ namespace Jondo.Unity.Launcher.UI
             _servidorRemoto = !LauncherPreferences.ServerIsLocal;
             CampoServidorInstalar.Text = _servidorRemoto ? LauncherPreferences.ServerAddress : "";
             CampoRepositorio.Text = ReleaseFeed.DefaultRepository;
-            SelectProvider(SelectorProveedor, ReleaseProvider.GitHub);
+            SelectProvider(SelectorProveedor, ReleaseFeed.DefaultProvider);
             RefrescarInstalador();
             if (_descargarCliente) _ = MedirElClienteAsync();
         }
@@ -456,9 +456,12 @@ namespace Jondo.Unity.Launcher.UI
             if (repositorio == null) { Avisar(SetupTexts.BadRepository(_idioma)); return; }
             string servidor = (CampoServidorInstalar.Text ?? "").Trim();
             if (_servidorRemoto && servidor.Length == 0) { Avisar(SetupTexts.BadAddress(_idioma)); return; }
+            // The address offered goes with its own ports; one typed in, with the usual ones.
+            var puertos = _servidorRemoto && servidor == LauncherPreferences.ServerAddress
+                ? LauncherPreferences.ServerPorts : PublicServerPorts.Default;
             if (_servidorRemoto)
             {
-                try { Network.RemoteRelay.RoutesFor(servidor, PublicServerPorts.Default, OperatingSystem.IsWindows()); }
+                try { Network.RemoteRelay.RoutesFor(servidor, puertos, OperatingSystem.IsWindows()); }
                 catch (ArgumentException ex) { Avisar(SetupTexts.ConnectionSaveFailed(_idioma, ex.Message)); return; }
             }
             if (!_descargarCliente && !File.Exists(_clienteElegido)) { Avisar(SetupTexts.ClientNotFound(_idioma)); return; }
@@ -477,6 +480,7 @@ namespace Jondo.Unity.Launcher.UI
                 ClientPlatform = _plataformaCliente,
                 ServerHost = _servidorRemoto ? servidor : "",
                 ServerIsLocal = !_servidorRemoto,
+                ServerPorts = puertos,
                 Shortcuts = _accesos,
             };
             _ = InstalarAsync(opciones, alTerminar: () =>
@@ -910,7 +914,7 @@ namespace Jondo.Unity.Launcher.UI
             _clienteDelCdn = true;
             _midiendoCliente = true;
             CampoRepositorio.Text = ReleaseFeed.DefaultRepository;
-            SelectProvider(SelectorProveedor, ReleaseProvider.GitHub);
+            SelectProvider(SelectorProveedor, ReleaseFeed.DefaultProvider);
             RefrescarInstalador();
             MostrarVista(Vista.Instalar);
         }

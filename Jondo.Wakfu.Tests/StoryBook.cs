@@ -49,6 +49,7 @@ internal sealed class StoryBook
         People = NpcContent.Load(folder);
         Quests = new QuestBook(Quest.All(client), Quest.Variables(client), QuestContent.Load(folder), People.Quests);
         SceneEnds = People.Deeds.Values.Concat(People.Snares.Select(each => each.Deed)).Concat(People.Feats.Select(each => each.Deed)).Concat(People.Touches.Select(each => each.Deed)).Concat(People.Welcomes.Select(each => each.Deed))
+            .Concat(People.Npcs.SelectMany(npc => npc.Acts.Values))
             .SelectMany(deed => deed.All).Where(deed => deed is { SceneEnd: > 0, Scene.Count: 2 }).DistinctBy(deed => deed.Scene[1]).ToDictionary(deed => deed.Scene[1], deed => deed.SceneEnd);
         Items = new ItemBook(client).Items;
         Monsters = Monster.All(client);

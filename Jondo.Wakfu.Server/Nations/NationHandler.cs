@@ -18,14 +18,14 @@ public sealed partial class NationHandler : IAsyncDisposable
     /// <summary>All of them, by the client's numbers.</summary>
     public static readonly IReadOnlyList<int> All = [Amakna, Bonta, Brakmar, Sufokia];
 
-    /// <summary>The laws every nation begins with: one is no citizen of it who helps its enemies.</summary>
+    /// <summary>The laws every nation begins with, of those it may have: one is no citizen of it who helps its enemies.</summary>
     private static readonly long[] _firstLaws = [7, 8, 9, 15, 17, 18, 21, 22];
 
     /// <summary>Ours: how long a governor lasts, and how long one votes for the next.</summary>
     private static readonly TimeSpan _mandate = TimeSpan.FromDays(14), _voting = TimeSpan.FromDays(2), _look = TimeSpan.FromSeconds(20);
 
     /// <summary>What the client asks for to vote and to stand, and what standing costs.</summary>
-    private const int ToVote = 100, ToStand = 1000, Fee = 3000, LongestText = 255, MostLaws = 40;
+    private const int ToVote = 100, ToStand = 1000, Fee = 3000, LongestText = 255;
 
     private readonly IWakfuCharacters characters;
     private readonly IWakfuNations store;
@@ -99,10 +99,14 @@ public sealed partial class NationHandler : IAsyncDisposable
             if (old?.CharacterId != candidates[0].CharacterId)
                 store.Dissolve(nation);
             log($"character {candidates[0].CharacterId} governs nation {nation} with {candidates[0].Votes} votes");
-            await TellAsync(nation, new VoteEnds(election, election + _mandate, _voting, candidates.Count > 1,
+            await TellAsync(nation, new VoteEnds(election, election + _mandate, _voting, candidates.Count > 1 || old?.CharacterId != candidates[0].CharacterId,
                 characters.Find(candidates[0].CharacterId)?.Name, old is null ? null : characters.Find(old.CharacterId)?.Name));
             foreach (WakfuConnection client in population.Everybody())
                 await Population.TellAsync([(client, NationsNow)]);
+            // Whoever governs now, and whoever did, have other rights from this moment.
+            await TellAsync(nation, GovernmentOf(nation));
+            foreach (long who in new[] { candidates[0].CharacterId, old?.CharacterId ?? 0 }.Distinct())
+                await RankedAsync(who);
         }
     }
 
@@ -113,6 +117,17 @@ public sealed partial class NationHandler : IAsyncDisposable
             return;
         store.AddScore(character.Id, nation, points);
         await client.SendAsync(new CitizenScore(character.Id, store.ScoresOf(character.Id)));
+    }
+
+    /// <summary>What a player has done for a nation is worth something else, which those around see: an outlaw wears a mask.</summary>
+    internal async Task ScoreAsync(WakfuConnection client, int nation, int change)
+    {
+        if (client.Character is not { } character)
+            return;
+        store.AddScore(character.Id, nation, change);
+        var now = new CitizenScore(character.Id, store.ScoresOf(character.Id));
+        await client.SendAsync(now);
+        await population.TellAroundAsync(client, now);
     }
 
     private Citizen? CitizenOf(long id, int nation)
@@ -191,6 +206,9 @@ public sealed partial class NationHandler : IAsyncDisposable
 
     private IReadOnlyList<Protector> _protectors = [];
 
+    /// <summary>Where a nation shuts up its outlaws.</summary>
+    public Func<int, Place?> CellOf { get; set; } = _ => null;
+
     /// <summary>How a territory is, for its nation to see among its others.</summary>
     public Func<Protector, HeldTerritory> HoldingOf { get; set; } = protector => new(protector.Id, protector.Nation, protector.Zone);
 
@@ -236,11 +254,7 @@ public sealed partial class NationHandler : IAsyncDisposable
             int title = body.Short();
             return GovernAsync(client, (nation, governor) => store.Govern(nation, governor with { Title = title }));
         };
-        handlers["NationLawsChangeRequest"] = (client, body) =>
-        {
-            long[] laws = [.. Enumerable.Range(0, Math.Clamp((int)body.Short(), 0, MostLaws)).Select(_ => body.Long())];
-            return GovernAsync(client, (nation, _) => store.SetLaws(nation, laws));
-        };
+        handlers["NationLawsChangeRequest"] = (client, body) => RuleAsync(client, [.. Enumerable.Range(0, Math.Clamp((int)body.Short(), 0, MostLaws)).Select(_ => body.Long())]);
 
         handlers["NameMinisterRequest"] = (client, body) => NameAsync(client, NameMinisterRequest.Read(body));
         handlers["TerritoryGiftRequest"] = async (client, body) =>
@@ -281,13 +295,20 @@ public sealed partial class NationHandler : IAsyncDisposable
         client.Character = character = character with { Nation = nation };
         characters.Save(character);
         log($"character {character.Id} is a citizen of {nation} now");
-        await client.SendAsync(new NationJoined(nation));
         await ArriveAsync(client);
         await Joined(client);
     }
 
     /// <summary>Tells a player how the nations are.</summary>
-    public Task ArriveAsync(WakfuConnection client) => _protectors.Count == 0 ? Task.CompletedTask : client.SendAsync(NationsNow);
+    public async Task ArriveAsync(WakfuConnection client)
+    {
+        if (_protectors.Count > 0)
+            await client.SendAsync(NationsNow);
+    }
+
+    /// <summary>Tells who comes to play while its nation votes, once.</summary>
+    public Task TellVoteAsync(WakfuConnection client) => !client.IsWelcome && client.Character is { Nation: not 0 and var nation } && _begun.ContainsKey(nation)
+        ? client.SendAsync(new VoteBegins(ElectionAt(nation), _voting)) : Task.CompletedTask;
 
     private NationsNow NationsNow => new([.. All.Select(SheetOf)]);
 
@@ -303,7 +324,8 @@ public sealed partial class NationHandler : IAsyncDisposable
         return new NationSheet(nation)
         {
             Voting = _voting, Between = _mandate, VotesSince = ElectionAt(nation), IsVoting = VotingNow(nation),
-            Laws = [.. store.Laws(nation) ?? _firstLaws],
+            Prison = CellOf(nation) is { } cell ? ((short)cell.World, cell.X, cell.Y, cell.Altitude) : default,
+            Laws = LawsOf(nation), MayChangeLaws = governor is not null && IsFirstChange(nation, governor),
             Governor = governor is not null && CitizenOf(governor.CharacterId, nation) is { } who ? new Minister(who, Minister.Governor, nation, governor.Title, governor.Speech) : null,
             Links = LinksOf(nation), Asked = store.Links(nation, wanted: true),
             Territories = [.. _protectors.Where(protector => protector.Nation == nation).Select(protector => HoldingOf(protector))],

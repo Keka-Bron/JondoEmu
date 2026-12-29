@@ -156,7 +156,7 @@ public sealed partial class QuestHandler(
         who is { IsHere: true, Client: { Account: { } account } client } && Book is { } book
             ? new PlayerQuestions(client, book, who.Quests, () => items.Kamas(account.Id), clock.GetUtcNow().UtcDateTime, World.YearOfEvents.At(clock.GetUtcNow().UtcDateTime, Rules().Calendar))
             {
-                Hero = who.IsHero ? (who.Character, who.Bags, who.Builds) : null,
+                Hero = who.IsHero ? (who.Character, who.Bags, who.Builds) : null, LastingOf = LastingOf,
                 HasEmote = emote => looks.KnowsEmote(client, emote), IsFighting = () => items.IsBusy(client),
                 OgrestDown = () => Calm(clock.GetUtcNow()),
                 CraftLevel = craft => CraftLevelOf(client, craft), HasCraft = craft => HasCraftOf(client, craft), KnowsRecipe = recipe => looks.RecipesOf(account.Id).Contains(recipe),
@@ -167,6 +167,13 @@ public sealed partial class QuestHandler(
 
     /// <summary>What the operator of the server has changed, as it stands now.</summary>
     public Func<WakfuRules> Rules { get; set; } = () => new WakfuRules();
+
+    /// <summary>What a character that is not the one played has eaten or drunk, with its levels.</summary>
+    public Func<long, IReadOnlyList<(int State, int Level)>> LastingOf { get; set; } = _ => [];
+
+    /// <summary>Whether a condition of the client holds for one of the characters of a player.</summary>
+    public bool Allows(WakfuConnection client, long who, string when) => who == client.Character?.Id ? QuestionsOf(client)?.Holds(when) != false
+        : AskHeroes(client, questions => questions.Holds(when)).GetValueOrDefault(who, true);
 
     public Func<WakfuConnection, bool> IsInRanch { get; set; } = _ => false;
 
@@ -775,6 +782,11 @@ public sealed partial class QuestHandler(
             return;
         }
 
+        await EarnAsync(who, amount);
+    }
+
+    private async Task EarnAsync(Doer who, double amount)
+    {
         long earned = WakfuRules.More((long)amount, Rules().ExperienceBonusPercent);
         if (earned <= 0)
             return;
@@ -783,6 +795,10 @@ public sealed partial class QuestHandler(
         await Learning.TellAsync(who.Client, who.Character, earned);
         await HeroWiser(who.Client, who.Character);
     }
+
+    /// <summary>Gives one of the characters of a player some experience out of a fight.</summary>
+    public Task EarnAsync(WakfuConnection client, long character, double amount) => client.Character?.Id == character ? EarnAsync(client, amount)
+        : DoersOf(client, id => id == character).FirstOrDefault() is { } who ? EarnAsync(who, amount) : Task.CompletedTask;
 
     /// <summary>Gives a player some experience out of a fight.</summary>
     public async Task EarnAsync(WakfuConnection client, double amount)

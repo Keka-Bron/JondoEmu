@@ -27,7 +27,7 @@ public sealed class MarketplaceSystemPurchaseTests
 
         try
         {
-            long original = Bank.KamasOf(seller.AccountId);
+            long original = Bank.KamasOf(AccountOnServer.Main(seller.AccountId));
             int[] ids = Sell(seller, 7_000, 7_001);
             Assert.Null(market.BuyForMarket(ids[0], 6_999, buyer, quota));
             Assert.Equal(0, Count(seller));
@@ -35,7 +35,7 @@ public sealed class MarketplaceSystemPurchaseTests
                 Task.Run(() => market.BuyForMarket(ids[0], 7_000, buyer, quota)),
                 Task.Run(() => market.BuyForMarket(ids[1], 7_001, buyer, quota)));
             var bought = Assert.Single(results.OfType<MarketplaceListing>());
-            Assert.Equal(original + bought.Price, Bank.KamasOf(seller.AccountId));
+            Assert.Equal(original + bought.Price, Bank.KamasOf(AccountOnServer.Main(seller.AccountId)));
             Assert.Equal(1, Count(seller));
             Assert.Null(market.BuyForMarket(bought.Id, bought.Price, buyer, quota));
 
@@ -43,14 +43,14 @@ public sealed class MarketplaceSystemPurchaseTests
             Assert.NotNull(market.BuyForMarket(remaining.Id, remaining.Price, buyer, null));
             Assert.Equal(1, Count(seller));
             Assert.Empty(market.ListingsOf(seller.AccountId));
-            Assert.Equal(original + 14_001, Bank.KamasOf(seller.AccountId));
+            Assert.Equal(original + 14_001, Bank.KamasOf(AccountOnServer.Main(seller.AccountId)));
 
-            Assert.True(await Bank.AddKamasAsync(fullBank.AccountId, long.MaxValue));
+            Assert.True(await Bank.AddKamasAsync(AccountOnServer.Main(fullBank.AccountId), long.MaxValue));
             var refused = Assert.Single(Sell(fullBank, 1));
             Assert.Null(market.BuyForMarket(refused, 1, buyer, quota));
             Assert.Equal(0, Count(fullBank));
             Assert.Equal(refused, Assert.Single(market.ListingsOf(fullBank.AccountId)).Id);
-            Assert.Equal(long.MaxValue, Bank.KamasOf(fullBank.AccountId));
+            Assert.Equal(long.MaxValue, Bank.KamasOf(AccountOnServer.Main(fullBank.AccountId)));
         }
         finally
         {

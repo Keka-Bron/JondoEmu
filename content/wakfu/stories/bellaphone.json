@@ -1,5 +1,5 @@
 {
-  "about": "Ours: Bellaphone Island. The prologue is played in its own world, the dragons' spirits wait in their monuments and each lineage's hidden teleporter is found; the tests themselves are left out.",
+  "about": "Bellaphone Island. The scenes and what follows each are the client's own (scripts 2799, 2801, 2802, 2806 and 2808), and so are the things that let one climb, swim and fly there. Ours: where the Krala waits, and the beach where one wakes up. The dragons' spirits wait in their monuments and each lineage's hidden teleporter is found; the tests themselves are left out.",
   "npcs": [
     {"name": "Ignemikhal, by the Crimson Dofus", "kind": 5916, "world": 1488, "x": -26, "y": -133, "altitude": 0, "direction": 3, "dialog": 7399},
     {"name": "Aerafal, in the Emerald Monument", "kind": 5981, "world": 1472, "x": -20, "y": 4, "altitude": 0, "direction": 3, "dialog": 0, "dialogs": [7552]},
@@ -7,17 +7,20 @@
     {"name": "Ignemikhal, in the Crimson Monument", "kind": 5983, "world": 1474, "x": 1, "y": -19, "altitude": -1, "direction": 3, "dialog": 0, "dialogs": [7554]},
     {"name": "Grougalorasalar, in the Ebony Monument", "kind": 5986, "world": 1475, "x": 1, "y": -19, "altitude": -2, "direction": 3, "dialog": 0, "dialogs": [7557]},
     {"name": "Dardondakal, in the Ivory Monument", "kind": 5985, "world": 1471, "x": 1, "y": -19, "altitude": 0, "direction": 3, "dialog": 0, "dialogs": [7556]},
-    {"name": "Hellebore, in her mud", "kind": 5938, "world": 1505, "x": 100, "y": 106, "altitude": 4, "direction": 3, "dialog": 7470},
-    {"name": "Rosehip, in her mud", "kind": 5937, "world": 1505, "x": 96, "y": 105, "altitude": 1, "direction": 3, "dialog": 7470},
-    {"name": "Ipomoea, in her mud", "kind": 5939, "world": 1505, "x": 97, "y": 107, "altitude": 1, "direction": 3, "dialog": 7470},
-    {"name": "The strange woman of the prologue", "kind": 5936, "world": 1505, "x": 432, "y": 426, "altitude": -18, "direction": 3, "dialog": 7483},
+    {"name": "Hellebore, in her mud", "kind": 5938, "world": 1505, "x": 100, "y": 106, "altitude": 4, "direction": 3, "dialog": 7466},
+    {"name": "Rosehip, in her mud", "kind": 5937, "world": 1505, "x": 96, "y": 105, "altitude": 1, "direction": 3, "dialog": 7466},
+    {"name": "Ipomoea, in her mud", "kind": 5939, "world": 1505, "x": 97, "y": 107, "altitude": 1, "direction": 3, "dialog": 7466},
+    {"name": "The strange woman of the prologue", "kind": 5936, "world": 1505, "x": 432, "y": 426, "altitude": -18, "direction": 3, "dialog": 7483, "actions": {"1494": 3790}},
+    {"name": "The Krala, in its cave", "kind": 5980, "world": 1499, "x": 6, "y": 2, "altitude": -3, "direction": 3, "dialog": 7533},
+    {"name": "The Krala, by the shore", "kind": 5980, "world": 1478, "x": 6, "y": -158, "altitude": -21, "direction": 3, "when": "IsAchievementObjectiveComplete(11779)", "dialog": 7550},
+    {"name": "Hellebore, who looks after the heights", "kind": 5938, "world": 1478, "x": -35, "y": -51, "altitude": 0, "direction": 3, "dialog": 7502},
     {"name": "Terrakourial, by the ochre teleporter", "kind": 5984, "world": 1384, "x": -58, "y": -234, "altitude": -3, "direction": 3, "dialog": 0, "dialogs": [7555]}
   ],
   "replies": {
     "15844": 7544,
     "15857": 7558,
     "15881": 7559,
-    "15882": 7551,
+    "15882": 7560,
     "15860": 7561,
     "15901": 7562,
     "15902": 7563,
@@ -30,7 +33,17 @@
     "15872": 7573,
     "15909": 7574,
     "15910": 7575,
-    "15854": 7560,
+    "15745": 7467,
+    "15746": 7468,
+    "15747": 7469,
+    "15748": 7470,
+    "15833": 7534,
+    "15834": 7535,
+    "15835": 7536,
+    "15836": 7537,
+    "15853": 7551,
+    "15847": 7546,
+    "15879": 7549,
     "15883": 0,
     "15884": 0,
     "15885": 0,
@@ -112,11 +125,17 @@
     "15906": 5826
   },
   "deeds": {
-    "15763": {"goals": [11848], "fight": 5931, "with": [5932, 5933], "won": {"goals": [11849], "travel": [1505, 429, 424, -12]}},
+    "15763": {"goals": [11848], "fight": 5931, "with": [5932, 5933], "won": {"goals": [11849], "travel": [1505, 207, 217, 0], "scene": [2806, 24615], "then": {"travel": [1505, 429, 424, -12]}}},
     "15775": {"goals": [11850]},
     "15779": {"travel": [1478, 13, -149, -11]},
     "15782": {"travel": [1478, 13, -149, -11]},
-    "15785": {"goals": [11851]}
+    "15785": {"goals": [11851]},
+    "15786": {"goals": [11853]},
+    "15837": {"goals": [11779], "notes": {"bellaphoneShore": 1}, "scene": [2808, 24633], "then": {"travel": [1478, 1, -157, -20]}},
+    "15843": {"goals": [11854]},
+    "15851": {"goals": [11855]},
+    "15854": {"travel": [1499, 2, -2, 0]},
+    "15880": {"travel": [1496, -3, 0, 4]}
   },
   "welcomes": [
     {"world": 1264, "until": 11868, "deed": {"when": "IsAchievementRunning(5815)", "scene": [2809, 24690]}},
@@ -137,10 +156,19 @@
     {"world": 1309, "until": 11898, "deed": {"when": "IsAchievementRunning(5830)", "scene": [2809, 24705]}},
     {"world": 1359, "until": 11900, "deed": {"when": "IsAchievementRunning(5831)", "scene": [2809, 24706]}},
     {"world": 527, "until": 11902, "deed": {"when": "IsAchievementRunning(5832)", "scene": [2809, 24707]}},
-    {"world": 1478, "until": 11850, "deed": {"when": "not IsAchievementComplete(5800) and not IsAchievementObjectiveComplete(11848)", "travel": [1505, 98, 106, 6]}}
+    {"world": 1478, "until": 11850, "deed": {"when": "not IsAchievementComplete(5800) and not IsAchievementObjectiveComplete(11848)", "quests": [5800], "travel": [1496, -3, 0, 4]}},
+    {"world": 1478, "until": 0, "deed": {"when": "IsAchievementComplete(5800)", "quests": [5766]}},
+    {"world": 1478, "until": 11853, "deed": {"when": "IsAchievementObjectiveComplete(11851)", "goals": [11853]}},
+    {"world": 1478, "until": 11854, "deed": {"when": "IsAchievementObjectiveComplete(11790)", "goals": [11854]}},
+    {"world": 1478, "until": 11855, "deed": {"when": "IsAchievementObjectiveComplete(11781)", "goals": [11855]}},
+    {"world": 1496, "until": -1, "deed": {"scene": [2802, 24603], "then": {"travel": [1505, 6, -3, -20]}}},
+    {"world": 1495, "until": 11783, "deed": {"scene": [2799, 24575]}}
   ],
   "snares": [
-    {"world": 1505, "x": 98, "y": 106, "reach": 6, "when": "IsAchievementObjectiveComplete(11848) and not IsAchievementObjectiveComplete(11849)", "deed": {"fight": 5931, "with": [5932, 5933], "won": {"goals": [11849], "travel": [1505, 429, 424, -12]}}},
+    {"world": 1505, "x": 6, "y": -3, "reach": 1, "arriving": true, "when": "GetInstanceId() == 1505", "deed": {"scene": [2806, 24613], "then": {"travel": [1505, 98, 106, 6], "scene": [2806, 24614], "cast": [5937], "then": {"dialog": 7466}}}},
+    {"world": 1478, "x": -109, "y": -83, "reach": 2, "arriving": true, "when": "IsAchievementRunning(5766) and IsAchievementObjectiveComplete(11851) and not IsAchievementObjectiveComplete(11779)", "deed": {"goals": [11778], "scene": [2801, 24622], "then": {"travel": [1499, 2, -2, 0]}}},
+    {"world": 1478, "x": 1, "y": -157, "reach": 1, "arriving": true, "when": "GetAchievementVariable(\"bellaphoneShore\") == 1", "deed": {"notes": {"bellaphoneShore": 0}, "scene": [2801, 24606]}},
+    {"world": 1505, "x": 98, "y": 106, "reach": 6, "when": "IsAchievementObjectiveComplete(11848) and not IsAchievementObjectiveComplete(11849)", "deed": {"fight": 5931, "with": [5932, 5933], "won": {"goals": [11849], "travel": [1505, 207, 217, 0], "scene": [2806, 24615], "then": {"travel": [1505, 429, 424, -12]}}}},
     {"world": 1495, "x": 236, "y": 170, "reach": 5, "when": "IsAchievementRunning(5815) and IsAchievementObjectiveComplete(11868) and not IsAchievementObjectiveComplete(11869)", "deed": {"fight": 5941, "won": {"goals": [11869]}}, "arriving": true},
     {"world": 1495, "x": 236, "y": 170, "reach": 5, "when": "IsAchievementRunning(5816) and IsAchievementObjectiveComplete(11870) and not IsAchievementObjectiveComplete(11871)", "deed": {"fight": 5941, "won": {"goals": [11871]}}, "arriving": true},
     {"world": 1495, "x": 236, "y": 170, "reach": 5, "when": "IsAchievementRunning(5817) and IsAchievementObjectiveComplete(11872) and not IsAchievementObjectiveComplete(11873)", "deed": {"fight": 5941, "won": {"goals": [11873]}}, "arriving": true},
@@ -160,7 +188,25 @@
     {"world": 1495, "x": 32, "y": 221, "reach": 5, "when": "IsAchievementRunning(5831) and IsAchievementObjectiveComplete(11900) and not IsAchievementObjectiveComplete(11901)", "deed": {"fight": 5946, "won": {"goals": [11901]}}, "arriving": true},
     {"world": 1495, "x": 32, "y": 221, "reach": 5, "when": "IsAchievementRunning(5832) and IsAchievementObjectiveComplete(11902) and not IsAchievementObjectiveComplete(11903)", "deed": {"fight": 5946, "won": {"goals": [11903]}}, "arriving": true}
   ],
+  "touches": [
+    {"element": 36453, "when": "IsAchievementRunning(5767) and IsAchievementObjectiveComplete(11782) and not IsAchievementObjectiveComplete(11783)", "deed": {"scene": [2799, 24627], "then": {"goals": [11783]}}},
+    {"element": 36468, "when": "IsAchievementRunning(5767) and IsAchievementObjectiveComplete(11783) and not IsAchievementObjectiveComplete(11784)", "deed": {"scene": [2799, 24629], "then": {"goals": [11784]}}},
+    {"element": 36468, "when": "IsAchievementObjectiveComplete(11784)", "deed": {"scene": [2799, 24631]}}
+  ],
+  "reveals": [
+    {"world": 1495, "element": 36448, "when": "not IsAchievementObjectiveComplete(11783)", "barrier": true},
+    {"world": 1495, "element": 36449, "when": "not IsAchievementObjectiveComplete(11783)", "barrier": true},
+    {"world": 1495, "element": 36450, "when": "not IsAchievementObjectiveComplete(11783)", "barrier": true},
+    {"world": 1495, "element": 36451, "when": "not IsAchievementObjectiveComplete(11783)", "barrier": true},
+    {"world": 1495, "element": 36452, "when": "not IsAchievementObjectiveComplete(11783)", "barrier": true}
+  ],
   "goals": {
+    "11778": {},
+    "11779": {},
+    "11780": {"use": [36438]},
+    "11782": {"world": 1495},
+    "11783": {},
+    "11784": {},
     "11868": {"use": [36498]},
     "11870": {"use": [36499]},
     "11872": {"use": [36500]},

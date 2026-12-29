@@ -137,11 +137,22 @@ namespace Jondo.Unity.Server.Managers
         }
 
         /// <summary>The mood smiley (hor), set or cleared, confirmed with hns as the capture does.</summary>
-        public static Task MoodAsync(GameSession owner, SetMoodRequest request)
+        public static async Task MoodAsync(GameSession owner, SetMoodRequest request)
         {
             int smileyId = Math.Max(0, request.SmileyId);
+            bool changed = owner.State.MoodSmileyId != smileyId;
             owner.State.MoodSmileyId = smileyId;
-            return owner.SendAsync(new SetMoodEvent(SetMoodResult.Ok, smileyId));
+            await owner.SendAsync(new SetMoodEvent(SetMoodResult.Ok, smileyId));
+            if (!changed || !Jondo.Unity.Protocol.Game.Wire.GameCodec.JondoVersion.StartsWith("3.6.", StringComparison.Ordinal)) return;
+
+            // Changing mood updates the roster, without sending a connection notification.
+            var guild = GuildStore.GuildOf(owner.CharacterId);
+            if (guild == null) return;
+            var member = GuildStore.Members(guild.Id).Find(m => m.CharacterId == owner.CharacterId);
+            if (member == null) return;
+            var character = DatabaseManager.GetCharacterById(owner.CharacterId);
+            if (character != null)
+                await Handlers.GuildHandler.TellEveryoneAsync(guild, GuildRosterMessages.Live.Update(member, character));
         }
 
         /// <summary>

@@ -23,8 +23,8 @@ namespace Jondo.Unity.Server.Managers
     /// those texts say what each one means (fgr.beqw, bequ, beqv, bera, beqx).
     /// </para>
     /// <para>
-    /// Announcements live in memory, as a party does: a restart empties the board. An owner who is
-    /// not connected has his announcement left off the board until he is back.
+    /// Announcements live in memory, as a party does: a restart empties the board. In 3.6 the owner's
+    /// disconnect also removes the announcement and releases applicants.
     /// </para>
     /// </remarks>
     public static class Lobbies

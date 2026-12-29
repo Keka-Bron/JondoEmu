@@ -148,7 +148,14 @@ namespace Jondo.Unity.Server.Managers
                 command.Parameters.AddWithValue("$id", characterId);
 
                 using var reader = command.ExecuteReader();
-                if (reader.Read()) return (reader.GetInt32(0), reader.GetInt32(1));
+                if (reader.Read())
+                {
+                    int ornament = reader.GetInt32(1);
+                    int title = reader.GetInt32(0);
+                    reader.Close(); // The ladder can open a new season on another connection.
+                    return (KoliseoLadder.CanWearTitle(characterId, title) ? title : None,
+                            KoliseoLadder.CanWear(characterId, ornament) ? ornament : None);
+                }
             }
             catch (Exception ex)
             {
@@ -308,10 +315,10 @@ namespace Jondo.Unity.Server.Managers
         }
 
         public static void SaveTitle(long characterId, int titleId)
-            => Save(characterId, "TitleId", titleId);
+            => Save(characterId, "TitleId", KoliseoLadder.CanWearTitle(characterId, titleId) ? titleId : None);
 
         public static void SaveOrnament(long characterId, int ornamentId)
-            => Save(characterId, "OrnamentId", ornamentId);
+            => Save(characterId, "OrnamentId", KoliseoLadder.CanWear(characterId, ornamentId) ? ornamentId : None);
 
         private static void Save(long characterId, string column, int value)
         {

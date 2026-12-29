@@ -349,7 +349,8 @@ public sealed partial class FightHandler(
         Place At(Place place, int which) => starts is not null && which < starts.Count ? place with { X = starts[which][0], Y = starts[which][1] } : place;
         Func<int, int, bool>? shut = Shut(client, character.Place);
         Func<Cell, bool> taken = walks.TakenUp(client, character.Place);
-        Arena arena = starts is not null ? new Arena(At(character.Place, 0), walks.Maps, shut: shut, taken: taken)
+        Arena arena = starts is not null ? new Arena(At(character.Place, 0), walks.Maps, shut: shut, taken: taken,
+                centre: group.Ordeal.Ground is [var x, var y, _] ? (x, y) : null, reach: group.Ordeal.Ground is [_, _, var reach] ? reach : null)
             : new Arena[] { Arena.Between(character.Place, attacked.Place, walks.Maps, shut, taken), Arena.Between(attacked.Place, character.Place, walks.Maps, shut, taken) }.MaxBy(each => each.Count)!;
         arena.Rooms = walks.Rooms;
         // Nobody is attacked through a door that is shut.
@@ -620,7 +621,7 @@ public sealed partial class FightHandler(
     {
         List<(int Item, int Quantity)> loot = [];
         AwakeStele? stele = boss != 0 ? run?.Stele : null;
-        int better = 100 + Rules().DropBonusPercent;
+        int better = (100 + Rules().DropBonusPercent) * (100 + Math.Max(0, winner.Stat(FighterStat.MoreLoot))) / 100;
         long world = client.Character?.Place.World ?? 0;
         IEnumerable<(int Item, int Quantity)> ofThePlace = WorldLoots.Where(each => beaten.Any(monster => each.IsFor(world, monster.Level)) && Random.Shared.NextDouble() < each.Chance * better / 100)
             .SelectMany(each => each.List.Draw(Random.Shared));
@@ -741,7 +742,7 @@ public sealed partial class FightHandler(
 
             var run = rewards.RunOf(client.Run);
             int wisdom = fighter.Stat(FighterStat.Wisdom) + fight.Met.Wisdom + (result.DungeonBoss != 0 ? run?.Stele?.Bonus ?? 0 : 0);
-            long baseXp = FightRewards.Earned(share, run, fighter.Alive, rift);
+            long baseXp = WakfuRules.More(FightRewards.Earned(share, run, fighter.Alive, rift), Math.Max(0, fighter.Stat(FighterStat.MoreExperience)));
             long earned = WakfuRules.More(WakfuRules.More(baseXp, Math.Clamp(wisdom, 0, 200)), Rules().ExperienceBonusPercent);
             if (fighter.Who.Hero is { } hero)
             {

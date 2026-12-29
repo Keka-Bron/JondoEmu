@@ -408,7 +408,7 @@ See [Server desktop and Linux deployment](docs/server-desktop.md) for requiremen
 - ✅ **67 public bins**, shared by everybody
 - ✅ Haven bags: entering and leaving, their own zaap, **four rooms** and **every theme** for every
   character, **4,083 furniture pieces** placed and saved, the chest, the lottery machine
-- ✅ Each haven bag is its owner's alone, from level 10
+- ✅ Each haven bag is its owner's alone, from level 10; its chest is shared by the account's characters on the same server
 - ✅ Sharing it with friends or the guild, who visit it from the friends and guild lists
 - ✅ Inviting a player into it, and putting a visitor out
 <img width="2560" height="1492" alt="image" src="https://github.com/user-attachments/assets/a81a3b24-8559-4ad5-8a27-e6913eef95a8" />
@@ -420,7 +420,7 @@ See [Server desktop and Linux deployment](docs/server-desktop.md) for requiremen
 
 ### 🏦 Banks and marketplaces
 
-- ✅ The bank: the account's items and kamas, shared by all its characters, in all ten banks of the world
+- ✅ The bank: the account's items and kamas on each server, shared by all its characters there, in all ten banks of the world
 - ✅ The bank's transfer buttons: everything in or out, what is already on the other side, a selection
 - ✅ The guild chest, in the 24 banks that have one, with the ranks' rights per tab and a new tab at
   guild levels 3, 7 and 11
@@ -559,6 +559,7 @@ Full list in **`docs/alliances.md`**.
 
 - ✅ Life regeneration and energy
 - ✅ Commands — `.teleport`, `.kamas`, `.shop`, `.size`, `.level`, `.item`, `.itemset`, `.receta`, `.sueno`, `.gremio`
+- ✅ Lifetime statistics of each character, `.statistics` — see [`docs/character-statistics.md`](docs/character-statistics.md)
 - ✅ Admin `.win` ends the current fight as a win
 - ✅ Monsters drawn at their size and colours
 - ✅ Live administration over HTTP for administrators — see [`docs/live-character-admin.md`](docs/live-character-admin.md)
@@ -590,7 +591,7 @@ Full list in **`docs/alliances.md`**.
 - ✅ The bodies tab: your class's «base» or «retro» body
 - ✅ The colours tab: recolour your character, slot by slot
 - ✅ Face, body and pose items unlock their payable look for every character of the account
-- 🟡 The idles tab: your idle is kept and shown to everybody; not yet checked against the real client
+- ✅ The idles tab stores your pose. On the 3.6 client, a Cra kept the retro pose across a map change and could switch back to the default pose.
 - ✅ Saved outfits: keep a look under a name and an icon, star it, copy it, put it on with one click or throw it away
 - ✅ A build can be given an outfit, and putting the build on puts the outfit on too
 - ✅ Auras: the one you pick is kept between sessions, and other players see it
@@ -640,7 +641,7 @@ Full list in **`docs/alliances.md`**.
 - ✅ **38,744 monster groups**, respawned and kept populated, across **562 sub-areas**
 - ✅ No monsters in houses, shops or on zaaps; they stand in dungeons and in indoor hunting grounds (mines, sewers, mazes)
 - ✅ Monster groups stroll a few cells around their map while players are there; dungeon rooms' groups wait in place
-- 🟡 371 monsters have no spells in the client's own data: summoned objects, and six that roam (eggs, spirits)
+- 🟡 371 monster templates have empty spell lists in the 3.6 data. Six occur in the raw MapMobs rows. The server filters those rows when loading the world. Four have explicit placements in [the group definitions](content/monsters/groups.json), including the tutorial training dummy.
 - ✅ Dialogue trees authored in `content/npcs/dialogues.json`
   - Edited in Studio: openings, replies, cycles and conditions
 <img width="1138" height="694" alt="image" src="https://github.com/user-attachments/assets/fc1182c3-a261-4bcd-9532-84a2ceda8dc8" />
@@ -913,7 +914,7 @@ Ranked PvP through a queue. Open the window, pick a format, get matched, fight, 
 - ✅ The winner is paid — kamas, Kolichas, Vitorichas and experience
 - ✅ Fights on the Koliseo's own arenas
 - ✅ The ladder: hidden rating, the client's **26 leagues**, placement fights, seasons
-- 🟡 The payout is fixed amounts, not the game's formula
+- 🟡 Ranked payouts use estimates. Set `KoliseoPayouts` by mode and league, or disable `EstimateKoliseoPayouts` for flat fallback amounts.
 - 🟡 The rating curve and the season length are this server's own
 - ✅ The *match found* popup with accept and refuse, and the sanction for letting it run out
 - ✅ The ranking lists, per mode, class and level band, in the ladders window

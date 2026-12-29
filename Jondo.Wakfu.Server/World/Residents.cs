@@ -85,6 +85,9 @@ public sealed record Deed
     /// <summary>Where it takes the player: world, x, y and altitude.</summary>
     public IReadOnlyList<int> Travel { get; init; } = [];
 
+    /// <summary>Whether the player gives itself up to the nation whose prison it is in.</summary>
+    public bool GivesUp { get; init; }
+
     /// <summary>The kind of monster the player has to fight.</summary>
     public int Fight { get; init; }
 
@@ -114,6 +117,9 @@ public sealed record Deed
 
     /// <summary>The cells where that fight begins, the player's first and then those of the monsters; by lot when it says nothing.</summary>
     public IReadOnlyList<IReadOnlyList<int>> Starts { get; init; } = [];
+
+    /// <summary>The ground of that fight, when it is not all there is around: the x and y of its middle, and how far it goes each way.</summary>
+    public IReadOnlyList<int> Ground { get; init; } = [];
 
     /// <summary>What happens when that fight is over: once it is won, or whatever comes of it.</summary>
     public Deed? Won { get; init; }
@@ -248,8 +254,11 @@ public sealed partial class Residents(NpcContent content, QuestHandler quests, A
 
     private const short Level = 1;
 
-    /// <summary>How far one can be from somebody and still talk; the client walks up first.</summary>
+    /// <summary>How far one can be from somebody and still talk; the client walks up first, but for the actions in <see cref="FromAfar"/>.</summary>
     private const int Earshot = 6;
+
+    /// <summary>What the client asks of a kind of person from wherever the player sees it, as the testimony of a suspect in a court.</summary>
+    internal IReadOnlySet<(int Kind, long Action)> FromAfar { get; set; } = new HashSet<(int, long)>();
 
     /// <summary>What they say. Until the client's folder is at hand there is nothing, and nobody is there.</summary>
     /// <summary>Somebody learns a craft from its master.</summary>
@@ -285,6 +294,8 @@ public sealed partial class Residents(NpcContent content, QuestHandler quests, A
         foreach (var (world, protector) in territories.All)
         {
             int index = all.FindIndex(npc => npc.World == world && npc.Kind is >= 4790 and <= 4835 && Math.Abs(npc.X - protector.X) <= Beside && Math.Abs(npc.Y - protector.Y) <= Beside);
+            if (index < 0 || taken.Contains(index))      // whoever stands right there is the one, such as Convolvula in her pool
+                index = all.FindIndex(npc => npc.World == world && npc.X == protector.X && npc.Y == protector.Y && npc.When.Length == 0);
             if (index < 0 || !taken.Add(index))
             {
                 if (maps.Nearest(world, protector.X, protector.Y, Beside) is not { } place)
@@ -603,12 +614,15 @@ public sealed partial class Residents(NpcContent content, QuestHandler quests, A
         }
         if (deed.Notes.Count > 0)
             quests.Note(client, deed.Notes, noteCriterion);
+        if (deed.GivesUp)
+            await GiveUpAsync(client);
         if (afterFight)
             _waiting.GetOrCreateValue(client).Add(deed);
         else
             await ShowAsync(client, deed);
     }
 
+    internal Func<WakfuConnection, Task> GiveUpAsync { get; set; } = _ => Task.CompletedTask;
     internal Func<WakfuConnection, long, Task> AttackAsync { get; set; } = (_, _) => Task.CompletedTask;
     internal Func<Place, IReadOnlyList<MonsterGroup>> MonstersHere { get; set; } = _ => [];
 
@@ -633,6 +647,12 @@ public sealed partial class Residents(NpcContent content, QuestHandler quests, A
         })];
     }
 
+    /// <summary>Who of those around says something, when it is the word of a kind of people: without one the client shows nothing.</summary>
+    private long SpeakerOf(WakfuConnection client, int dialog) =>
+        _dialogs.GetValueOrDefault(dialog)?.Voice is not (null or 0) and { } kind && client.Character is { Place: var place }
+            && _npcs.Index().Where(npc => npc.Item.Kind == kind && npc.Item.World == place.World && Visible(client, npc.Item))
+                .OrderBy(npc => Math.Max(Math.Abs(npc.Item.X - place.X), Math.Abs(npc.Item.Y - place.Y))).Select(npc => (int?)npc.Index).FirstOrDefault() is { } index ? FirstId - index : 0;
+
     /// <summary>What a player sees of a deed, and where it takes it.</summary>
     internal Func<WakfuConnection, Task> RefreshAsync { get; set; } = _ => Task.CompletedTask;
 
@@ -644,7 +664,7 @@ public sealed partial class Residents(NpcContent content, QuestHandler quests, A
             await RefreshAsync(client);
         }
         if (deed.Dialog != 0)
-            await client.SendAsync(new DialogOpen(deed.Dialog, 0));
+            await client.SendAsync(new DialogOpen(deed.Dialog, SpeakerOf(client, deed.Dialog)));
         if (deed.Travel is [var world, var x, var y, var altitude])
         {
             var from = client.Character?.Place;
@@ -668,7 +688,7 @@ public sealed partial class Residents(NpcContent content, QuestHandler quests, A
             && MonstersHere(player.Place).FirstOrDefault(group => group.Monsters[0].Kind.Id == deed.AttackGroup) is { } target)
             await AttackAsync(client, target.Monsters[0].Id);
         if (deed.Fight != 0)
-            await MeetAsync(client, [deed.Fight, .. deed.With], new Fights.Ordeal(deed.Health, deed.Rounds, deed.Damage) { States = deed.States, OwnStates = deed.OwnStates, FromBehind = deed.FromBehind, Starts = deed.Starts, Ally = deed.Ally }, AfterAsync);
+            await MeetAsync(client, [deed.Fight, .. deed.With], new Fights.Ordeal(deed.Health, deed.Rounds, deed.Damage) { States = deed.States, OwnStates = deed.OwnStates, FromBehind = deed.FromBehind, Starts = deed.Starts, Ally = deed.Ally, Ground = deed.Ground }, AfterAsync);
         if (deed.Puzzle is { } puzzle)
             await PlayAsync(client, puzzle, AfterAsync);
 
@@ -728,7 +748,8 @@ public sealed partial class Residents(NpcContent content, QuestHandler quests, A
         long index = FirstId - id;
         if (index < 0 || index >= _npcs.Count || _npcs[(int)index] is not { } npc
             || client.Character is not { Place: var place } || place.World != npc.World || !Visible(client, npc)
-            || Math.Abs(place.X - npc.X) > Earshot || Math.Abs(place.Y - npc.Y) > Earshot)
+            || !(FromAfar.Contains((npc.Kind, action)) ? Scenery.IsAround(place, new Place(npc.World, npc.X, npc.Y, npc.Altitude))
+                : Math.Abs(place.X - npc.X) <= Earshot && Math.Abs(place.Y - npc.Y) <= Earshot))
         {
             if (!await Touched(client, id, action))
                 log($"character {client.Character?.Id} cannot talk to {id}");

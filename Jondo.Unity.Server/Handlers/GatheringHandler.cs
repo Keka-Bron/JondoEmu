@@ -402,6 +402,7 @@ namespace Jondo.Unity.Server.Handlers
                 // on logging out.
                 var item = DatabaseManager.AddItemToInventory(characterId, resource.ItemId, cuantos);
                 bool pilaNueva = item.Quantity == cuantos;
+                CharacterStatistics.Add(characterId, CharacterStatistics.Harvested, cuantos);
 
                 // Full inventory refreshes (including workshops) read Equipment, while other
                 // handlers read the session inventory. Keep both in step with the stored total.

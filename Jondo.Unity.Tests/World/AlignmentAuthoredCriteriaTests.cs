@@ -54,6 +54,22 @@ namespace Jondo.Unity.Tests.World
             Assert.Equal(2, index.SideOf(quest));
         }
 
+#if !JONDO_MODERN_PROTOCOL
+        [Fact]
+        public void Offline_card_counts_finished_steps_for_the_current_side_only()
+        {
+            if (!Available) return;
+            Index();
+            DatabaseManager.QuestRow[] rows =
+            [
+                new(375, 0, "", true), new(376, 0, "", true),
+                new(377, 0, "", true), new(378, 0, "", false)
+            ];
+            Assert.Equal(3, PlayerCardMessages.SavedAlignmentLevel(Alignments.Brakmar, rows));
+            Assert.Equal(0, PlayerCardMessages.SavedAlignmentLevel(Alignments.Bonta, rows));
+        }
+
+#endif
         [Fact]
         public void Brakmar_s_level_goes_past_the_authored_quests()
         {

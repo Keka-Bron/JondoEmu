@@ -197,7 +197,7 @@ Row counts are from the copy inside `world.zip`; the player tables grow as you p
 | `CharacterAppearance` | 7 | `Managers/Wardrobe.cs` | Equipped cosmetics per slot, and whether each is hidden |
 | `HavenBag` | 1 | `Managers/HavenBagStore.cs` | Which haven bag theme the character uses |
 | `HavenBagFurniture` | 0 | `Managers/HavenBagStore.cs` | Furniture placed in the room |
-| `HavenBagChest` | 3 | `Managers/HavenBagStore.cs` | The haven bag chest contents |
+| `HavenBagChest` | 0 | `Managers/StorageStacks.cs` | The haven bag chests from when each character had his own; at start they are moved to `StorageItems`, one chest per account and server |
 | `Jobs` / `Skills` | 23 / 368 | `DatabaseManager` | Profession and interactive-skill catalogues imported from the 3.6 dofusdude JSON |
 | `SkillCraftableItems` / `SkillModifiableItemTypes` | 5,693 / 17 | `DatabaseManager` | Normalized variable-length skill capabilities |
 | `Recipes` / `RecipeIngredients` | 4,858 / 24,532 | `DatabaseManager` | Craft results and their ordered ingredients |

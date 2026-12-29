@@ -76,7 +76,7 @@ public sealed record RanchPiece(long Uid, long Model, long? Building, int Direct
 
 /// <summary>A building of a ranch.</summary>
 /// <param name="Version">Which of its looks it has: the empty one or the full one.</param>
-/// <param name="Holds">What is in it, by its number among what it takes; -1 for nothing.</param>
+/// <param name="Holds">Which item is in it; -1 for nothing. The client looks for it among the items that the building takes, and says that there is nothing in it when it is none of them.</param>
 public sealed record RanchBuildingSheet(long Uid, int Kind, int Version, Turn Turn, int X, int Y, int Holds, int Quantity)
 {
     public IReadOnlyList<RanchPiece> Pieces { get; init; } = [];

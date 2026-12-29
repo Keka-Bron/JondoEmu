@@ -14,7 +14,7 @@ public sealed class RanchTests : IAsyncLifetime
     private const byte Channel = 2, WorldChannel = 3;
 
     /// <summary>The key of the first ranch, a fence, a feeder and a creature, and the items that give them.</summary>
-    private const int KeyOfTheFirst = 32864, Fence = 6, FenceItem = 33111, CreatureItem = 33032, Feeder = 58;
+    private const int KeyOfTheFirst = 32864, Fence = 6, FenceItem = 33111, CreatureItem = 33032, Feeder = 58, Trough = 63;
 
     private readonly CharacterStore _store = new();
     private readonly LaterClock _clock = new();
@@ -99,16 +99,39 @@ public sealed class RanchTests : IAsyncLifetime
     [Fact]
     public void A_creature_shows_how_it_takes_what_is_done_with_it()
     {
-        RanchCreature With(params int[] traits) => new(1, 1, 1, 1, 1, [], [], traits);
-        const int Stroke = 477;
-        Assert.Equal(Reaction.Happy, WellBeing.To(Stroke, With(), []));
-        Assert.Equal(Reaction.Indifferent, WellBeing.To(Stroke, With(), [WellBeing.Brush, Stroke]));
-        Assert.Equal(Reaction.Amused, WellBeing.To(WellBeing.Treat, With(), [Stroke]));
-        Assert.Equal(Reaction.Happy, WellBeing.To(WellBeing.Brush, With(WellBeing.Fur), []));
-        Assert.Equal(Reaction.Unhappy, WellBeing.To(WellBeing.Brush, With(86), []));
-        Assert.Equal(Reaction.Happy, WellBeing.To(WellBeing.Wash, With(), []));
+        RanchCreature Of(int family, params int[] traits) => new(1, 1, 1, 1, family, [], [], traits);
+        int[] things = [WellBeing.Stroke, WellBeing.Play, WellBeing.Brush, WellBeing.Wash, WellBeing.Story, WellBeing.Lullaby];
+        Reaction[] Tastes(RanchCreature creature) => [.. things.Select(thing => WellBeing.To(thing, creature, []))];
+        for (int family = 1; family <= 54; family++)
+        {
+            RanchCreature creature = Of(family, WellBeing.Fur), bare = Of(family, 86);
+            Assert.Equal(Tastes(creature), Tastes(creature with { Id = 2, Breed = 7 }));                     // all of a family have the same
+            foreach (var (how, many) in new[] { (Reaction.Amused, 1), (Reaction.Happy, 3), (Reaction.Indifferent, 1), (Reaction.Unhappy, 1) })
+                Assert.Equal(many, Tastes(creature).Count(each => each == how));
+            Assert.Equal(WellBeing.Brush, things[Array.IndexOf(Tastes(bare), Reaction.Unhappy)]);
+            Assert.Single(Tastes(bare), Reaction.Amused);
+            // The second time in a cycle leaves it as it was, and so does all else before the treat that it is after.
+            Assert.All(things, thing => Assert.Equal(Reaction.Indifferent, WellBeing.To(thing, creature, [thing])));
+            Assert.All(things, thing => Assert.Equal(Reaction.Indifferent, WellBeing.To(thing, creature, [], wantsTreat: true)));
+            Assert.Equal(Reaction.Amused, WellBeing.To(WellBeing.Treat, creature, [], wantsTreat: true));
+            Assert.Equal(Tastes(creature), things.Select(thing => WellBeing.To(thing, creature, [WellBeing.Treat], wantsTreat: true)));
+        }
+
+        Assert.True(Enumerable.Range(1, 54).Select(family => string.Join(',', Tastes(Of(family, WellBeing.Fur)))).Distinct().Count() > 20);
+        var hungry = new Creature(8, 1, default, "Kalrimir");
+        Assert.True(WellBeing.WantsTreat(hungry));
+        Assert.False(WellBeing.WantsTreat(hungry with { Done = [WellBeing.Treat] }));
+        Assert.False(WellBeing.WantsTreat(hungry with { Cycles = 1 }));
         if (MapTests.Client is not { } client)
             return;
+        // Those that cannot stand each other are families that can be bred, and have what the client calls a fight.
+        const int fights = 7;
+        RanchCreature[] all = [.. RanchCreature.All(client).Values];
+        int[] families = [.. all.Select(each => each.Family).Distinct()];
+        (int, int)[] rivals = [.. from one in families from other in families where WellBeing.AreRivals(one, other) select (one, other)];
+        Assert.Equal(10, rivals.Length);
+        Assert.All(rivals, pair => Assert.True(pair.Item1 != pair.Item2 && WellBeing.AreRivals(pair.Item2, pair.Item1)));
+        Assert.All(all, each => Assert.Contains(each.Behaviours, behaviour => behaviour.Sort == fights));
         using System.IO.Compression.ZipArchive particles = System.IO.Compression.ZipFile.OpenRead(Path.Combine(client, "contents", "particles", "particles.jar"));
         Assert.All(Enum.GetValues<Reaction>(), each => Assert.NotNull(particles.GetEntry($"{(int)each}.xps")));
     }
@@ -160,6 +183,8 @@ public sealed class RanchTests : IAsyncLifetime
             Assert.True(CharacterNames.IsValid(creature.Name));
             Assert.All(new[] { "fr", "en", "es", "pt" }, language => Assert.NotEqual(new ItemNames(folder, ItemNames.Monsters).Of(RanchCreature.All(folder)[creature.Kind].Breed, language), creature.Name));
 
+            Assert.InRange(_server.Ranches.AtFirst, 324 / 5, 324 / 2);                    // plenty of what gives powder; here, with room to build
+            _server.Ranches.AtFirst = 40;
             await client.SayAsync("RanchEnterRequest", WorldChannel, new WireWriter().Int(1).ToArray());
             // Of its own ranch the client is told all it knows again, and to take it from there.
             WireReader known = await client.WaitForAsync("KnownRanches");
@@ -176,7 +201,7 @@ public sealed class RanchTests : IAsyncLifetime
 
             var maps = new WorldMaps(folder);
             HashSet<(int, int)> litter = [.. _store.Storage.Ranches.Of(account).Ranches[1].Growing.Select(each => (each.X, each.Y))];
-            Assert.InRange(litter.Count, 100, 160);
+            Assert.Equal(4 * 40, litter.Count);
             bool IsFree(int x, int y) => maps.At(1440, x, y).Any(ground => ground.Walkable) && !litter.Contains((x, y));
             RanchSector island = RanchKind.All(folder)[1].Sectors.First(sector => sector.Cells.Any(cell => Square(cell).All(each => sector.Has(each.X, each.Y) && IsFree(each.X, each.Y) && each != (28, 6))));
             (int X, int Y) corner = island.Cells.First(cell => Square(cell).All(each => island.Has(each.X, each.Y) && IsFree(each.X, each.Y) && each != (28, 6)));
@@ -200,7 +225,10 @@ public sealed class RanchTests : IAsyncLifetime
             refused.Long();
             Assert.False(refused.Bool());
 
-            RanchCare brush = RanchCreature.All(folder)[creature.Kind].Cares.First(care => care is { Label: 480 });
+            // Something that it likes; one that is after a treat would care for nothing else.
+            RanchCreature sort = RanchCreature.All(folder)[creature.Kind];
+            Assert.False(WellBeing.WantsTreat(creature));
+            RanchCare brush = sort.Cares.First(care => care.Label is >= WellBeing.Stroke and <= WellBeing.Lullaby and not WellBeing.Treat && WellBeing.To(care.Label, sort, []) == Reaction.Happy);
             await client.SayAsync("CreatureCareRequest", WorldChannel, new WireWriter().Long(creature.Uid).Int(brush.Id).ToArray());
             WireReader busy = await client.WaitForAsync("CreatureBusy");
             Assert.Equal((1440L, creature.Uid, true), (busy.Long(), busy.Long(), busy.Bool()));
@@ -210,6 +238,13 @@ public sealed class RanchTests : IAsyncLifetime
             WireReader reacts = await client.WaitForAsync("CreatureReacts");
             Assert.Equal((1440L, creature.Uid, "", true), (reacts.Long(), reacts.Long(), reacts.Text(), reacts.Bool()));
             Assert.Equal(WellBeing.To(brush.Label, RanchCreature.All(folder)[creature.Kind], []), (Reaction)reacts.Int());
+            // It says how it takes a call too.
+            RanchCare call = sort.Cares.First(care => care.Label == 459);
+            Creature called = _store.Storage.Ranches.Of(account).Creatures.Single();
+            await Task.Delay(brush.Milliseconds > 3000 ? 500 : 200);
+            await client.SayAsync("CreatureCareRequest", WorldChannel, new WireWriter().Long(creature.Uid).Int(call.Id).ToArray());
+            reacts = await client.WaitForAsync("CreatureReacts");
+            Assert.Equal((1440L, creature.Uid, "", true, WellBeing.ToCall(called)), (reacts.Long(), reacts.Long(), reacts.Text(), reacts.Bool(), (Reaction)reacts.Int()));
             creature = _store.Storage.Ranches.Of(account).Creatures.Single();
             Assert.True(creature.Cared);
             Assert.Equal([brush.Label], creature.Done);
@@ -272,6 +307,90 @@ public sealed class RanchTests : IAsyncLifetime
         Assert.Equal([0, 1, 2], feeder.Supplies.Select(supply => supply.Quality).Distinct().Order());
         Assert.All(feeder.Supplies, supply => Assert.NotEmpty(feeder.VersionFor(supply.Slot).Parts));
         Assert.Equal(feeder.First, feeder.VersionFor().Id);
+    }
+
+    [Fact]
+    public async Task A_feeder_and_a_trough_say_what_is_in_them_as_they_look()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        const long food = 501, water = 502, cat = 503;
+        const int ranchWorld = 1440;
+        long account = FakeAccounts.Staff.Length;
+        long id = _store.Add(new WakfuCharacter(0, account, "Belnador", 8, [1, 2], new Place(527, 8, 53, 0)) { IsNew = false })!.Id;
+        IReadOnlyDictionary<int, RanchBuilding> kinds = RanchBuilding.All(folder);
+        RanchCreature sort = RanchCreature.All(folder)[8];
+        RanchSupply feed = kinds[Feeder].Supplies.First(supply => sort.Traits.Contains(supply.Diet)), drink = kinds[Trough].Supplies.Single();
+
+        // A paddock with a creature, and in it a feeder and a trough where there has never been anything.
+        RanchBook book = _store.Storage.Ranches.Of(account);
+        Ranch ranch = book.Ranches[1] = new Ranch { Littered = _clock.GetUtcNow() };
+        foreach (var (cell, at) in Square((8, 8)).Where(cell => cell.X is 8 or 12 || cell.Y is 8 or 12).Select((cell, at) => (cell, at)))
+            ranch.Buildings.Add(new PlacedBuilding(at + 1, Fence, 1, true, 0, cell.X, cell.Y));
+        ranch.Buildings.Add(new PlacedBuilding(food, Feeder, 1, false, 1, 9, 9));
+        ranch.Buildings.Add(new PlacedBuilding(water, Trough, 1, false, 1, 11, 9));
+        book.Creatures.Add(new Creature(cat, sort.Id, _clock.GetUtcNow(), "Minou") { Ranch = 1, X = 10, Y = 11, Since = _clock.GetUtcNow() });
+        _store.Storage.Ranches.Save(book);
+
+        (FakeClient client, _) = await FakeClient.ArriveAsync(_server.Port, FakeAccounts.Staff);
+        using (client)
+        {
+            await client.SayAsync("CharacterSelectionRequest", Channel, new WireWriter().Long(id).LongText("Belnador").ToArray());
+            await client.WaitForAsync("EnterWorld");
+            await client.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+            await client.WaitForAsync("ActorSpawnPhase");
+            foreach (int item in new[] { KeyOfTheFirst, feed.Item, drink.Item })
+            {
+                await client.SayAsync("VicinityChatRequest", WorldChannel, new WireWriter().Text($".item {item} 5").ToArray());
+                await client.WaitForItemAsync();
+            }
+
+            await client.SayAsync("RanchEnterRequest", WorldChannel, new WireWriter().Int(1).ToArray());
+            await client.WaitForAsync("EnterWorld");
+            await client.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+            await client.WaitForAsync("ActorSpawnPhase");
+
+            // The client looks for what a building holds among the items it takes: with anything else, it draws it full and says that it is empty.
+            async Task<(long Uid, int Look, int Item, int Quantity, long Model, short State)> ChangedAsync()
+            {
+                WireReader sheet = await client.WaitForAsync("RanchBuildingMoved");
+                Assert.Equal((ranchWorld, true), (sheet.Long(), sheet.Bool()));
+                long uid = sheet.Long();
+                sheet.Int();
+                int look = sheet.Int();
+                Turn.Read(sheet);
+                sheet.Raw(4 + 4);
+                int item = sheet.Int(), quantity = sheet.Int();
+                await client.WaitForAsync("ElementsGone");
+                WireReader piece = await client.WaitForAsync("ElementsPut");
+                Assert.Equal(1, piece.Short());
+                piece.Long();
+                long model = piece.Long();
+                return (uid, look, item, quantity, model, new WireReader(SerialParts.Unpack(piece.Raw(piece.Short()))[2]).Short());
+            }
+
+            (long, int, int, int, long, short) Holding(long uid, int kind, RanchSupply? held, int quantity)
+            {
+                RanchBuildingVersion look = kinds[kind].VersionFor(held?.Slot ?? -1);
+                return (uid, look.Id, held?.Item ?? -1, quantity, look.Parts[(false, 1)][0].Model, (short)(held is null ? 1 : 2));
+            }
+
+            Task FillAsync(long uid, RanchSupply with, int quantity) => client.SayAsync("RanchFillRequest", WorldChannel, new WireWriter().Long(uid).Int(with.Item).Int(quantity).ToArray());
+
+            await FillAsync(food, feed, 3);
+            Assert.Equal(Holding(food, Feeder, feed, 3), await ChangedAsync());
+            await client.SayAsync("RanchEmptyRequest", WorldChannel, new WireWriter().Long(food).ToArray());
+            Assert.Equal(Holding(food, Feeder, null, 0), await ChangedAsync());
+            await FillAsync(food, feed, 1);
+            Assert.Equal(Holding(food, Feeder, feed, 1), await ChangedAsync());
+            await FillAsync(water, drink, 1);
+            Assert.Equal(Holding(water, Trough, drink, 1), await ChangedAsync());
+
+            // The creature eats and drinks all there is at the end of its cycle.
+            _clock.Later = TimeSpan.FromSeconds(sort.Cycle + 60);
+            Assert.Equal(Holding(food, Feeder, null, 0), await ChangedAsync());
+            Assert.Equal(Holding(water, Trough, null, 0), await ChangedAsync());
+        }
     }
 
     private static IEnumerable<(int X, int Y)> Square((int X, int Y) corner) => Enumerable.Range(0, 25).Select(cell => (corner.X + cell % 5, corner.Y + cell / 5));

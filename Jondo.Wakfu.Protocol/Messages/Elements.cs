@@ -27,6 +27,9 @@ public sealed record ElementState(long Id, short State)
     /// <summary>For the board of a building of a haven world, which one it is of.</summary>
     public long? Building { get; init; }
 
+    /// <summary>For a haven bag in the street, whose it is and how it looks.</summary>
+    public HavenBagSpot? Bag { get; init; }
+
     public byte[] Pack()
     {
         List<(int, byte[])> parts = [StateOfIt];
@@ -34,6 +37,8 @@ public sealed record ElementState(long Id, short State)
             parts.Add((spot.IsPlain ? OwnPart : PlacePart, spot.Pack()));
         if (Building is { } building)
             parts.Add((OwnPart, new WireWriter().Long(building).ToArray()));
+        if (Bag is { } bag)
+            parts.Add((OwnPart, bag.Pack()));
         if (Sitter is { } sitter)
             parts.Add((SitterPart, new WireWriter().Long(sitter).ToArray()));
         return SerialParts.Pack([.. parts]);

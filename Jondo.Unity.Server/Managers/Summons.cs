@@ -67,6 +67,14 @@ namespace Jondo.Unity.Server.Managers
         public int BonusInteligencia { get; init; }
         public int BonusSuerte { get; init; }
         public int BonusAgilidad { get; init; }
+        public int Wisdom { get; init; }
+        public int BonusWisdom { get; init; }
+
+        /// <summary>What the grade itself dodges of a removal of points, and adds to escape and tackle.</summary>
+        public int DodgeAP { get; init; }
+        public int DodgeMP { get; init; }
+        public int BonusEscape { get; init; }
+        public int BonusTackle { get; init; }
         public int BonusDeDanos { get; init; }
 
         /// <summary>The grade's four elemental bonus damages, each on its own (<c>bonusEarthDamage</c>…).</summary>
@@ -246,6 +254,17 @@ namespace Jondo.Unity.Server.Managers
             }
 
             if (receta.Raza == OsamodasRace) InheritFromOsamodas(invocado, receta, quienInvoca);
+
+            // The rest of its sheet comes of those, as a monster's does: a tenth of its agility to escape and to
+            // tackle -- the Sadida's doll (5895) is there to hold, and held nobody --, a tenth of its wisdom to dodge
+            // and to remove points. INFERRED that wisdom grows with the summoner as the other four do.
+            const int PerPoint = 10;
+            int fromWisdom = CaracteristicaDelInvocado(receta.Wisdom, receta.BonusWisdom, nivelQueEscala) / PerPoint;
+            Handlers.FightHandler.SetTackleSheet(invocado, invocado.Agility, receta.BonusEscape, receta.BonusTackle);
+            invocado.Otras[EffectEngine.EsquivaPA] = receta.DodgeAP + fromWisdom;
+            invocado.Otras[EffectEngine.EsquivaPM] = receta.DodgeMP + fromWisdom;
+            invocado.Otras[EffectEngine.RetiraPA] = fromWisdom;
+            invocado.Otras[EffectEngine.RetiraPM] = fromWisdom;
         }
 
         /// <summary>The race of the Osamodas' creatures, 8070 to 8083: Tofus, Bouftous, Crapauds, Dragons and the rest.</summary>
@@ -462,6 +481,12 @@ namespace Jondo.Unity.Server.Managers
                     BonusInteligencia = Math.Max(0, gr.BonusIntelligence),
                     BonusSuerte = Math.Max(0, gr.BonusChance),
                     BonusAgilidad = Math.Max(0, gr.BonusAgility),
+                    Wisdom = gr.Wisdom,
+                    BonusWisdom = Math.Max(0, gr.BonusWisdom),
+                    DodgeAP = gr.DodgeAP,
+                    DodgeMP = gr.DodgeMP,
+                    BonusEscape = gr.BonusEscape,
+                    BonusTackle = gr.BonusTackle,
                     BonusDeDanos = Math.Max(0, bonusDanos),
                     BonusDanosTierra = Math.Max(0, gr.EarthDamage),
                     BonusDanosFuego = Math.Max(0, gr.FireDamage),

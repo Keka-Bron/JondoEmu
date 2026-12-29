@@ -518,6 +518,9 @@ namespace Jondo.Unity.World.Fights
         /// <summary>The end-of-fight numbers of each person, by character id.</summary>
         private readonly Dictionary<long, FightStatistics> _statistics = new Dictionary<long, FightStatistics>();
 
+        /// <summary>Who already has this fight in his lifetime statistics, whichever way he left it.</summary>
+        public HashSet<long> LifetimeRecorded { get; } = new HashSet<long>();
+
         /// <summary>This person's numbers so far, started at zero the first time they are asked for.</summary>
         public FightStatistics StatisticsOf(long characterId)
         {

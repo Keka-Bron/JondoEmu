@@ -12,7 +12,7 @@ namespace Jondo.Unity.Launcher.Setup
     {
         public string Root { get; set; } = InstallLayout.DefaultRoot;
         public string Repository { get; set; } = ReleaseFeed.DefaultRepository;
-        public ReleaseProvider Provider { get; set; } = ReleaseProvider.GitHub;
+        public ReleaseProvider Provider { get; set; } = ReleaseFeed.DefaultProvider;
 
         /// <summary>The client the player already has; empty to download it.</summary>
         public string ExistingClient { get; set; } = "";
@@ -255,8 +255,7 @@ namespace Jondo.Unity.Launcher.Setup
             state.Client = client;
             layout.Save(state);
             UI.LauncherPreferences.SetClientExecutable(client, GameVersion.Stable);
-            UI.LauncherPreferences.SaveServerConnection(_options.ServerIsLocal, _options.ServerHost,
-                ports: _options.ServerPorts);
+            UI.LauncherPreferences.SaveInstalledServer(_options.ServerIsLocal, _options.ServerHost, _options.ServerPorts);
 
             // 7-9. MelonLoader, the mods and its first run, on Windows.
             if (OperatingSystem.IsWindows())

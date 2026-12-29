@@ -48,6 +48,13 @@ public sealed record HavenBagSheet(long Account, long Owner, string Name, IReadO
     }
 }
 
+/// <summary>A haven bag where its owner has gone into it: the client draws it by its look and says whose it is.</summary>
+public sealed record HavenBagSpot(long Id, int X, int Y, short Altitude, HavenBagSheet Bag)
+{
+    public byte[] Pack() => new WireWriter().Long(Id).Int(X).Int(Y).Short(Altitude).Bool(Bag.Locked).Bool(false) // and no shop
+        .Long(Bag.Account).Long(Bag.Owner).ShortText(Bag.Name).Long(Bag.Guild).Int(Bag.Look).Byte(0).Byte(0).ToArray(); // with nothing on show
+}
+
 /// <summary>A tune, by the list of the client that it is in.</summary>
 public sealed record HavenTune(short List, long Id);
 

@@ -8,8 +8,8 @@ namespace Jondo.Wakfu.Server.World;
 /// </summary>
 public sealed class Territories
 {
-    /// <summary>Ours: the levels from which groups are of four and of six at most; they are of three before.</summary>
-    private const int OfFour = 10, OfSix = 25;
+    /// <summary>The family that goes in groups of three at most.</summary>
+    private const int BowMeows = 302;
 
     /// <summary>Whoever is this much above the lowest of its family is another boss of its dungeon.</summary>
     private const int SameKindOfLevel = 12;
@@ -54,7 +54,7 @@ public sealed class Territories
         .. Of(world).Where(territory => territory.Ground.Count > 0).SelectMany(territory => territory.Protector.Monsters.Select(wanted =>
         {
             Monster[] kinds = KindsOf(wanted.Family);
-            int most = kinds.Length == 0 ? 0 : kinds.Min(kind => kind.MinLevel) switch { < OfFour => 3, < OfSix => 4, _ => Sizes.Count };
+            int most = kinds.Length == 0 ? 0 : wanted.Family == BowMeows ? 3 : Sizes.Count;
             int groups = (int)(Wished(wanted) / Average(most));
             return new MonsterArea(world, territory.Protector.X, territory.Protector.Y, 0, kinds.Length == 0 ? 0 : groups, [.. kinds.Select(kind => kind.Id)])
             {
@@ -65,7 +65,7 @@ public sealed class Territories
 
     /// <summary>
     /// How often a group is of one monster, of two and so on up to seven, in hundredths, as the game's developers told in
-    /// their notes about the experience. Ours: where the first levels are, the biggest do not come.
+    /// their notes about the experience, whatever the level. Those who play the official game say that only the Bow Meows go in few.
     /// </summary>
     internal static IReadOnlyList<int> Sizes { get; } = [10, 17, 17, 17, 17, 17, 5];
 

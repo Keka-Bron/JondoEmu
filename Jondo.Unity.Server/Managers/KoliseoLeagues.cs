@@ -81,11 +81,18 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>The higher of two leagues, either possibly <see cref="None"/>.</summary>
         public static int Higher(int a, int b) => Rank(a) >= Rank(b) ? a : b;
 
+        // 3.6 help 1180972 includes 4000 in Legend. The raw top of Diamond V is
+        // also 4000. Keep the existing lower bound for a player already in Legend.
+        private static bool EntersLegend(IReadOnlyList<League> all, int rating)
+            => all.Count >= 2 && all[^1].Last && rating >= all[^2].High
+                && Jondo.Unity.Protocol.Game.Wire.GameCodec.JondoVersion.StartsWith("3.6.", StringComparison.Ordinal);
+
         /// <summary>The league a rating is placed in: the first whose top it does not pass.</summary>
         public static int Place(int rating)
         {
             var all = All;
             if (all.Count == 0) return None;
+            if (EntersLegend(all, rating)) return all[^1].Id;
             foreach (var league in all)
                 if (league.Last || rating <= league.High) return league.Id;
             return all[^1].Id;
@@ -98,6 +105,7 @@ namespace Jondo.Unity.Server.Managers
         public static int Move(int current, int rating)
         {
             var all = All;
+            if (EntersLegend(all, rating)) return all[^1].Id;
             int at = Rank(current);
             if (at < 0) return Place(rating);
             var here = all[at];

@@ -15,6 +15,8 @@ internal sealed class ServerMetrics : IDisposable
     private TimeSpan _previousCpu;
     private long _previousBytes;
     private double _cpu, _rate;
+    internal double Cpu => _cpu;
+    internal double Rate => _rate;
 
     internal ServerMetrics()
     {

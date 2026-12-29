@@ -25,8 +25,14 @@ public sealed record NationOffers(IReadOnlyList<NationOffer> Nations) : IToClien
     }
 }
 
-/// <summary>The player is of a nation now.</summary>
-public sealed record NationJoined(int Nation) : IToClient
+/// <summary>The player begins to serve what it owes to a nation: its client counts the points up by itself, shows how long is left and says when it is over.</summary>
+public sealed record SentenceBegins(int Nation) : IToClient
+{
+    public void Write(WireWriter writer) => writer.Int(Nation);
+}
+
+/// <summary>The player serves no longer; only for one whose clock still runs.</summary>
+public sealed record SentenceEnds(int Nation) : IToClient
 {
     public void Write(WireWriter writer) => writer.Int(Nation);
 }
@@ -208,7 +214,7 @@ public sealed record VoteBegins(DateTimeOffset Since, TimeSpan Lasts) : IToClien
 }
 
 /// <summary>The nation of a player has voted.</summary>
-/// <param name="Chosen">Whether they had anybody to choose from.</param>
+/// <param name="Chosen">False when whoever governed goes on because nobody else wanted to.</param>
 /// <param name="Governor">Nobody when null.</param>
 public sealed record VoteEnds(DateTimeOffset Began, DateTimeOffset Next, TimeSpan Lasts, bool Chosen, string? Governor, string? Before) : IToClient
 {
@@ -278,6 +284,12 @@ public sealed record NationSheet(int Id)
     public bool IsVoting { get; init; }
     public IReadOnlyCollection<long> Laws { get; init; } = [];
 
+    /// <summary>Whether whoever governs has still not changed them since it was chosen, which it does once for nothing.</summary>
+    public bool MayChangeLaws { get; init; }
+
+    /// <summary>The world of its prison and where one comes to in it; the client knows by it whether somebody is a prisoner.</summary>
+    public (short World, int X, int Y, short Altitude) Prison { get; init; }
+
     /// <summary>How it gets on with others: -1 enemies, 1 allies.</summary>
     public IReadOnlyDictionary<int, int> Links { get; init; } = new Dictionary<int, int>();
     public IReadOnlyList<HeldTerritory> Territories { get; init; } = [];
@@ -290,7 +302,7 @@ public sealed record NationSheet(int Id)
     {
         WireWriter writer = new WireWriter().Byte(ForItsCitizens).Int(Id);
         writer.Long((long)Voting.TotalSeconds).Long((long)Between.TotalSeconds).Long(VotesSince.ToUnixTimeMilliseconds()).Bool(IsVoting);
-        writer.Bool(false).Short(Laws.Count);            // no change of laws held back
+        writer.Bool(MayChangeLaws).Short(Laws.Count);
         foreach (long law in Laws)
             writer.Long(law);
         writer.Short(Links.Count);
@@ -299,7 +311,7 @@ public sealed record NationSheet(int Id)
         writer.Short(Asked.Count);
         foreach (var (other, link) in Asked)
             writer.Int(other).Byte(link);
-        writer.Short(0).Int(0).Int(0).Short(0);          // nobody in its jail
+        writer.Short(Prison.World).Int(Prison.X).Int(Prison.Y).Short(Prison.Altitude);
         writer.Bool(Governor is not null);
         Governor?.Write(writer);
         writer.Int(Territories.Count);

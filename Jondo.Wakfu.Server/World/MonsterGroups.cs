@@ -587,7 +587,8 @@ public sealed class MonsterGroups : IAsyncDisposable
     /// <summary>All that somebody has to hear of a group when it comes into sight.</summary>
     private static IEnumerable<IToClient> Seen(MonsterGroup group) =>
     [
-        Spawn(group), .. group.Monsters.Where(monster => monster.Fallen).Select(monster => new MonsterProperty(monster.Id, MonsterProperty.Dead)), .. group.Monsters.SelectMany(Spent),
+        Spawn(group), .. group.Circles,
+        .. group.Monsters.Where(monster => monster.Fallen).Select(monster => new MonsterProperty(monster.Id, MonsterProperty.Dead)), .. group.Monsters.SelectMany(Spent),
     ];
 
     private static ActorSpawn Spawn(MonsterGroup group) =>

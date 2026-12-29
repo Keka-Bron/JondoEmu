@@ -315,6 +315,9 @@ public sealed class LandHandler(IWakfuLands store, NationHandler nations, ItemHa
         return HarvestConditions.From(protector, living, kind);
     }
 
+    /// <summary>The nation that holds the land of a cell; 0 for none.</summary>
+    public int NationAt(Place place) => HolderAt(place)?.Nation ?? 0;
+
     private Protector? HolderAt(Place place) => _territories?.At(place) is { } here && nations.ProtectorOf(here.Id) is { Nation: not 0 } protector ? protector : null;
 
     /// <summary>Somebody goes against monsters: some may be of a family that is protected there.</summary>

@@ -97,7 +97,7 @@ internal sealed class MarketplaceWorld : IMarketplaceWorld, IMarketplaceSystemPu
         var (listing, offer) = bought.Value;
         try
         {
-            BankHandler.RefreshWindowsAsync(listing.SellerAccountId, null).GetAwaiter().GetResult();
+            BankHandler.RefreshWindowsAsync(listing.SellerBank, null).GetAwaiter().GetResult();
             MarketplaceHandler.NotifySellerPaidAsync(listing).GetAwaiter().GetResult();
         }
         catch (Exception ex) { Console.WriteLine($"[Server mods] Marketplace sale notification failed: {ex.Message}"); }

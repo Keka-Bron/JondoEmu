@@ -23,7 +23,7 @@ public sealed record Guild(long Id, string Name, long Blazon)
         int week = World.GameCalendar.Week(now);
         if (week < WeekStart)
             return this;
-        int cap = Active(42) ? 9000 : 7500;
+        int cap = WeeklyLimit;
         int used = WeekStart == week ? EarnedThisWeek : 0;
         int room = Math.Min(cap - used, Math.Min(int.MaxValue - Points, int.MaxValue - TotalPoints));
         if (room <= 0)
@@ -80,7 +80,28 @@ public sealed record Guild(long Id, string Name, long Blazon)
 
     public GuildMark Mark => new(Id, Blazon, Level, Name);
 
-    public GuildSheet Sheet => new(Mark, Description, Message, Points, TotalPoints, Ranks, Members, Bonuses);
+    /// <summary>The most points it can earn in a week.</summary>
+    public int WeeklyLimit => Active(42) ? 9000 : 7500;
+
+    /// <param name="shown">The day by the clock that the client was given: it knows a week by its number in the year.</param>
+    /// <param name="language">The one it is played in, which says how it numbers them.</param>
+    public GuildSheet SheetAt(DateTimeOffset now, DateTime shown, string language) => new(Mark, Description, Message, Points, TotalPoints, Ranks, Members, Bonuses)
+    {
+        Weekly = (WeeklyLimit, World.GameCalendar.Week(now) == WeekStart ? EarnedThisWeek : 0, WeekShown(shown, language)),
+    };
+
+    /// <summary>
+    /// The number of a week for a client, by the calendar of its Java. All begin on Monday; the first of a year is the one with its first
+    /// day, but in French, where it is the one with most of its days in it (the client has no country for Spanish, and those of English and
+    /// Portuguese are the United States and Brazil: MR).
+    /// </summary>
+    internal static int WeekShown(DateTime day, string language)
+    {
+        if (language == "fr")
+            return System.Globalization.ISOWeek.GetWeekOfYear(day);
+        DateTime sunday = day.AddDays((7 - (int)day.DayOfWeek) % 7);
+        return System.Globalization.CultureInfo.InvariantCulture.Calendar.GetWeekOfYear(sunday, System.Globalization.CalendarWeekRule.FirstDay, DayOfWeek.Monday);
+    }
 
     public GuildMemberSheet? Member(long character) => Members.FirstOrDefault(member => member.Id == character);
 

@@ -79,6 +79,14 @@ public sealed class PotionTests : IAsyncLifetime
         Shown(Me().States[ExperienceState]);
         Assert.InRange(Me().States[ExperienceState].Effects[0].Effect.Lasts!.Value.Left, (long)TimeSpan.FromMinutes(100).TotalMilliseconds, (long)TimeSpan.FromMinutes(110).TotalMilliseconds);
 
+        // The client loses the one of the world when a fight ends, and gets it again with the time it has left.
+        var before = Me().States[ExperienceState];
+        await _server.States.AgainAsync(Me());
+        var after = Me().States[ExperienceState];
+        Assert.NotSame(before, after);
+        Assert.NotEqual(before.Effects[0].Effect.Uid, after.Effects[0].Effect.Uid);
+        Assert.InRange(after.Effects[0].Effect.Lasts!.Value.Left, (long)TimeSpan.FromMinutes(100).TotalMilliseconds, (long)TimeSpan.FromMinutes(110).TotalMilliseconds);
+
         _clock.Ahead = TimeSpan.FromDays(30);
         _clock.Advance(TimeSpan.FromDays(30));
         await again.WaitForAsync("WorldEffectEnds");

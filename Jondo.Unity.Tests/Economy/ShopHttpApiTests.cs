@@ -176,6 +176,21 @@ public sealed class ShopHttpApiTests
     }
 
     [Fact]
+    public async Task The_subscribe_buttons_category_is_the_subscriptions_one()
+    {
+        var catalog = ShopCatalog.Parse(JsonSerializer.Serialize(new
+        {
+            schemaVersion = 1, version = "subscribe", capturedAt = "2026-12-13T00:00:00Z",
+            categories = new object[] { new { id = "964", name = "Abonnements" } },
+            articles = new[] { Item() with { CategoryIds = ["964"] } }
+        }));
+        foreach (var route in new[] { "categories/848", "categories/848/promoteGroup" })
+            using (Read(await Request(route, catalog: catalog))) { }
+        using var page = Read(await Request("catalog-pages:get", "POST", """{"category_id":"848"}""", catalog: catalog));
+        Assert.Equal(1, page.RootElement.GetProperty("articles").GetProperty("count").GetInt32());
+    }
+
+    [Fact]
     public async Task Category_children_pagination_search_and_home_include_the_same_catalogue()
     {
         var catalog = Catalog(Item(), Item("101") with { Name = "Compagnon", CategoryIds = ["1"] });

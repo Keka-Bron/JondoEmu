@@ -9,6 +9,13 @@ public sealed class PlayerQuestions(WakfuConnection client, QuestBook book, Ques
     /// <summary>The hero that is asked about, with what it carries and wears, when it is not the character that its player leads.</summary>
     public (Characters.WakfuCharacter Character, Items.Belongings? Bags, Builds.CharacterBuilds? Builds)? Hero { get; init; }
 
+    /// <summary>What a hero has eaten or drunk and still lasts, with its levels.</summary>
+    public Func<long, IReadOnlyList<(int State, int Level)>> LastingOf { get; init; } = _ => [];
+
+    /// <summary>The level of a state it is in; null when it is not.</summary>
+    private int? StateOf(int id) => Hero is { } hero ? LastingOf(hero.Character.Id).Where(each => each.State == id).Select(each => (int?)each.Level).FirstOrDefault()
+        : client.States.TryGetValue(id, out var state) ? state.Level : null;
+
     internal Func<bool> OgrestDown { get; init; } = () => false;
     public Func<int, int> CraftLevel { get; init; } = _ => 0;
 
@@ -94,12 +101,14 @@ public sealed class PlayerQuestions(WakfuConnection client, QuestBook book, Ques
             "getachievementcategorycompletecount" => Of(first).Count(quest => log.Finished.ContainsKey(quest.Id)),
             "getachievementcategorycount" => Of(first).Count(),
             "getachievementcategorycanberesetcount" => Of(first).Count(quest => log.Started.ContainsKey(quest.Id) && Answer("canresetachievement", [new CriterionValue(quest.Id, null)]) != 0),
-            "hasstate" => Yes(client.States.TryGetValue(first, out var state) && (given.Count(each => each.Text is null) < 2 || state.Level == (int)given[1].Number)),
-            "hasstatefromlevel" => Yes(client.States.TryGetValue(first, out var state) && (given.Count(each => each.Text is null) < 2 || state.Level >= (int)given[1].Number)),
-            "getstatelevel" => client.States.TryGetValue(first, out var state) ? state.Level : Nothing,
+            "hasstate" => Yes(StateOf(first) is { } state && (given.Count(each => each.Text is null) < 2 || state == (int)given[1].Number)),
+            "hasstatefromlevel" => Yes(StateOf(first) is { } state && (given.Count(each => each.Text is null) < 2 || state >= (int)given[1].Number)),
+            "getstatelevel" => StateOf(first) ?? Nothing,
             "ishero" => Yes(Hero is not null),
             "isinhavenbag" => Yes(character.Place.World == HavenBag),
             "isinadminjail" => Yes(character.Place.World == AdminJail),
+            "isinnationjail" => Yes(Prison.IsOne(character.Place.World)),
+            "getjailinstanceid" => Prison.WorldOf(first),
             "isdungeon" => Yes(client.Run is not null),
             "getguildlevel" => client.Guild.Level,
             "getcrimescore" => NationScore(given.Count > 0 ? first : character.Nation),

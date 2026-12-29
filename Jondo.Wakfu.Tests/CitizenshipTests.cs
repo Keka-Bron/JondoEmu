@@ -62,8 +62,8 @@ public sealed class CitizenshipTests
         if (MapTests.Client is not { } folder)
             return;
         var laws = NationLaw.All(folder).ToDictionary(each => each.Id);
-        Assert.Equal(new NationLaw(9, LawKind.Devotion, 10, 0), laws[9]);
-        Assert.Equal(new NationLaw(7, LawKind.Disobedience, -10, -1), laws[7]);
+        Assert.Equal((LawKind.Devotion, 10, 0, true), (laws[9].Kind, laws[9].Points, laws[9].Percent, laws[9].IsLocked));
+        Assert.Equal((LawKind.Disobedience, -10, -1, 3, false), (laws[7].Kind, laws[7].Points, laws[7].Percent, laws[7].Cost, laws[7].IsLocked));
         Assert.Equal(LawKind.DomesticTrade, laws[24].Kind);
         Assert.Equal(LawKind.ForeignTrade, laws[25].Kind);
         Assert.Equal(LawKind.OneParty, laws[28].Kind);

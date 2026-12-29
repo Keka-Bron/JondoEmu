@@ -165,7 +165,10 @@ public sealed class Population
     internal static bool InSight(Place one, Place other) =>
         one.IsWith(other) && Math.Abs(one.X - other.X) <= Sight && Math.Abs(one.Y - other.Y) <= Sight;
 
-    private static ActorSpawn Spawn(Member member) =>
+    /// <summary>What a character has done for each nation, for the others to see who is an outlaw.</summary>
+    public Func<long, IReadOnlyDictionary<int, int>> ScoresOf { get; set; } = _ => new Dictionary<int, int>();
+
+    private ActorSpawn Spawn(Member member) =>
         new([new SpawnedActor(ActorKind.Player, member.Id, (WorldEntry.SheetOf(member.Client.Character!) with
         {
             Worn = member.Client.Builds?.Seen ?? [],
@@ -177,6 +180,7 @@ public sealed class Population
             Rides = member.Client.Rides,
             Guild = member.Client.Guild,
             Pact = member.Client.Pact,
+            Scores = member.Client.IsSimulated ? new Dictionary<int, int>() : ScoresOf(member.Id),
             Lineage = WorldEntry.LineageOf(member.Client.Character!, member.Client.Builds),
         }).ForOthers())]);
 

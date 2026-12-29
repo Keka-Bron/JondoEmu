@@ -186,8 +186,7 @@ namespace Jondo.Unity.Server.Handlers
                 extra = extra * (100 + Almanax.BonusPercent(Almanax.BonusType.ChallengeBonus,
                     Almanax.ForFight(fight.RoleplayMapId, paying.Select(m => m.MonsterId), Array.Empty<int>(), inDungeon))) / 100;
             long xpBase = paying.Sum(m => (long)m.XpReward);
-            long xpAlone = ServerSettings.WithBonus(ConElExtra(xpBase, extra), ServerSettings.Current.ExperienceBonusPercent);
-            long kamasAlone = ServerSettings.WithBonus(ConElExtra(paying.Sum(m => 10L + (m.Level * 5L)), extra),
+            long kamasAlone = ServerSettings.WithBonus(paying.Sum(m => 10L + (m.Level * 5L)),
                                                        ServerSettings.Current.KamasBonusPercent);
             int strongest = paying.Count == 0 ? 0 : paying.Max(m => m.Level);
             int monsterLevels = paying.Sum(m => m.Level);
@@ -198,15 +197,16 @@ namespace Jondo.Unity.Server.Handlers
             for (int i = 0; i < winners.Count; i++)
             {
                 var (fighter, session) = winners[i];
+                var bonus = ChallengeHandler.BonusFor(session.State, extra);
                 Dictionary<int, int> loot;
                 var perfect = new List<RandomLoot.Drop>();
                 var own = new Dictionary<int, int>();
                 if (dream != null) using (SessionContext.Push(session)) loot = DreamLootOf(fight, dream);
-                else using (SessionContext.Push(session)) loot = RollLoot(fight, extra, perfect, own);
+                else using (SessionContext.Push(session)) loot = RollLoot(fight, bonus.Drop, perfect, own);
 
                 // A dream pays its own, the same to everyone. Elsewhere the group is the players of
                 // his side who are still in the fight -- standing or not --, not who walked out.
-                long xp = xpAlone;
+                long xp = ServerSettings.WithBonus(ConElExtra(xpBase, bonus.Experience), ServerSettings.Current.ExperienceBonusPercent);
                 if (shared)
                 {
                     var levels = fight.Aliados(fighter.Id)
@@ -222,7 +222,7 @@ namespace Jondo.Unity.Server.Handlers
                     xp = CombatExperience.WithCharacterBonus(xp, CombatExperience.BonusPercent(session.State));
                     if (CombatExperience.FightsUnderOwnPrism(fighter.Id, fight.RoleplayMapId))
                         xp = CombatExperience.WithCharacterBonus(xp, CombatExperience.AlliancePrismBonusPercent);
-                    xp = ServerSettings.WithBonus(ConElExtra(xp, extra), ServerSettings.Current.ExperienceBonusPercent);
+                    xp = ServerSettings.WithBonus(ConElExtra(xp, bonus.Experience), ServerSettings.Current.ExperienceBonusPercent);
                     using (SessionContext.Push(session)) xp = WithAlmanaxExperience(xp, paying, fight.RoleplayMapId, inDungeon);
                     // An open anomaly's zone: its 120 % (AnomalyHandler.ZoneBonusAt).
                     int zoneBonus = AnomalyHandler.ZoneBonusAt(fight.RoleplayMapId);
@@ -266,7 +266,8 @@ namespace Jondo.Unity.Server.Handlers
             }
             if (dream == null) RouteSharedLoot(plan);
             // A Gigalodón fight's salt goes into the raid's pool, the same amount for every winner.
-            if (dream == null) GuildRaidManager.ShareFightSalt(fight.FightId, plan.ToDictionary(p => p.Key, p => p.Value.Loot));
+            if (dream == null) GuildRaidManager.ShareFightSalt(fight.FightId, plan.ToDictionary(p => p.Key, p => p.Value.Loot),
+                PayingMonsters(fight).Select(m => m.MonsterId), TirarPorcentaje);
             _rewards[fight.FightId] = plan;
 
             if (dream != null)

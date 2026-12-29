@@ -12,6 +12,9 @@ public sealed record Dialog(int Id, IReadOnlyList<DialogReply> Replies, string W
     /// <summary>The kind of people who say it, for those of which the client knows it; 0 is not known.</summary>
     public int Speaker { get; init; }
 
+    /// <summary>The same when the client also says with which face, by a letter after the number.</summary>
+    public int Voice { get; init; }
+
     public static IReadOnlyDictionary<int, Dialog> All(string clientFolder) =>
         GameTable.Open(clientFolder, TableId.Dialog).Rows(Read, whole: true).ToDictionary(dialog => dialog.Id);
 
@@ -26,6 +29,7 @@ public sealed record Dialog(int Id, IReadOnlyList<DialogReply> Replies, string W
             replies[at] = new DialogReply(row.Int(), row.Text(), row.Int(), row.Bool());
         return new Dialog(id, replies, when)
         {
+            Voice = speaker.StartsWith(ByNpc, StringComparison.Ordinal) && int.TryParse(speaker.AsSpan(ByNpc.Length).TrimEnd("abcdefghijklmnopqrstuvwxyz"), out int voice) ? voice : 0,
             Speaker = speaker.StartsWith(ByNpc, StringComparison.Ordinal) && int.TryParse(speaker.AsSpan(ByNpc.Length), out int kind) ? kind : 0,
         };
     }

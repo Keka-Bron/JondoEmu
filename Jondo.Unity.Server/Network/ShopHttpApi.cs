@@ -86,7 +86,7 @@ internal static class ShopHttpApi
             {
                 RequireMethod(method, "GET");
                 var segments = route.Split('/');
-                var category = catalog.Categories.FirstOrDefault(c => c.Id == segments[1])
+                var category = catalog.Categories.FirstOrDefault(c => c.Id == Resolve(catalog, segments[1]))
                     ?? throw new ShopException(404, "category_not_found");
                 return segments.Length == 2 ? Json(200, Category(catalog, category))
                     : segments.Length == 3 && segments[2] == "breadcrumb"
@@ -471,8 +471,15 @@ internal static class ShopHttpApi
         { result.Insert(0, Category(catalog, category)); id = category.ParentId; }
         return result.ToArray();
     }
+    /// <summary>The client's subscribe buttons ask for category 848, a number written in its code; the captured
+    /// catalogue files the subscriptions under 964.</summary>
+    private static string? Resolve(ShopCatalog catalog, string? category) =>
+        category == "848" && !catalog.Categories.Any(c => c.Id == category)
+            && catalog.Categories.Any(c => c.Id == "964") ? "964" : category;
+
     private static IEnumerable<ShopArticle> SelectArticles(ShopCatalog catalog, string? category)
     {
+        category = Resolve(catalog, category);
         var ids = new HashSet<string>(StringComparer.Ordinal);
         if (!string.IsNullOrEmpty(category))
         {

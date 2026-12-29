@@ -63,8 +63,7 @@ internal sealed partial class CharacterWorld : ICharacterWorld, ICompanionWorld,
         using var context = SessionContext.Push(session);
         var backend = new GameEntryBackend();
         long formerId = session.CharacterId;
-        var previousNpcs = reload ? Array.Empty<long>()
-            : Npcs.Of(session.MapId).Where(Npcs.VisibleNow).Select(npc => npc.ContextualId).ToArray();
+        var previousActors = reload ? [] : JudgedActors(session.MapId);
         // The selection drops the harvest under way, and the client stays on the map waiting for its end: it could
         // no longer walk nor gather until it connected again.
         var harvested = session.State.Harvest?.Resource;
@@ -101,12 +100,16 @@ internal sealed partial class CharacterWorld : ICharacterWorld, ICompanionWorld,
         {
             await Quests.SendSwitchedJournalAsync(session, formerId);
             await Quests.SendMarksAsync(session, position.MapId);
-            // A same-map snapshot adds actors but does not remove omitted NPCs. Remove the
-            // former character's now-hidden NPCs before drawing this character's own forms.
-            var currentNpcs = Npcs.Of(position.MapId).Where(Npcs.VisibleNow).Select(npc => npc.ContextualId).ToHashSet();
-            foreach (long id in previousNpcs.Where(id => !currentNpcs.Contains(id)))
+            // A same-map snapshot adds actors but does not remove omitted ones. Remove the former
+            // character's now-hidden NPCs and monster groups before drawing this character's own forms.
+            previousActors.ExceptWith(JudgedActors(position.MapId));
+            foreach (long id in previousActors)
                 await session.SendAsync(new ContextRemoveElementEvent(id));
             await MapInformationService.Live.RefreshActorsAsync(session, character);
+#if !JONDO_MODERN_PROTOCOL
+            // The snapshot takes away what lies on the ground, too.
+            await GroundItemHandler.ShowAsync(session);
+#endif
             await Achievements.SendListAsync(session);
         }
 
@@ -125,6 +128,14 @@ internal sealed partial class CharacterWorld : ICharacterWorld, ICompanionWorld,
         }
         return true;
     }
+
+    /// <summary>The NPCs and the monster groups with a criterion that the character in session sees on a map.</summary>
+    private static HashSet<long> JudgedActors(long mapId)
+        => Npcs.Of(mapId).Where(Npcs.VisibleNow).Select(npc => npc.ContextualId)
+            .Concat(MobSpawnManager.GetMobsForMap(mapId)
+                .Where(group => !string.IsNullOrWhiteSpace(group.Criterion) && MobSpawnManager.SeenBy(group, mapId))
+                .Select(group => group.MobId))
+            .ToHashSet();
 
     public int? PartyOf(long characterId) => Parties.Of(characterId)?.Id;
     public bool IsInParty(long characterId) => Parties.IsInParty(characterId);

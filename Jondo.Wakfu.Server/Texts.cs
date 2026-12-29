@@ -11,6 +11,14 @@ internal static class Texts
         "The artifact broke. Pick up another one.", "El artefacto se rompió. Recoge otro.",
         "L’artéfact s’est brisé. Retourne en chercher un autre.", "O artefato quebrou. Pegue outro.");
 
+    public static string InPrison(string language) => In(language,
+        "You cannot leave the prison until you have served your time.", "No puedes salir de la prisión hasta cumplir tu condena.",
+        "Vous ne pouvez pas quitter la prison avant d'avoir purgé votre peine.", "Você não pode sair da prisão até cumprir sua pena.");
+
+    public static string NoPointsForLaws(string language, int price) => In(language,
+        $"You need {price} Citizenship Points to change the laws again.", $"Necesitas {price} puntos de ciudadanía para volver a cambiar las leyes.",
+        $"Il vous faut {price} points de citoyenneté pour changer à nouveau les lois.", $"Você precisa de {price} pontos de cidadania para mudar as leis de novo.");
+
     public static string NoPlayer(string language) => In(language,
         "Player offline", "Jugador desconectado", "Joueur hors ligne", "Jogador desconectado");
 

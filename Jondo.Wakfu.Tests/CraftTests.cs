@@ -256,6 +256,37 @@ public sealed class CraftTests : IAsyncLifetime
         Assert.Single(monsters.OfActor(body, fallen: true)!.Monsters[0].Taken);
     }
 
+    /// <summary>The dominant ones have the green circle under them, for who is there when they come and for who comes later.</summary>
+    [Fact]
+    public async Task Whoever_sees_a_dominant_group_sees_its_circle()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        const int gobball = 2;
+        int dominant = Monster.All(folder).Values.First(kind => kind.Rank == MonsterRank.Dominant).Id;
+        var here = new Place(527, 8, 53, 0);
+        long id = _store.Add(new WakfuCharacter(0, 3, "Belnador", 8, [1, 2], here) { IsNew = false })!.Id;
+        MonsterGroups monsters = _server.Parts.Population.Monsters!;
+        async Task<MonsterGroup> BringAsync(params int[] kinds) =>
+            Assert.Single(await monsters.BringAsync(new MonsterArea(here.World, here.X, here.Y, 2, 1, kinds) { Together = true, Passing = true }));
+
+        MonsterGroup first = await BringAsync(dominant, gobball);
+        (FakeClient me, _) = await FakeClient.ArriveAsync(_server.Port, "one");
+        using (me)
+        {
+            await me.SayAsync("CharacterSelectionRequest", Channel, new WireWriter().Long(id).LongText("Belnador").ToArray());
+            await me.WaitForAsync("EnterWorld");
+            await me.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+            await me.WaitForAsync("ResourcesAppear");
+            MonsterGroup second = await BringAsync(dominant), usual = await BringAsync(gobball);
+            await me.SayAsync("PlayedTimeRequest", WorldChannel, []);
+            await me.WaitForAsync("PlayedTime");
+            Assert.All([.. first.Monsters, .. second.Monsters], monster => Assert.True(me.HasHeard("ActorParticle", monster.Id)));
+            Assert.DoesNotContain(usual.Monsters, monster => me.HasHeard("ActorParticle", monster.Id));
+            Assert.True(me.HasHeard("ActorSpawn", usual.Monsters[0].Id));
+        }
+    }
+
     [Fact]
     public async Task The_client_is_told_how_each_seed_has_gone()
     {

@@ -8,7 +8,11 @@ namespace Jondo.Wakfu.Server.World;
 
 /// <summary>A state that somebody has outside of fights, with what it brings.</summary>
 /// <param name="Properties">What it lets its holder do in the worlds.</param>
-public sealed record WorldState(int Id, int Level, IReadOnlyList<WorldEffect> Effects, IReadOnlyList<int> Properties);
+public sealed record WorldState(int Id, int Level, IReadOnlyList<WorldEffect> Effects, IReadOnlyList<int> Properties)
+{
+    /// <summary>Whether it comes from what somebody has eaten or drunk: it is of that one alone, and not of those that go with it.</summary>
+    public bool Personal { get; init; }
+}
 
 /// <summary>The states that players have outside of fights: the client is told of each, and of what it brings.</summary>
 public sealed class WorldStates(Population population)
@@ -18,6 +22,22 @@ public sealed class WorldStates(Population population)
 
     /// <summary>Any row will do for what puts a state, but the client has to be told of one.</summary>
     public const int AnyRow = 223;
+
+    /// <summary>
+    /// The things that let whoever has them go where the others cannot, and the property each gives, by the client's own lists (eKh and
+    /// eMa): to jump over gaps, climb cliffs, walk on clouds and swim; and on the island of the Bellaphones to climb the high cliffs with
+    /// a hair, to swim with a scale and to fly with a feather. The client looks for the property only, and never for the thing.
+    /// </summary>
+    internal static IReadOnlyDictionary<int, int> Relics { get; } = new Dictionary<int, int>
+    {
+        [18103] = 85, [19434] = 105, [20784] = 117, [21599] = 118, [33627] = 10, [33628] = 11, [33629] = 9,
+    };
+
+    /// <summary>
+    /// Some of the rows of the client that give a property, one for each of those things: which property goes with the effect, and with
+    /// the same row for all, the last one would take the others away.
+    /// </summary>
+    internal static readonly int[] PropertyRows = [117384, 117385, 117386, 117387, 117388, 117389, 117390];
 
     /// <summary>How deep effects are followed inside others.</summary>
     private const int Deepest = 6;
@@ -84,7 +104,7 @@ public sealed class WorldStates(Population population)
         (long, long)? lasts = time is { } still
             ? (new DateTimeOffset(GameTime(Clock.GetUtcNow().UtcDateTime - (TimeSpan.FromSeconds(known.SecondsAt(level)) - still)), TimeSpan.Zero).ToUnixTimeMilliseconds(), (long)still.TotalMilliseconds)
             : null;
-        effects.Add(itself with { Effect = itself.Effect with { State = whole, Lasts = lasts } });
+        effects.Add(itself with { Effect = itself.Effect with { State = whole, Lasts = lasts, Origin = (EffectOrigin.World, 1) } });
         List<int> properties = [];
         foreach (SpellEffect each in known.Effects.Select(Spells.Effect).OfType<SpellEffect>().Where(each => each.Action == GivesProperty && each.Values.Count > 0 && Holds(client, each.Criterion)))
         {
@@ -99,7 +119,7 @@ public sealed class WorldStates(Population population)
             effects.Add(more with { Effect = more.Effect with { Stays = true, Origin = (EffectOrigin.State, whole) } });
         }
 
-        var put = new WorldState(state, level, effects, properties);
+        var put = new WorldState(state, level, effects, properties) { Personal = keeps };
         client.States[state] = put;
         // Written down before it is told: whoever is cut off at that moment has used up the potion all the same.
         if (keeps && time is { } kept)
@@ -129,6 +149,72 @@ public sealed class WorldStates(Population population)
             else if (!client.States.ContainsKey(state))
                 await PutAsync(client, state, putBy, level, true, left);
         }
+    }
+
+    /// <summary>Somebody is in a world: its client has forgotten in the last one what its things let it do.</summary>
+    public Task RelicsAgainAsync(WakfuConnection client)
+    {
+        client.Relics.Clear();
+        return RelicsAsync(client);
+    }
+
+    /// <summary>Tells the client of somebody what the things it has let it do, when it does not know yet.</summary>
+    public async Task RelicsAsync(WakfuConnection client)
+    {
+        if (client is not { Character: { } character, Belongings: { } belongings, IsSimulated: false })
+            return;
+        foreach (var (at, (thing, property)) in Relics.Index())
+            if (belongings.Count(thing) > 0 && client.Relics.TryAdd(thing, 0))
+                await client.SendAsync(new WorldEffect(new EffectExecution(0, 0, GivesProperty, PropertyRows[at], character.Id, character.Id, property)
+                {
+                    Uid = Interlocked.Increment(ref _lastUid), Stays = true, Origin = (EffectOrigin.World, 1),
+                }));
+    }
+
+    /// <summary>
+    /// The client of somebody has closed a fight: what it has eaten or drunk goes again with the time it has left. With the end of
+    /// what a fight says of the same state the client takes away the one of the world too.
+    /// </summary>
+    public async Task AgainAsync(WakfuConnection client)
+    {
+        await ShedAsync(client, [.. client.States.Values.Where(state => state.Personal).Select(state => state.Id)]);
+        await ArriveAsync(client);
+    }
+
+    /// <summary>What somebody who is not played now has eaten or drunk, and still lasts. Its client is told when it is played.</summary>
+    public IReadOnlyList<(int State, int Level)> LastingOf(long character) =>
+        [.. (Traits?.Starting(character, Lasting) ?? new Dictionary<string, long>()).Where(each => DateTimeOffset.FromUnixTimeMilliseconds(each.Value) > Clock.GetUtcNow())
+            .Select(each => each.Key[Lasting.Length..].Split(':')).Where(parts => parts.Length == 3).Select(parts => (int.Parse(parts[0]), int.Parse(parts[2])))];
+
+    /// <summary>A hero eats or drinks something: it takes it to its fights, and shows it once it is played.</summary>
+    /// <returns>False when that would leave nothing in it.</returns>
+    public bool Keep(WakfuConnection client, long hero, SpellEffect effect, int level)
+    {
+        bool any = false;
+        foreach (SpellEffect each in Within(effect).Where(each => !each.Waits && each.Values.Count > 0 && Holds(client, each.Criterion)))
+        {
+            int state = (int)each.Values[0].Base;
+            if (Traits is not { } traits || Spells?.State(state) is not { } known || each.Action is not (EffectAction.PutState or EffectAction.TakeState))
+                continue;
+            int at = Math.Min(each.Action == EffectAction.PutState && each.Values.Count > 1 ? Math.Max(1, each.Values[1].Whole(level)) : 1, known.MaxLevel);
+            if (each.Action == EffectAction.PutState && known.IsInstant)
+            {
+                foreach (SpellEffect more in known.Effects.Select(Spells.Effect).OfType<SpellEffect>().Where(more => more.IsAt(at)))
+                    any |= Keep(client, hero, more, at);
+                continue;
+            }
+
+            bool has = LastingOf(hero).Any(there => there.State == state), better = LastingOf(hero).Any(there => there.State == state && there.Level > at);
+            if (each.Action == EffectAction.PutState ? known.SecondsAt(at) <= 0 || (has && (better || !known.Replaceable)) : !has)
+                continue;
+            foreach (string name in traits.Starting(hero, $"{Lasting}{state}:").Keys)
+                traits.Forget(hero, name);
+            if (each.Action == EffectAction.PutState)
+                traits.Set(hero, $"{Lasting}{state}:{each.Id}:{at}", (Clock.GetUtcNow() + TimeSpan.FromSeconds(known.SecondsAt(at))).ToUnixTimeMilliseconds());
+            any = true;
+        }
+
+        return any;
     }
 
     private async Task EndLaterAsync(WakfuConnection client, WorldState put, TimeSpan time)

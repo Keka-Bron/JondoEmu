@@ -13539,7 +13539,8 @@
         "gctj": "Gender",
         "gctu": "Name",
         "gctp": "AuraId",
-        "gctk": "LookWithOutfit"
+        "gctk": "LookWithOutfit",
+        "gctf": "Status"
       }
     },
     "las": {

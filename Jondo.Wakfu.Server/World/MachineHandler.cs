@@ -194,10 +194,13 @@ public sealed class MachineHandler(ItemHandler items, QuestHandler quests, Trave
     private static readonly Dictionary<int, int> _named = new()
     {
         [51] = Water, [52] = Water, [54] = Water, [55] = Water, [56] = Water, [67] = Water, [102] = Water,
-        [53] = 8202, [57] = 7353, [260] = 16071, [314] = 17832, [360] = 14539, [364] = 28966,
+        [53] = Pebbles, [57] = 7353, [260] = 16071, [314] = 17832, [360] = 14539, [364] = 28966,
     };
 
-    private const int Water = 2340, Buckets = 5;
+    private const int Water = 2340, Buckets = 5, Pebbles = 8202;
+
+    /// <summary>Told of whoever has broken a rock of a prison.</summary>
+    public Func<WakfuConnection, Task> Broke { get; set; } = _ => Task.CompletedTask;
 
     private async Task OpenAsync(WakfuConnection client, WorldElement element)
     {
@@ -222,6 +225,8 @@ public sealed class MachineHandler(ItemHandler items, QuestHandler quests, Trave
             await items.GiveAsync(client, own, own == Water ? Buckets : 1);
             if (id == 314)
                 await quests.WildWoolAsync(client, belongings.Count(own));
+            if (own == Pebbles)
+                await Broke(client);
             return;
         }
 

@@ -77,6 +77,36 @@ namespace Jondo.Unity.Tests.World
             finally { Clean(me); }
         }
 
+        /// <summary>In a haven bag the ground is the account's, and nobody else's.</summary>
+        [Fact]
+        public void The_ground_of_a_haven_bag_is_shared_by_the_account_on_its_server()
+        {
+            if (!File.Exists(Jondo.Unity.Launcher.Paths.WorldDb)) return;
+            const long account = 8_998_210;
+            Merkasako.Initialize();
+            long bag = Merkasako.MapOfTheme(1);
+            Assert.True(Merkasako.IsHavenBag(bag));
+            long first = Create(account), second = Create(account), stranger = Create(account + 1), elsewhere = Create(account, 2);
+            try
+            {
+                Assert.Equal(Under(first, bag), Under(second, bag));
+                Assert.NotEqual(Under(first, bag), Under(stranger, bag));
+                Assert.NotEqual(Under(first, bag), Under(elsewhere, bag));
+                Assert.Equal(Under(first, Map), Under(stranger, Map));
+            }
+            finally
+            {
+                DatabaseManager.DeleteCharacter(first, account);
+                DatabaseManager.DeleteCharacter(second, account);
+                DatabaseManager.DeleteCharacter(stranger, account + 1);
+                DatabaseManager.DeleteCharacter(elsewhere, account);
+            }
+
+            static GroundItems.Ground Under(long id, long map) => GroundItems.Under(new SessionState { CharacterId = id, MapId = map });
+            static long Create(long account, int server = 1) => DatabaseManager.CreateCharacter(account, server, "Suelo-" + Guid.NewGuid().ToString("N")[..8],
+                8, 0, 1, new long[] { -1, -1, -1, -1, -1 }, Map, 282, 0, 0, Array.Empty<(int, int)>());
+        }
+
         private static (GameSession, List<GamePayload>) Player(long id)
         {
             var codec = new Jondo.Unity.Protocol.Game.Wire.GameCodec();

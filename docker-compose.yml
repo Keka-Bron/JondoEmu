@@ -21,6 +21,8 @@ x-jondo-server: &jondo-server
     TZ: ${TZ:-UTC}
     JONDO_SIN_REGISTRO_DE_TRAFICO: ${JONDO_SIN_REGISTRO_DE_TRAFICO:-}
     JONDO_RAID_MIN_PLAYERS: ${JONDO_RAID_MIN_PLAYERS:-}
+    # Reverse proxies and website backends whose X-Forwarded-For is believed (docs/web-api.md).
+    JONDO_TRUSTED_PROXIES: ${JONDO_TRUSTED_PROXIES:-}
   logging:
     driver: json-file
     options:

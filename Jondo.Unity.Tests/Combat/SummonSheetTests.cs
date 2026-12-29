@@ -53,6 +53,19 @@ namespace Jondo.Unity.Tests.Combat
             Assert.False(Summons.GradeIsAtItsLevel(tofu));
         }
 
+        /// <summary>The Sadida's doll that holds (5895) holds: it had nothing to do it with, and neither had any summon.</summary>
+        [Fact]
+        public void A_summon_escapes_tackles_and_dodges_by_its_agility_and_its_wisdom()
+        {
+            var recipe = Summons.De(5895, 1)!;
+            var doll = new Fighter { Id = -1, IsMonster = true, Invocador = 1 };
+            Summons.Characteristics(doll, recipe, new Fighter { Id = 1, Level = 200 });
+            Assert.Equal((100, 100), (recipe.Agilidad, recipe.Wisdom));
+            Assert.Equal((30, 30), (FightHandler.EscapeOf(doll, 1), FightHandler.TackleOf(doll, 1)));
+            foreach (int stat in new[] { EffectEngine.EsquivaPA, EffectEngine.EsquivaPM, EffectEngine.RetiraPA, EffectEngine.RetiraPM })
+                Assert.Equal(30, doll.Otra(stat));
+        }
+
         /// <summary>
         /// The shade Sombra raises (3563, level 190, 5,000 life): a monster's own grade, which no
         /// summoner grows -- its 600 stay 600, not the 1,740 that made each light hit for 920.

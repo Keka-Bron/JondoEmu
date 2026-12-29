@@ -643,8 +643,13 @@ public sealed class QuestTests : IAsyncLifetime
         await me.SayAsync("CharacterSelectionRequest", Channel, new WireWriter().Long(id).LongText("Belnador").ToArray());
         await me.WaitForAsync("EnterWorld");
         await me.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
-        await Task.Delay(1500);
         var begun = _store.Storage.Quests.Of(id).Started.Keys;
+        for (int wait = 0; wait < (begins ? 100 : 6) && !begun.Contains(inspection); wait++)
+        {
+            await Task.Delay(250);
+            begun = _store.Storage.Quests.Of(id).Started.Keys;
+        }
+
         Assert.Equal(begins, begun.Contains(inspection));
         Assert.DoesNotContain(broken, begun);
     }
