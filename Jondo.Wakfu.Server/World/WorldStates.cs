@@ -101,14 +101,13 @@ public sealed class WorldStates(Population population)
 
         var put = new WorldState(state, level, effects, properties);
         client.States[state] = put;
+        // Written down before it is told: whoever is cut off at that moment has used up the potion all the same.
+        if (keeps && time is { } kept)
+            Traits?.Set(character.Id, $"{Lasting}{state}:{putBy}:{level}", (Clock.GetUtcNow() + kept).ToUnixTimeMilliseconds());
         foreach (WorldEffect effect in effects)
             await TellAsync(client, effect);
         if (time is { } lasting)
-        {
-            if (keeps)
-                Traits?.Set(character.Id, $"{Lasting}{state}:{putBy}:{level}", (Clock.GetUtcNow() + lasting).ToUnixTimeMilliseconds());
             _ = EndLaterAsync(client, put, lasting);
-        }
     }
 
     /// <summary>

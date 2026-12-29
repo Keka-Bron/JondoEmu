@@ -1,3 +1,4 @@
+using Jondo.Wakfu.Protocol;
 using Jondo.Wakfu.Protocol.Wire;
 using Jondo.Wakfu.Server;
 using Jondo.Wakfu.Server.Characters;
@@ -83,6 +84,24 @@ public sealed class PotionTests : IAsyncLifetime
         await again.WaitForAsync("WorldEffectEnds");
         await Until(() => !Me().States.ContainsKey(ExperienceState));
         Assert.Empty(_store.Storage.Traits.Starting(id, "state:"));
+    }
+
+    /// <summary>The line may break while somebody drinks: the potion is gone, and what it does is there when that player is back.</summary>
+    [Fact]
+    public async Task A_line_that_breaks_while_drinking_does_not_waste_the_potion()
+    {
+        if (MapTests.Client is null)
+            return;
+        long id = _store.Add(new WakfuCharacter(0, 3, "Belnador", 8, [1, 2], new Place(527, 8, 53, 0)) { IsNew = false, Experience = Experience.Of(40) })!.Id;
+        using var listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        listener.Start();
+        var socket = new System.Net.Sockets.TcpClient();
+        await socket.ConnectAsync((System.Net.IPEndPoint)listener.LocalEndpoint);
+        var gone = new WakfuConnection(socket, ProtocolProfile.For("1.94.3")) { Character = _store.Of(3).Single(), InWorld = true };
+        socket.Close();
+        await _server.States.PutAsync(gone, ExperienceState, 0, keeps: true);
+        Assert.Single(_store.Storage.Traits.Starting(id, "state:"));
+        Assert.NotEmpty(gone.States[ExperienceState].Effects);
     }
 
     /// <summary>The window of states of the client is made of the effects that come from the state, not of the state alone.</summary>
