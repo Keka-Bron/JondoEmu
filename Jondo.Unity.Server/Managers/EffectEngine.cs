@@ -23,6 +23,8 @@ namespace Jondo.Unity.Server.Managers
         /// </summary>
         public bool EnganchePendiente { get; init; }
 
+        public bool BlockedChallengeMove { get; init; }
+
         /// <summary>One row of a monster spell armed on <see cref="Sobre"/>, the row in <see cref="Efecto"/>.</summary>
         public bool FilaArmada { get; init; }
         /// <summary>
@@ -4549,6 +4551,14 @@ namespace Jondo.Unity.Server.Managers
                 {
                     var hecho = Aplicar(combat, caster, sobre, spell, grade, efecto, round,
                                         aimedCell, sharedHealRoll);
+                    // Keep the attempt even when an immovable target produced no
+                    // movement outcome. Never turn this into damage or a client action.
+                    if (sobre.TeamId == 1 && efecto.Delay <= 0 && hecho?.Mueve != true
+                        && efecto.EffectId is EffectSupport.Push or EffectSupport.Pull or EffectSupport.PushWithoutDamage
+                            or EffectSupport.PushToTargetCell or EffectSupport.PullToTargetCell
+                            or EffectSupport.SwapPositions or 1021 or 1022
+                        && combat.ChallengesFixed.Any(x => x.Id == 1058 || (x.Id == 1064 && caster.TeamId == 0)))
+                        fuera.Add(new Outcome { Efecto = efecto, Sobre = sobre, Caster = caster, BlockedChallengeMove = true });
                     if (unaSolaVez)
                     {
                         if (hecho != null) fuera.Add(hecho);

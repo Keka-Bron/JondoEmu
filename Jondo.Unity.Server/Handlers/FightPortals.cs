@@ -222,6 +222,8 @@ namespace Jondo.Unity.Server.Handlers
             // Crossed (PT), and a portal of his crossed (CPT) for the owner.
             await DispararAsync(stream, fight, traveller, EffectEngine.AlCruzarUnPortal);
             var owner = fight.Buscar(entry.Owner);
+            if (owner != null)
+                await ChallengeWatcher.ForcedMoveAsync(fight, owner, traveller, true);
             if (owner != null && owner.IsAlive)
             {
                 var before = fight.TriggeringAttacker;
