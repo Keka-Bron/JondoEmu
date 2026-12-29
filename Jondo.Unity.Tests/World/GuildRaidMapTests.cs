@@ -167,6 +167,11 @@ namespace Jondo.Unity.Tests.World
                 GuildRaidLuminarium.Press(lit, 0);                    // one press from solved
                 GuildRaidLuminarium.Set(raid, lit);
                 Assert.Same(lit, GuildRaidLuminarium.Of(raid));
+                var standing = GuildRaidStagings.Standing(raid, board.MapId);
+                Assert.Equal(17, standing.Count);
+                // Unlit indices 0, 1, 4 correspond to visual targets 13, 9, 14.
+                Assert.Equal(new[] { 209, 213, 214 }, standing.Where(id => id is >= 201 and <= 216).OrderBy(id => id));
+                Assert.Equal(13, standing.Count(id => id is >= 101 and <= 116));
                 Assert.Equal(GuildRaidLuminarium.Out, GuildRaidLuminarium.StateFor(raid, board.MapId, board.Fish[0].Id));
 
                 var finalPress = GuildRaidLuminarium.PressAsync(null, raid, board.MapId, board.Fish[0].Id, GuildRaidLuminarium.FishSkill);

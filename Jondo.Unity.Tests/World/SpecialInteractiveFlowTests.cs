@@ -153,14 +153,20 @@ public sealed class SpecialInteractiveFlowTests
         {
             Assert.True(await GuildRaidLuminarium.PressAsync(actor.Session, raid, board.MapId, board.Fish[0].Id, GuildRaidLuminarium.FishSkill));
             await actor.NextEvent<InteractiveUseEndedEvent>();
-            Assert.True(lit[0]);
-            foreach (var fish in board.Fish.Where((_, index) => lit[index]))
+            Assert.Equal(new[] { 0, 1, 4 }, Enumerable.Range(0, lit.Length).Where(i => lit[i]));
+            foreach (var (index, halo) in new[] { (0, 113), (1, 109), (4, 114) })
+            {
+                var fish = board.Fish[index];
                 foreach (var recipient in new[] { actor, member })
+                {
                     Assert.Equal(new StatedElement(fish.Id, fish.Cell, GuildRaidLuminarium.Lit, false),
                         (await recipient.NextEvent<StatedElementUpdatedEvent>()).StatedElement);
+                    Assert.Equal(new StagingEvent(0, 100, halo), await recipient.NextEvent<StagingEvent>());
+                }
+            }
             await outsider.Quiet();
         }
-        finally { GuildRaidLuminarium.Forget(raid); }
+        finally { GuildRaidLuminarium.Forget(raid); GuildRaidStagings.Forget(raid); }
     }
 
     [Fact]
