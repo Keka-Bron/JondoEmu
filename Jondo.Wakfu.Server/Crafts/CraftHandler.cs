@@ -254,8 +254,8 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
         return parts;
     }
 
-    private static bool HasAll(WakfuConnection client, Recipe recipe) =>
-        client.Belongings is { } belongings && Ingredients(recipe) is { } parts && parts.All(each => belongings.Count(each.Key) >= each.Value);
+    /// <summary>Its client counts what the heroes have too.</summary>
+    private bool HasAll(WakfuConnection client, Recipe recipe) => Ingredients(recipe) is { } parts && items.Among(client, parts) is not null;
 
     private Task BeginAsync(WakfuConnection client, Work work)
     {
@@ -399,13 +399,17 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
     {
         if (client.Belongings is not { } bags || Ingredients(recipe) is not { } ingredients)
             return false;
+        var parts = items.Among(client, ingredients);
+        var own = parts?.Where(each => each.Bags.Owner == bags.Owner).ToDictionary(each => each.Kind, each => each.Quantity);
         int level = LevelOf(client, recipe.Craft);
         bool success = Random.Shared.Next(100) < recipe.Luck;
-        if (!bags.Manufacture(ingredients, success ? recipe.Products : [], out var news, out var pending))
+        if (own is null || !bags.Manufacture(own, success ? recipe.Products : [], out var news, out var pending))
         {
             await client.SendAsync(new MakingAnswer(MakingAnswer.BadIngredients, recipe.Craft, level));
             return false;
         }
+        foreach (var (lent, kind, quantity) in parts!.Where(each => each.Bags.Owner != bags.Owner))
+            news.AddRange(lent.Take(kind, quantity) ?? []);
         if (news.Count > 0)
             await client.SendAsync(new InventoryChanges(news, Announced: true));
         if (pending.Count > 0)

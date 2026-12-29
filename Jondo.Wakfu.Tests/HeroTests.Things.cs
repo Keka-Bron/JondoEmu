@@ -119,6 +119,32 @@ public sealed partial class HeroTests
     }
 
     [Fact]
+    public async Task What_a_hero_has_goes_into_what_its_leader_makes()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        var tables = CraftTable.All(folder);
+        var book = new ItemBook(folder);
+        WorldElement tap = new WorldElements(folder).Of(527).Values.First(each => each.Kind == ElementKind.CraftTable && int.TryParse(each.Parameter, out int id) && tables.ContainsKey(id));
+        CraftTable table = tables[int.Parse(tap.Parameter)];
+        Recipe recipe = Recipe.All(folder).Values.Where(each => each.Craft == table.Craft && (table.Recipes.Count == 0 || table.Recipes.Contains(each.Id)) && each.Level <= 1 && each.When.Length == 0 && each.Luck == 100
+            && each.Ingredients.Select(part => part.Item).Distinct().Count() > 1 && each.Ingredients.All(part => book.Items[part.Item] is { IsForQuests: false, IsForAccountQuests: false })).MinBy(each => each.Milliseconds)!;
+        var (kind, quantity) = recipe.Ingredients[0];
+        Give(_hero, kind, quantity + 1);
+        foreach (var part in recipe.Ingredients.Skip(1))
+            Give(_first, part.Item, part.Quantity);
+        _store.Save(_store.Find(_first)! with { Place = new Place(527, tap.X, tap.Y, tap.Altitude) });
+        using FakeClient client = await EnterWithHeroAsync();
+        await client.SayAsync("MakeRequest", WorldChannel, new WireWriter().Long(tap.Id).Int(recipe.Id).Int(1).ToArray());
+        await client.WaitForAsync("MakingBegins");
+        await Task.Delay(TimeSpan.FromMilliseconds(recipe.Milliseconds));
+        await client.SayAsync("OccupationEndRequest", WorldChannel, new WireWriter().Byte(OccupationEndRequest.Done).Short(Occupation.Making).ToArray());
+        await SettleAsync(client);
+        Assert.Equal(recipe.Products.Select(each => each.Item).Order(), Pockets(_first).Select(each => each.Kind).Order());
+        Assert.Equal([(kind, 1)], Pockets(_hero).Select(each => (each.Kind, each.Quantity)));
+    }
+
+    [Fact]
     public async Task The_pet_of_a_hero_eats_what_either_of_them_has()
     {
         if (MapTests.Client is null)
