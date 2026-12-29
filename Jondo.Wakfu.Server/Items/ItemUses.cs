@@ -54,7 +54,7 @@ public sealed partial class ItemUses(ItemHandler items, LooksHandler looks, Ques
         if (client is not { Character: { } character } || items.With(client, asked.Uid) is not { } belongings || belongings.Find(asked.Uid) is not { Bag: > 0 } item
             || belongings.KindOf(item) is not { } kind || kind.Actions.FirstOrDefault(action => action.Id == asked.Action) is not { } action)
             return;
-        if (items.IsBusy(client) || quests.QuestionsOf(client)?.Holds(action.Criterion) == false)
+        if (items.IsBusy(client) || !quests.Allows(client, belongings.Owner, action.Criterion))
         {
             log($"character {character.Id} cannot use item {kind.Id} now");
             return;

@@ -19,7 +19,7 @@ public sealed class Consumables(ItemHandler items, QuestHandler quests, WorldSta
     {
         if (client is not { Character: { } character } || items.With(client, asked.Uid) is not { } belongings || belongings.Find(asked.Uid) is not { Bag: > 0 } item || belongings.KindOf(item) is not { Actions.Count: 0 } kind)
             return;
-        if (items.IsBusy(client) || IsDead(client) || quests.QuestionsOf(client)?.Holds(kind.ToUse) == false)
+        if (items.IsBusy(client) || IsDead(client) || !quests.Allows(client, belongings.Owner, kind.ToUse))
             log($"character {character.Id} cannot use item {kind.Id} now");
         else if (!await ConsumeAsync(client, belongings, item, kind))
             log($"character {character.Id}: item {kind.Id} does nothing here");

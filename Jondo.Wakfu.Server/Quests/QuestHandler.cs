@@ -155,7 +155,7 @@ public sealed partial class QuestHandler(
         who is { IsHere: true, Client: { Account: { } account } client } && Book is { } book
             ? new PlayerQuestions(client, book, who.Quests, () => items.Kamas(account.Id), clock.GetUtcNow().UtcDateTime, World.YearOfEvents.At(clock.GetUtcNow().UtcDateTime, Rules().Calendar))
             {
-                Hero = who.IsHero ? (who.Character, who.Bags, who.Builds) : null,
+                Hero = who.IsHero ? (who.Character, who.Bags, who.Builds) : null, LastingOf = LastingOf,
                 HasEmote = emote => looks.KnowsEmote(client, emote), IsFighting = () => items.IsBusy(client),
                 OgrestDown = () => Calm(clock.GetUtcNow()),
                 CraftLevel = craft => CraftLevelOf(client, craft), HasCraft = craft => HasCraftOf(client, craft), KnowsRecipe = recipe => looks.RecipesOf(account.Id).Contains(recipe),
@@ -166,6 +166,13 @@ public sealed partial class QuestHandler(
 
     /// <summary>What the operator of the server has changed, as it stands now.</summary>
     public Func<WakfuRules> Rules { get; set; } = () => new WakfuRules();
+
+    /// <summary>What a character that is not the one played has eaten or drunk, with its levels.</summary>
+    public Func<long, IReadOnlyList<(int State, int Level)>> LastingOf { get; set; } = _ => [];
+
+    /// <summary>Whether a condition of the client holds for one of the characters of a player.</summary>
+    public bool Allows(WakfuConnection client, long who, string when) => who == client.Character?.Id ? QuestionsOf(client)?.Holds(when) != false
+        : AskHeroes(client, questions => questions.Holds(when)).GetValueOrDefault(who, true);
 
     public Func<WakfuConnection, bool> IsInRanch { get; set; } = _ => false;
 

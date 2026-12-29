@@ -297,8 +297,8 @@ public sealed partial class NationHandler : IAsyncDisposable
             await client.SendAsync(NationsNow);
     }
 
-    /// <summary>Tells who comes in while its nation votes.</summary>
-    public Task TellVoteAsync(WakfuConnection client) => client.Character is { Nation: not 0 and var nation } && _begun.ContainsKey(nation)
+    /// <summary>Tells who comes to play while its nation votes, once.</summary>
+    public Task TellVoteAsync(WakfuConnection client) => !client.IsWelcome && client.Character is { Nation: not 0 and var nation } && _begun.ContainsKey(nation)
         ? client.SendAsync(new VoteBegins(ElectionAt(nation), _voting)) : Task.CompletedTask;
 
     private NationsNow NationsNow => new([.. All.Select(SheetOf)]);

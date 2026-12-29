@@ -440,9 +440,9 @@ public sealed partial class WakfuServer : IAsyncDisposable
 
             await _pacts.ComeAsync(client);
             await nations.ArriveAsync(client);
-            await nations.TellVoteAsync(client);
         };
         world.Rules = _quests.Rules = _crafts.Rules = _fights.Rules = settings.Rules;
+        world.Arrivals.Add(nations.TellVoteAsync);               // once there is a chat to say it in, and before it is welcome
         world.Arrivals.Add(world.WelcomeAsync);
         world.Leaving = async client =>
         {
@@ -600,7 +600,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _looks.UseClient(folder);
         _builds.Abilities = new AbilityBook(folder);
         _world.Challengers = _companions.Challengers = _heroes.Challengers = _builds.Challengers = _fights.Challengers = Challengers.From(folder, _items.Effects!, _builds.Abilities);
-        _fights.Challengers.LastingOf = _states.LastingOf;
+        _fights.Challengers.LastingOf = _quests.LastingOf = _states.LastingOf;
         _fights.Challengers.TimesStronger = () => _settings.Rules().Hardcore ? WakfuRules.HardcoreFactor : 1;
         _fights.Challengers.GobgobOf = _gobgobs.Of;
         _fights.Challengers.LineageLevelOf = (character, lineage) => PlayerQuestions.LineageLevel(_quests.LogOf(character), lineage);

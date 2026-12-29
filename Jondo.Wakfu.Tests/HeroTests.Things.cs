@@ -165,6 +165,11 @@ public sealed partial class HeroTests
         await client.SayAsync("ItemEffectsRequest", WorldChannel, new WireWriter().Long(own).Byte(0).ToArray());
         await SettleAsync(client);
         Assert.Equal((true, true), (Took(_first), Took(_hero)));
+
+        // One of each, by the item's own condition: the state of the leader says nothing of the hero, nor the other way.
+        await client.SayAsync("ItemEffectsRequest", WorldChannel, new WireWriter().Long(uid).Byte(0).ToArray());
+        await SettleAsync(client);
+        Assert.Equal(1, Has(_hero).Find(uid)!.Quantity);
         _store.Storage.Traits.Forget(_hero, _store.Storage.Traits.Starting(_hero, "state:").Single().Key);
         Assert.Equal((true, false), (Took(_first), Took(_hero)));
     }
