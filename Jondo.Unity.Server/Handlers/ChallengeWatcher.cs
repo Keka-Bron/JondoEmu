@@ -494,6 +494,8 @@ namespace Jondo.Unity.Server.Handlers
                           "ends on a diagonal with somebody");
             await BreakIf(toEnemy > 5, Challenges.BossRule.EndNearEnemy5, "ends more than 5 cells from every enemy");
             await BreakIf(toAlly <= 3, Challenges.BossRule.EndFarFromAllies3, "ends 3 cells or fewer from an ally");
+            if (LateSpecialInPlay(fight, 1079) && notes.StartCells.TryGetValue(quien.Id, out int original))
+                await CheckDieFaceAsync(fight, original, quien.CellId);
             await BreakIf(toAlly <= 4, Challenges.BossRule.EndFarFromAllies4, "ends 4 cells or fewer from an ally");
             await BreakIf(!notes.BeganInLineWithEnemy && !inLineWithEnemy, Challenges.BossRule.BeginOrEndInLineWithEnemy,
                           "neither starts nor ends in line with an enemy");
@@ -548,6 +550,10 @@ namespace Jondo.Unity.Server.Handlers
                 await BreakRuleAsync(fight, Challenges.BossRule.ChouqueSwapDeadline,
                                      "swapped pirate survived two turns");
             await MidSpecialEnemyTurnStartedAsync(fight, enemigo);
+
+            if (LateSpecialInPlay(fight, 1011) && enemigo.IsAlive && LateState(fight).Displacers.Contains(enemigo.Id))
+                await BreakRuleAsync(fight, Challenges.BossRule.ReturnDisplacement,
+                                     $"{enemigo.Name} was not moved before its turn");
 
             if (!FirstTurnOf(fight, enemigo) && enemigo.IsAlive && AnyRule(fight))
             {
@@ -609,6 +615,15 @@ namespace Jondo.Unity.Server.Handlers
 
             if (quien.TeamId == 1 && quienPega is { TeamId: 0 } && (cuanto > 0 || shieldLoss > 0))
             {
+                if (quien.MonsterId is >= 4279 and <= 4281 && LateSpecialInPlay(fight, 1025)
+                    && elemento != PushElement && MapGeometry.Distance(quienPega.CellId, quien.CellId) == 1)
+                {
+                    var hits = LateState(fight).FleaRounds;
+                    if (hits.TryGetValue(quien.Id, out int round) && round == fight.RoundNumber)
+                        await BreakRuleAsync(fight, Challenges.BossRule.FleaOncePerRound,
+                                             "same flea hit in melee twice this round");
+                    hits[quien.Id] = fight.RoundNumber;
+                }
                 await CountSpecialDamageLinesAsync(fight, quienPega, quien);
                 await CheckMarkedHitAsync(fight, quienPega, quien);
                 await CheckDiseaseDamageAsync(fight, quienPega, quien);
@@ -733,6 +748,14 @@ namespace Jondo.Unity.Server.Handlers
         {
             Minawax.Move(target, source);
             if (!Alguno(fight)) return;
+
+            if (LateSpecialInPlay(fight, 1011) && source != null)
+            {
+                if (source.TeamId == 1 && target.TeamId == 0)
+                    LateState(fight).Displacers.Add(source.Id);
+                if (source.TeamId == 0 && target.TeamId == 1)
+                    LateState(fight).Displacers.Remove(target.Id);
+            }
 
             EarlySpecialDisplaced(fight, target, pushed, pulled);
             await MidSpecialDisplacedAsync(fight, target, source);
@@ -1030,6 +1053,10 @@ namespace Jondo.Unity.Server.Handlers
             await PuppetDiedAsync(fight, victima);
             await DazahkAndWarEnemyDiedAsync(fight, victima, quienRemata);
             await MidSpecialZombieEnemyDiedAsync(fight, victima, victima.Buffs.TieneEstado(74));
+            if (victima.MonsterId is 6490 or 6496 && quienRemata?.TeamId != 0)
+                await BreakRuleAsync(fight, victima.MonsterId == 6496 ? Challenges.BossRule.InkRegency
+                                                                     : Challenges.BossRule.PaperRegency,
+                                     "Lotus counterpart was not killed by an ally");
             await MidSpecialKaoEnemyDiedAsync(fight, victima);
 
             fight.Wounded.Remove(victima.Id);

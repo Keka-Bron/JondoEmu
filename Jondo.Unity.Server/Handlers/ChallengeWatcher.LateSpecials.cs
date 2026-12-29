@@ -26,6 +26,8 @@ namespace Jondo.Unity.Server.Handlers
             internal int FirstHour;
             internal readonly object Gate = new object();
             internal readonly System.Collections.Generic.Dictionary<long, int> EnemyResurrections = new();
+            internal readonly System.Collections.Generic.HashSet<long> Displacers = new();
+            internal readonly System.Collections.Generic.Dictionary<long, int> FleaRounds = new();
             internal readonly System.Collections.Generic.Dictionary<long, SwapCycle> SwapCycles = new();
         }
 
@@ -98,6 +100,17 @@ namespace Jondo.Unity.Server.Handlers
         private static readonly ConditionalWeakTable<FightInstance, LateSpecialState> _lateSpecialStates = new();
 
         private static LateSpecialState LateState(FightInstance fight) => _lateSpecialStates.GetValue(fight, _ => new LateSpecialState());
+
+        // Jeu du Chaloeil assigns 367..372 by fixed cells. Compare the faces
+        // rather than the cell ids so moving to another identical die stays legal.
+        internal static async Task CheckDieFaceAsync(FightInstance fight, int start, int end)
+        {
+            if (start == end) return;
+            var face = SpellEffects.De(6459, 1).FirstOrDefault(row => row.EffectId == 950 &&
+                row.Value is >= 367 and <= 372 && row.CeldasFijas.Contains(start));
+            if (face != null && !face.CeldasFijas.Contains(end))
+                await BreakRuleAsync(fight, Challenges.BossRule.SameDieFace, "ended on a different die face");
+        }
 
         private static bool LateSpecialInPlay(FightInstance fight, int id)
         {

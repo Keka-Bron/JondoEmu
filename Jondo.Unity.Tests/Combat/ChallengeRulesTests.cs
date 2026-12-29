@@ -384,6 +384,69 @@ namespace Jondo.Unity.Tests.Combat
                 Assert.Equal(id, Challenges.KindOf(id));
         }
 
+        [Fact]
+        public async Task Return_displacement_is_owed_by_the_actual_enemy()
+        {
+            if (!Available) return;
+            Load();
+            var (fight, hero, _, enemy) = Fight(1011, 847011);
+            var other = fight.Buscar(-2);
+            await ChallengeWatcher.DisplacedAsync(fight, hero, enemy);
+            await ChallengeWatcher.DisplacedAsync(fight, enemy, hero);
+            await ChallengeWatcher.EnemyTurnStartedAsync(fight, enemy);
+            Assert.DoesNotContain(1011, fight.ChallengesBroken);
+            await ChallengeWatcher.DisplacedAsync(fight, hero, enemy);
+            await ChallengeWatcher.DisplacedAsync(fight, other, hero);
+            await ChallengeWatcher.EnemyTurnStartedAsync(fight, other);
+            Assert.DoesNotContain(1011, fight.ChallengesBroken);
+            await ChallengeWatcher.EnemyTurnStartedAsync(fight, enemy);
+            Assert.Contains(1011, fight.ChallengesBroken);
+        }
+
+        [Theory]
+        [InlineData(1094, 6496)]
+        [InlineData(1095, 6490)]
+        public async Task Lotus_counterpart_must_be_killed_by_the_players(int challenge, int template)
+        {
+            if (!Available) return;
+            Load();
+            var (fight, hero, _, summoned) = Fight(challenge, 846000 + challenge);
+            summoned.MonsterId = template;
+            await ChallengeWatcher.DiedAsync(fight, summoned, false, hero);
+            Assert.DoesNotContain(challenge, fight.ChallengesBroken);
+            await ChallengeWatcher.DiedAsync(fight, summoned, false, summoned);
+            Assert.Contains(challenge, fight.ChallengesBroken);
+        }
+
+        [Fact]
+        public async Task Flea_melee_count_resets_each_round()
+        {
+            if (!Available) return;
+            Load();
+            var (fight, hero, _, flea) = Fight(1025, 847025);
+            fight.StartFight();
+            flea.MonsterId = 4279;
+            flea.CellId = 214;
+            await ChallengeWatcher.DamagedAsync(fight, flea, 10, hero, 1);
+            for (int i = 0; i < fight.TurnOrder.Count; ++i) fight.NextTurn();
+            await ChallengeWatcher.DamagedAsync(fight, flea, 10, hero, 1);
+            Assert.DoesNotContain(1025, fight.ChallengesBroken);
+            await ChallengeWatcher.DamagedAsync(fight, flea, 10, hero, 2);
+            Assert.Contains(1025, fight.ChallengesBroken);
+        }
+
+        [Fact]
+        public async Task Chaloeil_allows_other_cells_with_the_same_number()
+        {
+            if (!Available) return;
+            Load();
+            var (fight, _, _, _) = Fight(1079, 847079);
+            await ChallengeWatcher.CheckDieFaceAsync(fight, 176, 190);
+            Assert.DoesNotContain(1079, fight.ChallengesBroken);
+            await ChallengeWatcher.CheckDieFaceAsync(fight, 176, 214);
+            Assert.Contains(1079, fight.ChallengesBroken);
+        }
+
         /// <summary>Every challenge these sides can be offered.</summary>
         private static HashSet<int> Offered(int players, int monsters)
             => Challenges.Candidates(500, (players, monsters), Array.Empty<int>()).Select(reto => reto.Id).ToHashSet();
