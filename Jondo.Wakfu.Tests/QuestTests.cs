@@ -741,6 +741,31 @@ public sealed class QuestTests : IAsyncLifetime
     }
 
     [Fact]
+    public void Nautilor_requires_the_royal_pasture_boss_in_its_level_bracket()
+    {
+        if (MapTests.Client is not { } folder) return;
+        var book = Book(folder);
+        var goal = book.Content.Goals[6355];
+        Assert.Equal(137, goal.Dungeon);
+        Assert.Empty(goal.Kill);
+        var pasture = Dungeon.All(folder)[goal.Dungeon];
+        Assert.Equal(pasture.HighestLevel, goal.AtLevel);
+        Assert.Contains(6355, book.ByDungeon[pasture.Id]);
+        var people = NpcContent.Load(new WakfuSettings().ContentFolder);
+        Assert.DoesNotContain(9383, people.Deeds.Keys);
+        Assert.True(book.Content.Goals[6324].IndividualHandIn);
+        Assert.Equal(1, book.Content.Goals[6324].Items[20802]);
+        Assert.Equal(2, people.Deeds[9386].SceneEnd);
+        var milk = Assert.Single(people.Finds, f => f.Item == 20802);
+        Assert.Equal(new[] { 4758 }, milk.Monsters);
+        Assert.Contains(4758, pasture.Monsters);
+        Assert.Equal(100, milk.Percent);
+        Assert.Contains($"GetInstanceId() == {pasture.World}", milk.When);
+        Assert.Contains($"GetEffectiveLevel() <= {goal.AtLevel}", milk.When);
+        Assert.Contains("GetItemQuantity(20802) == 0", milk.When);
+    }
+
+    [Fact]
     public void Mineral_tower_requires_the_captain_at_the_client_marker()
     {
         if (MapTests.Client is not { } folder) return;

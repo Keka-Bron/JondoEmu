@@ -336,7 +336,7 @@ public sealed partial class QuestHandler(
     private static bool Fits(Doer who, GoalContent how, FightFacts fight) => who.Client is var client &&
         (how.KillTerritories.Count == 0 || how.KillTerritories.Contains(fight.Territory))
         && (client.Run?.Level ?? 0) >= how.Stasis && (!how.Competitive || client.Run is { Competitive: true })
-        && (how.AtLevel == 0 || who.Level <= how.AtLevel)
+        && (how.AtLevel == 0 || (who.Builds?.Current.LevelAt(who.Level) ?? who.Level) <= how.AtLevel)
         && (client.Run?.Stele?.Trials.Count ?? 0) >= how.Steles && (!how.AllAlive || fight.AllAlive)
         && (how.Minutes == 0 || fight.Lasted < TimeSpan.FromMinutes(how.Minutes)) && (how.Turns == 0 || fight.Rounds < how.Turns);
 
