@@ -64,12 +64,12 @@ public sealed class HeroHandler(IWakfuCharacters characters, ItemHandler items, 
         }.Pack();
     }
 
-    /// <summary>The heroes that are with a player, where it is.</summary>
+    /// <summary>The heroes that are with a player, where it is, in the order in which it took them.</summary>
     public IReadOnlyList<WakfuCharacter> With(WakfuConnection client)
     {
-        IReadOnlyList<long> following = parties.FollowersOf(client);
+        List<long> following = [.. parties.FollowersOf(client)];
         return client.Character is not { } character || following.Count == 0 ? []
-            : [.. characters.Of(character.AccountId).Where(each => following.Contains(each.Id)).Select(each => each with { Place = character.Place })];
+            : [.. characters.Of(character.AccountId).Where(each => following.Contains(each.Id)).OrderBy(each => following.IndexOf(each.Id)).Select(each => each with { Place = character.Place })];
     }
 
     /// <summary>Those who go to fight beside a player.</summary>
