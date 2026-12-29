@@ -73,7 +73,7 @@
   "5626": 0
  },
  "deeds": {
-  "5737": {"when": "IsAchievementRunning(1666)", "onlyMissing": true, "teamKeys": [17864], "gives": {"17864": 1, "17830": 1}, "goals": [3169]},
+  "5737": {"when": "IsAchievementRunning(1666)", "onlyMissing": true, "gives": {"17864": 1, "17830": 1}, "goals": [3169]},
   "5618": {"when": "IsAchievementRunning(1639) and IsAchievementObjectiveComplete(3083)", "goals": [3084]},
   "5619": {"when": "IsAchievementRunning(1640) and IsAchievementObjectiveComplete(3085) and GetItemQuantity(17829) >= 10", "goals": [3086]},
   "5629": {"when": "IsAchievementRunning(1688)", "onlyMissing": true, "gives": {"17831": 1}},

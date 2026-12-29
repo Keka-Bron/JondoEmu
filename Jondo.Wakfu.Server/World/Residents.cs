@@ -76,8 +76,6 @@ public sealed record Deed
     /// <summary>For scenes that run on a fixed timeline without a client completion event.</summary>
     public int SceneDurationMs { get; init; }
     public bool OnlyMissing { get; init; }
-    /// <summary>The client checks these reusable keys in the leader's bag once per team member.</summary>
-    public int[] TeamKeys { get; init; } = [];
     public int AttackGroup { get; init; }
     public bool CheckArrival { get; init; }
 
@@ -603,8 +601,7 @@ public sealed partial class Residents(NpcContent content, QuestHandler quests, A
 
         foreach (var (item, quantity) in deed.Gives)
         {
-            int required = deed.TeamKeys.Contains(item) ? quantity * (1 + quests.AskHeroes(client, _ => true).Count) : quantity;
-            int missing = required - (deed.OnlyMissing ? client.Belongings?.Count(item) ?? 0 : 0);
+            int missing = quantity - (deed.OnlyMissing ? client.Belongings?.Count(item) ?? 0 : 0);
             if (missing > 0)
                 await GiveAsync(client, item, missing);
         }
