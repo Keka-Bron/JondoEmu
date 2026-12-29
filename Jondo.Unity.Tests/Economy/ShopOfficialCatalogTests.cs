@@ -34,6 +34,28 @@ public sealed class ShopOfficialCatalogTests
 
         foreach (var article in catalog.Articles)
         {
+            if (article.Key?.StartsWith("jondo_cosmetic_", StringComparison.Ordinal) == true)
+            {
+                var item = Assert.Single(article.Deliveries);
+                Assert.Equal("item", item.Kind);
+                Assert.Equal(1, item.Quantity);
+                Assert.Equal("jondo_cosmetic_" + item.Gid, article.Key);
+                Assert.All(article.CategoryIds, id => Assert.True(short.TryParse(id, out _)));
+                Assert.NotNull(article.ImageUrl);
+                if (article.ImageUrl.StartsWith("https://api.dofusdb.fr/img/items/", StringComparison.Ordinal))
+                    Assert.EndsWith("%2Epng?x=.png", article.ImageUrl);
+                else
+                    Assert.StartsWith("https://static.ankama.com/dofus/www/game/items/200/", article.ImageUrl);
+                Assert.Single(catalog.Articles, other => other.Name == article.Name);
+                Assert.Equal("https://api.dofusdb.fr/items/" + item.Gid, Assert.Single(article.SourceUrls));
+                Assert.Null(article.OfficialEuroPrice);
+                Assert.Null(article.OfficialUrl);
+                Assert.True(article.Enabled);
+                Assert.Contains((types[item.Gid], article.JondoCoinPrice, article.OgrinePrice),
+                    new (int, long?, long?)[] { (250, 599, 6000), (249, 299, 3000), (248, 199, 2000) });
+                Assert.Contains((30000 + types[item.Gid]).ToString(CultureInfo.InvariantCulture), article.CategoryIds);
+                continue;
+            }
             if (article.CategoryIds.Contains("1900000000"))
             {
                 Assert.StartsWith("official_archive_", article.Key);

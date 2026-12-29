@@ -5,6 +5,34 @@ server-owned catalogue, the native Shopi API adapter, a local purchase confirmat
 an account ogrine wallet and durable deliveries. The shop does not open a real-money
 checkout.
 
+## Jondo cosmetic selection for 3.6
+
+The 188 offers with keys starting with `jondo_cosmetic_` are a local selection.
+Their names, item IDs, icons and appearance types come from the 3.6.10.11 item
+templates, French client text and cosmetic registry. The DofusDB links identify
+the items. They do not document official sale dates or prices.
+
+| Appearance | Offers | Jondo Coins | Ogrines |
+|---|---:|---:|---:|
+| Petsmount | 103 | 599 | 6,000 |
+| Pet | 61 | 299 | 3,000 |
+| Shield | 24 | 199 | 2,000 |
+
+Mount prices follow Egnos, Loubar and Ulcerf. Pet prices follow Chienchien Roux
+and Pandauge. Shields use a lower local estimate. The local coin field is
+mutually exclusive with official euro prices. Each offer delivers one appearance.
+
+Keep category IDs within signed 16-bit range for the Unity 3.6 category request.
+The native image loader inserts a size before the first literal PNG extension.
+For 118 articles the Ankama item CDN provides sized images. The remaining 70
+use a 128 px DofusDB icon with the path extension encoded and a disposable
+query suffix so the client leaves the filename intact. JondoFix centers these
+icons at native size. The tile and carousel preserve the aspect ratio.
+
+Authenticated browsing reuses serialized public pages on the same catalogue
+snapshot. A reload replaces this cache. Timed catalogues, searches, balances,
+cart operations and purchases bypass it.
+
 ## Prices and catalogue provenance
 
 The catalogue in `content/shop/catalogue.json` was reviewed against the public
