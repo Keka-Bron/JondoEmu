@@ -66,6 +66,7 @@
     "9365": {"scene": [2195, 18003], "cast": [4151]}
   },
   "goals": {
+    "6090": {},
     "6105": {"use": [25603, 25604, 25605]},
     "6310": {"world": 1095},
     "6106": {},
@@ -98,6 +99,7 @@
     "6341": {}
   },
   "ends": {
+    "9409": 6090,
     "9391": 6318,
     "9373": 6350
   },
@@ -109,9 +111,9 @@
     {"element": 27311, "when": "IsAchievementRunning(2930)", "deed": {"dialog": 3768}},
     {"element": 27314, "when": "IsAchievementRunning(2930)", "deed": {"dialog": 3769}},
     {"element": 27312, "when": "IsAchievementRunning(2930)", "deed": {"dialog": 3770}},
-    {"element": 25603, "when": "IsAchievementRunning(2930) and IsAchievementObjectiveComplete(6090) and not IsAchievementObjectiveComplete(6105)", "deed": {"goals": [6105], "scene": [2202, 17972], "cast": [4152, 0, 0, 0, 0]}},
-    {"element": 25604, "when": "IsAchievementRunning(2930) and IsAchievementObjectiveComplete(6090) and not IsAchievementObjectiveComplete(6105)", "deed": {"goals": [6105], "scene": [2202, 17972], "cast": [4152, 0, 0, 0, 0]}},
-    {"element": 25605, "when": "IsAchievementRunning(2930) and IsAchievementObjectiveComplete(6090) and not IsAchievementObjectiveComplete(6105)", "deed": {"goals": [6105], "scene": [2202, 17972], "cast": [4152, 0, 0, 0, 0]}},
+    {"element": 25603, "when": "IsAchievementRunning(2930) and IsAchievementObjectiveComplete(6090) and not IsAchievementObjectiveComplete(6105)", "deed": {"goals": [6105], "scene": [2202, 17972], "cast": [4152, 0, 0, 0, 0], "then": {"travel": [1003, -9, -166, -15]}}},
+    {"element": 25604, "when": "IsAchievementRunning(2930) and IsAchievementObjectiveComplete(6090) and not IsAchievementObjectiveComplete(6105)", "deed": {"goals": [6105], "scene": [2202, 17972], "cast": [4152, 0, 0, 0, 0], "then": {"travel": [1003, -9, -166, -15]}}},
+    {"element": 25605, "when": "IsAchievementRunning(2930) and IsAchievementObjectiveComplete(6090) and not IsAchievementObjectiveComplete(6105)", "deed": {"goals": [6105], "scene": [2202, 17972], "cast": [4152, 0, 0, 0, 0], "then": {"travel": [1003, -9, -166, -15]}}},
     {"element": 27258, "when": "IsAchievementRunning(3011) and IsAchievementObjectiveComplete(6330) and not IsAchievementObjectiveComplete(6332)", "deed": {"goals": [6331, 6332], "scene": [2194, 17917], "cast": [4151]}},
     {"element": 27401, "when": "IsAchievementRunning(3013) and IsAchievementObjectiveComplete(6346) and not IsAchievementObjectiveComplete(6347)", "deed": {"goals": [6347], "scene": [2203, 18144]}}
   ],

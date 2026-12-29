@@ -1,5 +1,5 @@
 {
-  "about": "Ours: Nations, chapter 4: the Sidimote factory, Charles-Henri of Vileardent, the Mechamummy and the third Orichalcum. The crate experiment is not playable yet.",
+  "about": "Ours: Nations, chapter 4: the Sidimote factory, Charles-Henri of Vileardent, the Mechamummy and the third Orichalcum.",
   "npcs": [
     {"name": "Eminerell Lebbocq, in the Sidimote Moors", "kind": 4041, "world": 1137, "x": 22, "y": -132, "altitude": 7, "direction": 3, "dialog": 3554},
     {"name": "Tonguetwist LaMouth", "kind": 4044, "world": 1063, "x": -46, "y": 10, "altitude": 0, "direction": 3, "dialog": 3520},
@@ -75,11 +75,11 @@
     "9008": 0,
     "9016": 3577,
     "9017": 3578,
-    "9018": 3579
+    "9018": 3579,
+    "9019": 0
   },
   "deeds": {
-    "8930": {"goals": [6037]},
-    "9019": {"goals": [6088]}
+    "8930": {"goals": [6037]}
   },
   "goals": {
     "6037": {},
@@ -94,7 +94,8 @@
     "6061": {"items": {"12284": 10}, "individualHandIn": true},
     "6063": {"items": {"2340": 100}, "individualHandIn": true},
     "6064": {},
-    "6088": {},
+    "6088": {"items": {"20238": 1}, "individualHandIn": true},
+    "11379": {"quest": 2929},
     "6197": {"talk": [4039]},
     "6065": {},
     "6066": {},
@@ -103,7 +104,8 @@
   "ends": {
     "8909": 6048,
     "8985": 6059,
-    "9094": 6049
+    "9094": 6049,
+    "9019": 6088
   },
   "areas": [
     {"name": "Mechamummy Palace, Tutaur'Kama", "world": 1084, "x": 29, "y": -95, "radius": 4, "groups": 1, "biggest": 1, "maxLevel": 45, "monsters": [4054]},
@@ -115,6 +117,7 @@
     {"element": 26915, "when": "IsAchievementObjectiveComplete(6065) and IsAchievementObjectiveComplete(6066) and IsAchievementObjectiveComplete(6067) and not IsAchievementObjectiveComplete(6064)", "deed": {"goals": [6064]}}
   ],
   "reveals": [
+    {"world": 1084, "element": 26828, "when": "IsAchievementComplete(2928)"},
     {"world": 1080, "element": 27090, "when": "not IsAchievementObjectiveComplete(6042) and not IsAchievementComplete(2771)", "barrier": true}
   ],
   "welcomes": [

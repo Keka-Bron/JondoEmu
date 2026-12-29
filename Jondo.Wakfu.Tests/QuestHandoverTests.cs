@@ -35,6 +35,32 @@ public sealed class QuestHandoverTests
     }
 
     [Fact]
+    public void Milo_finishes_the_excavation_briefing_only_after_the_last_reply()
+    {
+        if (StoryBook.Shipped is not { } story) return;
+        var book = story.Quests;
+        Assert.Empty(book.Content.Goals[6090].Talk);
+        Assert.Equal(3740, story.People.Replies[9407]);
+        Assert.Equal(3741, story.People.Replies[9408]);
+        Assert.False(book.Content.Ends.ContainsKey(9407));
+        Assert.False(book.Content.Ends.ContainsKey(9408));
+        Assert.Equal(6090, book.Content.Ends[9409]);
+    }
+
+    [Fact]
+    public void Jenry_exchanges_the_third_relic_for_each_hero_and_credits_the_chapter()
+    {
+        if (StoryBook.Shipped is not { } story) return;
+        var book = story.Quests;
+        Assert.Equal(6088, book.Content.Ends[9019]);
+        var exchange = book.Content.Goals[6088];
+        Assert.True(exchange.IndividualHandIn);
+        Assert.Equal(1, exchange.Items[20238]);
+        Assert.Equal(2929, book.Content.Goals[11379].Quest);
+        Assert.Contains(2930, book.After[2929]);
+    }
+
+    [Fact]
     public void Sidimote_negotiation_requires_an_agreement_after_entering_the_office()
     {
         if (StoryBook.Shipped is not { } story) return;
