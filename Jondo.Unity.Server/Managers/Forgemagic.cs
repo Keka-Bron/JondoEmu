@@ -393,10 +393,14 @@ namespace Jondo.Unity.Server.Managers
         public static double WeightOfItem(IEnumerable<Equipment.ItemEffect> effects)
             => effects.Where(IsStatLine).Sum(e => e.Value * WeightOf(e.Effect));
 
-        /// <summary>What the item would weigh with every line at its maximum.</summary>
+        /// <summary>The best natural roll takes the smallest magnitude for a negative weight.</summary>
         public static double MaxWeightOf(Template template)
             => template.Lines.Where(l => WeightOf(l.Effect) != 0 && !InfoOf(l.Effect).IsWeaponDamage)
-                             .Sum(l => l.Max * WeightOf(l.Effect));
+                             .Sum(l =>
+                             {
+                                 double weight = WeightOf(l.Effect);
+                                 return (weight < 0 ? l.Min : l.Max) * weight;
+                             });
 
         private static bool IsApMpRange(int effect)
             => effect == ActionPoints || effect == MovementPoints || effect == Range;

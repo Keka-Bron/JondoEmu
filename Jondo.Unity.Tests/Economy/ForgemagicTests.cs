@@ -103,6 +103,38 @@ namespace Jondo.Unity.Tests.Economy
         /// +10 up to 100 or more, and a +1 from 99 to 100 is all but hopeless.
         /// </summary>
         [Fact]
+        public void Best_natural_weight_uses_the_lightest_penalty_and_the_largest_bonus()
+        {
+            Weights();
+            const int agility = 119;
+            Forgemagic.Declare(agility, 1);
+            // 924: 21-25 vitality, 21-25 agility, -10 to -1 strength.
+            var boots = Template((Vitality, 21, 25), (agility, 21, 25), (StrengthMalus, 1, 10));
+            Assert.Equal(29.5, Forgemagic.MaxWeightOf(boots), 6);
+            var best = new[] { E(Vitality, 25), E(agility, 25), E(StrengthMalus, 1) };
+            var weaker = new[] { E(Vitality, 25), E(agility, 25), E(StrengthMalus, 10) };
+            var rune = new Forgemagic.Rune(1519, Strength, 1);
+            var full = Forgemagic.OddsOf(boots, best, rune);
+            var low = Forgemagic.OddsOf(boots, weaker, rune);
+            Assert.Equal(Forgemagic.PerfectClean, full.Clean, 6);
+            Assert.Equal(Forgemagic.PerfectFailure, full.Failure, 6);
+            Assert.True(low.Clean > full.Clean);
+            Assert.True(low.Failure < full.Failure);
+        }
+
+        [Fact]
+        public void Variable_penalties_do_not_flatten_a_positive_natural_budget()
+        {
+            Weights();
+            // The strongest penalty would incorrectly make the denominator negative.
+            var boots = Template((Vitality, 20, 20), (StrengthMalus, 1, 10));
+            Assert.Equal(3.5, Forgemagic.MaxWeightOf(boots), 6);
+            Assert.Equal(1.5, Forgemagic.MaxWeightOf(Template((Vitality, 20, 20), (StrengthMalus, 5, 5))), 6);
+            Assert.Equal(Forgemagic.WeakClean,
+                Forgemagic.Base(boots, new[] { E(Vitality, 20), E(StrengthMalus, 10) }).Clean, 6);
+        }
+
+        [Fact]
         public void A_rune_fades_past_its_reach()
         {
             Weights();
