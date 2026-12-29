@@ -85,9 +85,11 @@ public static class MatchmakingHandler
         DungeonManager.All.Values.Where(d => d.AutoGroup && d.FirstRoom != 0);
 
     // A low entrance minimum alone is unsafe: some such dungeons are intended for level 200.
-    public static bool FitsGroupLevel(DungeonManager.Dungeon? dungeon, int lowestMemberLevel) =>
+    public static bool FitsGroupLevel(DungeonManager.Dungeon? dungeon, int lowestMemberLevel, bool randomSearch = false) =>
         dungeon != null && lowestMemberLevel > 0 && dungeon.MinLevel <= lowestMemberLevel
-        && dungeon.OptimalLevel <= Math.Min(200, lowestMemberLevel + 20);
+        && dungeon.OptimalLevel <= Math.Min(200, lowestMemberLevel + (randomSearch || !IsClassic36 ? 20 : 10));
+
+    private static bool IsClassic36 => Jondo.Unity.Protocol.Game.Wire.GameCodec.JondoVersion.StartsWith("3.6.", StringComparison.Ordinal);
 
     // Preserve the server's 20-level bands. Do not widen December's seventh choice to level 200.
     internal static bool MatchesRandomTier(DungeonManager.Dungeon dungeon, IReadOnlyList<Slice> requested)
@@ -193,7 +195,7 @@ public static class MatchmakingHandler
             if (offered.Count == 0) { await Refuse(Refusal.EmptySlice); return; }
             int lowest = members.Min(id => SessionRegistry.FindByCharacter(id)?.State.CharacterLevel
                 ?? DatabaseManager.GetCharacterById(id)?.Level ?? 0);
-            var levelled = offered.Where(d => FitsGroupLevel(d, lowest)).ToList();
+            var levelled = offered.Where(d => FitsGroupLevel(d, lowest, randomSearch)).ToList();
             if (levelled.Count == 0) { await Refuse(Refusal.BadRequiredLevel); return; }
             dungeons = levelled.Where(d => randomSearch || DungeonHandler.CanEnterByMatch(session, d)).Select(d => d.Id).ToList();
             if (dungeons.Count == 0) { await Refuse(Refusal.KeyMissing); return; }
@@ -260,7 +262,7 @@ public static class MatchmakingHandler
         if (offer == null || offer.AlreadyIn(who)) { await Answer(Acceptance.NoWaitingInvitation); return; }
         var dungeon = DungeonManager.Get(offer.DungeonId);
         int level = session.State.CharacterLevel;
-        if (session.State.IsInFight || !FitsGroupLevel(dungeon, level) || (!offer.RandomFor(who) && !DungeonHandler.CanEnterByMatch(session, dungeon)))
+        if (session.State.IsInFight || !FitsGroupLevel(dungeon, level, offer.RandomFor(who)) || (!offer.RandomFor(who) && !DungeonHandler.CanEnterByMatch(session, dungeon)))
         {
             await Answer(session.State.IsInFight ? Acceptance.PlayerOccupied : Acceptance.KeyNeeded);
             await DeclineAsync(who, offer);
@@ -342,7 +344,7 @@ public static class MatchmakingHandler
             {
                 var player = reserved[id].Session;
                 if (!player.IsInWorld || player.CharacterId != id || SessionRegistry.FindByCharacter(id) != player
-                    || player.State.IsInFight || !FitsGroupLevel(dungeon, player.State.CharacterLevel)) return false;
+                    || player.State.IsInFight || !FitsGroupLevel(dungeon, player.State.CharacterLevel, match.RandomFor(id))) return false;
                 if (!match.RandomFor(id) && !DungeonHandler.CanEnterByMatch(player, dungeon)) return false;
                 cameFrom[id] = (player.MapId, player.State.CellId);
             }
