@@ -21,6 +21,19 @@ public sealed class QuestHandoverTests
         Assert.Equal(5351, book.Content.Ends[8254]);
     }
 
+    [Fact]
+    public void Jenry_identifies_each_Bonta_relic_before_Sidimote()
+    {
+        if (StoryBook.Shipped is not { } story) return;
+        var book = story.Quests;
+        Assert.Equal(5579, book.Content.Ends[8551]);
+        var exchange = book.Content.Goals[5579];
+        Assert.True(exchange.IndividualHandIn);
+        Assert.Equal(1, exchange.Items[20023]);
+        Assert.Equal(2770, book.Content.Goals[11378].Quest);
+        Assert.Contains(2771, book.After[2770]);
+    }
+
     [Theory]
     [InlineData(true, 354, true, true, true)]
     [InlineData(true, 354, false, true, false)]
