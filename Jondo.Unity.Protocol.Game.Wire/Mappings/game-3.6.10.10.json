@@ -6275,6 +6275,82 @@
       "defaultOnAbsence": [],
       "defaultOneofs": {}
     },
+    "hnp": {
+      "name": "SpouseJoinRequest",
+      "fields": {},
+      "oneofs": {},
+      "ignoredStableMembers": [],
+      "defaultOnAbsence": [],
+      "defaultOneofs": {},
+      "kind": "request"
+    },
+    "hot": {
+      "name": "SpouseFollowRequest",
+      "fields": {
+        "fmzx": "Enabled"
+      },
+      "oneofs": {},
+      "ignoredStableMembers": [],
+      "defaultOnAbsence": [],
+      "defaultOneofs": {},
+      "kind": "request"
+    },
+    "lse": {
+      "name": "CompassResetEvent",
+      "fields": {
+        "gcwq": "Type",
+        "gcwr": "SecondaryType"
+      },
+      "oneofs": {},
+      "ignoredStableMembers": [],
+      "defaultOnAbsence": [],
+      "defaultOneofs": {},
+      "kind": "event"
+    },
+    "hom": {
+      "name": "SpouseInformationRequest",
+      "fields": {},
+      "oneofs": {},
+      "ignoredStableMembers": [],
+      "defaultOnAbsence": [],
+      "defaultOneofs": {},
+      "kind": "request"
+    },
+    "hol": {
+      "name": "SpouseInformationEvent",
+      "fields": {
+        "fmyb": "Alignment",
+        "fmyc": "Online",
+        "fmyd": "Name",
+        "fmye": "Look",
+        "fmyf": "BreedId",
+        "fmyg": "Gender",
+        "fmyh": "CharacterId",
+        "fmyi": "Alliance",
+        "fmyj": "Level",
+        "fmyk": "AccountId",
+        "fmyo": "Guild"
+      },
+      "oneofs": {},
+      "ignoredStableMembers": [],
+      "defaultOnAbsence": [],
+      "defaultOneofs": {},
+      "kind": "event"
+    },
+    "hoj": {
+      "name": "SpouseOnlineInformation",
+      "fields": {
+        "fmxt": "SubAreaId",
+        "fmxu": "InFight",
+        "fmxv": "PvpGrade",
+        "fmxw": "MapId",
+        "fmxx": "Following"
+      },
+      "oneofs": {},
+      "ignoredStableMembers": [],
+      "defaultOnAbsence": [],
+      "defaultOneofs": {}
+    },
     "hnv": {
       "name": "SpouseStatusEvent",
       "fields": {

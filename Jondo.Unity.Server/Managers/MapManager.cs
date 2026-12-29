@@ -17,6 +17,7 @@ namespace Jondo.Unity.Server
         public bool Outdoor { get; set; }
         public string Name { get; set; }
         public long Flags { get; set; }
+        public int WorldMap { get; set; } = -1;
     }
 
     public class MapScrollAction
@@ -259,6 +260,7 @@ namespace Jondo.Unity.Server
                             }
 
                             long flags = 0;
+                            int worldMap = -1;
                             if (!reader.IsDBNull(6))
                             {
                                 try
@@ -267,6 +269,8 @@ namespace Jondo.Unity.Server
                                     if (tDoc.RootElement.TryGetProperty("m_flags", out var fElem))
                                     {
                                         flags = fElem.GetInt64();
+                                        if (tDoc.RootElement.TryGetProperty("worldMap", out var world))
+                                            worldMap = world.GetInt32();
                                     }
                                 }
                                 catch { }
@@ -280,6 +284,7 @@ namespace Jondo.Unity.Server
                                 SubAreaId = subAreaId,
                                 Outdoor = reader.GetInt32(4) == 1,
                                 Name = reader.IsDBNull(5) ? "" : reader.GetString(5),
+                                WorldMap = worldMap,
                                 Flags = flags
                             };
                             Maps[mapId] = info;

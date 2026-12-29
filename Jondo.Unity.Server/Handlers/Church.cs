@@ -167,6 +167,7 @@ internal static class Church
     {
         await NpcHandler.CloseAsync(session);
         await session.SendAsync(new Game.SpouseStatusEvent(true));
+        await SpouseMessages.SendAsync(session);
         await Notice(session, "Vous êtes mariés !", "You are married!", "¡Os habéis casado!");
     }
 
@@ -195,9 +196,13 @@ internal static class Church
             return;
         }
         await session.SendAsync(new Game.KamasUpdateEvent(session.State.Kamas));
+        await SpouseMessages.ClearAsync(session);
         await session.SendAsync(new Game.SpouseStatusEvent(false));
         await Ask(session, 2959);
         if (SessionRegistry.FindByCharacter(partner) is { } other)
+        {
+            await SpouseMessages.ClearAsync(other);
             await other.SendAsync(new Game.SpouseStatusEvent(false));
+        }
     }
 }

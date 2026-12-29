@@ -1929,6 +1929,14 @@ public sealed record SpellPositions(IReadOnlyList<int> Positions);
 public sealed record SpellPreset(IReadOnlyDictionary<int, SpellPositions> SpellPositionsById);
 
 public sealed record SpouseStatusEvent(bool HasSpouse) : GameEvent;
+public sealed record SpouseInformationRequest() : GameRequest;
+public sealed record SpouseJoinRequest() : GameRequest;
+public sealed record SpouseFollowRequest(bool Enabled) : GameRequest;
+public sealed record CompassResetEvent(CompassType Type, CompassType SecondaryType) : GameEvent;
+public sealed record SpouseOnlineInformation(int SubAreaId, bool Following, int PvpGrade, long MapId, bool InFight);
+public sealed record SpouseInformationEvent(Alignment Alignment, SpouseOnlineInformation? Online, string Name,
+    EntityLook Look, int BreedId, Gender Gender, long CharacterId, AllianceInformation? Alliance, int Level,
+    long AccountId, GuildInformation? Guild) : GameEvent;
 
 public sealed record StagingEvent(int Progression, int Intensity, int StagingId) : GameEvent;
 
