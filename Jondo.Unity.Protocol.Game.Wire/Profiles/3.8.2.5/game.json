@@ -13697,6 +13697,14 @@
           "member": "RankingCase",
           "noneType": "PlayerCardRankingEntryCaseNone",
           "cases": {
+            "gehe": {
+              "type": "PlayerCardRankingEntryCaseDreams",
+              "member": "Value"
+            },
+            "gehh": {
+              "type": "PlayerCardRankingEntryCaseArena",
+              "member": "Value"
+            },
             "gehf": {
               "type": "PlayerCardRankingEntryCaseExperience",
               "member": "Value"
@@ -13709,6 +13717,30 @@
         }
       },
       "fields": {}
+    },
+    "lbz": {
+      "name": "PlayerCardDreamRanking",
+      "fields": {
+        "gegj": "Turn",
+        "gegk": "Intensity",
+        "gegl": "Waves",
+        "gegm": "Rank"
+      }
+    },
+    "lcc": {
+      "name": "PlayerCardArenaRankings",
+      "fields": {
+        "gegz": "Modes"
+      }
+    },
+    "lca": {
+      "name": "PlayerCardArenaRanking",
+      "fields": {
+        "gegq": "WinRate",
+        "gegr": "Mode",
+        "gegs": "Rating",
+        "gegt": "Rank"
+      }
     },
     "lbv": {
       "name": "PlayerCardExperienceRanking",
@@ -13737,7 +13769,8 @@
         "gdym": "Gender",
         "gdyc": "Name",
         "gdyi": "AuraId",
-        "gdyp": "LookWithOutfit"
+        "gdyp": "LookWithOutfit",
+        "gdye": "Status"
       }
     },
     "lag": {

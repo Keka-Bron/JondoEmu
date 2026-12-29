@@ -40,6 +40,9 @@ public sealed class SocialMappingTests
     public void Card_keeps_optional_zeroes_and_the_selected_tab_case()
     {
         var character = new CharacterCardInformation(0, 7, null, true, 120, null, 2, Gender.Female, "Example", 9, null);
+#if JONDO_MODERN_PROTOCOL   // without a status the 3.8 client fails to open the card
+        character = character with { Status = new(CharacterStatusStatus.Available, "away") };
+#endif
         var card = Transfer(new PlayerCardResponse(new PlayerCardResponseCaseSuccess(
             new([PlayerCardTab.General, PlayerCardTab.Ranking], "2026-01-02", character))), -1);
         Assert.Equal(character, Assert.IsType<PlayerCardResponseCaseSuccess>(card.ResultCase).Value.Character);
