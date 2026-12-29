@@ -5,6 +5,34 @@ namespace Jondo.Wakfu.Tests;
 public sealed class QuestHandoverTests
 {
     [Fact]
+    public void The_cook_requires_ten_pieces_from_each_character_on_the_hand_in_reply()
+    {
+        if (StoryBook.Shipped is not { } story) return;
+        var goals = story.Quests.Content.Goals;
+        Assert.Equal(720, goals[3083].World);
+        Assert.Equal(3083, goals[3084].RequiresGoal);
+        Assert.Empty(goals[3084].Talk);
+        Assert.Contains(3084, story.People.Deeds[5618].Goals);
+        Assert.Empty(goals[3085].Use);
+        Assert.Equal(new[] { 2812, 2816, 2817, 2818 }, goals[3085].Kill);
+        Assert.Equal(10, goals[3085].Times);
+        var delivery = goals[3086];
+        Assert.Empty(delivery.Talk);
+        Assert.Equal(3085, delivery.RequiresGoal);
+        Assert.True(delivery.IndividualHandIn);
+        Assert.Equal(10, delivery.Items[17829]);
+        int cap = story.Quests.Content.DropLimits[17829];
+        Assert.Equal(delivery.Items[17829], cap);
+        Assert.Equal(3, QuestHandler.RemainingDrop(cap, 6, 3));
+        Assert.Equal(1, QuestHandler.RemainingDrop(cap, 9, 3));
+        Assert.Equal(0, QuestHandler.RemainingDrop(cap, 12, 3));
+        Assert.Contains(3086, story.People.Deeds[5619].Goals);
+        Assert.Equal(2327, story.People.Replies[5619]);
+        Assert.True(story.People.Deeds[5629].OnlyMissing);
+        Assert.Equal(1, story.People.Deeds[5629].Gives[17831]);
+    }
+
+    [Fact]
     public void Amakna_exchanges_personal_items_before_the_Bonta_invitation()
     {
         if (StoryBook.Shipped is not { } story) return;

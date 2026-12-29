@@ -133,6 +133,27 @@ public sealed class QuestTests : IAsyncLifetime
     }
 
     [Fact]
+    public void An_early_cook_hand_in_can_be_replayed_without_losing_the_hunt()
+    {
+        if (MapTests.Client is null)
+            return;
+        long id = _store.Add(new WakfuCharacter(0, 3, "Coralin", 8, [1, 2], new Place(House, 0, 0, 0)))!.Id;
+        QuestLog log = new();
+        log.Started[1640] = 1;
+        log.Goals.Add(3086);
+        log.Progress[3085] = 6;
+        _store.Storage.Quests.Save(id, log);
+        _server.Parts.Quests.SheetOf(id, 50);
+        var repaired = _store.Storage.Quests.Of(id);
+        Assert.DoesNotContain(3086, repaired.Goals);
+        Assert.Equal(6, repaired.Progress[3085]);
+        log.Finished[1640] = 2;
+        _store.Storage.Quests.Save(id, log);
+        _server.Parts.Quests.SheetOf(id, 50);
+        Assert.Contains(3086, _store.Storage.Quests.Of(id).Goals);
+    }
+
+    [Fact]
     public void An_early_wild_estate_invitation_is_withdrawn_only_before_any_progress()
     {
         if (MapTests.Client is null)

@@ -670,8 +670,13 @@ public sealed partial class Residents(NpcContent content, QuestHandler quests, A
             var from = client.Character?.Place;
             await TravelAsync(client, new Place(world, x, y, (short)altitude));
             // An in-instance jump sends only a teleport, so no client arrival packet follows it.
-            if (deed.CheckArrival && client.Character is { Place: var to } && from?.IsWith(to) == true && from != to)
-                await WalkedAsync(client, arriving: true);
+            if (client.Character is { Place: var to } && from?.IsWith(to) == true && from != to)
+            {
+                // A gate may only block the approach side. Re-evaluate the view at the destination.
+                await RefreshAsync(client);
+                if (deed.CheckArrival)
+                    await WalkedAsync(client, arriving: true);
+            }
         }
         if (deed.Scene.Count == 2)
         {

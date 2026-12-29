@@ -130,6 +130,7 @@ public sealed record QuestContent(
     public IReadOnlyDictionary<int, IReadOnlyList<int>> Scenes { get; init; } = new Dictionary<int, IReadOnlyList<int>>();
 
     /// <summary>What has to hold for whoever may get an item of a monster, for those of which the client only says that it is not for everybody.</summary>
+    public IReadOnlyDictionary<int, int> DropLimits { get; init; } = new Dictionary<int, int>();
     public IReadOnlyDictionary<int, string> Drops { get; init; } = new Dictionary<int, string>();
 
     public static readonly QuestContent None = new(new Dictionary<int, GoalContent>(), new Dictionary<int, int>(), new Dictionary<int, int>());
@@ -147,6 +148,7 @@ public sealed record QuestContent(
                 Goals = Over(all.Goals, story.Goals), Starts = Over(all.Starts, story.Starts), Ends = Over(all.Ends, story.Ends), Counters = Over(all.Counters, story.Counters),
                 Supplies = Over(all.Supplies, story.Supplies),
                 Scenes = Over(all.Scenes, story.Scenes), Drops = Over(all.Drops, story.Drops),
+                DropLimits = Over(all.DropLimits, story.DropLimits),
             };
         return all;
 

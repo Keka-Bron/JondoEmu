@@ -72,6 +72,9 @@
   "5626": 0
  },
  "deeds": {
+  "5618": {"when": "IsAchievementRunning(1639) and IsAchievementObjectiveComplete(3083)", "goals": [3084]},
+  "5619": {"when": "IsAchievementRunning(1640) and IsAchievementObjectiveComplete(3085) and GetItemQuantity(17829) >= 10", "goals": [3086]},
+  "5629": {"when": "IsAchievementRunning(1688)", "onlyMissing": true, "gives": {"17831": 1}},
   "5622": {"when": "IsAchievementRunning(1637)", "goals": [3058]},
   "5640": {
    "when": "IsAchievementRunning(1679) and not IsAchievementObjectiveComplete(3115)",
@@ -188,6 +191,7 @@
   }
  ],
  "touches": [
+  {"world": 720, "element": 21060, "when": "IsAchievementRunning(1640) and GetX() <= 10", "deed": {"travel": [720,12,-28,80]}},
   {
    "element": 20449,
    "when": "IsAchievementRunning(1688)",
@@ -265,6 +269,10 @@
   "3079": {},
   "3080": {},
   "3081": {},
+  "3083": {"world": 720},
+  "3084": {"requiresGoal": 3083},
+  "3085": {"kill": [2812, 2816, 2817, 2818], "times": 10},
+  "3086": {"requiresGoal": 3085, "items": {"17829": 10}, "individualHandIn": true},
   "3087": {},
   "3055": {"times": 10},
   "3115": {},
@@ -275,6 +283,9 @@
   "3174": {}
  },
  "areas": [
+  {"name": "Bwork Cook's reserve", "world": 720, "x": 17, "y": -28, "radius": 4,
+   "groups": 4, "smallest": 3, "biggest": 3, "maxLevel": 50, "monsters": [2812, 2816, 2817, 2818],
+   "staged": true, "when": "IsAchievementRunning(1640)"},
   {
    "name": "Wild Estate, Wild Gobballs",
    "world": 711,
@@ -305,7 +316,9 @@
    ]
   }
  ],
+ "dropLimits": {"17829": 10},
  "reveals": [
+  {"world":720,"element":21060,"when":"GetX() <= 10"},
   {"world":723,"element":20429,"when":"not IsAchievementObjectiveComplete(3107) and not IsAchievementComplete(1677)"},
   {"world":723,"element":20430,"when":"not IsAchievementObjectiveComplete(3107) and not IsAchievementComplete(1677)"},
   {"world":723,"element":20431,"when":"not IsAchievementObjectiveComplete(3107) and not IsAchievementComplete(1677)"},
