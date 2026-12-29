@@ -179,6 +179,10 @@ namespace Jondo.Unity.Server.Handlers
         public static async Task MidSpecialStateAddedAsync(FightInstance fight,
                                                             Fighter target, int state)
         {
+            if (state == 2069 && target.TeamId == 1 && target.MonsterId is 6385 or 2471 or 6438
+                && LateSpecialInPlay(fight, 513))
+                await BreakOneAsync(fight, 513, "Onabu-Geisha entered Senbonzakura");
+
             // The original Special listens for this state in spell 26083, grades 1 and 2.
             if (state == SpiritLanternEffect && target.TeamId == 1 && target.MonsterId != ShogunTofugawa
                 && HasSpecial(fight, 1052))
@@ -205,6 +209,9 @@ namespace Jondo.Unity.Server.Handlers
         public static async Task MidSpecialForbiddenSpellCastAsync(FightInstance fight,
                                                                      Fighter caster, int spellId)
         {
+            if (caster.TeamId == 0 && spellId == SpiritLantern && LateSpecialInPlay(fight, 506))
+                await BreakOneAsync(fight, 506, "ally cast the spirit lantern");
+
             if (caster.TeamId == 0 && spellId == SpiritLantern
                 && HasSpecial(fight, 1057))
                 await BreakOneAsync(fight, 1057, $"{caster.Name} casts the spirit lantern");

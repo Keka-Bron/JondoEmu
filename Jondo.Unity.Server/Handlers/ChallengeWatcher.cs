@@ -381,6 +381,9 @@ namespace Jondo.Unity.Server.Handlers
                 if (quien.MonsterId == 7210 && quien.IsAlive && LateSpecialInPlay(fight, 1098))
                     await MarkAllyAsync(fight, 1098);
                 MidSpecialEnemyTurnEnded(fight, quien);
+                if (quien.MonsterId is 6387 or 6463 && quien.IsAlive && LateSpecialInPlay(fight, 515)
+                    && !quien.Buffs.TieneEstado(2086))
+                    await BreakOneAsync(fight, 515, "Kabushido did not use Shishi Sonson");
                 // «Kardorim must never finish his turn adjacent to a fighter» (1121929) counts, in
                 // the official game, the players only: ending beside a player breaks it, ending
                 // beside one of his own Kardoribs does not (screenshots of the official game).
@@ -394,6 +397,8 @@ namespace Jondo.Unity.Server.Handlers
             
             // Summons do not fail challenges
             if (quien.EsInvocado) return;
+
+            await AreaAllyEndAsync(fight, quien);
 
             // Zombi: exactly one MP a turn. The MP lost getting out of a tackle do not count, its
             // description says (1008205), so they are taken off what he spent.
@@ -546,6 +551,7 @@ namespace Jondo.Unity.Server.Handlers
                                                        Fighter enemigo)
         {
             if (!Alguno(fight) || enemigo.TeamId == 0) return;
+            await AreaTurnAsync(fight, enemigo);
 
             // Check before the ordinary turn-start cleanup removes the copies.
             if (enemigo.MonsterId == 3238 && !enemigo.EsIlusion &&
@@ -680,6 +686,7 @@ namespace Jondo.Unity.Server.Handlers
             await MidSpecialDamageAsync(fight, quien, quienPega);
             await BossDamageAsync(fight, quien, quienPega, elemento);
             await EarlySpecialBossDamagedAsync(fight, quien, cuanto);
+            await AreaDamageAsync(fight, quien, quienPega, elemento);
 
             // Ally fighter took damage: Untouchable failed
             if (quien.TeamId == 0)
@@ -1086,6 +1093,7 @@ namespace Jondo.Unity.Server.Handlers
             await EarlySpecialDiedAsync(fight, victima, quienRemata);
             await CheckSpecialFinishAsync(fight, victima, quienRemata);
             await PuppetDiedAsync(fight, victima);
+            await AreaDeathAsync(fight, victima, quienRemata);
             await DazahkAndWarEnemyDiedAsync(fight, victima, quienRemata);
             await MidSpecialZombieEnemyDiedAsync(fight, victima, victima.Buffs.TieneEstado(74));
             if (victima.MonsterId is 6490 or 6496 && quienRemata?.TeamId != 0)
@@ -1376,6 +1384,11 @@ namespace Jondo.Unity.Server.Handlers
 
             // These two can only be judged at the end, because until it is over it cannot be known.
 
+            // A positive objective never succeeds merely because the fight ended.
+            foreach (var (id, _) in fight.ChallengesFixed.ToArray())
+                if (RequiresAreaSuccess(id) && !fight.ChallengesBroken.Contains(id))
+                    await BreakOneAsync(fight, id, "area objective not achieved", characterName, end.Frames);
+
             // Distribution: every ally has to have finished somebody off.
             // A summon's kills count for its owner, and a summon itself is not asked for one.
             if (won && Vivo(fight, Reparto))
@@ -1446,7 +1459,7 @@ namespace Jondo.Unity.Server.Handlers
                 end.Won.Add(id);
 
                 // The ones the place imposes are the ones carrying an achievement.
-                if (reto != null && reto.ImposedByContent)
+                if (reto != null && reto.CarriesAchievement)
                 {
                     end.Achievements.Add(id);
                     Console.WriteLine($"[Challenges] Achievement «{reto.Name}» earned; it will not come up again.");
@@ -1643,6 +1656,7 @@ namespace Jondo.Unity.Server.Handlers
             foreach (var (id, percent) in fight.ChallengesFixed)
             {
                 if (fight.ChallengesBroken.Contains(id) && !fight.ChallengesMet.Contains(id)) continue;
+                if (RequiresAreaSuccess(id) && !fight.ChallengesMet.Contains(id)) continue;
                 if (id == Reparto && fight.Azul.Any(a => !a.EsInvocado && !fight.Killers.Contains(a.Id))) continue;
                 if (id == CadaUnoConSuMonstruo && fight.Azul.Any(a => !a.EsInvocado && !Notes(fight).KillOwners.Contains(a.Id))) continue;
                 if (id == DosPorUno && Notes(fight).TurnKills == 1) continue;

@@ -189,7 +189,13 @@ namespace Jondo.Unity.Tests.Content
             Load();
 
             // Catch mistyped ids and changes to the challenge catalogue.
-            foreach (int id in Challenges.HandWired)
+            // 498 also uses Ma=0, but its spell 17459 grade 2 invalidates on death.
+            int[] manualZero = { 452, 461, 474, 475, 480, 498, 500 };
+            foreach (int id in manualZero)
+                Assert.True(Challenges.Get(id) is { Category: 4, NeedsMonster: true, Completion: "Ma=0", Judged: true },
+                            $"area challenge {id}");
+
+            foreach (int id in Challenges.HandWired.Except(manualZero))
             {
                 if (id is 225 or 296 or 395 or 763)
                 {

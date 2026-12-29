@@ -121,6 +121,257 @@ namespace Jondo.Unity.Tests.Combat
 
         private static bool Available => File.Exists(Paths.Resolve("retos_3.6.10.10.json"));
 
+        [Theory]
+        [InlineData(467, 6215, 6217)]
+        [InlineData(468, 2398, 2412)]
+        [InlineData(469, 6215, 6212)]
+        [InlineData(471, 6215, 6213)]
+        [InlineData(472, 6215, 6216)]
+        [InlineData(478, 6217, 6214)]
+        [InlineData(481, 6323, 6321)]
+        [InlineData(483, 6320, 6321)]
+        [InlineData(484, 6321, 6323)]
+        [InlineData(485, 6252, 6253)]
+        [InlineData(486, 6252, 6253)]
+        [InlineData(512, 6384, 6383)]
+        [InlineData(514, 6386, 6387)]
+        [InlineData(525, 6473, 6474)]
+        [InlineData(526, 6473, 6474)]
+        [InlineData(527, 6467, 6468)]
+        [InlineData(528, 6467, 6468)]
+        public void Area_challenges_use_the_ordinary_pool(int id, int first, int second)
+        {
+            if (!Available) return;
+            Load();
+            int[] templates = { first, second, first };
+            var empty = System.Array.Empty<int>();
+            var candidates = Challenges.Candidates(600, (2, 3), empty, templates);
+            var match = Assert.Single(candidates, c => c.Id == id);
+            Assert.True(match.Percent > 0);
+            Assert.False(match.CarriesAchievement);
+            Assert.DoesNotContain(Challenges.Candidates(600, (2, 3), new[] { id }, templates), c => c.Id == id);
+            Assert.DoesNotContain(Challenges.Candidates(600, (2, 3), empty, new[] { 1, 2, 3 }), c => c.Id == id);
+            Assert.DoesNotContain(Challenges.Imposed(templates, empty, 2, 3), c => c.Id == id);
+        }
+
+        [Theory]
+        [InlineData(467, 6215, 6215, 2, 0)]
+        [InlineData(468, 6217, 6212, 2, 0)]
+        [InlineData(467, 6217, 6215, 2, 468)]
+        [InlineData(486, 6251, 6252, 1, 0)]
+        [InlineData(525, 6473, 6478, 1, 0)]
+        [InlineData(528, 6467, 6472, 1, 0)]
+        public void Area_challenges_respect_activation_groups_and_incompatibilities(int id, int a, int b, int players, int other)
+        {
+            if (!Available) return;
+            Load();
+            Assert.DoesNotContain(Challenges.Candidates(600, (players, 2), new[] { other }, new[] { a, b }), c => c.Id == id);
+        }
+
+        [Theory]
+        [InlineData(467, 6215, 6217)]
+        [InlineData(468, 6217, 6215)]
+        public async Task Both_schools_have_a_distinct_order(int id, int first, int last)
+        {
+            if (!Available) return;
+            Load();
+            var (fight, a, _, target) = Fight(id, 867000 + id);
+            target.MonsterId = last;
+            fight.Rojo.Last().MonsterId = first;
+            await ChallengeWatcher.DiedAsync(fight, target, false, a);
+            Assert.Contains(id, fight.ChallengesBroken);
+        }
+
+        [Theory]
+        [InlineData(469, 6215, 1958)]
+        [InlineData(472, 6216, 1960)]
+        [InlineData(478, 6214, 1965)]
+        public async Task Dojo_checks_the_victims_marker(int id, int monster, int marker)
+        {
+            if (!Available) return;
+            Load();
+            var (fight, a, _, target) = Fight(id, 868000 + id);
+            target.MonsterId = monster;
+            target.Buffs.PonerEstado(marker);
+            await ChallengeWatcher.DiedAsync(fight, target, false, a);
+            Assert.DoesNotContain(id, fight.ChallengesBroken);
+            var other = fight.Rojo.Last();
+            other.MonsterId = monster;
+            await ChallengeWatcher.DiedAsync(fight, other, false, a);
+            Assert.Contains(id, fight.ChallengesBroken);
+        }
+
+        [Fact]
+        public async Task Elemental_wounds_are_tracked_per_enemy()
+        {
+            if (!Available) return;
+            Load();
+            var (fight, a, _, target) = Fight(484, 869484);
+            for (int i = 1; i <= 4; i++)
+                await ChallengeWatcher.DamagedAsync(fight, target, 1, a, i);
+            await ChallengeWatcher.DiedAsync(fight, target, false, a);
+            Assert.DoesNotContain(484, fight.ChallengesBroken);
+            await ChallengeWatcher.DiedAsync(fight, fight.Rojo.Last(), false, a);
+            Assert.Contains(484, fight.ChallengesBroken);
+        }
+
+        [Theory]
+        [InlineData(1, 1989)]
+        [InlineData(2, 1991)]
+        [InlineData(3, 1992)]
+        [InlineData(4, 1990)]
+        public async Task Memory_belongs_to_the_attacker(int element, int marker)
+        {
+            if (!Available) return;
+            Load();
+            var (fight, a, b, target) = Fight(483, 869483 + element);
+            a.Buffs.PonerEstado(marker);
+            await ChallengeWatcher.DamagedAsync(fight, target, 1, a, element);
+            Assert.DoesNotContain(483, fight.ChallengesBroken);
+            await ChallengeWatcher.DamagedAsync(fight, target, 1, b, element);
+            Assert.Contains(483, fight.ChallengesBroken);
+        }
+
+        [Theory]
+        [InlineData(452, 6203)]
+        [InlineData(457, 2590)]
+        [InlineData(458, 2592)]
+        [InlineData(459, 2591)]
+        [InlineData(460, 2510)]
+        public void Mutiny_requires_reverence(int challenge, int template)
+        {
+            if (!Available) return;
+            Load();
+            var pack = new[] { template, 6247, 6247 };
+            var empty = System.Array.Empty<int>();
+            Assert.DoesNotContain(Challenges.Candidates(400, (1, 3), empty, pack), c => c.Id == challenge);
+            Assert.Contains(Challenges.Candidates(400, (1, 3), empty, pack, new[] { 16740 }), c => c.Id == challenge);
+            if (challenge != 452)
+                Assert.DoesNotContain(Challenges.Candidates(400, (1, 2), empty, new[] { template, 6247 }, new[] { 16740 }),
+                                      c => c.Id == challenge);
+        }
+
+        [Theory]
+        [InlineData(451, 6233)]
+        [InlineData(457, 2590)]
+        [InlineData(458, 6229)]
+        [InlineData(459, 6230)]
+        [InlineData(460, 2510)]
+        public async Task Required_killer_only_applies_to_Kwapas(int challenge, int template)
+        {
+            if (!Available) return;
+            Load();
+            var (fight, a, _, target) = Fight(challenge, 890000 + challenge);
+            var killer = fight.Rojo.Last();
+            killer.MonsterId = template;
+            target.MonsterId = 6256;
+            await ChallengeWatcher.DiedAsync(fight, target, false, a);
+            target.MonsterId = 6247;
+            await ChallengeWatcher.DiedAsync(fight, target, false, killer);
+            Assert.DoesNotContain(challenge, fight.ChallengesBroken);
+            await ChallengeWatcher.DiedAsync(fight, target, false, a);
+            Assert.Contains(challenge, fight.ChallengesBroken);
+        }
+
+        [Theory]
+        [InlineData(452)]
+        [InlineData(461)]
+        [InlineData(474)]
+        [InlineData(480)]
+        public async Task Positive_field_challenges_require_a_real_event(int id)
+        {
+            if (!Available) return;
+            Load();
+            var (fight, ally, _, target) = Fight(id, 891000 + id);
+            var source = fight.Rojo.Last();
+            source.MonsterId = id == 452 ? 6203 : 6233;
+            int template = id switch { 474 => 6225, 480 => 6220, _ => 6247 };
+            target.MonsterId = template;
+            int count = id switch { 474 => 10, 452 => 1, _ => 2 };
+            for (int i = 0; i < count; i++)
+            {
+                Assert.Equal(0, ChallengeWatcher.EndBonus(fight, true));
+                var victim = new Fighter { Id = -50 - i, MonsterId = template, TeamId = 1, IsMonster = true };
+                await ChallengeWatcher.DiedAsync(fight, victim, false, id is 474 or 480 ? ally : source);
+                await ChallengeWatcher.DiedAsync(fight, victim, false, id is 474 or 480 ? ally : source);
+            }
+            Assert.Contains(id, fight.ChallengesMet);
+            Assert.Equal(50, ChallengeWatcher.EndBonus(fight, true));
+            Assert.Equal(0, ChallengeWatcher.EndBonus(fight, false));
+        }
+
+        [Theory]
+        [InlineData(475, 6222, 6221)]
+        [InlineData(482, 6321, 6323)]
+        [InlineData(487, 6251, 6252)]
+        [InlineData(497, 6389, 6391)]
+        [InlineData(498, 6389, 6390)]
+        [InlineData(499, 6390, 6392)]
+        [InlineData(500, 6390, 6391)]
+        [InlineData(502, 6391, 6390)]
+        [InlineData(503, 6392, 6390)]
+        [InlineData(504, 6392, 6390)]
+        [InlineData(506, 6391, 6392)]
+        [InlineData(507, 6383, 6385)]
+        [InlineData(511, 6383, 6385)]
+        [InlineData(513, 6385, 6383)]
+        [InlineData(515, 6387, 6385)]
+        [InlineData(534, 6650, 6651)]
+        public void Area_offer_checks_the_lantern_and_templates(int id, int first, int second)
+        {
+            if (!Available) return;
+            Load();
+            var pack = new[] { first, second };
+            var empty = System.Array.Empty<int>();
+            var eligible = Challenges.Candidates(600, (1, 2), empty, pack, new[] { 17295 });
+            Assert.Contains(eligible, c => c.Id == id);
+            Assert.Equal(id is not (497 or 498 or 499 or 506 or 507),
+                         Challenges.Candidates(600, (1, 2), empty, pack).Any(c => c.Id == id));
+            Assert.DoesNotContain(Challenges.Candidates(600, (1, 2), empty, new[] { 1, 2 }, new[] { 17295 }),
+                                  c => c.Id == id);
+        }
+
+        [Theory]
+        [InlineData(482, 6321, 1988, false)]
+        [InlineData(498, 6389, 2024, true)]
+        [InlineData(498, 6389, 2025, true)]
+        [InlineData(499, 6396, 2020, false)]
+        [InlineData(503, 6392, 2042, false)]
+        [InlineData(511, 6383, 2084, false)]
+        public async Task Area_death_reads_the_mark_on_the_right_fighter(int id, int template, int state, bool forbidden)
+        {
+            if (!Available) return;
+            Load();
+            foreach (bool marked in new[] { false, true })
+            {
+                var (fight, a, _, target) = Fight(id, 895000 + id + (marked ? 1000 : 0));
+                target.MonsterId = template;
+                if (id == 499) target.Invocador = -2;
+                (marked ? target : a).Buffs.PonerEstado(state);
+                await ChallengeWatcher.DiedAsync(fight, target, false, a);
+                Assert.Equal(marked == forbidden, fight.ChallengesBroken.Contains(id));
+            }
+        }
+
+        [Fact]
+        public async Task Copies_count_once_and_per_summoner()
+        {
+            if (!Available) return;
+            Load();
+            var (fight, _, _, first) = Fight(500, 895500);
+            var second = fight.Rojo.Last();
+            first.MonsterId = second.MonsterId = 6390;
+            for (int i = 0; i < 8; i++)
+            {
+                var copy = new Fighter { Id = -50 - i, MonsterId = 6396 };
+                Assert.Equal(0, ChallengeWatcher.EndBonus(fight, true));
+                if (i < 7) await ChallengeWatcher.AreaSummonedAsync(fight, second, copy);
+                await ChallengeWatcher.AreaSummonedAsync(fight, first, copy);
+                await ChallengeWatcher.AreaSummonedAsync(fight, first, copy);
+            }
+            Assert.Equal(50, ChallengeWatcher.EndBonus(fight, true));
+        }
+
         private static readonly object _once = new object();
         private static bool _loaded;
 

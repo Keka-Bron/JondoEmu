@@ -6493,6 +6493,7 @@ namespace Jondo.Unity.Server.Handlers
                 Managers.Dreams.AsTrialWants(invocado, dreamOfTheFight, EsDelBandoDeLosMonstruos(fight, quienInvoca));
 
             fight.Invocar(invocado, quienInvoca);
+            await ChallengeWatcher.AreaSummonedAsync(fight, quienInvoca, invocado);
 
             await ATodosAsync(fight, SummonEvent(fight, quienInvoca, invocado, efectoQueInvoca, receta.Grado));
 
