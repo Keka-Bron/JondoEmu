@@ -169,7 +169,7 @@ public sealed class HavenBagHandler(IWakfuHavenBags store, WorldEntry worlds, It
     /// <summary>A gem opens a closed room, or goes with another like it.</summary>
     private async Task PutAsync(WakfuConnection client, long uid, int place)
     {
-        if (!IsAtHome(client) || place >= HavenBag.RoomCount || client.Belongings is not { } belongings || belongings.Find(uid) is not { Bag: > 0, Quantity: 1 } gem || !HavenBag.IsGem(gem.Kind))
+        if (!IsAtHome(client) || place >= HavenBag.RoomCount || items.With(client, uid) is not { } belongings || belongings.Find(uid) is not { Bag: > 0, Quantity: 1 } gem || !HavenBag.IsGem(gem.Kind))
             return;
         await ChangeAsync(client, bag =>
         {

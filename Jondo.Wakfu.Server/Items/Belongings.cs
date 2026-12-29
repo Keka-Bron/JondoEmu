@@ -410,25 +410,31 @@ public sealed partial class Belongings
     public int FreePlaces => Bags.Where(bag => _book.Bags[bag.Kind].Types.Count == 0).Sum(bag => SizeOf(bag) - In(bag.Uid).Count());
 
     /// <summary>Save the pet and consume its supply in one transaction.</summary>
-    internal bool Care(OwnedItem pet, PetSheet next, OwnedItem? supply, int count, out List<ItemChange> news)
+    /// <param name="from">Who has the supply, when it is another of the same player.</param>
+    internal bool Care(OwnedItem pet, PetSheet next, OwnedItem? supply, int count, out List<ItemChange> news, Belongings? from = null)
     {
         news = [];
+        if (from == this)
+            from = null;
         if (pet.Pet == null || pet.Pet.Kind != next.Kind || Find(pet.Uid) != pet || pet.Pet == next
             || count < 0 || (supply == null) != (count == 0))
             return false;
         var preview = new Belongings(this);
+        Belongings? other = from is null ? null : new Belongings(from);
         if (supply != null)
         {
-            if (supply.Uid == pet.Uid || supply.Bag <= 0 || supply.Quantity < count || Find(supply.Uid) != supply)
+            if (supply.Uid == pet.Uid || supply.Bag <= 0 || supply.Quantity < count || (from ?? this).Find(supply.Uid) != supply)
                 return false;
-            news.AddRange(preview.Remove(supply.Uid, count));
+            news.AddRange((other ?? preview).Remove(supply.Uid, count));
         }
         preview.Change(pet.Uid, item => item with { Pet = next });
         List<OwnedItem> before = [], after = [];
         preview.ChangesSince(this, before, after);
+        other?.ChangesSince(from!, before, after);
         if (!_store.Replace(before, after))
             return false;
         preview.ApplyTo(this);
+        other?.ApplyTo(from!);
         return true;
     }
 

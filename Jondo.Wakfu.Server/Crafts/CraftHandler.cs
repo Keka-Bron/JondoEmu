@@ -337,7 +337,7 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
 
     private async Task PlantedAsync(WakfuConnection client, Seed seed, Place cell)
     {
-        if (client.Character is not { } character || client.Belongings?.Find(seed.Item) is not { Bag: > 0 }
+        if (client.Character is not { } character || items.With(client, seed.Item) is not { } bags || bags.Find(seed.Item) is not { Bag: > 0 }
             || !Fields!.WouldGrow(seed.Kind, cell))
         {
             await client.SendAsync(new PlantEnds(seed.Item, Planted: false));
@@ -347,7 +347,7 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
         if (PlantRoll() >= Fields.ChanceAt(seed.Kind, cell))
         {
             await client.SendAsync(new PlantEnds(seed.Item, Planted: false));
-            await client.SendAsync(new InventoryChanges(client.Belongings.Remove(seed.Item, 1), Announced: false));
+            await client.SendAsync(new InventoryChanges(bags.Remove(seed.Item, 1), Announced: false));
             await population.TellAroundAsync(client, new PlantStarts(character.Id, cell.X, cell.Y, seed.Craft, seed.Gesture, 0) { State = Occupation.Ends });
             return;
         }
@@ -359,7 +359,7 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
         }
 
         await client.SendAsync(new PlantEnds(seed.Item, Planted: true));             // before the seed goes: it counts those left by itself
-        await client.SendAsync(new InventoryChanges(client.Belongings.Remove(seed.Item, 1), Announced: false));
+        await client.SendAsync(new InventoryChanges(bags.Remove(seed.Item, 1), Announced: false));
         await population.TellAroundAsync(client, new PlantStarts(character.Id, cell.X, cell.Y, seed.Craft, seed.Gesture, 0) { State = Occupation.Ends });
         float ratio = planted.Kind.Steps.Values.SelectMany(step => step).Where(collect => collect.Craft == seed.Craft).Select(collect => collect.Ratio).DefaultIfEmpty(1).First();
         await LearnAsync(client, seed.Craft, local.Experience(CraftExperience.Gain(LevelOf(client, seed.Craft), seed.Level, ratio)));

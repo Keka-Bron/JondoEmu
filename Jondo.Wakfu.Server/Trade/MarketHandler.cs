@@ -148,11 +148,12 @@ public sealed class MarketHandler
 
     // Caller holds the market lock. Never await network I/O between reservation and commit.
     private bool Settle(WakfuConnection client, long amount, IReadOnlyList<Deal> changed,
-        IReadOnlyList<OwnedItem> outgoing, OwnedItem? incoming, out List<ItemChange> news)
+        IReadOnlyList<OwnedItem> outgoing, OwnedItem? incoming, out List<ItemChange> news, Belongings? of = null)
     {
         news = [];
-        if (client.Account is not { } account || client.Belongings is not { } bags || client.Character?.Id != bags.Owner)
+        if (client.Account is not { } account || client.Belongings is not { } own || client.Character?.Id != own.Owner)
             return false;
+        Belongings bags = of ?? own;
         Deal[] expected = [.. changed.Select(d => _deals.GetValueOrDefault(d.Uid)).OfType<Deal>()];
         if (!bags.Settle(_store, account.Id, amount, expected, changed, outgoing, incoming, out news))
             return false;
@@ -285,15 +286,17 @@ public sealed class MarketHandler
 
     private async Task<MarketAnswer> SellAsync(WakfuConnection client, MarketSellRequest asked)
     {
-        if (client is not { Belongings: { } belongings, Account: { } account, Character: { } seller } || !IsAtBoard(client))
+        if (client is not { Belongings: not null, Account: { } account, Character: { } seller } || !IsAtBoard(client))
             return MarketAnswer.NotAvailable;
         if (!IsFair(asked.Price, asked.Quantity, asked.Time))
             return MarketAnswer.WrongParameters;
-        if (belongings.Find(asked.Uid) is not { Bag: > 0 } item)
+        if (_items.With(client, asked.Uid) is not { } belongings || belongings.Find(asked.Uid) is not { Bag: > 0 } item)
             return MarketAnswer.UnknownItem;
         if (item.Locked || belongings.KindOf(item) is not { CanBeTraded: true })
             return MarketAnswer.ItemOfItsOwner;
-        if (item.Quantity < asked.Quantity)
+        // Its client offers together all that are alike, whatever the piles and whoever of its characters has them: they go from the bags of one.
+        if (_items.AllOf(client).OrderByDescending(each => each.Owner == belongings.Owner).Select(each => (Bags: each, Piles: PilesOf(each, item, asked.Quantity)))
+            .FirstOrDefault(each => each.Piles != null) is not { Piles: { } piles } seen)
             return MarketAnswer.NotSoMany;
         long tax = TaxOf(client, asked.Price, asked.Quantity, asked.Time);
         List<ItemChange> news;
@@ -304,13 +307,28 @@ public sealed class MarketHandler
             long uid = ++_last;
             var entry = new Entry(uid, account.Id, seller.Name, item with { Uid = uid, Owner = 0, Quantity = asked.Quantity, Bag = 0, Place = 0 },
                 asked.Quantity, asked.Price, asked.Time, EndOf(asked.Time));
-            if (!Settle(client, -tax, [entry], [item with { Quantity = asked.Quantity }], null, out news))
+            if (!Settle(client, -tax, [entry], piles, null, out news, seen.Bags))
                 return _items.Kamas(account.Id) < tax ? MarketAnswer.NotEnoughKamas : MarketAnswer.NotAvailable;
         }
         Taxed(seller.Place, tax);
         await NotifyAsync(client, news, true);
         _log($"character {seller.Id} sells {asked.Quantity} of item {item.Kind} at {asked.Price}");
         return MarketAnswer.Done;
+    }
+
+    /// <summary>So many of those that are like an item, out of as many piles as it takes; null when there are not so many.</summary>
+    private static List<OwnedItem>? PilesOf(Belongings bags, OwnedItem item, int quantity)
+    {
+        List<OwnedItem> piles = [];
+        foreach (OwnedItem pile in bags.Bags.SelectMany(bag => bags.In(bag.Uid)).Where(each => !each.Locked && each with { Uid = item.Uid, Owner = item.Owner, Bag = item.Bag, Place = item.Place, Quantity = item.Quantity } == item)
+            .OrderByDescending(each => each.Uid == item.Uid).ToList())
+            if (quantity > 0)
+            {
+                piles.Add(pile with { Quantity = Math.Min(quantity, pile.Quantity) });
+                quantity -= pile.Quantity;
+            }
+
+        return quantity > 0 ? null : piles;
     }
 
     private bool HasRoom(WakfuConnection client, OwnedItem item, int quantity) =>

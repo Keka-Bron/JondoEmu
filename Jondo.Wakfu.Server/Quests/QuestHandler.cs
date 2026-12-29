@@ -744,6 +744,11 @@ public sealed partial class QuestHandler(
             return;
         }
 
+        await EarnAsync(who, amount);
+    }
+
+    private async Task EarnAsync(Doer who, double amount)
+    {
         long earned = WakfuRules.More((long)amount, Rules().ExperienceBonusPercent);
         if (earned <= 0)
             return;
@@ -752,6 +757,10 @@ public sealed partial class QuestHandler(
         await Learning.TellAsync(who.Client, who.Character, earned);
         await HeroWiser(who.Client, who.Character);
     }
+
+    /// <summary>Gives one of the characters of a player some experience out of a fight.</summary>
+    public Task EarnAsync(WakfuConnection client, long character, double amount) => client.Character?.Id == character ? EarnAsync(client, amount)
+        : DoersOf(client, id => id == character).FirstOrDefault() is { } who ? EarnAsync(who, amount) : Task.CompletedTask;
 
     /// <summary>Gives a player some experience out of a fight.</summary>
     public async Task EarnAsync(WakfuConnection client, double amount)
