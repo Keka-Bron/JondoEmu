@@ -898,6 +898,18 @@ namespace Jondo.Unity.Server
                                       $"{gameMasters} game master(s) from 3 to 4.");
                 }
 
+                // The game's session, for an accounts table made without it: changing a password clears it.
+                using (var column = authConnection.CreateCommand())
+                {
+                    column.CommandText = "SELECT COUNT(*) FROM pragma_table_info('Accounts') WHERE name = 'GameToken' COLLATE NOCASE;";
+                    if (Convert.ToInt32(column.ExecuteScalar()) == 0)
+                    {
+                        column.CommandText = "ALTER TABLE Accounts ADD COLUMN GameToken TEXT;";
+                        column.ExecuteNonQuery();
+                        Console.WriteLine("[DatabaseManager] GameToken column added to Accounts.");
+                    }
+                }
+
                 // The LAUNCHER's session, which until now was the same token as the game's.
                 //
                 // And that broke by itself: on starting a client, the Zaap and the HAAPI give the
