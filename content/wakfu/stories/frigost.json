@@ -15,7 +15,7 @@
     {"name": "Jean-Pierre Kofkof, sick in the clinic", "kind": 2412, "world": 533, "x": -2, "y": -3, "altitude": 2, "direction": 3, "dialog": 0, "acts": {"313": {"when": "IsAchievementRunning(1124) and not IsAchievementObjectiveComplete(2245)", "goals": [2245]}}},
     {"name": "Geoff Rey, sick in the clinic", "kind": 2413, "world": 533, "x": -2, "y": 3, "altitude": 0, "direction": 3, "dialog": 0, "acts": {"314": {"when": "IsAchievementRunning(1124) and not IsAchievementObjectiveComplete(2246)", "goals": [2246]}}},
     {"name": "Lisa Kaya, sick in the clinic", "kind": 2419, "world": 533, "x": 1, "y": -3, "altitude": 0, "direction": 3, "dialog": 0, "acts": {"315": {"when": "IsAchievementRunning(1124) and not IsAchievementObjectiveComplete(2247)", "goals": [2247]}}},
-    {"name": "Lou Bricante, sick in the clinic", "kind": 2417, "world": 533, "x": -5, "y": 0, "altitude": 0, "direction": 3, "dialog": 0, "acts": {"316": {"when": "IsAchievementRunning(1124) and not IsAchievementObjectiveComplete(2248)", "goals": [2248]}}},
+    {"name": "Lou Bricante, sick in the clinic", "kind": 2417, "world": 533, "x": -7, "y": 0, "altitude": 0, "direction": 3, "dialog": 0, "acts": {"316": {"when": "IsAchievementRunning(1124) and not IsAchievementObjectiveComplete(2248)", "goals": [2248]}}},
     {"name": "Quentin Flush, sick in the clinic", "kind": 2411, "world": 533, "x": 1, "y": 3, "altitude": 0, "direction": 3, "dialog": 0, "acts": {"318": {"when": "IsAchievementRunning(1124) and not IsAchievementObjectiveComplete(2249)", "goals": [2249]}}}
   ],
   "replies": {

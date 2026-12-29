@@ -80,11 +80,14 @@ public sealed class Territories
     /// <summary>Those that go with one: the usual ones of its family.</summary>
     public IReadOnlyList<int> With(int kind) => _families.FirstOrDefault(family => family.Any(each => each.Id == kind)) is { } own ? [.. KindsOf(own.Key).Select(each => each.Id)] : [];
 
-    /// <summary>The usual ones of a family: those of its dungeon but the boss, or whoever can be fought when it has none.</summary>
+    /// <summary>
+    /// The usual ones of a family: those of its dungeon but the boss, or whoever can be fought when it has none. The dungeons
+    /// that have an archmonster of their own, which only comes when it is called there, have it in their list as well.
+    /// </summary>
     internal Monster[] KindsOf(int family)
     {
         HashSet<int> usual = [.. _dungeons[family].Where(dungeon => dungeon.Rooms > 0).SelectMany(dungeon => dungeon.Monsters)];
-        Monster[] kinds = [.. _families[family].Where(kind => usual.Contains(kind.Id) && !_bosses.Contains(kind.Id) && kind.CanBeAttacked)];
+        Monster[] kinds = [.. _families[family].Where(kind => usual.Contains(kind.Id) && !_bosses.Contains(kind.Id) && kind is { CanBeAttacked: true, Rank: MonsterRank.Common })];
         if (kinds.Length > 0)
             return [.. kinds.Where(kind => kind.MinLevel <= kinds.Min(each => each.MinLevel) + SameKindOfLevel)];
         Monster[] able = [.. _families[family].Where(kind => kind.CanBeAttacked && kind.Spells.Count > 0 && kind.MaxLevel > kind.MinLevel)];

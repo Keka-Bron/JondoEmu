@@ -366,10 +366,14 @@ public sealed partial class FightHandler(
         if (starts is null)
             arena = arena.OnOneSide(character.Place, attacked.Place, walks.Maps, LeastGround + group.Monsters.Count, shut, taken);
 
-        // In a room whose cells of the game are known the fight is on the ground around them.
+        // A room of a dungeon has one ground, and whoever attacks from any side of it goes there; where the cells of the game are known, to those.
         Placement? placement = null;
-        if (starts is null && group.Area.Placement is { } known && Arena.Of(known, walks.Maps, shut, taken) is { } own && own.Holds(character.Place))
-            (arena, placement) = (own, known);
+        if (starts is null && monsters.Dungeons?.FieldOf(group.Area, shut, taken) is { } own && own.Count >= LeastGround + group.Monsters.Count)
+        {
+            (arena, placement) = (own, group.Area.Placement);
+            arena.Rooms = walks.Rooms;
+        }
+
         if (!monsters.Take(group))
             return;
         log($"character {character.Id} attacks {string.Join(", ", group.Monsters.Select(monster => $"{monster.Kind.Id} level {monster.Level}"))}");

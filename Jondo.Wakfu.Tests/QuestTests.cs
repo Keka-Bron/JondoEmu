@@ -1060,6 +1060,58 @@ public sealed class QuestTests : IAsyncLifetime
         Assert.Contains(2769, _store.Storage.Quests.Of(3).Started.Keys);
     }
 
+    [Theory]
+    [InlineData(36356, 3633, 3634, 11810)]             // the three of Bellaphone Island
+    [InlineData(36357, 3635, 3636, 11811)]
+    [InlineData(36358, 3637, 3638, 11812)]
+    [InlineData(22249, 648, 647, 3906)]                // and one of the hundred and seventy of the rest of the world
+    public async Task A_treasure_of_the_world_opens_once_and_is_found(long chest, int empty, int opens, int goal)
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        const int shipwreck = 5800, treasureHunter = 1848;
+        long world = goal > 11000 ? 1478 : 527;
+        WorldElement treasure = new WorldElements(folder).Of(world)[chest];
+        Activable made = Activable.All(folder)[int.Parse(treasure.Parameter)];
+        Assert.Equal((empty, opens), (made.Actions[0].Groups[0].Steps[0].Id, made.Actions[0].Groups[0].Steps[1].Id));
+        Place beside = new WorldMaps(folder).Nearest(world, treasure.X, treasure.Y, 2)!.Value;
+        _store.Add(new WakfuCharacter(0, 3, "Belnador", 8, [1, 2], beside) { Experience = 25 * Level10, IsNew = false });
+        long id = _store.Of(3).Single().Id;
+        var log = new QuestLog();
+        log.Finished[shipwreck] = 1;                       // whoever comes to the island for the first time is taken to its scene
+        log.Finished[treasureHunter] = 1;                  // and the old chests want it
+        _store.Storage.Quests.Save(id, log);
+        (FakeClient client, _) = await FakeClient.ArriveAsync(_server.Port, "one");
+        using FakeClient me = client;
+        await me.SayAsync("CharacterSelectionRequest", Channel, new WireWriter().Long(id).LongText("Belnador").ToArray());
+        await me.WaitForAsync("EnterWorld");
+        await me.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+        async Task<int> OpenAsync()
+        {
+            await me.SayAsync("ElementActionRequest", WorldChannel, new WireWriter().Long(chest).Short((short)made.Actions[0].Id).Short(0).ToArray());
+            WireReader script = await me.WaitForAsync("ElementScript");
+            Assert.Equal(chest, script.Long());
+            return script.Int();
+        }
+
+        Assert.Equal(opens, await OpenAsync());
+        WireReader done = await me.WaitForAsync("QuestGoalDone");
+        Assert.Equal((id, goal), (done.Long(), done.Int()));
+        Assert.Equal(empty, await OpenAsync());
+    }
+
+    /// <summary>All of them, by the client's own table: each is an achievement with nothing else to do.</summary>
+    [Fact]
+    public void Every_treasure_of_the_world_has_its_achievement()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        QuestBook book = Book(folder);
+        int[] treasures = [.. Activable.All(folder).Values.SelectMany(each => each.Actions).SelectMany(action => action.Groups).Select(group => group.Treasure).Where(each => each > 0)];
+        Assert.Equal(172, treasures.Length);
+        Assert.Equal([1190], treasures.Where(each => book.Quests[each].Goals.Count != 1));                       // a door with three keys
+    }
+
     [Fact]
     public async Task A_grave_is_honoured_by_using_it()
     {

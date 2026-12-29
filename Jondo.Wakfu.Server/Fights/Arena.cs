@@ -7,7 +7,7 @@ namespace Jondo.Wakfu.Server.Fights;
 public sealed partial class Arena
 {
     /// <summary>How far from the middle it goes, each way.</summary>
-    private const int Reach = 9;
+    internal const int Reach = 9;
     private const int Side = 2 * Reach + 1;
 
     /// <summary>How uneven the ground under one body may be; for its steps there is <see cref="Ground.IsStep"/>.</summary>

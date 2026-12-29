@@ -232,6 +232,10 @@ public sealed class RanchTests : IAsyncLifetime
             await client.SayAsync("CreatureCareRequest", WorldChannel, new WireWriter().Long(creature.Uid).Int(brush.Id).ToArray());
             WireReader busy = await client.WaitForAsync("CreatureBusy");
             Assert.Equal((1440L, creature.Uid, true), (busy.Long(), busy.Long(), busy.Bool()));
+            // Its character turns to the creature before it does anything.
+            Place own = _server.Parts.Population.Everybody().Single().Character!.Place;
+            WireReader turns = await client.WaitForAsync("ActorTurns");
+            Assert.Equal((id, Step.Towards(corner.X + 2 - own.X, corner.Y + 2 - own.Y)), (turns.Long(), (int?)turns.Byte()));
             await client.WaitForAsync("CreatureCare");
             WireReader ends = await client.WaitForAsync("GestureEnds");
             Assert.Equal((id, brush.Label, true), (ends.Long(), ends.Int(), ends.Bool()));

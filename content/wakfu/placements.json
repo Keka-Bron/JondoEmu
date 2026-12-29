@@ -7,6 +7,18 @@
 // out, never guessed.
 {
   "rooms": [
+    { "world": 1459, "room": 0, "exact": true,
+      "players": [[34, 3], [35, 3], [35, 5], [37, 5], [39, 5], [39, 3], [40, 3]],
+      "monsters": [[36, -5], [37, -5], [38, -5], [39, -4], [40, -3], [34, -3]],
+      "why": "The same room as in world 1086, cell by cell, 36 and 18 further on in the client's map" },
+    { "world": 1459, "room": 1, "exact": true,
+      "players": [[163, 3], [164, 7], [166, 5], [169, 7], [170, 5], [171, 8], [167, 8]],
+      "monsters": [[164, 0], [166, -2], [166, 1], [168, -4], [170, -2]],
+      "why": "The same room as in world 1086, cell by cell, 18 and 18 further on in the client's map" },
+    { "world": 1459, "room": 2, "exact": true,
+      "players": [[162, -120], [162, -116], [164, -118], [167, -118], [170, -119], [166, -114], [169, -116]],
+      "monsters": [[162, -125], [163, -128], [165, -127], [165, -123], [168, -128], [169, -125]],
+      "why": "The same room as in world 1086, cell by cell, 18 and 36 further on in the client's map" },
     { "world": 1086, "room": 0, "exact": true,
       "players": [[-2, -15], [-1, -15], [-1, -13], [1, -13], [3, -13], [3, -15], [4, -15]],
       "monsters": [[0, -23], [1, -23], [2, -23], [3, -22], [4, -21], [-2, -21]],

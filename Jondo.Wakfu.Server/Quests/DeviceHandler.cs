@@ -142,6 +142,15 @@ public sealed class DeviceHandler(QuestHandler quests, ItemHandler items, Travel
             return action;
         }
 
+        // The treasures of the world: to open one is to find it, and that is its achievement.
+        if (quests.Book?.Quests.GetValueOrDefault(chosen.Treasure) is { Goals: [var found] })
+        {
+            foreach (ActivableStep step in steps)
+                await client.SendAsync(new ElementScript(elementId, step.Id));
+            await quests.DoneAsync(client, [found.Id], who => (who == character.Id ? steps : ofHeroes.GetValueOrDefault(who))?.Any(step => step.Asks is { Achievement: > 0, Done: false }) == true);
+            return action;
+        }
+
         foreach (ActivableStep step in chosen.Steps)
         {
             bool Counts(long who) => (who == character.Id ? steps : ofHeroes.GetValueOrDefault(who))?.Contains(step) == true;

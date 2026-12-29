@@ -11,6 +11,13 @@ public readonly record struct Step(byte Direction, sbyte Rise)
     public bool IsWay => Direction < Ways.Length;
 
     public (int X, int Y) Way => Ways[Direction];
+
+    /// <summary>
+    /// The way somebody looks to see a cell that is so far from its own, by the four ways the client's people look (aBO.bp);
+    /// null for its own cell.
+    /// </summary>
+    public static int? Towards(int x, int y) => (x, y) == (0, 0) ? null
+        : (-Math.Atan2(y, x) / Math.PI * 4) switch { >= 1 and < 3 => 7, >= -1 and < 1 => 1, >= -3 and < -1 => 3, _ => 5 };
 }
 
 /// <summary>A walk: the cell it starts from and its steps.</summary>

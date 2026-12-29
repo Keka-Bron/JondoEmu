@@ -56,7 +56,7 @@ public sealed class MonsterGroups : IAsyncDisposable
     /// <summary>How far a monster goes from where it came to be, and in one walk.</summary>
     private const int Roam = 4, LongestWalk = 3;
 
-    private const int Tries = 40;
+    private const int Tries = 40, MostPlaces = 12;
 
     private readonly Lock _gate = new();
     private readonly WorldMaps _maps;
@@ -481,7 +481,8 @@ public sealed class MonsterGroups : IAsyncDisposable
             return --_lastId;
     }
 
-    private MonsterGroup? Gather(MonsterArea area, long copy)
+    /// <param name="tried">How many places have been tried that had no room for all of them.</param>
+    private MonsterGroup? Gather(MonsterArea area, long copy, int tried = 0)
     {
         Monster[] kinds = [.. area.Monsters.Select(id => _kinds.GetValueOrDefault(id)).OfType<Monster>()];
         if (kinds.Length == 0 || Somewhere(area, copy) is not { } middle)
@@ -489,17 +490,29 @@ public sealed class MonsterGroups : IAsyncDisposable
 
         List<WorldMonster> monsters = [];
         HashSet<(int, int)> taken = [];
-        for (int left = area.Together ? kinds.Length : area.SizeFor(_dice); left > 0; left--)
+        int size = area.Together ? kinds.Length : area.SizeFor(_dice);
+        int first = _kinds.ContainsKey(area.Boss) || _kinds.ContainsKey(area.Leader) ? 1 : 0;
+        // Out in the world a leader goes with all sorts of its family; the rooms of dungeons have their own ways.
+        IReadOnlyList<Monster>? following = area.Together ? kinds
+            : area.Mixed || area is { Leader: > 0, Dungeon: 0 } && first > 0 ? MonsterArea.Following(kinds, size - first, _dice) : null;
+        for (int left = size; left > 0; left--)
         {
             bool Fits(Place cell) => area.Within?.Invoke(cell) != false && IsFor(cell);
             // Where the maps let no monster be, as in some rooms of stories, they are around the first one all the same; so are those that
             // the group cannot do without. Where there is no room for more of the others, it is smaller.
             bool anywhere = area.Ground is null && (area.Together || monsters.Count < area.Smallest || !IsFor(middle));
-            Place? place = monsters.Count == 0 ? middle : (IsFor(middle) ? Beside(middle, taken, Fits) : null) ?? (anywhere ? Beside(middle, taken, area.Within) : null);
+            Place? place = monsters.Count == 0 ? middle : IsFor(middle) ? Beside(middle, taken, Fits) : null;
+            // When it is said how many they are all of them come, however far or close together they have to stand.
+            if (following is not null && IsFor(middle))
+                place ??= Beside(middle, taken, Fits, 2 * Roam) ?? Beside(middle, taken, Fits, 2 * Roam, apart: 0);
+            if (place is null && following is not null && (area.Radius > 0 || area.Ground is not null) && tried < MostPlaces)
+                return Gather(area, copy, tried + 1);
+            place ??= anywhere ? Beside(middle, taken, area.Within) : null;
             if (place is not { } own)
                 break;
             taken.Add((own.X, own.Y));
-            Monster kind = area.Together ? kinds[monsters.Count] : monsters.Count == 0 && _kinds.GetValueOrDefault(area.Boss != 0 ? area.Boss : area.Leader) is { } boss ? boss : kinds[_dice.Next(kinds.Length)];
+            Monster kind = area.Together ? kinds[monsters.Count] : monsters.Count == 0 && _kinds.GetValueOrDefault(area.Boss != 0 ? area.Boss : area.Leader) is { } boss ? boss
+                : following is not null ? following[monsters.Count - first] : kinds[_dice.Next(kinds.Length)];
             int highest = Math.Max(kind.MinLevel, area.MaxLevel > 0 ? Math.Min(kind.MaxLevel, area.MaxLevel) : kind.MaxLevel);
             monsters.Add(new WorldMonster(--_lastId, kind, kind.MinLevel >= Monster.OfAnyLevel && area.Level > 0 ? area.Level : _dice.Next(kind.MinLevel, highest + 1), own)
             {
@@ -549,16 +562,18 @@ public sealed class MonsterGroups : IAsyncDisposable
         return found;
     }
 
-    private Place? Beside(Place middle, HashSet<(int, int)> taken, Func<Place, bool>? within)
+    /// <param name="reach">How far it may be.</param>
+    /// <param name="apart">How many cells there are at least to the others.</param>
+    private Place? Beside(Place middle, HashSet<(int, int)> taken, Func<Place, bool>? within, int reach = Roam, int apart = 1)
     {
         Queue<Place> left = new([middle]);
         HashSet<Place> seen = [middle];
         while (left.TryDequeue(out Place place))
         {
-            if (!taken.Any(cell => Math.Abs(cell.Item1 - place.X) <= 1 && Math.Abs(cell.Item2 - place.Y) <= 1))
+            if (!taken.Any(cell => Math.Abs(cell.Item1 - place.X) <= apart && Math.Abs(cell.Item2 - place.Y) <= apart))
                 return place;
             foreach (var (_, next) in Steps(place))
-                if (Far(middle, next) <= Roam && within?.Invoke(next) != false && seen.Add(next))
+                if (Far(middle, next) <= reach && within?.Invoke(next) != false && seen.Add(next))
                     left.Enqueue(next);
         }
 

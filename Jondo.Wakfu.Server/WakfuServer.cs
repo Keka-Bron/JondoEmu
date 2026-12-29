@@ -543,6 +543,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
     internal PactHandler Pacts => _pacts;
 
     internal DungeonDoors Doors => _doors;
+    internal Residents Residents => _residents;
     internal Travels Travels => _travels;
     internal WorldEntry World => _world;
     internal (QuestHandler Quests, Population Population, FightHandler Fights, Residents Residents, NationHandler Nations) Parts => (_quests, _population, _fights, _residents, _nations);

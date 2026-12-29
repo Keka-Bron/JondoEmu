@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Text.Json;
+using Jondo.Wakfu.Protocol.Messages;
 using Jondo.Wakfu.Server.Data;
 using Jondo.Wakfu.Server.Fights;
 
@@ -41,9 +42,11 @@ public sealed class Dungeons
     {
         _gaps = DungeonPlan.Gaps(contentFolder);
         _bosses = Bosses(contentFolder);
+        Rooms told = Told(contentFolder);
+        _companies = (told.Groups ?? []).Concat(told.Drawn ?? []).ToDictionary(company => company.World);
         _placements = Placement.Load(contentFolder);
         (_maps, _elements, _teleporters, _kinds) = (maps, new WorldElements(clientFolder), Teleporter.All(clientFolder), kinds);
-        _byWorld = Dungeon.All(clientFolder).Values.Where(dungeon => dungeon.World != 0 && dungeon.Monsters.Count > 0)
+        _byWorld = Dungeon.All(clientFolder).Values.Concat(told.Unlisted ?? []).Where(dungeon => dungeon.World != 0 && dungeon.Monsters.Count > 0)
             .DistinctBy(dungeon => dungeon.World).ToDictionary(dungeon => dungeon.World);
     }
 
@@ -54,6 +57,21 @@ public sealed class Dungeons
 
     /// <summary>The bosses that the client's lists leave out, by world.</summary>
     private readonly IReadOnlyDictionary<long, int> _bosses;
+
+    private sealed record Rooms(IReadOnlyList<Dungeon>? Unlisted, IReadOnlyList<Company>? Groups, IReadOnlyList<Company>? Drawn);
+
+    /// <summary>Who waits in the rooms of a dungeon, in the order in which one gets to them.</summary>
+    /// <param name="Size">How many are drawn from those of each room; 0 is all of them, as many times as they are there.</param>
+    private sealed record Company(long World, IReadOnlyList<IReadOnlyList<int>> Rooms, int Size = 0);
+
+    private readonly IReadOnlyDictionary<long, Company> _companies;
+
+    /// <summary>What we say of them: those of an event, which are in the client's maps and have no row in its table of dungeons, and who is in each room.</summary>
+    private static Rooms Told(string? contentFolder) =>
+        (contentFolder is null || Path.Combine(contentFolder, "dungeons.json") is var file && !File.Exists(file) ? null
+            : JsonSerializer.Deserialize<Rooms>(File.ReadAllText(file), new JsonSerializerOptions(JsonSerializerDefaults.Web) { ReadCommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true })) ?? new Rooms(null, null, null);
+
+    private bool IsBossElsewhere(Dungeon dungeon, int kind) => _byWorld.Values.Any(other => other != dungeon && BossOf(other) == kind);
 
     private static IReadOnlyDictionary<long, int> Bosses(string? contentFolder)
     {
@@ -123,12 +141,17 @@ public sealed class Dungeons
         if (PlanOf(world) is not { Last: >= 0 } plan || BossOf(plan.Dungeon) is not (not 0 and var boss))
             return [];
         Dungeon dungeon = plan.Dungeon;
-        int[] others = [.. dungeon.Monsters.Where(kind => kind != boss && _kinds.ContainsKey(kind))];
+        // Their lists have more than who waits in the rooms: the archmonster that one can call there, whoever comes to meddle in a
+        // fight, and in the dungeons made anew the boss they had before.
+        int[] others = [.. dungeon.Monsters.Where(kind => kind != boss && _kinds.GetValueOrDefault(kind) is { Rank: not (MonsterRank.Archmonster or MonsterRank.Intervention) } && !IsBossElsewhere(dungeon, kind))];
         List<MonsterArea> areas = [];
+        Company? company = _companies.GetValueOrDefault(world) is { } known && known.Rooms.Count == plan.Rooms.Sum(room => room.Groups) ? known : null;
+        MonsterArea With(MonsterArea area, IReadOnlyList<int> kinds, int size) =>
+            size == 0 ? area with { Monsters = kinds, Together = true } : area with { Monsters = kinds, Mixed = true, Smallest = size, Biggest = size };
         foreach (DungeonRoom room in plan.Rooms.Where(room => room.Groups > 0))
         {
             List<Place> spots = SpotsIn(plan, room, room.Id == plan.Last);
-            Placement[] known = [.. _placements[world].Where(placement => placement.Room == room.Id)];
+            Placement[] placed = [.. _placements[world].Where(placement => placement.Room == room.Id)];
             for (int at = 0; at < room.Groups; at++)
             {
                 bool last = room.Id == plan.Last && at == room.Groups - 1;
@@ -136,18 +159,21 @@ public sealed class Dungeons
                     continue;
                 Place spot = last ? spots[^1] : spots[at % spots.Count];
                 // Where the game's cells are known, the group stands among those of the monsters.
-                Placement? placement = known.Length == 0 ? null : last ? known[^1] : known[at % known.Length];
+                Placement? placement = placed.Length == 0 ? null : last ? placed[^1] : placed[at % placed.Length];
                 if (placement is not null && CellNear(room, placement.Middle) is { } start && CellNear(room, Placement.MiddleOf(placement.Monsters)) is { } among)
                     (spot, placement) = (among, placement with { Start = start });
                 else
                     placement = null;
                 areas.Add(new MonsterArea(world, spot.X, spot.Y, 2, 1, others.Length > 0 ? others : [boss])
                 {
+                    Field = FieldIn(plan, room, placement?.Start ?? spot, placement?.Middle),
                     Name = $"Dungeon {dungeon.Id}, {areas.Count + 1}", Dungeon = dungeon.Id, Boss = last ? boss : 0, Room = room.Id, Order = at, Placement = placement,
                     Ground = GroundAround(plan, room, spot), Within = cell => plan.RoomOf(cell) == room.Id,
                     Smallest = last ? Math.Min(WithBoss, others.Length + 1) : FewestTogether,
                     Biggest = last ? Math.Min(WithBoss, others.Length + 1) : MostTogether,
                 });
+                if (company is not null)
+                    areas[^1] = With(areas[^1], last ? company.Rooms[^1] : company.Rooms[areas.Count(area => area.Boss == 0) - 1], company.Size == 0 ? 0 : company.Size + (last ? 1 : 0));
             }
         }
 
@@ -162,7 +188,33 @@ public sealed class Dungeons
         .Select(cell => (Place?)cell).FirstOrDefault();
 
     /// <summary>The ground of a fight that broke out in a cell, with all the doors shut: one climbs less in a fight than walking.</summary>
-    private Arena ArenaAt(DungeonPlan plan, Place cell) => new(cell, _maps, shut: (x, y) => plan.GatesAt(x, y).Any());
+    private Arena ArenaAt(DungeonPlan plan, Place cell, (int X, int Y)? middle = null) => new(cell, _maps, centre: middle, shut: (x, y) => plan.GatesAt(x, y).Any());
+
+    /// <summary>The ground of a fight in a room of a dungeon, the same one every time; null for a group that has none of its own.</summary>
+    /// <param name="shut">What else is closed there.</param>
+    internal Arena? FieldOf(MonsterArea area, Func<int, int, bool>? shut = null, Func<Cell, bool>? taken = null) =>
+        area.Field is not var (start, x, y) || PlanOf(area.World) is not { } plan ? null
+            : new Arena(start, _maps, centre: (x, y), shut: (cx, cy) => plan.GatesAt(cx, cy).Any() || shut?.Invoke(cx, cy) == true, taken: taken);
+
+    /// <summary>
+    /// The ground of the fights of a room, which is always the same: that around the cells of the game where they are known. The client does not say
+    /// which it is, so elsewhere it is ours: the piece as big as a fight goes that has the most of the room, with whoever waits in it well inside.
+    /// </summary>
+    private (Place Start, int X, int Y) FieldIn(DungeonPlan plan, DungeonRoom room, Place start, (int X, int Y)? known)
+    {
+        if (known is { } told)
+            return (start, told.X, told.Y);
+        const int inside = Arena.Reach - AtHand, tried = 16;
+        (int X, int Y)[] floor = [.. room.Cells.Keys.Select(cell => (cell.X, cell.Y)).Distinct()];
+        var likely = (from dx in Enumerable.Range(-inside, 2 * inside + 1)
+                      from dy in Enumerable.Range(-inside, 2 * inside + 1)
+                      let middle = (X: start.X + dx, Y: start.Y + dy)
+                      orderby floor.Count(cell => Math.Abs(cell.X - middle.X) <= Arena.Reach && Math.Abs(cell.Y - middle.Y) <= Arena.Reach) descending, Math.Abs(dx) + Math.Abs(dy), dx, dy
+                      select middle).Take(tried);
+        // Not all of the ground is reached in a fight: one climbs less.
+        var (x, y) = likely.MaxBy(middle => ArenaAt(plan, start, middle).Count);
+        return (start, x, y);
+    }
 
     /// <summary>The cells of the same room where a group may be, so that it never stands beyond a wall or on another floor.</summary>
     private Place[] GroundAround(DungeonPlan plan, DungeonRoom room, Place spot)

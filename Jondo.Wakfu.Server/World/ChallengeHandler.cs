@@ -43,8 +43,8 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
     /// <summary>How near one has to be of a creature to do something to it.</summary>
     private const int Reach = 4;
 
-    /// <summary>Ours: how many go in a group, and in a horde.</summary>
-    private const int BiggestGroup = 3, SmallestHorde = 4, BiggestHorde = 6;
+    /// <summary>Ours: how many go in a group.</summary>
+    private const int BiggestGroup = 3;
 
     /// <summary>As many as the client says that a challenge for all is made for.</summary>
     private const int FewestTogether = 3;
@@ -277,7 +277,7 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
             followers.Length == 0 ? kinds : followers)
         {
             Name = $"Challenge {challenge.Id}", Ground = ground, Passing = true, Leader = leader,
-            Smallest = single ? 1 : horde ? SmallestHorde : 1, Biggest = single ? 1 : horde ? BiggestHorde : BiggestGroup,
+            Smallest = single ? 1 : horde ? MonsterArea.Horde : 1, Biggest = single ? 1 : horde ? MonsterArea.Horde : BiggestGroup,
         };
     }
 

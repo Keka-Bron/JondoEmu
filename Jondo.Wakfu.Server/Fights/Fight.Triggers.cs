@@ -8,6 +8,9 @@ public sealed partial class Fight
     /// <summary>However effects set each other off, after so many in one go something is wrong and they stop.</summary>
     private const int MostSetOff = 500;
 
+    /// <summary>One inside the other they would end the whole server long before that many: they stop as well when there is no stack left.</summary>
+    private bool MaySetOff => _setOff < MostSetOff && System.Runtime.CompilerServices.RuntimeHelpers.TryEnsureSufficientExecutionStack();
+
     /// <summary>What is being carried out because of something else: nothing sets itself off again.</summary>
     private readonly HashSet<(int Effect, long Caster, long Target)> _goingOn = [];
     private int _setOff;
@@ -128,7 +131,7 @@ public sealed partial class Fight
         (int, long, long) goingOn = (waiting.Effect.Id, caster?.Id ?? 0, target?.Id ?? 0);
         if (Over || caster is null || caster.Gone || target?.Gone == true || target is null && !onCell
             || waiting.Run is null || waiting.Times > 0 && waiting.Pending >= waiting.Times
-            || _setOff >= MostSetOff || !_goingOn.Add(goingOn))
+            || !MaySetOff || !_goingOn.Add(goingOn))
             return;
         _setOff++;
         waiting.Pending++;

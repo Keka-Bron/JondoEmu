@@ -26,6 +26,8 @@ public sealed record Npc(string Name, int Kind, long World, int X, int Y, short 
     /// <summary>What it says instead when something of ours holds; the first one that does.</summary>
     public IReadOnlyList<Saying> Says { get; init; } = [];
 
+    internal bool IsOn(Place cell) => (World, X, Y) == (cell.World, cell.X, cell.Y);
+
     /// <summary>Whether it is the same one as another, about the same place.</summary>
     internal bool IsWhere(Npc other) => Kind == other.Kind && World == other.World && Math.Max(Math.Abs(X - other.X), Math.Abs(Y - other.Y)) <= 12;
 }
@@ -274,6 +276,8 @@ public sealed partial class Residents(NpcContent content, QuestHandler quests, A
 
     private IReadOnlyList<Npc> _npcs = content.Npcs;
 
+    internal IReadOnlyList<Npc> Everybody => _npcs;
+
     /// <summary>Which of them looks after each territory.</summary>
     private ILookup<long, ProtectorSheet> _protectors = Enumerable.Empty<ProtectorSheet>().ToLookup(_ => 0L);
 
@@ -301,7 +305,7 @@ public sealed partial class Residents(NpcContent content, QuestHandler quests, A
                 index = all.FindIndex(npc => npc.World == world && npc.X == protector.X && npc.Y == protector.Y && npc.When.Length == 0);
             if (index < 0 || !taken.Add(index))
             {
-                if (maps.Nearest(world, protector.X, protector.Y, Beside) is not { } place)
+                if (maps.Nearest(world, protector.X, protector.Y, Beside, cell => !all.Any(npc => npc.IsOn(cell))) is not { } place)
                     continue;
                 index = all.Count;
                 all.Add(new Npc("", _keepers.GetValueOrDefault(protector.Nation, KeeperOfNobody), world, place.X, place.Y, place.Altitude, 3, 0));

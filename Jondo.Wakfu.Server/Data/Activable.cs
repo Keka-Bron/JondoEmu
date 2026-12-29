@@ -31,10 +31,22 @@ public sealed record ActivableStep(ActivableEffect Effect, string When, IReadOnl
     /// <summary>The goals of quests it is there for: those its condition wants not to be done yet.</summary>
     public IEnumerable<int> Goals =>
         Regex.Matches(When, @"(?:!|not)\s*IsAchievementObjectiveComplete\((\d+)\)").Select(match => int.Parse(match.Groups[1].Value)).Distinct();
+
+    /// <summary>The achievement that alone decides whether it happens, and whether that is once it is done or before; 0 is none.</summary>
+    internal (int Achievement, bool Done) Asks => Regex.Match(When, @"^\s*(!|not)?\s*IsAchievementComplete\((\d+)\)\s*$") is { Success: true } match
+        ? (int.Parse(match.Groups[2].Value), !match.Groups[1].Success) : default;
 }
 
 /// <param name="Weight">How likely it is among the others of its action.</param>
-public sealed record ActivableGroup(string When, float Weight, IReadOnlyList<ActivableStep> Steps);
+public sealed record ActivableGroup(string When, float Weight, IReadOnlyList<ActivableStep> Steps)
+{
+    /// <summary>
+    /// The achievement of a treasure of the world, which is to find it; 0 for anything else. All there is to it are two scripts of the
+    /// client: the chest opens for who has not got it, and for the rest it says that there is nothing left.
+    /// </summary>
+    public int Treasure => Steps is [{ Effect: ActivableEffect.Script } one, { Effect: ActivableEffect.Script } other]
+        && one.Asks.Achievement == other.Asks.Achievement && one.Asks.Done != other.Asks.Done ? one.Asks.Achievement : 0;
+}
 
 /// <summary>One way of using something.</summary>
 /// <param name="Item">What one has to have for it, and how many; 0 is nothing.</param>

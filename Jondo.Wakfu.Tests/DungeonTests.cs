@@ -154,6 +154,78 @@ public sealed class DungeonTests : IAsyncLifetime
         Assert.True(wrong.Count == 0, string.Join("\n", wrong));
     }
 
+    /// <summary>Who waits in each room, as the players of the game count them; the client says which kinds each dungeon has.</summary>
+    [Fact]
+    public async Task The_rooms_between_levels_20_and_50_have_the_groups_of_the_game()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        Dungeons dungeons = Load(folder);
+        IReadOnlyDictionary<int, Monster> kinds = Monster.All(folder);
+        await using var groups = new MonsterGroups(new WorldMaps(folder), kinds, []) { Dungeons = dungeons };
+        List<string> wrong = [];
+        long copy = 0;
+        foreach (Dungeon dungeon in dungeons.All.Where(each => each.Level is >= 12 and <= 50 && each.World != Larvas))
+            foreach (MonsterArea area in dungeons.AreasOf(dungeon.World))
+            {
+                MonsterGroup group = Assert.Single(await groups.BringAsync(area, ++copy));
+                int[] come = [.. group.Monsters.Select(monster => monster.Kind.Id)];
+                if (come.Length is < 4 or > 8 || dungeon.Rooms != 1 && area.Boss != 0 && come.Length < 6 || (area.Boss != 0) != come.Contains(dungeons.BossOf(dungeon)) || come.Any(kind => !dungeon.Monsters.Contains(kind)))
+                    wrong.Add($"{area.Name}: {string.Join(",", come)}");
+                if (area.Together && !come.Order().SequenceEqual(area.Monsters.Order()))
+                    wrong.Add($"{area.Name}: not all of them");
+            }
+
+        Assert.True(wrong.Count == 0, string.Join("\n", wrong));
+        int Count(long world, int room, int kind) => dungeons.AreasOf(world)[room].Monsters.Count(each => each == kind);
+        Assert.Equal((1, 3, 2), (Count(493, 0, 4755), Count(493, 0, 4756), Count(493, 0, 4757)));       // the moogrrs
+        Assert.Equal((2, 2, 2, 1), (Count(493, 2, 4755), Count(493, 2, 4756), Count(493, 2, 4757), Count(493, 2, 4758)));
+        Assert.All(dungeons.AreasOf(910), area => Assert.True(area.Mixed));                             // never the same in the Sureberry Fields
+    }
+
+    /// <summary>The ground is that of the room and not that around whoever attacks, so it is the same in every fight there.</summary>
+    [Fact]
+    public void Every_room_has_one_ground_for_all_its_fights()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        Dungeons dungeons = Load(folder);
+        string[] wrong = [.. dungeons.All.AsParallel().SelectMany(dungeon => dungeons.AreasOf(dungeon.World)).Select(area =>
+        {
+            DungeonPlan plan = dungeons.PlanOf(area.World)!;
+            Arena? field = dungeons.FieldOf(area);
+            return field is null ? $"{area.Name}: none"
+                : field.All.Any(cell => plan.RoomOf(new Place(area.World, cell.X, cell.Y, cell.Altitude)) is var room && room >= 0 && room != area.Room) ? $"{area.Name}: goes into another room"
+                : 2 * area.Ground!.Count(cell => field.At(cell.X, cell.Y) is not null) < area.Ground!.Count ? $"{area.Name}: not under its own monsters"
+                : field.Count < 40 ? $"{area.Name}: only {field.Count} cells" : "";
+        }).Where(fault => fault.Length > 0).Order()];
+        Assert.True(wrong.Length == 0, string.Join("\n", wrong));
+    }
+
+    [Theory]
+    [InlineData(-3)]
+    [InlineData(4)]
+    public async Task A_fight_in_the_room_of_the_moogrrs_is_on_its_ground_wherever_it_begins(int aside)
+    {
+        const long moogrrs = 493;
+        if (MapTests.Client is not { } folder)
+            return;
+        using FakeClient client = await EnterAsync(folder, moogrrs, competitive: false);
+        WakfuConnection side = _server.Parts.Population.Everybody().Single();
+        MonsterGroups monsters = _server.Parts.Population.Monsters!;
+        DungeonPlan plan = monsters.Dungeons!.PlanOf(moogrrs)!;
+        MonsterGroup group = monsters.With(side.Character!.Place).First(each => each.Area.Room == plan.Entrances[0]);
+        WorldMonster target = group.Monsters[0];
+        Place from = new WorldMaps(folder).Nearest(moogrrs, target.Place.X, target.Place.Y + aside, 3, cell => plan.RoomOf(cell) == group.Area.Room)!.Value;
+        await client.SayAsync("VicinityChatRequest", WorldChannel, new WireWriter().Text($".goto {moogrrs} {from.X} {from.Y}").ToArray());
+        await Until(() => (side.Character!.Place.X, side.Character.Place.Y) == (from.X, from.Y));
+        await client.SayAsync("FightAttackRequest", WorldChannel, new WireWriter().Long(target.Id).Int(target.Place.X).Int(target.Place.Y).Short(target.Place.Altitude).ToArray());
+        await Until(() => _server.Parts.Fights.Of(side) is not null);
+        Assert.Equal(monsters.Dungeons.FieldOf(group.Area)!.All.Order(CellOrder), _server.Parts.Fights.Of(side)!.Arena.All.Order(CellOrder));
+    }
+
+    private static readonly Comparer<Cell> CellOrder = Comparer<Cell>.Create((one, other) => (one.X, one.Y, one.Altitude).CompareTo((other.X, other.Y, other.Altitude)));
+
     /// <summary>As the hunts of the client name them: neither the character of a story who comes along nor who is not in the list of the dungeon.</summary>
     [Theory]
     [InlineData(1369, 5376)]

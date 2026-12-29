@@ -100,8 +100,9 @@ public sealed partial class Fight
         {
             if (undo || due)
                 Undo(zone, fighter);
-            if (due && !zone.Body.Gone && (zone.Row.Times <= 0 || zone.Times > 0) && _setOff++ < MostSetOff)
+            if (due && !zone.Body.Gone && (zone.Row.Times <= 0 || zone.Times > 0) && MaySetOff)
             {
+                _setOff++;
                 // Reserve the charge before a move or swap can activate the same trap again.
                 if (zone.Times > 0 && --zone.Times == 0)
                     end = true;

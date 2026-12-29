@@ -16,6 +16,10 @@ public sealed record MonsterArea(long World, int X, int Y, int Radius, int Group
     /// <summary>The cells the game starts a fight from in this room of a dungeon, where they are known.</summary>
     public Placement? Placement { get; init; }
 
+    /// <summary>The ground of every fight in this room of a dungeon, wherever in it somebody attacks: a cell of it and its middle.</summary>
+    [JsonIgnore]
+    public (Place Start, int X, int Y)? Field { get; init; }
+
     /// <summary>A story ally and the conditions for the encounter and for joining the party.</summary>
     public int Ally { get; init; }
     public string AllyWhen { get; init; } = "";
@@ -50,6 +54,36 @@ public sealed record MonsterArea(long World, int X, int Y, int Radius, int Group
 
     /// <summary>Who is always one of each group, when there is somebody; 0 is nobody.</summary>
     public int Leader { get; init; }
+
+    /// <summary>
+    /// How many go in the hordes, and with an archmonster: its leader and seven of the ordinary ones of its family. The game's
+    /// developers told it of the hordes when they brought them, and those who play the official game say it of both.
+    /// </summary>
+    internal const int Horde = 8;
+
+    /// <summary>The most of a kind that go with a leader.</summary>
+    internal const int MostAlike = 3;
+
+    /// <summary>
+    /// Those who go with a leader: at least one of each kind while there is room, and three of a kind at most. Only a family of
+    /// one or two kinds has more of each, for the group to be whole.
+    /// </summary>
+    internal static IReadOnlyList<T> Following<T>(IReadOnlyList<T> kinds, int count, Random dice)
+    {
+        List<T> all = [];
+        while (kinds.Count > 0 && all.Count < count)
+        {
+            int most = all.Count < kinds.Count ? 1 : MostAlike;
+            T[] next = [.. kinds.Where(kind => all.Count(each => Equals(each, kind)) < most)];
+            all.Add(next.Length > 0 ? next[dice.Next(next.Length)] : kinds[dice.Next(kinds.Count)]);
+        }
+
+        return all;
+    }
+
+    /// <summary>Whether its groups have at least one of each kind and three of a kind at most, as those of a leader have.</summary>
+    [JsonIgnore]
+    public bool Mixed { get; init; }
 
     /// <summary>Whether every group is one of each kind, as many times as the kind is there.</summary>
     public bool Together { get; init; }
