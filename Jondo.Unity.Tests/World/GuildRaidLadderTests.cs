@@ -110,6 +110,27 @@ namespace Jondo.Unity.Tests.World
         /// experience once.
         /// </summary>
         [Fact]
+        public async Task Only_the_best_run_participants_receive_the_podium()
+        {
+            if (!GuildRaidLadder.UsesPodium36) return;
+            var now = DateTimeOffset.UtcNow;
+            var last = now.AddDays(-7);
+            var guild = GuildStore.Create(7001, "Jondo", 165, 8, 16744448, 9476018);
+            GuildStore.Join(7002, guild.Id);
+            int raid = Raids.Gigalodon;
+            GuildStore.RecordRaidScore(guild.Id, raid, 6000, last, 900, [7002]);
+            GuildStore.RecordRaidScore(guild.Id, raid, 9000, last, 800, [7001]);
+            GuildStore.RecordRaidScore(guild.Id, raid, 9000, last, 800, [7002]);
+            foreach (long id in new long[] {7001,7002}) GuildRaidRewards.RecordRun(id, raid, 9000, last);
+            Assert.Empty(await GuildRaidLadder.DeliverAsync(null, 7002, now));
+            Assert.Single(await GuildRaidLadder.DeliverAsync(null, 7001, now));
+            using var db = GuildStore.Open();
+            using var cmd = db.CreateCommand();
+            cmd.CommandText = "SELECT Title || '/' || Ornament FROM RaidPodium36 WHERE Player=7001";
+            Assert.Equal("571/184", cmd.ExecuteScalar());
+        }
+
+        [Fact]
         public async Task Last_week_s_place_is_paid_once()
         {
             var now = DateTimeOffset.UtcNow;
