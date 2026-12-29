@@ -27,8 +27,14 @@ public sealed partial class RanchHandler(IWakfuRanches store, WorldEntry worlds,
     /// <summary>What a creature leaves behind: more often when it is well fed, and worse when it is not.</summary>
     private const int Dung = 862, Vomit = 863;
 
-    /// <summary>Ours: how much litter an island nobody has been to has, how much comes in a day, and how much of anything a creature bears in its paddock.</summary>
-    private const int AtFirst = 40, EachDay = 3, Bearable = 6;
+    /// <summary>
+    /// Ours: how much litter comes each day and up to how much there is, once the first has been cleared; and how much of anything a creature
+    /// bears in its paddock.
+    /// </summary>
+    private const int EachDay = 3, AtMost = 40, Bearable = 6;
+
+    /// <summary>Ours: an island nobody has been to is mostly full of litter, whose powder is for the first buildings.</summary>
+    internal int AtFirst { get; set; } = 200;
 
     private const int MostLooks = 32, MostPieces = 8;
 
@@ -375,14 +381,14 @@ public sealed partial class RanchHandler(IWakfuRanches store, WorldEntry worlds,
     /// <summary>Weeds and rocks come to the islands of a ranch: many before anybody has been there, and a few more each day.</summary>
     private async Task LitterAsync(RanchKind kind, long account)
     {
-        int count;
+        int count, most;
         HashSet<(int, int)> kept;
         lock (_gate)
         {
             RanchBook book = store.Of(account);
             Ranch ranch = book.Ranches[kind.Id];
             int days = ranch.Littered is { } last ? (int)(clock.GetUtcNow() - last).TotalDays : 0;
-            count = ranch.Littered is null ? AtFirst : days * EachDay;
+            (count, most) = ranch.Littered is null ? (AtFirst, AtFirst) : (days * EachDay, AtMost);
             if (count == 0)
                 return;
             ranch.Littered = clock.GetUtcNow();
@@ -397,8 +403,9 @@ public sealed partial class RanchHandler(IWakfuRanches store, WorldEntry worlds,
             int there = _fields!.In(place).Count(each => each.Kind.Kind == ResourceKind.Litter && sector.Has(each.Place.X, each.Place.Y));
             Place[] ground = [.. sector.Cells.Where(cell => !kept.Contains(cell)).Select(cell => _fields.FloorAt(place with { X = cell.X, Y = cell.Y })).OfType<Place>()];
             int[] sorts = sector.Id == door || kind.Sectors[0].Id == sector.Id && door == 0 ? Near : Far;
+            int comes = Math.Max(0, Math.Min(count, most - there));
             for (int at = 0; at < sorts.Length; at++)
-                await _fields.ScatterAsync(sorts[at], 1, ground, Math.Min(count, AtFirst - there) / sorts.Length + (at == 0 ? Math.Min(count, AtFirst - there) % sorts.Length : 0), _luck);
+                await _fields.ScatterAsync(sorts[at], 1, ground, comes / sorts.Length + (at == 0 ? comes % sorts.Length : 0), _luck);
         }
     }
 
@@ -810,7 +817,7 @@ public sealed partial class RanchHandler(IWakfuRanches store, WorldEntry worlds,
                 await TellAsync(kind, account, new GestureEnds(character.Id, care.Label));
             if (care.Label == Bury)
                 await EndAsync(client, account, uid, each => !each.Alive);
-            if (reaction is { } bubble)
+            if ((care.Label == Call ? WellBeing.ToCall(creature) : reaction) is { } bubble)
                 await TellAsync(kind, account, new CreatureReacts(kind.World, uid, (int)bubble));
             if (care.Label == WellBeing.Wash && store.Of(account).Creatures.Find(each => each.Uid == uid) is { } washed)
                 await TellAsync(kind, account, TraitNews(kind, washed), new CreatureReacts(kind.World, uid, (int)Reaction.Clean));
@@ -839,7 +846,7 @@ public sealed partial class RanchHandler(IWakfuRanches store, WorldEntry worlds,
             TimeSpan cycle = TimeSpan.FromSeconds(Math.Max(1, sort.Cycle));
             while (creature.Alive && creature.Since + cycle <= now && creature.Alone < CyclesAlone)
             {
-                (int mood, bool eats) = Feel(kind, ranch, creature, sort, news);
+                int mood = Feel(kind, ranch, creature, sort, news);
                 DateTimeOffset when = creature.Since + cycle;
                 foreach (var (item, quantity) in _loot.GetValueOrDefault(sort.LootList) is { } list ? WellBeing.Gifts(list, mood, _luck) : [])
                 {
@@ -847,7 +854,7 @@ public sealed partial class RanchHandler(IWakfuRanches store, WorldEntry worlds,
                     creature.Gave[item] = creature.Gave.GetValueOrDefault(item) + quantity;
                 }
 
-                creature = creature with { Since = when, Cycles = creature.Cycles + 1, Alone = creature.Alone + 1, Cared = false, Done = [], Dirty = creature.Dirty || eats, Mood = mood, Alive = creature.Cycles + 1 < Lifetime };
+                creature = creature with { Since = when, Cycles = creature.Cycles + 1, Alone = creature.Alone + 1, Cared = false, Done = [], Dirty = creature.Dirty || WellBeing.GetsDirty(creature), Mood = mood, Alive = creature.Cycles + 1 < Lifetime };
                 news.Add(TraitNews(kind, creature));
                 dirty.Add((creature, mood > 1 ? Dung : Vomit));
                 if (!creature.Alive)
@@ -883,7 +890,7 @@ public sealed partial class RanchHandler(IWakfuRanches store, WorldEntry worlds,
     }
 
     /// <summary>A creature eats and drinks of what there is in its paddock, and feels according to all it has there.</summary>
-    private (int Mood, bool Eats) Feel(RanchKind kind, Ranch ranch, Creature creature, RanchCreature sort, List<IToClient> news)
+    private int Feel(RanchKind kind, Ranch ranch, Creature creature, RanchCreature sort, List<IToClient> news)
     {
         PaddockSheet? paddock = PaddockAt(PaddocksOf(kind, ranch, SectorAt(kind, creature.X, creature.Y)), creature.X, creature.Y);
         List<PlacedBuilding> beside = paddock is null ? [] : [.. ranch.Buildings.Where(building => CellsOf(building).Any(paddock.Inside.Contains))];
@@ -895,7 +902,7 @@ public sealed partial class RanchHandler(IWakfuRanches store, WorldEntry worlds,
             news.AddRange(Change(kind, ranch, uid, each => each with { Quantity = each.Quantity - 1 }));
         bool kennel = beside.Exists(building => _buildings[building.Kind] is { Category: RanchBuilding.Kennel } home && home.VersionFor().Effects.Any(effect => WellBeing.IsFor(effect, sort)));
         int mood = WellBeing.Of(food.Supply?.Quality, water is not null, kennel, creature.Cared);
-        return (paddock is not null && IsCrowded(ranch, paddock) ? Math.Max(0, mood - 1) : mood, food.Supply is not null);
+        return paddock is not null && IsCrowded(ranch, paddock) ? Math.Max(0, mood - 1) : mood;
     }
 
     private async Task LiveAsync()

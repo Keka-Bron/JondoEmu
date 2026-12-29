@@ -537,6 +537,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
     internal WorldEntry World => _world;
     internal (QuestHandler Quests, Population Population, FightHandler Fights, Residents Residents, NationHandler Nations) Parts => (_quests, _population, _fights, _residents, _nations);
     internal WorldStates States => _states;
+    internal RanchHandler Ranches => _ranches!;
 
     /// <summary>
     /// Takes the worlds from a client's folder: their ground, who and what there is in them and where it leads, and the

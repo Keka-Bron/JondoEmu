@@ -183,6 +183,8 @@ public sealed class RanchTests : IAsyncLifetime
             Assert.True(CharacterNames.IsValid(creature.Name));
             Assert.All(new[] { "fr", "en", "es", "pt" }, language => Assert.NotEqual(new ItemNames(folder, ItemNames.Monsters).Of(RanchCreature.All(folder)[creature.Kind].Breed, language), creature.Name));
 
+            Assert.InRange(_server.Ranches.AtFirst, 324 / 2, 324);                        // mostly full of what gives powder; here, with room to build
+            _server.Ranches.AtFirst = 40;
             await client.SayAsync("RanchEnterRequest", WorldChannel, new WireWriter().Int(1).ToArray());
             // Of its own ranch the client is told all it knows again, and to take it from there.
             WireReader known = await client.WaitForAsync("KnownRanches");
@@ -199,7 +201,7 @@ public sealed class RanchTests : IAsyncLifetime
 
             var maps = new WorldMaps(folder);
             HashSet<(int, int)> litter = [.. _store.Storage.Ranches.Of(account).Ranches[1].Growing.Select(each => (each.X, each.Y))];
-            Assert.InRange(litter.Count, 100, 160);
+            Assert.Equal(4 * 40, litter.Count);
             bool IsFree(int x, int y) => maps.At(1440, x, y).Any(ground => ground.Walkable) && !litter.Contains((x, y));
             RanchSector island = RanchKind.All(folder)[1].Sectors.First(sector => sector.Cells.Any(cell => Square(cell).All(each => sector.Has(each.X, each.Y) && IsFree(each.X, each.Y) && each != (28, 6))));
             (int X, int Y) corner = island.Cells.First(cell => Square(cell).All(each => island.Has(each.X, each.Y) && IsFree(each.X, each.Y) && each != (28, 6)));
@@ -236,6 +238,13 @@ public sealed class RanchTests : IAsyncLifetime
             WireReader reacts = await client.WaitForAsync("CreatureReacts");
             Assert.Equal((1440L, creature.Uid, "", true), (reacts.Long(), reacts.Long(), reacts.Text(), reacts.Bool()));
             Assert.Equal(WellBeing.To(brush.Label, RanchCreature.All(folder)[creature.Kind], []), (Reaction)reacts.Int());
+            // It says how it takes a call too.
+            RanchCare call = sort.Cares.First(care => care.Label == 459);
+            Creature called = _store.Storage.Ranches.Of(account).Creatures.Single();
+            await Task.Delay(brush.Milliseconds > 3000 ? 500 : 200);
+            await client.SayAsync("CreatureCareRequest", WorldChannel, new WireWriter().Long(creature.Uid).Int(call.Id).ToArray());
+            reacts = await client.WaitForAsync("CreatureReacts");
+            Assert.Equal((1440L, creature.Uid, "", true, WellBeing.ToCall(called)), (reacts.Long(), reacts.Long(), reacts.Text(), reacts.Bool(), (Reaction)reacts.Int()));
             creature = _store.Storage.Ranches.Of(account).Creatures.Single();
             Assert.True(creature.Cared);
             Assert.Equal([brush.Label], creature.Done);
