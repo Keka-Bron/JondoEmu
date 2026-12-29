@@ -2400,7 +2400,8 @@ namespace Jondo.Unity.Server.Managers
                 sala.Miembros.Clear();
                 for (int i = 0; i < count; i++)
                 {
-                    int enemy = DreamTrials.DrawEnemy(trial, sala.Franja, lastRoom: false, dado, hardRoom: sala.Senalada);
+                    int enemy = DreamTrials.DrawEnemy(trial, sala.Franja, lastRoom: false, dado, hardRoom: sala.Senalada,
+                        fecaDrawn: sala.Miembros.Any(m => m.Monstruo == DreamTrials.TraumatismeFeca));
                     if (enemy > 0) sala.Miembros.Add((enemy, TopGrade));
                 }
             }
@@ -2436,7 +2437,7 @@ namespace Jondo.Unity.Server.Managers
         /// world's high groups, four fighters in the first wave and one more every two, up to
         /// eight. Each at its top grade: the wave's level is put on them when the fight builds them.
         /// </summary>
-        public static List<(int Monstruo, int Grado)> FinalWave(int wave, Random dado, DreamTrials.Trial? trial = null)
+        public static List<(int Monstruo, int Grado)> FinalWave(int wave, Random dado, DreamTrials.Trial? trial = null, bool fecaDrawn = false)
         {
             // A trial with its own enemies fights its waves with them, the late ones among them.
             if (trial is { Enemies.Count: > 0 })
@@ -2445,7 +2446,8 @@ namespace Jondo.Unity.Server.Managers
                 int scrapCount = Math.Min(8, 4 + (wave - 1) / 2);
                 for (int i = 0; i < scrapCount; i++)
                 {
-                    int enemy = DreamTrials.DrawEnemy(trial, Bands, lastRoom: true, dado);
+                    int enemy = DreamTrials.DrawEnemy(trial, Bands, lastRoom: true, dado, fecaDrawn: fecaDrawn);
+                    if (enemy == DreamTrials.TraumatismeFeca) fecaDrawn = true;
                     if (enemy > 0) scraps.Add((enemy, TopGrade));
                 }
                 return scraps;
