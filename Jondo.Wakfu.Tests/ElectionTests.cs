@@ -59,6 +59,16 @@ public sealed class ElectionTests : IAsyncLifetime
             await client.SayAsync("CandidateListRequest", WorldChannel, new WireWriter().Int(0).ToArray());
             WireReader list = await client.WaitForAsync("CandidateList");
             Assert.Equal((1, 1, id), (list.Int(), list.Int(), list.Long()));
+
+            // Counted while it is there: it is a first governor, not one that goes on, and has its rights at once.
+            await client.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+            await client.WaitForAsync("ActorSpawnPhase");
+            _clock.Now = _clock.Now.AddDays(3);
+            await _server.Parts.Nations.SettleAsync();
+            WireReader ends = await client.WaitForAsync("VoteEnds");
+            Assert.True((ends.Long(), ends.Long(), ends.Long(), ends.Bool()).Item4);
+            await client.WaitForAsync("GovernmentNow");
+            Assert.Equal(id, _store.Storage.Nations.Governor(Bonta)!.CharacterId);
         }
 
         Standing standing = Assert.Single(_store.Storage.Nations.Candidates(Bonta, new DateTimeOffset(2026, 12, 24, 0, 0, 0, TimeSpan.Zero)));

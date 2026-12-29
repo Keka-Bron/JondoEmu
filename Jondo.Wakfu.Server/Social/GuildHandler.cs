@@ -13,7 +13,7 @@ namespace Jondo.Wakfu.Server.Social;
 public sealed partial class GuildHandler : IAsyncDisposable
 {
     /// <summary>What founding one takes, and what changing its name or its blazon does.</summary>
-    private const int Charter = 16942, Fee = 10_000, NewBlazon = 25100, NewName = 25101;
+    private const int Charter = 16942, NewBlazon = 25100, NewName = 25101;
 
     private const int MostMembers = 200, MostRanks = 15, LongestRank = 16, LongestText = 500, OnePage = 9;
     private const long AllRights = 0xFFF_FFFE;
@@ -275,8 +275,7 @@ public sealed partial class GuildHandler : IAsyncDisposable
         string name = asked.Name.Trim();
         GuildProblem problem = Of(client) is not null ? GuildProblem.AlreadyInGuild : Check(name) is var bad and not GuildProblem.None ? bad
             : IsPainted(asked.Blazon) ? GuildProblem.BlazonTaken
-            : belongings.Count(Charter) == 0 ? GuildProblem.NoItem
-            : !await _items.PayAsync(client, -Fee) ? GuildProblem.NoFee : GuildProblem.None;
+            : belongings.Count(Charter) == 0 ? GuildProblem.NoItem : GuildProblem.None;          // the item says that it is free with it
         if (problem != GuildProblem.None)
         {
             await client.SendAsync(new GuildError(problem));

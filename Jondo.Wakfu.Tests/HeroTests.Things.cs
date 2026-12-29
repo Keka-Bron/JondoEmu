@@ -139,6 +139,7 @@ public sealed partial class HeroTests
         await client.WaitForAsync("MakingBegins");
         await Task.Delay(TimeSpan.FromMilliseconds(recipe.Milliseconds));
         await client.SayAsync("OccupationEndRequest", WorldChannel, new WireWriter().Byte(OccupationEndRequest.Done).Short(Occupation.Making).ToArray());
+        Assert.Equal(MakingAnswer.Fine, (await client.WaitForAsync("MakingAnswer")).Byte());
         await SettleAsync(client);
         Assert.Equal(recipe.Products.Select(each => each.Item).Order(), Pockets(_first).Select(each => each.Kind).Order());
         Assert.Equal([(kind, 1)], Pockets(_hero).Select(each => (each.Kind, each.Quantity)));
@@ -150,6 +151,8 @@ public sealed partial class HeroTests
         if (MapTests.Client is null)
             return;
         const int potion = 27576, state = 6254;
+        var spells = new SpellBook(MapTests.Client);
+        Assert.Contains((FighterStat.MoreExperience, 1), spells.State(state)!.Effects.Select(spells.Effect).Select(each => StatChange.Of(each!) ?? default));
         long uid = Give(_hero, potion, 2), own = Give(_first, potion);
         using FakeClient client = await EnterWithHeroAsync();
         WakfuConnection me = Of(Player);

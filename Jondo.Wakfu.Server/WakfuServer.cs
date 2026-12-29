@@ -439,6 +439,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
 
             await _pacts.ComeAsync(client);
             await nations.ArriveAsync(client);
+            await nations.TellVoteAsync(client);
         };
         world.Rules = _quests.Rules = _crafts.Rules = _fights.Rules = settings.Rules;
         world.Arrivals.Add(world.WelcomeAsync);

@@ -89,14 +89,9 @@ public sealed class GuildTests : IAsyncLifetime
             await first.SayAsync("VicinityChatRequest", WorldChannel, new WireWriter().Text($".item {Charter} 1").ToArray());
             await first.WaitForAsync("InventoryChanges");
             await first.SayAsync("FoundGuildRequest", WorldChannel, charter);
-            Assert.Equal((int)GuildProblem.NoFee, (await first.WaitForAsync("GuildError")).Int());
-            await first.SayAsync("VicinityChatRequest", WorldChannel, new WireWriter().Text(".kamas 10000").ToArray());
-            await first.WaitForAsync("PurseChanged");
-            await first.SayAsync("FoundGuildRequest", WorldChannel, charter);
             Assert.Equal("The Loose Cogs", (await first.WaitForAsync("GuildCreated")).ShortText());
             ProtoReader guild = (await GuildOfAsync(first))!;
             Assert.Equal(("The Loose Cogs", 2, 1), (guild.Text(5), guild.Messages(13).Count(), guild.Messages(14).Count()));
-            Assert.Equal(0, _store.Storage.Items.Kamas(staff));
             WireReader seen = await second.WaitForAsync("GuildSeen");
             Assert.Equal(firstId, seen.Long());
 
