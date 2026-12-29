@@ -126,7 +126,7 @@
       <ProfileFlowFilter>$(ProfileFlowFilter)|FullyQualifiedName~World.GuildRequestTests|FullyQualifiedName~World.PlayerbotQuestTests</ProfileFlowFilter>
       <ProfileFlowFilter>$(ProfileFlowFilter)|FullyQualifiedName~Economy.DraconicRuneTests|FullyQualifiedName~A_choice_of_several|FullyQualifiedName~TypedMarkTests</ProfileFlowFilter>
       <ProfileServerFilter>$(ProfileServerFilter)|FullyQualifiedName~GuildDispatchTests|FullyQualifiedName~GuildPresenceTests|FullyQualifiedName~GuildLogbookTests</ProfileServerFilter>
-      <ProfileCodecFilter>$(ProfileCodecFilter)|FullyQualifiedName~InventoryBoxProtocolTests</ProfileCodecFilter>
+      <ProfileCodecFilter>$(ProfileCodecFilter)|FullyQualifiedName~InventoryBoxProtocolTests|FullyQualifiedName~RawMessagesTests</ProfileCodecFilter>
       <ProfileServerFilter>$(ProfileServerFilter)|FullyQualifiedName~InventoryBoxesMigrationTests</ProfileServerFilter>
       <ProfileFlowFilter>$(ProfileFlowFilter)|FullyQualifiedName~Economy.InventoryBoxTests</ProfileFlowFilter>
       <GameTestFilter Condition="'$(JondoProtocolTarget)' == '3.8.2.5'">--filter &quot;FullyQualifiedName~DecemberProtocolTests|FullyQualifiedName~EnvelopeGeneratorTests|FullyQualifiedName~ShortcutStorageTests|FullyQualifiedName~ReviewedCandidateMappingsTests|$(ProfileCodecFilter)&quot;</GameTestFilter>

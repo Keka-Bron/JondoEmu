@@ -21,8 +21,8 @@ Check that neither success nor refusal falls through to the raw router.
 
 ## Legacy requests
 
-**Bold request aliases** have semantic request bindings on all three profiles (13 of 61). They still
-need typed dispatch, and some bindings lack fields. Other request aliases need identification and binding.
+**57 of 61** aliases have semantic request bindings on all three profiles. They still need typed
+dispatch, and some bindings lack fields. `hom` lacks a November binding; `mdm jlh jii` lack bindings on all three.
 Output aliases describe current server behavior where the client contract is still in question.
 
 ### Social and staff
@@ -45,17 +45,21 @@ The silent close/tab aliases are tracked separately below, as are the raid opera
 
 ### Alliances, conquest and recycling
 
-- [ ] [Founding and membership](../Jondo.Unity.Server/Handlers/AllianceHandler.cs): **`mdk`**, `mcg mcz mcy mac mcc mcf mbr mbu`. Cover potion and combined edits, sheet, invitations, expulsion and leave. Replace raw membership, emblem, emote and member changes outside the entry snapshot.
-- [ ] [Applications and recruitment](../Jondo.Unity.Server/Handlers/AllianceHandler.cs): `mah mai mae mau maf mas lzy mck mba mde`. Keep manager notifications separate from applicant results. Check the empty directory-open event, page counts, recruitment settings and card views.
-- [ ] [Ranks, rights and notices](../Jondo.Unity.Server/Handlers/AllianceHandler.cs#L571-L912): `mbg mbj mbd mbk mbn mbl mbo mcs mdg`. Migrate inputs, member changes and refusal packets `mdf mco`; test lower-rank restrictions.
+All 52 active requests below and the four related silent branches have bindings on all three profiles.
+See [wire coverage](protocol-targets.md#alliance-conquest-and-recycling-bindings) for the team labels,
+distribution records and recycling lists. The checkboxes track server migration and gameplay verification.
+
+- [ ] [Founding and membership](../Jondo.Unity.Server/Handlers/AllianceHandler.cs): `mdk mcg mcz mcy mac mcc mcf mbr mbu`. Cover potion and combined edits, sheet, invitations, expulsion and leave. Replace raw membership, emblem, emote and member changes outside the entry snapshot.
+- [ ] [Applications and recruitment](../Jondo.Unity.Server/Handlers/AllianceHandler.cs): `mah mai mae mau maf mas lzy mck mba mde`. Keep manager notifications separate from applicant results. `mba`/`mag` are mapped as application request/no information; verify the current directory-open interpretation, page counts, recruitment settings and card views.
+- [ ] [Ranks, rights and notices](../Jondo.Unity.Server/Handlers/AllianceHandler.cs#L571-L912): `mbg mbj mbd mbk mbn mbl mbo mcs mdg`. Migrate inputs and member changes. Identify and bind the refusal packets `mdf mco` before replacing their writers; test lower-rank restrictions.
 - [ ] Route [connection warnings and AvA](../Jondo.Unity.Server/Handlers/AllianceHandler.cs#L1330-L1366) `mdj mda mes` per character, including refusal inside a war zone.
-- [ ] [Tax collector interaction](../Jondo.Unity.Server/Handlers/TaxCollectorHandler.cs): **`hkc kbu`**. Check target context versus collector UID, collection with and without loot, placement, dialogue, attack, removal and owner/absence notices. Include alliance broadcasts during fight settlement.
-- [ ] [Collector equipment](../Jondo.Unity.Server/Handlers/TaxCollectorEquipmentHandler.cs): `hkt ker hle hjx hke hjy hko hli hkw`. Bind consultation, editing, spells and presets. Trace slot and bag changes through exchange moves, including stack counts, weight and other viewers.
-- [ ] [Alliance defence](../Jondo.Unity.Server/Handlers/AllianceFights.cs): **`meq mer mea med`**. Replace raw list `mdu` and member broadcasts `meh mdx met meu mdv`. Verify fight key, phase, team, swap target and the defended entity's look and name. [FightLine](../Jondo.Unity.Server/Network/TaxCollectorProtocol.cs#L474-L548) writes defenders first at tag 1; [SocialFight](../Jondo.Unity.Protocol.Game.Wire/Mappings/game-3.6.10.10.json#L9392-L9399) calls tag 1 `Attackers`. The default client puts tag 1 in the second list (`0x497ac10`), where `0x514c980` checks for the collector. Resolve the labels with asymmetric teams and verify that the displayed defence can be joined.
-- [ ] [Prisms](../Jondo.Unity.Server/Handlers/PrismHandler.cs): **`iez ifd`**, `iey`. Route attack, destination lookup and crystal opening. Convert dialogue, crystal moves, incremental owner/outsider updates and destruction.
+- [ ] [Tax collector interaction](../Jondo.Unity.Server/Handlers/TaxCollectorHandler.cs): `hkc kbu`. Check target context versus collector UID, collection with and without loot, placement, dialogue, attack, removal and owner/absence notices. Include alliance broadcasts during fight settlement.
+- [ ] [Collector equipment](../Jondo.Unity.Server/Handlers/TaxCollectorEquipmentHandler.cs): `hkt ker hle hjx hke hjy hko hli hkw`. Route consultation, editing, spells and presets. `TaxCollectorPreset` (`lfd`) still lacks bindings for characteristics, spells and preset ID. Trace slot and bag changes through exchange moves, including stack counts, weight and other viewers.
+- [ ] [Alliance defence](../Jondo.Unity.Server/Handlers/AllianceFights.cs): `meq mer mea med`. Replace raw list `mdu` and member broadcasts `meh mdx met meu mdv`. Verify fight key, phase, team, swap target and the defended entity's look and name. Check that the displayed defence can be joined.
+- [ ] [Prisms](../Jondo.Unity.Server/Handlers/PrismHandler.cs): `iez ifd iey`. Route attack, destination lookup and crystal opening. Convert dialogue, crystal moves, incremental owner/outsider updates and destruction.
 - [ ] [Conquest](../Jondo.Unity.Server/Handlers/ConquestHandler.cs) `kug`: route release and convert `mdz` to fighters. Check return travel, role-item notices and alliance announcements.
-- [ ] [Nugget pot](../Jondo.Unity.Server/Handlers/RecycleHandler.cs#L305-L366): `mdw`, **`meb`**. The distribution record is empty; bind the used tag 1 list (`0x527bef0`), including `meg` character ID and quantity (tags 2/3). Test view/distribute rights, rejected totals and failed deposits. Verify `mec` goes to the requester and bank notices to online recipients.
-- [ ] [Recycling](../Jondo.Unity.Server/Handlers/RecycleHandler.cs#L132-L266): bind collector `kga` preloaded inventory and owned/unowned subareas (tags 1/4/6, all used at `0x4e06c20`). The two shares alone lose these lists. Convert `kfb kex kfs` slot changes, `kgh` split and notices for both benches, including [workshop callbacks](../Jondo.Unity.Server/Handlers/WorkshopHandler.cs#L262-L322). Extend [raw fixtures](../Jondo.Unity.Tests/Economy/RecyclingTests.cs) to exercise dispatch.
+- [ ] [Nugget pot](../Jondo.Unity.Server/Handlers/RecycleHandler.cs#L305-L366): `mdw meb`. Consume `AllianceNuggetsDistributionRequest.Beneficiaries`. Test view/distribute rights, rejected totals and failed deposits. Verify `mec` goes to the requester and bank notices to online recipients.
+- [ ] [Recycling](../Jondo.Unity.Server/Handlers/RecycleHandler.cs#L132-L266): use `ExchangeRecycleStartedEvent` for collector `kga` with preloaded inventory and both subarea lists. Convert `kfb kex kfs` slot changes, `kgh` split and notices for both benches, including [workshop callbacks](../Jondo.Unity.Server/Handlers/WorkshopHandler.cs#L262-L322). Extend [raw fixtures](../Jondo.Unity.Tests/Economy/RecyclingTests.cs) to exercise dispatch.
 
 ### Guild raids
 
@@ -70,8 +74,8 @@ See [delivery rules and evidence](protocol-targets.md#guild-raids).
 
 ### Empty legacy branches
 
-- [ ] Explicitly consume or retire the [spouse and status-share requests](../Jondo.Unity.Server/Network/GameNodeProxy.cs#L208-L216) `hom`, **`kon`**, and guild close/tab `jlh jii`. Verify that they produce no extra replies; the mapped `Share` value is currently ignored.
-- [ ] Preserve the current silence for pot close **`mdt`**, collector editor close `hkl`, fight-list close **`mdy`** and alliance application listening `mab`. Check subscriptions separately from replies: closing the fight list currently leaves member broadcasts enabled.
+- [ ] Explicitly consume or retire the [spouse and status-share requests](../Jondo.Unity.Server/Network/GameNodeProxy.cs#L208-L216) `hom kon`, and guild close/tab `jlh jii`. Verify that they produce no extra replies; the mapped `Share` value is currently ignored.
+- [ ] Preserve the current silence for pot close `mdt`, collector preset listener stop `hkl`, fight-list close `mdy` and alliance application listening `mab`. Check subscriptions separately from replies: closing the fight list currently leaves member broadcasts enabled.
 
 ## Raw writers outside legacy dispatch
 

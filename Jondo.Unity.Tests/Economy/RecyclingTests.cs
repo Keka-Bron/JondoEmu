@@ -115,7 +115,11 @@ namespace Jondo.Unity.Tests.Economy
                     await RecycleHandler.OpenAtPrismAsync(pipe.Session, RecycleHandler.PrismElement, RecycleHandler.RecycleSkill);
                     await pipe.Next(Op.Iwn);
                     // 60 % to the player, none to his alliance: the 40 % left is destroyed (update 3.3).
-                    Assert.Equal(new ExchangeRecycleStartedEvent(60, 0), await pipe.NextEvent<ExchangeRecycleStartedEvent>());
+                    var opened = await pipe.NextEvent<ExchangeRecycleStartedEvent>();
+                    Assert.Equal((60, 0), (opened.PercentToPlayer, opened.PercentToAlliance));
+                    Assert.Empty(opened.Items);
+                    Assert.Empty(opened.AdjacentSubareasPossessed);
+                    Assert.Empty(opened.AdjacentSubareasNotPossessed);
 
                     Assert.True(await WorkshopHandler.MoveAsync(pipe.Session, 20, stack.Uid));
                     await pipe.Next(Op.Kfb);

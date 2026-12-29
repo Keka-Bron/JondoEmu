@@ -7,7 +7,9 @@ public sealed record AllianceCreationResultEvent(SocialGroupOperationResult Resu
 public sealed record AllianceCreationStartedEvent() : GameEvent;
 public sealed record AllianceCreationValidRequest(
     SocialEmblem? AllianceEmblem, string AllianceName, string AllianceTag) : GameRequest;
-public sealed record AllianceNuggetsDistributionRequest() : GameRequest;
+public sealed record NuggetsListenStartRequest() : GameRequest;
+public sealed record NuggetsBeneficiary(long CharacterId, int NuggetsQuantity);
+public sealed record AllianceNuggetsDistributionRequest(IReadOnlyList<NuggetsBeneficiary> Beneficiaries) : GameRequest;
 public sealed record AllianceNuggetsInformationEvent(int Quantity) : GameEvent;
 public sealed record AllianceNuggetsListenStopRequest() : GameRequest;
 public sealed record GuildActivityTierSelectRequest(int TierId, GuildMissionPreferences? Preferences) : GameRequest;
@@ -334,7 +336,10 @@ public sealed record ExchangeObjectTransferListToInventoryRequest(IReadOnlyList<
 public sealed record ExchangeObjectsModifiedEvent(IReadOnlyList<ObjectItemInventory> Objects, bool Remote) : GameEvent;
 public sealed record ExchangeReadyEvent(bool Ready, long CharacterId) : GameEvent;
 public sealed record ExchangeReadyRequest(bool Ready) : GameRequest;
-public sealed record ExchangeRecycleStartedEvent(int PercentToPlayer, int PercentToAlliance) : GameEvent;
+public sealed record ExchangeRecycleStartedEvent(int PercentToPlayer, int PercentToAlliance,
+    IReadOnlyList<ObjectItemInventory> Items, IReadOnlyList<int> AdjacentSubareasPossessed,
+    IReadOnlyList<int> AdjacentSubareasNotPossessed) : GameEvent;
+public sealed record RecycleResultEvent(int AllianceNuggets, int PlayerNuggets) : GameEvent;
 public sealed record ExchangeSetCraftRecipeRequest(int RecipeId) : GameRequest;
 public sealed record ExchangeSmithMagicRuneRequest(int ObjectUid) : GameRequest;
 /// <summary>The elements chosen for the draconic rune on the table (client 3.8 onwards).</summary>

@@ -16,7 +16,41 @@
           {"name": "MapComplementaryHavenBagInformation", "fields": {"fuok": "room_id", "fuol": "theme", "fuoo": "owner_information"}}
         ]
       },
+      "supplementFields": {
+        "jdf": ["GuildMissionPool", {"fsuk": "event_missions"}],
+        "kzl.kzk.kzi.kzh.kzg": ["PlayerCardRankingEntry", {"fzwu": "dreams", "fzww": "arena"}]
+      },
       "supplement": {
+        "iur": {"name": "ObjectDropRequest", "kind": "request", "fields": {"frks": "object"}},
+        "itl": {"name": "ObjectGroundAddedEvent", "kind": "event", "fields": {"frff": "object"}},
+        "iux": {"name": "ObjectGroundRemovedEvent", "kind": "event", "fields": {"frlx": "cell_id"}},
+        "ite": {"name": "ObjectsGroundListEvent", "kind": "event", "fields": {"frdv": "objects"}},
+        "lft": {"name": "ObjectOnGround", "fields": {"gase": "gid", "gasf": "cell_id"}},
+        "hlx": {"name": "TagStorageCreateRequest", "kind": "request", "fields": {"fmot": "name", "fmou": "picto"}},
+        "hlp": {"name": "TagStorageCreateResponse", "kind": "response", "fields": {"fmnq": "tag_storage_uuid"}},
+        "hme": {"name": "TagStorageUpdateRequest", "kind": "request", "fields": {"fmqb": "tag_storage_data"}},
+        "hmd": {"name": "TagStorageUpdateResponse", "kind": "response", "fields": {"fmpx": "tag_storage_uuid"}},
+        "hlq": {"name": "TagStorageDeleteRequest", "kind": "request", "fields": {"fmnu": "tag_storage_uuid"}},
+        "hlr": {"name": "TagStorageDeleteResponse", "kind": "response", "fields": {"fmnz": "tag_storage_uuid"}},
+        "hmb": {"name": "TagObjectsAddRequest", "kind": "request", "fields": {"fmpo": "tag_objects"}},
+        "hly": {"name": "TagObjectsAddResponse", "kind": "response", "fields": {"fmpa": "object_uids"}},
+        "hlz": {"name": "TagObjectsRemoveRequest", "kind": "request", "fields": {"fmpf": "tag_objects"}},
+        "hlv": {"name": "TagObjectsRemoveResponse", "kind": "response", "fields": {"fmoj": "object_uids"}},
+        "hmc": {"name": "TagObject", "fields": {"fmps": "object_uid", "fmpt": "tag_storage_uuid"}},
+        "hnp": {"name": "SpouseJoinRequest", "kind": "request", "fields": {}},
+        "hot": {"name": "SpouseFollowRequest", "kind": "request", "fields": {"fmzx": "enabled"}},
+        "lse": {"name": "CompassResetEvent", "kind": "event", "fields": {"gcwq": "type", "gcwr": "secondary_type"}},
+        "hom": {"name": "SpouseInformationRequest", "kind": "request", "fields": {}},
+        "hol": {"name": "SpouseInformationEvent", "kind": "event", "fields": {"fmyb": "alignment", "fmyc": "online", "fmyd": "name", "fmye": "look", "fmyf": "breed_id", "fmyg": "gender", "fmyh": "character_id", "fmyi": "alliance", "fmyj": "level", "fmyk": "account_id", "fmyo": "guild"}},
+        "hol.hok.hoj": {"name": "SpouseOnlineInformation", "fields": {"fmxt": "sub_area_id", "fmxu": "in_fight", "fmxv": "pvp_grade", "fmxw": "map_id", "fmxx": "following"}},
+        "iuf": {"name": "EquipmentViewContentEvent", "kind": "event", "fields": {"friz": "objects", "frja": "kamas"}},
+        "iuy": {"name": "InventoryObjectsModifiedEvent", "kind": "event", "fields": {"frmb": "objects"}},
+        "kyf": {"name": "PlayerCardVisibilityRequest", "kind": "request", "fields": {"fzsh": "tabs"}},
+        "kyb": {"name": "PlayerCardVisibilityEvent", "kind": "event", "fields": {"fzrq": "success"}, "oneofs": {"fzrr": "result_case"}},
+        "kyb.kya.kxw": {"name": "PlayerCardVisibilitySuccess", "fields": {"fzre": "tabs"}},
+        "kzl.kzk.kzi.kzh.kzg.kzf.kyy": {"name": "PlayerCardDreamRanking", "fields": {"fzve": "turn", "fzvf": "waves", "fzvg": "rank", "fzvh": "intensity"}},
+        "kzl.kzk.kzi.kzh.kzg.kzf.kze": {"name": "PlayerCardArenaRankings", "fields": {"fzwq": "modes"}},
+        "kzl.kzk.kzi.kzh.kzg.kzf.kze.kzd.kzc": {"name": "PlayerCardArenaRanking", "fields": {"fzwf": "mode", "fzwg": "rating", "fzwh": "rank", "fzwk": "win_rate"}},
         "hjc": {"name": "TeleportRequest", "kind": "request", "fields": {"fmei": "source_type", "fmej": "destination_type", "fmek": "map_id"}},
         "kfv": {"name": "ExchangeObjectsMoveRequest", "kind": "request", "fields": {"fxgy": "objects"}},
         "jxu": {
@@ -44,11 +78,21 @@
       "scalarMembers": {"CharacterSummary": {"breed": ["int32", "Breed"]}}
     },
     "game": {
+      "supplementFields": {
+        "ktf": ["ChoiceSelectionEvent", {"gbro": "allows_several"}],
+        "laj": ["CharacterCardInformation", {"gctf": "status"}],
+        "jem": ["GuildMissionPool", {"fvnj": "event_missions"}]
+      },
       "supplement": {
         "kaq": {"name": "FightResumeEvent", "kind": "event", "fields": {"fyyx": "marks", "fyys": "effects"}}
       },
       "endpoints": {"PaddockSelectedEvent": ["event", "PaddockSelectedResponse", "response"], "ChoiceSelectedRequest": ["request", "ChoiceSelectedByIdRequest", "request"]},
       "absentTypes": [
+        "ObjectDropRequest", "ObjectGroundAddedEvent", "ObjectGroundRemovedEvent", "ObjectsGroundListEvent", "ObjectOnGround",
+        "SpouseJoinRequest", "SpouseFollowRequest", "SpouseInformationRequest", "SpouseInformationEvent", "SpouseOnlineInformation",
+        "CompassResetEvent", "EquipmentViewContentEvent", "InventoryObjectsModifiedEvent",
+        "PlayerCardVisibilityRequest", "PlayerCardVisibilityEvent", "PlayerCardVisibilitySuccess",
+        "PlayerCardDreamRanking", "PlayerCardArenaRanking", "PlayerCardArenaRankings",
         "GuildShopBuyBoostEvent",
         "ExchangeObjectsMoveRequest",
         "CharacterSelectionWithRemodelRequest", "CharacterListWithRemodelingEvent",
@@ -60,6 +104,7 @@
         "SurrenderVoteWaiting", "ZaapPriceRequest", "ZaapPriceEvent"
       ],
       "absentFields": {
+        "PlayerCardRankingEntry": ["dreams", "arena"],
         "TeleportRequest": ["source_type"],
         "FightResumeEvent": ["round", "started_at"],
         "DungeonMatchmakingSearchAccepted": ["estimated_wait_seconds"],
@@ -72,6 +117,8 @@
         "PaddockGaugeSimulationData": ["units_used_by_item_uid"]
       },
       "addedFields": {
+        "ChoiceSelectionEvent": {"allows_several": "AllowsSeveral"},
+        "CharacterCardInformation": {"status": "Status"},
         "LobbyCreateRequest": {"add_group_members": "AddGroupMembers"},
         "LobbyCreateResponse": {"announcement": "Announcement", "excluded_member_ids": "ExcludedMemberIds"},
         "ChoiceSelectedRequest": {"selection_id":"SelectionId","selected_choice_ids":"SelectedChoiceIds"},
@@ -114,6 +161,14 @@
           {"name": "MapComplementaryHavenBagInformation", "fields": {"fzba": "theme", "fzbb": "owner_information", "fzbc": "room_id"}}
         ]
       },
+      "supplementFields": {
+        "lnc": ["FightMark", {"gfwi": "mark_data_id"}],
+        "lnc.lnb.lna": ["FightMarkedCell", {"gfvs": "color"}],
+        "kum": ["ChoiceSelectionEvent", {"gdfx": "allows_several"}],
+        "kzx": ["CharacterCardInformation", {"gdye": "status"}],
+        "jds": ["GuildMissionPool", {"fwvd": "event_missions"}],
+        "lcj.lci.lcg.lcf.lce": ["PlayerCardRankingEntry", {"gehe": "dreams", "gehh": "arena"}]
+      },
       "supplement": {
         "hkc": {"name": "TeleportRequest", "kind": "request", "fields": {"fqce": "destination_type", "fqcf": "source_type", "fqcg": "map_id"}},
         "kbn": {"name": "FightResumeEvent", "kind": "event", "fields": {"galv": "marks", "galq": "effects"}},
@@ -128,12 +183,42 @@
         }}
       },
       "addedFields": {
+        "FightMark": {"mark_data_id": "MarkDataId"},
+        "FightMarkedCell": {"color": "Color"},
         "TeleportRequest": {"source_type": "SourceType"},
         "CharacterRemodelingInformation": {"lineage_id": "LineageId"},
         "FightExperienceData": {"lineage": "Lineage"}
       },
+      "addedCases": {
+        "PlayerCardRankingEntry": {"RankingCase": {
+          "dreams": {"type": "PlayerCardRankingEntryCaseDreams", "member": "Value"},
+          "arena": {"type": "PlayerCardRankingEntryCaseArena", "member": "Value"}
+        }}
+      },
       "localBindings": {
         "messages": {
+          "hof": {"name": "SpouseInformationRequest", "kind": "request"},
+          "hnr": {"name": "SpouseJoinRequest", "kind": "request"},
+          "hpd": {"name": "SpouseFollowRequest", "kind": "request", "fields": {"fqvq": "Enabled"}},
+          "hnu": {"name": "SpouseInformationEvent", "kind": "event", "fields": {"fqra": "Alignment", "fqqy": "Online", "fqrb": "Name", "fqrh": "Look", "fqrc": "BreedId", "fqqv": "Gender", "fqqx": "Alliance", "fqre": "Level", "fqrg": "Guild"}, "ignoredStableMembers": ["CharacterId", "AccountId"]},
+          "hns": {"name": "SpouseOnlineInformation", "fields": {"fqqn": "InFight", "fqqo": "PvpGrade", "fqqp": "Following", "fqqq": "MapId", "fqqr": "SubAreaId"}},
+          "lvm": {"name": "CompassResetEvent", "kind": "event", "fields": {"ghjr": "Type"}, "ignoredStableMembers": ["SecondaryType"]},
+          "ldc": {"name": "PlayerCardVisibilityRequest", "kind": "request", "fields": {"geka": "Tabs"}},
+          "kzw": {"name": "PlayerCardVisibilityEvent", "kind": "event", "oneofs": {"gdxv": {"member": "ResultCase", "noneType": "PlayerCardVisibilityCaseNone", "cases": {"gdxu": {"type": "PlayerCardVisibilityCaseSuccess", "member": "Value"}}}}},
+          "kzt": {"name": "PlayerCardVisibilitySuccess", "fields": {"gdxl": "Tabs"}},
+          "lbz": {"name": "PlayerCardDreamRanking", "fields": {"gegj": "Turn", "gegk": "Intensity", "gegl": "Waves", "gegm": "Rank"}},
+          "lcc": {"name": "PlayerCardArenaRankings", "fields": {"gegz": "Modes"}},
+          "lca": {"name": "PlayerCardArenaRanking", "fields": {"gegq": "WinRate", "gegr": "Mode", "gegs": "Rating", "gegt": "Rank"}},
+          "koz": {"name": "ExchangeDraconicRuneRequest", "kind": "request", "oneofs": {"gclo": {"member": "Case", "noneType": "ExchangeDraconicRuneRequestCaseNone", "cases": {"gcln": {"type": "ExchangeDraconicRuneRequestCaseChoice", "member": "Value"}}}}},
+          "kpa": {"name": "ExchangeDraconicRuneProposalEvent", "kind": "event", "fields": {"gcls": "Choice", "gclt": "ProposalId"}},
+          "kor": {"name": "ExchangeTranscendenceProposalEvent", "kind": "event", "fields": {"gcki": "ProposalId"}},
+          "kot": {"name": "ExchangeRuneProposalCancelledEvent", "kind": "event"},
+          "kox": {"name": "ExchangeRuneProposalAnswerRequest", "kind": "request", "fields": {"gclh": "ProposalId", "gclj": "Accepted"}},
+          "koq": {"name": "DraconicRuneChoice", "oneofs": {"gcke": {"member": "Case", "noneType": "DraconicRuneChoiceCaseNone", "cases": {"gckb": {"type": "DraconicRuneChoiceCasePower", "member": "Value"}, "gckc": {"type": "DraconicRuneChoiceCaseOffence", "member": "Value"}, "gckd": {"type": "DraconicRuneChoiceCaseDefence", "member": "Value"}}}}},
+          "koo": {"name": "DraconicRunePower", "fields": {"gcjw": "Confirmed"}},
+          "kom": {"name": "DraconicRuneOffence", "fields": {"gcjn": "SourceElement"}},
+          "kon": {"name": "DraconicRuneDefence", "fields": {"gcjr": "TargetElement", "gcjs": "SourceElement"}},
+          "kfk": {"name": "ExchangeObjectMoveResponse", "kind": "response", "fields": {"gbdg": "Accepted"}},
           "kwe": {"name": "CharacterLineagesEvent", "kind": "event", "fields": {"gdmq": "Lineages", "gdmr": "CurrentLineageId"}},
           "kwc": {"name": "CharacterLineage", "fields": {"gdmj": "Experience", "gdmk": "ExperienceBonus", "gdmm": "Level"}},
           "kvz": {"name": "CharacterLineageExperienceEvent", "kind": "event", "fields": {"gdlp": "Experience", "gdlq": "ExperienceBonuses", "gdlr": "Level"}},

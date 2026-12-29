@@ -44,6 +44,18 @@ class RetargetTests(unittest.TestCase):
             with self.subTest(conflict=conflict), self.assertRaisesRegex(ValueError, 'supplement for notice'):
                 api['game'].with_supplement({'messages': {'notice': entry | conflict}}, policy)
 
+    def test_local_fields_require_reviewed_owner_and_unique_roles(self):
+        report = {'messages': {'notice': {'name': 'Notice', 'fields': {'a': 'title'}}}}
+        supplement = api['game'].with_supplement
+        for owner, fields in [('Other', {'b': 'text'}), ('Notice', {'a': 'text'}), ('Notice', {'b': 'title'})]:
+            with self.subTest(owner=owner, fields=fields), self.assertRaises(ValueError):
+                supplement(report, {'supplementFields': {'notice': [owner, fields]}})
+        policy = {'supplementFields': {'notice': ['Notice', {'b': 'text'}]}}
+        extended = supplement(report, policy)
+        self.assertEqual({'a': 'title', 'b': 'text'}, extended['messages']['notice']['fields'])
+        self.assertEqual(extended, supplement(extended, policy))
+        self.assertNotIn('b', report['messages']['notice']['fields'])
+
     def test_unexplained_missing_member_fails_and_stale_exception_fails(self):
         local = {'messages': {'old': {'name': 'Notice', 'fields': {'a': 'LocalTitle'}}}, 'enums': {}}
         donor = {'messages': {'old': {'name': 'Notice', 'fields': {'a': 'title'}}}, 'enums': {}}
@@ -81,7 +93,12 @@ class RetargetTests(unittest.TestCase):
     def test_normal_cli_reconstructs_both_profiles_from_default_bindings(self):
         repo = IMPORT.parents[1]
         remap = Path(os.environ['JONDO_REMAP_CHECKOUT']).resolve()
-        projects = ('Jondo.Unity.Protocol.Game.Wire', 'Jondo.Unity.Protocol.Connection.Wire')
+        # A Game-only publication invalidates the Connection stage. Never read a stale export.
+        both = all('connection-mapping' in api['read_json'](remap / 'out' / build / 'manifest.json')['stages']
+                   for build in api['PROFILES'])
+        projects = ['Jondo.Unity.Protocol.Game.Wire']
+        if both:
+            projects.append('Jondo.Unity.Protocol.Connection.Wire')
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             script_dir = root / IMPORT.relative_to(repo)
@@ -98,7 +115,7 @@ class RetargetTests(unittest.TestCase):
             self.assertEqual((repo / canonical).read_bytes(), (root / canonical).read_bytes())
             for build, version in api['PROFILES'].items():
                 subprocess.run([sys.executable, str(script_dir / 'retarget-remap.py'), '--remap', str(remap),
-                                '--build', build], check=True)
+                                '--build', build, *([] if both else ['--scope', 'game'])], check=True)
                 for project in projects:
                     folder = Path(project, 'Profiles', version)
                     # The separately maintained raw dictionary is not an output of retargeting.

@@ -46,6 +46,26 @@ public sealed class RawMessagesTests
     }
 
     [Fact]
+    public void Collector_preset_move_and_removal_reach_the_correct_legacy_requests()
+    {
+        // Translation retains field order: destination, source, preset for the move.
+        var move = _codec.Encode(new GameFrame(new TaxCollectorPresetSpellMoveRequest("P", 3, 7), -9));
+        var remove = _codec.Encode(new GameFrame(new TaxCollectorPresetSpellRemoveRequest("P", 3), 41));
+        Assert.Equal(CodecTests.Frame(2, "hkw", [0x18, 7, 0x08, 3, 0x12, 1, 0x50], -9), RawMessages.Request(move));
+        Assert.Equal(CodecTests.Frame(2, "hli", [0x08, 3, 0x12, 1, 0x50], 41), RawMessages.Request(remove));
+    }
+
+    [Fact]
+    public void Collector_dialogue_preserves_present_zero_attack_value()
+    {
+        var present = RawMessages.Event("ion", [0x30, 0])!;
+        var absent = RawMessages.Event("ion", [])!;
+        Assert.Equal("1800", Convert.ToHexString(_codec.ReadEnvelope(present).Content.Value.ToByteArray()));
+        Assert.Equal(0, Assert.IsType<TaxCollectorDialogQuestionEvent>(_codec.Decode(present).Content).PossibleAttack);
+        Assert.Null(Assert.IsType<TaxCollectorDialogQuestionEvent>(_codec.Decode(absent).Content).PossibleAttack);
+    }
+
+    [Fact]
     public void An_answer_carries_the_id_of_its_request()
     {
         byte[] frame = RawMessages.Answer("jie", [], 41)!;

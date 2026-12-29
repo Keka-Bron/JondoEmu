@@ -84,22 +84,28 @@ Start the server with `./Jondo.Unity.Server/december-run.sh --headless`. It uses
 and forwards its arguments to the server. It honors `JONDO_CLIENT_EXECUTABLE` and otherwise picks up
 `../client/08-12-2026/Dofus.x64` if installed. A headless run does not require the client.
 
-To reproduce the four profile inputs, run from JondoEmu:
+To refresh Game from a Game-only Remap publication, run from JondoEmu:
 
 ```sh
-python3 Jondo.Unity.Protocol.Game.Wire/Import/retarget-remap.py --remap ../remap --build 08-12-2026
+python3 Jondo.Unity.Protocol.Game.Wire/Import/import-game.py --bindings-only \
+  --schema Jondo.Unity.Protocol.Game.Wire/Schemas/game-3.6.10.10.proto \
+  --mapping ../remap/out/11-08-2026/reports/mapping.json \
+  --bindings Jondo.Unity.Protocol.Game.Wire/Mappings/game-3.6.10.10.json
+python3 Jondo.Unity.Protocol.Game.Wire/Import/retarget-remap.py --remap ../remap --build 18-11-2026 --scope game
+python3 Jondo.Unity.Protocol.Game.Wire/Import/retarget-remap.py --remap ../remap --build 08-12-2026 --scope game
 ```
 
 The importer joins maintained bindings by reviewed message and field identity, retaining C# member and
-oneof case names. Run it with `--build 18-11-2026` to retarget August to November, then with
-`--build 08-12-2026` to retarget November to December. `Import/retarget-policy.json` lists the
-exceptions for each transition and protocol. The importer validates manifest stage completion and SHA-256 before writing. The December Game report
+oneof case names. Review corrections to existing C# member assignments explicitly before refreshing.
+Omit `--scope game` to retarget both protocols when both exports are published. `Import/retarget-policy.json`
+lists the local bindings and field exceptions for each transition. The retargeter validates manifest
+stage completion and SHA-256 before writing. The December Game report
 used for the initial import was `cd6e922510888caeca248cf0a9f15cfbb6335d6d4e2559668b759abe553f3d5b`; Connection is
 `eb8389ac34ed28e171b411a5a9b1ad450fe2828422219e24ea45600f2f44dda9`.
-December has 1057 typed Game message bindings plus four envelope roles, 117 Game enums, and 37 Connection
-messages and eight enums. Unprojected wire fields remain available for raw inspection.
+December has 1,579 typed Game message bindings plus four envelope roles and 171 Game enums.
+Unprojected wire fields remain available for raw inspection.
 
-Two December bindings were added by hand after the import, from what the 3.8.2.5 client reads and draws:
+Two December bindings are maintained as field supplements from what the 3.8.2.5 client reads and draws:
 `FightMark.MarkDataId` (`gfwi`, the row of the client's marks data that draws every mark except the prison
 glyph) and `FightMarkedCell.Color` (`gfvs`). A new import has to keep them.
 
@@ -129,7 +135,26 @@ them in, the fields. Where both named dictionaries already speak, theirs is the 
 `RawMessagesTests.It_agrees_with_the_named_messages` compares the three files.
 
 Run `JONDO_REMAP_CHECKOUT=../remap python3 -m unittest discover Jondo.Unity.Protocol.Game.Wire/Import`
-to rebuild both profiles in a temporary directory and compare their Game and Connection bindings and schemas.
+to rebuild both profiles in a temporary directory and compare their Game bindings and schemas.
+The test also compares Connection when both modern manifests register its mapping stage.
+
+### Alliance, conquest and recycling bindings
+
+The three Game profiles gained 44 requests, 31 events, three common records and four enums.
+Tags below are local to each profile.
+
+| Profile | `SocialFight` defenders / attackers | Beneficiary character ID / quantity | Recycling items / owned / unowned subareas |
+| --- | --- | --- | --- |
+| 3.6.10.10 | `lgz` 1 / 2 | `meg` 2 / 3 | `kga` 1 / 4 / 6 |
+| 3.8.1.2 | `lhs` 4 / 1 | `mfb` 2 / 1 | `kgh` 5 / 4 / 2 |
+| 3.8.2.5 | `lpr` 2 / 5 | `mhw` 2 / 1 | `kfu` 4 / 5 / 2 |
+
+The default client passes tag 1 into the second list (`0x497ac10`), where `0x514c980` checks for
+the collector. The corrected `SocialFight` labels agree with the legacy defence writer. Distribution
+uses the repeated beneficiaries at tag 1 (`0x527bef0`); the recycling opening preserves the three
+collections read at `0x4e06c20` alongside the two percentages. `RecycleResultEvent` carries quantities.
+December translates preset moves `hkw` → `hmc`, removals `hli` → `hku`, and the optional attack
+value on collector dialogue `ion` tag 6 → `iop` tag 3, including explicit zero.
 
 ### Guild raids
 
@@ -554,8 +579,8 @@ offer. The marketplace broadcasts the click to the map instance and sends the wi
 only to the shopper. Beta omits its unbound storage-tags refresh here too.
 
 Both profiles send typed click replies with the house interior map ID, lottery prize UID,
-paddock ID and neutral prism recycling shares. The tax collector recycling window still needs
-its legacy writer for preloaded loot and subarea lists. Only the default build opens public bins:
+paddock ID and neutral prism recycling shares. The tax collector recycling window still uses
+its legacy writer, although the typed event now carries preloaded loot and subarea lists. Only the default build opens public bins:
 `Trashbin` was removed in 3.8.
 Both profiles route the six bulk item-transfer requests (all, matching kinds, or selected UIDs,
 in either direction) through the requesting session. An accepted trade has first choice of the

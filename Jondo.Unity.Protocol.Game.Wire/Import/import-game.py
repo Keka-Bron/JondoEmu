@@ -425,6 +425,17 @@ def with_supplement(report, policy):
                                   not messages[alias]['fields'].items() <= entry['fields'].items()):
             raise ValueError(f'Review the local report supplement for {alias}')
         messages[alias] = entry
+    # Keep local field evidence separate from the published fields on shared owners.
+    for alias, (name, additions) in policy.get('supplementFields', {}).items():
+        entry = messages.get(alias)
+        if not entry or entry['name'] != name:
+            raise ValueError(f'Review the local field owner for {alias}: {name}')
+        fields = entry['fields'].copy()
+        for field, role in additions.items():
+            if fields.get(field) != role and (field in fields or role in fields.values()):
+                raise ValueError(f'Review the local field supplement for {alias}.{field}')
+            fields[field] = role
+        messages[alias] = {**entry, 'fields': fields}
     return {**report, 'messages': messages}
 
 

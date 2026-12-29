@@ -75,9 +75,9 @@ def missing_roles(before, after, allowed, name):
 
 def retarget(local, donor, target, schema, policy=None):
     policy = policy or {}
-    game.check_keys(policy, ('supplement', 'absentTypes', 'endpoints', 'absentFields', 'addedFields',
+    game.check_keys(policy, ('supplement', 'supplementFields', 'absentTypes', 'endpoints', 'absentFields', 'addedFields',
                              'scalarMembers', 'ignoreMembers', 'absentValues', 'addedValues', 'addedMessages', 'addedRequests',
-                             'addedResponses', 'corrections', 'typeOnly', 'correlatedResponses', 'localBindings'))
+                             'addedResponses', 'addedCases', 'corrections', 'typeOnly', 'correlatedResponses', 'localBindings'))
     candidate_names = {entry['name'] for entry in reviewed_candidates()} if 'gameEnvelope' in local else set()
     output = copy.deepcopy(local)
     type_only = {}
@@ -169,6 +169,10 @@ def retarget(local, donor, target, schema, policy=None):
                     binding['oneofs'] = {}
                     for union in original['oneofs'].values():
                         cases = {rename(f): case for f, case in union['cases'].items() if roles[f] not in absent}
+                        for role, case in policy.get('addedCases', {}).get(name, {}).get(union['member'], {}).items():
+                            if fields[role] in cases or case in cases.values():
+                                raise ValueError(f'Case already bound: {name}.{role}')
+                            cases[fields[role]] = case
                         groups = {wire_fields[f]['group'] for f in cases}
                         if len(groups) != 1 or None in groups or groups & binding['oneofs'].keys():
                             raise ValueError(f'Cannot identify target oneof for {name}.{union["member"]}')
@@ -235,13 +239,15 @@ def published_reader(remap, build):
     return published
 
 
-def import_target(remap, root, build=REMAP_BUILD):
+def import_target(remap, root, build=REMAP_BUILD, selected_scope=None):
     out = remap / 'out' / build
     published = published_reader(remap, build)
     policies = read_json(Path(__file__).with_name('retarget-policy.json'))
     files = {}
     for scope, version, report in [('game', '3.6.10.10', 'mapping'),
                                    ('connection', '3.6.10.11', 'connection-mapping')]:
+        if selected_scope and scope != selected_scope:
+            continue
         project = root / f'Jondo.Unity.Protocol.{scope.title()}.Wire'
         dest = project / 'Profiles' / PROFILES[build]
         schema = game.Schema(published(out / 'graph' / f'{scope}.proto', 'graph').decode('utf-8'))
@@ -286,8 +292,9 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--remap', type=Path, required=True, help='Remap checkout with the reviewed exports')
     parser.add_argument('--build', choices=PROFILES, required=True)
+    parser.add_argument('--scope', choices=('game', 'connection'), help='Import only this published protocol (default: both)')
     args = parser.parse_args()
     try:
-        import_target(args.remap, Path(__file__).resolve().parents[2], args.build)
+        import_target(args.remap, Path(__file__).resolve().parents[2], args.build, args.scope)
     except (OSError, KeyError, ValueError) as ex:
         parser.exit(1, f'Remap retarget error: {ex}\n')
