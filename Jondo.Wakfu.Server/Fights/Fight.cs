@@ -1136,7 +1136,7 @@ public sealed partial class Fight
             return true;
         }
 
-        bool Standing(int team) => _fighters.Any(each => each.Team == team && each.Present && each.Summoner is null && !IsCryptGuardian(each));
+        bool Standing(int team) => _fighters.Any(each => each.Team == team && each.Present && (each.Summoner is null || each.ReleasedParasite) && !IsCryptGuardian(each));
         if (_phase == FightPhase.Over)
             return false;
         // Resolve final round effects before deciding survival, without

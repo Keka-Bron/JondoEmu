@@ -186,7 +186,7 @@ public sealed partial class Fight
         foreach (Lasting state in dead.Lasting.Where(each => each.State is not null).ToList())
             TakeAway(state);
         dead.Lasting.Clear();
-        foreach (Fighter summon in _fighters.Where(each => each.Summoner == dead && each.Present).ToList())
+        foreach (Fighter summon in _fighters.Where(each => each.Summoner == dead && each.Present && !each.ReleasedParasite).ToList())
         {
             summon.Fall();
             Dies(killer, summon);

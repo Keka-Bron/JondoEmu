@@ -172,7 +172,8 @@ public sealed class DeviceHandler(QuestHandler quests, ItemHandler items, Travel
                 await StepAsync(client, elementId, step);
             if (step.Effect == ActivableEffect.Quest)
                 await quests.StartAsync(client, Number(step, 0), Counts);
-            else if (step.Effect == ActivableEffect.Script && !IsInspectionFallback(step.Id))
+            // Waiting at the campfire starts an ambush. Only a victory can complete the watch.
+            else if (step.Effect == ActivableEffect.Script && step.Id != 2411 && !IsInspectionFallback(step.Id))
                 await quests.DoneAsync(client, step.Goals, Counts);
         }
 
