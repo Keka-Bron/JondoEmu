@@ -99,10 +99,14 @@ internal static partial class WebApi
     {
         long account = Account(request);
         int role = DatabaseManager.GetAccountRole(account);
-        if (Roles.AlMenos(role, Roles.Administrador)) return account;
+        if (Roles.AlMenos(role, Roles.Administrador))
+            // Every installation comes with an administrator whose password is public: until it is changed, only this machine gives orders.
+            return IsThisMachine(request.Ip) || !DatabaseManager.HasTestPassword(account) ? account : throw new Refusal(403, "default-password");
         ActivityJournal.Current.Write("admin.denied", account, details: new { role, requiredRole = Roles.Administrador, source = "web" });
         throw new Refusal(403, "role");
     }
+
+    private static bool IsThisMachine(string ip) => System.Net.IPAddress.TryParse(ip, out var address) && System.Net.IPAddress.IsLoopback(address);
 
     private static Reply Login(Request request)
     {
@@ -205,7 +209,8 @@ internal static partial class WebApi
             using var row = query.ExecuteReader();
             while (row.Read()) accounts.Add(row.GetInt64(0));
         }
-        return accounts.SelectMany(DatabaseManager.GetCharactersByAccountId).Select(c => c.Id).ToHashSet();
+        // Said whole: the method alone would take the place in the list for its second argument, a server.
+        return accounts.SelectMany(account => DatabaseManager.GetCharactersByAccountId(account)).Select(c => c.Id).ToHashSet();
     }
 
     /// <summary>The lines left once the administrators' are taken out, ranked anew so that no gap gives them away.</summary>

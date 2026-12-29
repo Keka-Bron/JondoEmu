@@ -18,7 +18,7 @@ An error answers `{ "error": "<code>", "field": "<field at fault, if any>" }`.
 |---|---|
 | 400 | `json`, `invalid`, `password-length` (3 to 32 characters), `unknown` (a field that cannot be changed), `refused` (by the mod; `message` says why) |
 | 401 | `credentials` (login), `session` (none, ended or closed) |
-| 403 | `role` (not an administrator), `password` (the current one is wrong), `private` (the character hides its sheet) |
+| 403 | `role` (not an administrator), `default-password` (see [Administration](#administration)), `password` (the current one is wrong), `private` (the character hides its sheet) |
 | 404 | `route`, `account`, `ladder`, `character`, `player`, `game`, `mod`, `action`, `events-in-settings` |
 | 405 | `method` |
 | 409 | `restarting`, `own-account`, `not-installed`, `not-running`, `unreadable-file` |
@@ -139,5 +139,6 @@ hold their events too, and values out of limits are brought within them.
 The routes of [the F10 window](live-character-admin.md) (`/api/personaje`, `/api/rol`, `/api/carcel`…) also take an
 administrator's site token, in the `token` field of their body as before.
 
-> The test account `keka` / `test` is an administrator with a public password. Change it or lower its role before the
+> The test account `keka` / `test` is an administrator with a public password. Until it is changed these routes answer it
+> only from the server's own machine; from anywhere else, 403 `default-password`. Change it, or lower its role, before the
 > site can be reached from outside.

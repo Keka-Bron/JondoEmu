@@ -1600,6 +1600,18 @@ namespace Jondo.Unity.Server
         /// </summary>
         public const long TestAccountId = 188940901;
 
+        /// <summary>Whether an account still has the password that every installation comes with, which anybody can read.</summary>
+        internal static bool HasTestPassword(long accountId)
+        {
+            using var connection = new SqliteConnection(AuthConnectionString);
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = "SELECT Password FROM Accounts WHERE Id = $id AND LOWER(Login) = $login;";
+            command.Parameters.AddWithValue("$id", accountId);
+            command.Parameters.AddWithValue("$login", TestAccountLogin);
+            return command.ExecuteScalar() is string stored && Managers.Claves.Comprueba(TestAccountPassword, stored, out _);
+        }
+
         /// <summary>Whether an account with that login exists, whatever its case.</summary>
         public static bool AccountExists(string login)
         {

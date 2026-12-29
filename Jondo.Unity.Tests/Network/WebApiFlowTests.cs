@@ -17,10 +17,14 @@ public sealed class WebApiFlowTests : IDisposable
     private const string Password = "a-password-1";
     private readonly long _account;
 
+    /// <summary>The databases with their tables, whichever test comes first.</summary>
+    private static readonly Lazy<bool> Prepared = new(() => { DatabaseManager.Initialize(); return true; });
+
     public WebApiFlowTests()
     {
         LoginThrottle.Clear();
-        if (!File.Exists(Paths.AuthDb)) return;
+        if (!File.Exists(Paths.WorldDb)) return;
+        _ = Prepared.Value;
         Assert.True(DatabaseManager.RegisterNewAccount(_login, Password, _login, "", out string error), error);
         _account = DatabaseManager.AccountIdOf(_login);
     }
@@ -340,6 +344,24 @@ public sealed class WebApiFlowTests : IDisposable
         Assert.Equal(0, all.GetProperty("weaponHits")[0].GetProperty("item").GetProperty("Id").GetInt32());
         Assert.Equal(500, all.GetProperty("economy").GetProperty("fightKamas").GetInt32());
         Assert.Equal(JsonValueKind.Null, Read(false).GetProperty("economy").ValueKind);
+    }
+
+    /// <summary>Every installation comes with an administrator whose password is public: from outside, it gives no orders until that is changed.</summary>
+    [Fact]
+    public async Task The_administrator_every_installation_has_is_not_answered_from_outside_with_its_first_password()
+    {
+        long keka = DatabaseManager.AccountIdOf(DatabaseManager.TestAccountLogin);
+        Assert.True(keka > 0 && DatabaseManager.HasTestPassword(keka));
+        Assert.False(DatabaseManager.HasTestPassword(_account));
+        var (token, _) = WebSessionStore.Current.Open(keka, DateTimeOffset.UtcNow);
+        try
+        {
+            var (status, refused) = await Call("GET", "admin/metrics", token);
+            Assert.Equal((403, "default-password"), (status, refused.GetProperty("error").GetString()));
+            Assert.Equal(200, (await Call("GET", "admin/metrics", token, ip: "127.0.0.1")).Status);
+            Assert.Equal(200, (await Call("GET", "me", token)).Status);
+        }
+        finally { WebSessionStore.Current.Close(token); }
     }
 
     [Fact]
