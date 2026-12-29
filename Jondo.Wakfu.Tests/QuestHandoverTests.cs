@@ -35,6 +35,19 @@ public sealed class QuestHandoverTests
     }
 
     [Fact]
+    public void Milo_finishes_the_excavation_briefing_only_after_the_last_reply()
+    {
+        if (StoryBook.Shipped is not { } story) return;
+        var book = story.Quests;
+        Assert.Empty(book.Content.Goals[6090].Talk);
+        Assert.Equal(3740, story.People.Replies[9407]);
+        Assert.Equal(3741, story.People.Replies[9408]);
+        Assert.False(book.Content.Ends.ContainsKey(9407));
+        Assert.False(book.Content.Ends.ContainsKey(9408));
+        Assert.Equal(6090, book.Content.Ends[9409]);
+    }
+
+    [Fact]
     public void Jenry_exchanges_the_third_relic_for_each_hero_and_credits_the_chapter()
     {
         if (StoryBook.Shipped is not { } story) return;

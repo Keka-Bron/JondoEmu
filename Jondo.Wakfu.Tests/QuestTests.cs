@@ -678,6 +678,24 @@ public sealed class QuestTests : IAsyncLifetime
         Assert.False(Blocked());
     }
 
+    [Theory]
+    [InlineData(25603)]
+    [InlineData(25604)]
+    [InlineData(25605)]
+    public void Temple_door_switches_to_the_open_island_after_the_cinematic(int element)
+    {
+        var stories = NpcContent.Load(new WakfuSettings().ContentFolder);
+        var touch = Assert.Single(stories.Touches, t => t.Element == element && t.When.Contains("IsAchievementRunning(2930)"));
+        Assert.Equal(new[] { 6105 }, touch.Deed.Goals);
+        Assert.Equal(new[] { 2202, 17972 }, touch.Deed.Scene);
+        Assert.Empty(touch.Deed.Travel);
+        Assert.Equal(new[] { 1003, -9, -166, -15 }, touch.Deed.Then!.Travel);
+        if (MapTests.Client is not { } folder) return;
+        var gate = new WorldElements(folder).Of(1003)[27296];
+        var exit = Assert.Single(Teleporter.All(folder)[int.Parse(gate.Parameter)].Exits);
+        Assert.Equal(1095, exit.World);
+    }
+
     [Fact]
     public void Palace_exit_uses_the_client_teleporter_after_defeating_the_boss()
     {
