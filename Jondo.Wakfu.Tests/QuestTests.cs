@@ -679,6 +679,19 @@ public sealed class QuestTests : IAsyncLifetime
     }
 
     [Fact]
+    public void Palace_exit_uses_the_client_teleporter_after_defeating_the_boss()
+    {
+        if (MapTests.Client is not { } folder) return;
+        var gate = new WorldElements(folder).Of(1084)[26828];
+        var exit = Assert.Single(Teleporter.All(folder)[int.Parse(gate.Parameter)].Exits);
+        Assert.Single(gate.Cells);
+        Assert.Equal(1083, exit.World);
+        var stories = NpcContent.Load(new WakfuSettings().ContentFolder);
+        var rule = Assert.Single(stories.Reveals, r => r.World == 1084 && r.Element == gate.Id);
+        Assert.Equal("IsAchievementComplete(2928)", rule.When);
+    }
+
+    [Fact]
     public void Stadium_return_uses_the_geyser_exit_after_the_cup()
     {
         if (MapTests.Client is not { } folder)
