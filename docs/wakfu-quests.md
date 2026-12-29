@@ -1,6 +1,6 @@
 # Wakfu quests played in the client
 
-**111 of 1,465 quests completed (7.6%)** across 182 areas and journal categories in Wakfu 1.94.3.
+**116 of 1,465 quests completed (7.9%)** across 182 areas and journal categories in Wakfu 1.94.3.
 
 Each quest counts once when a test character finishes it in the game client. Replays and additional heroes do not increase the count. Some runs use saved checkpoints or adjusted levels.
 
@@ -20,17 +20,18 @@ Each quest counts once when a test character finishes it in the game client. Rep
 | Level Group [021-035] | `█░░░░░░░░░` **14.3%** | 1/7 |
 | Mentorship | `██████████` **100%** | 1/1 |
 | Mineral Tower | `█████░░░░░` **50%** | 1/2 |
-| Mount Zinit - Chapter 1 | `█░░░░░░░░░` **7.7%** | 2/26 |
+| Mount Zinit - Chapter 1 | `█░░░░░░░░░` **11.5%** | 3/26 |
 | Nations - Chapter 1 | `██████████` **100%** | 9/9 |
 | Nations - Chapter 2 | `██████████` **100%** | 20/20 |
 | Nations - Chapter 3 | `█████████░` **90.5%** | 19/21 |
 | Nations - Chapter 4 | `██████░░░░` **60%** | 3/5 |
 | Nations - Chapter 5 | `█████████░` **85.7%** | 6/7 |
 | Otomai's Disciples | `██░░░░░░░░` **20%** | 2/10 |
-| **All quests** | **7.6%** | **111/1465** |
+| Wild Estate | `██░░░░░░░░` **16.7%** | 4/24 |
+| **All quests** | **7.9%** | **116/1465** |
 
 <details>
-<summary>Show the 161 remaining areas and categories with no recorded completion</summary>
+<summary>Show the 160 remaining areas and categories with no recorded completion</summary>
 
 | Area | Played | Quests |
 |---|:---|:---:|
@@ -192,7 +193,6 @@ Each quest counts once when a test character finishes it in the game client. Rep
 | Wabbit - Main Quest III | `░░░░░░░░░░` **0%** | 0/14 |
 | Wabbit - Secondary Quests | `░░░░░░░░░░` **0%** | 0/1 |
 | Wakfu Birthday (5 years) | `░░░░░░░░░░` **0%** | 0/6 |
-| Wild Estate | `░░░░░░░░░░` **0%** | 0/24 |
 | Xelorium - Past | `░░░░░░░░░░` **0%** | 0/5 |
 | Xelorium - Present | `░░░░░░░░░░` **0%** | 0/5 |
 
@@ -221,12 +221,13 @@ Group [Quest.All](../Jondo.Wakfu.Server/Data/Quest.cs) entries with `Visible` se
 | Level Group [021-035] | 3765 |
 | Mentorship | 2966 |
 | Mineral Tower | 3907 |
-| Mount Zinit - Chapter 1 | 3091, 3092 |
+| Mount Zinit - Chapter 1 | 3091, 3092, 3220 |
 | Nations - Chapter 1 | 2675, 2676, 2684, 2687, 2688, 2689, 2690, 2691, 5492 |
 | Nations - Chapter 2 | 2692, 2698, 2699, 2700, 2701, 2702, 2703, 2704, 2705, 2706, 2707, 2708, 2709, 2710, 2711, 2712, 2713, 2714, 2720, 5493 |
 | Nations - Chapter 3 | 2715, 2753, 2754, 2755, 2756, 2757, 2758, 2759, 2760, 2761, 2762, 2763, 2764, 2765, 2766, 2767, 2770, 2799, 5494 |
 | Nations - Chapter 4 | 2927, 2929, 5495 |
 | Nations - Chapter 5 | 2930, 3010, 3011, 3012, 3013, 3014 |
 | Otomai's Disciples | 1695, 1708 |
+| Wild Estate | 1616, 1617, 1618, 1686 |
 
 </details>
