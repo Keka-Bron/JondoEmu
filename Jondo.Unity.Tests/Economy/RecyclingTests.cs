@@ -169,6 +169,33 @@ namespace Jondo.Unity.Tests.Economy
 
         private static void ClearBag(long character) => RecyclingTests.ClearBag(character);
 
+        [Fact]
+        public void A_failed_prism_debit_rolls_back_the_whole_withdrawal()
+        {
+            const long owner = 8_930_500_071, prism = 8_930_600_071;
+            using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+            connection.Open();
+            using var command = connection.CreateCommand();
+            AllianceNuggets.Add(owner, 5);
+            AllianceNuggets.Collect(owner, 10, new[] { (prism, 1) });
+            try
+            {
+                command.CommandText = $"CREATE TRIGGER fail_nugget_71 BEFORE UPDATE ON PrismNuggets " +
+                    $"WHEN OLD.PrismId = {prism} BEGIN SELECT RAISE(ABORT, 'test debit'); END;";
+                command.ExecuteNonQuery();
+                Assert.False(AllianceNuggets.TryTake(owner, 12));
+                Assert.Equal(15, AllianceNuggets.PotOf(owner));
+                Assert.Equal(10, AllianceNuggets.RetainedIn(prism));
+            }
+            finally
+            {
+                command.CommandText = "DROP TRIGGER IF EXISTS fail_nugget_71;";
+                command.ExecuteNonQuery();
+                AllianceNuggets.TakeRetained(prism);
+                AllianceNuggets.TryTake(owner, AllianceNuggets.PotOf(owner));
+            }
+        }
+
         /// <summary>
         /// The alliance's share kept in its prisms by their zones' levels -- the rounding's leftover
         /// to the highest --, taken out loose ones first then prism by prism, and a prism's held
