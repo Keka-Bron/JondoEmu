@@ -54,15 +54,22 @@ public sealed class Territories
         .. Of(world).Where(territory => territory.Ground.Count > 0).SelectMany(territory => territory.Protector.Monsters.Select(wanted =>
         {
             Monster[] kinds = KindsOf(wanted.Family);
-            int most = kinds.Length == 0 ? 0 : kinds.Min(kind => kind.MinLevel) switch { < OfFour => 3, < OfSix => 4, _ => 6 };
-            int fewest = most > 3 ? 2 : 1;
-            int groups = Wished(wanted) * 2 / (fewest + most);
+            int most = kinds.Length == 0 ? 0 : kinds.Min(kind => kind.MinLevel) switch { < OfFour => 3, < OfSix => 4, _ => Sizes.Count };
+            int groups = (int)(Wished(wanted) / Average(most));
             return new MonsterArea(world, territory.Protector.X, territory.Protector.Y, 0, kinds.Length == 0 ? 0 : groups, [.. kinds.Select(kind => kind.Id)])
             {
-                Name = $"Territory {territory.Protector.Id}, family {wanted.Family}", Smallest = fewest, Biggest = most, Ground = territory.Ground,
+                Name = $"Territory {territory.Protector.Id}, family {wanted.Family}", Biggest = most, Sizes = [.. Sizes.Take(most)], Ground = territory.Ground,
             };
         }).Where(area => area.Groups > 0)),
     ];
+
+    /// <summary>
+    /// How often a group is of one monster, of two and so on up to seven, in hundredths, as the game's developers told in
+    /// their notes about the experience. Ours: where the first levels are, the biggest do not come.
+    /// </summary>
+    internal static IReadOnlyList<int> Sizes { get; } = [10, 17, 17, 17, 17, 17, 5];
+
+    internal static double Average(int most) => Sizes.Take(most).Select((often, size) => often * (size + 1.0)).Sum() / Math.Max(1, Sizes.Take(most).Sum());
 
     /// <summary>
     /// Ours: how many of a family there are in a territory that nobody has touched. They are as many as its protector wants,

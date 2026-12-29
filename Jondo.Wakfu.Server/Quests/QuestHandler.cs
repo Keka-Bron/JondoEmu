@@ -21,6 +21,16 @@ public sealed partial class QuestHandler(
     /// <summary>How near of its first goal a quest that nobody gives begins, in cells.</summary>
     private const int InView = 15;
 
+    /// <summary>
+    /// The same in the lands that everybody walks through, unless it comes out of another quest: whoever goes by is left alone, and it
+    /// begins for whoever goes up to the person or the thing of that goal.
+    /// </summary>
+    private const int BesideIt = 3;
+    private static readonly long[] _lands = [Astrub, 1134, 1135, 1136, 1137];
+
+    internal static int StartsWithin(Quest quest, long world) =>
+        _lands.Contains(world) && !quest.When.Contains("IsAchievement", StringComparison.Ordinal) ? BesideIt : InView;
+
     /// <summary>How near of where a goal is one has to be for its scene to be played there.</summary>
     private const int SceneReach = 30;
 
@@ -353,7 +363,7 @@ public sealed partial class QuestHandler(
         if (place.World == Astrub && Book?.Unlocked(TourOfAstrub, client.Quests) == true && await StartAsync(client, TourOfAstrub))
             return;
         foreach (var (quest, at) in Book?.Around[place.World] ?? [])
-            if (quest.Level <= level && Math.Max(Math.Abs(at.X - place.X), Math.Abs(at.Y - place.Y)) <= InView && await StartAsync(client, quest.Id))
+            if (quest.Level <= level && Math.Max(Math.Abs(at.X - place.X), Math.Abs(at.Y - place.Y)) <= StartsWithin(quest, place.World) && await StartAsync(client, quest.Id))
                 return;                                  // which looks around again by itself
         await DoAsync(client, book => book.ByWorld[place.World].Where(goal => IsNear(book, goal, place)).Select(goal => (goal, 1)));
         await DoAsync(client, book => book.ByArriving[place.World].Select(goal => (goal, 1)));

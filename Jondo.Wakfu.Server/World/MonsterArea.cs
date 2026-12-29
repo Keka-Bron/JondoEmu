@@ -25,6 +25,22 @@ public sealed record MonsterArea(long World, int X, int Y, int Radius, int Group
     public int Smallest { get; init; } = 1;
     public int Biggest { get; init; } = 3;
 
+    /// <summary>How often a group is of one, of two and so on, in parts; null when all the sizes come equally.</summary>
+    [JsonIgnore]
+    public IReadOnlyList<int>? Sizes { get; init; }
+
+    internal int SizeFor(Random dice)
+    {
+        if (Together)
+            return Monsters.Count;
+        if (Sizes is null)
+            return dice.Next(Smallest, Biggest + 1);
+        int left = dice.Next(Sizes.Sum()), size = 0;
+        while (left >= Sizes[size])
+            left -= Sizes[size++];
+        return size + 1;
+    }
+
     /// <summary>The highest level that comes, whatever the kind may reach; zero is no limit.</summary>
     public int MaxLevel { get; init; }
 

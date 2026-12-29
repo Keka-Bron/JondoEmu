@@ -626,6 +626,28 @@ public sealed class QuestTests : IAsyncLifetime
         Assert.DoesNotContain(11519, saved.Goals);
     }
 
+    /// <summary>By the paddocks of Amakna there are several quests that nobody gives: they are for whoever goes up to where each begins.</summary>
+    [Theory]
+    [InlineData(99, false)]
+    [InlineData(92, true)]
+    public async Task Walking_past_where_a_quest_begins_does_not_begin_it(int x, bool begins)
+    {
+        const int inspection = 4254, broken = 4263;
+        if (MapTests.Client is not { } folder)
+            return;
+        Place here = new WorldMaps(folder).Nearest(1134, x, 80, reach: 1)!.Value;
+        long id = _store.Add(new WakfuCharacter(0, 3, "Belnador", 8, [1, 2], here) { Experience = 20_000L * Level10, IsNew = false })!.Id;
+        (FakeClient client, _) = await FakeClient.ArriveAsync(_server.Port, "one");
+        using FakeClient me = client;
+        await me.SayAsync("CharacterSelectionRequest", Channel, new WireWriter().Long(id).LongText("Belnador").ToArray());
+        await me.WaitForAsync("EnterWorld");
+        await me.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+        await Task.Delay(1500);
+        var begun = _store.Storage.Quests.Of(id).Started.Keys;
+        Assert.Equal(begins, begun.Contains(inspection));
+        Assert.DoesNotContain(broken, begun);
+    }
+
     [Fact]
     public async Task A_grave_is_honoured_by_using_it()
     {
