@@ -239,6 +239,12 @@ namespace Jondo.Unity.Server.Handlers
         private static async Task OpenDialogAsync(GameSession session, Npcs.Spawn npc, long mapId)
         {
             var stream = session.Stream;
+            if (npc.NpcId == Church.Priest && mapId == Church.Map)
+            {
+                await Church.OpenAsync(session, npc);
+                return;
+            }
+
             // Is it a luminomachine? Then neither template nor written tree: what it says and what it
             // offers come from the light the floor has and the salt the player carries.
             if (npc.NpcId == Luminomachine.NpcId)
@@ -1007,9 +1013,11 @@ namespace Jondo.Unity.Server.Handlers
         public static async Task CloseAsync(GameSession session)
         {
             using var context = SessionContext.Push(session);
+            var waiting = session.State.OpenDialogueNpcId == Church.Priest ? Church.Cancel(session) : null;
             CerrarConversacion();
             await session.SendAsync(new Game.DialogLeaveEvent(Game.DialogType.DialogDialog));
             await CriterionActors.ReleaseHeldAsync(session);
+            if (waiting != null) await CloseAsync(waiting);
         }
 
         /// <summary>
@@ -1656,6 +1664,8 @@ namespace Jondo.Unity.Server.Handlers
         /// <summary>There stops being an open conversation.</summary>
         private static void CerrarConversacion()
         {
+            if (SessionContext.State.OpenDialogueNpcId == Church.Priest)
+                Church.Cancel(SessionContext.Current);
             SessionContext.State.OpenDialogueNpcId = 0;
             SessionContext.State.OpenDialogueMapId = 0;
             SessionContext.State.OpenDialogueMessage = 0;
@@ -1702,6 +1712,12 @@ namespace Jondo.Unity.Server.Handlers
             var stream = session.Stream;
             long reply = request.ReplyId;
             bool Offered(DialogueChoice choice) => SeLeOfrece(session, choice);
+
+            if (session.State.OpenDialogueNpcId == Church.Priest && session.State.OpenDialogueMapId == Church.Map)
+            {
+                await Church.ReplyAsync(session, reply);
+                return;
+            }
 
             if (await ReadingItemHandler.ReplyToNoticeAsync(session, request.ReplyId)) return;
 

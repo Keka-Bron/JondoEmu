@@ -31,7 +31,8 @@ namespace Jondo.Unity.Server.Network
                 () => InventoryMessages.FromCatalogue.Snapshot(session.State),
                 () => EntryEnvironmentMessages.Live.Zaaps(character.Id), EntryEnvironmentMessages.Live.Calendar,
                 () => EntryInformationMessages.PreviousConnection(session.State.PreviousVisit), AfterSelectionMessages.Live,
-                InitialPresentationMessages.Live(character, owner: session));
+                InitialPresentationMessages.Live(character, owner: session),
+                hasSpouse: Managers.Marriages.SpouseOf(character.Id) != 0);
             int sent = await initial.SendAsync(session);
 
             // The jobs this character keeps in the public artisans' list, so that the window's
