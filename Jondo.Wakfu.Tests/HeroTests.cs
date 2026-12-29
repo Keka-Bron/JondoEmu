@@ -1112,6 +1112,39 @@ public sealed partial class HeroTests : IAsyncLifetime
         Assert.Equal(_hero, Of(Player).Character!.Id);
     }
 
+    /// <summary>
+    /// The client gives a hero its place when it hears of it in the party, and puts the bags and the builds in order of place when it
+    /// hears all about it: the party has to come first.
+    /// </summary>
+    [Fact]
+    public async Task Heroes_stand_in_the_order_in_which_they_were_taken()
+    {
+        long last = Keep(Player, "Reselda", 7, 100_000, Here);
+        using FakeClient client = await EnterAsync("one", _first, "Belnador");
+        foreach (long hero in new[] { last, _hero })
+        {
+            int before = client.Heard.Count;
+            await client.SayAsync("HeroFollowRequest", WorldChannel, new WireWriter().Long(hero).ToArray());
+            Assert.Equal(FollowerAnswer.Ok, (await client.WaitForAsync("FollowerAnswer")).Byte());
+            byte[] id = new WireWriter().Long(hero).ToArray();
+            string[] told = [.. client.Heard.Skip(before).Where(each => each.Name is "PartyUpdate" or "HeroInformation" && each.Body.AsSpan().IndexOf(id) >= 0).Select(each => each.Name)];
+            Assert.Equal(["PartyUpdate", "HeroInformation", "PartyUpdate"], told);
+        }
+
+        Assert.Equal("Reselda, Tilvena", await HeroesAsync(client));
+        await ChangeAsync(client, _hero);
+        Assert.Equal("Reselda, Belnador", await HeroesAsync(client));
+    }
+
+    /// <summary>The heroes of a player as the server has them, from the answer to its command.</summary>
+    private static async Task<string> HeroesAsync(FakeClient client)
+    {
+        await client.SayAsync("VicinityChatRequest", WorldChannel, new WireWriter().Text(".hero").ToArray());
+        await client.WaitForAsync("VicinityChat");
+        string said = System.Text.Encoding.UTF8.GetString(client.Heard[^1].Body);
+        return string.Join(", ", new[] { "Belnador", "Tilvena", "Reselda" }.Where(said.Contains).OrderBy(name => said.LastIndexOf(name, StringComparison.Ordinal)));
+    }
+
     [Fact]
     public async Task Those_of_its_party_see_who_leads_and_who_is_a_hero()
     {

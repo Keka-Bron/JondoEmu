@@ -111,6 +111,7 @@ public sealed partial class WakfuServer
         await _population.ChangeAsync(client, _world.Becoming(client, hero, _guilds.Of(hero.Id)?.Mark ?? GuildMark.None));
         await _manners.ArriveAsync(client);
         await _states.ArriveAsync(client);
+        await _states.RelicsAgainAsync(client);
         await _guilds.GiveAsync(client);                 // the screen of its client stays dark until it hears of it
         await _parties.ChangeAsync(client, hero.Id, last.Id, _heroes.SheetOf(last));
         _log($"character {hero.Id} leads instead of {last.Id}");

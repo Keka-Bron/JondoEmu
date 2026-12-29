@@ -179,6 +179,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _fights.FollowersOf = client => [.. heroes.FightersOf(client), .. companions.FightersOf(client)];
         (_fights.HeroEarns, _fights.HeroWiser) = (heroes.Earn, heroes.RiseAsync);
         _fights.HeroBack = heroes.ComeBackAsync;
+        _items.SharedAsync = client => _states.RelicsAsync(client);
         (_quests.HeroesOf, _quests.HeroEarns, _quests.HeroWiser) = (heroes.With, heroes.Earn, heroes.RiseAsync);
         heroes.GuildOf = id => _guilds!.Of(id)?.Mark ?? Protocol.Messages.GuildMark.None;
         _builds.HeroesOf = heroes.With;
@@ -467,7 +468,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
             await machines.StandAsync(client);
         };
         world.Kept = _fights.TakeBackAsync;
-        world.Arrivals.AddRange([_fights.ReturnAsync, _quests.TellRewardsAsync, _builds.ArriveAsync, companions.ArriveAsync, _pacts.ArriveAsync, ladders.ArriveAsync, _travels.ArriveAsync, _items.ArriveAsync, _crafts.ArriveAsync, _scenery.ArriveAsync, bags.ArriveAsync, prisons.ArriveAsync, battles.ArriveAsync, _havens.ArriveAsync, _residents.ArriveAsync, _quests.ArrivedAsync, _states.ArriveAsync, _quests.RestoreHuntsAsync, _ecosystems.ArriveAsync, _market.ArriveAsync, _chests.ArriveAsync, pets.ArriveAsync, _guilds.ArriveAsync, _friends.ArriveAsync, _manners.ArriveAsync]);
+        world.Arrivals.AddRange([_fights.ReturnAsync, _quests.TellRewardsAsync, _builds.ArriveAsync, companions.ArriveAsync, _pacts.ArriveAsync, ladders.ArriveAsync, _travels.ArriveAsync, _items.ArriveAsync, _crafts.ArriveAsync, _scenery.ArriveAsync, bags.ArriveAsync, prisons.ArriveAsync, battles.ArriveAsync, _havens.ArriveAsync, _residents.ArriveAsync, _quests.ArrivedAsync, _states.ArriveAsync, _states.RelicsAgainAsync, _quests.RestoreHuntsAsync, _ecosystems.ArriveAsync, _market.ArriveAsync, _chests.ArriveAsync, pets.ArriveAsync, _guilds.ArriveAsync, _friends.ArriveAsync, _manners.ArriveAsync]);
         _walks.Walked = async client =>
         {
             await _pacts.StopAsync(client);

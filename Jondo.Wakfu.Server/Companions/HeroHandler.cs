@@ -29,8 +29,7 @@ public sealed class HeroHandler(IWakfuCharacters characters, ItemHandler items, 
         {
             hero = characters.Of(character.AccountId).First(each => each.Id == id);
             client.HeroQuests.TryRemove(id, out _);
-            await world.ShowHeroAsync(client, hero);
-            error = await parties.FollowAsync(client, hero.Id, SheetOf(hero with { Place = character.Place }));
+            error = await JoinAsync(client, character, hero);
             log($"character {character.Id} is with its hero {hero.Id} now: {error}");
         }
 
@@ -46,9 +45,26 @@ public sealed class HeroHandler(IWakfuCharacters characters, ItemHandler items, 
         if (client.Character is not { } character || parties.FollowersOf(client).Contains(id)
             || characters.Of(character.AccountId).FirstOrDefault(each => each.Id == id && id != character.Id) is not { } hero)
             return;
-        await world.ShowHeroAsync(client, hero);
-        int error = await parties.FollowAsync(client, id, SheetOf(hero with { Place = character.Place }));
+        int error = await JoinAsync(client, character, hero);
         log($"character {character.Id} has its hero {id} back: {error}");
+    }
+
+    /// <summary>
+    /// A hero is in the party first and known by the client afterwards. The client gives the first three of a player their places,
+    /// for good, when the party hears of them, and puts the characters of the bags and of the builds in order of place when it hears
+    /// all about a new one: told the other way round, the new one had no place yet and they stood in the order of a hash of their ids.
+    /// The party told again takes the health and the level of the hero that is known now.
+    /// </summary>
+    private async Task<int> JoinAsync(WakfuConnection client, WakfuCharacter character, WakfuCharacter hero)
+    {
+        int error = await parties.FollowAsync(client, hero.Id, SheetOf(hero with { Place = character.Place }));
+        if (error == FollowerAnswer.Ok)
+        {
+            await world.ShowHeroAsync(client, hero);
+            await parties.TellAsync(client);
+        }
+
+        return error;
     }
 
     /// <summary>What a party sees of a hero.</summary>

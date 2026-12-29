@@ -65,6 +65,9 @@ public sealed class WakfuConnection(TcpClient client, ProtocolProfile profile)
     /// <summary>What it has accepted from the others for finding more.</summary>
     public Protocol.Messages.Pact Pact { get; set; }
 
+    /// <summary>The things that let its character go where others cannot, of those its client has been told.</summary>
+    internal System.Collections.Concurrent.ConcurrentDictionary<int, byte> Relics { get; } = [];
+
     /// <summary>The states its character has outside of fights.</summary>
     public System.Collections.Concurrent.ConcurrentDictionary<int, World.WorldState> States { get; } = [];
 
