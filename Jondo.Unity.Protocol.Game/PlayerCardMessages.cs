@@ -83,14 +83,18 @@ public sealed record PlayerCardArenaRanking(ArenaType Mode, int Rating, long Ran
 public sealed record PlayerCardExperienceRanking(long Experience, long Rank);
 public sealed record PlayerCardAchievementRanking(long AchievementPoints, long Rank);
 
+#if !JONDO_MODERN_PROTOCOL   // the 3.8 clients have both too, with fields that are not known yet
 [JsonDerivedType(typeof(PlayerCardRankingEntryCaseDreams), "Dreams")]
 [JsonDerivedType(typeof(PlayerCardRankingEntryCaseArena), "Arena")]
+#endif
 [JsonDerivedType(typeof(PlayerCardRankingEntryCaseNone), "None")]
 [JsonDerivedType(typeof(PlayerCardRankingEntryCaseExperience), "Experience")]
 [JsonDerivedType(typeof(PlayerCardRankingEntryCaseAchievements), "Achievements")]
 public abstract record PlayerCardRankingEntryCase;
+#if !JONDO_MODERN_PROTOCOL
 public sealed record PlayerCardRankingEntryCaseDreams(PlayerCardDreamRanking Value) : PlayerCardRankingEntryCase;
 public sealed record PlayerCardRankingEntryCaseArena(PlayerCardArenaRankings Value) : PlayerCardRankingEntryCase;
+#endif
 public sealed record PlayerCardRankingEntryCaseNone() : PlayerCardRankingEntryCase;
 public sealed record PlayerCardRankingEntryCaseExperience(PlayerCardExperienceRanking Value) : PlayerCardRankingEntryCase;
 public sealed record PlayerCardRankingEntryCaseAchievements(PlayerCardAchievementRanking Value) : PlayerCardRankingEntryCase;
