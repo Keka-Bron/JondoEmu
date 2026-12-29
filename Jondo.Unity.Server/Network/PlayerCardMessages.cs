@@ -6,7 +6,7 @@ namespace Jondo.Unity.Server.Network;
 
 internal static class PlayerCardMessages
 {
-    internal static PlayerCardResponse Card(DbCharacter character, GameSession? target)
+    internal static PlayerCardResponse Card(DbCharacter character, GameSession? target, IReadOnlyList<PlayerCardTab>? tabs = null)
     {
         var (title, ornament) = Wardrobe.Of(character.Id);
         int aura = Wardrobe.AuraOf(character.Id);
@@ -15,7 +15,7 @@ internal static class PlayerCardMessages
             CharacterLookBuilder.Build(target, character, CharacterLookPurpose.Bare), Wardrobe.CardBackgroundOf(character.Id),
             SocialStatusMessages.Gender(character.Sex), character.Name, aura > 0 ? aura : null,
             CharacterLookBuilder.Build(target, character, CharacterLookPurpose.AppearancePreview));
-        return new(new PlayerCardResponseCaseSuccess(new([PlayerCardTab.General, PlayerCardTab.Equipment, PlayerCardTab.Ranking],
+        return new(new PlayerCardResponseCaseSuccess(new(tabs ?? [PlayerCardTab.General, PlayerCardTab.Equipment, PlayerCardTab.Ranking],
             CharacterPresets.Now(), card)));
     }
 

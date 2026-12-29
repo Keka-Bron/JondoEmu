@@ -13525,6 +13525,35 @@
         "fzpm": "CharacterId"
       }
     },
+    "kyf": {
+      "name": "PlayerCardVisibilityRequest",
+      "kind": "request",
+      "fields": {
+        "fzsh": "Tabs"
+      }
+    },
+    "kyb": {
+      "name": "PlayerCardVisibilityEvent",
+      "kind": "event",
+      "oneofs": {
+        "fzrr": {
+          "member": "ResultCase",
+          "noneType": "PlayerCardVisibilityCaseNone",
+          "cases": {
+            "fzrq": {
+              "type": "PlayerCardVisibilityCaseSuccess",
+              "member": "Value"
+            }
+          }
+        }
+      }
+    },
+    "kxw": {
+      "name": "PlayerCardVisibilitySuccess",
+      "fields": {
+        "fzre": "Tabs"
+      }
+    },
     "kxr": {
       "name": "PlayerCardBackgroundUpdateEvent",
       "kind": "event",

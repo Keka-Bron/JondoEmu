@@ -30,6 +30,7 @@ namespace Jondo.Unity.Server.Managers
                 using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
                 connection.Open();
 
+                PlayerCardPrivacy.Initialize(connection);
                 var command = connection.CreateCommand();
                 command.CommandText = @"
                     CREATE TABLE IF NOT EXISTS CharacterWardrobe (

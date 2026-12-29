@@ -3,6 +3,16 @@ using System.Text.Json.Serialization;
 namespace Jondo.Unity.Protocol.Game;
 
 public enum PlayerCardTab { General, Equipment, Ranking }
+
+public sealed record PlayerCardVisibilityRequest(IReadOnlyList<PlayerCardTab> Tabs) : GameRequest;
+public sealed record PlayerCardVisibilityEvent(PlayerCardVisibilityCase ResultCase) : GameEvent;
+public sealed record PlayerCardVisibilitySuccess(IReadOnlyList<PlayerCardTab> Tabs);
+
+[JsonDerivedType(typeof(PlayerCardVisibilityCaseNone), "None")]
+[JsonDerivedType(typeof(PlayerCardVisibilityCaseSuccess), "Success")]
+public abstract record PlayerCardVisibilityCase;
+public sealed record PlayerCardVisibilityCaseNone() : PlayerCardVisibilityCase;
+public sealed record PlayerCardVisibilityCaseSuccess(PlayerCardVisibilitySuccess Value) : PlayerCardVisibilityCase;
 public enum PlayerCardErrorReason { Unknown0, Unknown1, Unknown2 }
 public enum PlayerCardTabErrorReason { Unknown0, Unknown1, Unknown2 }
 public enum PlayerCardBackgroundErrorReason
