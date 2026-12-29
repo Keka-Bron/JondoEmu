@@ -375,7 +375,25 @@ public sealed partial class FightHandler(
             await Hunts(client, group);
         var run = Fight.RunFor(group, client.Run);
         List<Challenger> friends = group.Ordeal.IsLesson ? [] : [.. FollowersOf(client)];
-        if (starts is null && !group.Ordeal.IsLesson && friends.Count + 1 < Fight.MostWithAlly && group.Area.Ally > 0 && challengers.KindOf(group.Area.Ally) is { } friend
+        if (character.Place.World == 1098 && group.Ordeal is { Ally: 4152, Rounds: > 0 } && starts is not null)
+        {
+            // Reserve the lever for Milo. The two guards stand on the corridor side
+            // of the lock, leaving the nearby cells free for the player's heroes.
+            for (int i = 0; i < friends.Count; i++)
+                friends[i] = friends[i] with { Place = character.Place with { X = -17 + i % 2, Y = -2 + i / 2, Altitude = -11 } };
+            AddGuard(4152, -15, -3);
+            AddGuard(4141, -14, -1);
+            AddGuard(4190, -16, -1);
+
+            void AddGuard(int breed, int x, int y)
+            {
+                if (friends.Count + 1 >= Fight.MostWithAlly || challengers.KindOf(breed) is not { } kind)
+                    return;
+                var cell = character.Place with { X = x, Y = y, Altitude = -11 };
+                friends.Add(challengers.Of(new WorldMonster(monsters.NextId(), kind, kind.MinLevel, cell)) with { FromWave = true });
+            }
+        }
+        else if (starts is null && !group.Ordeal.IsLesson && friends.Count + 1 < Fight.MostWithAlly && group.Area.Ally > 0 && challengers.KindOf(group.Area.Ally) is { } friend
             && (group.Area.AllyWhen.Length == 0 || quests.QuestionsOf(client)?.Holds(group.Area.AllyWhen) == true))
         {
             // The group has its own unique id, distinct from each monster's.

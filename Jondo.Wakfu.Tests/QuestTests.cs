@@ -621,6 +621,7 @@ public sealed class QuestTests : IAsyncLifetime
         await me.WaitForAsync("DialogStep");
         var saved = _store.Storage.Quests.Of(id);
         Assert.Contains(5569, saved.Started.Keys);
+        Assert.DoesNotContain(2675, saved.Started.Keys);
         Assert.DoesNotContain(2676, saved.Started.Keys);
         Assert.DoesNotContain(5319, saved.Goals);
         Assert.DoesNotContain(11519, saved.Goals);
@@ -763,6 +764,56 @@ public sealed class QuestTests : IAsyncLifetime
         Assert.Contains($"GetInstanceId() == {pasture.World}", milk.When);
         Assert.Contains($"GetEffectiveLevel() <= {goal.AtLevel}", milk.When);
         Assert.Contains("GetItemQuantity(20802) == 0", milk.When);
+    }
+
+    [Fact]
+    public void Nemotilus_stages_the_banquet_and_the_prison_in_their_own_rooms()
+    {
+        var people = NpcContent.Load(new WakfuSettings().ContentFolder);
+        var banquet = people.Deeds[9390];
+        Assert.Equal(new[] { 1098, -16, 4, -11 }, banquet.Travel);
+        Assert.Equal(new[] { 2194, 18001 }, banquet.Scene);
+        Assert.NotNull(banquet.Then);
+        Assert.Equal(new[] { 1098, 23, -2, -11 }, banquet.Then.Travel);
+        Assert.Equal(new[] { 2194, 18065 }, banquet.Then.Scene);
+    }
+
+    [Fact]
+    public void The_lever_only_starts_the_defence_and_the_hatch_needs_a_victory()
+    {
+        var people = NpcContent.Load(new WakfuSettings().ContentFolder);
+        var lever = Assert.Single(people.Touches, t => t.Element == 27258);
+        Assert.Equal(new[] { 6331 }, lever.Deed.Goals);
+        Assert.Equal(new[] { 2194, 17917 }, lever.Deed.Scene);
+        var fight = Assert.IsType<Deed>(lever.Deed.Then);
+        Assert.Equal(4152, fight.Ally);
+        Assert.Equal(5, fight.Rounds);
+        Assert.Empty(fight.Goals);
+        Assert.Null(fight.Lost);
+        Assert.NotNull(fight.Won);
+        Assert.Equal(new[] { 6332 }, fight.Won.Goals);
+        Assert.Equal(new[] { 2194, 17930 }, fight.Won.Scene);
+        if (MapTests.Client is { } folder)
+            Assert.Empty(Book(folder).Content.Goals[6332].Use);
+    }
+
+    [Fact]
+    public void The_hatch_closes_the_subgoal_before_the_parent_and_only_victory_reaches_Merkator()
+    {
+        var people = NpcContent.Load(new WakfuSettings().ContentFolder);
+        var captain = Assert.Single(people.Npcs, n => n.World == 1099 && n.Dialog == 3711);
+        Assert.Equal(4183, captain.Kind);
+        var deck = Assert.Single(people.Snares, s => s.World == 1099 && s.Arriving);
+        Assert.Equal(new[] { 6333, 6329 }, deck.Deed.Goals);
+        Assert.Equal(new[] { 2193, 18219 }, deck.Deed.Scene);
+        var fight = Assert.IsType<Deed>(deck.Deed.Then);
+        Assert.Equal(4135, fight.Fight);
+        Assert.NotNull(fight.Won);
+        Assert.Equal(new[] { 6334 }, fight.Won.Goals);
+        Assert.Equal(new[] { 1099, -4, -108, 0 }, fight.Won.Travel);
+        Assert.NotNull(fight.Lost);
+        Assert.Empty(fight.Lost.Goals);
+        Assert.Equal(1098, fight.Lost.Travel[0]);
     }
 
     [Fact]
