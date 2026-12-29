@@ -527,7 +527,7 @@ public sealed partial class Residents(NpcContent content, QuestHandler quests, A
         long world = client.Character?.Place.World ?? 0;
         if (_dialogs.Count > 0 && content.Feats.FirstOrDefault(feat => feat.What == what && (feat.World == 0 || feat.World == world)
                 && (feat.Monsters.Count == 0 || beaten?.Any(feat.Monsters.Contains) == true) && quests.QuestionsOf(client)?.Holds(feat.When) == true) is { } done)
-            await DoAsync(client, done.Deed, afterFight: what == "fight");
+            await DoAsync(client, done.Deed, afterFight: what == "fight", noteCriterion: done.When);
     }
 
     /// <summary>A player uses something of a world; false when that does nothing for it.</summary>
@@ -541,12 +541,13 @@ public sealed partial class Residents(NpcContent content, QuestHandler quests, A
     }
 
     /// <param name="afterFight">Whether its client has still to close a fight, and sees nothing of the world until then.</param>
-    internal async Task DoAsync(WakfuConnection client, Deed deed, bool afterFight = false)
+    /// <param name="noteCriterion">The condition each accompanying hero must satisfy to share this story step.</param>
+    internal async Task DoAsync(WakfuConnection client, Deed deed, bool afterFight = false, string noteCriterion = "")
     {
         if (deed.When.Length > 0 && quests.QuestionsOf(client)?.Holds(deed.When) != true || deed.Takes.Count + deed.Pays > 0 && !await TakeAsync(client, deed.Takes, deed.Pays))
         {
             if (deed.Instead is { } instead)
-                await DoAsync(client, instead, afterFight);
+                await DoAsync(client, instead, afterFight, noteCriterion);
             return;
         }
 
@@ -566,8 +567,8 @@ public sealed partial class Residents(NpcContent content, QuestHandler quests, A
             if (deed.OneOf != 0)
                 await quests.StartOneAsync(client, deed.OneOf);
         }
-        foreach (var (name, value) in deed.Notes)
-            quests.Note(client, name, value);
+        if (deed.Notes.Count > 0)
+            quests.Note(client, deed.Notes, noteCriterion);
         if (afterFight)
             _waiting.GetOrCreateValue(client).Add(deed);
         else

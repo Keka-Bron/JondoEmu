@@ -650,4 +650,62 @@ public sealed class QuestTests : IAsyncLifetime
         WireReader goal = await me.WaitForAsync("QuestGoalDone");
         Assert.Equal((id, soldier), (goal.Long(), goal.Int()));
     }
+
+    [Fact]
+    public async Task Zinit_reef_victory_replaces_the_three_heaps_without_completing_the_crossing()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        using var listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        listener.Start();
+        using var socket = new System.Net.Sockets.TcpClient();
+        await socket.ConnectAsync((System.Net.IPEndPoint)listener.LocalEndpoint);
+        using var peer = await listener.AcceptTcpClientAsync();
+        var client = new WakfuConnection(socket, Jondo.Wakfu.Protocol.ProtocolProfile.For("1.94.3"))
+            { Character = new WakfuCharacter(1, 1, "Belnador", 8, [], new Place(980, -15, -44, -6)) };
+        var book = Book(folder);
+        var log = new QuestLog();
+        log.Finished[2684] = 1;
+        log.Started[2687] = 1;
+        var questions = new PlayerQuestions(client, book, log, () => 0, DateTime.UtcNow, DateTime.UtcNow);
+        string content = new WakfuSettings().ContentFolder;
+        var people = NpcContent.Load(content);
+        var elements = new WorldElements(folder);
+        var scenery = new Scenery { Elements = elements, Holds = (_, condition) => questions.Holds(condition) };
+        scenery.Stages(people.Reveals);
+
+        void CheckShore(bool cleared)
+        {
+            foreach (var (heap, portal) in new[] { (25421, 25403), (25422, 25404), (25423, 25405) })
+            {
+                var debris = elements.Of(980)[heap];
+                var gate = elements.Of(980)[portal];
+                Assert.Equal((debris.X, debris.Y, debris.Altitude), (gate.X, gate.Y, gate.Altitude));
+                Assert.Equal(ElementKind.Teleporter, gate.Kind);
+                Assert.Equal(!cleared, scenery.Allows(client, 980, heap));
+                Assert.Equal(cleared, scenery.Allows(client, 980, portal));
+            }
+        }
+
+        CheckShore(false);
+        var group = Assert.Single(MonsterArea.Load(content), a => a.World == 980 && a.Monsters.Contains(3768));
+        Assert.True(group.Staged && questions.Holds(group.When));
+        var win = Assert.Single(people.Feats, f => f.World == 980 && f.What == "fight" && f.Monsters.Contains(3768));
+        Assert.True(questions.Holds(win.When));
+        Assert.Empty(win.Deed.Goals);
+        client.Account = new(1, "test", "test");
+        client.Quests = log;
+        var ready = client.Character! with { Id = 2 };
+        var waiting = client.Character! with { Id = 3 };
+        _server.Parts.Quests.HeroesOf = _ => [ready, waiting];
+        _store.Storage.Quests.Save(ready.Id, new QuestLog { Started = { [2687] = 1 }, Finished = { [2684] = 1 } });
+        await _server.Parts.Residents.DoneAsync(client, "fight", group.Monsters);
+        Assert.Equal(1, _store.Storage.Quests.Of(ready.Id).Variables["zinitShore"]);
+        Assert.False(_store.Storage.Quests.Of(waiting.Id).Variables.ContainsKey("zinitShore"));
+        Assert.DoesNotContain(5306, log.Goals);
+        CheckShore(true);
+        Assert.False(questions.Holds(group.When));
+        Assert.False(questions.Holds(win.When));
+        Assert.Equal(986, book.Content.Goals[5306].World);
+    }
 }
