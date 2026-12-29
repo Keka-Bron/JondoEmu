@@ -13719,6 +13719,14 @@
           "member": "RankingCase",
           "noneType": "PlayerCardRankingEntryCaseNone",
           "cases": {
+            "fzwu": {
+              "type": "PlayerCardRankingEntryCaseDreams",
+              "member": "Value"
+              },
+            "fzww": {
+              "type": "PlayerCardRankingEntryCaseArena",
+              "member": "Value"
+              },
             "fzwv": {
               "type": "PlayerCardRankingEntryCaseExperience",
               "member": "Value"
@@ -13729,6 +13737,30 @@
             }
           }
         }
+      }
+    },
+    "kyy": {
+      "name": "PlayerCardDreamRanking",
+      "fields": {
+        "fzve": "Turn",
+        "fzvf": "Waves",
+        "fzvg": "Rank",
+        "fzvh": "Intensity"
+      }
+    },
+    "kze": {
+      "name": "PlayerCardArenaRankings",
+      "fields": {
+        "fzwq": "Modes"
+      }
+    },
+    "kzc": {
+      "name": "PlayerCardArenaRanking",
+      "fields": {
+        "fzwf": "Mode",
+        "fzwg": "Rating",
+        "fzwh": "Rank",
+        "fzwk": "WinRate"
       }
     },
     "kyw": {

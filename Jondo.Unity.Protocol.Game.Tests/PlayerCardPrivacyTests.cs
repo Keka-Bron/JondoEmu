@@ -16,6 +16,23 @@ public sealed class PlayerCardPrivacyTests
         Check([], [], [34, 0]);
     }
 
+    [Fact]
+    public void RankingTabCarriesDreamPositionAndSeparateArenaFormats()
+    {
+        var dream = new PlayerCardDreamRanking(3, 7, 42, 16);
+        PlayerCardArenaRanking[] modes = [new(ArenaType.OneVsOne, 1250, 33, 40), new(ArenaType.ThreeVsThree, 1310, 35, 60)];
+        var info = new PlayerCardRankingInformation([
+            new(new PlayerCardRankingEntryCaseDreams(dream)), new(new PlayerCardRankingEntryCaseArena(new(modes)))]);
+        var response = new PlayerCardTabResponse(new PlayerCardTabResponseCaseSuccess(new(new PlayerCardTabSuccessCaseRanking(info))));
+        var frame = _codec.Decode(_codec.Encode(new GameFrame(response, -42)));
+        var decoded = Assert.IsType<PlayerCardTabResponse>(frame.Content);
+        var success = Assert.IsType<PlayerCardTabResponseCaseSuccess>(decoded.ResultCase);
+        var ranks = Assert.IsType<PlayerCardTabSuccessCaseRanking>(success.Value.TabCase).Value.Rankings;
+        Assert.Equal(-42, frame.Uid);
+        Assert.Equal(dream, Assert.IsType<PlayerCardRankingEntryCaseDreams>(ranks[0].RankingCase).Value);
+        Assert.Equal(modes, Assert.IsType<PlayerCardRankingEntryCaseArena>(ranks[1].RankingCase).Value.Modes);
+    }
+
     private void Check(PlayerCardTab[] tabs, byte[] request, byte[] success)
     {
         var encoded = _codec.Encode(new GameFrame(new PlayerCardVisibilityRequest(tabs), -1));

@@ -36,6 +36,9 @@ public class PlayerCardPrivacyTests
                 await owner.NextEvent<PlayerCardVisibilityEvent>();
             }
 
+            var stored = Server.Network.PlayerCardMessages.Gear(id);
+            Assert.NotEmpty(stored.Characteristics!.CharacteristicDetailsById);
+            Assert.Equal(8_900_076_142, visitor.Session.CharacterId);
             await visitor.DispatchAsync(new PlayerCardRequest(id), uid: 7);
             Assert.IsType<PlayerCardResponseCaseError>((await visitor.NextResponse<PlayerCardResponse>(7)).ResultCase);
             foreach (var tab in Enum.GetValues<PlayerCardTab>())

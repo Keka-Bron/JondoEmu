@@ -77,13 +77,20 @@ public sealed record PlayerCardCosmeticInformation(int CosmeticId, bool Visibili
 
 public sealed record PlayerCardRankingInformation(IReadOnlyList<PlayerCardRankingEntry> Rankings);
 public sealed record PlayerCardRankingEntry(PlayerCardRankingEntryCase RankingCase);
+public sealed record PlayerCardDreamRanking(int Turn, int Waves, long Rank, int Intensity);
+public sealed record PlayerCardArenaRankings(IReadOnlyList<PlayerCardArenaRanking> Modes);
+public sealed record PlayerCardArenaRanking(ArenaType Mode, int Rating, long Rank, int WinRate);
 public sealed record PlayerCardExperienceRanking(long Experience, long Rank);
 public sealed record PlayerCardAchievementRanking(long AchievementPoints, long Rank);
 
+[JsonDerivedType(typeof(PlayerCardRankingEntryCaseDreams), "Dreams")]
+[JsonDerivedType(typeof(PlayerCardRankingEntryCaseArena), "Arena")]
 [JsonDerivedType(typeof(PlayerCardRankingEntryCaseNone), "None")]
 [JsonDerivedType(typeof(PlayerCardRankingEntryCaseExperience), "Experience")]
 [JsonDerivedType(typeof(PlayerCardRankingEntryCaseAchievements), "Achievements")]
 public abstract record PlayerCardRankingEntryCase;
+public sealed record PlayerCardRankingEntryCaseDreams(PlayerCardDreamRanking Value) : PlayerCardRankingEntryCase;
+public sealed record PlayerCardRankingEntryCaseArena(PlayerCardArenaRankings Value) : PlayerCardRankingEntryCase;
 public sealed record PlayerCardRankingEntryCaseNone() : PlayerCardRankingEntryCase;
 public sealed record PlayerCardRankingEntryCaseExperience(PlayerCardExperienceRanking Value) : PlayerCardRankingEntryCase;
 public sealed record PlayerCardRankingEntryCaseAchievements(PlayerCardAchievementRanking Value) : PlayerCardRankingEntryCase;
