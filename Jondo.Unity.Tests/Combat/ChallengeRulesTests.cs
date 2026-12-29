@@ -133,6 +133,74 @@ namespace Jondo.Unity.Tests.Combat
             Assert.Contains(483, fight.ChallengesBroken);
         }
 
+        [Theory]
+        [InlineData(452, 6203)]
+        [InlineData(457, 2590)]
+        [InlineData(458, 2592)]
+        [InlineData(459, 2591)]
+        [InlineData(460, 2510)]
+        public void Mutiny_requires_reverence(int challenge, int template)
+        {
+            if (!Available) return;
+            Load();
+            var pack = new[] { template, 6247, 6247 };
+            var empty = System.Array.Empty<int>();
+            Assert.DoesNotContain(Challenges.Candidates(400, (1, 3), empty, pack), c => c.Id == challenge);
+            Assert.Contains(Challenges.Candidates(400, (1, 3), empty, pack, new[] { 16740 }), c => c.Id == challenge);
+            if (challenge != 452)
+                Assert.DoesNotContain(Challenges.Candidates(400, (1, 2), empty, new[] { template, 6247 }, new[] { 16740 }),
+                                      c => c.Id == challenge);
+        }
+
+        [Theory]
+        [InlineData(451, 6233)]
+        [InlineData(457, 2590)]
+        [InlineData(458, 6229)]
+        [InlineData(459, 6230)]
+        [InlineData(460, 2510)]
+        public async Task Required_killer_only_applies_to_Kwapas(int challenge, int template)
+        {
+            if (!Available) return;
+            Load();
+            var (fight, a, _, target) = Fight(challenge, 890000 + challenge);
+            var killer = fight.Rojo.Last();
+            killer.MonsterId = template;
+            target.MonsterId = 6256;
+            await ChallengeWatcher.DiedAsync(fight, target, false, a);
+            target.MonsterId = 6247;
+            await ChallengeWatcher.DiedAsync(fight, target, false, killer);
+            Assert.DoesNotContain(challenge, fight.ChallengesBroken);
+            await ChallengeWatcher.DiedAsync(fight, target, false, a);
+            Assert.Contains(challenge, fight.ChallengesBroken);
+        }
+
+        [Theory]
+        [InlineData(452)]
+        [InlineData(461)]
+        [InlineData(474)]
+        [InlineData(480)]
+        public async Task Positive_field_challenges_require_a_real_event(int id)
+        {
+            if (!Available) return;
+            Load();
+            var (fight, ally, _, target) = Fight(id, 891000 + id);
+            var source = fight.Rojo.Last();
+            source.MonsterId = id == 452 ? 6203 : 6233;
+            int template = id switch { 474 => 6225, 480 => 6220, _ => 6247 };
+            target.MonsterId = template;
+            int count = id switch { 474 => 10, 452 => 1, _ => 2 };
+            for (int i = 0; i < count; i++)
+            {
+                Assert.Equal(0, ChallengeWatcher.EndBonus(fight, true));
+                var victim = new Fighter { Id = -50 - i, MonsterId = template, TeamId = 1, IsMonster = true };
+                await ChallengeWatcher.DiedAsync(fight, victim, false, id is 474 or 480 ? ally : source);
+                await ChallengeWatcher.DiedAsync(fight, victim, false, id is 474 or 480 ? ally : source);
+            }
+            Assert.Contains(id, fight.ChallengesMet);
+            Assert.Equal(50, ChallengeWatcher.EndBonus(fight, true));
+            Assert.Equal(0, ChallengeWatcher.EndBonus(fight, false));
+        }
+
         private static readonly object _once = new object();
         private static bool _loaded;
 

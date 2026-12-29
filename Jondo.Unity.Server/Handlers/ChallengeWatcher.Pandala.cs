@@ -14,6 +14,9 @@ namespace Jondo.Unity.Server.Handlers
         {
             internal readonly Dictionary<long, int> Elements = new();
             internal readonly HashSet<long> RangedHits = new();
+            internal readonly HashSet<long> Jars = new();
+            internal readonly Dictionary<long, long> BombVictims = new();
+            internal (int Round, int Turn, long Victim)? TanukiKill;
         }
 
         private static readonly ConditionalWeakTable<FightInstance, AreaProgress> _areas = new();
@@ -65,9 +68,61 @@ namespace Jondo.Unity.Server.Handlers
         private static bool IsKin(int id) => id is 6204 or 6214 or 6215 or 2511 or 2398;
         private static bool IsKang(int id) => id is 6212 or 6213 or 6216 or 6217 or 2512 or 2412;
 
-        private static async Task AreaDeathAsync(FightInstance fight, Fighter victim)
+        private static bool RequiresAreaSuccess(int id) => id is 452 or 461 or 474 or 480;
+
+        internal static bool IsKwapa(int id)
+            => id is 6203 or 6229 or 6230 or 6231 or 6247 or 2590 or 2591 or 2592 or 2510;
+
+        private static async Task KwapaDeathAsync(FightInstance fight, Fighter victim, Fighter? killer)
         {
+            int source = killer?.MonsterId ?? 0;
+            if (LateSpecialInPlay(fight, 451) && source != 6233)
+                await BreakOneAsync(fight, 451, "not defeated by the explosive Bombombre");
+            if (LateSpecialInPlay(fight, 452) && killer != victim && IsKwapa(source))
+                await MeetOneAsync(fight, 452, "Kwapa killed another Kwapa");
+            // 16873 treats the normal and rare forms as the same family.
+            foreach (var (id, _) in fight.ChallengesFixed.ToArray())
+            {
+                if (fight.ChallengesBroken.Contains(id)) continue;
+                bool wrong = id switch
+                {
+                    457 => source is not (6203 or 2590),
+                    458 => source is not (6229 or 2592),
+                    459 => source is not (6230 or 2591),
+                    460 => source is not (6231 or 2510),
+                    _ => false
+                };
+                if (wrong) await BreakOneAsync(fight, id, "wrong family of Kwapa");
+            }
+
+            // Bombombres are consumed on explosion. Two different summoned
+            // bombs of the same template must not count as one explosion.
+            if (LateSpecialInPlay(fight, 461) && killer is { MonsterId: 6233 })
+            {
+                var history = ProgressInArea(fight).BombVictims;
+                if (!history.TryAdd(killer.Id, victim.Id) && history[killer.Id] != victim.Id)
+                    await MeetOneAsync(fight, 461, "two different Kwapas with the same bomb");
+            }
+        }
+
+        private static async Task AreaDeathAsync(FightInstance fight, Fighter victim, Fighter? killer)
+        {
+            if (victim.MonsterId is 6233 or 6234 && killer is { TeamId: 0 } && LateSpecialInPlay(fight, 453))
+                await BreakOneAsync(fight, 453, "ally killed a Bombombre");
+            if (victim.MonsterId == 6225 && killer is { TeamId: 0 } && LateSpecialInPlay(fight, 474)
+                && ProgressInArea(fight).Jars.Add(victim.Id) && ProgressInArea(fight).Jars.Count >= 10)
+                await MeetOneAsync(fight, 474, "ten different jars");
             if (victim.EsInvocado) return;
+            if (IsKwapa(victim.MonsterId)) await KwapaDeathAsync(fight, victim, killer);
+            if (victim.MonsterId is 6219 or 6220 or 6221 or 6222 or 6223 or 2598 or 2434 or 2527 or 2414
+                && killer is { TeamId: 0 } && LateSpecialInPlay(fight, 480))
+            {
+                var state = ProgressInArea(fight);
+                if (state.TanukiKill is { } prior && prior.Round == fight.RoundNumber
+                    && prior.Turn == fight.TurnSlot && prior.Victim != victim.Id)
+                    await MeetOneAsync(fight, 480, "two Tanukis in one turn");
+                state.TanukiKill = (fight.RoundNumber, fight.TurnSlot, victim.Id);
+            }
             if (IsKin(victim.MonsterId))
             {
                 if (LateSpecialInPlay(fight, 468) && fight.Rojo.Any(f => !f.EsInvocado && f.IsAlive && IsKang(f.MonsterId)))

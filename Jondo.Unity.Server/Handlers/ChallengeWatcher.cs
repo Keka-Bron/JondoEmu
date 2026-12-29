@@ -931,7 +931,7 @@ namespace Jondo.Unity.Server.Handlers
             await EarlySpecialMonsterDiedAsync(fight, victima);
             await EarlySpecialDiedAsync(fight, victima, quienRemata);
             await PuppetDiedAsync(fight, victima);
-            await AreaDeathAsync(fight, victima);
+            await AreaDeathAsync(fight, victima, quienRemata);
             await DazahkAndWarEnemyDiedAsync(fight, victima, quienRemata);
             await MidSpecialZombieEnemyDiedAsync(fight, victima, victima.Buffs.TieneEstado(74));
             await MidSpecialKaoEnemyDiedAsync(fight, victima);
@@ -1208,6 +1208,11 @@ namespace Jondo.Unity.Server.Handlers
 
             // These two can only be judged at the end, because until it is over it cannot be known.
 
+            // A positive objective never succeeds merely because the fight ended.
+            foreach (var (id, _) in fight.ChallengesFixed.ToArray())
+                if (RequiresAreaSuccess(id) && !fight.ChallengesBroken.Contains(id))
+                    await BreakOneAsync(fight, id, "area objective not achieved", characterName, end.Frames);
+
             // Distribution: every ally has to have finished somebody off.
             // A summon's kills count for its owner, and a summon itself is not asked for one.
             if (won && Vivo(fight, Reparto))
@@ -1437,6 +1442,7 @@ namespace Jondo.Unity.Server.Handlers
             foreach (var (id, percent) in fight.ChallengesFixed)
             {
                 if (fight.ChallengesBroken.Contains(id) && !fight.ChallengesMet.Contains(id)) continue;
+                if (RequiresAreaSuccess(id) && !fight.ChallengesMet.Contains(id)) continue;
                 if (id == Reparto && fight.Azul.Any(a => !a.EsInvocado && !fight.Killers.Contains(a.Id))) continue;
                 if (id == CadaUnoConSuMonstruo && fight.Azul.Any(a => !a.EsInvocado && !Notes(fight).KillOwners.Contains(a.Id))) continue;
                 if (id == DosPorUno && Notes(fight).TurnKills == 1) continue;

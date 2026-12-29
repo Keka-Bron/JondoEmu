@@ -185,7 +185,12 @@ namespace Jondo.Unity.Tests.Content
             Load();
 
             // Catch mistyped ids and changes to the challenge catalogue.
-            foreach (int id in Challenges.HandWired)
+            int[] positive = { 452, 461, 474, 480 };
+            foreach (int id in positive)
+                Assert.True(Challenges.Get(id) is { Category: 4, NeedsMonster: true, Completion: "Ma=0", Judged: true },
+                            $"positive area challenge {id}");
+
+            foreach (int id in Challenges.HandWired.Except(positive))
             {
                 var reto = Challenges.Get(id);
                 string criterion = id == 1030 ? "CK#1188,1&Ma=1" : "Ma=1";

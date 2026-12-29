@@ -326,6 +326,16 @@ namespace Jondo.Unity.Server.Managers
             [1002] = BossRule.OnlyDamageBossWhileRoyalCarrotIsAlive,
             [1036] = BossRule.NoDamageToCucurbiturrets,
             [1049] = BossRule.NoEnemyPushOrPull,
+            [451] = BossRule.PandalaField,
+            [452] = BossRule.PandalaField,
+            [453] = BossRule.PandalaField,
+            [457] = BossRule.PandalaField,
+            [458] = BossRule.PandalaField,
+            [459] = BossRule.PandalaField,
+            [460] = BossRule.PandalaField,
+            [461] = BossRule.PandalaField,
+            [474] = BossRule.PandalaField,
+            [480] = BossRule.PandalaField,
             [467] = BossRule.PandalaField,
             [468] = BossRule.PandalaField,
             [469] = BossRule.PandalaField,
@@ -492,13 +502,13 @@ namespace Jondo.Unity.Server.Managers
         /// for a dungeon's room and "Gm=id,&lt;map&gt;" for that map; any other leaf lets it through.
         /// </summary>
         public static bool FitsParty(Challenge challenge, (int Players, int Monsters) sides, Place? place = null)
-            => FitsParty(challenge, sides, place, null);
+            => FitsParty(challenge, sides, place, null, null);
 
         private static readonly System.Text.RegularExpressions.Regex _templateCount =
             new(@"^GM([<>=!])(\d+),(\d+),[01]$");
 
         private static bool FitsParty(Challenge challenge, (int Players, int Monsters) sides, Place? place,
-                                      IReadOnlyCollection<int>? templates)
+                                      IReadOnlyCollection<int>? templates, IReadOnlyCollection<int>? skills)
         {
             // Each leaf becomes 1 or 0, then each bracket, the innermost first.
             string formula = _leaf.Replace(challenge.Activation, leaf => Holds(leaf.Value) ? "1" : "0");
@@ -530,7 +540,8 @@ namespace Jondo.Unity.Server.Managers
                             "!" => actual != threshold, _ => actual == threshold
                         };
                     }
-                    // Do not guess whether the party knows a required spell.
+                    if (leaf.StartsWith("GS>0,", StringComparison.Ordinal) && leaf.EndsWith(",0", StringComparison.Ordinal))
+                        return skills != null && int.TryParse(leaf.Split(',')[1], out int spell) && skills.Contains(spell);
                     if (!leaf.StartsWith("GN", StringComparison.Ordinal)) return false;
                 }
 
@@ -808,7 +819,8 @@ namespace Jondo.Unity.Server.Managers
 
         /// <summary>What <see cref="Pair"/> draws from: above its group level, fit for both sides, not against what is fixed.</summary>
         internal static List<Challenge> Candidates(int groupLevel, (int Players, int Monsters) sides,
-                                                   IReadOnlyCollection<int> alreadyFixed, IReadOnlyCollection<int>? templates = null)
+                                                   IReadOnlyCollection<int> alreadyFixed, IReadOnlyCollection<int>? templates = null,
+                                                   IReadOnlyCollection<int>? skills = null)
         {
             var pool = _offerable.Where(reto => groupLevel > reto.MinGroupLevel && FitsParty(reto, sides)
                                         && !alreadyFixed.Contains(reto.Id) && !ClashesWithFixed(reto, alreadyFixed))
@@ -826,7 +838,7 @@ namespace Jondo.Unity.Server.Managers
                     if (option.Category != 4 || !option.Judged || !seen.Add(option.Id)
                         || option.Percent <= 0 || alreadyFixed.Contains(option.Id)
                         || ClashesWithFixed(option, alreadyFixed)) continue;
-                    if (FitsParty(option, sides, null, templates)) pool.Add(option);
+                    if (FitsParty(option, sides, null, templates, skills)) pool.Add(option);
                 }
             }
             return pool;
@@ -841,9 +853,9 @@ namespace Jondo.Unity.Server.Managers
         /// </summary>
         public static IReadOnlyList<Challenge> Pair(int groupLevel, (int Players, int Monsters) sides,
                                                     IReadOnlyCollection<int> alreadyFixed, Random dado,
-                                                    IReadOnlyCollection<int>? templates = null)
+                                                    IReadOnlyCollection<int>? templates = null, IReadOnlyCollection<int>? skills = null)
         {
-            var pool = Candidates(groupLevel, sides, alreadyFixed, templates);
+            var pool = Candidates(groupLevel, sides, alreadyFixed, templates, skills);
             if (pool.Count < 2) return pool;
 
             int uno = dado.Next(pool.Count);

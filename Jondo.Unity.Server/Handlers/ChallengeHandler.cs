@@ -76,7 +76,20 @@ namespace Jondo.Unity.Server.Handlers
 
         /// <summary>Are there challenges to offer in this fight?</summary>
         public static bool Any(FightInstance fight)
-            => Challenges.Candidates(GroupLevel(fight), Sides(fight), NoneFixed, StartingMonsters(fight)).Count > 0;
+            => Challenges.Candidates(GroupLevel(fight), Sides(fight), NoneFixed, StartingMonsters(fight), AreaSkills(fight)).Count > 0;
+
+        private static IReadOnlyCollection<int>? AreaSkills(FightInstance fight)
+        {
+            if (!fight.Rojo.Any(f => !f.EsInvocado && ChallengeWatcher.IsKwapa(f.MonsterId))) return null;
+            var known = new HashSet<int>();
+            foreach (var ally in fight.Azul.Where(a => !a.EsInvocado && !a.IsMonster))
+            {
+                known.UnionWith(ally.SpellIds);
+                known.UnionWith(ally.GrantedSpells.Select(item => item.Spell));
+                if (ally.Id > 0) known.UnionWith(LearnedSpells.Of(ally.Id));
+            }
+            return known;
+        }
 
         private static int[] StartingMonsters(FightInstance fight)
             => fight.Rojo.Where(f => f.IsMonster && !f.EsInvocado && f.MonsterId > 0)
@@ -122,7 +135,7 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
 
-            var pair = Challenges.Pair(GroupLevel(fight), Sides(fight), FixedIds(fight), _dado, StartingMonsters(fight));
+            var pair = Challenges.Pair(GroupLevel(fight), Sides(fight), FixedIds(fight), _dado, StartingMonsters(fight), AreaSkills(fight));
             // A test may ask for one challenge so a check does not wait on the draw (test API «challenge»).
             if (TestNextChallenge != 0 && Challenges.Get(TestNextChallenge) is { } wanted
                 && Array.IndexOf(FixedIds(fight), wanted.Id) < 0)
@@ -217,7 +230,7 @@ namespace Jondo.Unity.Server.Handlers
 
             while (fight.ChallengesPending)
             {
-                var pareja = Challenges.Pair(GroupLevel(fight), Sides(fight), FixedIds(fight), _dado, StartingMonsters(fight));
+                var pareja = Challenges.Pair(GroupLevel(fight), Sides(fight), FixedIds(fight), _dado, StartingMonsters(fight), AreaSkills(fight));
                 if (pareja.Count == 0) break;
                 await FixAsync(fight, pareja[0].Id);
             }
