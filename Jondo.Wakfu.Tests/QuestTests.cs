@@ -848,6 +848,39 @@ public sealed class QuestTests : IAsyncLifetime
         log.Started.Clear();
         log.Finished[3013] = 1;
         Assert.Equal(0, Blocked());
+        log.Started[3014] = 1;
+        bool MachineReady() => scenery.Allows(client, place.World, 27426);
+        bool ExitReady() => scenery.Allows(client, place.World, 27402);
+        Assert.False(MachineReady());
+        Assert.False(ExitReady());
+        log.Goals.Add(6348);
+        Assert.True(MachineReady());
+        Assert.True(ExitReady());
+        log.Goals.Clear();
+        log.Started.Clear();
+        log.Finished[3014] = 1;
+        Assert.True(MachineReady());
+        Assert.True(ExitReady());
+    }
+
+    [Fact]
+    public void Ullu_waits_for_the_answer_and_Otomai_for_the_end_of_the_scene()
+    {
+        if (MapTests.Client is not { } folder) return;
+        var book = Book(folder);
+        var people = NpcContent.Load(new WakfuSettings().ContentFolder);
+        Assert.Equal(6402, book.Content.Ends[9442]);
+        Assert.Equal(6350, book.Content.Ends[9373]);
+        Assert.Equal(3714, people.Replies[9373]);
+        Assert.Equal(3801, people.Replies[9640]);
+        Assert.DoesNotContain(9640, book.Content.Ends.Keys);
+        Assert.Equal(6447, book.Content.Ends[9639]);
+        var encounter = Assert.Single(people.Snares, s => s.World == 1118 && s.Deed.Goals.Contains(6448));
+        Assert.True(encounter.Arriving);
+        Assert.Equal(new[] { 2235, 18319 }, encounter.Deed.Scene);
+        Assert.Equal(2, encounter.Deed.SceneEnd);
+        Assert.DoesNotContain(6449, encounter.Deed.Goals);
+        Assert.Contains(6449, Assert.IsType<Deed>(encounter.Deed.Then).Goals);
     }
 
     [Theory]
