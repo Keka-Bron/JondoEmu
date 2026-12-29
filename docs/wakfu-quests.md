@@ -1,6 +1,6 @@
 # Wakfu quests played in the client
 
-**102 of 1,465 quests completed (7%)** across 182 areas and journal categories in Wakfu 1.94.3.
+**103 of 1,465 quests completed (7%)** across 182 areas and journal categories in Wakfu 1.94.3.
 
 Each quest counts once when a test character finishes it in the game client. Replays and additional heroes do not increase the count. Some runs use saved checkpoints or adjusted levels.
 
@@ -18,16 +18,17 @@ Each quest counts once when a test character finishes it in the game client. Rep
 | Extra | `██░░░░░░░░` **16.7%** | 1/6 |
 | Level Group [006-020] | `█░░░░░░░░░` **14.3%** | 1/7 |
 | Level Group [021-035] | `█░░░░░░░░░` **14.3%** | 1/7 |
+| Mineral Tower | `█████░░░░░` **50%** | 1/2 |
 | Nations - Chapter 1 | `██████████` **100%** | 9/9 |
 | Nations - Chapter 2 | `██████████` **100%** | 20/20 |
 | Nations - Chapter 3 | `█████████░` **90.5%** | 19/21 |
 | Nations - Chapter 4 | `██████░░░░` **60%** | 3/5 |
 | Nations - Chapter 5 | `█░░░░░░░░░` **14.3%** | 1/7 |
 | Otomai's Disciples | `██░░░░░░░░` **20%** | 2/10 |
-| **All quests** | **7%** | **102/1465** |
+| **All quests** | **7%** | **103/1465** |
 
 <details>
-<summary>Show the 164 remaining areas and categories with no recorded completion</summary>
+<summary>Show the 163 remaining areas and categories with no recorded completion</summary>
 
 | Area | Played | Quests |
 |---|:---|:---:|
@@ -121,7 +122,6 @@ Each quest counts once when a test character finishes it in the game client. Rep
 | Mentorship | `░░░░░░░░░░` **0%** | 0/1 |
 | Mercenary - Lower Slope - Drhellers | `░░░░░░░░░░` **0%** | 0/5 |
 | Mercenary - Lower Slope - Whirlies | `░░░░░░░░░░` **0%** | 0/5 |
-| Mineral Tower | `░░░░░░░░░░` **0%** | 0/2 |
 | Miniarch and the Archies | `░░░░░░░░░░` **0%** | 0/56 |
 | Misses Ugly | `░░░░░░░░░░` **0%** | 0/1 |
 | Misty Isle | `░░░░░░░░░░` **0%** | 0/7 |
@@ -219,6 +219,7 @@ Group [Quest.All](../Jondo.Wakfu.Server/Data/Quest.cs) entries with `Visible` se
 | Extra | 1647 |
 | Level Group [006-020] | 3766 |
 | Level Group [021-035] | 3765 |
+| Mineral Tower | 3907 |
 | Nations - Chapter 1 | 2675, 2676, 2684, 2687, 2688, 2689, 2690, 2691, 5492 |
 | Nations - Chapter 2 | 2692, 2698, 2699, 2700, 2701, 2702, 2703, 2704, 2705, 2706, 2707, 2708, 2709, 2710, 2711, 2712, 2713, 2714, 2720, 5493 |
 | Nations - Chapter 3 | 2715, 2753, 2754, 2755, 2756, 2757, 2758, 2759, 2760, 2761, 2762, 2763, 2764, 2765, 2766, 2767, 2770, 2799, 5494 |
