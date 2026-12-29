@@ -165,6 +165,7 @@ internal sealed record ShopArticle
     public string? OfficialUrl { get; init; }
     public string[] SourceUrls { get; init; } = [];
     public DateTimeOffset? ObservedAt { get; init; }
+    public long? LocalCoinPrice { get; init; }
     public string? OfficialEuroPrice { get; init; }
     public long? OgrinePrice { get; init; }
     public string? OriginalEuroPrice { get; init; }
@@ -182,7 +183,7 @@ internal sealed record ShopArticle
     public DateTimeOffset? AvailableUntil { get; init; }
     public ShopDelivery[] Deliveries { get; init; } = [];
 
-    public long? JondoCoinPrice => OfficialEuroPrice is null ? null : EuroToCoins(OfficialEuroPrice, IsFree);
+    public long? JondoCoinPrice => OfficialEuroPrice is null ? LocalCoinPrice : EuroToCoins(OfficialEuroPrice, IsFree);
 
     internal static long EuroToCoins(string euro, bool allowZero = false)
     {
@@ -209,6 +210,8 @@ internal sealed record ShopArticle
         if (CategoryIds is null || SourceUrls is null || Deliveries is null
             || MaxQuantity is < 1 or > ShopCatalog.MaximumLineQuantity
             || PerAccountLimit is <= 0 || Stock is < 0
+            || LocalCoinPrice is <= 0 or > ShopCatalog.MaximumAmount
+            || (LocalCoinPrice.HasValue && (OfficialEuroPrice is not null || IsFree))
             || OgrinePrice is <= 0 or > ShopCatalog.MaximumAmount
             || OriginalOgrinePrice is <= 0 or > ShopCatalog.MaximumAmount
             || DiscountPercent is < 1 or > 100

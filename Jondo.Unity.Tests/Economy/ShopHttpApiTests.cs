@@ -35,6 +35,23 @@ public sealed class ShopHttpApiTests
         JsonSerializer.Serialize(new { account_id = account, payment = new { discriminator = "VIRTUAL",
             virtual_payment_request = new { payment_mode_id = mode, amount, currency } }, options = Array.Empty<object>() });
 
+    [Fact]
+    public async Task Public_pages_reuse_only_the_same_snapshot_and_honor_availability_and_authentication()
+    {
+        var catalog = Catalog(Item());
+        const string page = "catalog-pages:get";
+        var first = await Request(page, "POST", catalog: catalog);
+        Assert.Equal(200, first.StatusCode);
+        Assert.Same(first, await Request(page, "POST", account: 42, catalog: catalog));
+        Assert.Equal(401, (await Request(page, "POST", account: 0, catalog: catalog)).StatusCode);
+        Assert.NotSame(first, await Request(page, "POST", """{"limit":1}""", catalog: catalog));
+        Assert.NotSame(first, await Request(page, "POST", """{"page":2}""", catalog: catalog));
+        Assert.NotSame(first, await Request(page, "POST", """{"category_id":"2"}""", catalog: catalog));
+        Assert.NotSame(first, await Request(page, "POST", catalog: Catalog(Item())));
+        var timed = Catalog(Item() with { AvailableUntil = DateTimeOffset.UtcNow.AddMinutes(1) });
+        Assert.NotSame(await Request(page, "POST", catalog: timed), await Request(page, "POST", catalog: timed));
+    }
+
     [Theory]
     [InlineData("categories", "GET")]
     [InlineData("articles", "GET")]

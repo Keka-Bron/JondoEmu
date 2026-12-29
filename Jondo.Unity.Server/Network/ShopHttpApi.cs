@@ -24,6 +24,27 @@ internal static class ShopHttpApi
     };
     internal sealed record Response(int StatusCode, string Json);
 
+    // Keep only public, authenticated catalogue projections. The snapshot owns the cache
+    // lifetime. Timed offers bypass caching so a price page never outlives availability.
+    private sealed class PublicPages(ShopCatalog catalog)
+    {
+        internal readonly bool Timed = catalog.Articles.Any(a => a.AvailableFrom.HasValue || a.AvailableUntil.HasValue);
+        internal readonly System.Collections.Concurrent.ConcurrentDictionary<(string, string?, int), Response> Entries = new();
+    }
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<ShopCatalog, PublicPages> Pages = new();
+
+    private static Response Browse(ShopCatalog catalog, string route, string? category, int page, Func<Response> render)
+    {
+        var pages = Pages.GetValue(catalog, static c => new PublicPages(c));
+        // Bound memory independently of user-supplied page numbers and category strings.
+        if (pages.Timed || page > 5)
+            return render();
+        var key = (route, category, page);
+        if (pages.Entries.TryGetValue(key, out var cached)) return cached;
+        if (pages.Entries.Count >= 64) return render();
+        return pages.Entries.GetOrAdd(key, _ => render());
+    }
+
     internal static bool Handles(string path) => path.StartsWith(Prefix, StringComparison.Ordinal)
         || path is OgrinesAccountPath or OgrinesAmountPath or AccessTokenPath;
 
@@ -75,12 +96,16 @@ internal static class ShopHttpApi
             if (route == "categories")
             {
                 RequireMethod(method, "GET");
-                var values = catalog.Categories.AsEnumerable();
                 var parent = query["parent_category_id"];
-                if (!string.IsNullOrEmpty(parent)) values = values.Where(c => c.ParentId == parent);
-                var all = values.ToArray();
-                return Json(200, List(all.Skip(checked((Page(query) - 1) * Limit(query))).Take(Limit(query))
-                    .Select(c => Category(catalog, c)).ToArray(), all.Length));
+                int page = Page(query), limit = Limit(query);
+                Response RenderCategories()
+                {
+                    var all = catalog.Categories.Where(c => string.IsNullOrEmpty(parent) || c.ParentId == parent).ToArray();
+                    return Json(200, List(all.Skip(checked((page - 1) * limit)).Take(limit)
+                        .Select(c => Category(catalog, c)).ToArray(), all.Length));
+                }
+                return parent is null && limit == 24
+                    ? Browse(catalog, route, null, page, RenderCategories) : RenderCategories();
             }
             if (route.StartsWith("categories/", StringComparison.Ordinal))
             {
@@ -98,7 +123,7 @@ internal static class ShopHttpApi
             if (route == "promoteGroup")
             {
                 RequireMethod(method, "GET");
-                return Json(200, Promote(catalog, null));
+                return Browse(catalog, route, null, 1, () => Json(200, Promote(catalog, null)));
             }
             if (route == "catalog-pages:get")
             {
@@ -107,11 +132,15 @@ internal static class ShopHttpApi
                 int limit = Integer(input, "limit", 24, 1, 100);
                 // The native Shopi client sends page 1 for the first page.
                 int page = Integer(input, "page", 1, 1, 100_000);
-                var articles = SelectArticles(catalog, category).ToArray();
-                var sort = new { discriminator = "RelevanceSort" };
-                return Json(200, new { articles = List(articles.Skip(checked((page - 1) * limit))
-                    .Take(limit).Select(a => Article(catalog, a)).ToArray(), articles.Length),
-                    possible_sorts = new[] { sort }, current_sort = sort });
+                Response RenderPage()
+                {
+                    var articles = SelectArticles(catalog, category).ToArray();
+                    var sort = new { discriminator = "RelevanceSort" };
+                    return Json(200, new { articles = List(articles.Skip(checked((page - 1) * limit))
+                        .Take(limit).Select(a => Article(catalog, a)).ToArray(), articles.Length),
+                        possible_sorts = new[] { sort }, current_sort = sort });
+                }
+                return limit == 24 ? Browse(catalog, route, category, page, RenderPage) : RenderPage();
             }
             if (route is "articles" or "articles:search" or "articles:get-by-key")
             {
