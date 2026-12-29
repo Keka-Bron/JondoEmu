@@ -546,6 +546,29 @@ namespace Jondo.Unity.Server.Handlers
             }
         }
 
+        // Charge éclair's child 12219 (grade 2) has one line for each of states 956..959.
+        // Its caster is Julith, so the ordinary outgoing hit check cannot see the combination.
+        internal static async Task JulithChargeAsync(FightInstance fight, Fighter caster, Fighter target)
+        {
+            if (caster.MonsterId != 5663 || target.TeamId != 0 ||
+                !RuleInPlay(fight, Challenges.BossRule.OneElementPerAlly)) return;
+            int states = 0;
+            for (int id = 956; id <= 959; ++id)
+                if (target.Buffs.TieneEstado(id) && ++states > 1)
+                {
+                    await BreakRuleAsync(fight, Challenges.BossRule.OneElementPerAlly,
+                                         $"{target.Name} took a multi-element Charge éclair");
+                    return;
+                }
+        }
+
+        internal static async Task WeaponEffectAsync(FightInstance fight, Fighter actor)
+        {
+            if (actor.TeamId == 0 && fight.CurrentFighter == actor)
+                await BreakRuleAsync(fight, Challenges.BossRule.OnlySpellDamageAndHealing,
+                                     $"{actor.Name} dealt damage or healed with a weapon");
+        }
+
         /// <summary>
         /// Somebody loses life. Untouchable comes from here -- if the one losing it is an ally -- and
         /// Elemental, which looks at what the hit is made with.
@@ -565,6 +588,16 @@ namespace Jondo.Unity.Server.Handlers
                 if (quien.MonsterId != 457 && quienPega.Buffs.TieneEstado(4256))
                     await BreakRuleAsync(fight, Challenges.BossRule.DownfallDamageOnlyToShinLarva,
                                          $"{quienPega.Name} damages another enemy while affected by Downfall");
+            }
+
+            // Julith (763) tracks each fighter separately. Ignore pushes and prevented hits.
+            if (quien.TeamId == 1 && quienPega is { TeamId: 0 } && elemento is >= 0 and <= 4
+                && (cuanto > 0 || shieldLoss > 0) && RuleInPlay(fight, Challenges.BossRule.OneElementPerAlly))
+            {
+                if (!fight.JulithElements.TryAdd(quienPega.Id, elemento)
+                    && fight.JulithElements[quienPega.Id] != elemento)
+                    await BreakRuleAsync(fight, Challenges.BossRule.OneElementPerAlly,
+                                         $"{quienPega.Name} changed element");
             }
 
             if (quien.TeamId == 1 && quien.MonsterId == Chadarib && (cuanto > 0 || shieldLoss > 0))

@@ -2027,6 +2027,9 @@ namespace Jondo.Unity.World.Fights
         /// <summary>The element hit with the first time, for the Elemental. Zero, none.</summary>
         public int DamageElement { get; set; }
 
+        /// <summary>Julith's fixed challenge tracks each fighter separately, including neutral (0).</summary>
+        public Dictionary<long, int> JulithElements { get; } = new();
+
         /// <summary>Enemies that have been hit and are still alive, for the Blitzkrieg.</summary>
         public HashSet<long> Wounded { get; } = new HashSet<long>();
 

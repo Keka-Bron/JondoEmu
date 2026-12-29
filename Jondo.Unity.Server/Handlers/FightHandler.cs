@@ -10158,6 +10158,8 @@ namespace Jondo.Unity.Server.Handlers
 
                     // Heartless: healing oneself is fine, being healed by somebody else is not.
                     await ChallengeWatcher.HealedAsync(fight, quienLanza, c.Sobre);
+                    if (hechizo == 0 && c.Efecto.EffectId == HealingWeaponLine)
+                        await ChallengeWatcher.WeaponEffectAsync(fight, quienLanza);
                     Disparo(c.Sobre, Managers.EffectEngine.AlSerCurado, quienLanza);
                     Disparo(quienLanza, Managers.EffectEngine.AlCurar, c.Sobre);
 
@@ -12282,10 +12284,15 @@ namespace Jondo.Unity.Server.Handlers
                 await DofousseProgress.Hit(fight, caster, target, spell, aplicado);
 
             // This is where Untouchable breaks -- if the one losing life is an ally -- and Elemental.
+            if (spell == 12219 && (aplicado > 0 || escudoPerdido > 0))
+                await ChallengeWatcher.JulithChargeAsync(fight, caster, target);
             await ChallengeWatcher.DamagedAsync(fight, target, aplicado, caster, elemento,
                 shieldLoss: escudoPerdido);
             if (aplicado > 0 || escudoPerdido > 0)
                 await ChallengeWatcher.MidSpecialGuerrilleroDamageAsync(fight, target, caster, spell);
+            if ((aplicado > 0 || escudoPerdido > 0) && spell == Network.FightProtocol.HechizoCuerpoACuerpo
+                && !fromTurnTrigger && fight.CurrentDamageSource == Jondo.Unity.World.Fights.DamageSource.Direct)
+                await ChallengeWatcher.WeaponEffectAsync(fight, caster);
 
             // And EROSION: besides the life of now, each hit takes a pinch off the cap.
             //

@@ -41,6 +41,65 @@ namespace Jondo.Unity.Tests.Combat
             }
         }
 
+        [Theory]
+        [InlineData(225)]
+        [InlineData(296)]
+        [InlineData(395)]
+        public async Task Mystique_counts_only_the_active_ally_weapon(int challenge)
+        {
+            if (!Available) return;
+            Load();
+            var (fight, a, b, enemy) = Fight(challenge, 960000 + challenge);
+            a.Initiative = 2000;
+            fight.StartFight();
+            Assert.Same(a, fight.CurrentFighter);
+            await ChallengeWatcher.WeaponEffectAsync(fight, b);
+            await ChallengeWatcher.WeaponEffectAsync(fight, enemy);
+            await ChallengeWatcher.DamagedAsync(fight, enemy, 15, a, 1);
+            await ChallengeWatcher.HealedAsync(fight, a, b);
+            Assert.DoesNotContain(challenge, fight.ChallengesBroken);
+            await ChallengeWatcher.WeaponEffectAsync(fight, a);
+            Assert.Contains(challenge, fight.ChallengesBroken);
+        }
+
+        [Theory]
+        [InlineData(956, 959)]
+        [InlineData(957, 958)]
+        public async Task Julith_charge_checks_states_on_one_target(int first, int next)
+        {
+            if (!Available) return;
+            Load();
+            var (fight, a, b, boss) = Fight(763, 980000 + first);
+            boss.MonsterId = 5663;
+            a.Buffs.PonerEstado(first);
+            b.Buffs.PonerEstado(next);
+            await ChallengeWatcher.JulithChargeAsync(fight, boss, a);
+            Assert.DoesNotContain(763, fight.ChallengesBroken);
+            a.Buffs.PonerEstado(next);
+            await ChallengeWatcher.JulithChargeAsync(fight, boss, a);
+            Assert.Contains(763, fight.ChallengesBroken);
+        }
+
+        [Theory]
+        [InlineData(0, 1)]
+        [InlineData(2, 0)]
+        [InlineData(4, 3)]
+        public async Task Julith_tracks_each_ally_separately(int first, int next)
+        {
+            if (!Available) return;
+            Load();
+            var (fight, a, b, enemy) = Fight(763, 970000 + first);
+            await ChallengeWatcher.DamagedAsync(fight, enemy, 10, a, first);
+            await ChallengeWatcher.DamagedAsync(fight, enemy, 10, b, next);
+            await ChallengeWatcher.DamagedAsync(fight, enemy, 10, a, -1);
+            await ChallengeWatcher.DamagedAsync(fight, enemy, 0, a, next);
+            await ChallengeWatcher.DamagedAsync(fight, a, 10, enemy, next);
+            await ChallengeWatcher.DamagedAsync(fight, enemy, 10, a, first);
+            Assert.DoesNotContain(763, fight.ChallengesBroken);
+            await ChallengeWatcher.DamagedAsync(fight, enemy, 10, a, next);
+            Assert.Contains(763, fight.ChallengesBroken);
+        }
+
         private static (FightInstance Fight, Fighter A, Fighter B, Fighter Enemy) Fight(int challenge, long id)
         {
             var fight = new FightInstance(id, 191105026);
