@@ -104,6 +104,21 @@ public sealed partial class HeroTests
     }
 
     [Fact]
+    public async Task What_comes_out_of_a_thing_of_a_hero_is_for_the_hero()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        Item whole = new ItemBook(folder).Items.Values.First(item => item.Actions is [{ Kind: ItemUses.Use.SplitSet, Consumes: true }] && item.ToUse.Length == 0);
+        long uid = Give(_hero, whole.Id);
+        using FakeClient client = await EnterWithHeroAsync();
+        await client.SayAsync("ItemUseRequest", WorldChannel, new WireWriter().Int(whole.Actions[0].Id).Long(uid).ToArray());
+        await SettleAsync(client);
+        Assert.Empty(Pockets(_first));
+        Assert.True(Pockets(_hero).Length > 1);
+        Assert.Null(Has(_hero).Find(uid));
+    }
+
+    [Fact]
     public async Task The_pet_of_a_hero_eats_what_either_of_them_has()
     {
         if (MapTests.Client is null)

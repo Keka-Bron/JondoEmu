@@ -104,14 +104,14 @@ public sealed partial class ItemUses(ItemHandler items, LooksHandler looks, Ques
             Use.HavenBagLook when !looks.Knows(client, CosmeticKind.HavenBag, first) => () => looks.LearnAsync(client, CosmeticKind.HavenBag, first),
             Use.Cosmetic when !looks.Knows(client, (CosmeticKind)first, kind.Id) => () => looks.LearnAsync(client, (CosmeticKind)first, kind.Id),
             Use.Experience when first > 0 => () => quests.EarnAsync(client, user, first),
-            Use.Merge when numbers.Length > 1 => () => GiveAsync(client, [(numbers[1], 1)]),
+            Use.Merge when numbers.Length > 1 => () => GiveAsync(client, user, [(numbers[1], 1)]),
             Use.Change when user == client.Character?.Id && Changes.ElementAtOrDefault(first) is > 0 and var what && Holds(client, kind.ToUse)
                 && ((what & LookChange.Breed) == 0 || client.Character?.Breed != Lineage.Breed) => () => ChangeLook(client, what),
             Use.Companion when companions.HasRoomFor(client, first) => () => companions.AddAsync(client, first, item.Companion ?? numbers.Skip(1).LastOrDefault()),
-            Use.SplitSet when items.Book?.Sets.GetValueOrDefault(first) is { } set => () => GiveAsync(client, [.. set.Items.Select(each => (each, 1))]),
-            Use.LootList when _loot.GetValueOrDefault(first) is { } list => () => GiveAsync(client, list.Draw(Random.Shared)),
-            Use.Items when first > 0 => () => GiveAsync(client, [(first, Math.Max(1, numbers.ElementAtOrDefault(1)))]),
-            Use.Convert when Pairs(action.Values) is { Count: > 0 } pairs => () => GiveAsync(client, pairs),
+            Use.SplitSet when items.Book?.Sets.GetValueOrDefault(first) is { } set => () => GiveAsync(client, user, [.. set.Items.Select(each => (each, 1))]),
+            Use.LootList when _loot.GetValueOrDefault(first) is { } list => () => GiveAsync(client, user, list.Draw(Random.Shared)),
+            Use.Items when first > 0 => () => GiveAsync(client, user, [(first, Math.Max(1, numbers.ElementAtOrDefault(1)))]),
+            Use.Convert when Pairs(action.Values) is { Count: > 0 } pairs => () => GiveAsync(client, user, pairs),
             Use.Recipe or Use.Recipes when numbers.Skip(1).Where(id => _recipes.ContainsKey(id) && !looks.KnowsRecipe(client, id)).ToArray() is { Length: > 0 } news =>
                 async () =>
                 {
@@ -127,10 +127,10 @@ public sealed partial class ItemUses(ItemHandler items, LooksHandler looks, Ques
 
     private bool Holds(WakfuConnection client, string criterion) => quests.QuestionsOf(client)?.Holds(criterion) != false;
 
-    private async Task GiveAsync(WakfuConnection client, IReadOnlyList<(int Item, int Quantity)> all)
+    private async Task GiveAsync(WakfuConnection client, long user, IReadOnlyList<(int Item, int Quantity)> all)
     {
         foreach (var (item, quantity) in all)
-            await items.GiveAsync(client, item, quantity);
+            await items.GiveToAsync(client, user, item, quantity);
     }
 
     internal static IEnumerable<int> NumbersOf(ItemAction action) => action.Values.SelectMany(value => Number().Matches(value)).Select(match => int.Parse(match.Value));
