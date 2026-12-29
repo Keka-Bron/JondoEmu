@@ -266,7 +266,8 @@ namespace Jondo.Unity.Server.Handlers
             }
             if (dream == null) RouteSharedLoot(plan);
             // A Gigalodón fight's salt goes into the raid's pool, the same amount for every winner.
-            if (dream == null) GuildRaidManager.ShareFightSalt(fight.FightId, plan.ToDictionary(p => p.Key, p => p.Value.Loot));
+            if (dream == null) GuildRaidManager.ShareFightSalt(fight.FightId, plan.ToDictionary(p => p.Key, p => p.Value.Loot),
+                PayingMonsters(fight).Select(m => m.MonsterId), TirarPorcentaje);
             _rewards[fight.FightId] = plan;
 
             if (dream != null)
