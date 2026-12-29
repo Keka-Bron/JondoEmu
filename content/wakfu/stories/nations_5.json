@@ -15,6 +15,7 @@
     {"name": "Jenry Hones Jr., in the temple gallery", "kind": 3931, "world": 1095, "x": -21, "y": 2, "altitude": 0, "direction": 3, "dialog": 3759},
     {"name": "Laura Craft, in the temple gallery", "kind": 4150, "world": 1095, "x": -28, "y": 10, "altitude": -8, "direction": 3, "dialog": 3764},
     {"name": "Milo Tchatch, in the temple gallery", "kind": 4151, "world": 1095, "x": -28, "y": -11, "altitude": 8, "direction": 3, "dialog": 3766},
+    {"name": "Milo Tchatch, outside the sanctuary", "kind": 4151, "world": 1117, "x": -21, "y": 11, "altitude": -4, "direction": 3, "dialog": 3774, "when": "IsAchievementObjectiveComplete(6348) or IsAchievementComplete(3014)"},
     {"name": "Milo Tchatch, by the hatch lock of the Nemotilus", "kind": 4151, "world": 1098, "x": -14, "y": -4, "altitude": -11, "direction": 3, "dialog": 0}
   ],
   "replies": {
@@ -53,7 +54,8 @@
     "9418": 0,
     "9390": 0,
     "9369": 0,
-    "9373": 0,
+    "9373": 3714,
+    "9442": 0,
     "9374": 0
   },
   "deeds": {
@@ -93,6 +95,8 @@
     "6347": {"use": [27401]},
     "6400": {},
     "6401": {},
+    "6348": {},
+    "6402": {},
     "6350": {},
     "6355": {"dungeon": 137, "atLevel": 50},
     "6311": {"times": 8},
@@ -103,6 +107,7 @@
   "ends": {
     "9409": 6090,
     "9391": 6318,
+    "9442": 6402,
     "9373": 6350
   },
   "touches": [
@@ -117,9 +122,11 @@
     {"element": 25604, "when": "IsAchievementRunning(2930) and IsAchievementObjectiveComplete(6090) and not IsAchievementObjectiveComplete(6105)", "deed": {"goals": [6105], "scene": [2202, 17972], "cast": [4152, 0, 0, 0, 0], "then": {"travel": [1003, -9, -166, -15]}}},
     {"element": 25605, "when": "IsAchievementRunning(2930) and IsAchievementObjectiveComplete(6090) and not IsAchievementObjectiveComplete(6105)", "deed": {"goals": [6105], "scene": [2202, 17972], "cast": [4152, 0, 0, 0, 0], "then": {"travel": [1003, -9, -166, -15]}}},
     {"element": 27258, "when": "IsAchievementRunning(3011) and IsAchievementObjectiveComplete(6330) and not IsAchievementObjectiveComplete(6332)", "deed": {"goals": [6331], "scene": [2194, 17917], "cast": [4151], "then": {"fight": 4155, "with": [4156, 4157], "ally": 4152, "rounds": 5, "starts": [[-15,-2], [-19,0], [-19,2], [-18,3]], "won": {"goals": [6332], "scene": [2194, 17930], "cast": [4151]}}}},
-    {"element": 27401, "when": "IsAchievementRunning(3013) and IsAchievementObjectiveComplete(6346) and not IsAchievementObjectiveComplete(6347)", "deed": {"goals": [6347], "scene": [2203, 18144]}}
+    {"element": 27401, "when": "IsAchievementRunning(3013) and IsAchievementObjectiveComplete(6346) and not IsAchievementObjectiveComplete(6347)", "deed": {"goals": [6347], "scene": [2203, 18144], "then": {"when": "IsAchievementRunning(3014) and not IsAchievementObjectiveComplete(6348)", "travel": [989, 0, 3, 0]}}}
   ],
   "snares": [
+    {"world": 1102, "x": -18, "y": -69, "reach": 6, "when": "IsAchievementRunning(3014) and not IsAchievementObjectiveComplete(6348)", "deed": {"travel": [989, 0, 3, 0]}},
+    {"world": 989, "x": 0, "y": 3, "reach": 0, "arriving": true, "when": "IsAchievementRunning(3014) and not IsAchievementObjectiveComplete(6348)", "deed": {"scene": [2215, 18153], "then": {"goals": [6348], "travel": [1102, -18, -70, 28]}}},
     {"world": 1096, "x": -25, "y": 0, "reach": 2, "arriving": true, "when": "IsAchievementComplete(3010) and not IsAchievementComplete(3012)", "deed": {"travel": [1098, -19, 0, -11]}},
     {"world": 1095, "x": -69, "y": 0, "reach": 2, "when": "IsAchievementRunning(2930) and IsAchievementObjectiveComplete(6311) and not IsAchievementObjectiveComplete(6106)", "deed": {"fight": 4165, "won": {"goals": [6106]}}},
     {"world": 1095, "x": -72, "y": 0, "reach": 3, "when": "IsAchievementRunning(2930) and not IsAchievementObjectiveComplete(6313) and IsAchievementObjectiveComplete(6106)", "deed": {"goals": [6313]}},
@@ -170,6 +177,8 @@
     {"monsters": [4758], "item": 20802, "percent": 100, "when": "IsAchievementRunning(3010) and IsAchievementObjectiveComplete(6354) and GetInstanceId() == 493 and GetEffectiveLevel() <= 50 and GetItemQuantity(20802) == 0"}
   ],
   "reveals": [
+    {"world": 1102, "element": 27402, "when": "IsAchievementObjectiveComplete(6348) or IsAchievementComplete(3014)"},
+    {"world": 1102, "element": 27426, "when": "IsAchievementObjectiveComplete(6348) or IsAchievementComplete(3014)"},
     {"world": 1102, "element": 27410, "when": "not IsAchievementObjectiveComplete(6346) and not IsAchievementComplete(3013)", "idle": true, "barrier": true},
     {"world": 1102, "element": 27411, "when": "not IsAchievementObjectiveComplete(6346) and not IsAchievementComplete(3013)", "idle": true, "barrier": true},
     {"world": 1102, "element": 27412, "when": "not IsAchievementObjectiveComplete(6346) and not IsAchievementComplete(3013)", "idle": true, "barrier": true},

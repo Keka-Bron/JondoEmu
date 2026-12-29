@@ -36,7 +36,7 @@
     {"name": "Miranda", "kind": 3581, "world": 945, "x": 4, "y": 1, "altitude": 0, "direction": 3, "dialog": 0, "dialogs": [4082, 7271, 3081]},
     {"name": "Miranda", "kind": 3581, "world": 945, "x": 157, "y": 5, "altitude": 0, "direction": 1, "dialog": 0, "dialogs": [4082, 7271, 3081]},
     {"name": "Grand Korvishus", "kind": 3592, "world": 943, "x": -176, "y": -57, "altitude": -15, "direction": 3, "dialog": 0},
-    {"name": "Ullu", "kind": 4276, "world": 986, "x": -6, "y": -11, "altitude": 0, "direction": 3, "dialog": 0, "dialogs": [3892, 3893]},
+    {"name": "Ullu", "kind": 4276, "world": 986, "x": -6, "y": -11, "altitude": 0, "direction": 3, "dialog": 0, "dialogs": [3892, 3893], "says": [{"dialog": 3800, "when": "IsAchievementRunning(3091) or IsAchievementComplete(3091)"}]},
     {"name": "Laetitia Jocasta Nuk", "kind": 3913, "world": 1039, "x": -5, "y": -3, "altitude": 0, "direction": 3, "dialog": 0, "dialogs": [3309]},
     {"name": "Janine Soleau", "kind": 3916, "world": 1018, "x": 35, "y": -35, "altitude": -15, "direction": 3, "dialog": 0, "dialogs": [3311]},
     {"name": "Hu-Sed-Tusei-Bald", "kind": 3890, "world": 1019, "x": 17, "y": 31, "altitude": 4, "direction": 3, "dialog": 0, "dialogs": [3340]},

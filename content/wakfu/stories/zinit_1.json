@@ -10,12 +10,19 @@
     "9802": {"takes": {"21697": 1}, "goals": [6899]}
   },
   "snares": [
+    {"world": 986, "x": -4, "y": -14, "reach": 0, "when": "IsAchievementComplete(3013) and IsAchievementComplete(3091)", "deed": {"travel": [986, -5, -25, 0]}},
+    {"world": 986, "x": -6, "y": -27, "reach": 0, "when": "IsAchievementComplete(3013) and IsAchievementComplete(3091)", "deed": {"travel": [986, -4, -13, 0]}},
+    {"world": 1118, "x": -16, "y": 9, "reach": 2, "arriving": true, "when": "IsAchievementRunning(3092) and not IsAchievementObjectiveComplete(6448)", "deed": {"goals": [6448], "scene": [2235, 18319], "sceneEnd": 2, "then": {"goals": [6449]}}},
+    {"world": 1118, "x": -16, "y": 9, "reach": 1, "arriving": true, "when": "IsAchievementRunning(3092) and IsAchievementObjectiveComplete(6448) and not IsAchievementObjectiveComplete(6449)", "deed": {"scene": [2235, 18319], "sceneEnd": 2, "then": {"goals": [6449]}}},
     {"world": 1118, "x": -9, "y": 2, "reach": 1, "when": "IsAchievementRunning(3092) and IsAchievementObjectiveComplete(6449) and not IsAchievementObjectiveComplete(6726)", "deed": {"goals": [6726]}},
     {"world": 507, "x": 18, "y": 9, "reach": 6, "when": "IsAchievementRunning(3095) and not IsAchievementObjectiveComplete(6932)", "deed": {"goals": [6932]}},
     {"world": 1120, "x": 5, "y": 5, "reach": 6, "when": "GetRealLevel() >= 140 and not IsAchievementActive(3278) and not IsAchievementComplete(3278)", "deed": {"quests": [3278]}},
     {"world": 1120, "x": 5, "y": 5, "reach": 6, "when": "IsAchievementRunning(3375) and not IsAchievementObjectiveComplete(7107) and IsAchievementComplete(3322) and IsAchievementComplete(3323) and IsAchievementComplete(3324) and IsAchievementComplete(3325) and IsAchievementComplete(3326) and IsAchievementComplete(3327) and IsAchievementComplete(3328) and IsAchievementComplete(3329) and IsAchievementComplete(3330) and IsAchievementComplete(3331)", "deed": {"goals": [7107], "gives": {"22120": 1}}}
   ],
   "goals": {
+    "6447": {},
+    "6448": {},
+    "6449": {},
     "7428": {"reach": 5},
     "6439": {"world": 986},
     "6922": {"kill": [4251]},
@@ -36,9 +43,12 @@
     {"element": 27578, "when": "IsAchievementRunning(3283) and not IsAchievementObjectiveComplete(6914)", "deed": {"fight": 3783, "with": [3784, 3783, 3784], "won": {"goals": [6914]}}}
   ],
   "replies": {
+    "9640": 3801,
+    "9639": 0,
     "9754": 0
   },
   "ends": {
+    "9639": 6447,
     "9713": 0,
     "9754": 6941
   }
