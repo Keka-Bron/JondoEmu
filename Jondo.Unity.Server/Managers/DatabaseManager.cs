@@ -2771,6 +2771,54 @@ namespace Jondo.Unity.Server
             }
         }
 
+        /// <summary>The account and the server of a character, or zeros when there is no such character.</summary>
+        internal static (long AccountId, int ServerId) AccountAndServerOf(long characterId)
+        {
+            if (characterId <= 0) return default;
+            try
+            {
+                using var connection = new SqliteConnection(WorldConnectionString);
+                connection.Open();
+                using var command = connection.CreateCommand();
+                command.CommandText = "SELECT AccountId, IFNULL(ServerId, 0) FROM Characters WHERE Id = $id;";
+                command.Parameters.AddWithValue("$id", characterId);
+                using var reader = command.ExecuteReader();
+                return reader.Read() ? (reader.GetInt64(0), reader.GetInt32(1)) : default;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[DatabaseManager] Could not read the account and server of {characterId}: {ex.Message}");
+                return default;
+            }
+        }
+
+        /// <summary>
+        /// The server an account has the most characters on, as an SQL expression over its id; $server, the
+        /// default one, breaks a tie and stands for an account without characters.
+        /// </summary>
+        internal static string MainServerSql(string accountId)
+            => $"IFNULL((SELECT owned.ServerId FROM Characters owned WHERE owned.AccountId = {accountId} AND owned.ServerId > 0 " +
+               "GROUP BY owned.ServerId ORDER BY COUNT(*) DESC, owned.ServerId = $server DESC, owned.ServerId LIMIT 1), $server)";
+
+        internal static int MainServerOf(long accountId)
+        {
+            try
+            {
+                using var connection = new SqliteConnection(WorldConnectionString);
+                connection.Open();
+                using var command = connection.CreateCommand();
+                command.CommandText = $"SELECT {MainServerSql("$account")};";
+                command.Parameters.AddWithValue("$account", accountId);
+                command.Parameters.AddWithValue("$server", DefaultServerId);
+                return Convert.ToInt32(command.ExecuteScalar());
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[DatabaseManager] Could not read the server of account {accountId}: {ex.Message}");
+                return DefaultServerId;
+            }
+        }
+
         /// <summary>A character's head, the face the appearance window picked.</summary>
         public static bool SetCharacterHead(long characterId, int headId)
         {

@@ -7,7 +7,7 @@ namespace Jondo.Unity.Server.Network;
 internal sealed class AfterSelectionMessages(
     Func<int, int> itemWeight,
     Func<IEnumerable<int>, IReadOnlyList<ItemSets.EquippedSet>> equippedSets,
-    Func<long, long> storageKamas,
+    Func<AccountOnServer, long> storageKamas,
     ItemEffectMessages effects,
     Func<SessionState, TagStoragesRefreshEvent>? inventoryBoxes = null)
 {
@@ -49,5 +49,5 @@ internal sealed class AfterSelectionMessages(
         return new(checked((int)carried), checked((int)ConnectionProtocol.Capacity(state)));
     }
 
-    internal StorageKamasUpdateEvent Storage(long accountId) => new(storageKamas(accountId));
+    internal StorageKamasUpdateEvent Storage(AccountOnServer owner) => new(storageKamas(owner));
 }

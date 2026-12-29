@@ -94,8 +94,8 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         /// <summary>The numbers the banker's greeting needs: the fee this account would pay now.</summary>
-        public static string[] GreetingParameters(long accountId)
-            => new[] { Bank.FeeOf(accountId).ToString(CultureInfo.InvariantCulture) };
+        public static string[] GreetingParameters(AccountOnServer owner)
+            => new[] { Bank.FeeOf(owner).ToString(CultureInfo.InvariantCulture) };
 
         // ─── Opening ────────────────────────────────────────────────────────────
 
@@ -114,7 +114,7 @@ namespace Jondo.Unity.Server.Handlers
         {
             await session.SendAsync(new Game.DialogLeaveEvent(Game.DialogType.DialogDialog));
 
-            long account = session.AccountId;
+            var account = AccountOnServer.Of(session);
             long character = session.CharacterId;
             if (!Bankers.MayOpen(session.State.CharacterLevel))
             {
@@ -180,7 +180,7 @@ namespace Jondo.Unity.Server.Handlers
         /// </summary>
         private static async Task<bool> MoveOneAsync(GameSession session, long uid, long quantity)
         {
-            long account = session.AccountId;
+            var account = AccountOnServer.Of(session);
             long character = session.CharacterId;
             var items = InventoryMessages.FromCatalogue;
 
@@ -252,7 +252,7 @@ namespace Jondo.Unity.Server.Handlers
         private static async Task AfterMovingAsync(GameSession session)
         {
             await session.SendAsync(new Game.InventoryWeightEvent(checked((int)ConnectionProtocol.Carried(session.State)), checked((int)ConnectionProtocol.Capacity(session.State))));
-            await RefreshWindowsAsync(session.AccountId, session.Id);
+            await RefreshWindowsAsync(AccountOnServer.Of(session), session.Id);
         }
 
         // ─── Transfers ──────────────────────────────────────────────────────────
@@ -269,7 +269,7 @@ namespace Jondo.Unity.Server.Handlers
         internal static async Task<bool> TransferAsync(GameSession session, Game.GameRequest request)
         {
             if (!IsOpenFor(session)) return false;
-            var moves = StorageTransfers.Plan(session, request, () => Bank.ItemsOf(session.AccountId));
+            var moves = StorageTransfers.Plan(session, request, () => Bank.ItemsOf(AccountOnServer.Of(session)));
             int moved = 0;
             foreach (var (uid, quantity) in moves)
                 if (await MoveOneAsync(session, uid, quantity)) moved++;
@@ -337,7 +337,7 @@ namespace Jondo.Unity.Server.Handlers
             if (amount == 0) return true;
 
             using var context = SessionContext.Push(session);
-            long account = session.AccountId;
+            var account = AccountOnServer.Of(session);
             var moved = await Bank.MoveKamasAsync(account, session.CharacterId, session.State.Kamas, amount);
             if (moved == null) return true;
 
@@ -370,14 +370,14 @@ namespace Jondo.Unity.Server.Handlers
         /// piece of it because the frame for the bank's total alone has not been seen; see the
         /// remarks on the class.
         /// </remarks>
-        public static async Task RefreshWindowsAsync(long accountId, Guid? except)
+        public static async Task RefreshWindowsAsync(AccountOnServer owner, Guid? except)
         {
-            if (accountId <= 0) return;
+            if (owner.AccountId <= 0) return;
 
             var windows = new List<GameSession>();
             foreach (var session in SessionRegistry.InWorld())
             {
-                if (session.AccountId != accountId) continue;
+                if (AccountOnServer.Of(session) != owner) continue;
                 if (except.HasValue && session.Id == except.Value) continue;
 
                 if (!IsOpenFor(session)) continue;
@@ -387,14 +387,14 @@ namespace Jondo.Unity.Server.Handlers
 
             // One refresh at a time per account, reading the base INSIDE the turn: two credits
             // landing together would otherwise be able to deliver the older total last.
-            var turn = _refreshTurns.GetOrAdd(accountId, _ => new System.Threading.SemaphoreSlim(1, 1));
+            var turn = _refreshTurns.GetOrAdd(owner, _ => new System.Threading.SemaphoreSlim(1, 1));
             await turn.WaitAsync().ConfigureAwait(false);
             try
             {
-                var content = InventoryMessages.FromCatalogue.Storage(Bank.ItemsOf(accountId), Bank.KamasOf(accountId));
+                var content = InventoryMessages.FromCatalogue.Storage(Bank.ItemsOf(owner), Bank.KamasOf(owner));
                 foreach (var session in windows)
                 {
-                    if (!session.IsInWorld || session.AccountId != accountId || !IsOpenFor(session)) continue;
+                    if (!session.IsInWorld || AccountOnServer.Of(session) != owner || !IsOpenFor(session)) continue;
                     try
                     {
                         await session.SendAsync(content).ConfigureAwait(false);
@@ -411,7 +411,7 @@ namespace Jondo.Unity.Server.Handlers
             }
         }
 
-        private static readonly System.Collections.Concurrent.ConcurrentDictionary<long, System.Threading.SemaphoreSlim> _refreshTurns = new();
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<AccountOnServer, System.Threading.SemaphoreSlim> _refreshTurns = new();
 
     }
 }

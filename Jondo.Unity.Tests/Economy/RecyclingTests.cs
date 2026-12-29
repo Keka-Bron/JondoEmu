@@ -311,7 +311,7 @@ namespace Jondo.Unity.Tests.Economy
                 Assert.Equal(pot + 2, AllianceNuggets.PotOf(alliance.Id));
                 Assert.Equal(ConnectionProtocol.BuildInfoMessage(InfoMessages.Info, RecycleHandler.SharedInBank,
                     "Pepitero-Dos", "5", "Pepitero-Uno", "Los Pepiteros"), await b.Next(Op.Lqn));
-                Assert.Contains(Bank.ItemsOf(8_930_000_002), i => i.Gid == Recycling.Nugget && i.Quantity == 5);
+                Assert.Contains(Bank.ItemsOf(AccountOnServer.Main(8_930_000_002)), i => i.Gid == Recycling.Nugget && i.Quantity == 5);
 
                 // B has no right: he cannot hand it out.
                 using (SessionContext.Push(b.Session))

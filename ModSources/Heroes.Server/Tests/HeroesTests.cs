@@ -907,6 +907,21 @@ namespace Jondo.Unity.Tests.World
                     }
                     Assert.Equal(sees, visible);
                 }
+
+                // And what lies on the ground, which the same snapshot takes away.
+                var lying = new GroundItems.Lying(13729, 3, "", 300);
+                var ground = GroundItems.Under(pipe.Session.State);
+                GroundItems.PutBack(ground, lying);
+                try
+                {
+                    int before = codec.Frames.Count;
+                    Assert.Equal("ok", await _package.Groups.SwitchAsync(pipe.Session, hero));
+                    var sent = codec.Frames.Skip(before).Select(frame => frame.Content).ToList();
+                    int shown = sent.FindIndex(content => content is ObjectsGroundListEvent list
+                        && list.Objects.Contains(new ObjectOnGround(lying.Gid, lying.CellId)));
+                    Assert.True(shown > sent.FindLastIndex(content => content is MapComplementaryInformationEvent));
+                }
+                finally { GroundItems.Take(ground, lying); }
             }
             finally
             {

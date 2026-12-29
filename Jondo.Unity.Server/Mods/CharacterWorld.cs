@@ -106,6 +106,10 @@ internal sealed partial class CharacterWorld : ICharacterWorld, ICompanionWorld,
             foreach (long id in previousActors)
                 await session.SendAsync(new ContextRemoveElementEvent(id));
             await MapInformationService.Live.RefreshActorsAsync(session, character);
+#if !JONDO_MODERN_PROTOCOL
+            // The snapshot takes away what lies on the ground, too.
+            await GroundItemHandler.ShowAsync(session);
+#endif
             await Achievements.SendListAsync(session);
         }
 

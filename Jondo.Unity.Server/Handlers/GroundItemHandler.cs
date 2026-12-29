@@ -24,7 +24,7 @@ internal static class GroundItemHandler
             return;
         }
 
-        var map = MapAudienceScope.Capture(state);
+        var map = GroundItems.Under(state);
         var laid = GroundItems.Lay(map, state.CellId, item.Template, quantity, Forgemagic.Serialize(item.Effects));
         if (laid == null)
         {
@@ -48,7 +48,7 @@ internal static class GroundItemHandler
     internal static async Task ShowAsync(GameSession session)
     {
         if (session.State.IsInFight) return;
-        var lying = GroundItems.On(MapAudienceScope.Capture(session.State));
+        var lying = GroundItems.On(GroundItems.Under(session.State));
         if (lying.Count > 0)
             await session.SendAsync(new ObjectsGroundListEvent(lying.Select(i => new ObjectOnGround(i.Gid, i.CellId)).ToArray()));
     }
@@ -56,7 +56,7 @@ internal static class GroundItemHandler
     /// <summary>A character stopped on a cell: what lies there goes into its bag, if it can carry it.</summary>
     internal static async Task PickUpAsync(GameSession session, int cellId)
     {
-        var map = MapAudienceScope.Capture(session.State);
+        var map = GroundItems.Under(session.State);
         var item = GroundItems.On(map).FirstOrDefault(i => i.CellId == cellId);
         if (item == null) return;
         long weight = (long)DatabaseManager.GetItemRealWeight(item.Gid) * item.Quantity;

@@ -408,7 +408,7 @@ See [Server desktop and Linux deployment](docs/server-desktop.md) for requiremen
 - ✅ **67 public bins**, shared by everybody
 - ✅ Haven bags: entering and leaving, their own zaap, **four rooms** and **every theme** for every
   character, **4,083 furniture pieces** placed and saved, the chest, the lottery machine
-- ✅ Each haven bag is its owner's alone, from level 10
+- ✅ Each haven bag is its owner's alone, from level 10; its chest is shared by the account's characters on the same server
 - ✅ Sharing it with friends or the guild, who visit it from the friends and guild lists
 - ✅ Inviting a player into it, and putting a visitor out
 <img width="2560" height="1492" alt="image" src="https://github.com/user-attachments/assets/a81a3b24-8559-4ad5-8a27-e6913eef95a8" />
@@ -420,7 +420,7 @@ See [Server desktop and Linux deployment](docs/server-desktop.md) for requiremen
 
 ### 🏦 Banks and marketplaces
 
-- ✅ The bank: the account's items and kamas, shared by all its characters, in all ten banks of the world
+- ✅ The bank: the account's items and kamas on each server, shared by all its characters there, in all ten banks of the world
 - ✅ The bank's transfer buttons: everything in or out, what is already on the other side, a selection
 - ✅ The guild chest, in the 24 banks that have one, with the ranks' rights per tab and a new tab at
   guild levels 3, 7 and 11

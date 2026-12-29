@@ -374,7 +374,7 @@ namespace Jondo.Unity.Server.Handlers
             }
 
             // The seller's credit must not depend on a buyer or follower still having a working socket.
-            bool paid = await Bank.AddKamasAsync(listing.SellerAccountId, listing.Price);
+            bool paid = await Bank.AddKamasAsync(listing.SellerBank, listing.Price);
             if (!paid) Console.WriteLine($"[Marketplaces] The bank of account {listing.SellerAccountId} refused the {listing.Price} kamas of listing {listing.Id}.");
             await OfferChangedAsync(house, offer, added: false);
             await me.SendAsync(new Game.KamasUpdateEvent(me.State.Kamas));
@@ -629,7 +629,7 @@ namespace Jondo.Unity.Server.Handlers
         /// <summary>A lot back to its seller, whether he is connected or not: his bank first.</summary>
         private static async Task ReturnAsync(MarketplaceListings.Listing listing)
         {
-            if (await Bank.AddItemAsync(listing.SellerAccountId, listing.Gid, listing.Quantity, listing.Effects)) return;
+            if (await Bank.AddItemAsync(listing.SellerBank, listing.Gid, listing.Quantity, listing.Effects)) return;
 
             var seller = SessionRegistry.FindByCharacter(listing.SellerCharacterId);
             if (seller != null && seller.IsInWorld)
