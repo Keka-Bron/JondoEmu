@@ -42,7 +42,10 @@ public sealed class StoryAllyTests : IAsyncLifetime
         await client.WaitForAsync("EnterWorld");
         await client.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
         await client.WaitForAsync("ActorSpawnPhase");
-        return (client, _server.Parts.Population.Everybody().Single(each => each.Character?.Id == id));
+        WakfuConnection? side = null;
+        for (int left = 500; (side = _server.Parts.Population.Everybody().SingleOrDefault(each => each.Character?.Id == id)) is null && left > 0; left--)
+            await Task.Delay(10);
+        return (client, Assert.IsType<WakfuConnection>(side));
     }
 
     /// <summary>A side of the players has room for six of them, and the client lets two more in when the server plays them.</summary>
