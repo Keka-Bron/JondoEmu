@@ -35,8 +35,8 @@ namespace Jondo.Unity.Server.Managers
     ///   * The starting rating: five points a level, 1000 at level 200 (<see cref="StartingRating"/>).
     ///   * The season: <see cref="SeasonLength"/> from the first one this server opened.
     ///   * The day of the day counters: the server's local date.
-    ///   * Not modelled: levels gained outside the Koliseo raising the rating, a change of class
-    ///     resetting it, and the season's ornament and title.
+    ///   * CharacterRemodel resets placements on class change and preserves BestLeague.
+    ///   * Not modelled: level gains outside the arena and the end-of-season title.
     /// </remarks>
     public static class KoliseoLadder
     {
@@ -131,6 +131,22 @@ namespace Jondo.Unity.Server.Managers
                    .Where(s => s.Mode != Handlers.KoliseoHandler.JondoBotMode)
                    .Aggregate(KoliseoLeagues.None,
                               (best, s) => KoliseoLeagues.Higher(best, KoliseoLeagues.Higher(s.League, s.BestLeague)));
+
+        // A local wardrobe rule, not a permanent end-of-season grant. The 26 client
+        // divisions share six ornaments. An unplayed mode never supplies a league.
+        internal static int SeasonOrnament(long characterId)
+        {
+            // Level only seeds the rating of missing rows, which have no league.
+            int best = HighestLeague(characterId, level: 1);
+            return KoliseoLeagues.All.FirstOrDefault(l => l.Id == best)?.OrnamentId ?? 0;
+        }
+
+        internal static bool IsLeagueOrnament(int id)
+            => id > 0 && KoliseoLeagues.All.Any(l => l.OrnamentId == id);
+
+        internal static bool CanWear(long characterId, int id)
+            => !ServerSettings.Current.EarnKoliseoOrnaments || !IsLeagueOrnament(id)
+                || SeasonOrnament(characterId) == id;
 
         /// <summary>
         /// Every character placed in a mode this season, with a league: who the ladder window's Koliseo
