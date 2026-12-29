@@ -31,6 +31,16 @@ public sealed class Consumables(ItemHandler items, QuestHandler quests, WorldSta
         IReadOnlyList<SpellEffect> effects = [.. (items.Effects?.UsesOf(kind) ?? []).Where(effect => !effect.Critical && effect.IsAt(kind.Level))];
         if (!effects.Any(states.DoesSomething))
             return false;
+        if (belongings.Owner != client.Character?.Id)
+        {
+            // Whoever has it is who takes it.
+            if (effects.Count(effect => states.Keep(client, belongings.Owner, effect, kind.Level)) == 0)
+                return false;
+            await client.SendAsync(new InventoryChanges(belongings.Remove(item.Uid, 1), Announced: false));
+            await quests.UsedItemAsync(client, kind.Id);
+            return true;
+        }
+
         await client.SendAsync(new InventoryChanges(belongings.Remove(item.Uid, 1), Announced: false));
         foreach (SpellEffect effect in effects)
             await states.DoAsync(client, effect, kind.Level, keeps: true);

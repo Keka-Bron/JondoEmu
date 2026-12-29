@@ -598,6 +598,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _looks.UseClient(folder);
         _builds.Abilities = new AbilityBook(folder);
         _world.Challengers = _companions.Challengers = _heroes.Challengers = _builds.Challengers = _fights.Challengers = Challengers.From(folder, _items.Effects!, _builds.Abilities);
+        _fights.Challengers.LastingOf = _states.LastingOf;
         _fights.Challengers.TimesStronger = () => _settings.Rules().Hardcore ? WakfuRules.HardcoreFactor : 1;
         _fights.Challengers.GobgobOf = _gobgobs.Of;
         _fights.Challengers.LineageLevelOf = (character, lineage) => PlayerQuestions.LineageLevel(_quests.LogOf(character), lineage);

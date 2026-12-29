@@ -145,6 +145,28 @@ public sealed partial class HeroTests
     }
 
     [Fact]
+    public async Task What_each_has_drunk_goes_to_the_fight_with_that_one_alone()
+    {
+        if (MapTests.Client is null)
+            return;
+        const int potion = 27576, state = 6254;
+        long uid = Give(_hero, potion, 2), own = Give(_first, potion);
+        using FakeClient client = await EnterWithHeroAsync();
+        WakfuConnection me = Of(Player);
+        bool Took(long who) => _server.Parts.Fights.Challengers!.Of(_store.Find(who)!, me).Passives.Any(each => each.Id == -state);
+        await client.SayAsync("ItemEffectsRequest", WorldChannel, new WireWriter().Long(uid).Byte(0).ToArray());
+        await SettleAsync(client);
+        Assert.Equal((false, true), (Took(_first), Took(_hero)));
+        Assert.Empty(me.States);
+        Assert.Equal(1, Has(_hero).Find(uid)!.Quantity);
+        await client.SayAsync("ItemEffectsRequest", WorldChannel, new WireWriter().Long(own).Byte(0).ToArray());
+        await SettleAsync(client);
+        Assert.Equal((true, true), (Took(_first), Took(_hero)));
+        _store.Storage.Traits.Forget(_hero, _store.Storage.Traits.Starting(_hero, "state:").Single().Key);
+        Assert.Equal((true, false), (Took(_first), Took(_hero)));
+    }
+
+    [Fact]
     public async Task The_pet_of_a_hero_eats_what_either_of_them_has()
     {
         if (MapTests.Client is null)

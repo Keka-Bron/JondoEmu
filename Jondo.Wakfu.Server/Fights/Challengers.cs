@@ -22,6 +22,15 @@ public sealed class Challengers(
     public IReadOnlyList<Lineage> Lineages { get; init; } = [];
     public Func<long, int, int> LineageLevelOf { get; set; } = (_, _) => 0;
 
+    /// <summary>What a character that is not the one played has eaten or drunk, with its levels.</summary>
+    public Func<long, IReadOnlyList<(int State, int Level)>> LastingOf { get; set; } = _ => [];
+
+    /// <summary>The states one of a player's side brings to a fight: those of where they are are of them all, and what each has taken of itself alone.</summary>
+    /// <param name="who">Which of its characters; 0 is a companion, that takes nothing.</param>
+    private IEnumerable<FightSpell> StatesOf(WakfuConnection client, long who) => who != 0 && client.Character?.Id == who
+        ? client.States.Values.Select(state => spells.Being(state.Id, state.Level))
+        : [.. client.States.Values.Where(state => !state.Personal).Select(state => spells.Being(state.Id, state.Level)), .. (who == 0 ? [] : LastingOf(who)).Select(state => spells.Being(state.State, state.Level))];
+
     /// <summary>The same of one character.</summary>
     internal Func<int, int> LineagesOf(long character) => lineage => LineageLevelOf(character, lineage);
 
@@ -144,7 +153,7 @@ public sealed class Challengers(
             WakfuPoints = bare.WakfuPoints + more[FighterStat.WakfuPoints],
             Initiative = bare.Initiative + more[FighterStat.Initiative],
             Stat = stat => bare.Stat(stat) + more[stat],
-            Passives = [.. bare.Passives, .. more.Passives.Select(spells.With), .. client.States.Values.Select(state => spells.Being(state.Id, state.Level))],
+            Passives = [.. bare.Passives, .. more.Passives.Select(spells.With), .. StatesOf(client, 0)],
             Weapons = WeaponsOf(worn), WeaponTypes = items.WeaponTypes(worn),
             Strength = client.Strength,
             Client = client,
@@ -205,7 +214,7 @@ public sealed class Challengers(
             Initiative = Has(FighterStat.Initiative),
             Stat = Has,
             Spells = spells.Of(deck.Active, level),
-            Passives = [.. breed.States.Select(each => spells.Being(each.State, each.Level)), .. LineageOf(character, deck.Mechanic), .. spells.Of(deck.Passive, level), .. more.Passives.Select(spells.With), .. client?.States.Values.Select(state => spells.Being(state.Id, state.Level)) ?? []],
+            Passives = [.. breed.States.Select(each => spells.Being(each.State, each.Level)), .. LineageOf(character, deck.Mechanic), .. spells.Of(deck.Passive, level), .. more.Passives.Select(spells.With), .. client is null ? [] : StatesOf(client, character.Id)],
             Weapons = WeaponsOf(builds?.EquipmentAt(items, level) ?? []), WeaponTypes = items.WeaponTypes(builds?.EquipmentAt(items, level) ?? []),
             Gobgob = GobgobOf(character),
             Strength = client?.Strength ?? 100,

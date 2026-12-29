@@ -8,7 +8,11 @@ namespace Jondo.Wakfu.Server.World;
 
 /// <summary>A state that somebody has outside of fights, with what it brings.</summary>
 /// <param name="Properties">What it lets its holder do in the worlds.</param>
-public sealed record WorldState(int Id, int Level, IReadOnlyList<WorldEffect> Effects, IReadOnlyList<int> Properties);
+public sealed record WorldState(int Id, int Level, IReadOnlyList<WorldEffect> Effects, IReadOnlyList<int> Properties)
+{
+    /// <summary>Whether it comes from what somebody has eaten or drunk: it is of that one alone, and not of those that go with it.</summary>
+    public bool Personal { get; init; }
+}
 
 /// <summary>The states that players have outside of fights: the client is told of each, and of what it brings.</summary>
 public sealed class WorldStates(Population population)
@@ -99,7 +103,7 @@ public sealed class WorldStates(Population population)
             effects.Add(more with { Effect = more.Effect with { Stays = true, Origin = (EffectOrigin.State, whole) } });
         }
 
-        var put = new WorldState(state, level, effects, properties);
+        var put = new WorldState(state, level, effects, properties) { Personal = keeps };
         client.States[state] = put;
         // Written down before it is told: whoever is cut off at that moment has used up the potion all the same.
         if (keeps && time is { } kept)
@@ -129,6 +133,42 @@ public sealed class WorldStates(Population population)
             else if (!client.States.ContainsKey(state))
                 await PutAsync(client, state, putBy, level, true, left);
         }
+    }
+
+    /// <summary>What somebody who is not played now has eaten or drunk, and still lasts. Its client is told when it is played.</summary>
+    public IReadOnlyList<(int State, int Level)> LastingOf(long character) =>
+        [.. (Traits?.Starting(character, Lasting) ?? new Dictionary<string, long>()).Where(each => DateTimeOffset.FromUnixTimeMilliseconds(each.Value) > Clock.GetUtcNow())
+            .Select(each => each.Key[Lasting.Length..].Split(':')).Where(parts => parts.Length == 3).Select(parts => (int.Parse(parts[0]), int.Parse(parts[2])))];
+
+    /// <summary>A hero eats or drinks something: it takes it to its fights, and shows it once it is played.</summary>
+    /// <returns>False when that would leave nothing in it.</returns>
+    public bool Keep(WakfuConnection client, long hero, SpellEffect effect, int level)
+    {
+        bool any = false;
+        foreach (SpellEffect each in Within(effect).Where(each => !each.Waits && each.Values.Count > 0 && Holds(client, each.Criterion)))
+        {
+            int state = (int)each.Values[0].Base;
+            if (Traits is not { } traits || Spells?.State(state) is not { } known || each.Action is not (EffectAction.PutState or EffectAction.TakeState))
+                continue;
+            int at = Math.Min(each.Action == EffectAction.PutState && each.Values.Count > 1 ? Math.Max(1, each.Values[1].Whole(level)) : 1, known.MaxLevel);
+            if (each.Action == EffectAction.PutState && known.IsInstant)
+            {
+                foreach (SpellEffect more in known.Effects.Select(Spells.Effect).OfType<SpellEffect>().Where(more => more.IsAt(at)))
+                    any |= Keep(client, hero, more, at);
+                continue;
+            }
+
+            bool has = LastingOf(hero).Any(there => there.State == state), better = LastingOf(hero).Any(there => there.State == state && there.Level > at);
+            if (each.Action == EffectAction.PutState ? known.SecondsAt(at) <= 0 || (has && (better || !known.Replaceable)) : !has)
+                continue;
+            foreach (string name in traits.Starting(hero, $"{Lasting}{state}:").Keys)
+                traits.Forget(hero, name);
+            if (each.Action == EffectAction.PutState)
+                traits.Set(hero, $"{Lasting}{state}:{each.Id}:{at}", (Clock.GetUtcNow() + TimeSpan.FromSeconds(known.SecondsAt(at))).ToUnixTimeMilliseconds());
+            any = true;
+        }
+
+        return any;
     }
 
     private async Task EndLaterAsync(WakfuConnection client, WorldState put, TimeSpan time)
