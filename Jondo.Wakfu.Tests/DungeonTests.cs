@@ -36,6 +36,30 @@ public sealed class DungeonTests : IAsyncLifetime
         _store.Dispose();
     }
 
+    [Fact]
+    public void Bovis_waits_beyond_three_gates_and_Mimi_joins_at_the_rescue()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        Dungeons dungeons = Load(folder);
+        Assert.Null(dungeons.Of(1002));
+        DungeonPlan plan = dungeons.PlanOf(1002)!;
+        Assert.Same(Assert.Single(plan.GatesOf(25596)), Assert.Single(plan.GatesOf(25581)));
+        var rooms = dungeons.AreasOf(1002).OrderBy(area => area.Room).ToArray();
+        Assert.Equal(4, rooms.Length);
+        HashSet<int> beaten = [];
+        foreach (var room in rooms)
+        {
+            Assert.True(room.Together);
+            Assert.Equal(beaten.Count, room.Room);
+            Assert.Equal(room.Room < 2 ? 0 : 3854, room.Ally);
+            Assert.Equal(room.Room == 3, room.Monsters.Contains(3845));
+            Assert.Equal(room.Room == 2, room.Monsters.Contains(3840));
+            Assert.True(plan.Open(beaten).Rooms.SetEquals(beaten.Append(room.Room)));
+            beaten.Add(room.Room);
+        }
+    }
+
     private static Dungeons Load(string folder) => new(folder, new WorldMaps(folder), Monster.All(folder), new WakfuSettings().ContentFolder);
 
     /// <summary>Beats the rooms of every dungeon in every order there is: nobody gets to the boss before its time, nor is left inside.</summary>

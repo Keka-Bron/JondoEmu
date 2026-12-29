@@ -98,7 +98,7 @@ public sealed class MonsterGroups : IAsyncDisposable
     }
 
     /// <summary>Whether the monsters of a world wait for the step of a story each player is at: then each party has its own.</summary>
-    public bool IsOfAStory(long world) => _areas[world].Any(area => area.When.Length > 0 || area.Ally > 0);
+    public bool IsOfAStory(long world) => Dungeons?.IsStoryMap(world) == true || _areas[world].Any(area => area.When.Length > 0 || area.Ally > 0);
 
     public Monster? KindOf(int kind) => _kinds.GetValueOrDefault(kind);
 

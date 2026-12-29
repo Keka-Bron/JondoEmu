@@ -200,6 +200,9 @@ public sealed class DungeonPlan
                 }
 
                 _barriers.Add([.. cells]);
+                // The first Bovis gate also has a blocking interaction on the same cell.
+                if (_world == 1002 && one.Any(door => door.Id == 25596))
+                    one.AddRange(elements.Where(element => element is { Id: 25581, Kind: ElementKind.Activable }));
                 _doors.Add(one);
             }
 

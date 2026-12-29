@@ -56,7 +56,7 @@ public sealed class DungeonDoors(Scenery scenery, Population population, Action<
         return element.Kind switch
         {
             // An open door is seen open, if the client has a picture of it; some gates have only that of the bars down, and go away.
-            ElementKind.Door => Scenery.AsMade(element) with
+            ElementKind.Door or ElementKind.Activable => Scenery.AsMade(element) with
             {
                 State = passes ? Opened : element.State, Visible = !passes || scenery.Looks?.HasItsOwn(element, Opened) == true, Usable = false, Blocks = !passes,
             },
