@@ -180,6 +180,7 @@ public sealed record Reveal(long Element, string When)
 /// <param name="When">What has to hold, in the client's own words; the first one that does is the one that happens.</param>
 public sealed record Touch(long Element, string When, Deed Deed)
 {
+    public int? Action { get; init; }
     public long World { get; init; }
 }
 
@@ -501,9 +502,10 @@ public sealed class Residents(NpcContent content, QuestHandler quests, Action<st
     }
 
     /// <summary>A player uses something of a world; false when that does nothing for it.</summary>
-    public async Task<bool> TouchAsync(WakfuConnection client, long element)
+    public async Task<bool> TouchAsync(WakfuConnection client, long element, int action = 0)
     {
         if (_dialogs.Count == 0 || IsPlaying(client) || content.Touches.FirstOrDefault(touch => touch.Element == element
+            && (touch.Action is null || touch.Action == action)
             && (touch.World == 0 || touch.World == client.Character?.Place.World) && quests.QuestionsOf(client)?.Holds(touch.When) == true) is not { } what)
             return false;
         await DoAsync(client, what.Deed);

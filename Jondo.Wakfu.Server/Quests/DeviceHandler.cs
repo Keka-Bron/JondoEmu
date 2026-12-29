@@ -54,12 +54,12 @@ public sealed class DeviceHandler(QuestHandler quests, ItemHandler items, Travel
     public Func<WakfuConnection, WorldElement, bool> Works { get; set; } = (_, _) => true;
 
     /// <summary>Does what a quest has for something of the world; false when none has anything.</summary>
-    public Func<WakfuConnection, long, Task<bool>> Story { get; set; } = (_, _) => Task.FromResult(false);
+    public Func<WakfuConnection, long, int, Task<bool>> Story { get; set; } = (_, _, _) => Task.FromResult(false);
 
     private async Task ActAsync(WakfuConnection client, ElementActionRequest asked)
     {
         const int uses = 0, opens = 12, closes = 13, reads = 28;
-        if (await Furniture(client, asked.ElementId, asked.Action) || travels.AtHand(client, asked.ElementId) is not null && await Story(client, asked.ElementId))
+        if (await Furniture(client, asked.ElementId, asked.Action) || travels.AtHand(client, asked.ElementId) is not null && await Story(client, asked.ElementId, asked.Action))
             return;
         if (asked.Action == uses && travels.AtHand(client, asked.ElementId) is { Kind: ElementKind.Phoenix } phoenix)
             await LinkAsync(client, phoenix);
@@ -219,7 +219,7 @@ public sealed class DeviceHandler(QuestHandler quests, ItemHandler items, Travel
                 if (step.Id is 1535 or 1539 or 1540 or 1541 or 1547 or 1549 or 1550 or 1553 or 1554 or 1555 or 1557 or 1558 or 1559 or 1561 or 1562 or 1565 or 1566 or 1567 or 1570 or 1571 or 1572 or 1576 or 1580)
                     await client.SendAsync(new ElementScript(elementId, step.Id, client.Character!.Id));
                 // The sanctuary frescos and Astrub guard post bubbles use no server parameters.
-                if (step.Id is 467 or 470 or 471 or 1460 or 1461 or 1506 or 1509 or 1512 or 1515 || IsInspectionFallback(step.Id))
+                if (step.Id is 467 or 470 or 471 or 1460 or 1461 or 1506 or 1509 or 1512 or 1515 or 2428 or 2429 or 2430 || IsInspectionFallback(step.Id))
                     await client.SendAsync(new ElementScript(elementId, step.Id));
                 break;
             case ActivableEffect.Teleport when Place.Read(step.Parameters) is { } place:

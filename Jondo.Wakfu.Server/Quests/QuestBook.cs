@@ -79,7 +79,7 @@ public sealed class QuestBook
     public IReadOnlyList<int> Counted { get; }
 
     /// <summary>What comes after another without saying so in its condition: the tour of Astrub speaks of what is won at the end of the arrival there.</summary>
-    internal static IReadOnlyDictionary<int, int> Follows { get; } = new Dictionary<int, int> { [5569] = 5568 };
+    internal static IReadOnlyDictionary<int, int> Follows { get; } = new Dictionary<int, int> { [5569] = 5568, [2711] = 2710 };
 
     /// <summary>What waits for another without coming by itself when that one ends: the path to the port, for the temple of Ogrest's Cult.</summary>
     internal static IReadOnlyDictionary<int, int> Waits { get; } = new Dictionary<int, int> { [1676] = 2170 };

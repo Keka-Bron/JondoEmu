@@ -255,6 +255,79 @@ public sealed class QuestTests : IAsyncLifetime
         Assert.Equal([3226, 3228, 3229, 3230], new[] { 8010, 8011, 8015, 8016 }.Select(id => people.Replies[id]));
         Assert.Equal(5313, book.Content.Ends[8017]);
         Assert.Contains(2698, book.After[2692]);
+        Assert.DoesNotContain(5333, book.ByWorld[1134]);
+        Assert.DoesNotContain(5334, book.ByWorld[1134]);
+        Assert.Equal([3252, 3253, 3254, 3287], new[] { 8013, 8051, 8052, 8106 }.Select(id => people.Replies[id]));
+        Assert.Equal(5333, book.Content.Ends[8053]);
+        Assert.Contains(5334, book.ByArriving[1003]);
+        Assert.Equal([1003, 19, -12, 1], people.Deeds[8107].Travel);
+    }
+
+    [Fact]
+    public void The_temple_door_plays_the_archaeologists_scene_and_only_their_final_answers_count()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        var book = Book(folder);
+        var people = NpcContent.Load(new WakfuSettings().ContentFolder);
+        foreach (long element in new long[] { 25603, 25604, 25605 })
+            Assert.DoesNotContain(5335, book.ByUse[element]);
+        var door = Assert.Single(people.Touches, t => t.Element == 25603 && t.Deed.Scene.FirstOrDefault() == 2055);
+        Assert.Equal("IsAchievementRunning(2701)", door.When);
+        Assert.Equal([2055, 16299], door.Deed.Scene);
+        Assert.Equal([5335], door.Deed.Then!.Goals);
+        Assert.Equal([3827, 3828, 3829, 3831, 3830], door.Deed.Cast);
+        foreach (int kind in door.Deed.Cast)
+            Assert.Single(people.Npcs, npc => npc.World == 1003 && npc.Kind == kind);
+        Assert.Equal(3293, people.Replies[8068]);
+        Assert.Equal(5336, book.Content.Ends[8073]);
+        Assert.Equal(5337, book.Content.Ends[8119]);
+        Assert.Equal(5338, book.Content.Ends[8072]);
+        Assert.DoesNotContain(5337, book.ByTalk[3829]);
+        Assert.DoesNotContain(5338, book.ByTalk[3827]);
+    }
+
+    [Fact]
+    public void Magnum_requires_the_last_reply_and_Mimi_waits_for_the_lair()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        var book = Book(folder);
+        var people = NpcContent.Load(new WakfuSettings().ContentFolder);
+        Assert.Equal(3225, Assert.Single(people.Npcs, npc => npc.World == 1134 && npc.Kind == 3819).Dialog);
+        Assert.Equal([3275, 3276, 3277, 3278, 3279, 3280, 3281, 3282],
+            new[] { 8008, 8074, 8075, 8080, 8083, 8084, 8086, 8088 }.Select(id => people.Replies[id]));
+        Assert.Equal([5339, 5342, 5344, 5347, 5348],
+            new[] { 8078, 8081, 8085, 8087, 8089 }.Select(id => book.Content.Ends[id]));
+        foreach (int goal in new[] { 5339, 5342, 5344, 5347 })
+            Assert.DoesNotContain(goal, book.ByTalk[3819]);
+        Assert.DoesNotContain(5348, book.ByWorld[1134]);
+        var log = new QuestLog();
+        Assert.False(book.Unlocked(2711, log));
+        log.Finished[2710] = 1;
+        Assert.True(book.Unlocked(2711, log));
+        Assert.Contains(2711, book.After[2710]);
+    }
+
+    [Fact]
+    public void The_well_uses_the_observe_action_and_requires_victory_after_the_scene()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        var people = NpcContent.Load(new WakfuSettings().ContentFolder);
+        var well = Assert.Single(people.Touches, t => t.Element == 25457);
+        Assert.Equal(1134L, well.World);
+        Assert.Equal(1, well.Action); // The UI sends 0 for use and 1 for inspect, not the table row number.
+        Assert.Contains("IsAchievementRunning(2706)", well.When);
+        Assert.Contains("not IsAchievementObjectiveComplete(5340)", well.When);
+        Assert.Equal([2040, 16118], well.Deed.Scene);
+        Assert.Empty(well.Deed.Goals);
+        var battle = well.Deed.Then!;
+        Assert.Empty(battle.Goals);
+        Assert.Equal(3812, battle.Fight);
+        Assert.Equal([3811], battle.With);
+        Assert.Equal([5340], battle.Won!.Goals);
+        Assert.DoesNotContain(5340, Book(folder).ByUse[25457]);
     }
 
     [Fact]
