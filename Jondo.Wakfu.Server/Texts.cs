@@ -3,6 +3,14 @@ namespace Jondo.Wakfu.Server;
 /// <summary>What the server itself says, in the languages of the client; English for any other.</summary>
 internal static class Texts
 {
+    public static string CarryRelic(string language) => In(language,
+        "Carry the artifact to the museum crate.", "Lleva el artefacto a la caja del museo.",
+        "Apporte l’artéfact à la caisse du musée.", "Leve o artefato ao caixote do museu.");
+
+    public static string DroppedRelic(string language) => In(language,
+        "The artifact broke. Pick up another one.", "El artefacto se rompió. Recoge otro.",
+        "L’artéfact s’est brisé. Retourne en chercher un autre.", "O artefato quebrou. Pegue outro.");
+
     public static string NoPlayer(string language) => In(language,
         "Player offline", "Jugador desconectado", "Joueur hors ligne", "Jogador desconectado");
 

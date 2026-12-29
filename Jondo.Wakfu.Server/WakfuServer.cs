@@ -455,6 +455,14 @@ public sealed partial class WakfuServer : IAsyncDisposable
             await _crafts.LeaveAsync(client);
             await _looks.StopEmoteAsync(client);
             await _machines.StandAsync(client);
+            if (client.Character is { Place.World: 1001 } leader && client.DigSite is { } site && _scenery.Elements is { } elements)
+            {
+                var result = site.Carry(leader.Id, client.Walk, elements.Of(1001), out var credited);
+                if (result == DigSite.Result.Dropped)
+                    await StaffCommands.SayAsync(client, Texts.DroppedRelic(client.Language));
+                else if (result == DigSite.Result.Delivered)
+                    await _quests.DoneAsync(client, [5332], credited!.Contains);
+            }
             await _quests.ArrivedAsync(client);
             await _residents.WalkedAsync(client);
             await _ecosystems.LookAsync(client);
