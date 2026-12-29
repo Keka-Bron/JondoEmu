@@ -2,7 +2,9 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
+using System.Threading;
 using System.Threading.Tasks;
 using Jondo.Unity.Protocol;
 using Jondo.Unity.Server.Network;
@@ -241,7 +243,7 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>Whether a raid's element can be used: a boat not revealed; a ball of the board whose turn it is, the enigma not solved.</summary>
         public static bool Usable(RaidInstance raid, long mapId, int elementId)
         {
-            if (raid == null) return false;
+            if (raid == null || !raid.Running) return false;
             int boat = BoatAt(raid, mapId, elementId);
             if (boat >= 0) return !Has(raid, RevealedVariable, boat);
             int board = BoardAt(Raids.Of(raid.RaidId), mapId, elementId);
@@ -251,6 +253,10 @@ namespace Jondo.Unity.Server.Managers
         public static bool Usable(long characterId, long mapId, int elementId) => Usable(GuildRaidManager.RaidOf(characterId), mapId, elementId);
 
         public static bool Solved(RaidInstance raid) => raid != null && raid.GoalAt(Goal) >= Boats;
+
+        // Both maps and the paper boats share a single turn and bit masks. Keep a shot
+        // atomic across animation sends, without holding up other raids or retaining old ones.
+        private static readonly ConditionalWeakTable<RaidInstance, SemaphoreSlim> Clicks = new();
 
         public static Task<bool> PressAsync(GameSession session, int elementId, int skillId)
             => PressAsync(session, GuildRaidManager.RaidOf(session.CharacterId), session.MapId, elementId, skillId);
@@ -263,9 +269,19 @@ namespace Jondo.Unity.Server.Managers
             int board = work == null ? -1 : BoardAt(Raids.Of(raid.RaidId), mapId, elementId);
             if (boat < 0 && board < 0) return false;
             if (session != null) await session.SendAsync(InteractiveUseMessages.Ended(elementId));
-            if (boat >= 0) await RevealAsync(raid, work, boat);
-            else await AimAsync(raid, work, board, work.Boards[board].Balls[elementId]);
-            return true;
+            var gate = Clicks.GetValue(raid, static _ => new SemaphoreSlim(1, 1));
+            await gate.WaitAsync();
+            try
+            {
+                if (!raid.Running || Solved(raid)) return true;
+                if (boat >= 0) await RevealAsync(raid, work, boat);
+                else await AimAsync(raid, work, board, work.Boards[board].Balls[elementId]);
+                return true;
+            }
+            finally
+            {
+                gate.Release();
+            }
         }
 
         /// <summary>A boat revealed: gone from the Obra, floating on its board's square.</summary>
@@ -364,7 +380,7 @@ namespace Jondo.Unity.Server.Managers
             Console.WriteLine($"[Raid] {raid.Uuid}: board {board} misses {Square(letter, number)}; the boats float again, a life lost.");
             await Handlers.GuildRaidHandler.TellRunningStateAsync(raid);
             await GuildRaidManager.LoseHealthAsync(raid, 1);
-            await SetTurnAsync(raid, work, 0);
+            if (raid.Running) await SetTurnAsync(raid, work, 0);
         }
 
         /// <summary>The turn given to a board: its ball green, the other's red, and its balls offered.</summary>

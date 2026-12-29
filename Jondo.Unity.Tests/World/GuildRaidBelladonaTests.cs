@@ -136,6 +136,39 @@ namespace Jondo.Unity.Tests.World
             GuildRaidStagings.Forget(raid);
         }
 
+        [Fact]
+        public async Task Late_clicks_cannot_reveal_or_fire_after_the_raid_ends()
+        {
+            if (Reserva == null) return;
+            var raid = Raid(604);
+            GuildRaidBelladona.Set(raid, new[] { 0, 1, 2, 3, 4, 5 }, new[] { 0, 1, 2, 12, 16, 20 });
+            var slot = Reserva.Slots[0];
+            Assert.True(raid.Finish(RaidInstance.Ending.Captain, DateTimeOffset.UtcNow));
+            Assert.False(GuildRaidBelladona.Usable(raid, slot.MapId, slot.Element.Id));
+            Assert.False(GuildRaidBelladona.Usable(raid, Reserva.Boards[0].MapId, 540002));
+            await GuildRaidBelladona.PressAsync(null, raid, slot.MapId, slot.Element.Id, GuildRaidBelladona.BoatSkill);
+            await FireAsync(raid, 0, 4, 3);
+            Assert.Equal(0, raid.Get(GuildRaidBelladona.RevealedVariable));
+            Assert.Equal(Gardens.Health, raid.Health);
+            GuildRaidStagings.Forget(raid);
+        }
+
+        [Fact]
+        public async Task Simultaneous_clicks_on_the_same_board_only_sink_one_boat()
+        {
+            if (Reserva == null) return;
+            var raid = Raid(605);
+            GuildRaidBelladona.Set(raid, new[] { 0, 1, 2, 3, 4, 5 }, new[] { 0, 1, 2, 12, 16, 20 });
+            await RevealAllAsync(raid);
+            await Task.WhenAll(Enumerable.Range(0, 12).Select(_ => Task.Run(() => FireAsync(raid, 0, 1, 1))));
+            Assert.Equal(1, raid.GoalAt(GuildRaidBelladona.Goal));
+            Assert.Equal(1, raid.Get(GuildRaidBelladona.TurnVariable));
+            Assert.Equal(Gardens.Health, raid.Health);
+            await FireAsync(raid, 1, 1, 2);
+            Assert.Equal(2, raid.GoalAt(GuildRaidBelladona.Goal));
+            GuildRaidStagings.Forget(raid);
+        }
+
         /// <summary>A boat not revealed is not there to be hit: a shot at its square misses.</summary>
         [Fact]
         public async Task A_boat_not_revealed_is_missed()
