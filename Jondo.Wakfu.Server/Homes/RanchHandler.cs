@@ -396,7 +396,9 @@ public sealed partial class RanchHandler(IWakfuRanches store, WorldEntry worlds,
                 return;
             ranch.Littered = clock.GetUtcNow();
             store.Save(book);
-            kept = [.. ranch.Buildings.SelectMany(CellsOf), .. book.Creatures.Where(each => each.Ranch == kind.Id).Select(each => (each.X, each.Y))];
+            // Nothing grows by itself inside of a paddock: what its creatures leave there is another matter.
+            kept = [.. ranch.Buildings.SelectMany(CellsOf), .. book.Creatures.Where(each => each.Ranch == kind.Id).Select(each => (each.X, each.Y)),
+                .. kind.Sectors.SelectMany(sector => PaddocksOf(kind, ranch, sector.Id)).SelectMany(paddock => paddock.Inside)];
         }
 
         int door = SectorAt(kind, kind.X, kind.Y);

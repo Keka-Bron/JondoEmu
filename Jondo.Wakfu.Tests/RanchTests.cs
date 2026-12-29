@@ -322,9 +322,10 @@ public sealed class RanchTests : IAsyncLifetime
         RanchCreature sort = RanchCreature.All(folder)[8];
         RanchSupply feed = kinds[Feeder].Supplies.First(supply => sort.Traits.Contains(supply.Diet)), drink = kinds[Trough].Supplies.Single();
 
-        // A paddock with a creature, and in it a feeder and a trough where there has never been anything.
+        // A paddock with a creature, and in it a feeder and a trough where there has never been anything. The island is full of weeds around it.
+        _server.Ranches.AtFirst = 200;
         RanchBook book = _store.Storage.Ranches.Of(account);
-        Ranch ranch = book.Ranches[1] = new Ranch { Littered = _clock.GetUtcNow() };
+        Ranch ranch = book.Ranches[1] = new Ranch();
         foreach (var (cell, at) in Square((8, 8)).Where(cell => cell.X is 8 or 12 || cell.Y is 8 or 12).Select((cell, at) => (cell, at)))
             ranch.Buildings.Add(new PlacedBuilding(at + 1, Fence, 1, true, 0, cell.X, cell.Y));
         ranch.Buildings.Add(new PlacedBuilding(food, Feeder, 1, false, 1, 9, 9));
@@ -349,6 +350,10 @@ public sealed class RanchTests : IAsyncLifetime
             await client.WaitForAsync("EnterWorld");
             await client.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
             await client.WaitForAsync("ActorSpawnPhase");
+
+            List<RanchGrowth> weeds = _store.Storage.Ranches.Of(account).Ranches[1].Growing;
+            Assert.True(weeds.Count > 200);
+            Assert.DoesNotContain(weeds, each => each is { X: > 8 and < 12, Y: > 8 and < 12 });
 
             // The client looks for what a building holds among the items it takes: with anything else, it draws it full and says that it is empty.
             async Task<(long Uid, int Look, int Item, int Quantity, long Model, short State)> ChangedAsync()

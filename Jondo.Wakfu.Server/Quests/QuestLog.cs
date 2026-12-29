@@ -26,7 +26,23 @@ public sealed class QuestLog
     /// <summary>Boss victories witnessed before accepting the Disciple's list (dialog 2406).</summary>
     public HashSet<int> DiscipleVictories { get; init; } = [];
 
-    public HashSet<int> Followed { get; init; } = [];
+    /// <summary>No client shows more of them at the side of the screen (bfK.Bl); the oldest goes when another comes.</summary>
+    public const int MostFollowed = 4;
+
+    /// <summary>The ones shown at the side of the screen, the oldest first.</summary>
+    public List<int> Followed { get; init => field = [.. value.Distinct().TakeLast(MostFollowed)]; } = [];
+
+    /// <summary>Shows a quest at the side of the screen.</summary>
+    /// <returns>Those that had to go for it; null when it was there already.</returns>
+    public IReadOnlyList<int>? Follow(int quest)
+    {
+        if (Followed.Contains(quest))
+            return null;
+        int[] gone = [.. Followed.Take(Math.Max(0, Followed.Count - MostFollowed + 1))];
+        Followed.RemoveRange(0, gone.Length);
+        Followed.Add(quest);
+        return gone;
+    }
 
     /// <summary>Forgets all of a quest.</summary>
     public void Forget(Data.Quest quest)

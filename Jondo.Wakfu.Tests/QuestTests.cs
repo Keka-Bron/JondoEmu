@@ -161,7 +161,7 @@ public sealed class QuestTests : IAsyncLifetime
         long id = _store.Add(new WakfuCharacter(0, 3, "Maloren", 8, [1, 2], new Place(House, 0, 0, 0)))!.Id;
         QuestLog log = new();
         log.Started[1612] = log.Started[Meeting] = 1;
-        log.Followed.UnionWith([1612, Meeting]);
+        log.Followed.AddRange([1612, Meeting]);
         _store.Storage.Quests.Save(id, log);
         _server.Parts.Quests.SheetOf(id, 50);
         Assert.Contains(1612, _store.Storage.Quests.Of(id).Followed);
@@ -1381,5 +1381,17 @@ public sealed class QuestTests : IAsyncLifetime
         Assert.Equal([3811], battle.With);
         Assert.Equal([5340], battle.Won!.Goals);
         Assert.DoesNotContain(5340, Book(folder).ByUse[25457]);
+    }
+
+    /// <summary>The client shows four quests at the side of the screen and lets the oldest go for a fifth; those that had more keep the last ones.</summary>
+    [Fact]
+    public void No_more_than_four_quests_are_followed()
+    {
+        var log = new QuestLog();
+        Assert.All(new[] { 1, 2, 3, 4 }, quest => Assert.Equal([], log.Follow(quest)!));
+        Assert.Null(log.Follow(2));
+        Assert.Equal([1], log.Follow(5)!);
+        Assert.Equal([2, 3, 4, 5], log.Followed);
+        Assert.Equal([6, 7, 8, 9], new QuestLog { Followed = [1, 2, 3, 4, 5, 6, 7, 8, 9] }.Followed);
     }
 }

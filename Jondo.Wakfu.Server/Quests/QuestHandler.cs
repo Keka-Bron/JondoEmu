@@ -71,8 +71,11 @@ public sealed partial class QuestHandler(
             QuestFollowRequest asked = QuestFollowRequest.Read(body);
             if (client is not { Character: { } character, Quests: { } quests } || Book?.Quests.ContainsKey(asked.Quest) != true)
                 return;
-            if (asked.Followed ? quests.Followed.Add(asked.Quest) : quests.Followed.Remove(asked.Quest))
+            IReadOnlyList<int>? gone = asked.Followed ? quests.Follow(asked.Quest) : quests.Followed.Remove(asked.Quest) ? [] : null;
+            if (gone is not null)
                 store.Save(character.Id, quests);
+            foreach (int quest in gone ?? [])
+                await client.SendAsync(new QuestFollowed(character.Id, quest, Followed: false));
             await client.SendAsync(new QuestFollowed(character.Id, asked.Quest, asked.Followed));
         };
     }
@@ -156,7 +159,7 @@ public sealed partial class QuestHandler(
             [.. quests.Goals.Where(book.Goals.ContainsKey)])
         {
             Variables = quests.Variables.Where(each => book.Variables.ContainsKey(each.Key)).ToDictionary(each => book.Variables[each.Key], each => each.Value),
-            Followed = [.. quests.Followed.Where(book.Quests.ContainsKey).Take(byte.MaxValue)],
+            Followed = [.. quests.Followed.Where(book.Quests.ContainsKey)],
         };
     }
 
@@ -517,11 +520,12 @@ public sealed partial class QuestHandler(
             quests.GuildAtStart[quest] = client.Client.Guild.Id;
         }
         quests.Started[quest] = Now;
-        if (what.Kind != 0)
-            quests.Followed.Add(quest);
+        IReadOnlyList<int> gone = what.Kind != 0 ? quests.Follow(quest) ?? [] : [];
         store.Save(character.Id, quests);
         log($"character {character.Id} starts quest {quest}");
         await client.SendAsync(new QuestStarted(character.Id, quest));
+        foreach (int old in gone)
+            await client.SendAsync(new QuestFollowed(character.Id, old, Followed: false));
         if (what.Kind != 0)
             await client.SendAsync(new QuestFollowed(character.Id, quest, Followed: true));
         if (!client.IsHero && content.Supplies.TryGetValue(quest, out var supplies))

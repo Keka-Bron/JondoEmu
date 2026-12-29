@@ -49,7 +49,7 @@ public sealed class CommunityTests
         await using var server = new WakfuServer(new WakfuSettings { Port = 0 }, new FakeAccounts(), store.Storage, _ => { }, clock);
         server.UseClient(folder);
         server.Start();
-        const string login = "meridian", name = "Liorane";
+        const string login = "meridian", name = "Norwen";
         long id = store.Add(new WakfuCharacter(0, login.Length, name, 8, [], new Place(527, 8, 53, 0))
             { IsNew = false, Experience = Experience.Of(190) })!.Id;
         (FakeClient client, _) = await FakeClient.ArriveAsync(server.Port, login);
