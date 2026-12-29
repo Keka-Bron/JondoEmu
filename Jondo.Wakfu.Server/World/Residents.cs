@@ -112,6 +112,9 @@ public sealed record Deed
     public IReadOnlyList<IReadOnlyList<int>> OwnStates { get; init; } = [];
     public bool FromBehind { get; init; }
 
+    /// <summary>The monster kind fighting alongside the player, if any.</summary>
+    public int Ally { get; init; }
+
     /// <summary>The cells where that fight begins, the player's first and then those of the monsters; by lot when it says nothing.</summary>
     public IReadOnlyList<IReadOnlyList<int>> Starts { get; init; } = [];
 
@@ -475,13 +478,18 @@ public sealed partial class Residents(NpcContent content, QuestHandler quests, A
 
     private Task WalkedAsync(WakfuConnection client, bool arriving) => TrySnareAsync(client, arriving, null);
 
-    // Some cutscene maps have no interactable exits. Only admit the player if the
-    // arrival scene itself schedules a guaranteed transfer back to another world.
+    // A map without doors needs a return on every outcome of its arrival event.
+    internal static bool ReturnsFrom(Deed deed, long source) =>
+        deed is { Scene.Count: 2, SceneDurationMs: > 0, Then.Travel: [var world, _, _, _] } && world != source
+        || deed is { Puzzle: not null, When.Length: 0,
+            Won: { When.Length: 0, Travel: [var win, _, _, _] },
+            Lost: { When.Length: 0, Travel: [var loss, _, _, _] } }
+            && win != source && loss != source;
+
     internal bool HasStoryReturn(WakfuConnection client, Place at) =>
         !client.SkipsStories && _dialogs.Count > 0 && content.Snares.Any(snare =>
             snare.Arriving && snare.Emote == 0 && snare.World == at.World && snare.X == at.X && snare.Y == at.Y
-            && snare.Deed is { Scene.Count: 2, SceneDurationMs: > 0, Then.Travel: [var world, _, _, _] }
-            && world != at.World && quests.QuestionsOf(client)?.Holds(snare.When) == true);
+            && ReturnsFrom(snare.Deed, at.World) && quests.QuestionsOf(client)?.Holds(snare.When) == true);
 
     /// <summary>
     /// Whether some quest of a player goes on in a world: one it is at has something left to do there, by the client's own table, or
@@ -672,7 +680,7 @@ public sealed partial class Residents(NpcContent content, QuestHandler quests, A
             && MonstersHere(player.Place).FirstOrDefault(group => group.Monsters[0].Kind.Id == deed.AttackGroup) is { } target)
             await AttackAsync(client, target.Monsters[0].Id);
         if (deed.Fight != 0)
-            await MeetAsync(client, [deed.Fight, .. deed.With], new Fights.Ordeal(deed.Health, deed.Rounds, deed.Damage) { States = deed.States, OwnStates = deed.OwnStates, FromBehind = deed.FromBehind, Starts = deed.Starts, Ground = deed.Ground }, AfterAsync);
+            await MeetAsync(client, [deed.Fight, .. deed.With], new Fights.Ordeal(deed.Health, deed.Rounds, deed.Damage) { States = deed.States, OwnStates = deed.OwnStates, FromBehind = deed.FromBehind, Starts = deed.Starts, Ally = deed.Ally, Ground = deed.Ground }, AfterAsync);
         if (deed.Puzzle is { } puzzle)
             await PlayAsync(client, puzzle, AfterAsync);
 

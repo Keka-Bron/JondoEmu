@@ -701,6 +701,65 @@ public sealed class QuestTests : IAsyncLifetime
         Assert.Equal(1095, exit.World);
     }
 
+    [Theory]
+    [InlineData(20008, "rest", "sit")]
+    [InlineData(20007, "fear", "sit")]
+    [InlineData(20015, "fear", "rest")]
+    public void Last_temple_plate_raises_the_final_bridge_in_any_order(int emote, string first, string second)
+    {
+        var people = NpcContent.Load(new WakfuSettings().ContentFolder);
+        var plate = Assert.Single(people.Snares, s => s.World == 1095 && s.Emote == emote);
+        var deed = plate.Deed;
+        Assert.Contains($"GetAchievementVariable(\"temple.{first}\") == 1", deed.When);
+        Assert.Contains($"GetAchievementVariable(\"temple.{second}\") == 1", deed.When);
+        Assert.Equal(new[] { 2200, 18090 }, deed.Scene);
+        Assert.Equal(new[] { 0, 0, 4151, 4149, 4165 }, deed.Cast);
+        Assert.Equal(new[] { 6311 }, deed.Goals);
+        Assert.Empty(deed.Instead!.Scene);
+        Assert.Equal(deed.Goals, deed.Instead.Goals);
+    }
+
+    [Fact]
+    public void Sakapuss_ambush_matches_the_four_raiders_and_Amelia()
+    {
+        var deed = NpcContent.Load(new WakfuSettings().ContentFolder).Deeds[9393];
+        Assert.Equal(4160, deed.Fight);
+        Assert.Equal(new[] { 4158, 4159, 4159 }, deed.With);
+        Assert.Equal(4190, deed.Ally);
+        Assert.Empty(deed.Goals);
+        Assert.Equal(new[] { 6318, 6316 }, deed.Won!.Goals);
+        Assert.Equal(new[] { 2201, 17963 }, deed.Won.Scene);
+    }
+
+    [Fact]
+    public void Diving_pool_requires_a_return_on_both_outcomes()
+    {
+        var pool = Assert.Single(NpcContent.Load(new WakfuSettings().ContentFolder).Snares,
+            s => s.World == 1103 && s.Arriving && s.X == 0 && s.Y == 0);
+        Assert.Contains("IsAchievementObjectiveComplete(6320)", pool.When);
+        var deed = pool.Deed;
+        Assert.True(Residents.ReturnsFrom(deed, pool.World));
+        Assert.False(Residents.ReturnsFrom(deed with { Won = null }, pool.World));
+        Assert.False(Residents.ReturnsFrom(deed with { Lost = null }, pool.World));
+        Assert.False(Residents.ReturnsFrom(deed with { Lost = new Deed { Travel = [1103, 0, 0, 0] } }, pool.World));
+        Assert.False(Residents.ReturnsFrom(deed with { Puzzle = null }, pool.World));
+    }
+
+    [Fact]
+    public void Mineral_tower_requires_the_captain_at_the_client_marker()
+    {
+        if (MapTests.Client is not { } folder) return;
+        var book = Book(folder);
+        Assert.True(book.Content.Goals[8322].TalkAtMarker);
+        Assert.Contains(8322, book.ByTalk[4671]);
+        var marker = Assert.Single(book.Goals[8322].Places);
+        Assert.Equal(1134, marker.World);
+        var people = NpcContent.Load(new WakfuSettings().ContentFolder);
+        Assert.Contains(people.Npcs, n => n.Kind == 4671 && n.World == marker.World
+            && n.X == marker.X && n.Y == marker.Y && n.Altitude == marker.Altitude);
+        Assert.Contains(people.Npcs, n => n.Kind == 4671 && n.World == 1096);
+    }
+
     [Fact]
     public void Palace_exit_uses_the_client_teleporter_after_defeating_the_boss()
     {
