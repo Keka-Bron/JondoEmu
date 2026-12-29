@@ -77,8 +77,7 @@ public sealed class EcosystemHandler(Population population, TimeProvider clock) 
         using var timer = new PeriodicTimer(Between, clock);
         try
         {
-            while (await timer.WaitForNextTickAsync(_stop.Token))
-                await RefreshAsync();
+            await timer.EachAsync(RefreshAsync, _stop.Token);
         }
         catch (OperationCanceledException)
         {

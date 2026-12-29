@@ -361,7 +361,7 @@ public sealed class PartyHandler : IAsyncDisposable
         using var timer = new PeriodicTimer(BetweenNews, clock);
         try
         {
-            while (await timer.WaitForNextTickAsync(_stop.Token))
+            await timer.EachAsync(async () =>
             {
                 List<(WakfuConnection, IToClient)> news = [];
                 lock (_gate)
@@ -375,7 +375,7 @@ public sealed class PartyHandler : IAsyncDisposable
                     }
 
                 await Population.TellAsync(news);
-            }
+            }, _stop.Token);
         }
         catch (OperationCanceledException)
         {

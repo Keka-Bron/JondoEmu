@@ -493,8 +493,7 @@ public sealed partial class GuildHandler : IAsyncDisposable
         using var often = new PeriodicTimer(BetweenLooks);
         try
         {
-            while (await often.WaitForNextTickAsync(_stop.Token))
-                await LookAsync();
+            await often.EachAsync(LookAsync, _stop.Token);
         }
         catch (OperationCanceledException)
         {

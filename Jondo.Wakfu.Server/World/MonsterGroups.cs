@@ -489,7 +489,7 @@ public sealed class MonsterGroups : IAsyncDisposable
 
         List<WorldMonster> monsters = [];
         HashSet<(int, int)> taken = [];
-        for (int left = area.Together ? kinds.Length : _dice.Next(area.Smallest, area.Biggest + 1); left > 0; left--)
+        for (int left = area.Together ? kinds.Length : area.SizeFor(_dice); left > 0; left--)
         {
             bool Fits(Place cell) => area.Within?.Invoke(cell) != false && IsFor(cell);
             // Where the maps let no monster be, as in some rooms of stories, they are around the first one all the same; so are those that
@@ -601,7 +601,7 @@ public sealed class MonsterGroups : IAsyncDisposable
         using var timer = new PeriodicTimer(BetweenWalks, _clock);
         try
         {
-            while (await timer.WaitForNextTickAsync(_stop.Token))
+            await timer.EachAsync(async () =>
             {
                 List<(WakfuConnection, IToClient)> news = [];
                 lock (_gate)
@@ -609,7 +609,7 @@ public sealed class MonsterGroups : IAsyncDisposable
                         if (!group.Fighting && group.BodiesOf is null && group.Watchers.Count > 0 && _dice.Next(3) == 0)
                             Stray(group, news);
                 await Population.TellAsync(news);
-            }
+            }, _stop.Token);
         }
         catch (OperationCanceledException)
         {

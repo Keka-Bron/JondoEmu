@@ -1,3 +1,4 @@
+using Jondo.Wakfu.Server;
 using Jondo.Wakfu.Protocol.Messages;
 using Jondo.Wakfu.Server.Crafts;
 using Jondo.Wakfu.Server.Data;
@@ -185,9 +186,10 @@ public sealed class GameplayTests
         Assert.Null(ResourceFields.NextOf(crop, _ => false, () => 0));
         Assert.Equal(rare, ResourceFields.NextOf(new(plant, crop.Place, ripe), _ => true, () => 0.015));
         Assert.Null(ResourceFields.NextOf(new(plant, crop.Place, ripe), _ => false, () => 0.09));
-        Assert.Equal(rare, ResourceFields.NextOf(new(plant, crop.Place, ripe), _ => false, () => 0.09, bonus: 900));
-        Assert.Equal(0.01, ResourceFields.RareChance(ResourceKind.Ore, true));
-        Assert.Equal(0.01, ResourceFields.RareChance(ResourceKind.Fish, true));
+        Assert.Equal(rare, ResourceFields.NextOf(new(plant, crop.Place, ripe), _ => false, () => 0.09, new WakfuRules { RareResourcePercent = 10 }));
+        Assert.Null(ResourceFields.NextOf(new(plant, crop.Place, ripe), _ => false, () => 0.09, new WakfuRules { RareFishPercent = 10 }));
+        Assert.Equal((0.02, 0.1), (ResourceFields.RareChance(ResourceKind.Ore, false), ResourceFields.RareChance(ResourceKind.Fish, false)));
+        Assert.Equal((0.5, 0.02), (ResourceFields.RareChance(ResourceKind.Fish, true, new() { RareFishPercent = 50 }), ResourceFields.RareChance(ResourceKind.Crop, true, new() { RareFishPercent = 50 })));
     }
 
     [Fact]

@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Jondo.Wakfu.Server;
 
 /// <summary>
@@ -21,7 +23,12 @@ public sealed record WakfuRules
     /// <summary>How much faster the resources of the world grow, in percent: with 100 they take half the time.</summary>
     public int GrowthBonusPercent { get; init; }
 
-    /// <summary>How much oftener the resources of the world come up rare, in percent: with 900 they do ten times as often.</summary>
+    /// <summary>How many of each hundred resources of the world come up rare, and how many fish; 0 leaves it as the game has it.</summary>
+    public int RareResourcePercent { get; init; }
+    public int RareFishPercent { get; init; }
+
+    /// <summary>What there was before those two, for the files that still have it: how much oftener than usual they came up rare.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public int RareBonusPercent { get; init; }
 
     /// <summary>Monsters with three times their health, that hurt three times as much.</summary>
@@ -58,14 +65,23 @@ public sealed record WakfuRules
     public static long More(long amount, int percent) => percent <= 0 || amount <= 0 ? amount : amount + (long)(amount * (decimal)percent / 100);
 
     /// <summary>These, with whatever makes no sense brought back to what does.</summary>
-    public WakfuRules Sound() => this with
+    public WakfuRules Sound() => RareBonusPercent > 0
+        ? (this with
+        {
+            RareBonusPercent = 0,
+            RareResourcePercent = RareResourcePercent > 0 ? RareResourcePercent : (int)Math.Min(100, More(200, RareBonusPercent) / 100),
+            RareFishPercent = RareFishPercent > 0 ? RareFishPercent : (int)Math.Min(100, More(1000, RareBonusPercent) / 100),
+        }).Sound()
+        : this with
     {
         ExperienceBonusPercent = Math.Clamp(ExperienceBonusPercent, 0, 10_000),
         CraftExperienceBonusPercent = Math.Clamp(CraftExperienceBonusPercent, 0, 10_000),
         DropBonusPercent = Math.Clamp(DropBonusPercent, 0, 10_000),
         KamasBonusPercent = Math.Clamp(KamasBonusPercent, 0, 10_000),
         GrowthBonusPercent = Math.Clamp(GrowthBonusPercent, 0, 10_000),
-        RareBonusPercent = Math.Clamp(RareBonusPercent, 0, 10_000),
+        RareBonusPercent = 0,
+        RareResourcePercent = Math.Clamp(RareResourcePercent, 0, 100),
+        RareFishPercent = Math.Clamp(RareFishPercent, 0, 100),
         CharactersPerAccount = Math.Clamp(CharactersPerAccount, 1, 20),
         HeroesTogether = Math.Clamp(HeroesTogether, 0, Social.PartyHandler.Most - 1),
         ChestTabs = Math.Clamp(ChestTabs, 1, Items.AccountChest.MostTabs),

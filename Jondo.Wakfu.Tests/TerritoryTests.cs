@@ -36,9 +36,17 @@ public sealed class TerritoryTests : IAsyncLifetime
     private void Begin(TimeProvider? clock = null)
     {
         _server = new WakfuServer(new WakfuSettings { Port = 0 }, new FakeAccounts(), _store.Storage, _ => { }, clock);
-        if (MapTests.Client is { } folder)
-            _server.UseClient(folder);
-        _server.Start();
+        void Start()
+        {
+            if (MapTests.Client is { } folder)
+                _server.UseClient(folder);
+            _server.Start();
+        }
+
+        if (clock is LaterClock later)
+            later.During(Start);
+        else
+            Start();
     }
 
     public async Task DisposeAsync()
@@ -341,7 +349,7 @@ public sealed class TerritoryTests : IAsyncLifetime
         await _server.DisposeAsync();
         var clock = new LaterClock();
         Begin(clock);
-        clock.Later = -Early;
+        clock.Later -= Early;
         var place = _territories.Of(1124).Single(x => x.Protector.Id == area).Ground.First();
         long id = Add(FakeAccounts.Staff, "Quenaris", 0, place);
         using var visitor = await EnterAsync(FakeAccounts.Staff, id, "Quenaris");

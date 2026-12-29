@@ -21,7 +21,9 @@ internal sealed class WakfuRulesView(Language language, GameSettings<WakfuRules>
             Percent("Drop", r.DropBonusPercent, v => Edited = Edited with { DropBonusPercent = v }),
             Percent("Kamas", r.KamasBonusPercent, v => Edited = Edited with { KamasBonusPercent = v }),
             Percent("Growth", r.GrowthBonusPercent, v => Edited = Edited with { GrowthBonusPercent = v }),
-            Percent("RareResources", r.RareBonusPercent, v => Edited = Edited with { RareBonusPercent = v }), CardHint("RatesHint")));
+            CardHint("RatesHint"),
+            Number("RareResources", "RareResourcesHint", r.RareResourcePercent, 0, 100, 1, "%", v => Edited = Edited with { RareResourcePercent = (int)v }),
+            Number("RareFish", "RareFishHint", r.RareFishPercent, 0, 100, 1, "%", v => Edited = Edited with { RareFishPercent = (int)v })));
         yield return ("Characters", () => Card("Characters",
             Whole("CharacterSlots", "CharacterSlotsHint", r.CharactersPerAccount, 1, 20, 1, v => Edited = Edited with { CharactersPerAccount = (int)v }),
             Whole("HeroesTogether", "HeroesTogetherHint", r.HeroesTogether, 0, 5, 1, v => Edited = Edited with { HeroesTogether = (int)v }),
