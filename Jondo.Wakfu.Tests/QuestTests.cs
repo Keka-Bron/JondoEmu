@@ -878,6 +878,57 @@ public sealed class QuestTests : IAsyncLifetime
         Assert.Contains(6449, Assert.IsType<Deed>(encounter.Deed.Then).Goals);
     }
 
+    [Fact]
+    public void The_trail_starts_only_after_all_camp_clues()
+    {
+        if (MapTests.Client is not { } folder) return;
+        var book = Book(folder);
+        var log = new QuestLog();
+        Assert.False(book.Unlocked(1617, log));
+        Assert.Contains(1617, book.After[1616]);
+        log.Finished[1616] = 1;
+        Assert.True(book.Unlocked(1617, log));
+        foreach (var (next, previous) in new[] { (1618, 1617), (1631, 1618), (1632, 1631) })
+        {
+            Assert.False(book.Unlocked(next, log));
+            Assert.Contains(next, book.After[previous]);
+            log.Finished[previous] = 1;
+            Assert.True(book.Unlocked(next, log));
+        }
+    }
+
+    [Theory]
+    [InlineData(3017, 20393)]
+    [InlineData(3018, 20405)]
+    [InlineData(3024, 20390)]
+    [InlineData(3025, 20389)]
+    [InlineData(3026, 20377)]
+    [InlineData(3030, 20395)]
+    [InlineData(3031, 20398)]
+    [InlineData(3032, 20380)]
+    public void Wild_Estate_inspections_require_the_correct_clue(int goal, int clue)
+    {
+        if (MapTests.Client is not { } folder) return;
+        var step = Book(folder).Content.Goals[goal];
+        Assert.Equal(0, step.Reach);
+        Assert.Equal(clue, Assert.Single(step.Use));
+        Assert.Equal(ElementKind.Activable, new WorldElements(folder).Of(goal == 3018 ? 713 : 711)[clue].Kind);
+    }
+
+    [Fact]
+    public void Mollusky_requires_the_boss_then_a_personal_egg_for_Coqueline()
+    {
+        if (MapTests.Client is not { } folder) return;
+        var content = Book(folder).Content;
+        var people = NpcContent.Load(new WakfuSettings().ContentFolder);
+        Assert.Equal(4240, Assert.Single(content.Goals[6731].Kill));
+        Assert.DoesNotContain(9672, content.Ends.Keys);
+        Assert.Equal(3806, people.Replies[9648]);
+        Assert.Equal(6732, content.Ends[9649]);
+        Assert.True(content.Goals[6732].IndividualHandIn);
+        Assert.Equal(1, content.Goals[6732].Items[21600]);
+    }
+
     [Theory]
     [InlineData(4140, 18034, 18029)]
     [InlineData(4171, 18035, 18235)]
