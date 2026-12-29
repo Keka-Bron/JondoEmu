@@ -236,6 +236,15 @@ namespace Jondo.Unity.Server.Managers
         public static Credited Credit(GuildStore.Guild guild, long characterId, int tokens, long points, DateTimeOffset when)
         {
             if (guild == null) return new Credited(0, 0, 0, 0);
+            // Keep the first contribution and milestone crossings in one order, even when
+            // two members finish their missions together.
+            lock (CreditGate) return CreditMember(guild, characterId, tokens, points, when);
+        }
+
+        private static readonly object CreditGate = new();
+
+        private static Credited CreditMember(GuildStore.Guild guild, long characterId, int tokens, long points, DateTimeOffset when)
+        {
             string weekName = GuildStore.WeekOf(when);
 
             int had = TokensOf(characterId, when);
@@ -255,7 +264,14 @@ namespace Jondo.Unity.Server.Managers
 
             var week = Of(guild.Id, when);
             var tier = TierOf(week.ActivityId);
-            if (tier == null || points <= 0) return new Credited(given, 0, 0, guild.Level);
+            if (tier == null) return new Credited(given, 0, 0, guild.Level);
+
+            // The first mission or donation unlocks earlier milestones too, even on a full
+            // gauge. Weekly tokens survive collection, so claiming cannot trigger a replay.
+            if (had == 0 && given > 0)
+                Acknowledge(characterId, tier.Milestones.Where(m => m.ActivityPoints <= week.Points)
+                    .Sum(m => m.AcknowledgmentPoints));
+            if (points <= 0) return new Credited(given, 0, 0, guild.Level);
 
             long before = week.Points;
             long after = Math.Min(tier.MaxPoints, before + points);
@@ -270,7 +286,7 @@ namespace Jondo.Unity.Server.Managers
                 GuildStore.Log(guild.Id, Network.GuildLogProtocol.WeeklyStep,
                     Network.GuildLogProtocol.WeeklyStepLine(steps.IndexOf(milestone) + 1, tier.Id));
             // Each milestone's acknowledgments, to whoever took part in the week -- earned tokens in
-            // it --, waiting in his weekly rewards window up to the cap. Who gets them is inferred.
+            // it --, waiting in his weekly rewards window up to the cap. Earlier milestones were handled above.
             int acknowledgments = reached.Sum(m => m.AcknowledgmentPoints);
             if (acknowledgments > 0)
                 foreach (var member in GuildStore.Members(guild.Id))
