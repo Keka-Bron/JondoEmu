@@ -103,6 +103,23 @@ namespace Jondo.Unity.Server.Managers
             return lit;
         }
 
+        // Map 239081984 numbers the halo targets by visual row. In cell/id order
+        // the first four fish carry staging IDs 13x, 9x, 5x and 1x, then 14x, 10x, ...
+        internal static string Halo(int index, bool on)
+        {
+            int number = (Side - 1 - index % Side) * Side + index / Side + 1;
+            return $"Mur_Halo{number}_{(on ? "ON" : "OFF")}";
+        }
+
+        private static void RememberHalos(RaidInstance raid, long mapId, bool[] lit)
+        {
+            for (int i = 0; i < lit.Length; i++)
+            {
+                GuildRaidStagings.Drop(raid, mapId, GuildRaidStagings.IdOf(mapId, Halo(i, !lit[i])));
+                GuildRaidStagings.Keep(raid, mapId, GuildRaidStagings.IdOf(mapId, Halo(i, lit[i])));
+            }
+        }
+
         /// <summary>Gives a starting raid its board.</summary>
         public static void Shuffle(RaidInstance raid)
         {
@@ -111,10 +128,15 @@ namespace Jondo.Unity.Server.Managers
             MobSpawnManager.ClearMap(board.MapId);
             GuildRaidStagings.Drop(raid, board.MapId, GuildRaidStagings.IdOf(board.MapId, WallExplosion));
             GuildRaidStagings.Keep(raid, board.MapId, GuildRaidStagings.IdOf(board.MapId, WallPresent));
+            RememberHalos(raid, board.MapId, Of(raid));
         }
 
         /// <summary>For the tests: a raid's board as given.</summary>
-        internal static void Set(RaidInstance raid, bool[] lit) => _boards[raid.Id] = new Puzzle(lit);
+        internal static void Set(RaidInstance raid, bool[] lit)
+        {
+            _boards[raid.Id] = new Puzzle(lit);
+            if (BoardOf(Raids.Of(raid.RaidId)) is { } board) RememberHalos(raid, board.MapId, lit);
+        }
 
         /// <summary>A raid's board, or null.</summary>
         public static bool[] Of(RaidInstance raid) => raid != null && _boards.TryGetValue(raid.Id, out var puzzle) ? puzzle.Lit : null;
@@ -165,6 +187,8 @@ namespace Jondo.Unity.Server.Managers
                     var fish = board.Value.Fish[i];
                     await GuildRaidStagings.TellRaidOnMapAsync(raid, mapId, new Jondo.Unity.Protocol.Game.StatedElementUpdatedEvent(
                         new(fish.Id, fish.Cell, lit[i] ? Lit : Out, false)));
+                    GuildRaidStagings.Drop(raid, mapId, GuildRaidStagings.IdOf(mapId, Halo(i, before[i])));
+                    await GuildRaidStagings.PlayAsync(raid, mapId, Halo(i, lit[i]), keep: true);
                 }
 
                 if (opener == null || !lit.All(on => on)) return true;
@@ -173,6 +197,8 @@ namespace Jondo.Unity.Server.Managers
                 if (!raid.Running) return true;
 
                 GuildRaidStagings.Drop(raid, mapId, GuildRaidStagings.IdOf(mapId, WallPresent));
+                GuildRaidStagings.Drop(raid, mapId, Enumerable.Range(0, lit.Length)
+                    .Select(i => GuildRaidStagings.IdOf(mapId, Halo(i, true))).ToArray());
                 await GuildRaidStagings.PlayAsync(raid, mapId, WallExplosion, keep: true);
                 await GuildRaidManager.AdvanceGoalAsync(raid, opener.Id, Math.Max(1, opener.Value));
                 await GuildRaidStagings.TellRaidOnMapAsync(raid, mapId, InfoMessages.Notice(Handlers.CommandTexts.Get("raid.goal.met", (object)opener.Name)));

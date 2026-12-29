@@ -58,7 +58,7 @@ public sealed class DungeonDoors(Scenery scenery, Population population, Action<
             // An open door is seen open, if the client has a picture of it; some gates have only that of the bars down, and go away.
             ElementKind.Door or ElementKind.Activable => Scenery.AsMade(element) with
             {
-                State = passes ? Opened : element.State, Visible = !passes || (element.Kind == ElementKind.Door && scenery.Looks?.HasItsOwn(element, Opened) == true), Usable = false, Blocks = !passes,
+                State = passes ? Opened : element.State, Visible = !passes || scenery.Looks?.HasItsOwn(element, Opened) == true, Usable = false, Blocks = !passes,
             },
             ElementKind.Teleporter => Scenery.AsMade(element) with { Visible = passes || element.Visible, Usable = passes },
             _ => null,
