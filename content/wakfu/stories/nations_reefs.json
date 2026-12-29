@@ -1,7 +1,7 @@
 {
   "about": "Mount Zinit, chapter 1. The three heaps on the same reef cover the portals until the shore group is defeated.",
   "areas": [
-    {"name": "Rocky reef", "world": 980, "x": -13, "y": -34, "radius": 1, "groups": 1, "staged": true, "together": true, "monsters": [3766,3767,3768], "when": "IsAchievementRunning(2687) and GetAchievementVariable(\"zinitShore\") == 0"}
+    {"name": "Rocky reef", "world": 980, "x": -13, "y": -34, "radius": 1, "groups": 1, "staged": true, "maxLevel": 15, "together": true, "monsters": [3766,3767,3768], "when": "IsAchievementRunning(2687) and GetAchievementVariable(\"zinitShore\") == 0"}
   ],
   "feats": [
     {"world": 980, "what": "fight", "monsters": [3766,3767,3768], "when": "IsAchievementRunning(2687) and GetAchievementVariable(\"zinitShore\") == 0", "deed": {"notes": {"zinitShore": 1}}}
