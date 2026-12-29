@@ -954,6 +954,7 @@ namespace Jondo.Unity.Server.Handlers
             public long CharacterId { get; init; }
             public Dreams.FinalRules Rules { get; init; } = Dreams.FinalRulesOf(1);
             public int Cleared { get; set; }
+            public bool FecaDrawn { get; set; }
 
             /// <summary>The turn the last wave fell on: the ladder's «Turno global».</summary>
             public int ClearedAtRound { get; set; }
@@ -997,7 +998,12 @@ namespace Jondo.Unity.Server.Handlers
                 Dreams.ScaleTo(monster, rules.BaseLevel);
                 Dreams.AsTrialWants(monster, sueno);
             }
-            _finales[fight.FightId] = new FinalFight { CharacterId = sueno.CharacterId, Rules = rules };
+            _finales[fight.FightId] = new FinalFight
+            {
+                CharacterId = sueno.CharacterId,
+                Rules = rules,
+                FecaDrawn = fight.Rojo.Any(m => m.MonsterId == DreamTrials.TraumatismeFeca)
+            };
             Console.WriteLine($"[Dreams] Fin du rêve of {sueno.CharacterId}: wave 1 at level {rules.BaseLevel}, " +
                               $"{rules.MinWaves} to win, {(rules.MaxWaves > 0 ? rules.MaxWaves.ToString() : "no")} most.");
         }
@@ -1018,8 +1024,10 @@ namespace Jondo.Unity.Server.Handlers
             int level = state.Rules.BaseLevel + state.Rules.Step * state.Cleared;
             Console.WriteLine($"[Dreams] Fin du rêve: wave {state.Cleared} down, wave {wave} at level {level}.");
             var dream = Dreams.De(state.CharacterId);
-            return (Dreams.FinalWave(wave, dream != null ? Dreams.DiceOf(dream, "wave", wave) : new Random(), DreamTrials.Of(dream)),
-                    level, wave);
+            var members = Dreams.FinalWave(wave, dream != null ? Dreams.DiceOf(dream, "wave", wave) : new Random(),
+                                           DreamTrials.Of(dream), state.FecaDrawn);
+            state.FecaDrawn |= members.Any(m => m.Monstruo == DreamTrials.TraumatismeFeca);
+            return (members, level, wave);
         }
 
         /// <summary>

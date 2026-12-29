@@ -65,6 +65,27 @@ namespace Jondo.Unity.Tests.World
             Assert.Equal(allowed ? trial.LateEnemies.Single() : 0, enemy);
         }
 
+        private sealed class FirstChoice : System.Random
+        {
+            public override int Next(int maxValue) => 0;
+        }
+
+        [Fact]
+        public void Reversed_limits_the_Feca_to_one_across_the_whole_final_fight()
+        {
+            var trial = DreamTrials.BySeed("REVERSED")!;
+            var dice = new FirstChoice();
+            Assert.Equal(8229, DreamTrials.DrawEnemy(trial, 1, false, dice));
+            Assert.Contains(DreamTrials.DrawEnemy(trial, 1, false, dice, fecaDrawn: true), trial.Enemies);
+            var first = Dreams.FinalWave(1, dice, trial);
+            Assert.Equal(4, first.Count);
+            Assert.Single(first, m => m.Monstruo == 8229);
+            var later = Dreams.FinalWave(9, dice, trial, fecaDrawn: true);
+            Assert.Equal(8, later.Count);
+            Assert.DoesNotContain(later, m => m.Monstruo == 8229);
+            Assert.Single(Dreams.FinalWave(9, dice, trial), m => m.Monstruo == 8229);
+        }
+
         [Fact]
         public void Reversed_rooms_hold_the_adventurers_scraps()
         {
@@ -75,6 +96,7 @@ namespace Jondo.Unity.Tests.World
             var allowed = trial.Enemies.Concat(trial.RareEnemies).Concat(trial.LateEnemies).ToHashSet();
 
             var members = dream.Salas.SelectMany(s => s.Miembros).ToList();
+            Assert.All(dream.Salas, room => Assert.True(room.Miembros.Count(m => m.Monstruo == 8229) <= 1));
             if (members.Count == 0) return;   // no world groups in this base
             Assert.All(members, m => Assert.Contains(m.Monstruo, allowed));
             Assert.All(Dreams.FinalWave(1, new System.Random(1), trial), m => Assert.Contains(m.Monstruo, allowed));
