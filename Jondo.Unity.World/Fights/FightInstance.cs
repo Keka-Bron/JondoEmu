@@ -2005,15 +2005,19 @@ namespace Jondo.Unity.World.Fights
         /// </summary>
         public HashSet<int> ChallengesMet { get; } = new HashSet<int>();
 
-        /// <summary>Where and with how many MP whoever has the turn now started it.</summary>
+        /// <summary>Where whoever has the turn now started it.</summary>
         public int TurnStartCell { get; set; }
-        public int TurnStartMp { get; set; }
 
         /// <summary>
-        /// The MP the fighter whose turn it is has lost to tackles this turn. They are no MP he
-        /// used: the Zombi challenge (1008205) says losing MP to a tackle does not break it.
+        /// The MP the fighter whose turn it is has used walking this turn, the challenges' TM (Zombi's
+        /// criterion is "TM=1"). Counted as they are used: worked out from what he had and what he has,
+        /// an Enutrof who walked one and was given two by a spell came out as having used minus one.
+        /// What a tackle takes is no MP he used (1008205).
         /// </summary>
-        public int TurnTackledMp { get; set; }
+        public int TurnUsedMp { get; set; }
+
+        /// <summary>The tackles that took something off him this turn, the challenges' TT.</summary>
+        public int TurnTackles { get; set; }
 
         /// <summary>Whom to finish off before hitting another (Focus, challenge 31).</summary>
         public long ChallengeFocus { get; set; }

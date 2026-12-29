@@ -2486,8 +2486,7 @@ namespace Jondo.Unity.Server.Handlers
 
             fight.Sacrificed = true;
             guard.CurrentHP = 0;
-            CarriedFollows(fight, guard);
-            await ATodosAsync(fight, CombatActions.Death(guard.Id, guard.Id));
+            await FallsAsync(stream, fight, guard.Id, guard);
             await CaenSusInvocadosAsync(stream, fight, guard);
             fight.RebuildTurnOrderOnFighterDeath();
             if (fight.WonByEffect < 0) fight.WonByEffect = quien.TeamId;
@@ -2801,17 +2800,28 @@ namespace Jondo.Unity.Server.Handlers
 
             var others = Publico(fight).Where(sesion => sesion.State.CharacterId != characterId).ToList();
             var seeing = others.Concat(WatchingNow(fight)).ToList();
+            (Fighter Carrier, Fighter Load)? letGo = null;
             if (fight.State == Jondo.Unity.World.Fights.FightState.Ongoing && quitter.IsAlive)
             {
                 if (fight.CurrentFighter == quitter) PararElReloj(fight);
                 var author = (fight.CurrentFighter ?? quitter).Id;
                 quitter.CurrentHP = 0;
                 var timeline = FightTimeline(fight);
+                // A carry he was part of ends with him (FallsAsync), told to the others alone too.
+                var carrier = fight.Buscar(quitter.CarriedBy);
+                var load = fight.Buscar(quitter.Carrying);
+                var apart = CarryLink.PutDown(carrier ?? quitter, carrier != null ? quitter : load);
+                if (carrier != null) letGo = (carrier, quitter);
+                else if (load != null) letGo = (quitter, load);
                 foreach (var otro in seeing)
                 {
                     await otro.SendAsync(new Game.SequenceStartEvent(Game.SequenceType.CharacterDeath));
+                    if (carrier != null) await otro.SendAsync(CombatActions.Drop(carrier.Id, quitter.Id, carrier.CellId));
                     await otro.SendAsync(new Game.GameActionFightEvent(quitter.Id, Network.FightProtocol.Died,
                         new Game.FightActionCaseDeath(new Game.FightActionDeath(quitter.Id))));
+                    if (load != null) await otro.SendAsync(CombatActions.Drop(quitter.Id, load.Id, quitter.CellId));
+                    foreach (var (who, row) in apart)
+                        await otro.SendAsync(new Game.FightEffectRemovedEvent(who.Id, row.Numero));
                     await otro.SendAsync(timeline);
                     await otro.SendAsync(new Game.SequenceEndEvent(fight.SiguienteAccion(), author));
                 }
@@ -2837,6 +2847,8 @@ namespace Jondo.Unity.Server.Handlers
             var primero = others[0];
             using (SessionContext.Push(primero))
             {
+                // What the carry gave goes with it, such as the Pandawa's Vertigo on his ally.
+                if (letGo is { } two) await CarryEndedAsync(primero.Stream, fight, two.Carrier, two.Load);
                 await CheckFightOverAsync(primero.Stream, fight);
             }
         }
@@ -3525,7 +3537,7 @@ namespace Jondo.Unity.Server.Handlers
             foreach (var loser in losers)
             {
                 RecordGroupDeath(fight, loser);
-                await ATodosAsync(fight, CombatActions.Death(loser.Id, loser.Id));
+                await FallsAsync(stream, fight, loser.Id, loser);
             }
             await ReenviarLaListaAsync(stream, fight);
 
@@ -6706,10 +6718,9 @@ namespace Jondo.Unity.Server.Handlers
                 // Its own "on dying" first, as any death runs it: the Forgelance's lance gives its
                 // owner back Armado that way (Lanza Mortal, 23279), a bomb does nothing.
                 await AlMorirAsync(stream, fight, summon, who);
-                if (!summon.IsAlive) { CarriedFollows(fight, summon); continue; }
+                if (!summon.IsAlive) continue;
                 summon.CurrentHP = 0;
-                CarriedFollows(fight, summon);
-                await ATodosAsync(fight, CombatActions.Death(who.Id, summon.Id));
+                await FallsAsync(stream, fight, who.Id, summon);
                 await CaenSusInvocadosAsync(stream, fight, summon);
             }
             if (mine.Count > 0)
@@ -6744,8 +6755,7 @@ namespace Jondo.Unity.Server.Handlers
             {
                 if (!await AlMorirAsync(stream, fight, victim, killer) || !victim.IsAlive) return;
                 victim.CurrentHP = 0;
-                CarriedFollows(fight, victim);
-                await ATodosAsync(fight, CombatActions.Death(killer.Id, victim.Id));
+                await FallsAsync(stream, fight, killer.Id, victim);
                 await CaenSusInvocadosAsync(stream, fight, victim);
             });
             fight.RebuildTurnOrderOnFighterDeath();
@@ -6841,8 +6851,7 @@ namespace Jondo.Unity.Server.Handlers
                 {
                     if (!loser.IsAlive) continue;
                     loser.CurrentHP = 0;
-                    CarriedFollows(fight, loser);
-                    await ATodosAsync(fight, CombatActions.Death(loser.Id, loser.Id));
+                    await FallsAsync(stream, fight, loser.Id, loser);
                     await CaenSusInvocadosAsync(stream, fight, loser);
                 }
             });
@@ -6942,12 +6951,10 @@ namespace Jondo.Unity.Server.Handlers
                                                                                   && (MapManager.GetFightWalkable(fight)?.Contains(c) ?? true))
                                           .DefaultIfEmpty(-1).First();
                     if (carried == null || down < 0) continue;
-                    carrier.Carrying = 0;
-                    carried.CarriedBy = 0;
-                    carrier.Buffs.QuitarEstado(Jondo.Unity.World.Combat.EffectSupport.CarryingState);
-                    carried.Buffs.QuitarEstado(Jondo.Unity.World.Combat.EffectSupport.CarriedState);
+                    var states = CarryLink.PutDown(carrier, carried);
                     carried.MoverA(down);
                     await ATodosAsync(fight, CombatActions.Throw(carrier.Id, carried.Id, down));
+                    await CarryRowsGoneAsync(fight, states);
                 }
             // A clean board is the fight's start, when no Forgelance has his lance out: one an
             // earlier try left goes as a death takes it -- its "on dying" gives him back Armado --,
@@ -7176,12 +7183,19 @@ namespace Jondo.Unity.Server.Handlers
                 // they do: Aguja's poison lasts as its 2328, and the second tick was lost on an
                 // enemy who plays before the Xelor.
                 int byTheRowsLeft = -1;
+                bool rowsForGood = false;
                 foreach (var c in consecuencias)
                 {
                     if (c.Buff == null || c.Sobre != grupo.Key.Sobre || c.HechizoOrigen != grupo.Key.HechizoOrigen
-                        || c.NivelOrigen != grupo.Key.NivelOrigen || c.Buff.CaducaEnRonda < 0) continue;
+                        || c.NivelOrigen != grupo.Key.NivelOrigen) continue;
+                    if (c.Buff.CaducaEnRonda < 0) { rowsForGood = true; continue; }
                     byTheRowsLeft = Math.Max(byTheRowsLeft, c.Buff.CaducaEnRonda);
                 }
+                // A hook that is only there to take the spell's own rows off lasts as they do, for good
+                // when they have no end: Vertigo's three rows (32176) are -1s, and their "406 32176 under
+                // EOFF8" fell a round after the lift. Whoever was carried longer kept its -50% for the
+                // rest of the fight.
+                if (rowsForGood && grupo.All(c => Managers.EffectEngine.TakesItsOwnSpellOff(c.Efecto, grupo.Key.HechizoOrigen))) hasta = -1;
 
                 // A behaviour's spell cast again and again by its hooks: King Dazahk's Impatience
                 // (10346) casts its grade 3 at each of his turn starts, and only at its third level
@@ -7473,12 +7487,19 @@ namespace Jondo.Unity.Server.Handlers
             if (spell == BondSpell)
                 await Task.Delay(BondAnimationMilliseconds);
 
-            tirada = await BoostsFirstAsync(stream, fight, caster, spell, grade, victim, cell, critico, tirada);
-            int blowsAt;
-            (tirada, blowsAt) = await TeleportsFirstAsync(stream, fight, caster, spell, grade, victim, cell, critico, tirada);
-            await HurtAsync(stream, fight, caster, spell, grade, victim, blowsAt, critico, tirada);
-            await AplicarEfectosAsync(stream, fight, caster, spell, grade, victim,
-                                      Managers.EffectEngine.AlLanzar, cell, critico, tirada);
+            // Whom he carried as the spell began, for its rows after the throw (the masks' K).
+            var carriedBefore = fight.CarriedAtCast;
+            fight.CarriedAtCast = (caster.Id, caster.Carrying);
+            try
+            {
+                tirada = await BoostsFirstAsync(stream, fight, caster, spell, grade, victim, cell, critico, tirada);
+                int blowsAt;
+                (tirada, blowsAt) = await TeleportsFirstAsync(stream, fight, caster, spell, grade, victim, cell, critico, tirada);
+                await HurtAsync(stream, fight, caster, spell, grade, victim, blowsAt, critico, tirada);
+                await AplicarEfectosAsync(stream, fight, caster, spell, grade, victim,
+                                          Managers.EffectEngine.AlLanzar, cell, critico, tirada);
+            }
+            finally { fight.CarriedAtCast = carriedBefore; }
         }
 
         /// <summary>
@@ -8098,6 +8119,7 @@ namespace Jondo.Unity.Server.Handlers
                     // a Zombidule kills explodes in turn, «des réactions en chaîne en plaçant le
                     // Sylargh proche de plusieurs monstres Zombi» (Dofus pour les noobs).
                     var resolvingKey = (enganche.Hechizo, disparador, quien.Id);
+
                     if (fight.HooksResolving.TryGetValue(resolvingKey, out int resolving) && resolving > 0) continue;
 
                     // Its rows go off as the cast that put it: through portals or not, to the
@@ -9211,39 +9233,6 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         /// <summary>
-        /// Whoever this fighter carries goes where he goes; whoever he carried is set down where
-        /// he fell. Called after every step and every death.
-        /// </summary>
-        private static void CarriedFollows(FightInstance fight, Fighter carrier)
-        {
-            // And one carried who has just died is nobody's load any more: a Pandawa whose bamboo
-            // was struck down in his arms was left "carrying" it, and the next list of the
-            // fighters had the client make him carry an entity no longer there (FightCarryStep).
-            if (carrier != null && !carrier.IsAlive && carrier.CarriedBy != 0)
-            {
-                var holder = fight.Buscar(carrier.CarriedBy);
-                carrier.CarriedBy = 0;
-                carrier.Buffs.QuitarEstado(Jondo.Unity.World.Combat.EffectSupport.CarriedState);
-                if (holder != null && holder.Carrying == carrier.Id)
-                {
-                    holder.Carrying = 0;
-                    holder.Buffs.QuitarEstado(Jondo.Unity.World.Combat.EffectSupport.CarryingState);
-                }
-            }
-            if (carrier == null || carrier.Carrying == 0) return;
-            var carried = fight.Buscar(carrier.Carrying);
-            if (carried == null) { carrier.Carrying = 0; return; }
-            carried.CellId = carrier.CellId;
-            if (!carrier.IsAlive)
-            {
-                carried.CarriedBy = 0;
-                carrier.Carrying = 0;
-                carrier.Buffs.QuitarEstado(Jondo.Unity.World.Combat.EffectSupport.CarryingState);
-                carried.Buffs.QuitarEstado(Jondo.Unity.World.Combat.EffectSupport.CarriedState);
-            }
-        }
-
-        /// <summary>
         /// What a spell leaves behind, and telling the client.
         ///
         /// The engine decides what happens by reading the spell's EffectsJson and the effect catalogue;
@@ -9308,8 +9297,7 @@ namespace Jondo.Unity.Server.Handlers
                 var killer = fight.Buscar(quien.PendingDeathBy) ?? quien;
                 if (!await AlMorirAsync(stream, fight, quien, killer) || !quien.IsAlive) continue;
                 quien.CurrentHP = 0;
-                CarriedFollows(fight, quien);
-                await ATodosAsync(fight, CombatActions.Death(killer.Id, quien.Id));
+                await FallsAsync(stream, fight, killer.Id, quien);
                 Program.LogDebug($"[Fight] {quien.Id} runs out of life: what went with no blow took more than he had.");
                 await ChallengeWatcher.DiedAsync(fight, quien, false, killer);
                 await ChallengeWatcher.AllyDiedAsync(fight, quien, killer);
@@ -9472,6 +9460,9 @@ namespace Jondo.Unity.Server.Handlers
             // and then the order stops making sense.
             var movidos = new List<Fighter>();
 
+            // Whom this cast threw: the K of whatever goes off on the end of the carry.
+            Fighter thrown = null;
+
             // The creatures this cast has brought out, row by row: a spell that writes the same
             // summon twice over different zones and no draw (Sombra's 4104, a Globilum on X9 and
             // again on X5-10) gives the second as the fallback of the first, not as a second one.
@@ -9551,6 +9542,10 @@ namespace Jondo.Unity.Server.Handlers
 
                 if (c.Sobre is { IsAlive: true } && c.Buff is not { Pendiente: true })
                     await ChallengeWatcher.MidSpecialEffectAppliedAsync(fight, c.Sobre, c.HechizoOrigen);
+
+                // One moved off his carrier's shoulders is carried no more: off him first, and moved then.
+                if (c.Mueve && c.Sobre is { CarriedBy: not 0 }) await SetDownAsync(stream, fight, c.Sobre);
+                if (c.MueveTambien && c.Tambien is { CarriedBy: not 0 }) await SetDownAsync(stream, fight, c.Tambien);
 
                 if (c.CambiaLaRecarga)
                 {
@@ -10319,6 +10314,7 @@ namespace Jondo.Unity.Server.Handlers
                 {
                     await ChallengeWatcher.DisplacedAsync(fight, c.Sobre, c.Caster ?? quienLanza);
                     await ATodosAsync(fight, CombatActions.Carry(quienLanza.Id, c.CasillaDesde, c.Sobre.Id));
+                    await CarryRowsAsync(fight, c.CarryRows);
                     Program.LogDebug($"[Fight] {quienLanza.Id} carries {c.Sobre.Id} from cell {c.CasillaDesde}.");
                     // Carrying and being carried are states (3, 8) the engine sets by itself, and
                     // what waits on them goes off as for any state put: the Pandawa's passive gives
@@ -10352,6 +10348,8 @@ namespace Jondo.Unity.Server.Handlers
                 if (c.Lanza)
                 {
                     await ATodosAsync(fight, CombatActions.Throw(quienLanza.Id, c.Sobre.Id, c.CasillaHasta));
+                    await CarryRowsGoneAsync(fight, c.CarryRows);
+                    thrown = c.Sobre;
                     Program.LogDebug($"[Fight] {quienLanza.Id} throws {c.Sobre.Id} to cell {c.CasillaHasta}.");
                     // And the two states go: what waits on their going goes off.
                     Disparo(quienLanza, Managers.EffectEngine.AlQuitarseElEstado(Jondo.Unity.World.Combat.EffectSupport.CarryingState), quienLanza);
@@ -10731,9 +10729,12 @@ namespace Jondo.Unity.Server.Handlers
             foreach (var (quienSalta, queSalta, fuente) in disparos)
             {
                 var antes = fight.TriggeringAttacker;
+                var carriedBefore = fight.CarriedAtCast;
                 fight.TriggeringAttacker = fuente;
+                if (thrown != null) fight.CarriedAtCast = (quienLanza.Id, thrown.Id);
                 await DispararAsync(stream, fight, quienSalta, queSalta);
                 fight.TriggeringAttacker = antes;
+                fight.CarriedAtCast = carriedBefore;
             }
 
             // The hooks this cast laid for itself alone, gone now that what they waited on has
@@ -11207,6 +11208,14 @@ namespace Jondo.Unity.Server.Handlers
                     // same trigger guard here as in EngancheAsync.
                     if (fight.HooksResolving.TryGetValue((spell, disparador, quien.Id), out int depthInHook)
                         && depthInHook > 0) continue;
+                    // And one standing as his hook goes off there, right behind the attitudes: here as
+                    // well, its rows went off twice. The Pandawa's 12830 chains 32177, whose "792
+                    // 32176 under EACT3" put two Vertigos on the ally he lifted: -100% damage for -50%.
+                    // Not a grade of an attitude itself, which the hooks leave to this loop.
+                    if (!quien.Buffs.Actitudes.Contains(spell)
+                        && quien.Buffs.ActiveSpells.Any(e => e.Hechizo == spell && e.Grado == grade
+                                                             && (e.Lanzador == 0 || e.Lanzador == quien.Id) && e.Vivo(fight.RoundNumber)
+                                                             && (e.Filas == null || FilasArmadas(e, disparador).Count > 0))) continue;
                     await AplicarEfectosAsync(stream, fight, quien, spell, grade,
                                               quien, disparador, quien.CellId, armar: false,
                                               rondaDelEnganche: givenIn, delayHoldsBackOnly: givenIn >= 0);
@@ -12455,8 +12464,7 @@ namespace Jondo.Unity.Server.Handlers
             if (!target.IsAlive)
             {
                 // What goes off on his death has already gone off, above, with him standing.
-                CarriedFollows(fight, target);
-                await ATodosAsync(fight, CombatActions.Death(caster.Id, target.Id));
+                await FallsAsync(stream, fight, caster.Id, target);
                 Program.LogDebug($"[Fight] {target.Id} runs out of life.");
 
                 // Level order, finishing with a weapon and falling next to an obstacle: all three are
@@ -12618,8 +12626,7 @@ namespace Jondo.Unity.Server.Handlers
             await RefrescarLaVidaAsync(stream, fight, quien, caster);
             if (quien.IsAlive) return;
 
-            CarriedFollows(fight, quien);
-            await ATodosAsync(fight, CombatActions.Death(caster.Id, quien.Id));
+            await FallsAsync(stream, fight, caster.Id, quien);
             await ChallengeWatcher.DiedAsync(fight, quien, false, caster);
             await ChallengeWatcher.AllyDiedAsync(fight, quien, caster);
             await CaenSusInvocadosAsync(stream, fight, quien);
@@ -12754,8 +12761,7 @@ namespace Jondo.Unity.Server.Handlers
             if (quien.IsAlive) return;
 
             // What goes off on his death has already gone off, above, with him standing.
-            CarriedFollows(fight, quien);
-            await ATodosAsync(fight, CombatActions.Death(quienEmpuja.Id, quien.Id));
+            await FallsAsync(stream, fight, quienEmpuja.Id, quien);
             Program.LogDebug($"[Fight] {quien.Id} runs out of life from the push crash.");
 
             await ChallengeWatcher.DiedAsync(fight, quien, false, quienEmpuja);
@@ -12973,7 +12979,7 @@ namespace Jondo.Unity.Server.Handlers
             {
                 invocado.CurrentHP = 0;
                 if (!fight.Muertos.Contains(invocado)) fight.Muertos.Add(invocado);
-                await ATodosAsync(fight, CombatActions.Death(muerto.Id, invocado.Id));
+                await FallsAsync(stream, fight, muerto.Id, invocado);
             }
 
             Program.LogDebug($"[Fight] With {muerto.Id} its {suyos.Count} summon(s) fall: " +
@@ -13983,6 +13989,8 @@ namespace Jondo.Unity.Server.Handlers
             {
                 // Through a portal the cast says so to its masks' R and r, and its damage and
                 // healing grow with the network it crossed -- as a player's (CastAsync).
+                var carriedBefore = fight.CarriedAtCast;
+                fight.CarriedAtCast = (monster.Id, monster.Carrying);
                 fight.CastThroughPortal = proyeccion != null;
                 fight.PortalBonusPercent = proyeccion is { } porElPortal ? PortalNetwork.BonusPercent(porElPortal.Chain) : 0;
                 fight.ProjectedFrom = proyeccion is { } throughThePortals ? throughThePortals.Chain[throughThePortals.Chain.Count - 1].Cell : -1;
@@ -14017,6 +14025,7 @@ namespace Jondo.Unity.Server.Handlers
                     fight.CastThroughPortal = false;
                     fight.PortalBonusPercent = 0;
                     fight.ProjectedFrom = -1;
+                    fight.CarriedAtCast = carriedBefore;
                 }
 
                 // Cast through a portal (PST): the Selatrop's passive gives its +2% after every one.
@@ -14412,7 +14421,7 @@ namespace Jondo.Unity.Server.Handlers
             foreach (var falls in leaving) falls.CurrentHP = 0;
             foreach (var falls in leaving)
             {
-                await ATodosAsync(fight, CombatActions.Death(falls.Id, falls.Id));
+                await FallsAsync(stream, fight, falls.Id, falls);
                 await CaenSusInvocadosAsync(stream, fight, falls);
             }
             await ReenviarLaListaAsync(stream, fight);

@@ -72,6 +72,9 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>The caster threw <see cref="Sobre"/> (effect 51) to <see cref="CasillaHasta"/>.</summary>
         public bool Lanza { get; init; }
 
+        /// <summary>The rows of the two states a lift put, or a throw took off, in the order they are told.</summary>
+        public IReadOnlyList<(Fighter Who, Buff Row)> CarryRows { get; init; } = System.Array.Empty<(Fighter, Buff)>();
+
         /// <summary>
         /// The copies Tymadura left (effect 1097), already on the board. The caster himself went
         /// from <see cref="CasillaDesde"/> to <see cref="CasillaHasta"/>.
@@ -1474,6 +1477,10 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>Whether a row with no duration of its own carries the client's «no limit» trigger duration.</summary>
         internal static bool WaitsWithNoLimit(SpellEffect row)
             => row != null && row.Duration == 0 && row.TriggerDuration >= NoLimitTriggerDuration;
+
+        /// <summary>Whether a row listens with no limit to take the effects of the spell it belongs to off (406 on itself).</summary>
+        internal static bool TakesItsOwnSpellOff(SpellEffect row, int spell)
+            => WaitsWithNoLimit(row) && row.EffectId == QuitarEfectosDeHechizo && row.Value == spell;
 
         /// <summary>Whether a row with no duration of its own waits on its bearer's death for as long as the fight lasts.</summary>
         internal static bool WaitsForeverOnDeath(SpellEffect row)
@@ -3401,7 +3408,10 @@ namespace Jondo.Unity.Server.Managers
 
             // Whom the caster carries as the spell begins, for the K of its rows after a throw.
             var cargadoDeFuera = combat.CarriedAtCast;
-            combat.CarriedAtCast = (caster.Id, caster.Carrying);
+            // A part of a cast resolved after its throw still names the one it threw.
+            bool thrownByThisCast = depth == 0 && caster.Carrying == 0
+                                    && cargadoDeFuera.Caster == caster.Id && cargadoDeFuera.Carried != 0;
+            if (!thrownByThisCast) combat.CarriedAtCast = (caster.Id, caster.Carrying);
 
             // A monster spell's triggered rows are armed at its cast; a player's keep their hooks.
             // An attitude answering a trigger arms none of its own -- they stand already -- but
@@ -5216,8 +5226,14 @@ namespace Jondo.Unity.Server.Managers
                 var llevado = carried != 0 ? combate.Buscar(carried) : null;
                 if (llevado == null || !llevado.IsAlive) yield break;
                 bool deLosSuyos = llevado.TeamId == quienLanza.TeamId;
-                bool algunLado = aLosMios || aLosDeEnfrente || aLosOtrosAliados;
-                bool leVale = !algunLado
+                // The kind letters say it too: Vertigo is on "l,m,K", a character or a monster of the
+                // carrier's own side. «pandawa-pandikulacion» and «pandawa-camilla» lift enemies, cast it
+                // (32176) and put none of its rows on them. Taken for no side at all, it went on whoever
+                // he lifted.
+                bool algunLado = aLosMios || aLosDeEnfrente || aLosOtrosAliados
+                              || aJugadoresAliados || aJugadoresEnemigos || aMonstruosAliados || aMonstruosEnemigos
+                              || aInvocacionesAliadas || aInvocacionesEnemigas;
+                bool leVale = !algunLado || EsDeLaClase(llevado, deLosSuyos)
                            || (aLosMios && deLosSuyos) || (aLosDeEnfrente && !deLosSuyos)
                            || (aLosOtrosAliados && deLosSuyos && llevado != quienLanza);
                 if (!leVale) yield break;
@@ -5309,6 +5325,11 @@ namespace Jondo.Unity.Server.Managers
                                    includeDeadTarget, lineFrom);
                 foreach (var quien in enJuego)
                 {
+                    // The one the caster carried as the spell began is no part of a zone that leaves
+                    // the carried out, though the throw has set him down in it.
+                    if (efecto.LeavesTheCarriedOut && combate.CarriedAtCast.Caster == quienLanza.Id
+                        && combate.CarriedAtCast.Carried == quien.Id) continue;
+
                     bool suyo = quien.TeamId == quienLanza.TeamId;
 
                     bool leToca = (aLosMios && suyo)
@@ -6656,17 +6677,13 @@ namespace Jondo.Unity.Server.Managers
                     || sobre.Carrying != 0) return null;
 
                 int deDonde = sobre.CellId;
-                sobre.CarriedBy = quienLanza.Id;
-                quienLanza.Carrying = sobre.Id;
-                sobre.CellId = quienLanza.CellId;
-                quienLanza.Buffs.PonerEstado(EffectSupport.CarryingState);
-                sobre.Buffs.PonerEstado(EffectSupport.CarriedState);
+                var put = CarryLink.PickUp(quienLanza, sobre, hechizo, grado, efecto.EffectUid, ronda, combate.SiguienteEmbrujo);
 
                 return new Outcome
                 {
                     Sobre = sobre, Caster = quienLanza, Efecto = efecto,
                     HechizoOrigen = hechizo, NivelOrigen = grado,
-                    Carga = true, CasillaDesde = deDonde,
+                    Carga = true, CasillaDesde = deDonde, CarryRows = put,
                 };
             }
 
@@ -6678,17 +6695,14 @@ namespace Jondo.Unity.Server.Managers
                 if (EnLaCasilla(combate, celdaApuntada) != null) return null;
 
                 int deDonde = quienLanza.CellId;
-                sobre.CarriedBy = 0;
-                quienLanza.Carrying = 0;
-                quienLanza.Buffs.QuitarEstado(EffectSupport.CarryingState);
-                sobre.Buffs.QuitarEstado(EffectSupport.CarriedState);
+                var gone = CarryLink.PutDown(quienLanza, sobre);
                 sobre.MoverA(celdaApuntada);
 
                 return new Outcome
                 {
                     Sobre = sobre, Caster = quienLanza, Efecto = efecto,
                     HechizoOrigen = hechizo, NivelOrigen = grado,
-                    Lanza = true, CasillaDesde = deDonde, CasillaHasta = celdaApuntada,
+                    Lanza = true, CasillaDesde = deDonde, CasillaHasta = celdaApuntada, CarryRows = gone,
                 };
             }
 
@@ -8261,6 +8275,10 @@ namespace Jondo.Unity.Server.Managers
         /// left nobody to teleport: no swap, no telefrag, no +2 AP, and Péndulo's circle hit around
         /// the cell he had left. Gelure, Polvo Temporal, Engranaje, Cuentagotas, Distorsión, Golpe de
         /// Xelor and Péndulo have this shape.
+        ///
+        /// So have the Pandawa's throws: «pandawa-pandikulacion» and «pandawa-camilla» send the 51, what
+        /// the end of the carry sets off, the pulls and only then the 99 or the 97. Dealt first, a blow
+        /// that killed him killed him on the Pandawa's shoulders, and there was nobody left to throw.
         /// </remarks>
         public static IReadOnlyList<SpellEffect> TeleportsBeforeTheBlows(int spell, IReadOnlyList<SpellEffect> rows)
         {
@@ -8273,7 +8291,7 @@ namespace Jondo.Unity.Server.Managers
 
             for (int i = 0; i < firstBlow; i++)
                 if (IsImmediate(rows[i])) ahead.Add(rows[i]);
-            if (!ahead.Any(row => Teleports(row, 0))) return new List<SpellEffect>();
+            if (!ahead.Any(row => row.EffectId == EffectSupport.Throw || Teleports(row, 0))) return new List<SpellEffect>();
             for (int i = firstBlow; i < rows.Count; i++)
                 if ((rows[i].TargetMask ?? "").Split(',', StringSplitOptions.TrimEntries).Contains("T"))
                     return new List<SpellEffect>();

@@ -262,12 +262,12 @@ namespace Jondo.Unity.Server.Handlers
             }
         }
 
-        /// <summary>Somebody's turn starts: where he starts from and with how many MP is noted.</summary>
+        /// <summary>Somebody's turn starts: where he starts from is noted, and his walk counted from here.</summary>
         public static void TurnStarted(FightInstance fight, Fighter quien)
         {
             fight.TurnStartCell = quien.CellId;
-            fight.TurnStartMp = quien.CurrentMP;
-            fight.TurnTackledMp = 0;
+            fight.TurnUsedMp = 0;
+            fight.TurnTackles = 0;
             fight.KillCells.Clear();
             Notes(fight).TurnKills = 0;
             Notes(fight).MaxiluboHits?.Clear();
@@ -401,18 +401,16 @@ namespace Jondo.Unity.Server.Handlers
 
             await AreaAllyEndAsync(fight, quien);
 
-            // Zombi: exactly one MP a turn. The MP lost getting out of a tackle do not count, its
-            // description says (1008205), so they are taken off what he spent.
-            int spentMp = fight.TurnStartMp - quien.CurrentMP - fight.TurnTackledMp;
             if (LateSpecialInPlay(fight, 1046) && !LateState(fight).MinaComplete &&
                 LateState(fight).RequiredElement.ContainsKey(quien.Id))
                 await BreakRuleAsync(fight, Challenges.BossRule.HellMinaElement,
                                      $"{quien.Name} missed Hell Mina's required element");
 
-            if (Vivo(fight, Zombi) && spentMp != 1)
+            // Zombi: exactly one MP used a turn ("TM=1"), whatever he has left or was given.
+            if (Vivo(fight, Zombi) && fight.TurnUsedMp != 1)
             {
                 await BreakAsync(fight, Zombi,
-                                 $"{quien.Name} ha gastado {spentMp} PM");
+                                 $"{quien.Name} has used {fight.TurnUsedMp} MP");
             }
 
             // Statue: end where you started.
@@ -421,11 +419,12 @@ namespace Jondo.Unity.Server.Handlers
                 await BreakAsync(fight, Estatua, $"{quien.Name} has moved");
             }
 
-            // Nomad: the reverse of Zombie, ALL of them have to be spent.
-            if (Vivo(fight, Nomada) && quien.CurrentMP > 0)
+            // Nomad: the reverse of Zombie, ALL of them have to be used ("TM=m&TT=0") -- what he was
+            // given too -- and none lost to a tackle: «La huida parcial hace que el reto fracase».
+            if (Vivo(fight, Nomada) && (quien.CurrentMP > 0 || fight.TurnTackles > 0))
             {
                 await BreakAsync(fight, Nomada,
-                                 $"{quien.Name} has {quien.CurrentMP} MP to spare");
+                                 $"{quien.Name} has {quien.CurrentMP} MP to spare and was tackled {fight.TurnTackles} time(s)");
             }
 
             bool pegadoAEnemigo = Adyacente(fight, quien, 1);

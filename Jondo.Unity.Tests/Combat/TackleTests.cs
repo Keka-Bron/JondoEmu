@@ -415,8 +415,9 @@ namespace Jondo.Unity.Tests.Combat
 
             await FightHandler.WalkPathAsync(fight, player, new[] { Start, 315 });
 
-            Assert.Equal(2, fight.TurnTackledMp);
-            Assert.Equal(1, fight.TurnStartMp - player.CurrentMP - fight.TurnTackledMp);
+            Assert.Equal(0, player.CurrentMP);
+            Assert.Equal(1, fight.TurnUsedMp);
+            Assert.Equal(1, fight.TurnTackles);
         }
 
         // ─── The monsters plan around it ─────────────────────────────────────────────────────

@@ -136,8 +136,7 @@ namespace Jondo.Unity.Server.Handlers
 
             if (fighter.TeamId == 0 || !RuleInPlay(fight, Challenges.BossRule.EveryEnemyUsesNoMpTurnBeforeDeath))
                 return;
-            int spentMp = fight.TurnStartMp - fighter.CurrentMP - fight.TurnTackledMp;
-            if (spentMp != 0) return;
+            if (fight.TurnUsedMp != 0) return;
             var state = EarlySpecialStates.GetValue(fight, _ => new EarlySpecialState());
             lock (state) state.EnemiesHadTurnWithoutMp.Add(fighter.Id);
         }
