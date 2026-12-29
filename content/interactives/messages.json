@@ -1446,6 +1446,14 @@
       "what": "the lever of the plate gate of map 188485128, quest 26 «Manuscrito de Terra Cogita» (DPLN, Manuscrit de Terra Cogita): it opens the gate only while characters stand on every marked plate (content/maps/gates.json, PlateGates.PulledAsync); skill 179 as quest 1585's lever."
     },
     {
+      "map": 87297541,
+      "element": 467350,
+      "message": 0,
+      "skill": 184,
+      "emote": 9,
+      "what": "Blacksmith Dungeon, central stele on cell 301. DofusPourLesNoobs, Donjon des Forgerons, and the 3.6 client identify Saluer as AnimEmoteHi (9)."
+    },
+    {
       "map": 99096065,
       "element": 474837,
       "message": 0,
