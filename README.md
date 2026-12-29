@@ -641,7 +641,7 @@ Full list in **`docs/alliances.md`**.
 - ✅ **38,744 monster groups**, respawned and kept populated, across **562 sub-areas**
 - ✅ No monsters in houses, shops or on zaaps; they stand in dungeons and in indoor hunting grounds (mines, sewers, mazes)
 - ✅ Monster groups stroll a few cells around their map while players are there; dungeon rooms' groups wait in place
-- 🟡 371 monsters have no spells in the client's own data: summoned objects, and six that roam (eggs, spirits)
+- 🟡 371 monster templates have empty spell lists in the 3.6 data. Six occur in the raw MapMobs rows. The server filters those rows when loading the world. Four have explicit placements in [the group definitions](content/monsters/groups.json), including the tutorial training dummy.
 - ✅ Dialogue trees authored in `content/npcs/dialogues.json`
   - Edited in Studio: openings, replies, cycles and conditions
 <img width="1138" height="694" alt="image" src="https://github.com/user-attachments/assets/fc1182c3-a261-4bcd-9532-84a2ceda8dc8" />
