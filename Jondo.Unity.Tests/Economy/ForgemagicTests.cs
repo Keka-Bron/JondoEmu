@@ -54,6 +54,32 @@ namespace Jondo.Unity.Tests.Economy
         /// <summary>Item 8229 of the captured session: 16 to 20 strength and 16 to 20 vitality.</summary>
         private static Forgemagic.Template Boots => Template((Strength, 16, 20), (Vitality, 16, 20));
 
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void An_unrelated_over_roll_only_pays_its_excess_before_the_pool(bool partial)
+        {
+            Weights();
+            var before = new[] { E(Strength, 21), E(Vitality, 10), E(Forgemagic.PoolEffect, 400) };
+            var result = Forgemagic.Resolve(Boots, before, new Forgemagic.Rune(1, Vitality, 15),
+                partial ? Forgemagic.Outcome.Partial : Forgemagic.Outcome.Failure,
+                new Forgemagic.Odds(0, 0, 1), new Scripted(0.9));
+            Assert.Equal(20, result.Effects.Single(e => e.Effect == Strength).Value);
+            Assert.Equal(partial ? 25 : 10, result.Effects.Single(e => e.Effect == Vitality).Value);
+            Assert.Equal(2, result.Pool, 6);
+        }
+
+        [Fact]
+        public void Losing_an_exotic_point_adds_its_change_to_the_existing_pool()
+        {
+            Weights();
+            var before = new[] { E(FireResistance, 1), E(Strength, 10), E(Forgemagic.PoolEffect, 400) };
+            var result = Forgemagic.Resolve(Boots, before, new Forgemagic.Rune(1, Strength, 3),
+                Forgemagic.Outcome.Failure, new Forgemagic.Odds(0, 0, 1), new Scripted(0.9));
+            Assert.DoesNotContain(result.Effects, e => e.Effect == FireResistance);
+            Assert.Equal(6, result.Pool, 6);
+        }
+
         /// <summary>A Random that answers what the test says, then 0.5 and 0.</summary>
         private sealed class Scripted : Random
         {
