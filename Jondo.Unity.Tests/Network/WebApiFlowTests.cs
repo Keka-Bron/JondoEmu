@@ -210,15 +210,27 @@ public sealed class WebApiFlowTests : IDisposable
         Assert.Equal(400, (await Call("GET", "ladders/koliseo", token, query: "mode=9")).Status);
         Assert.Equal(404, (await Call("GET", "characters/999999999999", token)).Status);
 
-        var first = (await Call("GET", "ladders/experience", token)).Body.GetProperty("lines").EnumerateArray()
-            .FirstOrDefault(l => PlayerCardPrivacy.Read(l.GetProperty("character").GetProperty("id").GetInt64()) == PlayerCardPrivacy.Public);
-        if (first.ValueKind == JsonValueKind.Undefined) return;
-        var (found, sheet) = await Call("GET", "characters/" + first.GetProperty("character").GetProperty("id").GetInt64(), token);
-        Assert.Equal(200, found);
-        Assert.Equal(first.GetProperty("character").GetProperty("name").GetString(), sheet.GetProperty("character").GetProperty("name").GetString());
-        Assert.Equal(first.GetProperty("rank").GetInt32(), sheet.GetProperty("ranking").GetProperty("experience").GetProperty("rank").GetInt32());
-        Assert.True(sheet.GetProperty("equipment").TryGetProperty("items", out _));
-        Assert.NotEqual(0, sheet.GetProperty("general").GetProperty("jobs").GetArrayLength());
+        // One of its own: the first of the ranking can be another test's, made of a bare row.
+        long id = DatabaseManager.CreateCharacter(_account, 1, "Web-Clasificado", 8, 0, 1,
+            [-1, -1, -1, -1, -1], 191105026, 50, 0, 0, []);
+        Assert.True(id > 0);
+        try
+        {
+            DatabaseManager.SaveJobExperience(_account, 1, 26, 20);
+            var first = (await Call("GET", "ladders/experience", token, query: "search=Web-Clasificado")).Body.GetProperty("lines").EnumerateArray()
+                .Single(l => l.GetProperty("character").GetProperty("id").GetInt64() == id);
+            var (found, sheet) = await Call("GET", "characters/" + id, token);
+            Assert.Equal(200, found);
+            Assert.Equal(first.GetProperty("character").GetProperty("name").GetString(), sheet.GetProperty("character").GetProperty("name").GetString());
+            Assert.True(first.GetProperty("rank").GetInt32() > 0);
+            Assert.True(sheet.GetProperty("ranking").GetProperty("experience").GetProperty("rank").GetInt32() > 0);
+            Assert.True(sheet.GetProperty("equipment").TryGetProperty("items", out _));
+            Assert.Equal(1, sheet.GetProperty("general").GetProperty("jobs").GetArrayLength());
+        }
+        finally
+        {
+            DatabaseManager.DeleteCharacter(id, _account);
+        }
     }
 
     [Fact]
