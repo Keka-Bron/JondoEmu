@@ -817,6 +817,51 @@ public sealed class QuestTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Sanctuary_stairs_open_after_Mimi_and_stay_open_after_the_artefact()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        using var listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        listener.Start();
+        using var socket = new System.Net.Sockets.TcpClient();
+        await socket.ConnectAsync((System.Net.IPEndPoint)listener.LocalEndpoint);
+        using var peer = await listener.AcceptTcpClientAsync();
+        var place = new Place(1102, -18, -60, 24);
+        var client = new WakfuConnection(socket, Jondo.Wakfu.Protocol.ProtocolProfile.For("1.94.3"))
+            { Character = new WakfuCharacter(1, 1, "Belnador", 8, [], place) };
+        var book = Book(folder);
+        var log = new QuestLog { Started = { [3013] = 1 } };
+        var questions = new PlayerQuestions(client, book, log, () => 0, DateTime.UtcNow, DateTime.UtcNow);
+        var scenery = new Scenery { Elements = new WorldElements(folder), Holds = (_, condition) => questions.Holds(condition) };
+        scenery.Stages(NpcContent.Load(new WakfuSettings().ContentFolder).Reveals);
+        int Blocked() => scenery.TakenUp(client, place)
+            .Count(cell => cell.Y == -61 && cell.X is >= -19 and <= -17);
+        Assert.Equal(3, Blocked());
+        log.Goals.Add(6346);
+        Assert.Equal(0, Blocked());
+        log.Goals.Clear();
+        log.Started.Clear();
+        log.Finished[3013] = 1;
+        Assert.Equal(0, Blocked());
+    }
+
+    [Theory]
+    [InlineData(4140, 18034, 18029)]
+    [InlineData(4171, 18035, 18235)]
+    public void Sanctuary_victories_release_the_client_after_the_final_scene_signal(int enemy, int scene, int release)
+    {
+        var people = NpcContent.Load(new WakfuSettings().ContentFolder);
+        var encounter = Assert.Single(people.Snares, s => s.World == 1102 && s.Deed.Fight == enemy);
+        var won = Assert.IsType<Deed>(encounter.Deed.Won);
+        Assert.Equal(new[] { 2203, scene }, won.Scene);
+        Assert.Equal(0, won.SceneDurationMs);
+        Assert.Equal(0, won.SceneEnd);
+        var cleanup = Assert.IsType<Deed>(won.Then);
+        Assert.Equal(new[] { 2203, release }, cleanup.Scene);
+        Assert.Empty(cleanup.Goals);
+    }
+
+    [Fact]
     public void Mineral_tower_requires_the_captain_at_the_client_marker()
     {
         if (MapTests.Client is not { } folder) return;
