@@ -222,6 +222,9 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
     /// <summary>Who has called it to the fight; null for those who came by themselves.</summary>
     public Fighter? Summoner { get; init; }
 
+    // The parasite leaves its dead host. Keep its summon identity for the client and loot.
+    internal bool ReleasedParasite => Who.Breed == 3837 && Summoner is { Who.Breed: 3836, Alive: false };
+
     /// <summary>Its place in the Gobgob it was called from; null for the others.</summary>
     public int? Captive { get; init; }
 
