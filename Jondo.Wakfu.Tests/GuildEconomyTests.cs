@@ -15,6 +15,16 @@ public sealed class GuildEconomyTests
 
     private static readonly DateTimeOffset Sunday = new(2026, 3, 29, 21, 59, 59, TimeSpan.Zero);
 
+    /// <summary>What the client's own Java says of these days; it shows the points of a week only when that is the number it was told.</summary>
+    [Theory]
+    [InlineData("2026-12-29", "fr", 53)]
+    [InlineData("2026-12-29", "es", 1)]
+    [InlineData("2027-01-04", "fr", 1)]
+    [InlineData("2027-01-04", "en", 2)]
+    [InlineData("2026-06-14", "pt", 24)]
+    public void A_week_has_the_number_that_the_client_gives_it(string day, string language, int week) =>
+        Assert.Equal(week, Guild.WeekShown(DateTime.Parse(day, System.Globalization.CultureInfo.InvariantCulture), language));
+
     [Fact]
     public void Guild_money_and_its_audit_trail_move_with_the_personal_purse()
     {

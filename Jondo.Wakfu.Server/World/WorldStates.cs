@@ -135,6 +135,16 @@ public sealed class WorldStates(Population population)
         }
     }
 
+    /// <summary>
+    /// The client of somebody has closed a fight: what it has eaten or drunk goes again with the time it has left. With the end of
+    /// what a fight says of the same state the client takes away the one of the world too.
+    /// </summary>
+    public async Task AgainAsync(WakfuConnection client)
+    {
+        await ShedAsync(client, [.. client.States.Values.Where(state => state.Personal).Select(state => state.Id)]);
+        await ArriveAsync(client);
+    }
+
     /// <summary>What somebody who is not played now has eaten or drunk, and still lasts. Its client is told when it is played.</summary>
     public IReadOnlyList<(int State, int Level)> LastingOf(long character) =>
         [.. (Traits?.Starting(character, Lasting) ?? new Dictionary<string, long>()).Where(each => DateTimeOffset.FromUnixTimeMilliseconds(each.Value) > Clock.GetUtcNow())

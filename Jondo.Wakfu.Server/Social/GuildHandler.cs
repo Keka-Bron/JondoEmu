@@ -216,7 +216,7 @@ public sealed partial class GuildHandler : IAsyncDisposable
     private Task GiveAllAsync(WakfuConnection client, Characters.WakfuCharacter character, Guild? guild)
     {
         DateTimeOffset now = _clock.GetUtcNow();
-        return client.SendAsync(new OwnGuild(character.Id, character.Nation, guild?.SheetAt(now, GameTime(now.UtcDateTime))) { Rank = RankOf(character), Ballot = BallotOf(character) });
+        return client.SendAsync(new OwnGuild(character.Id, character.Nation, guild?.SheetAt(now, GameTime(now.UtcDateTime), client.Language)) { Rank = RankOf(character), Ballot = BallotOf(character) });
     }
 
     /// <summary>The moment as the clock the client was given counts it.</summary>

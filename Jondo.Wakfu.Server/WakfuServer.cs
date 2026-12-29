@@ -580,7 +580,11 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _residents.MeetAsync = _fights.MeetAsync;
         _residents.AttackAsync = _fights.AttackAsync;
         _residents.PlayAsync = _fights.PuzzleAsync;
-        _fights.Back = _residents.OutOfFightAsync;
+        _fights.Back = async client =>
+        {
+            await _residents.OutOfFightAsync(client);
+            await _states!.AgainAsync(client);
+        };
         _quests.MonstersIn = _population.Monsters.Count;
         _fights.GroupBeaten = _challenges.BeatenAsync;
         _fights.GuildVictory = _guilds.VictoryAsync;
