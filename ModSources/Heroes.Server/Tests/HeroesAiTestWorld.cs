@@ -57,7 +57,16 @@ internal sealed class HeroesAiTestWorld : IAsyncDisposable
             {
                 while (!_reading.IsCancellationRequested)
                 {
-                    byte[]? frame = await Jondo.Protocol.NetworkMessage.ReadFrameAsync(Pipe.FromServer);
+                    byte[]? frame;
+                    try
+                    {
+                        frame = await Jondo.Protocol.NetworkMessage.ReadFrameAsync(Pipe.FromServer);
+                    }
+                    catch (InvalidOperationException) when (_reading.IsCancellationRequested && !Pipe.FromServer.CanRead)
+                    {
+                        // DisposeAsync closed the stream between the cancellation check and ReadAsync.
+                        break;
+                    }
                     if (frame == null) break;
                     // Entry-world legacy payloads are outside the combat observations of this fixture.
                     // Decode every observed combat frame strictly; a malformed cast/end/move must fail.
