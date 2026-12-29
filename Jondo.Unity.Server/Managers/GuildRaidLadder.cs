@@ -19,8 +19,8 @@ namespace Jondo.Unity.Server.Managers
     /// position must match, two positions are a range, and with none the place must fall within the
     /// percentage of the guilds that scored. The rewards are handed out lazily: the guild experience
     /// the first time anyone asks after the week closed, and each player's items when he next comes
-    /// into the world, since items need his session. Ornaments and titles are not handed out: the
-    /// wardrobe already offers every ornament to everybody, and titles have no store yet.
+    /// into the world, since items need his session. The 3.6 ladder also records the exact
+    /// podium cosmetics with the week in which they were earned.
     /// </remarks>
     public static class GuildRaidLadder
     {
@@ -42,12 +42,32 @@ namespace Jondo.Unity.Server.Managers
             return null;
         }
 
+        internal static bool UsesPodium36 => Jondo.Unity.Protocol.Game.Wire.GameCodec.JondoVersion.StartsWith("3.6.", StringComparison.Ordinal);
+
+        internal const string RosterSchema = @"CREATE TABLE IF NOT EXISTS RaidBestTeam36(
+            GuildId INTEGER, RaidId INTEGER, Week TEXT, Members TEXT NOT NULL, PRIMARY KEY(GuildId,RaidId,Week));";
+
+        internal static bool Eligible(long guildId, int raidId, string week, long player, long personal, long best)
+        {
+            if (!UsesPodium36) return true;
+            using var db = Open();
+            using var cmd = db.CreateCommand();
+            cmd.CommandText = "SELECT Members FROM RaidBestTeam36 WHERE GuildId=$g AND RaidId=$r AND Week=$w";
+            cmd.Parameters.AddWithValue("$g", guildId);
+            cmd.Parameters.AddWithValue("$r", raidId);
+            cmd.Parameters.AddWithValue("$w", week);
+            // Old weeks have no roster. Only an exact score match is evidence of participation.
+            return cmd.ExecuteScalar() is string ids ? ids.Split(',').Contains(player.ToString()) : personal == best;
+        }
+
         private static SqliteConnection Open()
         {
             var connection = new SqliteConnection(GuildStore.ConnectionStringOverride ?? DatabaseManager.WorldConnectionString);
             connection.Open();
             var create = connection.CreateCommand();
-            create.CommandText = @"
+            create.CommandText = (UsesPodium36 ? RosterSchema + @"
+                CREATE TABLE IF NOT EXISTS RaidPodium36(Player INTEGER,Week TEXT,RaidId INTEGER,Title INTEGER,Ornament INTEGER,
+                    PRIMARY KEY(Player,Week,RaidId));" : "") + @"
                 CREATE TABLE IF NOT EXISTS GuildRaidLadderPaid (
                     Who INTEGER NOT NULL,
                     IsGuild INTEGER NOT NULL,
@@ -60,16 +80,28 @@ namespace Jondo.Unity.Server.Managers
         }
 
         /// <summary>Marks something paid; false when it already was.</summary>
-        private static bool MarkPaid(long who, bool isGuild, string week, int raidId)
+        private static bool MarkPaid(long who, bool isGuild, string week, int raidId,
+            GuildRaidCatalogue.LadderReward prize = null)
         {
             using var connection = Open();
-            var insert = connection.CreateCommand();
+            using var tx = connection.BeginTransaction();
+            using var insert = connection.CreateCommand();
+            insert.Transaction = tx;
             insert.CommandText = "INSERT OR IGNORE INTO GuildRaidLadderPaid (Who, IsGuild, Week, RaidId) VALUES ($w, $g, $k, $r);";
             insert.Parameters.AddWithValue("$w", who);
             insert.Parameters.AddWithValue("$g", isGuild ? 1 : 0);
             insert.Parameters.AddWithValue("$k", week);
             insert.Parameters.AddWithValue("$r", raidId);
-            return insert.ExecuteNonQuery() > 0;
+            if (insert.ExecuteNonQuery() == 0) return false;
+            if (UsesPodium36 && prize != null && (prize.Ornaments.Count > 0 || prize.Titles.Count > 0))
+            {
+                insert.CommandText = "INSERT INTO RaidPodium36 VALUES($w,$k,$r,$title,$ornament)";
+                insert.Parameters.AddWithValue("$title", prize.Titles.FirstOrDefault());
+                insert.Parameters.AddWithValue("$ornament", prize.Ornaments.FirstOrDefault());
+                insert.ExecuteNonQuery();
+            }
+            tx.Commit();
+            return true;
         }
 
         /// <summary>A ladder reward handed to a player, for the chat line that announces it.</summary>
@@ -93,7 +125,8 @@ namespace Jondo.Unity.Server.Managers
                 if (best <= 0) continue;
                 var row = GuildStore.LadderRowOf(guild.Id, raidId, lastWeek);
                 var reward = row == null ? null : RewardFor(raidId, row.Place, GuildStore.LadderCount(raidId, lastWeek));
-                if (reward == null || !MarkPaid(characterId, false, week, raidId)) continue;
+                if (reward == null || !Eligible(guild.Id, raidId, week, characterId, best, row.Score)
+                    || !MarkPaid(characterId, false, week, raidId, reward)) continue;
 
                 if (MarkPaid(guild.Id, true, week, raidId)) GuildStore.AddGuildExperience(guild.Id, reward.GuildExperience);
                 if (stream != null)

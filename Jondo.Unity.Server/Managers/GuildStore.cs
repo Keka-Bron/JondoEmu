@@ -1183,12 +1183,15 @@ namespace Jondo.Unity.Server.Managers
         /// that does it best. No client data says which of the two it is. The number of times it
         /// went in is recorded anyway, which is what is needed to change our mind without losing anything.
         /// </remarks>
-        public static long RecordRaidScore(long guildId, int raidId, long score, DateTimeOffset when, long durationMs = 0)
+        public static long RecordRaidScore(long guildId, int raidId, long score, DateTimeOffset when, long durationMs = 0,
+            IReadOnlyList<long> participants = null)
         {
             string week = WeekOf(when);
             using var conexion = Open();
+            using var tx = conexion.BeginTransaction();
 
             var query = conexion.CreateCommand();
+            query.Transaction = tx;
             query.CommandText = "SELECT Score FROM GuildRaidScores " +
                                 "WHERE GuildId = $g AND RaidId = $r AND Week = $w;";
             query.Parameters.AddWithValue("$g", guildId);
@@ -1213,8 +1216,23 @@ namespace Jondo.Unity.Server.Managers
             apunta.Parameters.AddWithValue("$s", score);
             apunta.Parameters.AddWithValue("$ms", when.ToUnixTimeMilliseconds());
             apunta.Parameters.AddWithValue("$d", durationMs);
+            apunta.Transaction = tx;
             apunta.ExecuteNonQuery();
-
+            // The score and the people who earned it must change together.
+            // An equal run does not replace the first run in GuildRaidScores.
+            if (better && participants != null)
+            {
+                using var roster = conexion.CreateCommand();
+                roster.Transaction = tx;
+                roster.CommandText = GuildRaidLadder.RosterSchema + @"
+                    INSERT OR REPLACE INTO RaidBestTeam36(GuildId,RaidId,Week,Members) VALUES($g,$r,$w,$m);";
+                roster.Parameters.AddWithValue("$g", guildId);
+                roster.Parameters.AddWithValue("$r", raidId);
+                roster.Parameters.AddWithValue("$w", week);
+                roster.Parameters.AddWithValue("$m", string.Join(",", participants.Distinct()));
+                roster.ExecuteNonQuery();
+            }
+            tx.Commit();
             return better ? score : best;
         }
 
