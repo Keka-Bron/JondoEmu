@@ -127,6 +127,10 @@ public sealed class GameEntryFightMapTests
         board.Frames.Clear();
         await board.Send(new ChallengeBonusChoiceRequest(ChallengeBonus.Drop));
         Assert.Equal(new ChallengeBonusChoiceSelectedEvent(ChallengeBonus.Drop), Assert.Single(board.Frames).Content);
+        var other = new SessionState();
+        Assert.Equal((0, 80), ChallengeHandler.BonusFor(board.Session.State, 80));
+        Assert.Equal((80, 0), ChallengeHandler.BonusFor(other, 80));
+        Assert.Equal((0, 0), ChallengeHandler.BonusFor(board.Session.State, 0));
         await board.Send(new ChallengeReadyRequest());
         // The slots go again right before the proposal: the client empties them when the fight map
         // finishes rendering, which a local server's board can beat (the picker then threw).

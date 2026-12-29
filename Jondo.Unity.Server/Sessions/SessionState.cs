@@ -9,13 +9,20 @@ namespace Jondo.Unity.Server
     {
         internal DateTime? KeyringRefreshAt { get; set; }
 
+        // The client repeats its saved preference on entering placement.
+        internal Protocol.Game.ChallengeBonus ChallengeReward { get; set; }
+
         // Player Identity
         public long CharacterId
         {
             get;
             set
             {
-                if (field != value) LeaveMap();
+                if (field != value)
+                {
+                    LeaveMap();
+                    ChallengeReward = Protocol.Game.ChallengeBonus.Experience;
+                }
                 field = value;
             }
         }

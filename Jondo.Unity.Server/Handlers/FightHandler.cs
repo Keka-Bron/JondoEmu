@@ -14836,7 +14836,7 @@ namespace Jondo.Unity.Server.Handlers
             else
             {
                 loot = won && fight.Reglas != FightRules.GigalodonEscape
-                    ? RollFightLoot(fight, extraDeRetos, out caidos) : new Dictionary<int, int>();
+                    ? RollFightLoot(fight, ChallengeHandler.BonusFor(session.State, extraDeRetos).Drop, out caidos) : new Dictionary<int, int>();
             }
 
             // Pay the exact double stake outside challenge and server multipliers.
@@ -14877,7 +14877,7 @@ namespace Jondo.Unity.Server.Handlers
 
             if (extraDeRetos > 0)
             {
-                Program.LogDebug($"[Challenges] The challenges met add {extraDeRetos} % more: " +
+                Program.LogDebug($"[Challenges] Challenge bonus {extraDeRetos}% for {session.State.ChallengeReward}: " +
                                  $"{xpGained} experience and {kamas} kamas.");
             }
 
