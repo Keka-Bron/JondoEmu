@@ -819,7 +819,16 @@ public sealed partial class Residents(NpcContent content, QuestHandler quests, A
             return;
         }
 
-        await client.SendAsync(new DialogStep(allowed && content.Replies.TryGetValue(request.ReplyId, out int next) && next != 0 ? next : DialogStep.End));
+        int next = allowed ? content.Replies.GetValueOrDefault(request.ReplyId) : 0;
+        // A repeated page evaluates its options immediately. Apply the hand-in
+        // first so the client sees the updated inventory and objective flags.
+        if (next != 0 && next == request.DialogId && !content.Deeds.ContainsKey(request.ReplyId))
+        {
+            await quests.RepliedAsync(client, request.ReplyId, reply!.Criterion);
+            await client.SendAsync(new DialogStep(next));
+            return;
+        }
+        await client.SendAsync(new DialogStep(next != 0 ? next : DialogStep.End));
         if (allowed)
             await quests.RepliedAsync(client, request.ReplyId, reply!.Criterion);
         if (allowed && content.Deeds.GetValueOrDefault(request.ReplyId) is { } deed)
