@@ -2164,6 +2164,7 @@ namespace Jondo.Unity.Server.Handlers
             {
                 if (!session.State.IsInFight || session.State.FightId != fight.FightId || !ReferenceEquals(GetCurrentFight(), fight)) return;
                 if (await FinishPendingFightAsync(session, fight) || fight.State != FightState.Ongoing) return;
+                if (WaitingForWithdrawal(fight)) return;
                 switch (request)
                 {
                     case Game.FightTurnFinishRequest pass when !(pass.IsAfk && ControlApi.LongTestTurns)
@@ -2211,6 +2212,7 @@ namespace Jondo.Unity.Server.Handlers
                 // A fight clock may finish it while this request waits for the fight turn.
                 if (!session.State.IsInFight || !ReferenceEquals(GetCurrentFight(), fight)) return;
                 if (await FinishPendingFightAsync(session, fight)) return;
+                if (WaitingForWithdrawal(fight)) return;
                 var stream = session.Stream ?? throw new InvalidOperationException("Combat movement requires a connected game session.");
                 await WalkAsync(stream, fight, request);
             });
@@ -3700,6 +3702,8 @@ namespace Jondo.Unity.Server.Handlers
                         if (ahora == null || ahora.FightId != deQueCombate) return;
                         if (ahora.State != Jondo.Unity.World.Fights.FightState.Ongoing || ahora.FinPendiente != 0) return;
                         if (ahora.CurrentFighter?.Id != deQuien || fight.RoundNumber != ronda) return;
+                        // The original turn deadline may have expired while waiting for the choice lock.
+                        if (WithdrawalVotes.TryGetValue(fight, out _) && !ReferenceEquals(fight.TurnTimerCts, reloj)) return;
 
                         Program.LogDebug($"[Fight] {deQuien} ran out of time; the turn is passed.");
                         await PassTurnAsync(stream);
@@ -4205,7 +4209,8 @@ namespace Jondo.Unity.Server.Handlers
                              $"{duration} tenths, position {fight.CurrentTurnIndex}.");
 
             // And the clock, with the SAME duration the client has just been told.
-            ArrancarElReloj(stream, fight, fighter, duration + carried);
+            if (!WaitingForWithdrawal(fight))
+                ArrancarElReloj(stream, fight, fighter, duration + carried);
 
             // The monster plays by itself: there is nobody to press for it. And a summon with nothing
             // to play hands the turn on at once: what its own spell does at turn start has gone
