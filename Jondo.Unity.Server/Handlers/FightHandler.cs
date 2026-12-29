@@ -14636,7 +14636,7 @@ namespace Jondo.Unity.Server.Handlers
             await SettleSoulCapturesAsync(fight);
             AlignmentWar.Plan(fight, azulGana);
             RecordLadder(fight);
-            if (ServerSettings.Current.EarnKoliseoOrnaments && fight.Reglas.PagaElKoliseo
+            if ((ServerSettings.Current.EarnKoliseoOrnaments || EarnedWardrobe.Enabled) && fight.Reglas.PagaElKoliseo
                 && fight.KoliseoMode >= 0 && fight.KoliseoMode != KoliseoHandler.JondoBotMode)
                 await ACadaUnoAsync(fight, player =>
                     player.SendAsync(WardrobeStateService.Live.OwnedFor(player.CharacterId)));
