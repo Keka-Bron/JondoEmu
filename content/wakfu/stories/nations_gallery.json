@@ -1,9 +1,9 @@
 {
   "about": "Nations, chapter 1. Cult gallery, drill and return to the beach. The client supplies the room sequence and the drill and boss locations. The two patrols are inferred.",
   "areas": [
-    {"name": "Gallery guards", "world": 987, "x": 18, "y": -8, "radius": 1, "groups": 1, "staged": true, "together": true, "monsters": [3776,3777,3775], "when": "IsAchievementRunning(2689) and GetAchievementVariable(\"cultDrill\") == 0"},
-    {"name": "Drill key", "world": 987, "x": 46, "y": -8, "radius": 1, "groups": 1, "staged": true, "together": true, "monsters": [3779,3777,3776], "when": "IsAchievementRunning(2689) and GetAchievementVariable(\"cultDrill\") == 1"},
-    {"name": "Baxtock Sterman", "world": 987, "x": 47, "y": -7, "radius": 1, "groups": 1, "staged": true, "together": true, "monsters": [3780,3775,3776,3777,3779,3776,3777], "when": "IsAchievementRunning(2689) and GetAchievementVariable(\"cultDrill\") == 3"}
+    {"name": "Gallery guards", "world": 987, "x": 18, "y": -8, "radius": 1, "groups": 1, "staged": true, "maxLevel": 15, "together": true, "monsters": [3776,3777,3775], "when": "IsAchievementRunning(2689) and GetAchievementVariable(\"cultDrill\") == 0"},
+    {"name": "Drill key", "world": 987, "x": 46, "y": -8, "radius": 1, "groups": 1, "staged": true, "maxLevel": 15, "together": true, "monsters": [3779,3777,3776], "when": "IsAchievementRunning(2689) and GetAchievementVariable(\"cultDrill\") == 1"},
+    {"name": "Baxtock Sterman", "world": 987, "x": 47, "y": -7, "radius": 1, "groups": 1, "staged": true, "maxLevel": 20, "together": true, "monsters": [3780,3775,3776,3777,3779,3776,3777], "when": "IsAchievementRunning(2689) and GetAchievementVariable(\"cultDrill\") == 3"}
   ],
   "feats": [
     {"world": 987, "what": "fight", "monsters": [3776,3777,3775], "when": "IsAchievementRunning(2689) and GetAchievementVariable(\"cultDrill\") == 0", "deed": {"notes": {"cultDrill": 1}, "scene": [2019,16020]}},
