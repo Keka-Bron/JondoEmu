@@ -83,13 +83,19 @@ The experience ranking is also the one by level: `character.level` comes with ea
 
 ## Character sheet
 
-`GET characters/{id}` answers `{ character, titleId, ornamentId, general, equipment, ranking }`:
+`GET characters/{id}` answers `{ character, titleId, ornamentId, general, equipment, ranking, statistics }`:
 
 - `general`: `achievementPoints`, `alignment`, `guild` (with its level and emblem), `alliance`, `spouse`, `jobs: [{ id, level }]`.
 - `equipment`: `items: [{ position, uid, item, effects }]`, `cosmetics` and `characteristics`. `item` is
   `{ id, name, nameId, iconId, typeId, level }`; `name` is in the language of the server's data (Spanish), and `nameId` finds
   it in the client's other languages. The server has no icons: the site must bring its own, by `iconId`.
 - `ranking`: the character's place in each ranking.
+- `statistics`: what [`.statistics`](character-statistics.md) shows. `createdAt`, `secondsPlayed`, `secondsInFight`,
+  `longestFight`, `fights: [{ kind, won, lost, abandoned }]` (`Monsters`, `Players`, `Koliseo`, `Duel`, `Dream`), `streak`,
+  `bestStreak`, `knockOuts`, `nemesis` and `prey` (`{ id, name, count }`), `monsters`, `damageDealt`, `damageTaken`,
+  `healingDone`, the ten best `spellHits: [{ id, name, damage }]` and `weaponHits: [{ item, damage }]` (item 0 is bare hands),
+  `harvested`, `crafted`, `maps`, `zaaps`. `economy` (`fightKamas`, `sales`, `salesKamas`, `purchases`, `purchasesKamas`)
+  is only there for the owner's account and administrators.
 
 The choice made in the game is kept: a tab its owner hides is left out, and a hidden sheet answers 403. The owner's
 account and administrators see everything.

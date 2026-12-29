@@ -231,12 +231,40 @@ public sealed class WebApiFlowTests : IDisposable
             Assert.Equal(200, status);
             Assert.False(sheet.TryGetProperty("equipment", out _));
             Assert.False(sheet.TryGetProperty("ranking", out _));
+            Assert.False(sheet.GetProperty("statistics").TryGetProperty("economy", out _));
             PlayerCardPrivacy.Save(world, id, 0);
             Assert.Equal(403, (await Call("GET", "characters/" + id, token)).Status);
             Sql("UPDATE Accounts SET Role = 5 WHERE Id = $id;");
-            Assert.True((await Call("GET", "characters/" + id, token)).Body.TryGetProperty("equipment", out _));
+            var full = (await Call("GET", "characters/" + id, token)).Body;
+            Assert.True(full.TryGetProperty("equipment", out _));
+            Assert.True(full.GetProperty("statistics").TryGetProperty("economy", out _));
         }
         finally { PlayerCardPrivacy.Save(world, id, before); }
+    }
+
+    [Fact]
+    public void The_statistics_say_what_the_command_does()
+    {
+        if (_account <= 0) return;
+        var figures = new Dictionary<(string, long), long>
+        {
+            [("Wins", 1)] = 8, [("Losses", 1)] = 2, [("Abandons", 4)] = 1, [("SecondsPlayed", 0)] = 7200,
+            [("KnockedOutBy", 31)] = 1, [("KnockedOutBy", 34)] = 3, [("WeaponHit", 0)] = 12, [("FightKamas", 0)] = 500,
+        };
+        for (int spell = 1; spell <= 12; spell++) figures[("SpellHit", spell)] = spell * 100;
+        var counters = new Dictionary<(string, long), long> { [("EM", 31)] = 5, [("Ek", 31)] = 2, [("EM", 34)] = 6, [("Xc", 44)] = 9 };
+
+        JsonElement Read(bool economy) => JsonSerializer.SerializeToElement(WebApi.Statistics(figures, counters, economy));
+        var all = Read(true);
+        Assert.Equal(2, all.GetProperty("fights").GetArrayLength());
+        Assert.Equal((13, 31), (all.GetProperty("monsters").GetInt32(), all.GetProperty("prey").GetProperty("id").GetInt32()));
+        Assert.Equal(34, all.GetProperty("nemesis").GetProperty("id").GetInt32());
+        Assert.Equal(9, all.GetProperty("crafted").GetInt32());
+        Assert.Equal(10, all.GetProperty("spellHits").GetArrayLength());
+        Assert.Equal(1200, all.GetProperty("spellHits")[0].GetProperty("damage").GetInt32());
+        Assert.Equal(0, all.GetProperty("weaponHits")[0].GetProperty("item").GetProperty("Id").GetInt32());
+        Assert.Equal(500, all.GetProperty("economy").GetProperty("fightKamas").GetInt32());
+        Assert.Equal(JsonValueKind.Null, Read(false).GetProperty("economy").ValueKind);
     }
 
     [Fact]

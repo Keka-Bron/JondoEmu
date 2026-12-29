@@ -209,6 +209,7 @@ internal static partial class WebApi
             general = General(id),
             equipment = Shows(PlayerCardTab.Equipment) ? Gear(id) : null,
             ranking = Shows(PlayerCardTab.Ranking) ? Ranks(id) : null,
+            statistics = Statistics(id, economy: all),
         });
     }
 

@@ -63,9 +63,7 @@ namespace Jondo.Unity.Server.Handlers
             Line("knockouts", N(One(Stats.KnockOuts)));
             if (Best(figures, Stats.KnockedOutBy) is { } nemesis) Line("nemesis", Stats.MonsterName(nemesis.Key), N(nemesis.Value));
 
-            // The adventure mode's kills are counted apart, instead of the usual ones.
-            var beaten = counters.Where(c => c.Key.Kind is "EM" or "Ek").GroupBy(c => c.Key.Key)
-                                 .Select(g => (Monster: g.Key, Count: g.Sum(c => c.Value))).ToList();
+            var beaten = MonstersBeaten(counters);
             Line("monsters", N(beaten.Sum(m => m.Count)));
             if (beaten.Count > 0)
             {
@@ -83,6 +81,11 @@ namespace Jondo.Unity.Server.Handlers
             Line("travel", N(One(Stats.MapsEntered)), N(One(Stats.ZaapsTaken)));
             return string.Join("\n", lines);
         }
+
+        /// <summary>How many of each monster. The adventure mode's kills are counted apart, instead of the usual ones.</summary>
+        internal static List<(long Monster, long Count)> MonstersBeaten(IReadOnlyDictionary<(string Kind, long Key), long> counters)
+            => counters.Where(c => c.Key.Kind is "EM" or "Ek").GroupBy(c => c.Key.Key)
+                       .Select(g => (Monster: g.Key, Count: g.Sum(c => c.Value))).ToList();
 
         internal static string RecordsText(string language, IReadOnlyDictionary<(string Kind, long Key), long> figures)
         {
