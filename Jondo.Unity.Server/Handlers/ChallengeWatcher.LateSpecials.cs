@@ -41,10 +41,44 @@ namespace Jondo.Unity.Server.Handlers
             return false;
         }
 
+        private static async Task CheckSpecialFinishAsync(FightInstance fight, Fighter dead, Fighter killer)
+        {
+            if (dead.EsInvocado || dead.EsIlusion) return;
+            if (LateSpecialInPlay(fight, 1006) && !dead.Buffs.TieneEstado(1362)
+                && !fight.Rojo.Any(x => x.IsAlive && x.Buffs.TieneEstado(1362)))
+                await BreakRuleAsync(fight, Challenges.BossRule.RequireIntrepidEnemy,
+                                     "no Intrepid enemy at the kill");
+            if (LateSpecialInPlay(fight, 1089) && dead.MonsterId != 5812 &&
+                !dead.Buffs.TieneEstado(1199) && !dead.Buffs.TieneEstado(1203))
+                await BreakRuleAsync(fight, Challenges.BossRule.MoonPhaseKills,
+                                     "enemy defeated outside new or full moon");
+            if (LateSpecialInPlay(fight, 1092) && dead.MonsterId is >= 5991 and <= 5995
+                && fight.Rojo.Any(x => x.MonsterId == 5990 && x.IsAlive))
+                await BreakRuleAsync(fight, Challenges.BossRule.MiseryFirstAndCollect,
+                                     "Misery was not defeated first");
+            if (LateSpecialInPlay(fight, 1096) && dead.MonsterId is not (6655 or 6689)
+                && killer?.MonsterId is not (6655 or 6689))
+                await BreakRuleAsync(fight, Challenges.BossRule.DemonicArmFinish,
+                                     "enemy not finished by a demonic arm");
+        }
+
+        internal static async Task SpecialTriggerAsync(FightInstance fight, Fighter target, string trigger)
+        {
+            if (trigger == "EOFF1882" && LateSpecialInPlay(fight, 1042))
+                await BreakRuleAsync(fight, Challenges.BossRule.KeepFiresOut, "a fire was rekindled");
+            if (trigger == "DBE" && target.MonsterId == 5812 && LateSpecialInPlay(fight, 1089))
+                await BreakRuleAsync(fight, Challenges.BossRule.MoonPhaseKills, "the lunar orb was struck");
+        }
+
         /// <summary>Pacifist (state 218) may never be applied to an ally in Klim or Nileza.</summary>
         public static async Task LateSpecialStateAddedAsync(FightInstance fight,
                                                              Fighter target, int state)
         {
+            if (state == 534 && target.TeamId == 0 && LateSpecialInPlay(fight, 1084))
+                Notes(fight).Ghouled.Add(target.Id);
+            if (state == 1559 && target.MonsterId == 5990 && LateSpecialInPlay(fight, 1092))
+                Notes(fight).CollectionRound = fight.RoundNumber;
+
             if (state == PacifistState && target.TeamId == 0)
                 await BreakRuleAsync(fight, Challenges.BossRule.NoPacifistAllies,
                                      $"{target.Name} enters Pacifist state");

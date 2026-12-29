@@ -8059,6 +8059,8 @@ namespace Jondo.Unity.Server.Handlers
                                                 Fighter quien, string disparador)
         {
             if (quien == null) return;
+            if (disparador == "EOFF1882" || disparador == Managers.EffectEngine.CuandoMePegan)
+                await ChallengeWatcher.SpecialTriggerAsync(fight, quien, disparador);
             quien.Buffs.BarrerEnganches(fight.RoundNumber);
 
             // Inside ONE sequence of the bearer's, opened when the first frame goes out, the

@@ -213,6 +213,13 @@ namespace Jondo.Unity.Server.Managers
             BossUntouchedUntilAlone,
             MinotauroroUntouchedWhileTofuAlive,
             DamageInLine,
+            RequireIntrepidEnemy,
+            WindSchoolDistance,
+            KeepFiresOut,
+            EachAllyGhouled,
+            MoonPhaseKills,
+            MiseryFirstAndCollect,
+            DemonicArmFinish,
             DamageInLineOrDiagonal,
             DamageOnlyToAdjacentFighters,
             DamageFarFromAllies,
@@ -258,6 +265,13 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>Challenge → its rule. The numbers are those of the 3.6.10.10 client's table.</summary>
         private static readonly Dictionary<int, BossRule> _byHand = new()
         {
+            [1006] = BossRule.RequireIntrepidEnemy,
+            [1041] = BossRule.WindSchoolDistance,
+            [1042] = BossRule.KeepFiresOut,
+            [1084] = BossRule.EachAllyGhouled,
+            [1089] = BossRule.MoonPhaseKills,
+            [1092] = BossRule.MiseryFirstAndCollect,
+            [1096] = BossRule.DemonicArmFinish,
             [1037] = BossRule.EndInLineWithEnemy,          // Roblenlace
             [1056] = BossRule.EndDiagonalToEnemy,          // Untouched
             [1054] = BossRule.NeverInLineWithEnemy,        // Maternal emancipation
