@@ -49,7 +49,7 @@ namespace Heroes
         private static JsonElement? _list;
         private static int _listCode = -1;
         private static bool _polling;
-        private static float _nextPoll, _nextScan;
+        private static float _nextPoll, _nextScan, _nextMenuScan;
 
         private static readonly Dictionary<long, UnityEngine.Texture2D> _portraits = new Dictionary<long, UnityEngine.Texture2D>();
         private static readonly HashSet<long> _asked = new HashSet<long>();
@@ -116,10 +116,19 @@ namespace Heroes
             // Asked all along, not only with the window open: the group panel shows the life of
             // the group, and the portraits are fetched ahead of the window's first opening.
             float now = UnityEngine.Time.unscaledTime;
+            if (now >= _nextMenuScan)
+            {
+                _nextMenuScan = now + 0.25f;
+                try
+                {
+                    PutMenuButton();
+                    if (_menuButton?.panel != null) _nextMenuScan = now + 1f;
+                }
+                catch { }
+            }
             if (now >= _nextScan)
             {
                 _nextScan = now + 1f;
-                try { PutMenuButton(); } catch { }
                 try { KeepPanelInSight(); } catch { }
                 try { BorrowServices(); } catch { }
                 try { WatchLive(); } catch { }
@@ -2825,7 +2834,7 @@ namespace Heroes
         /// <summary>
         /// A Heroes button in the MENUS window's grid (BannerMenuBinding's gd_btnUis), in the free
         /// place after its last button, the size of the others; placed again every scan, as the
-        /// window is drawn again or resized, and put away when no place is free.
+        /// window is drawn again or resized, extending a full bar by one slot when possible.
         /// </summary>
         /// <remarks>
         /// Laid over the grid, not into one of its rows: the grid is a scroll view as wide as its
@@ -2839,7 +2848,7 @@ namespace Heroes
             if (_menuDocuments == null || clock >= _menuDocumentsUntil || _menuDocuments.Any(d => d == null))
             {
                 _menuDocuments = UnityEngine.Object.FindObjectsOfType(Il2CppType.Of<UIDocument>());
-                _menuDocumentsUntil = clock + 5f;
+                _menuDocumentsUntil = clock + (_menuNamed?.panel == null ? 0.25f : 5f);
             }
             var documents = _menuDocuments;
 
@@ -2852,9 +2861,14 @@ namespace Heroes
                 var root = documents[i]?.TryCast<UIDocument>()?.rootVisualElement;
                 if (root != null) named = UQueryExtensions.Q(root, "gd_btnUis", (string)null);
             }
+            if (_menuNamed?.Pointer != named?.Pointer) _menuGrids = null;
             _menuNamed = named;
             if (named == null || named.panel == null || named.resolvedStyle.display == DisplayStyle.None
-                || named.resolvedStyle.visibility != Visibility.Visible || named.worldBound.width <= 4f) return;
+                || named.resolvedStyle.visibility != Visibility.Visible || named.worldBound.width <= 4f)
+            {
+                if (_menuButton != null) _menuButton.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
+                return;
+            }
 
             VisualElement host = null, model = null, other = null;
             (float, float, UnityEngine.Vector2) place = default;
@@ -2918,7 +2932,14 @@ namespace Heroes
             }
 
             placed:
-            // No free slot in sight: hidden, as the game's own buttons folded behind its «+» are.
+            // A compact bar can have every slot occupied, including its "+" button.
+            // Keep the shortcut accessible even when the overflow panel is closed.
+            if (host == null && directModel != null)
+            {
+                host = ExtendBar(named, directModel, out place);
+                model = directModel;
+                other = directOther;
+            }
             if (host == null)
             {
                 if (_menuButton != null) _menuButton.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
@@ -2942,6 +2963,30 @@ namespace Heroes
                 _dressedFor = slot;
                 Dress(_menuButton, model, other, slot);
             }
+        }
+
+        // The scroll viewport clips anything beyond its last slot. Anchor the extra
+        // button to the closest ancestor with room, keeping it inside the HUD.
+        private static VisualElement ExtendBar(VisualElement grid, VisualElement model,
+            out (float, float, UnityEngine.Vector2) place)
+        {
+            place = default;
+            var bar = grid.worldBound;
+            var slot = model.worldBound;
+            bool vertical = bar.height >= bar.width;
+            for (var parent = grid.hierarchy.parent; parent != null; parent = parent.hierarchy.parent)
+            {
+                var bounds = parent.worldBound;
+                float x = vertical ? bar.xMax - slot.width : bar.xMin - slot.width - 2f;
+                float y = vertical ? bar.yMax + 2f : bar.yMin;
+                if (vertical && y + slot.height > bounds.yMax) y = bar.yMin - slot.height - 2f;
+                if (!vertical && x < bounds.xMin) x = bar.xMax + 2f;
+                if (x < bounds.xMin || y < bounds.yMin ||
+                    x + slot.width > bounds.xMax || y + slot.height > bounds.yMax) continue;
+                place = (x - bounds.x, y - bounds.y, new UnityEngine.Vector2(slot.width, slot.height));
+                return parent;
+            }
+            return null;
         }
 
         private static VisualElement _menuButton;
@@ -3167,13 +3212,12 @@ namespace Heroes
                 _toldMenu = told;
                 MelonLogger.Msg($"[Heroes] MENUS {told}; weights {string.Join(",", sorted)}.");
             }
-            if (!seen) return null;
-
             // The look is copied off two plain slots -- no warning dot on them, which shows more.
             var plain = full.Where(s => weight[s] == usual).Take(2).ToList();
             model = plain.Count > 0 ? plain[0] : full[0];
             other = plain.Count > 1 ? plain[1] : full[1];
 
+            if (!seen) return null;
             var at = free.worldBound;
             var origin = grid.worldBound;
             return (at.x - origin.x, at.y - origin.y, new UnityEngine.Vector2(at.width, at.height));
