@@ -264,13 +264,65 @@ namespace Jondo.Unity.Server.Managers
                     Day TEXT NOT NULL,
                     PRIMARY KEY (CharacterId, Mode)
                 );";
+#if !JONDO_MODERN_PROTOCOL
+            create.CommandText += @"
+                CREATE TABLE IF NOT EXISTS KoliseoPodiums (
+                    Season INTEGER NOT NULL, Mode INTEGER NOT NULL, Place INTEGER NOT NULL,
+                    CharacterId INTEGER NOT NULL, PRIMARY KEY (Season, Mode, Place)
+                );";
+#endif
             create.ExecuteNonQuery();
             _schema = true;
             return connection;
         }
 
+#if !JONDO_MODERN_PROTOCOL
+        // Client help 1120365. The first match next season overwrites the old rating,
+        // so freeze the winners in the same transaction that opens the season.
+        internal static void SavePodium(SqliteConnection db, SqliteTransaction transaction, int previous, int current)
+        {
+            var legend = KoliseoLeagues.All.FirstOrDefault(l => l.Last);
+            if (legend == null) return;
+            using var save = db.CreateCommand();
+            save.Transaction = transaction;
+            save.CommandText = @"
+                INSERT INTO KoliseoPodiums (Season, Mode, Place, CharacterId)
+                SELECT $current, Mode, Position, CharacterId FROM (
+                    SELECT Mode, CharacterId,
+                        ROW_NUMBER() OVER (PARTITION BY Mode ORDER BY Rating DESC, CharacterId) AS Position
+                    FROM KoliseoRatings
+                    WHERE Season = $previous AND Mode BETWEEN 0 AND 2
+                        AND PlacementLeft = 0 AND League = $legend
+                        AND EXISTS (SELECT 1 FROM Characters WHERE Id = CharacterId)
+                ) WHERE Position <= 3;";
+            save.Parameters.AddWithValue("$previous", previous);
+            save.Parameters.AddWithValue("$current", current);
+            save.Parameters.AddWithValue("$legend", legend.Id);
+            save.ExecuteNonQuery();
+        }
+
+        internal static List<(int Mode, int Place, long Character)> Podium()
+        {
+            lock (Gate)
+            {
+                using var db = Open();
+                var season = CurrentSeason(db, Clock());
+                using var query = db.CreateCommand();
+                query.CommandText = "SELECT Mode, Place, CharacterId FROM KoliseoPodiums WHERE Season = $s ORDER BY Mode, Place;";
+                query.Parameters.AddWithValue("$s", season.Number);
+                using var rows = query.ExecuteReader();
+                var winners = new List<(int, int, long)>();
+                while (rows.Read()) winners.Add((rows.GetInt32(0), rows.GetInt32(1), rows.GetInt64(2)));
+                return winners;
+            }
+        }
+#endif
+
         private static Season CurrentSeason(SqliteConnection connection, DateTime nowUtc)
         {
+#if !JONDO_MODERN_PROTOCOL
+            int previous = 0;
+#endif
             using (var read = connection.CreateCommand())
             {
                 read.CommandText = "SELECT Id, StartedAt FROM KoliseoSeasons ORDER BY Id DESC LIMIT 1;";
@@ -279,13 +331,24 @@ namespace Jondo.Unity.Server.Managers
                 {
                     var season = new Season(reader.GetInt32(0), DateTimeOffset.FromUnixTimeMilliseconds(reader.GetInt64(1)).UtcDateTime);
                     if (nowUtc < season.StartUtc + SeasonLength) return season;
+#if !JONDO_MODERN_PROTOCOL
+                    previous = season.Number;
+#endif
                 }
             }
             using var open = connection.CreateCommand();
+#if !JONDO_MODERN_PROTOCOL
+            using var transaction = connection.BeginTransaction();
+            open.Transaction = transaction;
+#endif
             open.CommandText = "INSERT INTO KoliseoSeasons (StartedAt) VALUES ($t); SELECT last_insert_rowid();";
             var start = DateTime.SpecifyKind(nowUtc, DateTimeKind.Utc);
             open.Parameters.AddWithValue("$t", new DateTimeOffset(start).ToUnixTimeMilliseconds());
             int number = Convert.ToInt32(open.ExecuteScalar());
+#if !JONDO_MODERN_PROTOCOL
+            if (previous > 0) SavePodium(connection, transaction, previous, number);
+            transaction.Commit();
+#endif
             Console.WriteLine($"[Koliseo] Season {number} opens: every rating back to its start, placement first.");
             return new Season(number, start);
         }
