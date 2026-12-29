@@ -58,9 +58,37 @@ namespace Jondo.Unity.Server.Handlers
             Program.LogDebug($"[Koliseo] {session.CharacterId} may {(popup ? "leave or vote to give up" : "give up")} fight #{fight.FightId}.");
         }
 
-        /// <summary>The surrender window asked for (ltf): leaving and voting, both open.</summary>
+#if !JONDO_MODERN_PROTOCOL
+        // 3.6 client help 1180971. Keep the end of the last failed vote even after
+        // the cooldown expires, since leaving individually then has a known penalty.
+        private static readonly ConcurrentDictionary<(long Fight, int Team), DateTimeOffset> _failedVotes = new();
+
+        internal static Game.SurrenderInfoResponse SurrenderRules(int mode, int turn, DateTimeOffset? failed, DateTimeOffset now)
+        {
+            Game.SurrenderAvailabilityCase leave = turn < 3
+                ? new Game.SurrenderAvailabilityCaseBeforeTurn(new(3))
+                : mode is 1 or 2 && !failed.HasValue ? new Game.SurrenderAvailabilityCaseNone()
+                : new Game.SurrenderAvailabilityCaseAvailable();
+            Game.SurrenderVoteAvailabilityCase vote = mode is not (1 or 2)
+                ? new Game.SurrenderVoteAvailabilityCaseNone()
+                : turn < 3 ? new Game.SurrenderVoteAvailabilityCaseBeforeTurn(new(3))
+                : failed is { } end && now < end.AddMinutes(2)
+                    ? new Game.SurrenderVoteAvailabilityCaseWaiting(new(end.AddMinutes(2).ToUnixTimeSeconds().ToString(System.Globalization.CultureInfo.InvariantCulture)))
+                    : new Game.SurrenderVoteAvailabilityCaseAvailable();
+            return new(turn < 5, new(leave), new(vote));
+        }
+
+        private static Game.SurrenderInfoResponse CurrentSurrender(FightInstance fight, int team)
+            => SurrenderRules(fight.KoliseoMode, fight.RoundNumber,
+                _failedVotes.TryGetValue((fight.FightId, team), out var end) ? end : null, DateTimeOffset.UtcNow);
+#endif
+
         private static Task SurrenderOptionsAsync(GameSession session, FightInstance fight, int uid)
         {
+#if !JONDO_MODERN_PROTOCOL
+            if (OpensSurrender(fight, session.CharacterId))
+                return session.SendAsync(CurrentSurrender(fight, fight.EquipoDe(session.CharacterId)), uid);
+#endif
             if (fight.KoliseoMode >= 0)
                 return session.SendAsync(new Game.SurrenderInfoResponse(false,
                     new(new Game.SurrenderAvailabilityCaseAvailable()),
@@ -80,6 +108,11 @@ namespace Jondo.Unity.Server.Handlers
             if (team < 0 || fight.Gone.Contains(me)) return;
 
             var key = (fight.FightId, team);
+#if !JONDO_MODERN_PROTOCOL
+            if (!OpensSurrender(fight, me) ||
+                CurrentSurrender(fight, team).SurrenderVoteResponse?.ResponseCase is not Game.SurrenderVoteAvailabilityCaseAvailable)
+                return;
+#endif
 
             if (!_surrenderVotes.TryGetValue(key, out var vote))
             {
@@ -107,6 +140,12 @@ namespace Jondo.Unity.Server.Handlers
                 Program.LogDebug($"[Koliseo] {me} votes to give up: {vote.Yes.Count} of {vote.Voters.Count}.");
             }
 
+#if !JONDO_MODERN_PROTOCOL
+            // A disconnected teammate is no longer counted (client help 1180971).
+            vote.Voters.IntersectWith(VotersOf(fight, team));
+            vote.Yes.IntersectWith(vote.Voters);
+            if (vote.Voters.Count == 0) return;
+#endif
             if (vote.Yes.Count < vote.Voters.Count) return;
 
             await CloseSurrenderVoteAsync(fight, key, vote, gaveUp: true);
@@ -120,6 +159,9 @@ namespace Jondo.Unity.Server.Handlers
         private static async Task CloseSurrenderVoteAsync(FightInstance fight, (long Fight, int Team) key,
                                                           SurrenderVote vote, bool gaveUp)
         {
+#if !JONDO_MODERN_PROTOCOL
+            if (!gaveUp) _failedVotes[key] = DateTimeOffset.UtcNow;
+#endif
             _surrenderVotes.TryRemove(key, out _);
             vote.Clock.Cancel();
             await ToEachAsync(vote.Voters, new Game.SurrenderVoteEndEvent(gaveUp));
@@ -180,6 +222,10 @@ namespace Jondo.Unity.Server.Handlers
         /// <summary>The fight is over: its votes go.</summary>
         private static void ForgetSurrenderVotes(FightInstance fight)
         {
+#if !JONDO_MODERN_PROTOCOL
+            _failedVotes.TryRemove((fight.FightId, 0), out _);
+            _failedVotes.TryRemove((fight.FightId, 1), out _);
+#endif
             foreach (var key in _surrenderVotes.Keys.Where(k => k.Fight == fight.FightId).ToList())
             {
                 if (_surrenderVotes.TryRemove(key, out var vote)) vote.Clock.Cancel();
