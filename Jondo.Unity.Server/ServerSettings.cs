@@ -104,6 +104,9 @@ namespace Jondo.Unity.Server
         /// <summary>Interpolate missing ranked rows from the observed 2v2 range. False keeps flat payouts.</summary>
         public bool EstimateKoliseoPayouts { get; set; } = true;
 
+        /// <summary>Optional 3.6 community estimate for natural rolls above 80% of the line's range.</summary>
+        public bool EstimateNaturalRuneThreshold { get; set; }
+
         /// <summary>Offer the best ranked tier's title and ornament this season. Off keeps the free wardrobe.</summary>
         public bool EarnKoliseoOrnaments { get; set; }
 
