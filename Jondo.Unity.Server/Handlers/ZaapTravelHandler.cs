@@ -68,7 +68,7 @@ namespace Jondo.Unity.Server.Handlers
             => level < FrigostLevel && Interactives.AreaOfSubArea(subAreaId) == FrigostArea;
 
         /// <summary>
-        /// The source teleporter type of a choice made with no teleporter open. The 3.8.2.5 client sends it from
+        /// The source teleporter type of a choice made with no teleporter open. The 3.6 map menu sends source 5 too. The 3.8.2.5 client sends it from
         /// its autopilot's zaap shortcut (fdc ResolveZaapShortcut), from the world map's context menu and when a
         /// party follows its leader: TeleportRequest { destination Zaap, source 5, the zaap's map }, while its zaap
         /// window sends its own type as the source.
@@ -174,7 +174,7 @@ namespace Jondo.Unity.Server.Handlers
             long target;
             long cost = FareOf(offer.Cost, GameVersion.Compiled);
             string what;
-            int anomalyArrival = -1;
+            int specialArrival = -1;
 
             if (kind == Anomalies.Kind)
             {
@@ -188,12 +188,12 @@ namespace Jondo.Unity.Server.Handlers
                 // It is charged by where the vestige is, not by where one ends up: in the capture the
                 // six anomaly costs are identical to those of the normal zaap to that same map. One
                 // ends up at the entry of the place the anomaly opens on (AnomalyHandler).
-                (target, anomalyArrival) = AnomalyHandler.Arrival(anomaly.SubAreaId);
+                (target, specialArrival) = AnomalyHandler.Arrival(anomaly.SubAreaId);
                 what = $"anomaly «{anomaly.Name}» (subarea {anomaly.SubAreaId})";
             }
             else if (kind == PrismProtocol.DestinationKind)
             {
-                // One of the alliance's prisms, from the list a prism of its own gave (PrismHandler).
+                // Recheck ownership and crystal state even when the offer came from a zaap.
                 if (!PrismHandler.IsDestination(SessionContext.State.CharacterId, chosen))
                 {
                     Console.WriteLine($"[Prism] The client asks to travel to {chosen}, which holds no prism of his.");
@@ -254,8 +254,11 @@ namespace Jondo.Unity.Server.Handlers
             // side or behind it, hidden by its drawing, and beside cell 0 where the map has none.
             // A zaapi to a map that carries both must arrive at the zaapi, not at the zaap.
             var arrival = ArrivalOn(target, kind);
-            Jondo.Unity.Server.Network.SessionContext.State.CellId = anomalyArrival > 0
-                ? anomalyArrival
+            if (GameVersion.Compiled == GameVersion.Stable && kind == PrismProtocol.DestinationKind
+                && PrismStore.OnMap(target) is { } placed)
+                specialArrival = FightHandler.CellBeside(target, placed.CellId);
+            Jondo.Unity.Server.Network.SessionContext.State.CellId = specialArrival > 0
+                ? specialArrival
                 : arrival.Id != 0
                     ? FightHandler.CellBeside(target, arrival.Cell)
                     : MapManager.GetNearestWalkableCell(target, TeleportHandler.MapCentre);
@@ -295,14 +298,14 @@ namespace Jondo.Unity.Server.Handlers
         {
             if (request.DestinationType != Game.TeleporterType.Zaap || session.State.IsInFight) return null;
             long here = session.MapId;
-            return Destinations(here).FirstOrDefault(d => d.Kind == 0 && d.MapId == request.MapId && d.MapId != here);
+            return Destinations(here, includePrisms: false).FirstOrDefault(d => d.Kind == 0 && d.MapId == request.MapId && d.MapId != here);
         }
 
         /// <summary>
         /// Active, discovered zaaps that have a usable departure element.
         /// The current zaap is included at zero cost.
         /// </summary>
-        private static List<TravelOption> Destinations(long from)
+        private static List<TravelOption> Destinations(long from, bool includePrisms = true)
         {
             var salida = new List<TravelOption>();
             var known = ZaapDiscoveries.KnownMaps(SessionContext.State.CharacterId).ToHashSet();
@@ -324,6 +327,8 @@ namespace Jondo.Unity.Server.Handlers
             // And after them, the anomalies tab. They go in this same list: what separates them is
             // each entry's f3, not a separate message.
             salida.AddRange(AnomalyDestinations(from));
+            if (includePrisms && GameVersion.Compiled == GameVersion.Stable)
+                salida.AddRange(PrismHandler.Destinations(SessionContext.State.CharacterId, from));
             return salida;
         }
 

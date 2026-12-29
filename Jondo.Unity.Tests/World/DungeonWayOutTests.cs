@@ -117,6 +117,7 @@ namespace Jondo.Unity.Tests.World
         [Theory]
         [InlineData(102761987, 365, 44)]
         [InlineData(89393154, 291, 51)]
+        [InlineData(87297539, 483, 21)]
         [InlineData(87297539, 552, 21)]
         [InlineData(98568705, 240, 9009)]
         public async Task Walking_through_the_door_of_the_room_leaves_the_dungeon(long room, int cell, int dungeon)

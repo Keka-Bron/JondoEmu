@@ -216,17 +216,24 @@ namespace Jondo.Unity.Server.Handlers
             var alliance = AllianceStore.AllianceOf(me.CharacterId);
             if (here == null || alliance == null || here.AllianceId != alliance.Id) return;
 
+            await TravelWindow.ShowAsync(session, PrismProtocol.Teleporter, null, Destinations(me.CharacterId, me.MapId));
+        }
+
+        internal static List<TravelOption> Destinations(long characterId, long from)
+        {
             var destinations = new List<TravelOption>();
+            var alliance = AllianceStore.AllianceOf(characterId);
+            if (alliance == null) return destinations;
             foreach (var prism in PrismStore.OfAlliance(alliance.Id))
             {
                 // A crystal on it: «la teletransportación a ese prisma se vuelve imposible» (1149314).
-                if (MapManager.GetMapInfo(prism.MapId) == null || (prism.HasActiveCrystal && prism.MapId != me.MapId)) continue;
+                if (MapManager.GetMapInfo(prism.MapId) == null || (prism.HasActiveCrystal && prism.MapId != from)) continue;
                 destinations.Add(new TravelOption(
                     prism.MapId, prism.SubAreaId, Interactives.LevelOfSubArea(prism.SubAreaId),
-                    prism.MapId == me.MapId ? 0 : ZaapTravelHandler.CostBetween(me.MapId, prism.MapId),
+                    prism.MapId == from ? 0 : ZaapTravelHandler.CostBetween(from, prism.MapId),
                     PrismProtocol.DestinationKind));
             }
-            await TravelWindow.ShowAsync(session, PrismProtocol.Teleporter, null, destinations);
+            return destinations;
         }
 
         /// <summary>Whether a teleport chosen from a prism's list goes to one of the alliance's prisms.</summary>

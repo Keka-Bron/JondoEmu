@@ -14,7 +14,10 @@ public sealed record CdnSource(string Game, string Release, string? Build = null
 public sealed record GameVersion(string Key, string Protocol, IReadOnlyList<string> Clients, bool UsesClientMods)
 {
     /// <summary>The version everything is written and played on.</summary>
-    public static GameVersion Stable { get; } = new("stable", "3.6.10.10", ["3.6.10.11", "3.6.10.10"], UsesClientMods: true);
+    public static GameVersion Stable { get; } = new("stable", "3.6.10.10", ["3.6.10.11", "3.6.10.10"], UsesClientMods: true)
+    {
+        ZaapsFromAnywhere = true,
+    };
 
     /// <summary>The newer client, still being tried. Its client is pointed at the emulator by its own settings, and its mods come in its own folder.</summary>
     public static GameVersion Experimental { get; } = new("experimental", "3.8.2.5", ["3.8.2.5"], UsesClientMods: false)
@@ -85,7 +88,7 @@ public sealed record GameVersion(string Key, string Protocol, IReadOnlyList<stri
     public bool FreeTravel { get; init; }
 
     /// <summary>
-    /// A known zaap may be travelled to with no teleporter open: the 3.8.2.5 autopilot and world map send the
+    /// A known zaap may be travelled to with no teleporter open: the 3.6 map menu and the 3.8.2.5 autopilot send the
     /// TeleportRequest straight away, with the Unknown5 teleporter type as its source.
     /// </summary>
     public bool ZaapsFromAnywhere { get; init; }
