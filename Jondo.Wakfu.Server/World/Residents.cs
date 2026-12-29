@@ -485,7 +485,7 @@ public sealed partial class Residents(NpcContent content, QuestHandler quests, A
                     || (!arriving && snare.AlongPath && client.Walk.Any(cell => cell.IsWith(place) && Near(snare, cell))))
                 && quests.QuestionsOf(client)?.Holds(snare.When) == true)
             {
-                await DoAsync(client, snare.Deed);
+                await DoAsync(client, snare.Deed, noteCriterion: snare.When);
                 return true;
             }
         return false;
@@ -536,7 +536,7 @@ public sealed partial class Residents(NpcContent content, QuestHandler quests, A
         if (_dialogs.Count == 0 || IsPlaying(client) || content.Touches.FirstOrDefault(touch => touch.Element == element
             && (touch.World == 0 || touch.World == client.Character?.Place.World) && quests.QuestionsOf(client)?.Holds(touch.When) == true) is not { } what)
             return false;
-        await DoAsync(client, what.Deed);
+        await DoAsync(client, what.Deed, noteCriterion: what.When);
         return true;
     }
 

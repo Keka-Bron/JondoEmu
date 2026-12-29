@@ -765,4 +765,30 @@ public sealed class QuestTests : IAsyncLifetime
         Assert.Equal(4136, Assert.Single(delivery.Goals));
         Assert.Contains(4076, book.ByQuest[2048]);
     }
+
+    [Fact]
+    public async Task Temple_lever_only_updates_heroes_at_the_same_step()
+    {
+        if (MapTests.Client is null)
+            return;
+        using var listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        listener.Start();
+        using var socket = new System.Net.Sockets.TcpClient();
+        await socket.ConnectAsync((System.Net.IPEndPoint)listener.LocalEndpoint);
+        using var peer = await listener.AcceptTcpClientAsync();
+        static QuestLog Temple(int step) => new()
+        {
+            Started = { [2170] = 1 }, Finished = { [2166] = 1 }, Variables = { ["cultTemple"] = step }
+        };
+        var leader = new WakfuCharacter(1, 1, "Belnador", 8, [], new Place(887, 0, -7, 0));
+        var client = new WakfuConnection(socket, Jondo.Wakfu.Protocol.ProtocolProfile.For("1.94.3"))
+            { Character = leader, Account = new(1, "test", "test"), Quests = Temple(1) };
+        _server.Parts.Quests.HeroesOf = _ => [leader with { Id = 2 }, leader with { Id = 3 }];
+        _store.Storage.Quests.Save(2, Temple(1));
+        _store.Storage.Quests.Save(3, Temple(4));
+        Assert.True(await _server.Parts.Residents.TouchAsync(client, 23399));
+        Assert.Equal(2, client.Quests.Variables["cultTemple"]);
+        Assert.Equal(2, _store.Storage.Quests.Of(2).Variables["cultTemple"]);
+        Assert.Equal(4, _store.Storage.Quests.Of(3).Variables["cultTemple"]);
+    }
 }
