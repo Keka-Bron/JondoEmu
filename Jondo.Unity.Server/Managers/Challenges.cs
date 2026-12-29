@@ -147,6 +147,14 @@ namespace Jondo.Unity.Server.Managers
 
             // Where the turn ends.
             EndInLineWithEnemy,
+            PirateBarrelMark,
+            ChouqueSwapDeadline,
+            HellMinaElement,
+            KimboGlyphFirst,
+            VortexHour,
+            OnlyLinkedShell,
+            SeparatedNowel,
+            OnlyHuntBoss,
             EndDiagonalToEnemy,
             NeverInLineWithEnemy,
             NeverLineOrDiagonalEnemy,
@@ -248,6 +256,14 @@ namespace Jondo.Unity.Server.Managers
         private static readonly Dictionary<int, BossRule> _byHand = new()
         {
             [1037] = BossRule.EndInLineWithEnemy,          // Roblenlace
+            [1004] = BossRule.PirateBarrelMark,
+            [1009] = BossRule.ChouqueSwapDeadline,
+            [1046] = BossRule.HellMinaElement,
+            [1047] = BossRule.KimboGlyphFirst,
+            [1078] = BossRule.VortexHour,
+            [1082] = BossRule.OnlyLinkedShell,
+            [1279] = BossRule.SeparatedNowel,
+            [2086] = BossRule.OnlyHuntBoss,
             [1056] = BossRule.EndDiagonalToEnemy,          // Untouched
             [1054] = BossRule.NeverInLineWithEnemy,        // Maternal emancipation
             [1059] = BossRule.NeverLineOrDiagonalEnemy,    // Mycology

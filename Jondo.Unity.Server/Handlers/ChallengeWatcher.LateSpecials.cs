@@ -18,9 +18,74 @@ namespace Jondo.Unity.Server.Handlers
 
         private sealed class LateSpecialState
         {
+            internal readonly System.Collections.Generic.Dictionary<long, int> SwapDeadline = new();
+            internal readonly System.Collections.Generic.Dictionary<long, int> RequiredElement = new();
+            internal bool MinaComplete;
+            internal bool NowelSeparated;
+            internal bool HalfKilled;
+            internal int FirstHour;
             internal readonly object Gate = new object();
             internal readonly System.Collections.Generic.Dictionary<long, int> EnemyResurrections = new();
             internal readonly System.Collections.Generic.Dictionary<long, SwapCycle> SwapCycles = new();
+        }
+
+        internal static void MinaHit(FightInstance fight, Fighter caster, Fighter target, int element)
+        {
+            // 26305 uses elemental hit events even while the boss is invulnerable.
+            if (target.MonsterId != 107 || !LateSpecialInPlay(fight, 1046)) return;
+            var state = LateState(fight);
+            if (state.RequiredElement.TryGetValue(caster.Id, out int wanted) && wanted == element)
+                state.RequiredElement.Remove(caster.Id);
+        }
+
+        internal static void MinaVulnerable(FightInstance fight)
+        {
+            if (LateSpecialInPlay(fight, 1046)) LateState(fight).MinaComplete = true;
+        }
+
+        private static async Task CheckMarkedHitAsync(FightInstance fight, Fighter source, Fighter target)
+        {
+            // Paired / unpaired glyphs both apply 4273 for one turn.
+            if (LateSpecialInPlay(fight, 1047) && !target.EsInvocado && target.MonsterId != 1045 &&
+                !target.Buffs.TieneEstado(4273))
+                await BreakRuleAsync(fight, Challenges.BossRule.KimboGlyphFirst, "hit before disciple glyph");
+            if (target.MonsterId == 4447 && LateSpecialInPlay(fight, 1082))
+            {
+                for (int id = 390; id <= 397; id++)
+                    if (target.Buffs.TieneEstado(id) && !source.Buffs.TieneEstado(id))
+                    {
+                        await BreakRuleAsync(fight, Challenges.BossRule.OnlyLinkedShell, "unlinked shell hit");
+                        break;
+                    }
+            }
+            if (target.MonsterId == 872 && LateSpecialInPlay(fight, 1279) &&
+                LateState(fight).NowelSeparated && !LateState(fight).HalfKilled)
+                await BreakRuleAsync(fight, Challenges.BossRule.SeparatedNowel, "Papa Nowel hit after separation");
+        }
+
+        private static async Task CheckMarkedKillAsync(FightInstance fight, Fighter target)
+        {
+            if (LateSpecialInPlay(fight, 1279))
+            {
+                var state = LateState(fight);
+                if (target.MonsterId == 874) state.HalfKilled = true;
+                if (target.MonsterId == 872 && !state.HalfKilled)
+                    await BreakRuleAsync(fight, Challenges.BossRule.SeparatedNowel, "Papa Nowel died before his half");
+            }
+            if (target.EsInvocado || target.EsIlusion) return;
+            if (LateSpecialInPlay(fight, 1004) && !target.Buffs.TieneEstado(4308))
+                await BreakRuleAsync(fight, Challenges.BossRule.PirateBarrelMark, "enemy died before barrel effect");
+            if (target.MonsterId is not (3833 or 3835) && LateSpecialInPlay(fight, 1078))
+            {
+                var clock = fight.Rojo.FirstOrDefault(x => x.MonsterId == 3833);
+                if (clock == null) return;
+                int hour = Enumerable.Range(221, 12).FirstOrDefault(id => clock.Buffs.TieneEstado(id));
+                if (hour == 0) return;
+                var state = LateState(fight);
+                if (state.FirstHour == 0) state.FirstHour = hour;
+                else if (state.FirstHour != hour)
+                    await BreakRuleAsync(fight, Challenges.BossRule.VortexHour, "kills at different hours");
+            }
         }
 
         private sealed class SwapCycle
@@ -48,6 +113,15 @@ namespace Jondo.Unity.Server.Handlers
             if (state == PacifistState && target.TeamId == 0)
                 await BreakRuleAsync(fight, Challenges.BossRule.NoPacifistAllies,
                                      $"{target.Name} enters Pacifist state");
+
+            if (target.TeamId == 1 && state == 6311 && target.MonsterId != 8037 && LateSpecialInPlay(fight, 2086))
+                await BreakRuleAsync(fight, Challenges.BossRule.OnlyHuntBoss, "altar affected another enemy");
+            if (target.TeamId == 1 && state == 4258 && LateSpecialInPlay(fight, 1009))
+                LateState(fight).SwapDeadline.TryAdd(target.Id, fight.RoundNumber + 2);
+            if (target.MonsterId == 872 && state == 17 && LateSpecialInPlay(fight, 1279))
+                LateState(fight).NowelSeparated = true;
+            if (target.TeamId == 0 && state is >= 2726 and <= 2729 && LateSpecialInPlay(fight, 1046))
+                LateState(fight).RequiredElement[target.Id] = state switch { 2726 => 2, 2727 => 3, 2728 => 4, _ => 1 };
 
             // Challenge spell 29357 removes the player's pending marker on EON952.
             if (state == ChocomatosisState && target.TeamId == 0
