@@ -13070,7 +13070,8 @@ namespace Jondo.Unity.Server.Handlers
             // (MonsterSpellGates): the Waddicts' Twagón, once somebody is in Chocomatose.
             bool Allowed(Managers.MonsterTactics.Spell s) => !refused.Contains(s.Id) && Managers.SpellCriteria.Allows(monster, s.Id, s.Grade)
                                                              && Managers.MonsterSpellGates.Open(fight, monster, s.Id)
-                                                             && Managers.MonsterBehaviours.MayCast(monster);
+                                                             && Managers.MonsterBehaviours.MayCast(monster)
+                                                             && SharedCastAvailable36(fight, monster, s.Id, 0);
 
             for (int step = 0; step < TopeDeLanzamientosPorTurno; step++)
             {
@@ -13909,6 +13910,20 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         /// <summary>Whether the cast was made: a refused one charged nothing and must not be tried again this turn.</summary>
+        private static bool SharedCastAvailable36(FightInstance fight, Fighter caster, int spell, long target)
+            => !Jondo.Unity.Protocol.Game.Wire.GameCodec.JondoVersion.StartsWith("3.6.", StringComparison.Ordinal)
+                || Managers.SharedCasts.For(fight, spell)?.Allowed(fight.RoundNumber, caster.TeamId, spell, target) != false;
+
+        internal static bool TrySpendSharedCast36(FightInstance fight, Fighter caster, int spell, long target)
+        {
+            if (!Jondo.Unity.Protocol.Game.Wire.GameCodec.JondoVersion.StartsWith("3.6.", StringComparison.Ordinal)) return true;
+            var ledger = Managers.SharedCasts.For(fight, spell);
+            if (ledger == null) return true;
+            if (!ledger.Allowed(fight.RoundNumber, caster.TeamId, spell, target)) return false;
+            ledger.Record(fight.RoundNumber, caster.TeamId, spell, target);
+            return true;
+        }
+
         private static async Task<bool> MonsterCastAsync(NetworkStream stream, FightInstance fight, Fighter monster,
                                                    Managers.MonsterTactics.Spell chosen, Fighter objetivo, int aim)
         {
@@ -13964,6 +13979,9 @@ namespace Jondo.Unity.Server.Handlers
                 critico = TirarCritico(probabilidad);
             }
 
+            // Use the actual target after portal projection. Refusals cost no AP and
+            // leave the normal AI loop free to choose a different spell.
+            if (!TrySpendSharedCast36(fight, monster, spell, objetivo?.Id ?? 0)) return false;
             monster.CurrentAP -= data.APCost;
             if (Managers.MonsterTactics.IsInvisible(monster)) monster.LastSeenCell = monster.CellId;
 
