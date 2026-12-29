@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net6.0</TargetFramework>
+    <JondoClientMod>true</JondoClientMod>
     <ImplicitUsings>disable</ImplicitUsings>
     <Nullable>disable</Nullable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
@@ -32,7 +33,7 @@
 
   <!-- The server module stages this DLL with its package. -->
   <Target Name="GuardarMod" AfterTargets="Build">
-    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(MSBuildProjectDirectory)" OverwriteReadOnlyFiles="true" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(StagedDllDir)" OverwriteReadOnlyFiles="true" />
   </Target>
 
   <Target Name="DesplegarMod" AfterTargets="Build"

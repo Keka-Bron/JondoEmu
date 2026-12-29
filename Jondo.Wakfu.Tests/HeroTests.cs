@@ -278,6 +278,35 @@ public sealed partial class HeroTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Piokito_supplies_five_handles_once_for_the_shared_delivery()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        using var client = await EnterWithHeroAsync();
+        var owner = Of(Player);
+        var handler = _server.Parts.Quests;
+        var hero = Assert.Single(handler.HeroesOf(owner));
+        var recipe = Server.Data.Recipe.All(folder)[3599];
+        var book = handler.Book!;
+        Assert.DoesNotContain(6504, book.Content.Ends.Keys);
+        Assert.Contains(4078, book.ByQuest[2017]);
+        var delivery = Server.World.NpcContent.Load(new Server.WakfuSettings().ContentFolder).Deeds[6504];
+        Assert.Equal(5, delivery.Takes[18782]);
+        Assert.Contains(4083, delivery.Goals);
+        await handler.RepliedAsync(owner, 6502);
+        Assert.DoesNotContain(2017, handler.LogOf(_first).Started.Keys);
+        await handler.RepliedAsync(owner, 6503);
+        await handler.RepliedAsync(owner, 6503);
+        foreach (long id in new[] { _first, _hero })
+            Assert.Contains(2017, handler.LogOf(id).Started.Keys);
+        foreach (var (wood, quantity) in recipe.Ingredients)
+        {
+            Assert.Equal(5 * quantity, owner.Belongings!.Count(wood));
+            Assert.Equal(0, _server.Items.Of(hero)!.Count(wood));
+        }
+    }
+
+    [Fact]
     public async Task Airynas_pupil_fights_alone_but_the_party_learns_together()
     {
         if (MapTests.Client is null)
@@ -307,6 +336,32 @@ public sealed partial class HeroTests : IAsyncLifetime
             await residents.DoAsync(owner, deeds[reply].Won!, afterFight: true);
         foreach (long id in team)
             Assert.Contains(5143, _store.Storage.Quests.Of(id).Finished.Keys);
+    }
+
+    [Fact]
+    public async Task City_contract_counts_both_outdoor_territories_but_not_Grandmeows_house()
+    {
+        if (MapTests.Client is null)
+            return;
+        using var client = await EnterWithHeroAsync();
+        var owner = Of(Player);
+        var handler = _server.Parts.Quests;
+        // Where they live is in one of the two that the contract names, and in no other.
+        var territories = _server.Parts.Population.Monsters!.Territories!;
+        Assert.Equal([66701, 76201], territories.AreasOf(527).Where(area => area.Monsters.Contains(2616)).Select(area => territories.At(new Place(527, area.X, area.Y, 0))!.Zone).Distinct().Order());
+        await handler.StartAsync(owner, 2135);
+        await handler.BeatenAsync(owner, [2616, 2616, 2616], new FightFacts());
+        await handler.BeatenAsync(owner, [2616], new FightFacts { Territory = 76101 });
+        await handler.BeatenAsync(owner, [2616, 2616], new FightFacts { Territory = 66701 });
+        foreach (long id in new[] { _first, _hero })
+        {
+            var journal = handler.LogOf(id);
+            Assert.Equal(2, journal.Variables["nbChachasKilled"]);
+            Assert.DoesNotContain(2135, journal.Finished.Keys);
+        }
+        await handler.BeatenAsync(owner, [2616], new FightFacts { Territory = 76201 });
+        foreach (long id in new[] { _first, _hero })
+            Assert.Contains(2135, handler.LogOf(id).Finished.Keys);
     }
 
     [Fact]
@@ -641,6 +696,18 @@ public sealed partial class HeroTests : IAsyncLifetime
             Assert.Equal(40, new WireReader(parts[3]).Short());
             Assert.Equal(expected, new WireReader(parts[7]).Short());
         }
+    }
+
+    /// <summary>The client has one body for a member of the party and for the fighter: the health of the world would fill it up in the middle of the fight.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void The_news_of_a_party_leave_alone_the_health_of_those_who_fight(bool fights)
+    {
+        const int healthPart = 5;
+        var member = new PartyMember(Player, 1, "Belnador", 8) { Level = 40, Fights = fights, Health = 700, MostHealth = 900 };
+        Assert.Equal(!fights, SerialParts.Unpack(member.PackNews()).ContainsKey(healthPart));
+        Assert.Equal(700, new WireReader(SerialParts.Unpack(member.Pack())[healthPart]).Int());
     }
 
     [Theory]

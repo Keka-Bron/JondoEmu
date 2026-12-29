@@ -1372,10 +1372,10 @@ namespace Jondo.Unity.Server.Managers
                 {
                     if (sala.EsFuente || sala.EsFinal || sala.EsFavor) continue;
                     if (sala.Miembros.Count > 0) continue;
+                    sala.Senalada = i == porFila.Count - 2 && sala.Id % 3 == 0;
                     Poblar(sueno, sala, DiceOf(sueno, "room", sala.Id));
                     sala.Goblin = GoblinOf(sueno, sala);
 
-                    sala.Senalada = i == porFila.Count - 2 && sala.Id % 3 == 0;
                     sala.DreamPoints = sala.Senalada ? ClaseSenalada : sala.Fila >= FilaDeLaVenta ? ClaseDeLaVenta : ClaseNormal;
                     sala.Score = i * 5 + (sala.Senalada ? 15 : 5) + 4 * (sueno.Franja - 1);
                 }
@@ -2400,7 +2400,7 @@ namespace Jondo.Unity.Server.Managers
                 sala.Miembros.Clear();
                 for (int i = 0; i < count; i++)
                 {
-                    int enemy = DreamTrials.DrawEnemy(trial, sala.Franja, lastRoom: false, dado);
+                    int enemy = DreamTrials.DrawEnemy(trial, sala.Franja, lastRoom: false, dado, hardRoom: sala.Senalada);
                     if (enemy > 0) sala.Miembros.Add((enemy, TopGrade));
                 }
             }

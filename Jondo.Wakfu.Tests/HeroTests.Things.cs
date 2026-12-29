@@ -245,6 +245,137 @@ public sealed partial class HeroTests
         Assert.Equal([(Sword, 1)], Pockets(_hero).Select(item => (item.Kind, item.Quantity)));
     }
 
+    /// <summary>The client offers all that its characters wear, and counts the shards of all of them.</summary>
+    [Fact]
+    public async Task What_a_hero_or_a_companion_wears_is_enchanted_with_the_shards_of_them_all()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        var book = new ItemBook(folder);
+        Item cape = book.Items[9495], bonus = book.Items.Values.First(item => item.SocketBonus is { Colour: SocketRolls.Red } rules && rules.HighestIn(cape.Level) >= 1);
+        int cost = bonus.SocketBonus!.ShardsFor(1);
+        const int cloak = (int)WornAt.Back;
+        long[] heroes = [_hero, Keep(Player, "Orvelin", 3, 0, Here)];
+        _store.Save(Kept(_first) with { Place = new Place(527, 73, -18, 4) });                       // beside a table
+        long companion = _store.Storage.Companions.Add(Player, 2694, 0, "").MemberId;
+        OwnedItem Worn(long uid, long owner) => new(uid, owner, cape.Id) { Bag = OwnedItem.Worn, Place = cloak, Sockets = [new Socket(SocketRolls.Red), new Socket(SocketRolls.Red), new Socket(SocketRolls.Red)] };
+        long ofHero = _store.Storage.Items.NextUid(), ofCompanion = _store.Storage.Items.NextUid();
+        _store.Storage.Items.Save([Worn(ofHero, heroes[1]), Worn(ofCompanion, companion)], []);
+        Give(_first, Enchanting.Shards, cost);
+        Give(heroes[0], Enchanting.Shards, 2 * cost);
+
+        using FakeClient client = await EnterWithHeroAsync();
+        await client.SayAsync("HeroFollowRequest", WorldChannel, new WireWriter().Long(heroes[1]).ToArray());
+        Assert.Equal(FollowerAnswer.Ok, (await client.WaitForAsync("FollowerAnswer")).Byte());
+        async Task<(EnchantingError Error, long Who)> PutAsync(long uid, int shards, params int[] sockets)
+        {
+            WireWriter asked = new WireWriter().Long(uid).Byte(sockets.Length);
+            foreach (int socket in sockets)
+                _ = shards == 0 ? asked.Byte(socket).Int(0) : asked.Byte(socket).Int(bonus.Id).Int(shards);
+            await client.SayAsync("SocketBonusesRequest", WorldChannel, asked.ToArray());
+            WireReader answer = await client.WaitForAsync("SocketBonusesDone");
+            var error = (EnchantingError)answer.Byte();
+            return (error, error == EnchantingError.None ? answer.Long() : 0);
+        }
+
+        int Shards() => new[] { _first, heroes[0], heroes[1] }.Sum(id => Has(id).Count(Enchanting.Shards));
+        Assert.Equal((EnchantingError.None, heroes[1]), await PutAsync(ofHero, cost, 0, 1));         // some of one and some of another; and its client reckons again how that one is
+        Assert.Equal(cost, Shards());
+        Assert.Equal([bonus.Id, bonus.Id, 0], Has(heroes[1]).Find(ofHero)!.Sockets.Select(socket => socket.Rune));
+        Assert.Equal((EnchantingError.None, companion), await PutAsync(ofCompanion, cost, 2));
+        Assert.Equal(new Socket(SocketRolls.Red, bonus.Id, cost), _store.Storage.Items.Of(companion).Single().Sockets[2]);
+        Assert.Equal(0, Shards());
+        Assert.Equal((EnchantingError.WrongBonus, 0), await PutAsync(ofHero, cost, 2));
+        Assert.Equal((EnchantingError.None, heroes[1]), await PutAsync(ofHero, 0, 0));
+        Assert.Equal(-Enchanting.Cost(cost, 0), Shards());
+    }
+
+    /// <summary>
+    /// The end of the tour of Astrub gives kamas that the client marks as of the account, so only one of the characters gets them, and a
+    /// permit to each; with it comes the quest of the mount, never the old one that asked for none, and all that comes after goes on.
+    /// </summary>
+    [Fact]
+    public async Task A_reward_of_the_account_is_given_once_and_the_permit_brings_the_quest_of_the_mount()
+    {
+        if (MapTests.Client is null)
+            return;
+        const int arrival = 5568, tour = 5569, mount = 5594, oldMount = 2013, training = 2014, permit = 32777, dragoturkey = 18682, ofTheAccount = 10369, kamas = 500;
+        const long enough = 20_000_000;
+        foreach (long id in new[] { _first, _hero })
+        {
+            _store.Save(_store.Of(Player).Single(each => each.Id == id) with { Experience = enough, Place = new Place(527, -88, -57, 0) });
+            _store.Storage.Quests.Save(id, new QuestLog { Finished = { [arrival] = 1 }, Started = { [arrival] = 1, [tour] = 1 } });
+        }
+
+        using FakeClient client = await EnterWithHeroAsync();
+        WakfuConnection side = _server.Parts.Population.Everybody().Single(each => each.Character?.Id == _first);
+        QuestLog Log(long id) => _store.Storage.Quests.Of(id);
+        Assert.DoesNotContain(oldMount, Log(_first).Started.Keys);                   // it is beside the one who gives it
+        long before = _store.Storage.Items.Kamas(Player);
+        client.Heard.Clear();
+        await _server.Parts.Residents.DoAsync(side, new Deed { Goals = [11516, 11517, 11518, 11519] });
+        await SettleAsync(client);
+        Assert.Equal(before + kamas, _store.Storage.Items.Kamas(Player));
+        Assert.Contains(_store.Storage.Quests.RewardsOf(Player)!, each => each.Reward == ofTheAccount && each.CharacterId == _first);
+        Assert.Single(client.Heard, each => each.Name == "AccountRewards");
+        foreach (long id in new[] { _first, _hero })
+        {
+            Assert.Contains(tour, Log(id).Finished.Keys);
+            Assert.Contains(mount, Log(id).Started.Keys);
+            Assert.DoesNotContain(oldMount, Log(id).Started.Keys);
+        }
+
+        await _server.Parts.Residents.DoAsync(side, new Deed { Goals = [4073, 11547] });
+        Assert.True(side.Belongings!.Count(permit) > 0);                             // one thing of the account for them all
+        Assert.Equal(1, side.Belongings.Count(dragoturkey));
+        foreach (long id in new[] { _first, _hero })
+        {
+            Assert.True(Log(id).Finished.ContainsKey(mount) && Log(id).Finished.ContainsKey(oldMount));
+            Assert.Contains(training, Log(id).Started.Keys);
+        }
+    }
+
+    /// <summary>What the characters of an account had done before the server kept count of it is of the account as well.</summary>
+    [Fact]
+    public async Task Whoever_comes_in_is_told_what_its_account_has_had()
+    {
+        if (MapTests.Client is null)
+            return;
+        const int tour = 5569, ofTheAccount = 10369;
+        _store.Storage.Quests.Save(_hero, new QuestLog { Finished = { [tour] = 77 }, Started = { [tour] = 1 } });
+        (FakeClient client, _) = await FakeClient.ArriveAsync(_server.Port, "one");
+        using (client)
+        {
+            await client.SayAsync("CharacterSelectionRequest", Channel, new WireWriter().Long(_first).LongText("Belnador").ToArray());
+            await client.WaitForAsync("EnterWorld");
+            await client.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+            WireReader told = await client.WaitForAsync("AccountRewards");
+            Assert.Equal((1, ofTheAccount, _hero, 77L), (told.Int(), told.Int(), told.Long(), told.Long()));
+            Assert.Equal("Tilvena", System.Text.Encoding.UTF8.GetString(told.Raw(told.Byte())));
+            Assert.Equal(0, told.Left);
+        }
+    }
+
+    /// <summary>
+    /// The sheet of a character asks for its build when it is opened. Its client was sent all the equipment again, and what was
+    /// enchanted with the sheet open went back in it to how it had been.
+    /// </summary>
+    [Fact]
+    public async Task Playing_a_build_again_does_not_send_the_equipment_again()
+    {
+        if (MapTests.Client is null)
+            return;
+        using FakeClient client = await EnterWithHeroAsync();
+        foreach (long who in new[] { _first, _hero })
+        {
+            client.Heard.Clear();
+            await client.SayAsync("BuildUseRequest", WorldChannel, new WireWriter().Long(who).Byte(0).ToArray());
+            await client.WaitForAsync("BuildInUse");
+            await SettleAsync(client);
+            Assert.DoesNotContain(client.Heard, each => each.Name == "CharacterEquipment");
+        }
+    }
+
     /// <summary>Another player with a hero of its own.</summary>
     private async Task<(FakeClient Client, long Hero)> NeighbourWithHeroAsync()
     {

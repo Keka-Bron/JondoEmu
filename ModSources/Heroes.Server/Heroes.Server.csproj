@@ -3,6 +3,10 @@
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <!-- The client mod that goes in the package: the usual client's, or with -p:JondoClientVersion=<version> that one's. -->
+    <JondoClientVersion Condition="'$(JondoClientVersion)' == ''">$(JondoProtocolTarget)</JondoClientVersion>
+    <ClientModDll>$(MSBuildProjectDirectory)/../Heroes/Heroes.dll</ClientModDll>
+    <ClientModDll Condition="'$(JondoClientVersion)' != '' And '$(JondoClientVersion)' != '3.6.10.11'">$(MSBuildProjectDirectory)/../Heroes/Clients/$(JondoClientVersion)/Heroes.dll</ClientModDll>
     <HeroesPackageDirectory Condition="'$(HeroesPackageDirectory)' == ''">$(MSBuildProjectDirectory)/../../mods/heroes</HeroesPackageDirectory>
   </PropertyGroup>
 
@@ -15,7 +19,7 @@
   </ItemGroup>
 
   <Target Name="StageServerMod" AfterTargets="Build" Condition="'$(StageServerMod)' == 'true'">
-    <Copy SourceFiles="$(TargetPath);$(MSBuildProjectDirectory)/manifest.json;$(MSBuildProjectDirectory)/../Heroes/Heroes.dll;@(McpProviderAssembly)"
+    <Copy SourceFiles="$(TargetPath);$(MSBuildProjectDirectory)/manifest.json;$(ClientModDll);@(McpProviderAssembly)"
           DestinationFolder="$(HeroesPackageDirectory)" SkipUnchangedFiles="true" />
   </Target>
 </Project>

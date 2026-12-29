@@ -368,9 +368,9 @@ public sealed class PhaseEncounterTests
         await fight.StartAsync();
         await fight.ReadyAsync(client, true);
         Fighter giver = fight.Fighters[0], friend = fight.Fighters[1], foe = fight.Fighters[2];
-        SpellEffect gift = Does(EffectAction.MovementPointsBoost, EffectTargets.Anybody, 2) with { Turns = new PerLevel(3, 0) };
+        SpellEffect gift = Does(EffectAction.MovementPointsBoost, EffectTargets.Anybody, 2) with { Turns = new PerLevel(3, 0), CountsCasterTurns = true };
         new SpellRun(fight, Spell(gift)).Go(giver, friend.Cell);
-        await PassAsync(fight, client);                  // one of its three turns
+        await PassAsync(fight, client);                  // the turn it was given in is one of the three
         Assert.Same(friend, fight.Current);
         fight.Kill(foe, giver, Does(EffectAction.KnockOut, Enemy));
         Assert.Single(friend.Lasting);
@@ -380,6 +380,8 @@ public sealed class PhaseEncounterTests
         Assert.Single(friend.Lasting);                   // the second one
         waits = Assert.Single(told.OfType<FightRound>().Last().Timeline.Waiting);
         Assert.Equal((giver.Id, 0), (waits.Id, waits.Place));
+        await PassAsync(fight, client);
+        Assert.Single(friend.Lasting);                   // and the third
         await PassAsync(fight, client);
         Assert.Empty(friend.Lasting);
     }

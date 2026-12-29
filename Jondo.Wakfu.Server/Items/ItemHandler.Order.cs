@@ -23,6 +23,38 @@ public sealed partial class ItemHandler
     /// <summary>Who has an item or a bag. The client names them by their number alone, whichever of its characters it is that has them.</summary>
     public Belongings? With(WakfuConnection client, long uid) => AllOf(client).FirstOrDefault(each => each.Find(uid) is not null);
 
+    /// <summary>Takes some of a kind out of the bags of the characters of a player that are together, the one it plays first; null, and nothing done, when there are not so many among them all.</summary>
+    public IReadOnlyList<ItemChange>? TakeFromAny(WakfuConnection client, int kind, int quantity)
+    {
+        List<(Belongings Bags, int Has)> all = [.. AllOf(client).Select(each => (each, each.Count(kind)))];
+        if (all.Sum(each => (long)each.Has) < quantity)
+            return null;
+        List<ItemChange> news = [];
+        foreach (var (bags, has) in all)
+        {
+            int taken = Math.Min(has, quantity);
+            if (taken > 0 && bags.Take(kind, taken) is { } gone)
+            {
+                news.AddRange(gone);
+                quantity -= taken;
+            }
+        }
+
+        return news;
+    }
+
+    /// <summary>Puts some of a kind in the bags of whoever has room for them, the one it plays first.</summary>
+    /// <param name="left">Those that nobody has room for.</param>
+    public IReadOnlyList<ItemChange> AddToAny(WakfuConnection client, int kind, int quantity, out int left)
+    {
+        List<ItemChange> news = [];
+        left = quantity;
+        foreach (Belongings bags in AllOf(client))
+            if (left > 0)
+                news.AddRange(bags.Add(kind, left, out left));
+        return news;
+    }
+
     /// <summary>Its client looks by itself for who has each thing: the character only counts for what is for quests.</summary>
     internal static async Task TellAsync(WakfuConnection client, long character, IReadOnlyList<ItemChange> news)
     {

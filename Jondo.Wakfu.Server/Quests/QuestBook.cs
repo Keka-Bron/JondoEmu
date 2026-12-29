@@ -33,12 +33,13 @@ public sealed class QuestBook
         // The contracts are taken at their board, never by walking past what they ask for. Those with a condition come up in the middle of another.
         Quest[] contracts = [.. quests.Values.Where(quest => quest is { ContractRank: > 0, When: "" })];
         given.UnionWith(contracts.Select(quest => quest.Id));
+        given.UnionWith(InPlaceOf.Values);               // nobody begins those any more
         foreach (var board in contracts.GroupBy(quest => quest.Category))
             foreach (Quest contract in board)
                 _lower[contract.Id] = [.. board.Where(each => each.ContractRank < contract.ContractRank).Select(each => each.Id)];
         After = quests.Values.Where(quest => !quest.StartsActive && !given.Contains(quest.Id))
             .SelectMany(quest => Named(quest.When).Select(before => (before, quest.Id)))
-            .Concat(Follows.Where(each => quests.ContainsKey(each.Key)).Select(each => (before: each.Value, Id: each.Key)))
+            .Concat(Follows.Concat(ComesWith).Where(each => quests.ContainsKey(each.Key)).Select(each => (before: each.Value, Id: each.Key)))
             .Distinct().ToLookup(each => each.before, each => each.Id);
         Around = quests.Values.Where(quest => !quest.StartsActive && quest.Kind is Quest.Main or Quest.Secondary && !given.Contains(quest.Id))
             .Select(quest => (Quest: quest, First: quest.Goals.FirstOrDefault(goal => goal.Places.Count > 0))).Where(each => each.First is not null)
@@ -80,6 +81,18 @@ public sealed class QuestBook
 
     /// <summary>What comes after another without saying so in its condition: the tour of Astrub speaks of what is won at the end of the arrival there.</summary>
     internal static IReadOnlyDictionary<int, int> Follows { get; } = new Dictionary<int, int> { [5569] = 5568, [2711] = 2710, [2715] = 2714 };
+
+    /// <summary>
+    /// What comes with something that another gives: the quest of the mount only asks for the Petsmount Permit, from the end of that tour.
+    /// The client keeps the permit for the whole account, so its other characters begin it by going to who has the mounts.
+    /// </summary>
+    internal static IReadOnlyDictionary<int, int> ComesWith { get; } = new Dictionary<int, int> { [5594] = 5569 };
+
+    /// <summary>
+    /// The quests that have taken the place of another, which the client keeps for whoever was at it: that of the mount with a permit, and the
+    /// one without. Ours: whoever does the new one has done the old one too, without its rewards; all that comes after still asks for it.
+    /// </summary>
+    internal static IReadOnlyDictionary<int, int> InPlaceOf { get; } = new Dictionary<int, int> { [5594] = 2013 };
 
     /// <summary>What waits for another without coming by itself when that one ends: the path to the port, for the temple of Ogrest's Cult.</summary>
     internal static IReadOnlyDictionary<int, int> Waits { get; } = new Dictionary<int, int> { [1676] = 2170 };

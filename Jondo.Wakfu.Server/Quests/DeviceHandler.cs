@@ -207,6 +207,9 @@ public sealed class DeviceHandler(QuestHandler quests, ItemHandler items, Travel
     // mentions the objective. It must never count as a successful inspection.
     private static bool IsInspectionFallback(int id) => id is >= 2638 and <= 2641;
 
+    /// <summary>The script that opens the window of the orchestrion of the haven bags.</summary>
+    private const int Orchestrion = 3241;
+
     private static int Number(ActivableStep step, int at) =>
         at < step.Parameters.Count && double.TryParse(step.Parameters[at], CultureInfo.InvariantCulture, out double number) ? (int)number : 0;
 
@@ -219,6 +222,8 @@ public sealed class DeviceHandler(QuestHandler quests, ItemHandler items, Travel
             case ActivableEffect.Script:
                 if (step.Id is 1535 or 1539 or 1540 or 1541 or 1547 or 1549 or 1550 or 1553 or 1554 or 1555 or 1557 or 1558 or 1559 or 1561 or 1562 or 1565 or 1566 or 1567 or 1570 or 1571 or 1572 or 1576 or 1580)
                     await client.SendAsync(new ElementScript(elementId, step.Id, client.Character!.Id));
+                if (step.Id == Orchestrion)
+                    await client.SendAsync(new ElementScript(elementId, step.Id));
                 // The sanctuary frescos and Astrub guard post bubbles use no server parameters.
                 if (step.Id is 467 or 470 or 471 or 1460 or 1461 or 1506 or 1509 or 1512 or 1515 or 2428 or 2429 or 2430 || IsInspectionFallback(step.Id))
                     await client.SendAsync(new ElementScript(elementId, step.Id));

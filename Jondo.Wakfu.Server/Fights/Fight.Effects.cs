@@ -71,14 +71,23 @@ public sealed partial class Fight
         return now;
     }
 
+    /// <summary>
+    /// Whether a blow is blocked. It is drawn as the blow is worked out (fbI.C of the client): what waits for it to be done knows
+    /// already, and may take more off it or put more on.
+    /// </summary>
+    internal bool Blocks(Fighter caster, Fighter target, SpellEffect effect) =>
+        caster != target && !effect.Has(EffectMark.CannotBeBlocked) && target.Stat(FighterStat.Block) is > 0 and var block && Luck(block);
+
     internal int Hurt(Fighter caster, Fighter target, SpellEffect effect, int amount, Happening hit)
     {
         if (!target.Alive || amount <= 0 || IsCryptGuardian(target))
             return 0;
         // A death reaction may cause another blow before this one returns.
-        hit.Blocked = caster != target && !effect.Has(EffectMark.CannotBeBlocked) && target.Stat(FighterStat.Block) is > 0 and var block && Luck(block);
         if (hit.Blocked)
+        {
             amount = Blow.AfterBlock(amount);
+            hit.IsAlso(FightEvent.BlockedBlow);
+        }
         amount = InLesson(caster, target, amount);
         int taken = target.Hurt(amount, effect.Has(EffectMark.ThroughArmor));
         if (taken > 0)
@@ -104,6 +113,9 @@ public sealed partial class Fight
     // still has its original listeners, including any reaction currently in use.
     private readonly HashSet<Fighter> _pendingDeaths = [];
 
+    /// <summary>Whether somebody has just fallen and those that wait for a death are hearing of it.</summary>
+    internal bool IsFalling(Fighter fighter) => _pendingDeaths.Contains(fighter);
+
     /// <summary>A share of a blow or of a heal goes to somebody else, as if it had been for them; what is left goes on.</summary>
     /// <param name="most">No more than this; zero is no limit.</param>
     internal int TakeShare(Fighter target, Happening cause, int percent, int most)
@@ -118,7 +130,7 @@ public sealed partial class Fight
             return 0;
         cause.Value -= part;
         return heals ? Heal(from, target, effect, part)
-            : Hurt(from, target, effect, part, new Happening(cause.Ids, from, target) { Effect = effect, Spell = cause.Spell, Indirect = cause.Indirect, Critical = cause.Critical });
+            : Hurt(from, target, effect, part, new Happening(cause.Ids, from, target) { Effect = effect, Spell = cause.Spell, Indirect = cause.Indirect, Critical = cause.Critical, Blocked = Blocks(from, target, effect) });
     }
 
     /// <summary>Takes from somebody all that its passive spells and what it is by nature have put on it.</summary>
@@ -508,8 +520,7 @@ public sealed partial class Fight
 
     internal Lasting Stay(Lasting what)
     {
-        if (what.State is null && what.Turns >= 0 && what.Effect.NotThisTurn && what.Clock == Current)
-            what.Turns++;
+        what.Until = DateOf(what);
         what.Holder.Lasting.Add(what);
         if (!what.Shown)
             return what;
@@ -566,40 +577,44 @@ public sealed partial class Fight
             Reveal(state);                               // it may have been all that the client had of it
     }
 
-    /// <summary>A turn of somebody starts or ends: what lasts by its turns has one less, and what has none goes.</summary>
-    /// <returns>Those that wait for the start of a turn, which have to hear it before they run out: most of them last one turn and are for that start alone.
-    /// They are for <see cref="Age(IEnumerable{Lasting}, bool)"/> once it has been told.</returns>
-    internal IReadOnlyList<Lasting> Age(Fighter fighter, bool starting)
+    /// <summary>
+    /// The round in which something goes, by the timeline of the client (SZ.a and TH.a). What goes as a turn starts has a whole turn before
+    /// it: for somebody in its own turn that is the one it is in; for anybody else, and between two turns, the next one it plays.
+    /// </summary>
+    private int? DateOf(Lasting what)
     {
-        ILookup<bool, Lasting> all = Holders.SelectMany(each => each.Lasting).Where(each => each.Clock == fighter && each.Turns >= 0)
-            .ToLookup(each => starting && WaitsForTurnStart(each.Effect));
-        Lasting[] waiting = [.. all[true]];
-        Age([.. all[false]], starting);
-        return waiting;
+        if (what.Turns < 0)
+            return null;
+        bool playing = what.Clock == _playing;
+        int place = what.Clock.Present ? _order.IndexOf(what.Clock) : -1, round = Math.Max(Round, 1);
+        int first = !playing && place >= 0 && (place < _turn || place == _turn && what.Clock == _last) ? round + 1 : round;
+        if (what.Turns == 0 && !what.EndsWithTurn)
+            return playing ? first + 1 : first;          // it is there until its next turn, whichever that is
+        int more = playing && what.State is null && what.Effect.NotThisTurn ? 1 : 0;
+        return Math.Max(first, first + what.Turns - (what.EndsWithTurn ? 1 : 0) + more);
     }
 
-    private void Age(IEnumerable<Lasting> all, bool starting)
+    /// <summary>A turn of somebody starts or ends: what was to last until then goes.</summary>
+    internal void Age(Fighter fighter, bool starting) => Expire(each => each.Clock == fighter && each.EndsWithTurn != starting && each.Until <= Math.Max(Round, 1));
+
+    /// <summary>Who is in the middle of its turn, from what goes as it starts until what goes as it ends; and who has begun the last one there has been.</summary>
+    private Fighter? _playing, _last;
+
+    private void Expire(Func<Lasting, bool> goes)
     {
-        foreach (Lasting what in all)
-        {
-            if (starting == what.EndsWithTurn || !what.Holder.Lasting.Contains(what))
-                continue;                                // it counts the starts of the turns, or their ends
-            if (what.Turns > 0)
-                what.Turns--;
-            if (what.Turns == 0)
+        foreach (Lasting what in Holders.SelectMany(each => each.Lasting).Where(goes).ToList())
+            if (what.Holder.Lasting.Contains(what))
                 TakeAway(what);
-        }
     }
 
-    private static bool WaitsForTurnStart(SpellEffect effect) => effect.Waits && effect.Triggers.Count > (int)Moment.Event
-        && effect.Triggers[(int)Moment.Event].Any(id => id is FightEvent.TurnStart or FightEvent.AnyTurnStart);
-
-    /// <summary>What counts the turns of somebody who no longer has any loses one as each round begins, as in the client.</summary>
+    /// <summary>
+    /// As a round begins the client takes away what was to go in it with a turn of the fallen, and what is left of the one before
+    /// (TH.b and TH.c): that of who has no turns, such as a doll or a bag, would stay for ever otherwise.
+    /// </summary>
     private void AgeOfTheFallen()
     {
-        foreach (Lasting what in Holders.SelectMany(each => each.Lasting).Where(each => each.Clock is { Present: false } && each.Turns > 0).ToList())
-            if (--what.Turns == 0)
-                TakeAway(what);
+        Expire(each => !each.Clock.Present && each.Until <= Round);
+        Expire(each => each.Until < Round);
         // The client counts these rounds too, and shows them over the body.
         foreach (Fighter body in _fighters.Where(each => !each.Alive && CanBeRaised(each) && each.RoundsDown is > 0).ToList())
             if (--body.RoundsDown == 0)
@@ -610,10 +625,14 @@ public sealed partial class Fight
             }
     }
 
+    /// <summary>When something goes, as the client is told; what a state brings goes with it, unless it goes before (fdz.c).</summary>
+    private static (long Clock, int Round, bool AtEnd)? EndOf(Lasting what) =>
+        what.Until is { } round ? (what.Clock.Id, round, what.EndsWithTurn) : what.Source is { } state ? EndOf(state) : null;
+
     private EffectExecution Of(Lasting what) =>
         new(Id, NextNumber(), what.State is null ? what.Effect.Action : EffectAction.State, what.State is null ? what.Effect.Id : EffectExecution.NoRow, what.Caster.Id, what.Holder.Id, what.Value)
         {
-            Stays = what.State is null && what.Zone is null,
+            Stays = what.State is null && what.Zone is null, Ends = EndOf(what),
             Origin = what.Source is { State: { } state } source ? (EffectOrigin.State, EffectExecution.StateOf(state.Id, source.Level)) : what.From is { } left ? (EffectOrigin.Area, left.Uid) : null,
             Boost = EffectAction.Boosts(what.Effect.Action) is null ? null : (Says(what.Effect, 1) ? what.Value : 0, Says(what.Effect, 2)),
             Detail = what.Detail, Uid = what.Uid, Ground = what.Zone is { } zone ? GroundOf(zone) : null, At = what.Zone?.Cell, State = what.State is { } own ? EffectExecution.StateOf(own.Id, what.Level) : null,

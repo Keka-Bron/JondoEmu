@@ -102,10 +102,18 @@ namespace Jondo.Unity.Server.Handlers
         /// of its family beaten outside a dungeon and inside its area or subarea, nothing otherwise.
         /// </summary>
         public static int Worth(GuildMissions.Objective objective, IReadOnlyDictionary<int, int> beaten,
-                                bool inDungeon, int subArea, int area)
+                                bool inDungeon, int subArea, int area, bool expedition = false)
         {
             if (objective == null) return 0;
-            if (objective.MonsterId > 0) return beaten.ContainsKey(objective.MonsterId) ? 1 : 0;
+            if (objective.MonsterId > 0)
+            {
+                if (!beaten.ContainsKey(objective.MonsterId)) return 0;
+                // The same monster can have three missions. Each guild contract
+                // names its own subarea in PB, not in the hall's SubareaId.
+                if (objective.SuperCategoryId == 5)
+                    return expedition && subArea > 0 && objective.ActivationCriterion == $"PB={subArea}" ? 1 : 0;
+                return expedition && objective.SuperCategoryId == 1 ? 0 : 1;
+            }
             if (objective.FamilyId > 0)
             {
                 if (inDungeon) return 0;
@@ -127,7 +135,9 @@ namespace Jondo.Unity.Server.Handlers
             bool inDungeon = DungeonManager.IsRoom(mapId);
             int subArea = DatabaseManager.SubAreaOfMap(mapId);
             int area = subArea > 0 ? Interactives.AreaOfSubArea(subArea) : 0;
-            return MoveAsync(session, guild, session.CharacterId, objective => Worth(objective, beaten, inDungeon, subArea, area), now);
+            bool expedition = inDungeon && Expeditions.IsExpeditionRoom(mapId);
+            return MoveAsync(session, guild, session.CharacterId,
+                objective => Worth(objective, beaten, inDungeon, subArea, area, expedition), now);
         }
 
         /// <summary>

@@ -65,7 +65,7 @@ public sealed partial class Scenery
                 try
                 {
                     if (!_views.TryGetValue(client, out var current) || current != view || view.World != world
-                        || client.Character is not { Place: var place } || place.World != world || !view.Shown.Contains(floor.Id))
+                        || client.Character is not { Place: var place } || place.World != world || view.Shown.GetValueOrDefault(floor.Id)?.Trap != trap)
                         return;
                     var state = Floor(floor, trap);
                     await client.SendAsync(new ElementChanges(state));

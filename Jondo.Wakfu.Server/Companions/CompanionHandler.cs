@@ -34,6 +34,11 @@ public sealed class CompanionHandler(IWakfuCompanions store, IWakfuCharacters ch
 
     private IReadOnlyList<OwnedItem> WornBy(Companion companion) => kept.Of(companion.MemberId);
 
+    /// <summary>What all the companions of a player wear, and how one of those things is kept once it has changed.</summary>
+    public IEnumerable<OwnedItem> WornByAll(WakfuConnection client) => client.Character is { } character ? store.Of(character.AccountId).SelectMany(WornBy) : [];
+
+    public void Keep(OwnedItem worn) => kept.Save([worn], []);
+
     private static IReadOnlyList<(int, ItemSheet)> SheetsOf(IEnumerable<OwnedItem> worn) => [.. worn.Select(item => (item.Place, item.Sheet))];
 
     private CompanionSheet SheetOf(WakfuConnection client, Companion companion)

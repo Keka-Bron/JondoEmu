@@ -24,6 +24,11 @@ namespace Jondo.Unity.Server.Handlers
         {
             // A dream's fight: its fragments, won or with the Fin du rêve's waves down, and what
             // it beat, at its intensity.
+            if (fight.Reglas is IvoryTrial trial)
+            {
+                if (won) trial.Credit(SessionContext.State.CharacterId);
+                return;
+            }
             CountTheDream(fight, won);
 
             // Only a real fight against monsters: a duel, the Koliseo and a training session at
@@ -51,7 +56,10 @@ namespace Jondo.Unity.Server.Handlers
                 ChallengeHandler.GroupLevel(fight), SessionContext.State.CharacterLevel);
             IvoryColumns.Won(fight.RoleplayMapId, beaten);
             // La Source's adventure mode counts its own monsters beaten (Eb, Ek).
-            Achievements.AfterFight(beaten, DungeonManager.IsRoom(fight.RoleplayMapId),
+            // Expedition variants can use the regular boss ID. Keep general monster
+            // progress, but never award the ordinary dungeon's victory for this map.
+            bool dungeon = DungeonManager.IsRoom(fight.RoleplayMapId) && !Expeditions.IsExpeditionRoom(fight.RoleplayMapId);
+            Achievements.AfterFight(beaten, dungeon,
                                     ChallengeWatcher.WonIn(fight), atLeastPlayerLevel,
                                     AdventureMode.IsAdventureMap(fight.RoleplayMapId));
         }

@@ -4,11 +4,13 @@ using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
+using Jondo.Unity.Launcher;
 using Jondo.Unity.Launcher.UI;
 using Jondo.Unity.Server.Mods;
 using Jondo.Unity.Server.Network;
 using Jondo.Unity.Server.UI;
 using Jondo.Unity.Server.UI.Pages;
+using Jondo.Unity.Tests.Launcher;
 using Xunit;
 
 namespace Jondo.Unity.Server.Tests;
@@ -305,6 +307,39 @@ public sealed class ModsPageTests
         {
             folder.Delete(recursive: true);
         }
+    }
+
+    /// <summary>A mod of another version's client is said to be so, and the game is not given it; its server part still runs.</summary>
+    [AvaloniaFact]
+    public void A_mod_built_for_another_client_is_told_and_not_served()
+    {
+        string other = GameVersion.Compiled == GameVersion.Stable ? GameVersion.Experimental.Client : GameVersion.Stable.Client;
+        var folder = Directory.CreateTempSubdirectory("jondo-other-client-");
+        try
+        {
+            string package = folder.CreateSubdirectory("heroes").FullName;
+            File.WriteAllText(Path.Combine(package, "manifest.json"),
+                """{"id":"heroes","version":"1.0","serverApiVersion":2,"serverAssembly":"Heroes.Server.dll","clientAsset":"Heroes.dll"}""");
+            File.WriteAllBytes(Path.Combine(package, "Heroes.dll"), ClientModDll.For(other));
+            File.WriteAllBytes(Path.Combine(folder.FullName, "Loose.dll"), ClientModDll.For(other));
+            File.WriteAllBytes(Path.Combine(folder.FullName, "Fits.dll"), ClientModDll.For(GameVersion.Compiled.Client));
+            var settings = new ServerSettings { ServerMods = ["heroes"], ClientMods = ["Fits.dll", "NpcPortraits.dll"] };
+            var page = new ModsPage(Language.En, () => settings, () => settings, () => ServerModLoader.ListInstalled(folder.FullName),
+                () => ClientModCatalog.ListAvailable(folder.FullName), otherClientOf: name => ClientModCatalog.OtherClientOf(Path.Combine(folder.FullName, name)));
+            page.EnsureBuilt();
+
+            string note = $"Its client part is for {other}: not loaded with {GameVersion.Compiled.Client}";
+            Assert.Equal(2, page.GetLogicalDescendants().OfType<TextBlock>().Count(text => text.Text == note)); // Heroes and Loose.dll
+            // Ours that has no build for the newer client: not somebody's missing file.
+            AssertTitles(page, GameVersion.Compiled == GameVersion.Stable ? "NPC portraits (missing)" : $"NPC portraits (not made for {GameVersion.Compiled.Client})");
+            Assert.True(Find<ToggleSwitch>(page, "Active.Server.heroes").IsEnabled);
+            Assert.False(Find<ToggleSwitch>(page, "Active.Client.Loose.dll").IsEnabled);
+            Assert.True(Find<ToggleSwitch>(page, "Active.Client.Fits.dll").IsEnabled);
+
+            var catalog = new ClientModCatalog(folder.FullName, ["Loose.dll", "Fits.dll"], [new(folder.FullName, Path.Combine("heroes", "Heroes.dll"))]);
+            Assert.Equal("Fits.dll", Assert.Single(catalog.CreateManifest().Mods).Name);
+        }
+        finally { folder.Delete(recursive: true); }
     }
 
     private static void AssertTitles(Control page, params string[] titles)

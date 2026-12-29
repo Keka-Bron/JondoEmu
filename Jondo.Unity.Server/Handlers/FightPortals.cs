@@ -173,7 +173,7 @@ namespace Jondo.Unity.Server.Handlers
         internal static bool PortalCatches(FightInstance fight, Fighter fighter, int cell)
         {
             var portal = fight.Portales.At(cell);
-            return portal != null && portal.Active && CanUsePortals(fighter);
+            return portal != null && portal.Active && !GuildRaidReina.InJailPhase(fight) && CanUsePortals(fighter);
         }
 
         /// <summary>
@@ -185,7 +185,7 @@ namespace Jondo.Unity.Server.Handlers
         internal static async Task<bool> CrossPortalAsync(NetworkStream stream, FightInstance fight,
                                                          Fighter traveller, bool walkedIn)
         {
-            if (!CanUsePortals(traveller)) return false;
+            if (GuildRaidReina.InJailPhase(fight) || !CanUsePortals(traveller)) return false;
             var entry = fight.Portales.At(traveller.CellId);
             if (entry == null) return false;
             if (walkedIn ? !entry.Active : !PortalNetwork.Usable(entry, fight.OccupantOf, ignoring: traveller.Id))
@@ -313,7 +313,7 @@ namespace Jondo.Unity.Server.Handlers
         internal static (List<Portal> Chain, int Cell)? Projection(FightInstance fight, Fighter caster, int cell,
                                                                      IEnumerable<SpellEffect> effects, int flags = 0)
         {
-            if (fight.Portales.Count == 0 || caster == null) return null;
+            if (fight.Portales.Count == 0 || caster == null || GuildRaidReina.InJailPhase(fight)) return null;
             if ((flags & SpellLevelFlags.PortalProjectionForbidden) != 0) return null;
             var entry = fight.Portales.At(cell);
             if (entry == null || !entry.Active || !CanUsePortals(caster)) return null;

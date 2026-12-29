@@ -164,7 +164,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         };
         _fights.Fell = pets.FellAsync;
         _scenery.More = (around, where) => _crafts.In(around, where).Concat(_ranches!.In(around, where)).Concat(_furniture!.In(around, where)).Concat(_havens!.In(around, where));
-        _parties = new PartyHandler(_population, log) { Rules = settings.Rules, HealthOf = _fights.HealthOf, IsFighting = _fights.IsFighting };
+        _parties = new PartyHandler(_population, log) { Rules = settings.Rules, HealthOf = _fights.HealthOf, FightHealthOf = _fights.FightHealthOf, IsFighting = _fights.IsFighting };
         _parties.AddTo(_handlers);
         _fights.PartyOf = _parties.With;
         CompanionHandler companions = _companions = new CompanionHandler(storage.Companions, characters, storage.Items, _items, _parties, log);
@@ -217,7 +217,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _exchanges.AddTo(_handlers);
         _market = new MarketHandler(storage.Deals, _items, _population, _scenery, clock ?? TimeProvider.System, log);
         _market.AddTo(_handlers);
-        _chests = new ChestHandler(storage.Items, storage.Chests, _items);
+        _chests = new ChestHandler(storage.Items, storage.Chests, _items) { Tabs = () => settings.Rules().ChestTabs };
         _chests.AddTo(_handlers);
         _guilds = new GuildHandler(storage.Guilds, _items, _population, clock ?? TimeProvider.System, log);
         _guilds.AddTo(_handlers);
@@ -247,7 +247,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _devices.BridgeAsync = _ranches.BridgeAsync;
         _quests.IsInRanch = _ranches.IsIn;
         _quests.CanBridge = _ranches.CanBridge;
-        new EnchantingHandler(_items, _scenery, log).AddTo(_handlers);
+        new EnchantingHandler(_items, _scenery, log) { OnCompanions = client => _companions.WornByAll(client), KeepOnCompanion = item => _companions.Keep(item) }.AddTo(_handlers);
         new LookMerger(_items, log).AddTo(_handlers);
         new WaitingItems(log).AddTo(_handlers);
         _guildChests = new GuildChests(_guilds, storage.Items, storage.Chests, _items, clock ?? TimeProvider.System) { BoonsOf = _havens.BoonsOf };
@@ -287,7 +287,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _travels.IsHeld = _residents.IsPlaying;
         _travels.StoryExitAsync = _residents.TryExitAsync;
         _travels.JumpedAsync = _residents.JumpedAsync;
-        _travels.HasStoryReturn = _residents.HasStoryReturn;
+        (_travels.HasStoryReturn, _travels.HasStoryIn) = (_residents.HasStoryReturn, _residents.HasStoryIn);
         _travels.MayTakeExit = (client, condition) => _quests.QuestionsOf(client)?.AllowsStoryExit(condition) ?? false;
         world.Parting = _residents.PartAsync;
         _devices.Story = _residents.TouchAsync;
@@ -344,6 +344,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         DeathHandler deaths = _deaths = new DeathHandler(characters, storage.Traits, _items, world, _population, _scenery, _walks, _states, log) { Start = settings.Start };
         deaths.AddTo(_handlers);
         (world.PhoenixOf, _devices.LinkAsync) = (deaths.PhoenixOf, deaths.LinkAsync);
+        world.Freed = (client, character) => _travels.WayIn(client, character.Place) ?? deaths.PlaceOf(character);
         _fights.Lost = client => _battles!.IsIn(client) ? Task.CompletedTask : deaths.BeatenAsync(client); // the battles have their own way back
         _fights.Rests = async client =>
         {
@@ -448,7 +449,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
             await machines.StandAsync(client);
         };
         world.Kept = _fights.TakeBackAsync;
-        world.Arrivals.AddRange([_fights.ReturnAsync, _builds.ArriveAsync, companions.ArriveAsync, _pacts.ArriveAsync, ladders.ArriveAsync, _travels.ArriveAsync, _items.ArriveAsync, _crafts.ArriveAsync, _scenery.ArriveAsync, battles.ArriveAsync, _havens.ArriveAsync, _residents.ArriveAsync, _quests.ArrivedAsync, _states.ArriveAsync, _quests.RestoreHuntsAsync, _ecosystems.ArriveAsync, _market.ArriveAsync, _chests.ArriveAsync, pets.ArriveAsync, _guilds.ArriveAsync, _friends.ArriveAsync, _manners.ArriveAsync]);
+        world.Arrivals.AddRange([_fights.ReturnAsync, _quests.TellRewardsAsync, _builds.ArriveAsync, companions.ArriveAsync, _pacts.ArriveAsync, ladders.ArriveAsync, _travels.ArriveAsync, _items.ArriveAsync, _crafts.ArriveAsync, _scenery.ArriveAsync, battles.ArriveAsync, _havens.ArriveAsync, _residents.ArriveAsync, _quests.ArrivedAsync, _states.ArriveAsync, _quests.RestoreHuntsAsync, _ecosystems.ArriveAsync, _market.ArriveAsync, _chests.ArriveAsync, pets.ArriveAsync, _guilds.ArriveAsync, _friends.ArriveAsync, _manners.ArriveAsync]);
         _walks.Walked = async client =>
         {
             await _pacts.StopAsync(client);
@@ -481,7 +482,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         {
             if (client is not { Account: { } account, Character: not null })
                 return;
-            await LeaveAsync(client);
+            await LeaveAsync(client, comesBack: true);
             client.StepOut();
             await choice.SendListAsync(client, account);
         };
@@ -514,6 +515,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
     internal PactHandler Pacts => _pacts;
 
     internal DungeonDoors Doors => _doors;
+    internal Travels Travels => _travels;
     internal WorldEntry World => _world;
     internal (QuestHandler Quests, Population Population, FightHandler Fights, Residents Residents, NationHandler Nations) Parts => (_quests, _population, _fights, _residents, _nations);
 
@@ -523,7 +525,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
     /// </summary>
     public void UseClient(string folder)
     {
-        _walks.Maps = new WorldMaps(folder);
+        _world.Maps = _walks.Maps = new WorldMaps(folder) { Arrivals = _travels.ArrivalsIn };
         _walks.Rooms = new WorldRooms(folder);
         _travels.UseClient(folder);
         _scenery.Elements = new WorldElements(folder);
@@ -561,7 +563,13 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _quests.MonstersIn = _population.Monsters.Count;
         _fights.GroupBeaten = _challenges.BeatenAsync;
         _fights.GuildVictory = _guilds.VictoryAsync;
-        _fights.Won = _battles.WonAsync;
+        _fights.Won = async (client, beaten, group) =>
+        {
+            await _battles.WonAsync(client, beaten, group);
+            // A goal that is done by beating them can open a way out, with no deed of a story that would tell of it.
+            if (group?.Area.Staged == true)
+                await _scenery.RefreshAsync(client);
+        };
         _battles.UseClient(folder, territories, _walks.Maps, fields);
         _challenges.UseClient(folder, _content, territories, fields);
         _ecosystems.UseClient(territories, fields);
@@ -571,6 +579,8 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _weather.UseClient(folder, territories);
         _ranches.UseClient(folder, _walks.Maps, fields);
         _bags.UseFields(fields);
+        _bags.Tunes = Tunes.Read(folder);
+        _scenery.Looks = new ElementLooks(folder);
         fields.IsTaken = cell => cell.Copy < 0 && _furniture.HasFloor(cell) == false;
         _havens.UseClient(folder, _walks.Maps);
         var spells = new SpellBook(folder);
@@ -666,7 +676,8 @@ public sealed partial class WakfuServer : IAsyncDisposable
     }
 
     /// <summary>The character of a player goes out of the world, and whatever it was doing is over.</summary>
-    private async Task LeaveAsync(WakfuConnection client)
+    /// <param name="comesBack">Whether it is only for choosing a character: whoever is in a fight keeps its place there.</param>
+    private async Task LeaveAsync(WakfuConnection client, bool comesBack = false)
     {
         _world.Remember(client);
         await _crafts.LeaveAsync(client);
@@ -682,9 +693,13 @@ public sealed partial class WakfuServer : IAsyncDisposable
         await _battles.PartAsync(client);
         _scenery.Forget(client);
         _quests.Forget(client);
-        await (client.Lost ? _fights.DropAsync(client) : _fights.LeaveAsync(client));
+        bool fights = comesBack && _fights.IsFighting(client);
+        if (fights)
+            await _population.LeaveAsync(client);        // while it is still known to fight, for its companions to go on seeing it
+        await (client.Lost ? _fights.DropAsync(client) : fights ? _fights.StepOutAsync(client) : _fights.LeaveAsync(client));
         _fights.Forget(client);
-        await _population.LeaveAsync(client);
+        if (!fights)
+            await _population.LeaveAsync(client);
     }
 
     private async Task AnswerAsync(WakfuConnection client, Frame frame)

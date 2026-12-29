@@ -20,6 +20,12 @@ internal sealed class FightQuestions(
     /// <summary>The client's PLAYER_LEVEL_CAP.</summary>
     private const int HighestLevel = 245;
 
+    /// <summary>
+    /// The usual fight against monsters. Ours are of the one in which nothing is lost, for the client not to say otherwise, but what
+    /// the effects ask for is this one.
+    /// </summary>
+    private const int AgainstMonsters = 2;
+
     /// <summary>Those that cannot be the target of an effect are not counted.</summary>
     private const int NotCounted = 42;
 
@@ -84,6 +90,7 @@ internal sealed class FightQuestions(
             "iscasterfacingfighter" => Yes(EffectArea.Step(caster.Direction) is var (x, y) && fight.Arena.At(caster.Cell.X + x, caster.Cell.Y + y) is { } faced && fight.StandingAt(faced) is not null),
             "hasfightproperty" => Yes(either?.Has((int)first) == true),
             "isspellindeck" => Yes(holder?.Who is { Kind: ActorKind.Player } owner && owner.Spells.Concat(owner.Passives).Any(each => each.Id == (int)first)),
+            "hasweapontype" => Yes(given.Any(each => each.Text is null && caster.Who.WeaponTypes.Contains((int)each.Number))),
             "getspaceinsymbiot" => caster.Who.Gobgob?.Room ?? -1,
             "hasbreedinsymbiot" => Yes(caster.Who.Gobgob?.Has((int)first) == true),
             "isselectedcreatureavailable" => Yes(caster.Who.Gobgob is { } gobgob && fight.IsReady(caster, gobgob.At(gobgob.Chosen))),
@@ -110,6 +117,8 @@ internal sealed class FightQuestions(
             "gettriggeringeffectvalue" => cause?.Value ?? 0,
             "gettriggeringeffectid" => cause?.Effect?.Id ?? OfNobody,
             "gettriggeringeffectactionid" => cause?.Effect?.Action ?? OfNobody,
+            // What a summon puts down, or what it has left on somebody, is beaten by who called it: only the capture asks (326382).
+            "gettriggeringeffectcaster" when cause?.Caster is { } killer && cause.Ids.Contains(FightEvent.KnockedOut) => Whose(killer).Id,
             "gettriggeringeffectcaster" => cause?.Caster?.Id ?? OfNobody,
             "gettriggerereffectcaster" => caster.Id,                               // its name says something else, but this is what it gives (ePO)
             "gettriggeringeffecttarget" => cause?.OutsideTarget?.Id ?? OfNobody,
@@ -184,7 +193,7 @@ internal sealed class FightQuestions(
             "hassummonwithbreed" => Yes(fight.Fighters.Any(each => each.Alive && !each.Gone && each.Summoner == caster && each.Who.Breed == (int)first)),
             "rangemax" => spell.MaxRange,
             "cost" => spell.Cost,
-            "getfightmodel" => (int)fight.Kind,
+            "getfightmodel" => fight.Kind == FightKind.Monsters ? AgainstMonsters : (int)fight.Kind,
             "getdungeondifficulty" => fight.DungeonRun?.Level ?? 0,
             "dungeonminlevel" => fight.DungeonRun?.Dungeon.Level ?? 0,
             "isinfight" => 1,

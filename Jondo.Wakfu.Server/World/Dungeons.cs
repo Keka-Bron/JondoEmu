@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Text.Json;
 using Jondo.Wakfu.Server.Data;
 using Jondo.Wakfu.Server.Fights;
 
@@ -39,6 +40,7 @@ public sealed class Dungeons
     public Dungeons(string clientFolder, WorldMaps maps, IReadOnlyDictionary<int, Monster> kinds, string? contentFolder = null)
     {
         _gaps = DungeonPlan.Gaps(contentFolder);
+        _bosses = Bosses(contentFolder);
         _placements = Placement.Load(contentFolder);
         (_maps, _elements, _teleporters, _kinds) = (maps, new WorldElements(clientFolder), Teleporter.All(clientFolder), kinds);
         _byWorld = Dungeon.All(clientFolder).Values.Where(dungeon => dungeon.World != 0 && dungeon.Monsters.Count > 0)
@@ -50,9 +52,31 @@ public sealed class Dungeons
     /// <summary>The dungeon a world is; null for the rest.</summary>
     public Dungeon? Of(long world) => _byWorld.GetValueOrDefault(world);
 
-    /// <summary>The boss of a dungeon: of its monsters, the one of highest level.</summary>
-    public int BossOf(Dungeon dungeon) =>
-        dungeon.Monsters.Where(_kinds.ContainsKey).Reverse().OrderByDescending(kind => _kinds[kind].MinLevel).FirstOrDefault();
+    /// <summary>The bosses that the client's lists leave out, by world.</summary>
+    private readonly IReadOnlyDictionary<long, int> _bosses;
+
+    private static IReadOnlyDictionary<long, int> Bosses(string? contentFolder)
+    {
+        if (contentFolder is null || Path.Combine(contentFolder, "dungeons.json") is var file && !File.Exists(file))
+            return new Dictionary<long, int>();
+        using JsonDocument document = JsonDocument.Parse(File.ReadAllText(file), new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true });
+        return !document.RootElement.TryGetProperty("bosses", out JsonElement all) ? new Dictionary<long, int>()
+            : all.EnumerateArray().ToDictionary(each => each.GetProperty("world").GetInt64(), each => each.GetProperty("boss").GetInt32());
+    }
+
+    /// <summary>The boss of a dungeon: of its monsters, the one of highest level. Whoever only comes to help or to meddle is none if there is another.</summary>
+    public int BossOf(Dungeon dungeon) => _bosses.TryGetValue(dungeon.World, out int named) && _kinds.ContainsKey(named) ? named
+        : dungeon.Monsters.Where(_kinds.ContainsKey).Reverse().OrderByDescending(kind => _kinds[kind].Rank != MonsterRank.Intervention).ThenByDescending(kind => _kinds[kind].MinLevel).FirstOrDefault();
+
+    /// <summary>Those that a story puts in a dungeon stay in the room they are put in, as its own do.</summary>
+    internal MonsterArea InItsRoom(MonsterArea area)
+    {
+        if (area.Within is not null || PlanOf(area.World) is not { } plan || plan.Rooms.Select(room => CellNear(room, (area.X, area.Y))).OfType<Place>()
+                .OrderBy(cell => Math.Abs(cell.X - area.X) + Math.Abs(cell.Y - area.Y)).Select(cell => (Place?)cell).FirstOrDefault() is not { } middle)
+            return area;
+        int room = plan.RoomOf(middle);
+        return area with { Within = cell => plan.RoomOf(cell) == room, Ground = [.. plan.Rooms[room].Cells.Keys.Where(cell => Math.Abs(cell.X - area.X) <= area.Radius && Math.Abs(cell.Y - area.Y) <= area.Radius).DefaultIfEmpty(middle)] };
+    }
 
     /// <summary>The rooms of a dungeon and what closes them; null for a world that is none.</summary>
     public DungeonPlan? PlanOf(long world)
@@ -150,7 +174,10 @@ public sealed class Dungeons
     /// <summary>Where there is most room for each of its groups, in the order in which one gets to them; the boss is at the far end.</summary>
     private List<Place> SpotsIn(DungeonPlan plan, DungeonRoom room, bool last)
     {
-        HashSet<(int, int)> floor = [.. room.Cells.Keys.Select(cell => (cell.X, cell.Y))];
+        KeyValuePair<Place, int>[] cells = [.. room.Cells.Where(cell => !_maps.IsWater(cell.Key))];
+        if (cells.Length == 0)
+            cells = [.. room.Cells];
+        HashSet<(int, int)> floor = [.. cells.Select(cell => (cell.Key.X, cell.Key.Y))];
         int Open(Place cell)
         {
             int open = 0;
@@ -161,7 +188,7 @@ public sealed class Dungeons
         }
 
         int first = room.Cells.Values.Min();
-        (Place Cell, int Steps, int Room)[] all = [.. room.Cells.Select(cell => (cell.Key, cell.Value - first, Open(cell.Key))).OrderByDescending(each => each.Item3).ThenBy(each => each.Item2)];
+        (Place Cell, int Steps, int Room)[] all = [.. cells.Select(cell => (cell.Key, cell.Value - first, Open(cell.Key))).OrderByDescending(each => each.Item3).ThenBy(each => each.Item2)];
         (Place Cell, int Steps, int Room)[] open = [.. all.Where(each => each.Room >= Wide && each.Steps >= FromTheDoor)];
         if (open.Length == 0)
             open = all;

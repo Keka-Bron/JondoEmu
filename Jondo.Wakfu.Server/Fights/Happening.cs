@@ -63,6 +63,9 @@ internal sealed class Happening(IReadOnlySet<int> ids, Fighter? caster, Fighter?
     /// <summary>How much it comes to: those set off before it is done may change it.</summary>
     public int Value { get; set; }
 
+    /// <summary>It turns out to be something more once it is done, such as a blow that has been blocked.</summary>
+    internal void IsAlso(int id) => Ids = new HashSet<int>(Ids) { id };
+
     /// <summary>Whether it was a critical blow, and whether it has been blocked.</summary>
     public bool Critical { get; init; }
     public bool Blocked { get; set; }
@@ -92,6 +95,21 @@ public static class FightEvent
     public const int TurnStart = 1001, TurnEnd = 1002, TurnEnding = 1037;
 
     public const int RoundStart = 1003, RoundEnd = 1004, AnyTurnStart = 1005, Death = 1010, BeforeCast = 1024, AfterCast = 1025;
+
+    /// <summary>The same two for a weapon, which is no spell; and a hit, of either, that is a critical one.</summary>
+    public const int BeforeWeapon = 1018, AfterWeapon = 1015, CriticalHit = 1016;
+
+    /// <summary>What a spell does is about to begin, once it has been paid: for whoever casts it and for whoever is aimed at.</summary>
+    public const int SpellBegins = 500;
+
+    /// <summary>Somebody pays points to get away from an enemy: that enemy is the one who does it to it.</summary>
+    public const int Locked = 1032;
+
+    /// <summary>Others come in the middle of a fight, as the waves of a rift do.</summary>
+    public const int Reinforcements = 1048;
+
+    /// <summary>A blow that has been blocked (fbI.c of the client).</summary>
+    public const int BlockedBlow = 2233;
 
     /// <summary>Somebody pushed is stopped by something, and what it loses for it.</summary>
     public const int Collision = 204, LossByCollision = 2254;
@@ -185,7 +203,7 @@ public static class FightEvent
         EffectAction.TakeState => 2225, EffectAction.PutState => 2226, EffectAction.ActionPointsGain => 51, EffectAction.ActionPointsBoost => 53,
         EffectAction.ActionPointsLoss => 77, EffectAction.ActionPointsLower => 78, EffectAction.MovementPointsGain => 61,
         EffectAction.MovementPointsBoost => 63, EffectAction.MovementPointsLoss => 79, EffectAction.MovementPointsLower => 80,
-        EffectAction.WakfuPointsGain => 67, EffectAction.WakfuPointsLoss => 68, EffectAction.ArmorGain or EffectAction.ArmorGift => 2235,
+        EffectAction.WakfuPointsGain => 67, EffectAction.WakfuPointsLoss => 68, EffectAction.WakfuPointsBoost => 69, EffectAction.WakfuPointsLower => 70, EffectAction.ArmorGain or EffectAction.ArmorGift => 2235,
         EffectAction.ArmorLoss => 2236, _ => 0,
     };
 

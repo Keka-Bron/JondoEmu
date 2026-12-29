@@ -67,6 +67,46 @@ public sealed class TravelTests : IAsyncLifetime
         Assert.True(Station.Dragos(client).Count(drago => dragos.Contains(drago.Id)) > 100);
     }
 
+    /// <summary>
+    /// Whoever left the game in a world whose story is over, and that nothing leads out of, came in there again, and so for ever; the same
+    /// on top of a wall that nobody gets to. Everywhere else one comes in where one was.
+    /// </summary>
+    [Fact]
+    public async Task Nobody_comes_in_where_there_is_no_way_out()
+    {
+        if (MapTests.Client is null)
+            return;
+        const long astrub = 527, road = 947, village = 1157, house = 312;
+        const int attackedOnTheRoad = 2537;
+        WorldMaps maps = _server.World.Maps!;
+        async Task<Place> ComesInAsync(Place place, int quest = 0)
+        {
+            string name = $"Belnador{(char)('a' + _store.Of(3).Count)}";
+            long id = _store.Add(new WakfuCharacter(0, 3, name, 8, [1, 2], place) { IsNew = false })!.Id;
+            if (quest != 0)
+                _store.Storage.Quests.Save(id, new Server.Quests.QuestLog { Started = { [quest] = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() } });
+            (FakeClient client, _) = await FakeClient.ArriveAsync(_server.Port, "one");
+            using (client)
+            {
+                await client.SayAsync("CharacterSelectionRequest", Channel, new WireWriter().Long(id).LongText(name).ToArray());
+                await client.WaitForAsync("EnterWorld");
+                return _store.Find(id)!.Place;
+            }
+        }
+
+        Place onTheRoad = maps.Nearest(road, -8, -4)!.Value, inTheVillage = maps.Nearest(village, -31, -27)!.Value, hall = maps.Nearest(house, 4, 1)!.Value, indoors = new(astrub, -53, 34, 8);
+        Assert.Equal(astrub, (await ComesInAsync(onTheRoad)).World);
+        Assert.Equal(onTheRoad, await ComesInAsync(onTheRoad, attackedOnTheRoad));
+        Assert.Equal(inTheVillage, await ComesInAsync(inTheVillage));             // nothing leads out but who keeps its gate
+        Assert.Equal(hall, await ComesInAsync(hall));
+        Assert.Equal(indoors, await ComesInAsync(indoors));
+
+        Place wall = (from x in Enumerable.Range(-60, 60) from y in Enumerable.Range(0, 60) from ground in maps.At(astrub, x, y) where ground.Walkable select new Place(astrub, x, y, ground.Altitude)).First(maps.IsNook);
+        Place beside = await ComesInAsync(wall);
+        Assert.True(maps.IsReached(beside) && beside.World == astrub, $"{wall} to {beside}");
+        Assert.InRange(Math.Max(Math.Abs(beside.X - wall.X), Math.Abs(beside.Y - wall.Y)), 0, 6);
+    }
+
     [Fact]
     public void Teleporters_lead_to_ground()
     {

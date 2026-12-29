@@ -121,6 +121,9 @@ public sealed partial class QuestHandler(
             quests.Forget(invitation);
             changed = true;
         }
+        foreach (var (late, old) in QuestBook.InPlaceOf)
+            if (quests.Finished.TryGetValue(late, out long at) && quests.Finished.TryAdd(old, at))
+                changed = quests.Started.TryAdd(old, at) || true;
         if (changed)
             store.Save(character, quests);
         IEnumerable<int> known = quests.Started.Keys.Union(quests.Finished.Keys).Where(book.Quests.ContainsKey);
@@ -321,7 +324,8 @@ public sealed partial class QuestHandler(
 
     /// <summary>Whether a fight has been as a goal asks for.</summary>
     private static bool Fits(Doer who, GoalContent how, FightFacts fight) => who.Client is var client &&
-        (client.Run?.Level ?? 0) >= how.Stasis && (!how.Competitive || client.Run is { Competitive: true })
+        (how.KillTerritories.Count == 0 || how.KillTerritories.Contains(fight.Territory))
+        && (client.Run?.Level ?? 0) >= how.Stasis && (!how.Competitive || client.Run is { Competitive: true })
         && (how.AtLevel == 0 || who.Level <= how.AtLevel)
         && (client.Run?.Stele?.Trials.Count ?? 0) >= how.Steles && (!how.AllAlive || fight.AllAlive)
         && (how.Minutes == 0 || fight.Lasted < TimeSpan.FromMinutes(how.Minutes)) && (how.Turns == 0 || fight.Rounds < how.Turns);
@@ -462,6 +466,9 @@ public sealed partial class QuestHandler(
         await client.SendAsync(new QuestStarted(character.Id, quest));
         if (what.Kind != 0)
             await client.SendAsync(new QuestFollowed(character.Id, quest, Followed: true));
+        if (!client.IsHero && content.Supplies.TryGetValue(quest, out var supplies))
+            foreach (var (item, quantity) in supplies)
+                await items.GiveAsync(client.Client, item, quantity);
         if (quest == TourOfAstrub)                       // what it asks to have finished may be from before it was given
             await DoAsync(client, book => quests.Finished.Keys.SelectMany(id => book.ByQuest[id])
                 .Where(goal => book.OfGoal[goal].Id == quest).Distinct().Select(goal => (goal, 1)));
@@ -523,11 +530,17 @@ public sealed partial class QuestHandler(
     }
 
     /// <summary>Keeps something of ours about a character, which its client does not hear of.</summary>
-    public void Note(WakfuConnection client, string name, long value)
+    public void Note(WakfuConnection client, string name, long value) =>
+        Note(client, new Dictionary<string, long> { [name] = value }, "");
+
+    internal void Note(WakfuConnection client, IReadOnlyDictionary<string, long> notes, string criterion)
     {
         foreach (Doer who in DoersOf(client))
         {
-            who.Quests.Variables[name] = value;
+            if (who.IsHero && criterion.Length > 0 && QuestionsOf(who)?.Holds(criterion) != true)
+                continue;
+            foreach (var (name, value) in notes)
+                who.Quests.Variables[name] = value;
             store.Save(who.Character.Id, who.Quests);
         }
     }
@@ -638,7 +651,8 @@ public sealed partial class QuestHandler(
             // lists it as a reward, including for a character who already owns the account artifact.
             if (quest.Id == 2170 && reward is { Kind: QuestReward.Item, Values: [18722, ..] } && client.Bags?.Count(18722) > 0)
                 continue;
-            await RewardAsync(client, reward);
+            if (await GetsAsync(client, reward))
+                await RewardAsync(client, reward);
         }
 
         if (character.Breed == Lineage.Breed && PlayerQuestions.LineageOf(quest.Id) > 0)
@@ -649,7 +663,14 @@ public sealed partial class QuestHandler(
 
         await DoAsync(client, _ => book.ByQuest[quest.Id].Select(goal => (goal, 1)));
         await CountAsync(client, how => how.Quest.Contains(quest.Id) || how.Category.Contains(quest.Category) ? 1 : 0);
-        foreach (int next in book.After[quest.Id].ToList())
+        if (QuestBook.InPlaceOf.TryGetValue(quest.Id, out int old) && quests.Finished.TryAdd(old, Now))
+        {
+            quests.Started.TryAdd(old, Now);
+            store.Save(character.Id, quests);
+            await client.SendAsync(new QuestDone(character.Id, old, quests.Finished[old]));
+        }
+
+        foreach (int next in book.After[quest.Id].Concat(old != 0 ? book.After[old] : []).ToList())
             await StartAsync(client, next);
     }
 

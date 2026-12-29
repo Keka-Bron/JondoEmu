@@ -32,6 +32,10 @@ public sealed class Challengers(
 
     /// <summary>The bonuses of the gauge that every side has.</summary>
     public IReadOnlyList<int> SpeedBonuses { get; init; } = [];
+
+    /// <summary>What Donalangelo teaches for the fight in the nest: the state his adepts have.</summary>
+    internal FightSpell NestLesson => spells.Being(3134, 1);
+
     public FightSpell? SpeedBonus(int effect, int level) => spells.Bonus(effect, level);
 
     /// <summary>The Multimen, the knights, those of the stories and the others: all the families the client keeps under that of its companions.</summary>
@@ -141,7 +145,7 @@ public sealed class Challengers(
             Initiative = bare.Initiative + more[FighterStat.Initiative],
             Stat = stat => bare.Stat(stat) + more[stat],
             Passives = [.. bare.Passives, .. more.Passives.Select(spells.With), .. client.States.Values.Select(state => spells.Being(state.Id, state.Level))],
-            Weapons = WeaponsOf(worn),
+            Weapons = WeaponsOf(worn), WeaponTypes = items.WeaponTypes(worn),
             Strength = client.Strength,
             Client = client,
         };
@@ -202,7 +206,7 @@ public sealed class Challengers(
             Stat = Has,
             Spells = spells.Of(deck.Active, level),
             Passives = [.. breed.States.Select(each => spells.Being(each.State, each.Level)), .. LineageOf(character, deck.Mechanic), .. spells.Of(deck.Passive, level), .. more.Passives.Select(spells.With), .. client?.States.Values.Select(state => spells.Being(state.Id, state.Level)) ?? []],
-            Weapons = WeaponsOf(builds?.EquipmentAt(items, level) ?? []),
+            Weapons = WeaponsOf(builds?.EquipmentAt(items, level) ?? []), WeaponTypes = items.WeaponTypes(builds?.EquipmentAt(items, level) ?? []),
             Gobgob = GobgobOf(character),
             Strength = client?.Strength ?? 100,
             Client = client,

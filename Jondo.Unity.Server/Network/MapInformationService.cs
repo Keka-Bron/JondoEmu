@@ -92,6 +92,7 @@ internal sealed class MapInformationService(IMapInformationBackend backend)
         await backend.RestorePhantomAsync(session);
         await backend.ShowMapStagingAsync(session);
         await backend.PlacePendingBonusItemsAsync(session);
+        Managers.MonsterAggression.Arrived(session);
         Console.WriteLine($"[Entry] Actors of map {session.MapId} sent: {character.Name} on cell {session.State.CellId}.");
     }
 

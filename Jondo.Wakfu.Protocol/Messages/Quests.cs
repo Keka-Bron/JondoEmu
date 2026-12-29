@@ -57,6 +57,21 @@ public sealed record QuestSheet(IReadOnlyList<QuestState> Quests, IReadOnlyList<
     }
 }
 
+/// <summary>A reward that an account gets only once, whichever of its characters did the quest.</summary>
+/// <param name="At">In milliseconds.</param>
+public sealed record AccountReward(int Reward, long CharacterId, string Name, long At);
+
+/// <summary>Those an account has had; the client adds them to the ones it knows, and shows them as taken.</summary>
+public sealed record AccountRewards(IReadOnlyList<AccountReward> All) : IToClient
+{
+    public void Write(WireWriter writer)
+    {
+        writer.Int(All.Count);
+        foreach (AccountReward each in All)
+            writer.Int(each.Reward).Long(each.CharacterId).Long(each.At).ShortText(each.Name);
+    }
+}
+
 public sealed record QuestStarted(long CharacterId, int Quest) : IToClient
 {
     public void Write(WireWriter writer) => writer.Long(CharacterId).Int(Quest);

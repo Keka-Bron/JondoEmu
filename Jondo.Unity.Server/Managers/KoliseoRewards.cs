@@ -29,7 +29,7 @@ namespace Jondo.Unity.Server.Managers
     /// bonus for being the one with the lowest level, but with two numbers that is a hunch, not a
     /// measurement.
     ///
-    /// So the kamas, the kolichas and the vitorichas are CONSTANTS, and the constant is the mean
+    /// The flat fallback for kamas, kolichas and vitorichas uses the mean
     /// of what was measured. It is a decision, not a finding, and it is here in three numbers so that changing it
     /// the day there are more captures is changing three numbers.
     ///
@@ -71,6 +71,62 @@ namespace Jondo.Unity.Server.Managers
         /// </remarks>
         public const long ParteDeLaBanda = 667;
 
+        public sealed record Payout
+        {
+            public int Kamas { get; init; } = KamasPorVictoria;
+            public int Tokens { get; init; } = KolichasPorVictoria;
+            public int Ovatons { get; init; } = VitorichasPorVictoria;
+            public int XpBasisPoints { get; init; } = (int)ParteDeLaBanda;
+
+            internal bool Valid => Kamas is >= 0 and <= 100000000
+                && Tokens is >= 0 and <= 1000000 && Ovatons is >= 0 and <= 1000000
+                && XpBasisPoints is >= 0 and <= 10000;
+        }
+
+        // Nullable fields distinguish a missing setting from an intentional zero.
+        public sealed record PayoutRow(int? Kamas = null, int? Tokens = null, int? Ovatons = null, int? XpBasisPoints = null)
+        {
+            internal Payout Apply(Payout basis)
+            {
+                var result = new Payout
+                {
+                    Kamas = Kamas ?? basis.Kamas,
+                    Tokens = Tokens ?? basis.Tokens,
+                    Ovatons = Ovatons ?? basis.Ovatons,
+                    XpBasisPoints = XpBasisPoints ?? basis.XpBasisPoints
+                };
+                return result.Valid ? result : basis;
+            }
+        }
+
+        // Client guide 1120365 confirms the axes but supplies no amounts.
+        public static Payout Resolve(IReadOnlyDictionary<string, PayoutRow>? table, int mode, int league, bool estimate = false)
+        {
+            if (mode is < 0 or > 2) return new Payout();
+            var payout = estimate ? Estimate(mode, KoliseoLeagues.Rank(league)) : new Payout();
+            if (table == null) return payout;
+            if (table.TryGetValue($"{mode}:*", out var fallback) && fallback != null)
+                payout = fallback.Apply(payout);
+            return table.TryGetValue($"{mode}:{league}", out var exact) && exact != null
+                ? exact.Apply(payout) : payout;
+        }
+
+        // Server estimates only. The two 2v2 samples have no league attached.
+        // Bound all 26 divisions by those endpoints. Keep the capture mean in placements until the league is known.
+        // Token multipliers (80/100/120%) and one Ovaton per teammate including self are assumptions.
+        internal static Payout Estimate(int mode, int rank)
+        {
+            if (rank < 0) return new Payout { Tokens = KolichasPorVictoria * (4 + mode) / 5, Ovatons = mode + 1 };
+            int r = System.Math.Clamp(rank, 0, 25);
+            return new Payout
+            {
+                Kamas = 2800 + 24 * r,
+                Tokens = ((230 * 25 + 30 * r) * (4 + mode) + 62) / 125,
+                Ovatons = mode + 1,
+                XpBasisPoints = 612 + (110 * r + 12) / 25
+            };
+        }
+
         /// <summary>What the winner is paid in items.</summary>
         public static Dictionary<int, int> Botin() => new Dictionary<int, int>
         {
@@ -86,7 +142,7 @@ namespace Jondo.Unity.Server.Managers
         /// on their own, and they are very different levels —227 and 290— against the same two
         /// rivals.
         /// </remarks>
-        public static long Experiencia(int nivel)
+        public static long Experiencia(int nivel, long basisPoints = ParteDeLaBanda)
         {
             long suelo = ExperienceTable.LevelFloor(nivel);
             long siguiente = ExperienceTable.NextLevelFloor(nivel);
@@ -94,7 +150,7 @@ namespace Jondo.Unity.Server.Managers
             long banda = siguiente - suelo;
             if (banda <= 0) return 0;
 
-            return banda * ParteDeLaBanda / 10000;
+            return banda / 10000 * basisPoints + banda % 10000 * basisPoints / 10000;
         }
     }
 }

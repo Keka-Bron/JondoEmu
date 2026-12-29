@@ -8,6 +8,10 @@ namespace Jondo.Wakfu.Server.Items;
 /// <summary>The enchanting tables: bonuses, sockets and sublimations.</summary>
 public sealed class EnchantingHandler(ItemHandler items, Scenery scenery, Action<string> log)
 {
+    /// <summary>What the companions of a player wear, which is in nobody's bags, and how it is kept: the table takes it like the rest.</summary>
+    public Func<WakfuConnection, IEnumerable<OwnedItem>> OnCompanions { get; init; } = _ => [];
+    public Action<OwnedItem> KeepOnCompanion { get; init; } = _ => { };
+
     public void AddTo(Dictionary<string, WakfuHandler> handlers)
     {
         handlers["SocketBonusesRequest"] = (client, body) => PutBonusesAsync(client, SocketBonusesRequest.Read(body));
@@ -22,7 +26,7 @@ public sealed class EnchantingHandler(ItemHandler items, Scenery scenery, Action
             (long uid, int with) = (body.Long(), body.Int());
             return DoAsync(client, uid, atTable: true, (item, kind, news) =>
             {
-                if (items.Book?.Items.GetValueOrDefault(with) is not { } sublimation || Enchanting.Sublimated(item, kind, sublimation) is not { } after || client.Belongings!.Take(with, 1) is not { } taken)
+                if (items.Book?.Items.GetValueOrDefault(with) is not { } sublimation || Enchanting.Sublimated(item, kind, sublimation) is not { } after || items.TakeFromAny(client, with, 1) is not { } taken)
                     return null;
                 news.AddRange(taken);
                 return after;
@@ -36,16 +40,23 @@ public sealed class EnchantingHandler(ItemHandler items, Scenery scenery, Action
         };
     }
 
-    private Task PutBonusesAsync(WakfuConnection client, SocketBonusesRequest asked) => DoAsync(client, asked.Item, atTable: false, (item, kind, news) =>
+    private async Task PutBonusesAsync(WakfuConnection client, SocketBonusesRequest asked)
     {
-        if (Enchanting.WithBonuses(item, kind, asked.Bonuses, id => items.Book?.Items.GetValueOrDefault(id), IsAtTable(client)) is not { } done)
-            return null;
-        IReadOnlyList<ItemChange>? paid = done.Cost > 0 ? client.Belongings!.Take(Enchanting.Shards, done.Cost) : client.Belongings!.Add(Enchanting.Shards, -done.Cost, out _);
-        if (paid is null)
-            return null;
-        news.AddRange(paid);
-        return done.Item;
-    }, (error, who, item) => new SocketBonusesDone(error, who, item), EnchantingError.WrongBonus);
+        int left = 0;
+        await DoAsync(client, asked.Item, atTable: false, (item, kind, news) =>
+        {
+            if (Enchanting.WithBonuses(item, kind, asked.Bonuses, id => items.Book?.Items.GetValueOrDefault(id), IsAtTable(client)) is not { } done)
+                return null;
+            // Its client counts the shards of all the characters that are together, whoever wears the item.
+            IReadOnlyList<ItemChange>? paid = done.Cost > 0 ? items.TakeFromAny(client, Enchanting.Shards, done.Cost) : items.AddToAny(client, Enchanting.Shards, -done.Cost, out left);
+            if (paid is null)
+                return null;
+            news.AddRange(paid);
+            return done.Item;
+        }, (error, who, item) => new SocketBonusesDone(error, who, item), EnchantingError.WrongBonus);
+        if (left > 0 && client.Belongings is { } own)
+            await WaitingItems.KeepAsync(client, own.Apart(Enchanting.Shards, left));
+    }
 
     private Task SacrificeAsync(WakfuConnection client, SacrificeRequest asked) => DoAsync(client, asked.Item, atTable: true, (item, kind, news) =>
     {
@@ -64,21 +75,29 @@ public sealed class EnchantingHandler(ItemHandler items, Scenery scenery, Action
         List<ItemChange> news = [];
         EnchantingError error = items.IsBusy(client) ? EnchantingError.InTrade : atTable && !IsAtTable(client) ? EnchantingError.NotAtTable : EnchantingError.None;
         OwnedItem? after = null;
+        long owner = character.Id;                                   // its client looks there for the item, and then reckons again how that one is
         if (error == EnchantingError.None)
         {
-            if (items.With(client, uid) is not { } belongings || belongings.Find(uid) is not { Quantity: 1 } item || belongings.KindOf(item) is not { } kind)
+            Belongings? belongings = items.With(client, uid);
+            if ((belongings is null ? OnCompanions(client).FirstOrDefault(each => each.Uid == uid) : belongings.Find(uid)) is not { Quantity: 1 } item || items.Book?.Items.GetValueOrDefault(item.Kind) is not { } kind)
                 error = EnchantingError.NoItem;
             else if ((after = how(item, kind, news)) is null)
                 error = otherwise;
             else
-                belongings.Change(uid, _ => after);
+            {
+                owner = item.Owner;
+                if (belongings is null)
+                    KeepOnCompanion(after);
+                else
+                    belongings.Change(uid, _ => after);
+            }
         }
 
         if (error != EnchantingError.None)
             log($"character {character.Id} cannot enchant {uid}: {error}");
         if (news.Count > 0)
             await client.SendAsync(new InventoryChanges(news, Announced: false));
-        await client.SendAsync(answer(error, character.Id, after?.Sheet));
+        await client.SendAsync(answer(error, owner, after?.Sheet));
     }
 
     private bool IsAtTable(WakfuConnection client) => client.Character is { Place: var place } && scenery.IsBeside(place, ElementKind.EnchantingTable);

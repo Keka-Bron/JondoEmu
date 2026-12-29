@@ -20,8 +20,19 @@ public sealed record Seed(long Item, int Craft, int Level, int Kind, int Gesture
 /// <summary>Getting what the ground gives, making things with it, and what one learns with that.</summary>
 public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHandler quests, Travels travels, Population population, LooksHandler looks, TimeProvider clock, Action<string> log)
 {
-    /// <summary>How far one may be from a resource, in cells, and how much sooner than it should a client may say it is over.</summary>
-    private const int Reach = 2, Hurry = 300;
+    /// <summary>How much sooner than it should a client may say that something is over.</summary>
+    private const int Hurry = 300;
+
+    /// <summary>
+    /// How far one gets things from, in steps: the client goes to the nearest cell in a straight line from which it can, and a
+    /// fisherman casts its line over two cells of water; everybody else stands beside (fCA.aaG).
+    /// </summary>
+    internal static int ReachOf(int craft) => craft == Fisherman ? 3 : 1;
+
+    internal const int Fisherman = 75;
+
+    private static bool IsAtHand(Place here, Place there, int craft) => here.IsWith(there)
+        && Math.Abs((long)here.X - there.X) + Math.Abs((long)here.Y - there.Y) <= ReachOf(craft);
 
     /// <summary>The same from a monster, which may have gone on walking.</summary>
     private const int MonsterReach = 5;
@@ -133,7 +144,7 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
         if (client is not { Character: { Place: var place } character, Account: not null } || Fields?.At(place with { X = asked.X, Y = asked.Y }) is not { } resource
             || resource.Kind.Steps.GetValueOrDefault(resource.Step)?.FirstOrDefault(each => each.Id == asked.Collect) is not { } collect)
             return;
-        if (Math.Max(Math.Abs(place.X - asked.X), Math.Abs(place.Y - asked.Y)) > Reach || (collect.Craft != 0 && LevelOf(client, collect.Craft) < collect.Level)
+        if (!IsAtHand(place, resource.Place, collect.Craft) || (collect.Craft != 0 && LevelOf(client, collect.Craft) < collect.Level)
             || quests.QuestionsOf(client)?.Holds(collect.When) == false || !MayTouch(client) || !Fields.Hold(resource, client))
         {
             log($"character {character.Id} cannot get {asked.Collect} of the resource at {asked.X}, {asked.Y}");
@@ -261,7 +272,7 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
         if (ended.State != OccupationEndRequest.Done || clock.GetUtcNow() < work.Over || items.IsBusy(client)
             || client.Character is not { Place: var here }
             || (work.Seed != null && !Within(here, work.Cell, PlantingReach))
-            || (work.Resource is { } held && (held.Taker != client || !Within(here, held.Place, Reach)
+            || (work.Resource is { } held && (held.Taker != client || !IsAtHand(here, held.Place, work.Collect!.Craft)
                 || Fields?.At(held.Place) != held || !held.Kind.Steps[held.Step].Contains(work.Collect!)
                 || quests.QuestionsOf(client)?.Holds(work.Collect!.When) == false))
             || (work.Recipe is { } current && (travels.AtHand(client, work.Table) is not { Kind: ElementKind.CraftTable }

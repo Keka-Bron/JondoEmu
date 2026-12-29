@@ -101,7 +101,7 @@ public sealed class FighterPhaseTests
     }
 
     [Theory]
-    [InlineData(FightEvent.AnyTurnStart, FightEvent.TurnStart)]
+    [InlineData(FightEvent.TurnStart, FightEvent.AnyTurnStart)]
     [InlineData(FightEvent.TurnEnding, FightEvent.TurnEnd)]
     public async Task A_fatal_trigger_stops_the_next_turn_event(int fatal, int after)
     {

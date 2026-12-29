@@ -17,6 +17,7 @@ public enum TableId
     Drago = 28,
     EffectGroup = 29,
     Activable = 31,
+    ElementView = 34,
     Item = 35,
     ItemSet = 36,
     ItemType = 37,

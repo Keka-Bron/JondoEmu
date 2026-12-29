@@ -6,7 +6,7 @@ using Jondo.Wakfu.Server.Data;
 namespace Jondo.Wakfu.Server.World;
 
 /// <summary>Zaaps, dragos, boats and teleporters: where each leads is in the client's own tables, and the player only says which way.</summary>
-public sealed class Travels(WorldEntry worlds, WalkHandler walks, Scenery scenery, Action<string> log)
+public sealed partial class Travels(WorldEntry worlds, WalkHandler walks, Scenery scenery, Action<string> log)
 {
     /// <summary>How far from something a player can still be using it; the client walks up to it first.</summary>
     private const int Reach = 6;
@@ -73,6 +73,14 @@ public sealed class Travels(WorldEntry worlds, WalkHandler walks, Scenery scener
                     foreach (var exit in teleporter.Exits)
                         yield return (element, exit);
     }
+
+    /// <summary>Where players come to in a world: what takes them from place to place, and where each teleporter leaves them.</summary>
+    public IEnumerable<Place> ArrivalsIn(long world) =>
+    [
+        .. scenery.Elements?.Of(world).Values.Where(each => each.Kind is ElementKind.Zaap or ElementKind.ZaapOutOnly or ElementKind.Drago or ElementKind.Boat or ElementKind.Teleporter or ElementKind.Phoenix)
+            .Select(each => new Place(world, each.X, each.Y, each.Altitude)) ?? [],
+        .. _teleporters.Values.SelectMany(each => each.Exits).Where(exit => exit.World == world).Select(exit => new Place(world, exit.X, exit.Y, (short)exit.Altitude)),
+    ];
 
     private async Task GoThroughAsync(WakfuConnection client, WireReader body)
     {

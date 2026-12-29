@@ -111,6 +111,9 @@ public sealed record Challenger(long Id, int Kind, int Breed, int Level, World.P
     /// <summary>What it wears that can be used on somebody.</summary>
     public IReadOnlyList<FightSpell> Weapons { get; init; } = [];
 
+    /// <summary>The families of what it wears in its hands, with those above them: a shield, a dagger, two hands…</summary>
+    public IReadOnlySet<int> WeaponTypes { get; init; } = new HashSet<int>();
+
     /// <summary>Those that are not cast: they work by being there.</summary>
     public IReadOnlyList<FightSpell> Passives { get; init; } = [];
 
@@ -243,6 +246,12 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
 
     public int Health { get; private set; } = who.Health;
 
+    /// <summary>
+    /// The health it had over the most it can have now, when what gave it room goes. The client keeps it underneath (fju.i, for the gauges of
+    /// fjL.gdl): it is not to be seen, but blows take from it first, and it is gone once anything gives health back.
+    /// </summary>
+    internal int HealthBeyond { get; private set; }
+
     /// <summary>What takes the blows before health does.</summary>
     public int Armor { get; set; }
 
@@ -267,10 +276,10 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
         get
         {
             long basis = (long)_mostHealth + Boost(EffectAction.HealthBoost, EffectAction.HealthLower);
-            long percent = 100L + Boost(EffectAction.HealthShare, 0);
-            if (basis <= 0 || percent <= 0)
+            long share = Boost(EffectAction.HealthShare, 0);
+            if (basis <= 0 || share <= -100)
                 return 1;
-            return (int)Math.Clamp((basis * percent + 50) / 100, 1, int.MaxValue);
+            return (int)Math.Clamp(basis + basis * share / 100, 1, int.MaxValue);   // cut, not rounded: fju.aYl of the client
         }
     }
     public int MostWakfuPoints => Math.Max(0, _ownWakfuPoints + WakfuPointsBoost);
@@ -294,7 +303,8 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
     }
 
     /// <summary>What goes up and down in a fight and is never below nothing.</summary>
-    internal static bool IsStore(FighterStat stat) => stat is FighterStat.OuginakResource or FighterStat.StasisPoints or FighterStat.QuadramentalBreeze;
+    internal static bool IsStore(FighterStat stat) => stat is FighterStat.OuginakResource or FighterStat.StasisPoints or FighterStat.QuadramentalBreeze
+        or FighterStat.Charge or >= FighterStat.FecaResource and <= FighterStat.FoggernautResource;
 
     /// <summary>The breeze goes by the wakfu points there is room for (fjJ of the client); the others have no end.</summary>
     internal int MostOf(FighterStat stat) => stat == FighterStat.QuadramentalBreeze ? 50 + 75 * MostWakfuPoints : int.MaxValue;
@@ -493,11 +503,14 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
     }
 
     /// <summary>What it has spent, or lost, comes back once its turn is over; its wakfu lasts the fight.</summary>
-    public void Rest()
+    public void Rest(int actionLost = 0, int movementLost = 0)
     {
-        ActionPoints = MostActionPoints;
-        MovementPoints = MostMovementPoints;
+        ActionPoints = Math.Max(0, MostActionPoints - actionLost);
+        MovementPoints = Math.Max(0, MostMovementPoints - movementLost);
     }
+
+    /// <summary>What it lacks of its points.</summary>
+    internal (int Action, int Movement) Spent => (MostActionPoints - ActionPoints, MostMovementPoints - MovementPoints);
 
     /// <summary>All it has been hurt in the fight.</summary>
     public long Suffered { get; private set; }
@@ -510,16 +523,25 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
         int least = Lasting.Where(each => each.Effect.Action == EffectAction.LeastHealth).Select(each => each.Value).DefaultIfEmpty(0).Max();
         int stopped = throughArmor ? 0 : Math.Min(amount, Armor), taken = Math.Min(amount - stopped, Math.Max(0, Health - least));
         Armor -= stopped;
-        Health -= taken;
+        if (taken < Health)
+            HaveHealth(Health + HealthBeyond - taken);
+        else
+            Fall();
         Suffered += taken;
         return stopped + taken;
     }
 
     /// <summary>Dies, whatever would keep it alive.</summary>
-    public void Fall() => Health = 0;
+    public void Fall() => Health = HealthBeyond = 0;
+
+    private void HaveHealth(int all)
+    {
+        Health = Math.Min(all, MostHealth);
+        HealthBeyond = all - Health;
+    }
 
     /// <summary>Is alive again with so much health.</summary>
-    public void Rise(int health) => Health = Math.Clamp(health, 1, MostHealth);
+    public void Rise(int health) => (Health, HealthBeyond) = (Math.Clamp(health, 1, MostHealth), 0);
 
     /// <summary>Has so much health and no other, and may have no more room for it than that.</summary>
     public void SetHealth(int amount, bool most)
@@ -530,6 +552,7 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
             Armor = Math.Min(Armor, ArmorCapacity);
         }
         Health = Math.Clamp(amount, 1, MostHealth);
+        HealthBeyond = 0;
     }
 
     /// <summary>All its action and movement points, as at the start of a turn.</summary>
@@ -542,7 +565,7 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
         {
             case FighterStat.Health:
                 if (Alive)
-                    Health = (int)Math.Clamp((long)Health + amount, 1, MostHealth);
+                    HaveHealth((int)Math.Clamp((long)Health + HealthBeyond + amount, 1, amount > 0 ? MostHealth : int.MaxValue));
                 break;
             case FighterStat.ActionPoints:
                 ActionPoints = Math.Max(0, ActionPoints + amount);
@@ -558,7 +581,8 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
 
     internal void FitHealth()
     {
-        Health = Math.Min(Health, MostHealth);
+        if (Alive)
+            HaveHealth(Health + HealthBeyond);
         Armor = Math.Min(Armor, ArmorCapacity);
     }
 
@@ -580,6 +604,8 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
             return 0;
         int given = Math.Clamp(amount, 0, Math.Max(0, MostHealth - Health));
         Health += given;
+        if (given > 0)
+            HealthBeyond = 0;
         return given;
     }
 

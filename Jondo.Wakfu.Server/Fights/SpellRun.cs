@@ -255,7 +255,8 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         // the Black Bow Meow works through its Ecaflip, who may be up on its tree.
         // And what a group has for the one it has already come to finds it there too.
         bool byWho = area is null && who != EffectTargets.Anybody;
-        return all.Where(fighter => !fighter.Gone && (fighter.Alive || asksForFallen)
+        // Whoever a death is told of is still there for the groups that ask who it was: "on killing an enemy" goes by its side.
+        return all.Where(fighter => !fighter.Gone && (fighter.Alive || asksForFallen || fighter == scene.Target && EffectAction.Gathers(effect.Action) && fight.IsFalling(fighter))
             && (fighter.CarriedBy is null || byWho || fighter == scene.Target) && Fits(effect.Targets, fighter, scene)
             && (area is null || fighter.Body(fighter.Cell).Any(area.Contains)) && CanGo(fighter));
     }
@@ -546,6 +547,7 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         if (!Eligible(effect, target))
             return null;
         what.Value = Amount(effect, scene, target, what.Bonus);
+        what.Blocked = effect.DamageElement is not null && fight.Blocks(scene.Caster, target, effect);
         return what;
     }
 
@@ -600,6 +602,7 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         if (moved == false || outcome.Value == 0 && RequiresGaugeChange(effect))
             what.SkipChange(effect);
         what.Value = outcome.Value;
+        fight.CarriedOut?.Invoke(effect, target, outcome.Value);
         fight.Raise(what, Moment.AfterDoing);
         if (batch is null)
             fight.Raise(what, Moment.AfterAll);
@@ -829,6 +832,7 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
                 if (!instead.Alive)
                     return 0;
                 cause.Target = instead;
+                cause.Blocked = cause is { Effect: { DamageElement: not null } blow, Caster: { } hits } && fight.Blocks(hits, instead, blow);
                 if (ValueOf(effect, 0, scene.Level) == -2 && cause.WorkOut is { } again)
                     cause.Value = again(instead);        // as if it had been for them from the start
                 if (ValueOf(effect, 0, scene.Level) is >= 0 and var share)
@@ -889,7 +893,10 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
             EffectAction.ActionPointsLoss => Math.Min(amount, target.ActionPoints),
             EffectAction.MovementPointsLoss => Math.Min(amount, target.MovementPoints),
             EffectAction.WakfuPointsLoss => Math.Min(amount, target.WakfuPoints),
-            EffectAction.WakfuPointsGain => Math.Min(amount, target.MostWakfuPoints - target.WakfuPoints),
+            // What is given back does not go above the most there is of it (fbf.d and fju.nx of the client); for more there are the boosts.
+            EffectAction.ActionPointsGain => Math.Min(amount, Math.Max(0, target.MostActionPoints - target.ActionPoints)),
+            EffectAction.MovementPointsGain => Math.Min(amount, Math.Max(0, target.MostMovementPoints - target.MovementPoints)),
+            EffectAction.WakfuPointsGain => Math.Min(amount, Math.Max(0, target.MostWakfuPoints - target.WakfuPoints)),
             _ => amount,
         };
         if (amount == 0 || (amount < 0 && StatChange.Of(effect) is null

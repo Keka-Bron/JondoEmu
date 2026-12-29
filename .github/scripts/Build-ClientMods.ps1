@@ -1,7 +1,8 @@
 param(
     [Parameter(Mandatory)] [string] $DofusClientDir,
     [string] $Configuration = 'Release',
-    # A client besides the usual one (JondoFix/Clients/<version>.cs): only JondoFix is built for it.
+    # A client besides the usual one: JondoFix (JondoFix/Clients/<version>.cs) and the client side of the server mods
+    # that go with its version, each left in its Clients/<version> folder.
     [string] $ClientVersion = ''
 )
 
@@ -19,6 +20,15 @@ if ($ClientVersion) {
     dotnet build (Join-Path $root 'JondoFix/JondoFix.csproj') --configuration $Configuration --nologo `
         "-p:DofusClientDir=$client" "-p:JondoClientVersion=$ClientVersion" -p:SkipModDeploy=true
     if ($LASTEXITCODE -ne 0) { throw "Building JondoFix for $ClientVersion failed." }
+    foreach ($mod in 'Heroes', 'Headhunters') {
+        dotnet build (Join-Path $root "ModSources/$mod/$mod.csproj") --configuration $Configuration --nologo `
+            "-p:DofusClientDir=$client" "-p:JondoProtocolTarget=$ClientVersion" -p:SkipModDeploy=true
+        if ($LASTEXITCODE -ne 0) { throw "Building $mod for $ClientVersion failed." }
+    }
+    # It names nothing of the game, so the same one serves every client.
+    dotnet build (Join-Path $root 'JondoModLoader/JondoModLoader.csproj') --configuration $Configuration --nologo `
+        "-p:DofusClientDir=$client" -p:SkipModDeploy=true
+    if ($LASTEXITCODE -ne 0) { throw 'Building JondoModLoader failed.' }
     return
 }
 

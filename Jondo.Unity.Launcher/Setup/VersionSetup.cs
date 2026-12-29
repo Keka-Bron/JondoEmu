@@ -76,8 +76,8 @@ namespace Jondo.Unity.Launcher.Setup
         }
 
         /// <summary>
-        /// The folder with the client mod that came with a version played without the emulator's own, and the data that
-        /// mod reads; null when it brought none. The game works without it: only the chat service needs it.
+        /// The folder with the client mods that came with a version played without the emulator's own, and the data they
+        /// read; null when it brought none. The game works without them.
         /// </summary>
         public static string? OwnModRoot(GameVersion game, string? emulatorRoot = null)
         {
@@ -85,6 +85,10 @@ namespace Jondo.Unity.Launcher.Setup
             string root = LayoutOf(game, emulatorRoot).Root;
             return File.Exists(Path.Combine(root, "JondoFix", ClientModManifest.RequiredClientDll)) ? root : null;
         }
+
+        /// <summary>Whether a version's folder has what hands the client the mods its server gives out; the first ones had not.</summary>
+        internal static bool HasModLoader(string root)
+            => File.Exists(Path.Combine(root, "JondoModLoader", ClientModManifest.BootstrapFileName));
 
         /// <summary>The usual version's is the emulator itself: that one is always there.</summary>
         public static bool ServerThere(GameVersion game)

@@ -191,10 +191,12 @@ public sealed class EffectNumbersTests
         Assert.Equal([beforeAll, first, second, third, last], fight.Order);
     }
 
+    // The client keeps what there is no room for (fbd.fRq and fju.i): not hurt meanwhile, it is all there again, whatever the row says.
     [Theory]
     [InlineData(1, 1, 70, 100)]
-    [InlineData(0, 1, 70, 70)]
-    public void Health_there_is_less_room_for_comes_back_with_the_room_when_it_says_so(int back, int now, int then, int later)
+    [InlineData(0, 1, 70, 100)]
+    [InlineData(0, 0, 70, 100)]
+    public void Health_there_is_less_room_for_comes_back_with_the_room(int back, int now, int then, int later)
     {
         FightSpell spell = Spell(Does(EffectAction.HealthLower, Enemy, 30, 0, back, now) with { Turns = new PerLevel(5, 0) });
         var (fight, me, one, _) = Met(spell, (2, 0), (8, 8));

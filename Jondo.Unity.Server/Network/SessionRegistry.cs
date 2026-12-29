@@ -53,7 +53,7 @@ namespace Jondo.Unity.Server.Network
                 : total - managed < Contract.ClientesEnTotal;
 
         // A socket already closed has no endpoint to read: it is not a bot's, and must not throw here.
-        private static bool IsManagedSocket(GameSession session)
+        internal static bool IsManagedSocket(GameSession session)
         {
             try { return Bots.SimulatedPlayers.IsManagedBotSocket(session.Stream?.Socket?.RemoteEndPoint); }
             catch (ObjectDisposedException) { return false; }

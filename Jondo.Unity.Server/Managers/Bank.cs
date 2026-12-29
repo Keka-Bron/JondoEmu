@@ -514,6 +514,9 @@ namespace Jondo.Unity.Server.Managers
                     if (take.ExecuteNonQuery() != 1) return null;
                 }
 
+                // A bank deposit clears residual smithmagic weight on the moved
+                // quantity only. Match stacks using the effects the bank will store.
+                effects = Forgemagic.WithoutPool(effects);
                 // Into the bank: on an identical stack if there is one, else as a new one.
                 long into = SameStack(connection, transaction,
                     "SELECT Uid, Quantity FROM BankItems WHERE AccountId = $o AND Gid = $gid " +

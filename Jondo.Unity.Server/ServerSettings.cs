@@ -48,6 +48,9 @@ namespace Jondo.Unity.Server
         /// <summary>Waive door and matchmaking keys for the party, without changing weekly records.</summary>
         public bool UnlimitedDungeonKeys { get; set; }
 
+        /// <summary>Limit Elmer's departures and resumes to the guild's weekly contracts.</summary>
+        public bool RequireGuildExpeditionMission { get; set; }
+
         /// <summary>Fill player-created dungeon announcements with temporary connected playerbots.</summary>
         public bool EnableLobbyBots { get; set; }
 
@@ -97,6 +100,14 @@ namespace Jondo.Unity.Server
 
         /// <summary>Item template ids and relative weights for a daily account gift. An empty catalogue uses the equipment lottery.</summary>
         public Dictionary<int, int> HavenBagLotteryPrizes { get; set; } = new();
+
+        /// <summary>Interpolate missing ranked rows from the observed 2v2 range. False keeps flat payouts.</summary>
+        public bool EstimateKoliseoPayouts { get; set; } = true;
+
+        /// <summary>Optional victory payouts by "mode:league" (use * for every league).
+        /// Modes 0/1/2 = 1v1/2v2/3v3. League -1 is placement. XP in level-band basis points.
+        /// Omitted fields inherit the mode wildcard then the estimated or flat payout. Zero disables a component.</summary>
+        public Dictionary<string, Managers.KoliseoRewards.PayoutRow> KoliseoPayouts { get; set; } = new();
 
         /// <summary>A line every player reads in the chat on coming into the world; empty, none.</summary>
         public string WelcomeMessage { get; set; } = "";

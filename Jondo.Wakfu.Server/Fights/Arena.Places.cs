@@ -61,6 +61,32 @@ public sealed partial class Arena
         return true;
     }
 
+    /// <summary>
+    /// The same ground without what is on the other side of a door. The client draws only the room of its player: with the street and a
+    /// house in one fight, whoever goes in sees some cells in the dark, and nobody of those outside.
+    /// Ours: of the two places it breaks out between, it stays on the side of the first one that has ground enough.
+    /// </summary>
+    /// <param name="least">How many cells it cannot do without; with fewer it stays as it was.</param>
+    public Arena OnOneSide(Place first, Place second, WorldMaps? maps, int least, Func<int, int, bool>? shut = null, Func<Cell, bool>? taken = null)
+    {
+        if (Rooms is not { } rooms)
+            return this;
+        IReadOnlyList<Cell> all = [.. All.OrderBy(cell => cell.X).ThenBy(cell => cell.Y)];
+        foreach (Place from in new[] { first, second }.Where(place => At(place.X, place.Y) is { } cell && cell.Altitude == place.Altitude))
+        {
+            HashSet<Cell> room = [.. rooms.Together(World, all, new Cell(from.X, from.Y, from.Altitude))];
+            if (room.Count == all.Count)
+                return this;
+            if (room.Contains(new Cell(from.X, from.Y, from.Altitude)) && new Arena(from, maps, centre: (_x + Reach, _y + Reach), shut: shut, taken: taken, within: room) is var side && side.Count >= least)
+            {
+                side.Rooms = rooms;
+                return side;
+            }
+        }
+
+        return this;
+    }
+
     /// <summary>What the client draws together; nothing is hidden without it.</summary>
     public WorldRooms? Rooms { private get; set; }
 

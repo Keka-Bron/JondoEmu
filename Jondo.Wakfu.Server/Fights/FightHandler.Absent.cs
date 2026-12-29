@@ -30,6 +30,48 @@ public sealed partial class FightHandler
         _ = GiveUpLaterAsync(client);
     }
 
+    /// <summary>
+    /// A player goes back to choose a character: the one it had keeps its place as if the link had been cut. Its client goes on
+    /// drawing the room of the fight, and no other, until it sees the end of one (aIW.j): out of it, nobody would find the door again.
+    /// </summary>
+    public async Task StepOutAsync(WakfuConnection client)
+    {
+        _shutIn[client] = 0;
+        if (!_fights.TryGetValue(client, out Fight? fight) || fight.IsGame || client.Character is null)
+        {
+            await DropAsync(client);
+            return;
+        }
+
+        _comingBack.TryRemove(client, out _);
+        Unask(client);
+        await fight.DropAsync(client);
+        WakfuConnection left = client.LeftBehind();
+        await fight.HandAsync(client, left);
+        _fights.TryRemove(client, out _);
+        if (!fight.Over)
+            _fights[left] = fight;
+        log($"character {left.Character?.Id} goes out of fight {fight.Id}, which keeps its place");
+        _ = GiveUpLaterAsync(left);
+    }
+
+    /// <summary>The links whose client went to choose a character out of a fight, and still draws nothing but the room of it.</summary>
+    private readonly ConcurrentDictionary<WakfuConnection, byte> _shutIn = new();
+
+    /// <summary>
+    /// Whoever comes in out of its fight, with another character or because it is over, is shown the end of one with nobody in it:
+    /// that is all that makes its client draw the other rooms again.
+    /// </summary>
+    private async Task OpenRoomsAsync(WakfuConnection client, Place place)
+    {
+        int id = Interlocked.Increment(ref _lastId);
+        FightGround ground = new Arena(place, walks.Maps).Describe([]);
+        await client.SendAsync(new OutsideFight(id, FightKind.Monsters, FightStage.Going, ground, [], 0, 0) { Since = clock.GetUtcNow() });
+        await client.SendAsync(new FightCreationEnd(id));
+        await client.SendAsync(new FightWatched(new FightCreation(id, FightKind.Monsters, ground, new FightTimeline(1, 0, [], -1), [], 0, 0), FightStage.Going, new SpeedGauge()));
+        await client.SendAsync(new FightEnd(id, 1, [], []));
+    }
+
     /// <summary>What somebody eats while everybody takes place counts for the fight.</summary>
     public Task CureAsync(WakfuConnection client, int state) => In(client, fight => fight.CureAsync(client, state));
 
@@ -89,7 +131,12 @@ public sealed partial class FightHandler
     /// <summary>The world of a player has loaded: it is shown the fight it had left, if it still goes on.</summary>
     public async Task ReturnAsync(WakfuConnection client)
     {
-        if (!_comingBack.TryRemove(client, out _) || client.Character is not { Place: var place } character)
+        bool shut = _shutIn.TryRemove(client, out _), back = _comingBack.TryRemove(client, out _);
+        if (client.Character is not { Place: var place } character)
+            return;
+        if (shut && !IsFighting(client))
+            await OpenRoomsAsync(client, place);
+        if (!back)
             return;
         if (_fights.TryGetValue(client, out Fight? fight))
         {

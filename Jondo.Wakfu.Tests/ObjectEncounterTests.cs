@@ -63,11 +63,14 @@ public sealed class ObjectEncounterTests
     {
         var (fight, me, _, enemy) = Party();
         Zone zone = PlaceObject(fight, me, enemy.Cell, turns: 1);
+        fight.NewRound();
+        fight.NewRound();
         fight.Age(enemy, starting: true);
         Assert.NotNull(zone.Body.InState(22));
         fight.Age(me, starting: true);
         Assert.Empty(zone.Body.Lasting);
+        int health = enemy.Health;
         fight.Broadcast(FightEvent.RoundStart);
-        Assert.Equal(100, enemy.Health);
+        Assert.Equal(health, enemy.Health);
     }
 }

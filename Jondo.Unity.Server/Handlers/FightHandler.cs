@@ -261,6 +261,8 @@ namespace Jondo.Unity.Server.Handlers
                     : CasillaDeColocacionSobrante(fight, fight.RedPlacementCells.FirstOrDefault());
 
                 var monster = BuildMonsterFighter(member, monFighterId, monCellId);
+                if (rules is Managers.IvoryTrial trial)
+                    Managers.Dreams.ScaleTo(monster, monster.MonsterId is 163 or 166 ? Math.Min(160, trial.Level) : trial.Level);
                 if (OsatopiaSeason.Enabled && OsatopiaSeason.IsWild(monster.MonsterId)) OsatopiaSeason.Reveal(monster);
                 if (OsatopiaSeason.Enabled)
                     PrepareOsatopiaDuel(monster, inFront);
@@ -269,6 +271,8 @@ namespace Jondo.Unity.Server.Handlers
                 inFront.Add(monster);
                 fight.AddMonster(monster);
             }
+            if (fight.Reglas is Managers.IvoryTrial ivory)
+                ivory.Marked.UnionWith(inFront.OrderBy(_ => Random.Shared.Next()).Take(3).Select(x => x.Id));
             // The two trainers watch the duel. Native 14819 normally calls the plush,
             // cancels the trainer's turns and protects it. Here the two plush fighters
             // are placed explicitly so the client gets control from the first round.
@@ -4088,6 +4092,26 @@ namespace Jondo.Unity.Server.Handlers
             if (await Managers.GuildRaidEfedra.QueenTurnAsync(stream, fight, fighter)) return;
             if (await DebugTurnAsync(stream, fight, fighter)) return;
 
+            if (fight.Reglas is Managers.IvoryTrial ivory)
+            {
+                ivory.Refresh(fight, InvulnerableState);
+                if (fighter.Id == fight.OpenerId && fighter.IsAlive)
+                {
+                    if (ivory.InCircle(fighter.CellId))
+                    {
+                        ivory.PoisonUntil = fight.RoundNumber + 2;
+                        await IvoryRangeAsync(fight, fighter);
+                    }
+                    int damage = Math.Clamp(EventSettings.Current.IvoryPoisonBase, 0, 1000);
+                    if (damage > 0 && fight.RoundNumber < ivory.PoisonUntil)
+                    {
+                        await UnGolpeAsync(stream, fight, fighter, 0, new Managers.SpellEffect { EffectId = 100 },
+                            0, fighter, damage, 0, false, 0, fromTurnTrigger: true);
+                        await RefrescarLaVidaAsync(stream, fight, fighter, fighter);
+                        if (!fighter.IsAlive) return;
+                    }
+                }
+            }
             // The Flor Maldita's purple glyph, at its turn in the Princesa's phase II.
             await Managers.GuildRaidPrincesa.OnTurnStartAsync(stream, fight, fighter);
 
@@ -4782,6 +4806,12 @@ namespace Jondo.Unity.Server.Handlers
         /// </summary>
         internal static bool LeTocaCaer(FightInstance fight, Fighter quienEmpieza, Jondo.Unity.World.Fights.Buff embrujo)
         {
+            // The Syncro casts its own one-turn growth lock, but takes its turn
+            // after the Xelor. Release an expired lock when the owner plays again.
+            // Keep the separate per-spell Telefrag states on their usual clocks.
+            if (embrujo.Estado == 306 && embrujo.HechizoOrigen == 13270 &&
+                fight.Buscar(embrujo.Quien) is { MonsterId: 3958, EsInvocado: true } syncro &&
+                syncro.Invocador == quienEmpieza.Id) return true;
             // Kept through its caster's turn (AguantaSuTurno): it falls at whoever's start comes next.
             if (embrujo.CaeAlAcabarSuTurno) return WhoseTurnCountsIt(fight, embrujo.Quien) != quienEmpieza.Id;
             return ItsCastersTurnHasCome(fight, quienEmpieza, embrujo.Quien);
@@ -5962,6 +5992,12 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
             long aQuien = victim?.Id ?? 0;
+            var sharedCasts = Managers.SharedCasts.For(fight, spell);
+            if (sharedCasts != null && !sharedCasts.Allowed(fight.RoundNumber, caster.TeamId, spell, aQuien))
+            {
+                Program.LogDebug($"[Fight] Global cast limit reached for spell {spell} on team {caster.TeamId}.");
+                return;
+            }
 
             // What prevents casting it again. None of this existed: any spell could be repeated
             // while action points were left, and 35 of the Cra's 44 have a per-turn cap, 13 a
@@ -6007,6 +6043,7 @@ namespace Jondo.Unity.Server.Handlers
                 ConBonos(caster, CriticoCaracteristica, caster.CriticalBonus, fight.RoundNumber) +
                 Managers.SpellModifiers.Critical(caster, spell, fight.RoundNumber);
             bool critico = AlwaysCritical.ContainsKey(caster.Id) || TirarCritico(probabilidadCritico);
+            bool sramBonusAtRoll = critico && caster.Buffs.ActiveSpells.Any(h => h.Hechizo == SramCriticalBonus);
             if (critico)
             {
                 Program.LogDebug($"[Fight] CRITICAL! with spell {spell} " +
@@ -6027,7 +6064,7 @@ namespace Jondo.Unity.Server.Handlers
             IEnumerable<SpellEffect> castEffects = tirada ?? (IEnumerable<SpellEffect>)Array.Empty<SpellEffect>();
             if (!await TryPayCastCostAsync(
                     fight, caster, castEffects, cost,
-                    SessionContext.Current.SendAsync))
+                    SessionContext.Current.SendAsync, cell))
             {
                 return;
             }
@@ -6037,6 +6074,7 @@ namespace Jondo.Unity.Server.Handlers
                 caster.CurrentAP += cost;
                 return;
             }
+            sharedCasts?.Record(fight.RoundNumber, caster.TeamId, spell, aQuien);
             caster.LanzadosEsteTurno[spell] = esteTurno + 1;
             // He spent AP (CAP): Rey del Silencio's "792 on A" waits on its bearer doing so.
             if (cost > 0) await DispararAsync(stream, fight, caster, "CAP");
@@ -6163,7 +6201,7 @@ namespace Jondo.Unity.Server.Handlers
             // A critical hit (CC) is what the Zurcarák's Buena Estrella and Destino wait on --
             // "si el objetivo realiza un golpe crítico" -- on whoever landed it.
             if (critico && caster.IsAlive)
-                await DispararAsync(stream, fight, caster, Managers.EffectEngine.AlGolpeCritico);
+                await CriticalHitAsync(stream, fight, caster, sramBonusAtRoll);
 
             // The AP that bought damage, for the "per AP" of the end screen.
             if (cuenta != null && cuenta.OwnDamage > daboAntes) cuenta.ActionPointsOnDamage += cost;
@@ -6692,7 +6730,7 @@ namespace Jondo.Unity.Server.Handlers
             => DefeatAsync(stream, fight, victim, killer);
 
         // A scripted instant defeat still runs death triggers, removes summons and updates the turn order.
-        private static async Task DefeatAsync(NetworkStream stream, FightInstance fight, Fighter victim, Fighter killer)
+        internal static async Task DefeatAsync(NetworkStream stream, FightInstance fight, Fighter victim, Fighter killer)
         {
             await InASequenceAsync(fight, killer.Id, async () =>
             {
@@ -6802,6 +6840,29 @@ namespace Jondo.Unity.Server.Handlers
             });
             fight.RebuildTurnOrderOnFighterDeath();
             await CheckFightOverAsync(stream, fight, skipWaves: skipWaves);
+        }
+
+        internal static async Task IvoryRangeAsync(FightInstance fight, Fighter who)
+        {
+            if(who.Id!=fight.OpenerId || !who.IsAlive || fight.Reglas is not Managers.IvoryTrial trial
+                || !trial.InCircle(who.CellId))return;
+            if(trial.Penalty is { } current && who.Buffs.Puestos.Contains(current))
+            {
+                current.CaducaEnRonda=fight.RoundNumber+2;
+                current.CaeAlAcabarSuTurno=false;
+                return;
+            }
+            var row=who.Buffs.Poner(new Buff
+            {
+                EffectId=116,Caracteristica=19,Cuanto=-2,Quien=who.Id,
+                Disparador=Managers.EffectEngine.AlLanzar,CaducaEnRonda=fight.RoundNumber+2,
+                EmpiezaEnRonda=fight.RoundNumber,CountsHisTurnThisRound=false,
+            },fight.SiguienteEmbrujo);
+            trial.Penalty=row;
+            var (family,boost)=DatabaseManager.EffectFamily(row.EffectId);
+            await InASequenceAsync(fight, who.Id, () => ATodosAsync(fight, CombatActions.Buff(
+                who.Id, who.Id,row.Numero,row.EffectId,row.EffectUid,2,0,
+                0,0,row.Disparador,row.CaducaEnRonda,0,Network.FightProtocol.FamiliaDelEmbrujo(row.EffectId,family,boost),1,false)));
         }
 
         /// <summary>
@@ -8634,10 +8695,7 @@ namespace Jondo.Unity.Server.Handlers
         /// spells' MaxStack is zero -- so it lives here with its evidence rather than being
         /// derived from a field that does not exist.
         ///
-        /// What the real server does with the FOURTH cast is NOT this: instead of refusing it, it
-        /// detonates on the spot for the spell's area damage, the same as casting a bomb onto an
-        /// occupied cell. That needs effect 1009 "Activa una bomba", which this engine does not
-        /// implement yet, so for now the cast is refused before it costs anything.
+        /// Since 3.1 the cap only prevents planting, not casting on a target.
         /// </remarks>
         internal const int MaxBombsOnBoard = 3;
 
@@ -8663,7 +8721,8 @@ namespace Jondo.Unity.Server.Handlers
             Fighter caster,
             IEnumerable<SpellEffect> effects,
             int cost,
-            Func<Game.TextInformationEvent, Task> sendAsync)
+            Func<Game.TextInformationEvent, Task> sendAsync,
+            int aimedCell = -1)
         {
             // What this cast is about to put on the board, and what it will cost in capacity.
             // A summon that costs nothing -- every bomb, every beacon -- is not what this check
@@ -8678,19 +8737,19 @@ namespace Jondo.Unity.Server.Handlers
                         string.Equals(trigger, Managers.EffectEngine.AlLanzar,
                                       StringComparison.OrdinalIgnoreCase))) continue;
 
+                // A targeted explosion uses the alternate spell and summons nothing.
+                if (Managers.Bombs.OnTarget(effect.DiceNum) != 0 &&
+                    Managers.EffectEngine.EnLaCasilla(fight, aimedCell) != null) continue;
                 if (EsBomba(effect.DiceNum)) bombIncoming = true;
                 var receta = Managers.Summons.De(effect.DiceNum, 1);
                 incoming += receta?.SummonCost ?? 1;
             }
 
-            // A fourth bomb is refused HERE and not later, so it does not cost the AP of a cast
-            // that puts nothing on the board. This is not what the real server does -- there the
-            // fourth detonates on the spot -- and it stays a refusal only until effect 1009
-            // "Activa una bomba" exists. Silence that also eats 2 AP would be worse than either.
+            // Reject a fourth placement before paying AP.
             if (bombIncoming && ActiveBombCount(fight, caster) >= MaxBombsOnBoard)
             {
                 Program.LogDebug($"[Fight] Fighter {caster.Id} is at {MaxBombsOnBoard} bombs; " +
-                                 "the cast is refused before paying, pending effect 1009.");
+                                 "the placement is refused before paying.");
                 return false;
             }
 
@@ -11110,6 +11169,10 @@ namespace Jondo.Unity.Server.Handlers
                     var (spell, grade, depth) = porVer.Dequeue();
                     Encadenados(spell, grade, depth);
                     if (!quien.Buffs.GradosLanzados.Contains((spell, grade))) continue;
+                    // A chained grade can also be armed as a hook. Respect the
+                    // same trigger guard here as in EngancheAsync.
+                    if (fight.HooksResolving.TryGetValue((spell, disparador, quien.Id), out int depthInHook)
+                        && depthInHook > 0) continue;
                     await AplicarEfectosAsync(stream, fight, quien, spell, grade,
                                               quien, disparador, quien.CellId, armar: false,
                                               rondaDelEnganche: givenIn, delayHoldsBackOnly: givenIn >= 0);
@@ -11286,6 +11349,21 @@ namespace Jondo.Unity.Server.Handlers
                 return umbral;
             }
             return null;
+        }
+
+        private const int SramCriticalBonus = 21979;
+
+        internal static async Task CriticalHitAsync(NetworkStream stream, FightInstance fight, Fighter caster,
+                                                    bool sramBonusAtRoll)
+        {
+            // Damage can reveal a Sram and arm 21979 after this hit has already
+            // rolled. Only a later critical can consume that newly gained bonus.
+            const string trigger = Managers.EffectEngine.AlGolpeCritico;
+            var key = (SramCriticalBonus, trigger, caster.Id);
+            bool defer = !sramBonusAtRoll && caster.Buffs.ActiveSpells.Any(h => h.Hechizo == SramCriticalBonus)
+                         && fight.HooksResolving.TryAdd(key, 1);
+            try { await DispararAsync(stream, fight, caster, trigger); }
+            finally { if (defer) fight.HooksResolving.Remove(key); }
         }
 
         internal static async Task DispararAsync(NetworkStream stream, FightInstance fight,
@@ -12764,6 +12842,15 @@ namespace Jondo.Unity.Server.Handlers
             // The halos he put go out with him, and he is in nobody's.
             await SyncHalosAsync(stream, fight);
 
+            if(fight.Reglas is Managers.IvoryTrial iv && iv.Level>=130 && (muerto.IsMonster || muerto.EsInvocado)
+                && !iv.Centres.Contains(muerto.CellId))
+            {
+                iv.Lost(muerto);
+                var cells=Enumerable.Range(0,560).Where(k=>Jondo.Unity.World.Maps.MapGeometry.Distance(k,muerto.CellId)<=2).ToArray();
+                var mark=fight.Poner(new Glifo(fight.OpenerId,cells,0,1,Network.FightProtocol.GlyphRed,
+                    0,"",Disparo.AlActivarse){Centro=muerto.CellId,Tipo=401});
+                await ATodosAsync(fight,CombatMarks.Glyph(mark,muerto.CellId,0,1));
+            }
             // The last of the Reina's jail monsters opens her jails.
             await Managers.GuildRaidReina.OnDeathAsync(stream, fight, muerto);
             // Monsters bound to the one that fell take their row (the Sectarians' resistance).
@@ -14734,8 +14821,8 @@ namespace Jondo.Unity.Server.Handlers
             if (won && fight.Reglas.PagaElKoliseo && suyo != null)
             {
                 Program.LogDebug($"[Koliseo] Victory: {kamas} kamas, " +
-                                 $"{Managers.KoliseoRewards.KolichasPorVictoria} kolicha(s), " +
-                                 $"{Managers.KoliseoRewards.VitorichasPorVictoria} vitoricha(s) and " +
+                                 $"{suyo.Loot.GetValueOrDefault(Managers.KoliseoRewards.Kolicha)} kolicha(s), " +
+                                 $"{suyo.Loot.GetValueOrDefault(Managers.KoliseoRewards.Vitoricha)} vitoricha(s) and " +
                                  $"{xpGained} experience.");
             }
 
@@ -15354,6 +15441,8 @@ namespace Jondo.Unity.Server.Handlers
             // takes off the "I have been hit" state, so that the next turn checks it clean again.
             if (ending.IncarnatedMonster == 8350) await DofousseProgress.Turn(fight, ending, false);
             await TurnEndHooksAsync(stream, fight, ending);
+            if (fight.Reglas is Managers.IvoryTrial trial && trial.Exposed(fight, ending))
+                await DefeatAsync(stream, fight, ending, ending);
 
             // And the turn-end glyphs under him (402). His turn is over by then: what a glyph makes
             // him cast is put outside it and lives through his next turn.
@@ -15575,6 +15664,7 @@ namespace Jondo.Unity.Server.Handlers
             var session = SessionContext.Current;
             var worn = Managers.Equipment.WornTemplates(session);
             bool inDungeon = DungeonManager.IsRoom(fight.RoleplayMapId);
+            bool? rollResources = null;
             bool mercenary = inDungeon && MercenaryRewards.Active(session.CharacterId, fight.RoleplayMapId);
             // An open anomaly's zone: its 120 %, on the rows prospecting raises.
             int zoneBonus = AnomalyHandler.ZoneBonusAt(fight.RoleplayMapId);
@@ -15638,7 +15728,13 @@ namespace Jondo.Unity.Server.Handlers
                 // WantedHandler awards this captive when the quest registers the capture.
                 // The client's loot tables also list it and would otherwise replace the occupied follower slot.
                 int captive = Managers.WantedPosters.ByMonster(monster.MonsterId)?.Follower ?? 0;
-                var table = DatabaseManager.GetMonsterDrops(monster.MonsterId, monster.GradeIndex);
+                // Claim once per winner, at the first paying monster. Do not suppress
+                // the server's own currency, quest hooks or XP on a repeat visit.
+                rollResources ??= !inDungeon || Managers.Expeditions.CanRollResources(
+                    session.CharacterId, fight.RoleplayMapId, DateTimeOffset.UtcNow);
+                var table = rollResources.Value
+                    ? DatabaseManager.GetMonsterDrops(monster.MonsterId, monster.GradeIndex)
+                    : new List<MonsterDrop>();
                 if (OsatopiaSeason.Enabled && OsatopiaSeason.IsWild(monster.MonsterId))
                     table.Clear(); // The event uses one roll against the revealed species.
                 foreach (var drop in Enumerable.Repeat(table, passes).SelectMany(t => t))

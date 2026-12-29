@@ -15,7 +15,7 @@ namespace Jondo.Unity.Tests.Economy
     [Collection("MapManager")]
     public class GatheringTests
     {
-        private const long Character = 8_810_100_090, Map = 30670857;
+        private const long Account = 8_810_000_091, Character = 8_810_100_090, Map = 30670857;
         private const int Element = 495388, ResourceItem = 312; // iron
 
         private static Resources.Resource LoadResource()
@@ -59,7 +59,7 @@ namespace Jondo.Unity.Tests.Economy
         {
             var resource = LoadResource();
             Forget();
-            await using var pipe = await ClientPipe.OpenAsync(8_810_000_091, Character, Map, "Gatherer");
+            await using var pipe = await ClientPipe.OpenAsync(Account, Character, Map, "Gatherer");
             pipe.Session.State.CellId = resource.Cell;
             SetXp(pipe, resource.JobId, Server.Managers.JobExperience.Floor(10)); // enough room for the daily XP bonus
             using var context = SessionContext.Push(pipe.Session);
@@ -317,10 +317,11 @@ namespace Jondo.Unity.Tests.Economy
             connection.Open();
             using var command = connection.CreateCommand();
             command.CommandText = "DELETE FROM CharacterItems WHERE CharacterId = $id; " +
-                                  "DELETE FROM AccountJobs WHERE AccountId = $id; " +
+                                  "DELETE FROM AccountJobs WHERE AccountId IN ($id, $account); " +
                                   "DELETE FROM CharacterQuests WHERE CharacterId = $id; " +
                                   "DELETE FROM CharacterElements WHERE CharacterId = $id;";
             command.Parameters.AddWithValue("$id", character);
+            command.Parameters.AddWithValue("$account", Account);   // what one case earned would make the next go up a level
             command.ExecuteNonQuery();
         }
 

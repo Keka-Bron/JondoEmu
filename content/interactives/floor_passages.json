@@ -48,6 +48,10 @@
     }
   ],
   "passages": [
+    {"map": 82314497, "cell": 245, "toMap": 87032320, "toCell": 330, "why": "Amakna cemetery [10,15]: the steps that the slab uncovers (maps/gates.json), down to «Skeleton Dungeon - Entrance». They can be stepped on only while it is open. INFERRED: the cells, by the drawing, and the landing."},
+    {"map": 82314497, "cell": 259, "toMap": 87032320, "toCell": 330, "why": "Amakna cemetery [10,15]: the steps that the slab uncovers (maps/gates.json), down to «Skeleton Dungeon - Entrance». They can be stepped on only while it is open. INFERRED: the cells, by the drawing, and the landing."},
+    {"map": 82314497, "cell": 260, "toMap": 87032320, "toCell": 330, "why": "Amakna cemetery [10,15]: the steps that the slab uncovers (maps/gates.json), down to «Skeleton Dungeon - Entrance». They can be stepped on only while it is open. INFERRED: the cells, by the drawing, and the landing."},
+    {"map": 82314497, "cell": 273, "toMap": 87032320, "toCell": 330, "why": "Amakna cemetery [10,15]: the steps that the slab uncovers (maps/gates.json), down to «Skeleton Dungeon - Entrance». They can be stepped on only while it is open. INFERRED: the cells, by the drawing, and the landing."},
     {"map": 224923910, "cell": 535, "toMap": 224790532, "toCell": 226, "why": "Ephedrya clearing. South edge in the 3.6 client and bottom map in MapScrolls. Always allow the way back."},
     {"map": 224923910, "cell": 536, "toMap": 224790532, "toCell": 226, "why": "Ephedrya clearing. South edge in the 3.6 client and bottom map in MapScrolls. Always allow the way back."},
     {"map": 224923910, "cell": 537, "toMap": 224790532, "toCell": 226, "why": "Ephedrya clearing. South edge in the 3.6 client and bottom map in MapScrolls. Always allow the way back."},

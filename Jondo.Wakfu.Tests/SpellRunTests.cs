@@ -162,6 +162,8 @@ public sealed class SpellRunTests
         Assert.Equal((5, 5), (me.MovementPoints, me.MostMovementPoints));
         me.Rest();
         Assert.Equal(5, me.MovementPoints);
+        fight.NewRound();
+        fight.NewRound();
         fight.Age(me, starting: true);
         Assert.Equal((3, 3), (me.MovementPoints, me.MostMovementPoints));
     }

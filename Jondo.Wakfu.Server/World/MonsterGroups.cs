@@ -24,6 +24,18 @@ public sealed class MonsterGroups : IAsyncDisposable
                 continue;
             var at = members[0].Home;
             var area = new MonsterArea(world, at.X, at.Y, 0, 1, [.. members.Select(m => m.Breed)]) { Passing = true };
+            // Those kept from when they could come where no monster goes are brought to the nearest ground that is for them.
+            if (members.Any(m => !IsFor(m.Home)) && _maps.Nearest(world, at.X, at.Y, fits: IsFor) is { } better)
+            {
+                HashSet<(int, int)> taken = [];
+                foreach (int index in Enumerable.Range(0, members.Length))
+                {
+                    Place home = Beside(better, taken, IsFor) ?? better;
+                    taken.Add((home.X, home.Y));
+                    members[index] = members[index] with { Home = home };
+                }
+            }
+
             var group = new MonsterGroup(--_lastId, area, [.. members.Select(m => new WorldMonster(--_lastId, _kinds[m.Breed], m.Level, m.Home))]) { LivingId = id };
             _groups.Add(group);
             foreach (var monster in group.Monsters) _byActor[monster.Id] = group;
@@ -437,7 +449,7 @@ public sealed class MonsterGroups : IAsyncDisposable
         foreach (var (old, _) in _empty.Where(each => each.Value + Kept < _clock.GetUtcNow()).ToList())
             Drop(old);
         if (copy == 0) RestoreLiving(world);
-        foreach (MonsterArea area in _areas[world].Concat(Dungeons?.AreasOf(world).Where(area => area.Order == 0) ?? []).Concat(Territories?.AreasOf(world) ?? []))
+        foreach (MonsterArea area in _areas[world].Select(area => Dungeons?.InItsRoom(area) ?? area).Concat(Dungeons?.AreasOf(world).Where(area => area.Order == 0) ?? []).Concat(Territories?.AreasOf(world) ?? []))
             for (int count = 0; count < area.Groups; count++)
                 Gather(area, copy);
     }
@@ -479,7 +491,11 @@ public sealed class MonsterGroups : IAsyncDisposable
         HashSet<(int, int)> taken = [];
         for (int left = area.Together ? kinds.Length : _dice.Next(area.Smallest, area.Biggest + 1); left > 0; left--)
         {
-            Place? place = monsters.Count == 0 ? middle : Beside(middle, taken, area.Within);
+            bool Fits(Place cell) => area.Within?.Invoke(cell) != false && IsFor(cell);
+            // Where the maps let no monster be, as in some rooms of stories, they are around the first one all the same; so are those that
+            // the group cannot do without. Where there is no room for more of the others, it is smaller.
+            bool anywhere = area.Ground is null && (area.Together || monsters.Count < area.Smallest || !IsFor(middle));
+            Place? place = monsters.Count == 0 ? middle : (IsFor(middle) ? Beside(middle, taken, Fits) : null) ?? (anywhere ? Beside(middle, taken, area.Within) : null);
             if (place is not { } own)
                 break;
             taken.Add((own.X, own.Y));
@@ -498,15 +514,32 @@ public sealed class MonsterGroups : IAsyncDisposable
         return group;
     }
 
-    /// <summary>A cell of the area that is far from the other groups, when one is found soon enough.</summary>
+    /// <summary>Whether the maps of the client let monsters be in a place, and players get to it.</summary>
+    private bool IsFor(Place place) => _maps.IsForMonsters(place) && !_maps.IsNook(place);
+
+    /// <summary>
+    /// A cell of the area for a group: one that is for monsters, or at least dry, and that players walk to when they do to
+    /// the middle of the area. Where it has none, or is a single cell, it is as whoever made the area said.
+    /// </summary>
     private Place? Somewhere(MonsterArea area, long copy)
+    {
+        if (area.Radius == 0 && area.Ground is null)
+            return Somewhere(area, copy, null);
+        bool open = area.Ground is null && _maps.Nearest(area.World, area.X, area.Y, reach: 2) is { } middle && _maps.IsReached(middle);
+        bool IsOpen(Place place) => !_maps.IsNook(place) && (!open || _maps.IsReached(place));
+        return Somewhere(area, copy, place => _maps.IsForMonsters(place) && IsOpen(place))
+            ?? Somewhere(area, copy, place => !_maps.IsWater(place) && IsOpen(place)) ?? Somewhere(area, copy, null);
+    }
+
+    /// <summary>A cell of the area that is far from the other groups, when one is found soon enough.</summary>
+    private Place? Somewhere(MonsterArea area, long copy, Func<Place, bool>? fits)
     {
         Place? found = null;
         for (int left = Tries; left > 0; left--)
         {
             int x = area.X + _dice.Next(-area.Radius, area.Radius + 1), y = area.Y + _dice.Next(-area.Radius, area.Radius + 1);
-            Place? drawn = area.Ground is { Count: > 0 } ground ? ground[_dice.Next(ground.Count)] : _maps.Nearest(area.World, x, y, reach: 2);
-            if (drawn is not { } place || Steps(place).Count() < 2)
+            Place? drawn = area.Ground is { Count: > 0 } ground ? ground[_dice.Next(ground.Count)] : _maps.Nearest(area.World, x, y, reach: 2, fits);
+            if (drawn is not { } place || fits?.Invoke(place) == false || Steps(place).Count() < 2)
                 continue;
             found = place = place with { Copy = copy };
             if (Living.All(group => !group.Middle.IsWith(place) || Far(group.Middle, place) > 2 * Roam))
@@ -584,14 +617,15 @@ public sealed class MonsterGroups : IAsyncDisposable
     }
 
     /// <summary>One of the group takes a few steps, never onto another nor far from where it belongs.</summary>
-    private void Stray(MonsterGroup group, List<(WakfuConnection, IToClient)> news)
+    internal void Stray(MonsterGroup group, List<(WakfuConnection, IToClient)> news)
     {
         WorldMonster monster = group.Monsters[_dice.Next(group.Monsters.Count)];
         Place start = monster.Place, at = start;
         List<Step> steps = [];
+        bool free = !IsFor(monster.Home);
         for (int left = _dice.Next(1, LongestWalk + 1); left > 0; left--)
         {
-            var ways = Steps(at).Where(way => way.Place != start && Far(monster.Home, way.Place) <= Roam && group.Area.Within?.Invoke(way.Place) != false
+            var ways = Steps(at).Where(way => way.Place != start && Far(monster.Home, way.Place) <= Roam && group.Area.Within?.Invoke(way.Place) != false && (free || IsFor(way.Place))
                 && group.Monsters.All(other => other == monster || other.Place != way.Place)).ToList();
             if (ways.Count == 0)
                 break;

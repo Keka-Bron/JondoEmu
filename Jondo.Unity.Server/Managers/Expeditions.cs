@@ -36,7 +36,10 @@ namespace Jondo.Unity.Server.Managers
 
         /// <summary>One expedition as Elmer offers it.</summary>
         internal sealed record Offer(int DungeonId, long Select, long Begin, long Resume, long Other,
-                                     long ReturnYes, long Confirm, long ReturnQuestion);
+                                     long ReturnYes, long Confirm, long ReturnQuestion)
+        {
+            public int SubArea { get; init; }
+        }
 
         /// <summary>What Elmer says outside the sixty groups.</summary>
         internal sealed record Talk(long Opening, long Which, long WhichExpeditions, long Abandon,
@@ -66,6 +69,9 @@ namespace Jondo.Unity.Server.Managers
             => _offers.FirstOrDefault(o => o.Select == reply || o.Begin == reply || o.Resume == reply
                                            || o.Other == reply || o.ReturnYes == reply);
 
+        internal static bool IsExpeditionRoom(long mapId)
+            => DungeonManager.OfRoom(mapId) is { } dungeon && IsExpedition(dungeon.Id);
+
         public static bool IsExpedition(int dungeonId) => _offers.Any(o => o.DungeonId == dungeonId);
 
         /// <summary>Reads Elmer's template and the catalogue. After the NPCs and the dungeons.</summary>
@@ -86,7 +92,9 @@ namespace Jondo.Unity.Server.Managers
             var dungeons = DungeonManager.All.Values.Select(d => (d.Id, d.Name,
                 d.Rooms.Count > 0 && d.Rooms.All(r => MapManager.GetMapInfo(r) != null && MapManager.WalkableCells.ContainsKey(r))));
 
-            _offers = Parse(template.Replies, replyTexts, template.Messages, messageTexts, dungeons, out var skipped);
+            _offers = Parse(template.Replies, replyTexts, template.Messages, messageTexts, dungeons, out var skipped)
+                .Select(o => o with { SubArea = DatabaseManager.SubAreaOfMap(DungeonManager.Get(o.DungeonId)!.FirstRoom) })
+                .ToArray();
             _talk = TalkOf(template.DialogMessageId, template.Replies, replyTexts, template.Messages, messageTexts);
             Console.WriteLine($"[Expeditions] Elmer offers {_offers.Count} expeditions" +
                               (skipped.Count > 0 ? $"; left out: {string.Join(", ", skipped)}." : "."));
@@ -289,10 +297,53 @@ namespace Jondo.Unity.Server.Managers
 
         private static readonly ConcurrentDictionary<long, long> _hallOf = new();
 
+        // A two-room expedition pays both encounters, even if the player resumes at
+        // the boss. Replaying a cleared room must not roll its monster tables again.
+        internal static bool CanRollResources(long characterId, long mapId, DateTimeOffset when)
+        {
+            var dungeon = DungeonManager.OfRoom(mapId);
+            if (dungeon == null || !IsExpedition(dungeon.Id)) return true;
+            if (characterId <= 0) return false;
+            try
+            {
+                using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+                connection.Open();
+                return ClaimRoom(connection, characterId, dungeon.Id, mapId, when);
+            }
+            catch (SqliteException ex)
+            {
+                Console.WriteLine($"[Expeditions] Could not record loot for {characterId} on {mapId}: {ex.Message}");
+                return false;
+            }
+        }
+
+        internal static bool ClaimRoom(SqliteConnection connection, long characterId, int dungeonId,
+                                       long mapId, DateTimeOffset when)
+        {
+            using var command = connection.CreateCommand();
+            command.CommandText = @"
+                INSERT INTO CharacterExpeditionLoot (CharacterId, DungeonId, MapId, Week)
+                VALUES ($c, $d, $m, $w)
+                ON CONFLICT (CharacterId, DungeonId, MapId)
+                DO UPDATE SET Week = excluded.Week WHERE excluded.Week > CharacterExpeditionLoot.Week;";
+            command.Parameters.AddWithValue("$c", characterId);
+            command.Parameters.AddWithValue("$d", dungeonId);
+            command.Parameters.AddWithValue("$m", mapId);
+            command.Parameters.AddWithValue("$w", GuildStore.WeekOf(when));
+            return command.ExecuteNonQuery() == 1;
+        }
+
         internal static void EnsureTable(SqliteConnection connection)
         {
             using var command = connection.CreateCommand();
             command.CommandText = @"
+                CREATE TABLE IF NOT EXISTS CharacterExpeditionLoot (
+                    CharacterId INTEGER NOT NULL,
+                    DungeonId INTEGER NOT NULL,
+                    MapId INTEGER NOT NULL,
+                    Week TEXT NOT NULL,
+                    PRIMARY KEY (CharacterId, DungeonId, MapId)
+                );
                 CREATE TABLE IF NOT EXISTS CharacterExpeditionHall (
                     CharacterId INTEGER NOT NULL PRIMARY KEY,
                     MapId INTEGER NOT NULL

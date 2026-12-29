@@ -193,7 +193,7 @@ public sealed class CombatReportTests
         new(id, ActorKind.Player, breed, level, Here) { Health = 1000, ActionPoints = 12, MovementPoints = 3, WakfuPoints = 6, Initiative = 100 };
 
     [Fact]
-    public void A_fight_against_monsters_has_a_challenge_and_one_between_players_has_none()
+    public void A_fight_against_monsters_has_two_challenges_and_one_between_players_has_none()
     {
         if (Client.Value is not { } client)
             return;
@@ -202,10 +202,12 @@ public sealed class CombatReportTests
         foreach (int seed in Enumerable.Range(0, 30))
         {
             _told.Clear();
-            var (id, _) = Assert.Single(Begun([Fighter(1)], book, seed).ChallengesNow);
-            seen.Add(id);
-            var (told, prospecting, wisdom) = Assert.Single(Assert.Single(_told.OfType<FightChallengesOffered>()).All);
-            Assert.True(told == id && prospecting > 0 && wisdom > 0);
+            int[] ids = [.. Begun([Fighter(1)], book, seed).ChallengesNow.Select(each => each.Id)];
+            Assert.Equal(2, ids.Distinct().Count());
+            seen.UnionWith(ids);
+            var told = Assert.Single(_told.OfType<FightChallengesOffered>()).All;
+            Assert.Equal(ids, told.Select(each => each.Id));
+            Assert.All(told, each => Assert.True(each.Prospecting > 0 && each.Wisdom > 0));
         }
 
         Assert.True(seen.Count > 6);
@@ -221,8 +223,8 @@ public sealed class CombatReportTests
         Dictionary<int, MonsterChallenges> special = new() { [20] = new(20, 2, 1, [3]), [21] = new(21, 0, 0, [3]) };
         var book = new FightChallenges([one, two, own, shy], special, null!);
         IReadOnlyList<int> Drawn(params int[] monsters) => [.. book.Draw(monsters, _ => 1, below => below - 1).Select(each => each.Id)];
-        Assert.Equal([2], Drawn(17));
-        Assert.Equal([4], Drawn(18));
+        Assert.Equal([2], Drawn(17));                     // the second place stays empty when nothing goes with the first
+        Assert.Equal([4, 2], Drawn(18));
         Assert.Equal([3, 2], Drawn(17, 20));               // its own one, and the first two do not go together
         Assert.Empty(Drawn(17, 21));
         Assert.Empty(book.Draw([18], _ => 0, below => below - 1));

@@ -45,7 +45,7 @@ public sealed class DungeonDoors(Scenery scenery, Population population, Action<
             return StateIn(plan, StayOf(place), element);
     }
 
-    private static ElementState? StateIn(DungeonPlan plan, Stay stay, WorldElement element)
+    private ElementState? StateIn(DungeonPlan plan, Stay stay, WorldElement element)
     {
         if (element is { Kind: ElementKind.Activable, Parameter: DungeonPlan.Altar })
             return Scenery.AsMade(element) with { State = stay.Called ? Spent : Asleep, Visible = stay.Altar, Usable = stay.Altar && !stay.Called };
@@ -55,8 +55,11 @@ public sealed class DungeonDoors(Scenery scenery, Population population, Action<
         bool passes = gates.Any(gate => open.Contains(gate.Id));
         return element.Kind switch
         {
-            // Those that the client's own maps have open are hidden; some gates have nothing else to look open with.
-            ElementKind.Door or ElementKind.Activable => Scenery.AsMade(element) with { State = passes ? Opened : element.State, Visible = !passes, Usable = false, Blocks = !passes },
+            // An open door is seen open, if the client has a picture of it; some gates have only that of the bars down, and go away.
+            ElementKind.Door or ElementKind.Activable => Scenery.AsMade(element) with
+            {
+                State = passes ? Opened : element.State, Visible = !passes || (element.Kind == ElementKind.Door && scenery.Looks?.HasItsOwn(element, Opened) == true), Usable = false, Blocks = !passes,
+            },
             ElementKind.Teleporter => Scenery.AsMade(element) with { Visible = passes || element.Visible, Usable = passes },
             _ => null,
         };

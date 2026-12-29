@@ -8,7 +8,7 @@
 
   // Incarnam Plains, by its zaap and on northwards: embrysouls and wodents (not 5455: its only blow costs nothing, and how often it may be given is not counted yet).
   { "name": "Plains, by the zaap", "world": 1076, "x": 28, "y": -8, "radius": 10, "groups": 3, "biggest": 2, "maxLevel": 3, "monsters": [4015, 4014] },
-  { "name": "Plains, west", "world": 1076, "x": 9, "y": -14, "radius": 9, "groups": 2, "biggest": 2, "maxLevel": 4, "monsters": [5456, 4015] },
+  { "name": "Plains, west", "world": 1076, "x": 8, "y": 0, "radius": 9, "groups": 2, "biggest": 2, "maxLevel": 4, "monsters": [5456, 4015] },
   { "name": "Plains, middle", "world": 1076, "x": 30, "y": -30, "radius": 11, "groups": 3, "biggest": 3, "maxLevel": 4, "monsters": [4014, 4013] },
   { "name": "Plains, east", "world": 1076, "x": 50, "y": -30, "radius": 11, "groups": 3, "smallest": 2, "biggest": 3, "maxLevel": 6, "monsters": [5456] },
   { "name": "Plains, north", "world": 1076, "x": 33, "y": -52, "radius": 12, "groups": 3, "smallest": 2, "biggest": 4, "maxLevel": 7, "monsters": [4013, 4014, 5456] }

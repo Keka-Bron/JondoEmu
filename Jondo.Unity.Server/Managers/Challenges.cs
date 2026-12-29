@@ -183,6 +183,8 @@ namespace Jondo.Unity.Server.Managers
             KeepSummonedScythesAlive,
             KeepCelestialSummonsAlive,
             ClearWaveBeforeNextArrival,
+            DefeatIlyzaelleBeforeThirdReinforcement,
+            VulnerableAtSecondWave,
 
             // Heals.
             NoHealEnemies,
@@ -242,9 +244,6 @@ namespace Jondo.Unity.Server.Managers
         }
 
         /// <summary>Challenge → its rule. The numbers are those of the 3.6.10.10 client's table.</summary>
-        // Ilyzaelle's Special (1085) is still unimplemented. The fight needs Ilyzaelle's own wave schedule.
-        // Bzupervibzor's Special (2090) is still unimplemented. Its boss-specific invulnerability
-        // needs to be modeled so the rule can check it when the second wave arrives.
         private static readonly Dictionary<int, BossRule> _byHand = new()
         {
             [1037] = BossRule.EndInLineWithEnemy,          // Roblenlace
@@ -285,6 +284,8 @@ namespace Jondo.Unity.Server.Managers
             [1091] = BossRule.KeepSummonedScythesAlive,
             [1097] = BossRule.KeepCelestialSummonsAlive,
             [1055] = BossRule.ClearWaveBeforeNextArrival,
+            [1085] = BossRule.DefeatIlyzaelleBeforeThirdReinforcement,
+            [2090] = BossRule.VulnerableAtSecondWave,
 
             [980] = BossRule.NoHealEnemies,                // Un milubo en el corral
             [1063] = BossRule.NoHealAllies,                // Allies sent to the future

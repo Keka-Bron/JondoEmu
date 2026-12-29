@@ -62,12 +62,14 @@ internal sealed partial class StoryPlayer
     /// <param name="kinds">One of these has to be in it; null is whoever.</param>
     /// <param name="world">Where to look first, or where it has to be when nobody is asked for; 0 is anywhere.</param>
     /// <param name="dungeon">Of which it has to be the boss.</param>
-    private async Task<bool> HuntAsync(IReadOnlyList<int>? kinds, long world, string why, int dungeon = 0)
+    /// <param name="lands">In which territories it has to live; none is any.</param>
+    private async Task<bool> HuntAsync(IReadOnlyList<int>? kinds, long world, string why, int dungeon = 0, IReadOnlyList<int>? lands = null)
     {
         MonsterGroups monsters = _server.Server.Parts.Population.Monsters!;
-        bool Wanted(MonsterGroup group) => (kinds is null || group.Monsters.Any(monster => kinds.Contains(monster.Kind.Id))) && (dungeon == 0 || group.Area.Boss != 0 && group.Area.Dungeon == dungeon);
+        bool Lives(Place home) => lands is not { Count: > 0 } || monsters.Territories!.At(home) is { } land && lands.Contains(land.Zone);
+        bool Wanted(MonsterGroup group) => Lives(group.Monsters[0].Home) && (kinds is null || group.Monsters.Any(monster => kinds.Contains(monster.Kind.Id))) && (dungeon == 0 || group.Area.Boss != 0 && group.Area.Dungeon == dungeon);
         IEnumerable<MonsterArea> areas = _book.Areas.Concat(monsters.Dungeons!.All.SelectMany(each => monsters.Dungeons.AreasOf(each.World))).Concat(monsters.Territories!.Worlds.Distinct().SelectMany(monsters.Territories.AreasOf));
-        List<MonsterArea> there = [.. areas.Where(area => area.Groups > 0 && (dungeon == 0 ? kinds is null ? area.World == world : area.Monsters.Any(kinds.Contains) || kinds.Contains(area.Boss) || kinds.Contains(area.Leader)
+        List<MonsterArea> there = [.. areas.Where(area => area.Groups > 0 && Lives(new Place(area.World, area.X, area.Y, 0)) && (dungeon == 0 ? kinds is null ? area.World == world : area.Monsters.Any(kinds.Contains) || kinds.Contains(area.Boss) || kinds.Contains(area.Leader)
             : area.Dungeon == dungeon && area.Boss != 0)).OrderByDescending(area => area.World == world)];
         if (there.Count == 0)
         {

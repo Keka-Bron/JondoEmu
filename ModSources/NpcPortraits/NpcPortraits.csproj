@@ -3,6 +3,7 @@
        its owner turns «NPC portraits» on in the Mods page (a loose DLL in mods/, off by default). -->
   <PropertyGroup>
     <TargetFramework>net6.0</TargetFramework>
+    <JondoClientMod>true</JondoClientMod>
     <ImplicitUsings>disable</ImplicitUsings>
     <Nullable>disable</Nullable>
     <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>

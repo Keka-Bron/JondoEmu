@@ -111,6 +111,8 @@ internal static class IvoryColumns
                 .Select(t => $"{t.p.Name} {t.p.Position}" + (plan ? $" ({Balance(t.i)}/{Threshold})" : ""));
             hint = Said(plan ? "ivory.beat" : "ivory.examine") + string.Join(", ", clues);
         }
+        if (EventSettings.Current.IvoryTrials && marks.Contains(Plan) && IvoryTrial.RegionAt(map) >= 0)
+            hint += Said("ivory.trial");
         await session.SendAsync(InfoMessages.Notice($"Joris • {hint}"));
         return true;
     }

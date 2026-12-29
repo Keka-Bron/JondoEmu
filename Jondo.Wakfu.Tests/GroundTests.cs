@@ -76,6 +76,8 @@ public sealed class GroundTests
         fight.Cast(me, spell, one.Cell);
         Assert.Single(fight.Zones);
         Assert.True(fight.Zones[0].Covers(new Cell(3, 1, 0)) && !fight.Zones[0].Covers(new Cell(4, 1, 0)));
+        fight.NewRound();
+        fight.NewRound();                                // its next turn, by the date it was given
         fight.Age(one, starting: true);
         Assert.Single(fight.Zones);
         fight.Age(me, starting: true);

@@ -34,10 +34,9 @@ namespace Jondo.Unity.Server.Managers
     /// A group that would jump attacks after its aggressiveAttackDelay -- 3 s for the abyss's --
     /// if the player is still within its zone then.
     ///
-    /// Only inside the guild raids for now: there it is the darkness of the Gigalodón's floors,
+    /// Inside guild raids this includes the darkness of the Gigalodón's floors,
     /// whose monsters carry <c>(PB=1131&amp;RV!7,n1_worldlight,0)|…</c> -- immune while the floor has
-    /// light -- and Willorque, whose zone is 50 cells and has no immunity at all. The rest of
-    /// the world keeps its peaceful monsters until that is wanted: it is <see cref="Applies"/>.
+    /// light -- and Willorque, whose zone is 50 cells and has no immunity at all.
     /// </remarks>
     public static class MonsterAggression
     {
@@ -92,8 +91,67 @@ namespace Jondo.Unity.Server.Managers
             }
         }
 
-        /// <summary>Where monsters aggress at all: for now, the guild raids' floors.</summary>
-        public static bool Applies(long mapId) => GuildRaidManager.IsRaidMap(mapId);
+        /// <summary>Use the client map capability both in raids and in the open world.</summary>
+        public static bool Applies(long mapId) => mapId > 0 && MapAllows(mapId);
+
+        // Every new map invalidates the previous timer, even on a quick return to the same map.
+        private static readonly ConcurrentDictionary<GameSession, object> Arrivals = new();
+
+        internal static void Arrived(GameSession session)
+        {
+            Arrivals.TryRemove(session, out _);
+            if (session.Stream == null || !session.IsInWorld || !session.HasCharacter
+                || SessionRegistry.IsManagedSocket(session) || !Applies(session.MapId)
+                || GuildRaidManager.IsRaidMap(session.MapId)) return;
+            var ticket = new object();
+            Arrivals[session] = ticket;
+            _ = ObserveAsync(session, ticket, session.CharacterId, session.MapId);
+        }
+
+        internal static bool SameExposure(long firstGroup, int firstCell, long group, int cell)
+            => firstGroup == group && firstCell == cell;
+
+        private static async Task ObserveAsync(GameSession session, object ticket, long id, long map)
+        {
+            bool Current() => Arrivals.TryGetValue(session, out var latest) && latest == ticket
+                && session.IsInWorld && session.CharacterId == id && session.MapId == map
+                && SessionRegistry.FindByCharacter(id) == session;
+            Threat previous = null;
+            int cell = -1;
+            long since = 0;
+            try
+            {
+                while (Current())
+                {
+                    await Task.Delay(SweepEvery);
+                    if (!await session.UnoCadaVez.WaitAsync(TimeSpan.Zero)) { previous = null; continue; }
+                    try
+                    {
+                        if (!Current()) break;
+                        using var scope = SessionContext.Push(session);
+                        var state = session.State;
+                        if (state.IsInFight || state.SpectatingFightId != 0 || state.PendingMovementCellId >= 0
+                            || state.OpenDialogueNpcId > 0) { previous = null; continue; }
+                        var next = Find(id, state.CharacterLevel, map, state.CellId);
+                        if (next == null) { previous = null; continue; }
+                        if (previous == null || !SameExposure(previous.Group.MobId, cell, next.Group.MobId, state.CellId))
+                        {
+                            since = Environment.TickCount64;
+                            previous = next;
+                            cell = state.CellId;
+                        }
+                        if (Environment.TickCount64 - since < next.DelayMs) continue;
+                        previous = null;
+                        if (PhantomHandler.CannotFight(id) || !Current()) continue;
+                        Program.LogDebug($"[Aggression] Group {next.Group.MobId} jumps on {id} at cell {cell} of map {map}.");
+                        await FightHandler.InitiateFightFromMobCollision(session.Stream, next.Group, map);
+                    }
+                    finally { session.UnoCadaVez.Release(); }
+                }
+            }
+            catch (Exception ex) { Program.LogDebug($"[Aggression] World watch: {ex.Message}"); }
+            finally { Arrivals.TryRemove(new KeyValuePair<GameSession, object>(session, ticket)); }
+        }
 
         // ─── The rule ───────────────────────────────────────────────────────────────────────
 
@@ -131,7 +189,7 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>The nearest group that would jump on this character where he stands, or null.</summary>
         public static Threat Find(long characterId, int playerLevel, long mapId, int cell)
         {
-            if (!Applies(mapId) || !MapAllows(mapId)) return null;
+            if (!Applies(mapId)) return null;
             // Nor on a hunt's prey: no fight but against his hunter while it lasts.
             if (PlayerPolicies.BlocksAutomaticEncounter(characterId, AutomaticEncounter.MonsterAggression)) return null;
             var groups = MobSpawnManager.GetMobsForMap(mapId).Where(g => !FightHandler.IsGroupFighting(g.MobId));
@@ -141,7 +199,12 @@ namespace Jondo.Unity.Server.Managers
                 var session = SessionRegistry.FindByCharacter(characterId);
                 groups = groups.Where(g => MobSpawnManager.SeenBy(session, g, mapId)).ToList();
             }
-            return Nearest(groups, GuildRaidManager.ResolverFor(characterId), playerLevel, cell);
+            if (GuildRaidManager.IsRaidMap(mapId))
+                return Nearest(groups, GuildRaidManager.ResolverFor(characterId), playerLevel, cell);
+            // Only load inventory and player facts for a group actually within reach.
+            Criterion.Resolver resolver = null;
+            return Nearest(groups, condition => (resolver ??= PlayerCriteria.ResolverFor(mapId))(condition),
+                playerLevel, cell);
         }
 
         /// <summary>
@@ -184,7 +247,7 @@ namespace Jondo.Unity.Server.Managers
                             var now = session.State;
                             if (now.IsInFight || SessionRegistry.FindByCharacter(characterId) != session) return;
                             var still = Find(characterId, now.CharacterLevel, now.MapId, now.CellId);
-                            if (still == null) return;
+                            if (still == null || still.Group.MobId != threat.Group.MobId) return;
                             Program.LogDebug($"[Aggression] Group {still.Group.MobId} jumps on {characterId} " +
                                              $"at cell {now.CellId} of map {now.MapId}.");
                             await FightHandler.InitiateFightFromMobCollision(session.Stream, still.Group, now.MapId);
@@ -222,7 +285,7 @@ namespace Jondo.Unity.Server.Managers
                     {
                         foreach (var session in SessionRegistry.All())
                         {
-                            if (!session.HasCharacter || !Applies(session.State.MapId)) continue;
+                            if (!session.HasCharacter || !GuildRaidManager.IsRaidMap(session.State.MapId)) continue;
                             try { Watch(session); }
                             catch (Exception ex) { Program.LogDebug($"[Aggression] Sweep: {ex.Message}"); }
                         }

@@ -129,6 +129,24 @@ public sealed class WakfuConnection(TcpClient client, ProtocolProfile profile)
     /// <summary>Whether its client has been told that it is of the staff: it shows its tools then, with the number of everything beside its name.</summary>
     public bool Moderates { get; set; }
 
+    /// <summary>
+    /// Whoever is left in a fight when the player goes back to choose a character: all that it was, with nobody at the other
+    /// end. The player finds it there when it comes in with it again, by this link or by another.
+    /// </summary>
+    internal WakfuConnection LeftBehind()
+    {
+        var left = new WakfuConnection(client, profile)
+        {
+            Lost = true, InWorld = true, Account = Account, Character = Character, Belongings = Belongings, Builds = Builds, Quests = Quests, Run = Run, Outfit = _outfit, Guild = Guild,
+            Pact = Pact, Strength = Strength, Language = Language, Spoken = Spoken, Ignored = Ignored, Version = Version, Walk = Walk,
+        };
+        foreach (var (id, state) in States)
+            left.States[id] = state;
+        foreach (var (id, log) in HeroQuests)
+            left.HeroQuests[id] = log;
+        return left;
+    }
+
     /// <summary>It is at the choice screen again: nothing of the character it was playing stays.</summary>
     public void StepOut()
     {

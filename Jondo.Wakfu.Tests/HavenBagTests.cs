@@ -3,6 +3,7 @@ using Jondo.Wakfu.Protocol.Wire;
 using Jondo.Wakfu.Server;
 using Jondo.Wakfu.Server.Characters;
 using Jondo.Wakfu.Server.Crafts;
+using Jondo.Wakfu.Server.Data;
 using Jondo.Wakfu.Server.Homes;
 using Jondo.Wakfu.Server.Items;
 using Jondo.Wakfu.Server.World;
@@ -76,6 +77,63 @@ public sealed class HavenBagTests : IAsyncLifetime
             await client.WaitForAsync("EnterWorld");
             Assert.Equal(outside, _store.Of(staff).Single().Place);
         }
+    }
+
+    [Fact]
+    public async Task The_orchestrion_plays_what_its_owner_chooses_for_whoever_is_in_the_bag()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        const long orchestrion = 32433, noTune = 1;
+        const int opensWindow = 3241;
+        (short list, long tune) = Tunes.Read(folder).All.First(each => each.List > 0);
+        var outside = new Place(527, 8, 53, 0);
+        long owner = _store.Add(new WakfuCharacter(0, 3, "Belnador", 8, [1, 2], outside) { IsNew = false })!.Id;
+        long guest = _store.Add(new WakfuCharacter(0, 4, "Tibelia", 8, [1, 2], outside) { IsNew = false })!.Id;
+        async Task<FakeClient> Comes(string account, long id, string name)
+        {
+            (FakeClient client, _) = await FakeClient.ArriveAsync(_server.Port, account);
+            await client.SayAsync("CharacterSelectionRequest", Channel, new WireWriter().Long(id).LongText(name).ToArray());
+            await client.WaitForAsync("EnterWorld");
+            await client.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+            await client.WaitForAsync("ActorSpawnPhase");
+            return client;
+        }
+
+        static async Task Goes(FakeClient client, long whose, bool own)
+        {
+            await client.SayAsync(own ? "EnterHavenBagRequest" : "VisitHavenBagRequest", WorldChannel, new WireWriter().Long(own ? 0 : whose).ToArray());
+            WireReader entered = await client.WaitForAsync("HavenBagEntered");
+            Assert.Equal((true, own), (entered.Bool(), entered.Bool()));
+            await client.WaitForAsync("EnterWorld");
+            await client.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+            await client.WaitForAsync("ActorSpawnPhase");
+        }
+
+        using FakeClient host = await Comes("one", owner, "Belnador"), visitor = await Comes("four", guest, "Tibelia");
+        await Goes(host, owner, own: true);
+        await Goes(visitor, owner, own: false);
+        await host.SayAsync("ElementActionRequest", WorldChannel, new WireWriter().Long(orchestrion).Short(0).ToArray());
+        WireReader script = await host.WaitForAsync("ElementScript");
+        Assert.Equal((orchestrion, opensWindow), (script.Long(), script.Int()));
+
+        // Neither what the client does not have nor what a visitor asks for is played.
+        await host.SayAsync("HavenBagTuneRequest", WorldChannel, new WireWriter().Short(list).Long(noTune).ToArray());
+        await visitor.SayAsync("HavenBagTuneRequest", WorldChannel, new WireWriter().Short(list).Long(tune).ToArray());
+        await host.SayAsync("HavenBagTuneRequest", WorldChannel, new WireWriter().Short(list).Long(tune).ToArray());
+        foreach (FakeClient each in new[] { host, visitor })
+        {
+            WireReader now = await each.WaitForAsync("HavenBagTune");
+            Assert.Equal((list, tune), (now.Short(), now.Long()));
+        }
+
+        Assert.Equal(new HavenTune(list, tune), _store.Storage.HavenBags.Of(owner).Tune);
+        Assert.Null(_store.Storage.HavenBags.Of(guest).Tune);
+
+        await host.SayAsync("HavenBagTuneRequest", WorldChannel, new WireWriter().Short(-1).Long(-1).ToArray());
+        WireReader none = await visitor.WaitForAsync("HavenBagTune");
+        Assert.Equal((0, 0L), (none.Short(), none.Long()));
+        Assert.Null(_store.Storage.HavenBags.Of(owner).Tune);
     }
 
     [Fact]

@@ -59,7 +59,8 @@ public sealed class GaugeFlowTests
         Change(EffectAction.MostLoss);
         Assert.Equal((capacity - 2, capacity - 2), enemy.Gauge(stat));
         fight.TakeAway(Assert.Single(enemy.Lasting));
-        Assert.Equal((capacity - 2, capacity), enemy.Gauge(stat));
+        // Health is not cut in the client but kept underneath (fju.ad and fjL.gdl): it is there again with the room for it.
+        Assert.Equal((stat == FighterStat.Health ? capacity : capacity - 2, capacity), enemy.Gauge(stat));
     }
 
     [Fact]

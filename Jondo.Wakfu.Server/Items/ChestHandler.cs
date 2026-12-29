@@ -51,7 +51,10 @@ public sealed class ChestHandler(IWakfuItems items, IWakfuChests tabs, ItemHandl
     /// <summary>How many tabs an account has besides those of everybody.</summary>
     internal Func<long, int> ExtraTabs { get; set; } = _ => 0;
 
-    private int TabsOf(WakfuConnection client) => AccountChest.Tabs + (client is { IsSimulated: false, Account: { } account } ? ExtraTabs(account.Id) : 0);
+    /// <summary>How many everybody has.</summary>
+    internal Func<int> Tabs { get; set; } = () => AccountChest.Tabs;
+
+    private int TabsOf(WakfuConnection client) => Tabs() + (client is { IsSimulated: false, Account: { } account } ? ExtraTabs(account.Id) : 0);
 
     private AccountChest? Of(WakfuConnection client) =>
         client.Account is { } account && bags.Book is { } book ? _chests.GetOrAdd(account.Id, id => new AccountChest(id, items, tabs, book, TabsOf(client))) : null;

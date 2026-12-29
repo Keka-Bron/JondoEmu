@@ -1,4 +1,17 @@
 <Project>
+  <!-- A mod for the client (JondoClientMod in its project) says in its DLL which client it was built for, since the
+       game's scrambled names change with every version: ClientModTarget reads it. The usual client's DLL is left beside
+       the project; another's, in Clients/<version>. -->
+  <PropertyGroup Condition="'$(JondoClientMod)' == 'true'">
+    <JondoClientVersion Condition="'$(JondoClientVersion)' == ''">$(JondoProtocolTarget)</JondoClientVersion>
+    <JondoClientVersion Condition="'$(JondoClientVersion)' == ''">3.6.10.11</JondoClientVersion>
+    <StagedDllDir>$(MSBuildProjectDirectory)</StagedDllDir>
+    <StagedDllDir Condition="'$(JondoClientVersion)' != '3.6.10.11'">$(MSBuildProjectDirectory)/Clients/$(JondoClientVersion)</StagedDllDir>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(JondoClientMod)' == 'true'">
+    <AssemblyMetadata Include="JondoClient" Value="$(JondoClientVersion)" />
+  </ItemGroup>
+
   <Target Name="ValidateJondoProtocolTarget" BeforeTargets="PrepareForBuild;Protobuf_Compile">
     <Error Condition="'$(JondoProtocolTarget)' != '' and '$(JondoProtocolTarget)' != '3.8.1.2' and '$(JondoProtocolTarget)' != '3.8.2.5'"
            Text="Unsupported JondoProtocolTarget '$(JondoProtocolTarget)'. Omit it for the default protocol or use 3.8.1.2 or 3.8.2.5." />

@@ -51,6 +51,12 @@ public interface IWakfuQuests
 {
     QuestLog Of(long characterId);
     void Save(long characterId, QuestLog log);
+
+    /// <summary>What an account has had of what it gets only once; the names are not kept here. Null when nobody has looked yet.</summary>
+    IReadOnlyList<AccountReward>? RewardsOf(long accountId);
+
+    /// <returns>False when it had it already.</returns>
+    bool Give(long accountId, AccountReward reward);
 }
 
 /// <summary>The logs, each whole, in the same database as the characters.</summary>
@@ -63,7 +69,10 @@ public sealed class SqliteQuests : IWakfuQuests
         _connection = connectionString;
         using SqliteConnection db = Open();
         using SqliteCommand command = db.CreateCommand();
-        command.CommandText = "CREATE TABLE IF NOT EXISTS WakfuQuests (Owner INTEGER PRIMARY KEY, Log TEXT NOT NULL)";
+        command.CommandText = """
+            CREATE TABLE IF NOT EXISTS WakfuQuests (Owner INTEGER PRIMARY KEY, Log TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS WakfuAccountRewards (Account INTEGER NOT NULL, Reward INTEGER NOT NULL, Character INTEGER NOT NULL, At INTEGER NOT NULL, PRIMARY KEY (Account, Reward))
+            """;
         command.ExecuteNonQuery();
     }
 
@@ -84,6 +93,34 @@ public sealed class SqliteQuests : IWakfuQuests
         command.Parameters.AddWithValue("$owner", characterId);
         command.Parameters.AddWithValue("$log", JsonSerializer.Serialize(log));
         command.ExecuteNonQuery();
+    }
+
+    public IReadOnlyList<AccountReward>? RewardsOf(long accountId)
+    {
+        using SqliteConnection db = Open();
+        using SqliteCommand command = db.CreateCommand();
+        command.CommandText = "SELECT Reward, Character, At FROM WakfuAccountRewards WHERE Account = $account";
+        command.Parameters.AddWithValue("$account", accountId);
+        List<AccountReward> all = [];
+        using SqliteDataReader rows = command.ExecuteReader();
+        while (rows.Read())
+            all.Add(new AccountReward(rows.GetInt32(0), rows.GetInt64(1), "", rows.GetInt64(2)));
+        return all.Count == 0 ? null : [.. all.Where(each => each.Reward != Looked)];
+    }
+
+    /// <summary>The row that says that somebody has looked at what its characters had done before; no reward has that number.</summary>
+    internal const int Looked = 0;
+
+    public bool Give(long accountId, AccountReward reward)
+    {
+        using SqliteConnection db = Open();
+        using SqliteCommand command = db.CreateCommand();
+        command.CommandText = "INSERT OR IGNORE INTO WakfuAccountRewards VALUES ($account, $reward, $character, $at)";
+        command.Parameters.AddWithValue("$account", accountId);
+        command.Parameters.AddWithValue("$reward", reward.Reward);
+        command.Parameters.AddWithValue("$character", reward.CharacterId);
+        command.Parameters.AddWithValue("$at", reward.At);
+        return command.ExecuteNonQuery() > 0;
     }
 
     private SqliteConnection Open()

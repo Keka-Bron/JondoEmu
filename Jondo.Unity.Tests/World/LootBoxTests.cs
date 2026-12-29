@@ -15,6 +15,7 @@ namespace Jondo.Unity.Tests.World
     /// The boxes items open into: effect 222's group of the client's random drops, drawn by weight
     /// or given whole.
     /// </summary>
+    [Collection("forgemagic")]   // RandomLootTests puts its own pieces in the pool that these draw from
     public class LootBoxTests
     {
         [Fact]

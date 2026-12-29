@@ -288,7 +288,9 @@ internal sealed class ServerModLoader(Action<string> log, bool failFast,
                     string? asset = Path.GetFileName(ReadString(manifest, "clientAsset"));
                     return new ServerModDescription(group.Key, name, ReadString(manifest, "version"),
                         ClientModManifest.IsDllName(asset) ? asset : null, schema, Author: ReadString(manifest, "author")?.Trim(),
-                        ServerFile: entry.IsLoose ? Path.GetFileName(entry.Path) : null);
+                        ServerFile: entry.IsLoose ? Path.GetFileName(entry.Path) : null,
+                        ForClient: ReadString(manifest, "clientAsset") is { } client && !entry.IsLoose
+                            ? ClientModCatalog.OtherClientOf(Path.Combine(entry.Path, client)) : null);
                 }).OfType<ServerModDescription>().ToArray();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -762,7 +764,9 @@ internal sealed class ServerModLoader(Action<string> log, bool failFast,
     }
 }
 
+/// <param name="ForClient">The client its client mod was built for, when it is not this server's: the game is not given it.</param>
 internal sealed record ServerModDescription(string Id, string? Name, string? Version, string? ClientAsset,
-    ServerModConfiguration? Configuration, bool IsStandalone = false, string? Author = null, string? ServerFile = null);
+    ServerModConfiguration? Configuration, bool IsStandalone = false, string? Author = null, string? ServerFile = null,
+    string? ForClient = null);
 
 internal sealed record ServerModStartupIssue(bool Skipped, string Message);

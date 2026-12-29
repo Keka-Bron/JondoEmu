@@ -18,6 +18,7 @@ internal sealed class ClientModCatalog
     private readonly List<Asset> _ordered = [];
     private readonly Dictionary<string, Asset> _downloads = new(StringComparer.Ordinal);
     private readonly string? _orderError;
+    private readonly HashSet<string> _told = new(StringComparer.OrdinalIgnoreCase);
 
     public ClientModCatalog(string directory, IReadOnlyList<string> names, IReadOnlyList<Asset>? packageAssets = null)
     {
@@ -81,7 +82,7 @@ internal sealed class ClientModCatalog
         foreach (Asset asset in _ordered)
         {
             using FileStream? file = OpenFile(asset);
-            if (file == null) continue;
+            if (file == null || !Fits(asset, file)) continue;
 
             if (entries.Count == ClientModManifest.MaxEntries)
                 throw new InvalidDataException($"Client mod order exceeds {ClientModManifest.MaxEntries} available DLLs.");
@@ -92,6 +93,26 @@ internal sealed class ClientModCatalog
         }
 
         return new ClientModManifest(entries.ToArray());
+    }
+
+    /// <summary>The client a mod's DLL was built for when it is not the one this server speaks to; null when it serves or is not there.</summary>
+    internal static string? OtherClientOf(string path)
+    {
+        try
+        {
+            return File.Exists(path) && ClientModTarget.Of(path) is { } client && !GameVersion.Compiled.Supports(client) ? client : null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
+    }
+
+    // The game's names are others in every client: a mod built for another one only breaks there.
+    private bool Fits(Asset asset, FileStream file)
+    {
+        if (ClientModTarget.Of(file) is not { } client || GameVersion.Compiled.Supports(client)) return true;
+        lock (_told)
+            if (_told.Add(asset.Name))
+                Console.WriteLine($"[Control] {asset.Name} was built for the client {client}: it is not given to {GameVersion.Compiled.Client}.");
+        return false;
     }
 
     private static Asset ReadStandaloneMetadata(Asset asset)

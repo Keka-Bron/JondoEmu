@@ -282,7 +282,7 @@ public class GameVersionTests
     }
 
     /// <summary>A file over HTTP on this machine, and how many times it was asked for.</summary>
-    private sealed class OneFileServer : IDisposable
+    internal sealed class OneFileServer : IDisposable
     {
         private readonly System.Net.Sockets.TcpListener _listener = new(System.Net.IPAddress.Loopback, 0);
 

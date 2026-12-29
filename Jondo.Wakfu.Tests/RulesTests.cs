@@ -5,6 +5,7 @@ using Jondo.Wakfu.Server;
 using Jondo.Wakfu.Server.Characters;
 using Jondo.Wakfu.Server.Data;
 using Jondo.Wakfu.Server.Fights;
+using Jondo.Wakfu.Server.Items;
 using Jondo.Wakfu.Server.Quests;
 using Jondo.Wakfu.Server.World;
 
@@ -42,6 +43,27 @@ public sealed class RulesTests
             Assert.InRange(day.Date, first, last);
             Assert.True(next == day.AddDays(1) || day.Date == last && next.Date == first, $"{day} and then {next}");
         }
+    }
+
+    [Fact]
+    public void The_chest_of_an_account_has_as_many_tabs_as_it_is_told_and_none_with_something_in_it_goes()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        const int acorn = 2340;
+        Assert.Equal((1, 50, 10), (new WakfuRules { ChestTabs = 0 }.Sound().ChestTabs, new WakfuRules { ChestTabs = 99 }.Sound().ChestTabs, new WakfuRules().Sound().ChestTabs));
+        using var store = new CharacterStore();
+        var book = new ItemBook(folder);
+        AccountChest Of(int tabs) => new(7, store.Storage.Items, store.Storage.Chests, book, tabs);
+        AccountChest many = Of(12);
+        Assert.Equal(12, many.Sheets.Count);
+        many.Put("12", 4, new OwnedItem(store.Storage.Items.NextUid(), -7, acorn));
+        many.Changes();
+        AccountChest few = Of(3);
+        Assert.Equal(["1", "2", "3", "12"], few.Sheets.Select(tab => tab.Id));
+        few.Take("12", 4, 1);
+        few.Changes();
+        Assert.Equal(3, Of(3).Sheets.Count);
     }
 
     [Fact]

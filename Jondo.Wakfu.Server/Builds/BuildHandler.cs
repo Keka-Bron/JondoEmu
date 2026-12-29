@@ -150,7 +150,7 @@ public sealed partial class BuildHandler(ItemHandler items, Population populatio
                 await TellAsync(client, new Owner(character, builds, client.Belongings, false), builds.Save(clear), () => client.SendAsync(NowOf(character, level, clear, BuildSaved.Ok)));
             }
             // Its client only works its health out again when it is told which build it plays.
-            await TellAsync(client, new Owner(character, builds, client.Belongings, false), [], () => client.SendAsync(new BuildInUse(character.Id, builds.InUse)));
+            await TellAsync(client, new Owner(character, builds, client.Belongings, false), [], () => client.SendAsync(new BuildInUse(character.Id, builds.InUse)), same: true);
             log($"character {character.Id} has all its points back");
         };
     }
@@ -171,11 +171,16 @@ public sealed partial class BuildHandler(ItemHandler items, Population populatio
     };
 
     /// <summary>Tells a player what has moved with a change of its builds, and those around what it wears now.</summary>
-    private async Task TellAsync(WakfuConnection client, Owner owner, IReadOnlyList<ItemChange> news, Func<Task> change)
+    /// <param name="same">
+    /// Its client has all the equipment already, as it is. While its sheet is open it works on the things it had when that was opened
+    /// (dcP.ar): sent again they are other things, what is enchanted then is one of those, and the sheet goes back to the old ones.
+    /// </param>
+    private async Task TellAsync(WakfuConnection client, Owner owner, IReadOnlyList<ItemChange> news, Func<Task> change, bool same = false)
     {
         (WakfuCharacter character, CharacterBuilds builds, Belongings? belongings, bool isHero) = owner;
         // The equipment goes first: the client looks there for whatever a build wears.
-        await client.SendAsync(ItemHandler.EquipmentOf(character.Id, belongings));
+        if (!same)
+            await client.SendAsync(ItemHandler.EquipmentOf(character.Id, belongings));
         await ItemHandler.TellAsync(client, character.Id, news);
         await change();
         if (Challengers?.HealthOf(character, builds) is { } health)
@@ -212,7 +217,7 @@ public sealed partial class BuildHandler(ItemHandler items, Population populatio
     private async Task PlayAsync(WakfuConnection client, Owner owner)
     {
         Build build = owner.Builds.Current;
-        await TellAsync(client, owner, [], () => client.SendAsync(new BuildInUse(owner.Character.Id, build.Index)));
+        await TellAsync(client, owner, [], () => client.SendAsync(new BuildInUse(owner.Character.Id, build.Index)), same: true);
         await RearmAsync(client, owner.Character.Id);
         log($"character {owner.Character.Id} plays build {build.Index} at level {build.LevelAt(Experience.LevelAt(owner.Character.Experience))}");
     }

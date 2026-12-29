@@ -19,11 +19,14 @@ public sealed class Lasting(long uid, SpellEffect effect, Fighter caster, Fighte
     public Fighter Target { get; init; } = holder;
     public Fighter Holder { get; } = holder;
 
-    /// <summary>How many turns are left to it; below zero it does not end by itself.</summary>
-    public int Turns { get; set; } = turns;
+    /// <summary>How many turns it is put on for; below zero it does not end by itself.</summary>
+    public int Turns { get; } = turns;
 
-    /// <summary>Whose turns count.</summary>
-    public Fighter Clock { get; init; } = holder;
+    /// <summary>The round in which it goes, at the start or at the end of the turn of its clock; nothing when it does not end by itself.</summary>
+    public int? Until { get; set; }
+
+    /// <summary>Whose turns count: those of whom it was cast on, unless its row says that they are those of who has cast it (feg.fUH of the client).</summary>
+    public Fighter Clock { get => field ?? (Effect.CountsCasterTurns ? Caster : Target); init; }
 
     /// <summary>Whether it goes when a turn of its clock ends, and not when it starts.</summary>
     public bool EndsWithTurn { get; init; }

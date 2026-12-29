@@ -3,6 +3,10 @@
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <!-- The client mod that goes in the package: the usual client's, or with -p:JondoClientVersion=<version> that one's. -->
+    <JondoClientVersion Condition="'$(JondoClientVersion)' == ''">$(JondoProtocolTarget)</JondoClientVersion>
+    <ClientModDll>$(MSBuildProjectDirectory)/../Headhunters/Headhunters.dll</ClientModDll>
+    <ClientModDll Condition="'$(JondoClientVersion)' != '' And '$(JondoClientVersion)' != '3.6.10.11'">$(MSBuildProjectDirectory)/../Headhunters/Clients/$(JondoClientVersion)/Headhunters.dll</ClientModDll>
   </PropertyGroup>
 
   <ItemGroup>
@@ -12,7 +16,7 @@
   </ItemGroup>
 
   <Target Name="StageServerMod" AfterTargets="Build" Condition="'$(StageServerMod)' == 'true'">
-    <Copy SourceFiles="$(TargetPath);$(MSBuildProjectDirectory)/manifest.json;$(MSBuildProjectDirectory)/../Headhunters/Headhunters.dll"
+    <Copy SourceFiles="$(TargetPath);$(MSBuildProjectDirectory)/manifest.json;$(ClientModDll)"
           DestinationFolder="$(HeadhuntersPackageDirectory)" SkipUnchangedFiles="true" />
   </Target>
 

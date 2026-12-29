@@ -249,8 +249,11 @@ public sealed class TriggerTests
         Assert.Equal((30, 30), (one.Health, one.MostHealth));
         fight.Cast(me, Spell(Does(EffectAction.HealthBoost, Enemy, 20, 1, 0) with { Turns = new PerLevel(1, 0) }), one.Cell);
         Assert.Equal((50, 50), (one.Health, one.MostHealth));
+        fight.NewRound();
+        fight.NewRound();
         fight.Age(one, starting: true);
-        Assert.Equal((30, 30), (one.Health, one.MostHealth));
+        Assert.Equal((30, 30, 20), (one.Health, one.MostHealth, one.HealthBeyond));
+        fight.Cast(me, Spell(Does(EffectAction.SetHealth, Enemy, 30, 0)), one.Cell);
         fight.Cast(me, Spell(Does(EffectAction.LeastHealth, Enemy, 1) with { Turns = new PerLevel(3, 0) }), one.Cell);
         fight.Cast(me, Spell(Strikes(500)), one.Cell);
         Assert.Equal(1, one.Health);

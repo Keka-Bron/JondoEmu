@@ -393,10 +393,14 @@ namespace Jondo.Unity.Server.Managers
         public static double WeightOfItem(IEnumerable<Equipment.ItemEffect> effects)
             => effects.Where(IsStatLine).Sum(e => e.Value * WeightOf(e.Effect));
 
-        /// <summary>What the item would weigh with every line at its maximum.</summary>
+        /// <summary>The best natural roll takes the smallest magnitude for a negative weight.</summary>
         public static double MaxWeightOf(Template template)
             => template.Lines.Where(l => WeightOf(l.Effect) != 0 && !InfoOf(l.Effect).IsWeaponDamage)
-                             .Sum(l => l.Max * WeightOf(l.Effect));
+                             .Sum(l =>
+                             {
+                                 double weight = WeightOf(l.Effect);
+                                 return (weight < 0 ? l.Min : l.Max) * weight;
+                             });
 
         private static bool IsApMpRange(int effect)
             => effect == ActionPoints || effect == MovementPoints || effect == Range;
@@ -466,6 +470,9 @@ namespace Jondo.Unity.Server.Managers
                 }
                 var (baseClean, baseFailure) = Base(template, effects);
                 double clean = baseClean * ExoClean * (1 - after * w / WeightCap);
+                // Rune Invo (7442), exotic critical success per the Gamosaurus guide.
+                // Keep the existing partial model and the separate AP/MP/range exclusion.
+                if (rune.Effect == 182 && current == 0) clean = 0.01;
                 double partial = (1 - baseClean - baseFailure) * ExoClean;
                 return Normalised(clean, 1 - clean - partial);
             }
@@ -599,8 +606,17 @@ namespace Jondo.Unity.Server.Managers
             bool loses = outcome == Outcome.Partial
                          || (outcome == Outcome.Failure && dice.NextDouble() >= HarmlessFailure);
             if (loses)
-                pool = Lose(template, lines, rune, rune.Weight, pool, lost, dice,
+            {
+                double cost = rune.Weight;
+                // Add has already applied the rune. A neutral success still below
+                // zero pays the malus line's own weight. Clearing it costs full price.
+                int opposite = InfoOf(rune.Effect).Opposite;
+                if (outcome == Outcome.Partial && opposite != 0 && WeightOf(opposite) < 0
+                    && lines.TryGetValue(opposite, out int remaining) && remaining > 0)
+                    cost = -WeightOf(opposite) * rune.Points;
+                pool = Lose(template, lines, rune, cost, pool, lost, dice,
                             spareTarget: outcome == Outcome.Partial);
+            }
 
             var result = new List<Equipment.ItemEffect>(others);
             foreach (int effect in order)

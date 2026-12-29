@@ -25,6 +25,32 @@ public sealed class GrowthTests
         return new ResourceFields(folder, maps, new WorldElements(folder), new Territories(folder, maps, kinds, new Dungeons(folder, maps, kinds)), population, _clock);
     }
 
+    /// <summary>The client marks the cells of the ores and the shoals one by one: half of them had nothing, and the mines with no protector had none.</summary>
+    [Fact]
+    public async Task Every_spot_of_an_ore_or_a_shoal_has_one()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        await using ResourceFields fields = FieldsOf(folder, new Population());
+        IReadOnlyDictionary<int, Resource> all = Resource.All(folder);
+        IReadOnlyDictionary<int, Soil> soils = Soil.All(folder);
+        var elements = new WorldElements(folder);
+        const int webbedHill = 89501, galleries = 89701, astrubMines = 78401, pandaluciaMines = 88901, astrubMountains = 75601;
+        IReadOnlyDictionary<int, Territory> lands = Territory.All(folder).DistinctBy(land => land.Id).ToDictionary(land => land.Id);
+        foreach (int id in new[] { webbedHill, galleries, astrubMines, pandaluciaMines, astrubMountains })
+        {
+            Territory land = lands[id];
+            Resource[] sorts = [.. land.Resources.Select(each => all[each]).Where(each => each.Kind is ResourceKind.Ore or ResourceKind.Fish)];
+            int marked = land.Squares.Sum(square => Enumerable.Range(0, MapBlock.Side * MapBlock.Side).Count(at =>
+                soils.GetValueOrDefault(elements.SoilAt(land.World, square.X * MapBlock.Side + at % MapBlock.Side, square.Y * MapBlock.Side + at / MapBlock.Side)) is { } soil && sorts.Any(sort => soil.For(sort) > 0)));
+            GrowingResource[] there = [.. fields.In(land.World).Where(each => land.Has(each.Place) && each.Kind.Kind is ResourceKind.Ore or ResourceKind.Fish)];
+            Assert.InRange(marked, 40, 200);
+            Assert.Equal(marked, there.Length);
+            Assert.Equal(sorts.Select(each => each.Id).Order(), there.Select(each => each.Kind.Id).Distinct().Order());
+            Assert.All(there, each => Assert.True(soils[elements.SoilAt(land.World, each.Place.X, each.Place.Y)].For(each.Kind) > 0));
+        }
+    }
+
     private async Task LaterAsync(TimeSpan time)
     {
         _clock.Ahead += time;

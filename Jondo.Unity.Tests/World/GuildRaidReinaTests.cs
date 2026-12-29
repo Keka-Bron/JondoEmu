@@ -102,6 +102,16 @@ namespace Jondo.Unity.Tests.World
                 Assert.Contains(inJails.Single(m => m != first && m.MonsterId == first.MonsterId),
                                 FightHandler.Enlazados(fight, first, new[] { "D" }));
 
+                var wide = new SpellEffect { EffectId = 96, Forma = 'C', Tamano = 63, TargetMask = "A" };
+                Fighter[] Targets() => EffectEngine.ReachOf(fight, people[0], wide, 128, 128).ToArray();
+                var local = Targets();
+                Assert.Equal(2, local.Length);
+                Assert.All(local, f => Assert.Contains(f.CellId, jails[0].Cells));
+                fight.Portales.Add(new Portal { Id = 1, Cell = 128, Owner = people[0].Id, Active = true });
+                Assert.False(FightHandler.PortalCatches(fight, people[0], 128));
+                var summon = new Fighter { Id = -50, Invocador = people[0].Id, CellId = 129, TeamId = 0,
+                    CurrentHP = 100, MaxHP = 100, IsMonster = true };
+                fight.AddPlayer(summon);
                 foreach (var monster in inJails.Take(3))
                 {
                     monster.CurrentHP = 0;
@@ -111,6 +121,11 @@ namespace Jondo.Unity.Tests.World
                 inJails[3].CurrentHP = 0;
                 await FightHandler.CaenSusInvocadosAsync(null, fight, inJails[3]);
 
+                Assert.False(summon.IsAlive);
+                fight.Portales.Add(new Portal { Id = 2, Cell = 129, Owner = people[0].Id, Active = true });
+                fight.Portales.Refresh(fight.OccupantOf);
+                Assert.True(FightHandler.PortalCatches(fight, people[0], 128));
+                Assert.Contains(reina, Targets());
                 Assert.False(GuildRaidReina.InJailPhase(fight));
                 foreach (var person in people)
                 {

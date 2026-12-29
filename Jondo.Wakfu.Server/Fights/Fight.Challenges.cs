@@ -6,8 +6,8 @@ namespace Jondo.Wakfu.Server.Fights;
 /// <summary>The challenges there are, and the states by which each one watches a fight.</summary>
 internal sealed class FightChallenges(IReadOnlyList<FightChallenge> all, IReadOnlyDictionary<int, MonsterChallenges> ofMonsters, FightSpells spells)
 {
-    /// <summary>Ours: how many there are in a fight whose monsters say nothing. The client does not know, it only shows those it is told.</summary>
-    internal const int Usually = 1;
+    /// <summary>How many there are in a fight whose monsters say nothing. The client does not know, it only shows those it is told: players of the game count two.</summary>
+    internal const int Usually = 2;
 
     public static FightChallenges From(string clientFolder, FightSpells spells) =>
         new(FightChallenge.All(clientFolder), MonsterChallenges.All(clientFolder), spells);
@@ -115,6 +115,9 @@ public sealed partial class Fight
             foreach (Running each in _challenges.Where(each => each.Stage != FightChallengeStage.Running))
                 Tell(new FightChallengeNow(each.What.Id, each.Stage), only: only);
     }
+
+    /// <summary>Hears of each effect once it has been carried out on somebody, and how much it came to: those that nobody is told of too.</summary>
+    internal Action<SpellEffect, Fighter, int>? CarriedOut { get; init; }
 
     /// <summary>An effect is carried out: there are some that only say that a challenge is met, or that it is not.</summary>
     internal void Hears(SpellEffect effect)

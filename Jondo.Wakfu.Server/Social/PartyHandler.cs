@@ -50,6 +50,9 @@ public sealed class PartyHandler : IAsyncDisposable
     /// <summary>All the health of a character, and what it has of it.</summary>
     public Func<WakfuConnection, int> HealthOf { get; set; } = _ => 0;
 
+    /// <summary>The health somebody has in its fight, and the most it can have there; nothing when it is in none.</summary>
+    public Func<WakfuConnection, (int Now, int Most)?> FightHealthOf { get; set; } = _ => null;
+
     public Func<WakfuConnection, bool> IsFighting { get; set; } = _ => false;
 
     public void AddTo(Dictionary<string, WakfuHandler> handlers)
@@ -75,12 +78,12 @@ public sealed class PartyHandler : IAsyncDisposable
     private PartyMember SheetOf(WakfuConnection client)
     {
         WakfuCharacter character = client.Character!;
-        int health = HealthOf(client);
+        var (health, most) = FightHealthOf(client) ?? (HealthOf(client), HealthOf(client));
         int level = Experience.LevelAt(character.Experience);
         return new PartyMember(character.AccountId, character.Id, character.Name, (short)character.Breed)
         {
             Sex = character.Sex, Fights = IsFighting(client), Level = level, EffectiveLevel = client.Builds?.Current.LevelAt(level),
-            World = character.Place.World, X = character.Place.X, Y = character.Place.Y, Altitude = character.Place.Altitude, Health = health, MostHealth = health,
+            World = character.Place.World, X = character.Place.X, Y = character.Place.Y, Altitude = character.Place.Altitude, Health = health, MostHealth = most,
         };
     }
 

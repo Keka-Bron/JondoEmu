@@ -285,6 +285,18 @@ namespace Jondo.Unity.Tests.World
         [Fact]
         public void A_fight_is_worth_what_the_objective_asks()
         {
+            var shared = new Dictionary<int, int> { [2942] = 1 };
+            var contract = new GuildMissions.Objective(289, 289, 1)
+            {
+                MonsterId = 2942, SuperCategoryId = 5, ActivationCriterion = "PB=1075", SubareaId = 1118,
+            };
+            var ordinary = contract with { SuperCategoryId = 1, ActivationCriterion = "PB=653" };
+            Assert.Equal(1, GuildMissionWatcher.Worth(contract, shared, true, 1075, 18, true));
+            Assert.Equal(0, GuildMissionWatcher.Worth(contract, shared, true, 1076, 18, true));
+            Assert.Equal(0, GuildMissionWatcher.Worth(contract, shared, true, 653, 49));
+            Assert.Equal(0, GuildMissionWatcher.Worth(ordinary, shared, true, 1075, 18, true));
+            Assert.Equal(1, GuildMissionWatcher.Worth(ordinary, shared, true, 653, 49));
+
             var boss = new GuildMissions.Objective(2, 2, 1) { MonsterId = 147, InDungeon = true };
             var family = new GuildMissions.Objective(25, 25, 1)
             {

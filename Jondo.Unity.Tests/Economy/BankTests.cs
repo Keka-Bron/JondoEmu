@@ -180,6 +180,34 @@ namespace Jondo.Unity.Tests.Economy
             => HavenBagStore.FromInventory(character, uid)?.Quantity ?? 0;
 
         [Fact]
+        public async Task Bank_deposit_drops_only_the_moved_items_smithmagic_pool_before_stacking()
+        {
+            const long account = 8_800_000_081, character = 8_800_100_081;
+            const string clean = "[[125,42,0,0]]";
+            const string forged = "[[125,42,0,0],[-1,125,0,0]]";
+            Bank.Initialize();
+            Forget(new[] { account }, new[] { character });
+            try
+            {
+                long first = DatabaseManager.NextItemUid(), pair = DatabaseManager.NextItemUid();
+                Assert.True(DatabaseManager.InsertCharacterItem(first, character, 17626, 1, Equipment.Bag, clean));
+                Assert.True(DatabaseManager.InsertCharacterItem(pair, character, 17626, 2, Equipment.Bag, forged));
+                var original = await Bank.DepositAsync(account, character, first, 1);
+                var part = await Bank.DepositAsync(account, character, pair, 1);
+                Assert.Equal(original!.InBank.Uid, part!.InBank.Uid);
+                Assert.Equal(2, part.InBank.Quantity);
+                Assert.Equal(clean, part.InBank.Effects);
+                Assert.Equal(forged, HavenBagStore.FromInventory(character, pair)!.Effects);
+                var back = await Bank.WithdrawAsync(account, character, part.InBank.Uid, 1);
+                Assert.Equal(clean, back!.InBag.Effects);
+            }
+            finally
+            {
+                Forget(new[] { account }, new[] { character });
+            }
+        }
+
+        [Fact]
         public async Task Stacks_go_in_and_out_whole_or_in_part()
         {
             const long account = 8_800_000_001, character = 8_800_100_001;

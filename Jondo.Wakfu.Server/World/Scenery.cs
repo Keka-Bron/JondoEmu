@@ -16,7 +16,7 @@ public sealed partial class Scenery
     private sealed class View
     {
         public long World { get; set; } = long.MinValue;
-        public HashSet<long> Shown { get; } = [];
+        public Dictionary<long, Reveal> Shown { get; } = [];
         public HashSet<long> Timers { get; } = [];
         public (int X, int Y) Square { get; set; }
         public CancellationTokenSource Walk { get; set; } = new();
@@ -124,7 +124,8 @@ public sealed partial class Scenery
         if (!sameWorld)
             view.Shown.Clear();
         else if (view.Shown.Count != 0)
-            view.Shown.RemoveWhere(id => !Touch(SquareOf(Elements!.Of(place.World)[id].X, Elements.Of(place.World)[id].Y), square));
+            foreach (long id in view.Shown.Keys.Where(id => !Touch(SquareOf(Elements!.Of(place.World)[id].X, Elements.Of(place.World)[id].Y), square)).ToList())
+                view.Shown.Remove(id);
         List<ElementState> fresh =
         [
             .. Elements!.Of(place.World).Values
@@ -159,9 +160,25 @@ public sealed partial class Scenery
     internal void Stages(IEnumerable<Reveal> rules) => _stages = rules.Where(rule => rule.World != 0).ToLookup(rule => rule.World);
     private bool Controls(long world, long element) => _stages.Contains(world) && _stages[world].Any(rule => rule.Element == element);
 
+    /// <summary>What a story has for something at this moment for a player; null when it is not there.</summary>
+    private Reveal? RuleOf(WakfuConnection client, long world, long element) => _stages[world].FirstOrDefault(rule => rule.Element == element && Holds(client, rule.When));
+
+    private ElementState StateBy(Reveal rule, WorldElement element, long copy)
+    {
+        ElementState made = StateOf(element, copy);
+        return made with { State = rule.State ?? made.State, Usable = made.Usable && !rule.Idle, Blocks = !rule.Open && (made.Blocks || rule.Barrier) };
+    }
+
+    /// <summary>How something that a story shows and hides is for a player at this moment; null when it is not there.</summary>
+    internal ElementState? SeenBy(WakfuConnection client, Place place, WorldElement element) =>
+        RuleOf(client, place.World, element.Id) is { Trap: null } rule ? StateBy(rule, element, place.Copy) : null;
+
+    /// <summary>What the client can draw; null before its folder is read.</summary>
+    public ElementLooks? Looks { get; set; }
+
     internal Func<WakfuConnection, string, bool> Holds { get; set; } = (_, _) => false;
     internal bool Allows(WakfuConnection client, long world, long element) =>
-        !_stages.Contains(world) || _stages[world].FirstOrDefault(rule => rule.Element == element) is not { } rule || Holds(client, rule.When);
+        !Controls(world, element) || RuleOf(client, world, element) is { Idle: false };
 
     internal HashSet<Cell>? Barriers(WakfuConnection client, long world)
     {
@@ -169,7 +186,7 @@ public sealed partial class Scenery
             return null;
         HashSet<Cell>? result = null;
         foreach (var rule in _stages[world])
-            if (rule.Barrier && Elements.Of(world).GetValueOrDefault(rule.Element) is { } gate && Holds(client, rule.When))
+            if (rule.Barrier && Elements.Of(world).GetValueOrDefault(rule.Element) is { } gate && RuleOf(client, world, rule.Element) == rule)
                 (result ??= []).Add(new Cell(gate.X, gate.Y, gate.Altitude));
         return result;
     }
@@ -187,7 +204,7 @@ public sealed partial class Scenery
             if (!Touch(SquareOf(element.X, element.Y), SquareOf(place)))
                 continue;
             ElementState? told = Controls(place.World, element.Id)
-                ? _stages[place.World].First(rule => rule.Element == element.Id) is { Trap: null } rule && Holds(client, rule.When) ? StateOf(element, place.Copy) : null
+                ? SeenBy(client, place, element)
                 : Gated(place, element) is { } gate ? gate with { Visible = gate.Visible || Reveals(client, element.Id) }
                 : element.FromTheClient ? AsMade(element) with { Visible = element.Visible }
                 : IsShown(element) || Reveals(client, element.Id) ? StateOf(element, place.Copy) : null;
@@ -212,33 +229,32 @@ public sealed partial class Scenery
         if (Elements is null || !_stages.Contains(view.World) || client.Character?.Place.World != view.World)
             return;
         List<long> gone = [];
-        List<ElementState> fresh = [];
-        foreach (var rule in _stages[view.World])
+        List<ElementState> fresh = [], changed = [];
+        foreach (long id in _stages[view.World].Select(rule => rule.Element).Distinct())
         {
-            if (Elements.Of(view.World).GetValueOrDefault(rule.Element) is not { } element
+            if (Elements.Of(view.World).GetValueOrDefault(id) is not { } element
                 || !Touch(SquareOf(element.X, element.Y), view.Square))
                 continue;
-            if (Holds(client, rule.When))
+            if (RuleOf(client, view.World, id) is { } rule)
             {
-                if (view.Shown.Add(element.Id))
-                {
-                    if (rule.Trap is { HalfPeriodMs: > 0 } trap)
-                    {
-                        fresh.Add(Floor(element, trap));
-                        if (view.Timers.Add(element.Id))
-                            _ = AlternateAsync(client, view, element, trap, view.World);
-                    }
-                    else
-                        fresh.Add(StateOf(element, client.Character.Place.Copy));
-                }
+                bool there = view.Shown.TryGetValue(id, out Reveal? last);
+                if (there && last == rule)
+                    continue;
+                view.Shown[id] = rule;
+                ElementState now = rule.Trap is { HalfPeriodMs: > 0 } trap ? Floor(element, trap) : StateBy(rule, element, client.Character.Place.Copy);
+                (there ? changed : fresh).Add(now);
+                if (rule.Trap is { HalfPeriodMs: > 0 } timed && view.Timers.Add(id))
+                    _ = AlternateAsync(client, view, element, timed, view.World);
             }
-            else if (view.Shown.Remove(element.Id))
+            else if (view.Shown.Remove(id))
                 gone.Add(element.Id);
         }
         if (gone.Count > 0)
             await client.SendAsync(new ElementsGone(gone));
         if (fresh.Count > 0)
             await client.SendAsync(new ElementsAppear(fresh));
+        foreach (ElementState each in changed)
+            await client.SendAsync(new ElementChanges(each));
     }
 
     /// <summary>Whether a quest of a player shows it something that others do not see.</summary>
