@@ -77,9 +77,11 @@ public sealed record PlayerCardCosmeticInformation(int CosmeticId, bool Visibili
 
 public sealed record PlayerCardRankingInformation(IReadOnlyList<PlayerCardRankingEntry> Rankings);
 public sealed record PlayerCardRankingEntry(PlayerCardRankingEntryCase RankingCase);
+#if !JONDO_MODERN_PROTOCOL
 public sealed record PlayerCardDreamRanking(int Turn, int Waves, long Rank, int Intensity);
 public sealed record PlayerCardArenaRankings(IReadOnlyList<PlayerCardArenaRanking> Modes);
 public sealed record PlayerCardArenaRanking(ArenaType Mode, int Rating, long Rank, int WinRate);
+#endif
 public sealed record PlayerCardExperienceRanking(long Experience, long Rank);
 public sealed record PlayerCardAchievementRanking(long AchievementPoints, long Rank);
 
