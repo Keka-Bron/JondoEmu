@@ -80,7 +80,8 @@ namespace Jondo.Unity.Server.Handlers
 
         private static IReadOnlyCollection<int>? AreaSkills(FightInstance fight)
         {
-            if (!fight.Rojo.Any(f => !f.EsInvocado && ChallengeWatcher.IsKwapa(f.MonsterId))) return null;
+            if (!fight.Rojo.Any(f => !f.EsInvocado && (ChallengeWatcher.IsKwapa(f.MonsterId)
+                || f.MonsterId is >= 6383 and <= 6394 or 2483 or 2470 or 2564 or 2477 or 2374 or 2471 or 2469 or 2370))) return null;
             var known = new HashSet<int>();
             foreach (var ally in fight.Azul.Where(a => !a.EsInvocado && !a.IsMonster))
             {

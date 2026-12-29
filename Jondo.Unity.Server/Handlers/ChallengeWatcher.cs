@@ -343,6 +343,9 @@ namespace Jondo.Unity.Server.Handlers
                 await EarlySpecialTurnEndedAsync(fight, quien);
                 LateSpecialEnemyTurnEnded(fight, quien);
                 MidSpecialEnemyTurnEnded(fight, quien);
+                if (quien.MonsterId is 6387 or 6463 && quien.IsAlive && LateSpecialInPlay(fight, 515)
+                    && !quien.Buffs.TieneEstado(2086))
+                    await BreakOneAsync(fight, 515, "Kabushido did not use Shishi Sonson");
                 // «Kardorim must never finish his turn adjacent to a fighter» (1121929) counts, in
                 // the official game, the players only: ending beside a player breaks it, ending
                 // beside one of his own Kardoribs does not (screenshots of the official game).
@@ -356,6 +359,8 @@ namespace Jondo.Unity.Server.Handlers
             
             // Summons do not fail challenges
             if (quien.EsInvocado) return;
+
+            await AreaAllyEndAsync(fight, quien);
 
             // Zombi: exactly one MP a turn. The MP lost getting out of a tackle do not count, its
             // description says (1008205), so they are taken off what he spent.
