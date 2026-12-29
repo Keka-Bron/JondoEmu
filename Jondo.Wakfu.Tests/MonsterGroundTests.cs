@@ -104,6 +104,21 @@ public sealed class MonsterGroundTests : IAsyncLifetime
             Assert.All(_monsters.In(area.World).Where(group => group.Area.Name == area.Name).SelectMany(group => group.Monsters), monster => IsRight(monster.Place, area.Name)));
     }
 
+    /// <summary>By the Celestial Sanctuary there are corners with room for one and no more: whoever comes with it is not put off the ground for that.</summary>
+    [Fact]
+    public async Task A_group_in_a_corner_is_smaller_and_not_out_of_place()
+    {
+        if (MapTests.Client is null)
+            return;
+        MonsterArea area = MonsterArea.Load(new WakfuSettings().ContentFolder).First(each => each.Name == "Celestial Cwabs, by the Celestial Sanctuary") with { Passing = true, Groups = 25 };
+        for (int time = 0; time < 12; time++)
+        {
+            IReadOnlyList<MonsterGroup> groups = [.. await _monsters.BringAsync(area)];
+            Assert.NotEmpty(groups);
+            Assert.All(groups.SelectMany(group => group.Monsters), monster => IsRight(monster.Place, area.Name));
+        }
+    }
+
     [Fact]
     public async Task Nothing_grows_where_the_maps_say_nor_out_of_reach()
     {

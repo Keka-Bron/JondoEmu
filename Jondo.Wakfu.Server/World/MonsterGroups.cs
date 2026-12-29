@@ -492,8 +492,10 @@ public sealed class MonsterGroups : IAsyncDisposable
         for (int left = area.Together ? kinds.Length : _dice.Next(area.Smallest, area.Biggest + 1); left > 0; left--)
         {
             bool Fits(Place cell) => area.Within?.Invoke(cell) != false && IsFor(cell);
-            // Where the maps let no monster be, as in some rooms of stories, they are around the first one all the same.
-            Place? place = monsters.Count == 0 ? middle : (IsFor(middle) ? Beside(middle, taken, Fits) : null) ?? (area.Ground is null ? Beside(middle, taken, area.Within) : null);
+            // Where the maps let no monster be, as in some rooms of stories, they are around the first one all the same; so are those that
+            // the group cannot do without. Where there is no room for more of the others, it is smaller.
+            bool anywhere = area.Ground is null && (area.Together || monsters.Count < area.Smallest || !IsFor(middle));
+            Place? place = monsters.Count == 0 ? middle : (IsFor(middle) ? Beside(middle, taken, Fits) : null) ?? (anywhere ? Beside(middle, taken, area.Within) : null);
             if (place is not { } own)
                 break;
             taken.Add((own.X, own.Y));
