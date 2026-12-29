@@ -93,6 +93,11 @@ public sealed class TypedCombatMovementTests
         using var battle = new Battle(pipe.Session);
         var fight = battle.Fight;
         fight.KoliseoMode = 2;
+#if !JONDO_MODERN_PROTOCOL
+        // Two fighters in turn order. Ballots first open at the beginning of round 3.
+        for (int i = 0; i < 4; i++) fight.NextTurn();
+        Assert.Equal(3, fight.RoundNumber);
+#endif
         fight.Azul.Add(new Fighter { Id = ally.Session.CharacterId, CurrentHP = 100, MaxHP = 100 });
         ally.Session.State.IsInFight = true;
         ally.Session.State.FightId = fight.FightId;
@@ -150,12 +155,18 @@ public sealed class TypedCombatMovementTests
         Assert.Equal(Convert.FromHexString("0A020A0012020A00"), reply.Content.Value.ToByteArray());
 #else
         Assert.Equal("luw", reply.Alias);
-        Assert.Equal(FightProtocol.BuildSurrenderOptions(), reply.Content.Value.ToByteArray());
+        Assert.Equal(Convert.FromHexString("08011A041A02080322041A021003"), reply.Content.Value.ToByteArray());
 #endif
         var options = Assert.IsType<SurrenderInfoResponse>(Codec.Decode(frame).Content);
+#if !JONDO_MODERN_PROTOCOL
+        Assert.True(options.HasSanction);
+        Assert.Equal(3, Assert.IsType<SurrenderAvailabilityCaseBeforeTurn>(options.SurrenderResponse!.ResponseCase).Value.MinTurnForSurrender);
+        Assert.Equal(3, Assert.IsType<SurrenderVoteAvailabilityCaseBeforeTurn>(options.SurrenderVoteResponse!.ResponseCase).Value.MinTurnForSurrenderVote);
+#else
         Assert.False(options.HasSanction);
         Assert.IsType<SurrenderAvailabilityCaseAvailable>(options.SurrenderResponse!.ResponseCase);
         Assert.IsType<SurrenderVoteAvailabilityCaseAvailable>(options.SurrenderVoteResponse!.ResponseCase);
+#endif
         await pipe.Finish();
     }
 
