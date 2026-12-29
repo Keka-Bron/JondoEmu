@@ -107,6 +107,27 @@ namespace Jondo.Unity.Tests.Combat
         // ─── The leagues ────────────────────────────────────────────────────────────────────
 
         [Fact]
+        public void Legend_position_counts_other_worlds_and_breaks_ties_without_ghosts()
+        {
+            using var db = new Microsoft.Data.Sqlite.SqliteConnection("Data Source=:memory:");
+            db.Open();
+            using var sql = db.CreateCommand();
+            sql.CommandText = @"CREATE TABLE Characters(Id INTEGER, ServerId INTEGER);
+                INSERT INTO Characters VALUES (1,290),(2,291),(3,290),(4,291),(5,291),(6,291),(7,291);
+                CREATE TABLE KoliseoRatings(CharacterId INTEGER, Season INTEGER, Mode INTEGER,
+                    PlacementLeft INTEGER, League INTEGER, Rating INTEGER);
+                INSERT INTO KoliseoRatings VALUES (1,1,0,0,47,4000),(2,1,0,0,47,4100),(3,1,0,0,47,4000),
+                    (4,1,0,0,47,4000),(5,2,0,0,47,4100),(6,1,1,0,47,4100),(7,1,0,1,47,4100),(8,1,0,0,47,4300);";
+            sql.ExecuteNonQuery();
+            var row = new KoliseoLadder.Standing { CharacterId = 3, Season = 1, Mode = 0, League = 47,
+                Rating = 4000, PlacementLeft = 0 };
+            row.LadderPosition = KoliseoLadder.LegendPosition(db, row);
+            Assert.Equal(3, row.LadderPosition);
+            var view = ArenaPlayerInformationMessages.Snapshot(new[] { row }, null, DateTime.UtcNow);
+            Assert.Equal(3, Assert.Single(view.ArenaRanks).LeagueRanking!.LadderPosition);
+        }
+
+        [Fact]
         public void The_leagues_are_the_clients_twenty_six()
         {
             var all = KoliseoLeagues.All;
@@ -126,7 +147,17 @@ namespace Jondo.Unity.Tests.Combat
             Assert.Equal(6, KoliseoLeagues.Place(0));
             Assert.Equal(6, KoliseoLeagues.Place(419));
             Assert.Equal(7, KoliseoLeagues.Place(420));
-            Assert.Equal(46, KoliseoLeagues.Place(4000));
+            Assert.Equal(46, KoliseoLeagues.Place(3999));
+            if (Jondo.Unity.Protocol.Game.Wire.GameCodec.JondoVersion.StartsWith("3.6.", StringComparison.Ordinal))
+            {
+                Assert.Equal(47, KoliseoLeagues.Place(4000));
+                Assert.Equal(47, KoliseoLeagues.Move(46, 4000));
+                Assert.Equal(47, KoliseoLeagues.Move(45, 4000));
+                Assert.Equal(46, KoliseoLeagues.Move(46, 3999));
+                Assert.Equal(47, KoliseoLeagues.Move(47, 3999));
+                Assert.Equal(46, KoliseoLeagues.Move(47, 3998));
+            }
+            else Assert.Equal(46, KoliseoLeagues.Place(4000));
             Assert.Equal(47, KoliseoLeagues.Place(4001));
             Assert.Equal(47, KoliseoLeagues.Place(9000));
         }
