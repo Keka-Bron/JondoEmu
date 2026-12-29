@@ -14608,6 +14608,7 @@ namespace Jondo.Unity.Server.Handlers
             bool azulGana = fight.SigueVivo(FightInstance.Azules);
 
             var gente = Publico(fight);
+            Managers.GargandiasWeek.Finish(fight, azulGana);
             PlanRewards(fight);
             await SettleSoulCapturesAsync(fight);
             AlignmentWar.Plan(fight, azulGana);
