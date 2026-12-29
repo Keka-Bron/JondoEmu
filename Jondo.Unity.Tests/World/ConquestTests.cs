@@ -218,6 +218,19 @@ namespace Jondo.Unity.Tests.World
             Assert.Equal(1, war.SideOf(1).Domination);
         }
 
+        [Theory]
+        [InlineData(true, 0, 3, 1570, 3)]
+        [InlineData(true, KothRoles.Champion, 2, 1570, 4)]
+        [InlineData(false, 0, 3, 1571, 1)]
+        [InlineData(false, KothRoles.Champion, 3, 1571, 2)]
+        public void Combat_notice_reports_the_individual_contribution(bool won, int role, int defeated, int id, int units)
+        {
+            var notice = ConquestHandler.CombatNotice(won, role, defeated);
+            Assert.Equal(Game.TextInformationType.TextInformationMessage, notice.MessageType);
+            Assert.Equal(id, notice.MessageId);
+            Assert.Equal((units * Conquests.PointsPerFighter).ToString(CultureInfo.InvariantCulture), Assert.Single(notice.Parameters));
+        }
+
         /// <summary>An aggression won gives its points, and lost takes them away.</summary>
         [Fact]
         public void Aggressions_give_and_take_points()
