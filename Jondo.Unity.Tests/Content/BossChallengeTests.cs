@@ -74,13 +74,16 @@ namespace Jondo.Unity.Tests.Content
             if (!Available) return;
             Load();
 
-            // 1004 remains unimplemented. 124 "Manos limpias" (Sd!0)
+            // 124 "Manos limpias" (Sd!0)
             // is judged now, as the generic 19 it copies.
             Assert.True(Challenges.Get(124)!.Judged);
             Assert.Equal(ChallengeWatcher.ManosLimpias, Challenges.KindOf(124));
             Assert.True(Challenges.Get(296)!.Judged);
             Assert.True(Challenges.Get(983)!.Judged);
-            Assert.False(Challenges.Get(1004)!.Judged);
+            // Gourlo may have its own evaluator on another branch. Check that the
+            // catalogue never imposes the objective without that evaluator.
+            var gourlo = Challenges.Imposed(new[] { 1051 }, new int[0], players: 1, monsterCount: 4);
+            Assert.Equal(Challenges.Get(1004)!.Judged, gourlo.Any(ch => ch.Id == 1004));
 
             // Merkator also imposes Mystique at any party size.
             var alone = Challenges.Imposed(new[] { 3534 }, new int[0], players: 1, monsterCount: 4);
