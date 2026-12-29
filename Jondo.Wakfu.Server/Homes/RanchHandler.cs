@@ -33,8 +33,8 @@ public sealed partial class RanchHandler(IWakfuRanches store, WorldEntry worlds,
     /// </summary>
     private const int EachDay = 3, AtMost = 40, Bearable = 6;
 
-    /// <summary>Ours: an island nobody has been to is mostly full of litter, whose powder is for the first buildings.</summary>
-    internal int AtFirst { get; set; } = 200;
+    /// <summary>Ours: how much litter an island nobody has been to has, as the picture in the client's guide shows; its powder is for the first buildings.</summary>
+    internal int AtFirst { get; set; } = 80;
 
     private const int MostLooks = 32, MostPieces = 8;
 
@@ -311,7 +311,10 @@ public sealed partial class RanchHandler(IWakfuRanches store, WorldEntry worlds,
     }
 
     private RanchBuildingSheet SheetOf(PlacedBuilding building) =>
-        new(building.Uid, building.Kind, LookOf(building).Id, new Turn(building.Joined, building.Turn), building.X, building.Y, building.Quantity > 0 ? building.Supply : -1, building.Quantity) { Pieces = PiecesOf(building) };
+        new(building.Uid, building.Kind, LookOf(building).Id, new Turn(building.Joined, building.Turn), building.X, building.Y, HeldIn(building)?.Item ?? -1, building.Quantity) { Pieces = PiecesOf(building) };
+
+    /// <summary>What there is in a building; null when it is empty.</summary>
+    private RanchSupply? HeldIn(PlacedBuilding building) => building.Quantity > 0 ? _buildings[building.Kind].Supplies.FirstOrDefault(supply => supply.Slot == building.Supply) : null;
 
     private RanchBuildingVersion LookOf(PlacedBuilding building) => _buildings[building.Kind].VersionFor(building.Quantity > 0 ? building.Supply : -1);
 
