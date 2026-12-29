@@ -636,6 +636,9 @@ public sealed partial class HeroTests
         await client.WaitForAsync("FightCreationEnd");
         Fight fight = _server.Parts.Fights.Of(me)!;
         Assert.Equal(_first, Assert.Single(fight.Fighters, each => each.Team == 0).Id);
+        // The mat in the middle of the dojo and what goes round it, with the bag on its middle and the player three cells in front.
+        Assert.Equal((-5, 5, -18, -8), (fight.Arena.All.Min(cell => cell.X), fight.Arena.All.Max(cell => cell.X), fight.Arena.All.Min(cell => cell.Y), fight.Arena.All.Max(cell => cell.Y)));
+        Assert.Equal([(0, -10), (0, -13)], fight.Fighters.Select(each => (each.Cell.X, each.Cell.Y)));
         await client.SayAsync("FightReadyRequest", WorldChannel, new WireWriter().Bool(true).ToArray());
         await client.WaitForAsync("FighterTurnStart");
         if (lesson.FromBehind)                           // the cell behind the bag, and those from where it is not hit well
@@ -710,6 +713,71 @@ public sealed partial class HeroTests
     }
 
     private ItemHandler Items => (ItemHandler)typeof(WakfuServer).GetField("_items", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(_server)!;
+
+    /// <summary>
+    /// The three of the hideout are found out and taken to the court, where each one testifies when asked, with a hero along; and who
+    /// had come out of an empty hideout goes on in the court.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task The_suspects_of_the_hideout_testify_in_the_court(bool alreadyOut)
+    {
+        if (MapTests.Client is null)
+            return;
+        const int hunt = 3972, truth = 3973, judge = 4573;
+        (int Kind, long Action, int Moment)[] suspects = [(4693, 979, 19559), (4695, 977, 19564), (4694, 978, 19568)];
+        foreach (long id in new[] { _first, _hero })
+        {
+            _store.Save(_store.Of(Player).Single(each => each.Id == id) with { Place = alreadyOut ? new Place(527, -23, 2, 0) : new Place(1094, -18, -91, 30), Experience = Experience.Of(42) });
+            _store.Storage.Quests.Save(id, alreadyOut
+                ? new QuestLog { Started = { [truth] = 1 }, Finished = { [hunt] = 1 } }
+                : new QuestLog { Started = { [hunt] = 1 }, Goals = { 8452, 8453, 8454, 8455 } });
+        }
+
+        using FakeClient client = await EnterWithHeroAsync();
+        async Task PlayedAsync(int scene, int moment, int actors, int ends)
+        {
+            await SettleAsync(client);
+            var told = new WireReader(client.Heard.Last(each => each.Name == "SceneMoment").Body);
+            Assert.False(told.Bool());
+            Assert.Equal((moment, scene, actors), (told.Int(), told.Int(), told.Byte()));
+            Assert.All(Enumerable.Range(0, actors), _ => Assert.NotEqual(0, told.Long()));
+            await client.SayAsync("SceneMomentRequest", WorldChannel, new WireWriter().Int(ends).ToArray());
+            await SettleAsync(client);
+        }
+
+        async Task ThroughAsync(long door, int exit)
+        {
+            await client.SayAsync("TeleporterUseRequest", WorldChannel, new WireWriter().Long(door).Int(exit).Bool(false).Int(0).ToArray());
+            await client.WaitForAsync("EnterWorld");
+            await client.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+        }
+
+        if (alreadyOut)
+            await ThroughAsync(29381, 3152);
+        else
+        {
+            await ThroughAsync(29378, 3149);
+            await PlayedAsync(2327, 19571, 3, 2);
+            await client.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+        }
+
+        Assert.All(new[] { _first, _hero }, id => Assert.Contains(truth, _store.Storage.Quests.Of(id).Started.Keys));
+        await PlayedAsync(2321, 19518, 3, 2);
+        Npc[] people = [.. NpcContent.Load(new WakfuSettings().ContentFolder).Npcs];
+        Assert.Contains(people, each => each.World == 1214 && each.Kind == judge);
+        var near = new Place(1214, 5, -9, 6);
+        foreach (var (kind, action, moment) in suspects)
+        {
+            int index = Array.FindIndex(people, each => each.World == 1214 && each.Kind == kind);
+            WakfuConnection side = _server.Parts.Population.Everybody().Single();
+            side.Character = side.Character! with { Place = new Place(1214, 0, 0, 0) };         // the client asks from the entrance, without walking up
+            await client.SayAsync("NpcActionRequest", WorldChannel, new WireWriter().Long(-1_000_001 - index).Long(action).ToArray());
+            await PlayedAsync(2321, moment, 3, 42);
+            Assert.Equal(near, side.Character.Place);
+        }
+    }
 
     [Fact]
     public async Task What_a_player_does_counts_for_the_quests_of_its_heroes_too()

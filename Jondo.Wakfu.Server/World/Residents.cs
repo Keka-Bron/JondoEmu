@@ -115,6 +115,9 @@ public sealed record Deed
     /// <summary>The cells where that fight begins, the player's first and then those of the monsters; by lot when it says nothing.</summary>
     public IReadOnlyList<IReadOnlyList<int>> Starts { get; init; } = [];
 
+    /// <summary>The ground of that fight, when it is not all there is around: the x and y of its middle, and how far it goes each way.</summary>
+    public IReadOnlyList<int> Ground { get; init; } = [];
+
     /// <summary>What happens when that fight is over: once it is won, or whatever comes of it.</summary>
     public Deed? Won { get; init; }
     public Deed? Lost { get; init; }
@@ -248,8 +251,11 @@ public sealed partial class Residents(NpcContent content, QuestHandler quests, A
 
     private const short Level = 1;
 
-    /// <summary>How far one can be from somebody and still talk; the client walks up first.</summary>
+    /// <summary>How far one can be from somebody and still talk; the client walks up first, but for the actions in <see cref="FromAfar"/>.</summary>
     private const int Earshot = 6;
+
+    /// <summary>What the client asks of a kind of person from wherever the player sees it, as the testimony of a suspect in a court.</summary>
+    internal IReadOnlySet<(int Kind, long Action)> FromAfar { get; set; } = new HashSet<(int, long)>();
 
     /// <summary>What they say. Until the client's folder is at hand there is nothing, and nobody is there.</summary>
     /// <summary>Somebody learns a craft from its master.</summary>
@@ -666,7 +672,7 @@ public sealed partial class Residents(NpcContent content, QuestHandler quests, A
             && MonstersHere(player.Place).FirstOrDefault(group => group.Monsters[0].Kind.Id == deed.AttackGroup) is { } target)
             await AttackAsync(client, target.Monsters[0].Id);
         if (deed.Fight != 0)
-            await MeetAsync(client, [deed.Fight, .. deed.With], new Fights.Ordeal(deed.Health, deed.Rounds, deed.Damage) { States = deed.States, OwnStates = deed.OwnStates, FromBehind = deed.FromBehind, Starts = deed.Starts }, AfterAsync);
+            await MeetAsync(client, [deed.Fight, .. deed.With], new Fights.Ordeal(deed.Health, deed.Rounds, deed.Damage) { States = deed.States, OwnStates = deed.OwnStates, FromBehind = deed.FromBehind, Starts = deed.Starts, Ground = deed.Ground }, AfterAsync);
         if (deed.Puzzle is { } puzzle)
             await PlayAsync(client, puzzle, AfterAsync);
 
@@ -726,7 +732,8 @@ public sealed partial class Residents(NpcContent content, QuestHandler quests, A
         long index = FirstId - id;
         if (index < 0 || index >= _npcs.Count || _npcs[(int)index] is not { } npc
             || client.Character is not { Place: var place } || place.World != npc.World || !Visible(client, npc)
-            || Math.Abs(place.X - npc.X) > Earshot || Math.Abs(place.Y - npc.Y) > Earshot)
+            || !(FromAfar.Contains((npc.Kind, action)) ? Scenery.IsAround(place, new Place(npc.World, npc.X, npc.Y, npc.Altitude))
+                : Math.Abs(place.X - npc.X) <= Earshot && Math.Abs(place.Y - npc.Y) <= Earshot))
         {
             if (!await Touched(client, id, action))
                 log($"character {client.Character?.Id} cannot talk to {id}");

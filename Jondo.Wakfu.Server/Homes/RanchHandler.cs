@@ -40,7 +40,10 @@ public sealed partial class RanchHandler(IWakfuRanches store, WorldEntry worlds,
     /// <summary>The numbers of the labels of what is done with a dead creature, and of calling a living one.</summary>
     private const int Bury = 484, Cry = 485, Call = 459;
 
-    private const int Walks = 1, Eats = 4, Drinks = 5, PlaysWithAnother = 6, PlaysAlone = 9, Sleeps = 10;
+    private const int Walks = 1, PlaysWithPlayer = 3, Eats = 4, Drinks = 5, PlaysWithAnother = 6, Fights = 7, PlaysAlone = 9, Sleeps = 10;
+
+    /// <summary>How near a creature has to be of a player to play with it.</summary>
+    private const int Beside = 2;
 
     private readonly Lock _gate = new();
     private readonly CancellationTokenSource _stop = new();
@@ -765,7 +768,7 @@ public sealed partial class RanchHandler(IWakfuRanches store, WorldEntry worlds,
         if (store.Of(account).Creatures.Find(each => each.Uid == uid && each.Ranch == kind.Id) is not { } creature
             || _creatures.GetValueOrDefault(creature.Kind) is not { } sort || sort.Cares.FirstOrDefault(each => each.Id == action) is not { Milliseconds: > 0 } care || creature.Alive == care.Label is Bury or Cry)
             return;
-        Reaction? reaction = care.Label is Bury or Cry or Call ? null : WellBeing.To(care.Label, sort, creature.Done);
+        Reaction? reaction = care.Label is Bury or Cry or Call ? null : WellBeing.To(care.Label, sort, creature.Done, WellBeing.WantsTreat(creature));
         if (care.Item != 0)
         {
             // One treat a cycle: whoever insists keeps it.
@@ -935,13 +938,59 @@ public sealed partial class RanchHandler(IWakfuRanches store, WorldEntry worlds,
 
     private async Task BehaveAsync(RanchKind kind, long account, Creature creature, List<Creature> all)
     {
-        Creature? friend = all.Find(each => each.Uid != creature.Uid && Math.Max(Math.Abs(each.X - creature.X), Math.Abs(each.Y - creature.Y)) <= FarthestWalk);
-        RanchBehaviour[] can = [.. _creatures[creature.Kind].Behaviours.Where(each => each.Sort is PlaysAlone or Sleeps || (each.Sort == PlaysWithAnother && friend is not null))];
-        if (can.Length == 0 || IsBusy(creature.Uid))
+        if (IsBusy(creature.Uid))
+            return;
+        PaddockSheet? paddock = store.Of(account).Ranches.GetValueOrDefault(kind.Id) is { } ranch ? PaddockAt(PaddocksOf(kind, ranch, SectorAt(kind, creature.X, creature.Y)), creature.X, creature.Y) : null;
+        bool IsNear(int x, int y, int cells) => paddock?.Inside.Contains((x, y)) == true && Math.Max(Math.Abs(x - creature.X), Math.Abs(y - creature.Y)) <= cells;
+        Creature? other = all.Find(each => each.Uid != creature.Uid && !IsBusy(each.Uid) && IsNear(each.X, each.Y, FarthestWalk));
+        bool rivals = other is not null && WellBeing.AreRivals(_creatures[creature.Kind].Family, _creatures[other.Kind].Family);
+        WakfuCharacter? player = population.Everybody().Select(each => each.Character).OfType<WakfuCharacter>()
+            .FirstOrDefault(each => (each.Place.World, each.Place.Copy) == (kind.World, HavenBag.CopyOf(account)) && IsNear(each.Place.X, each.Place.Y, FarthestWalk));
+        RanchBehaviour[] can = [.. _creatures[creature.Kind].Behaviours.Where(each => each.Sort switch
+        {
+            PlaysAlone or Sleeps => true,
+            PlaysWithAnother => other is not null && !rivals,
+            Fights => rivals,
+            PlaysWithPlayer => player is not null,
+            _ => false,
+        })];
+        if (can.Length == 0)
             return;
         RanchBehaviour chosen = can[_luck.Next(can.Length)];
-        await BeBusyAsync(kind, account, creature.Uid, TimeSpan.FromMilliseconds(BehaviourTime));
-        await TellAsync(kind, account, new CreatureBehaves(kind.World, SectorAt(kind, creature.X, creature.Y), creature.Uid, chosen.Id, BehaviourTime, chosen.Sort == PlaysWithAnother ? friend!.Uid : 0));
+        // It comes to the player first, and plays with it another time that it finds itself there.
+        if (chosen.Sort == PlaysWithPlayer && !IsNear(player!.Place.X, player.Place.Y, Beside))
+        {
+            await WalkAsync(kind, account, creature.Uid, (player.Place.X, player.Place.Y));
+            return;
+        }
+
+        if (chosen.Sort == PlaysAlone && WellBeing.WantsTreat(creature))
+        {
+            await TellAsync(kind, account, new CreatureReacts(kind.World, creature.Uid, (int)Reaction.WantsTreat));
+            return;
+        }
+
+        TimeSpan time = TimeSpan.FromMilliseconds(BehaviourTime);
+        await BeBusyAsync(kind, account, creature.Uid, time);
+        if (chosen.Sort is PlaysWithAnother or Fights)
+            await BeBusyAsync(kind, account, other!.Uid, time);
+        long with = chosen.Sort switch { PlaysWithAnother or Fights => other!.Uid, PlaysWithPlayer => player!.Id, _ => 0 };
+        await TellAsync(kind, account, new CreatureBehaves(kind.World, SectorAt(kind, creature.X, creature.Y), creature.Uid, chosen.Id, BehaviourTime, with));
+        if (chosen.Sort == PlaysWithPlayer)
+            _ = LaterAsync(time, async () =>
+            {
+                lock (_gate)
+                {
+                    RanchBook book = store.Of(account);
+                    if (book.Creatures.FindIndex(each => each.Uid == creature.Uid) is >= 0 and var at)
+                    {
+                        book.Creatures[at] = book.Creatures[at] with { Cared = true };
+                        store.Save(book);
+                    }
+                }
+
+                await TellAsync(kind, account, new CreatureReacts(kind.World, creature.Uid, (int)Reaction.Happy));
+            });
     }
 
     /// <summary>A creature walks inside its paddock: towards somebody, or wherever it likes.</summary>

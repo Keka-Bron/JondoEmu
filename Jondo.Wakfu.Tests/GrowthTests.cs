@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Sockets;
 using Jondo.Wakfu.Protocol;
 using Jondo.Wakfu.Protocol.Messages;
+using Jondo.Wakfu.Protocol.Wire;
 using Jondo.Wakfu.Server;
 using Jondo.Wakfu.Server.Characters;
 using Jondo.Wakfu.Server.Crafts;
@@ -23,6 +24,16 @@ public sealed class GrowthTests
         var maps = new WorldMaps(folder);
         IReadOnlyDictionary<int, Monster> kinds = Monster.All(folder);
         return new ResourceFields(folder, maps, new WorldElements(folder), new Territories(folder, maps, kinds, new Dungeons(folder, maps, kinds)), population, _clock);
+    }
+
+    /// <summary>The client draws a resource one below what it is told, and it stands on its floor: ore on the top of its rock.</summary>
+    [Fact]
+    public void A_resource_is_told_one_over_its_floor()
+    {
+        const int altitude = 4, floor = 3;
+        var writer = new WireWriter();
+        new ResourceAppears(new GroundResource(37, 8, 9, floor, 1)).Write(writer);
+        Assert.Equal(floor + 1, new ProtoReader(writer.ToArray()).Number(altitude));
     }
 
     /// <summary>The client marks the cells of the ores and the shoals one by one: half of them had nothing, and the mines with no protector had none.</summary>

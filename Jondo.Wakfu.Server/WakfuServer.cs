@@ -557,6 +557,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _fights.Rifts = _machines.Rifts.Values.ToLookup(rift => rift.World).ToDictionary(same => same.Key, same => same.First());
         _fights.WorldLoots = WorldLoot.All(folder);
         IReadOnlyDictionary<int, Monster> kinds = Monster.All(folder);
+        _residents.FromAfar = kinds.Values.SelectMany(kind => kind.Actions.Where(action => !action.Near).Select(action => (kind.Id, (long)action.Id))).ToHashSet();
         var dungeons = new Dungeons(folder, _walks.Maps, kinds, _content);
         var territories = new Territories(folder, _walks.Maps, kinds, dungeons);
         _population.Monsters = new MonsterGroups(_walks.Maps, kinds, MonsterArea.Load(_content)) { Holds = _scenery.Holds, Dungeons = dungeons, Territories = territories, LivingStore = _living, Beaten = _doors.BeatenAsync, Dropped = _doors.Forget };

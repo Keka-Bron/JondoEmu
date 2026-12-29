@@ -56,7 +56,8 @@ public readonly record struct MonsterCollect(int Id, int Craft, int Level, int L
 }
 
 /// <summary>Something its client offers to do with it, talking for one, and when it does.</summary>
-public readonly record struct MonsterAction(int Id, int Kind, string When)
+/// <param name="Near">Whether the client walks up to it first; if not, it asks for it from wherever the player is.</param>
+public readonly record struct MonsterAction(int Id, int Kind, string When, bool Near)
 {
     /// <summary>Those that a script or a conversation answers.</summary>
     public const int Script = 1, Talk = 4;
@@ -225,9 +226,10 @@ public sealed record Monster(int Id, int Family, int MinLevel, int MaxLevel)
     /// <summary>What a player may do with it besides fighting it.</summary>
     private static MonsterAction Action(RowReader row)
     {
-        var action = new MonsterAction(row.Int(), row.Byte(), row.Text());
+        int id = row.Int(), kind = row.Byte();
+        string when = row.Text();
         row.Bool();
-        row.Bool();
+        var action = new MonsterAction(id, kind, when, row.Bool());
         row.Int();
         row.Bool();
         row.Int();

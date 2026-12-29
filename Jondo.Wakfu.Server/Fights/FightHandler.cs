@@ -349,7 +349,8 @@ public sealed partial class FightHandler(
         Place At(Place place, int which) => starts is not null && which < starts.Count ? place with { X = starts[which][0], Y = starts[which][1] } : place;
         Func<int, int, bool>? shut = Shut(client, character.Place);
         Func<Cell, bool> taken = walks.TakenUp(client, character.Place);
-        Arena arena = starts is not null ? new Arena(At(character.Place, 0), walks.Maps, shut: shut, taken: taken)
+        Arena arena = starts is not null ? new Arena(At(character.Place, 0), walks.Maps, shut: shut, taken: taken,
+                centre: group.Ordeal.Ground is [var x, var y, _] ? (x, y) : null, reach: group.Ordeal.Ground is [_, _, var reach] ? reach : null)
             : new Arena[] { Arena.Between(character.Place, attacked.Place, walks.Maps, shut, taken), Arena.Between(attacked.Place, character.Place, walks.Maps, shut, taken) }.MaxBy(each => each.Count)!;
         arena.Rooms = walks.Rooms;
         // Nobody is attacked through a door that is shut.

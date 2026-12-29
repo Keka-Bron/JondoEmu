@@ -4,12 +4,18 @@ using Jondo.Wakfu.Server.Data;
 
 namespace Jondo.Wakfu.Server.Homes;
 
-/// <summary>How a creature takes what is done with it, and how it shines after a wash: what the client has for its ranches, by its particles.</summary>
+/// <summary>
+/// How a creature takes what is done with it, and how it shines after a wash: what the client has for its ranches, by its
+/// particles. Its texts say which is more: confetti is ":D" (ranch.monster.amused), a heart ":)", the dots ":|" and a scribble ":(".
+/// </summary>
 public enum Reaction
 {
     Indifferent = 192001,
     Amused = 192002,
     Happy = 192003,
+
+    /// <summary>It thinks of a sweet.</summary>
+    WantsTreat = 192010,
     Unhappy = 192014,
     Clean = 192015,
 }
@@ -34,23 +40,52 @@ public static partial class WellBeing
     }
 
     /// <summary>The labels of the client for what is done with a creature.</summary>
-    public const int Play = 478, Treat = 479, Brush = 480, Wash = 481;
+    public const int Stroke = 477, Play = 478, Treat = 479, Brush = 480, Wash = 481, Story = 482, Lullaby = 483;
 
     /// <summary>The traits of the client for the outer forms that have something to brush, for the age of a creature, and for one that needs a wash.</summary>
     public const int Feathers = 10, Fur = 12, Age = 1, Dirty = 68;
 
     /// <summary>
     /// How a creature takes something. The client has the bubbles, but which one comes is a matter of the server: that is
-    /// ours. The second time in a cycle leaves it as it was, and nobody likes a brush on a shell or a stone.
+    /// ours. Each family has its own tastes, always the same; the second time in a cycle leaves a creature as it was, and
+    /// one that wants a treat cares for nothing else before it.
     /// </summary>
     /// <param name="before">What has been done with it before in this cycle.</param>
-    public static Reaction To(int label, RanchCreature creature, IEnumerable<int> before) => label switch
+    public static Reaction To(int label, RanchCreature creature, IReadOnlyCollection<int> before, bool wantsTreat = false) =>
+        before.Contains(label) ? Reaction.Indifferent
+        : label == Treat ? Reaction.Amused
+        : wantsTreat && !before.Contains(Treat) ? Reaction.Indifferent
+        : TasteOf(creature, label);
+
+    /// <summary>
+    /// Ours: of all that can be done with them there is one thing that a family loves, another that it cannot stand, one that
+    /// is all the same to it, and it likes the rest. Nobody likes a brush on a shell or a stone: how each one is outside the client says.
+    /// </summary>
+    private static Reaction TasteOf(RanchCreature creature, int label)
     {
-        Brush when !creature.Traits.Any(trait => trait is Feathers or Fur) => Reaction.Unhappy,
-        _ when before.Contains(label) => Reaction.Indifferent,
-        Play or Treat => Reaction.Amused,
-        _ => Reaction.Happy,
-    };
+        bool hairy = creature.Traits.Any(trait => trait is Feathers or Fur);
+        if (label == Brush && !hairy)
+            return Reaction.Unhappy;
+        int[] things = hairy ? [Stroke, Play, Brush, Wash, Story, Lullaby] : [Stroke, Play, Wash, Story, Lullaby];
+        int loves = creature.Family % things.Length, others = things.Length - 1;
+        int hates = (loves + 1 + creature.Family / things.Length % others) % things.Length;
+        int ignores = Enumerable.Range(1, others).Select(next => (hates + next) % things.Length).First(each => each != loves);
+        int at = Array.IndexOf(things, label);
+        return at == loves ? Reaction.Amused : at == hates && hairy ? Reaction.Unhappy : at == ignores ? Reaction.Indifferent : Reaction.Happy;
+    }
+
+    /// <summary>Ours: one cycle in so many a creature is after a treat.</summary>
+    private const int BetweenTreats = 4;
+
+    public static bool WantsTreat(Creature creature) => (creature.Uid + creature.Cycles) % BetweenTreats == 0 && !creature.Done.Contains(Treat);
+
+    /// <summary>
+    /// Ours: the families that cannot stand each other, who hunts and who is hunted: chachas and rats, mulous and both sorts of
+    /// gobballs, crows and tofus, skouales and pichons. The client only has how two creatures fight, with the angry eyes, for any two of them.
+    /// </summary>
+    private static readonly HashSet<(int, int)> Rivals = [(3, 19), (17, 4), (17, 12), (16, 5), (31, 27)];
+
+    public static bool AreRivals(int family, int other) => Rivals.Contains((family, other)) || Rivals.Contains((other, family));
 
     /// <summary>What a creature gives after a cycle in which it has felt like that.</summary>
     public static IReadOnlyList<(int Item, int Quantity)> Gifts(LootList list, int mood, Random luck)

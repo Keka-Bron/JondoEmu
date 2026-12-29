@@ -16,7 +16,10 @@ public sealed record ResourcesAppear(int SquareX, int SquareY, IReadOnlyList<Gro
         writer.Raw(all.ToArray());
     }
 
-    internal static ProtoWriter Pack(GroundResource one) => new ProtoWriter().Number(1, one.Kind).Number(2, one.X).Number(3, one.Y).Number(4, one.Altitude)
+    /// <summary>The client draws it one below the altitude it is told (bQX.b): told that of its floor, ore sinks into its rock.</summary>
+    private const int Above = 1;
+
+    internal static ProtoWriter Pack(GroundResource one) => new ProtoWriter().Number(1, one.Kind).Number(2, one.X).Number(3, one.Y).Number(4, one.Altitude + Above)
                 .Number(5, one.Step).Flag(6, false).Number(7, 0).Number(8, 0);
 }
 
@@ -117,6 +120,15 @@ public sealed record CollectDone(int Craft, IReadOnlyList<ItemPut> Items) : IToC
         foreach (ItemPut each in Items)
             writer.Long(each.Uid).Int(each.Item.Kind).Byte(each.Item.Quantity).Long(each.Bag);
     }
+}
+
+/// <summary>A particle goes about with somebody of the world for a while.</summary>
+public sealed record ActorParticle(long ActorId, int Particle, int Seconds) : IToClient
+{
+    /// <summary>The client counts it in milliseconds, in 32 bits: some 24 days.</summary>
+    public const int Longest = int.MaxValue / 1000;
+
+    public void Write(WireWriter writer) => writer.Long(ActorId).Int(Particle).Int(Seconds).Bool(true);
 }
 
 /// <summary>A monster of the world gets one of its properties.</summary>

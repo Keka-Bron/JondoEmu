@@ -99,16 +99,39 @@ public sealed class RanchTests : IAsyncLifetime
     [Fact]
     public void A_creature_shows_how_it_takes_what_is_done_with_it()
     {
-        RanchCreature With(params int[] traits) => new(1, 1, 1, 1, 1, [], [], traits);
-        const int Stroke = 477;
-        Assert.Equal(Reaction.Happy, WellBeing.To(Stroke, With(), []));
-        Assert.Equal(Reaction.Indifferent, WellBeing.To(Stroke, With(), [WellBeing.Brush, Stroke]));
-        Assert.Equal(Reaction.Amused, WellBeing.To(WellBeing.Treat, With(), [Stroke]));
-        Assert.Equal(Reaction.Happy, WellBeing.To(WellBeing.Brush, With(WellBeing.Fur), []));
-        Assert.Equal(Reaction.Unhappy, WellBeing.To(WellBeing.Brush, With(86), []));
-        Assert.Equal(Reaction.Happy, WellBeing.To(WellBeing.Wash, With(), []));
+        RanchCreature Of(int family, params int[] traits) => new(1, 1, 1, 1, family, [], [], traits);
+        int[] things = [WellBeing.Stroke, WellBeing.Play, WellBeing.Brush, WellBeing.Wash, WellBeing.Story, WellBeing.Lullaby];
+        Reaction[] Tastes(RanchCreature creature) => [.. things.Select(thing => WellBeing.To(thing, creature, []))];
+        for (int family = 1; family <= 54; family++)
+        {
+            RanchCreature creature = Of(family, WellBeing.Fur), bare = Of(family, 86);
+            Assert.Equal(Tastes(creature), Tastes(creature with { Id = 2, Breed = 7 }));                     // all of a family have the same
+            foreach (var (how, many) in new[] { (Reaction.Amused, 1), (Reaction.Happy, 3), (Reaction.Indifferent, 1), (Reaction.Unhappy, 1) })
+                Assert.Equal(many, Tastes(creature).Count(each => each == how));
+            Assert.Equal(WellBeing.Brush, things[Array.IndexOf(Tastes(bare), Reaction.Unhappy)]);
+            Assert.Single(Tastes(bare), Reaction.Amused);
+            // The second time in a cycle leaves it as it was, and so does all else before the treat that it is after.
+            Assert.All(things, thing => Assert.Equal(Reaction.Indifferent, WellBeing.To(thing, creature, [thing])));
+            Assert.All(things, thing => Assert.Equal(Reaction.Indifferent, WellBeing.To(thing, creature, [], wantsTreat: true)));
+            Assert.Equal(Reaction.Amused, WellBeing.To(WellBeing.Treat, creature, [], wantsTreat: true));
+            Assert.Equal(Tastes(creature), things.Select(thing => WellBeing.To(thing, creature, [WellBeing.Treat], wantsTreat: true)));
+        }
+
+        Assert.True(Enumerable.Range(1, 54).Select(family => string.Join(',', Tastes(Of(family, WellBeing.Fur)))).Distinct().Count() > 20);
+        var hungry = new Creature(8, 1, default, "Kalrimir");
+        Assert.True(WellBeing.WantsTreat(hungry));
+        Assert.False(WellBeing.WantsTreat(hungry with { Done = [WellBeing.Treat] }));
+        Assert.False(WellBeing.WantsTreat(hungry with { Cycles = 1 }));
         if (MapTests.Client is not { } client)
             return;
+        // Those that cannot stand each other are families that can be bred, and have what the client calls a fight.
+        const int fights = 7;
+        RanchCreature[] all = [.. RanchCreature.All(client).Values];
+        int[] families = [.. all.Select(each => each.Family).Distinct()];
+        (int, int)[] rivals = [.. from one in families from other in families where WellBeing.AreRivals(one, other) select (one, other)];
+        Assert.Equal(10, rivals.Length);
+        Assert.All(rivals, pair => Assert.True(pair.Item1 != pair.Item2 && WellBeing.AreRivals(pair.Item2, pair.Item1)));
+        Assert.All(all, each => Assert.Contains(each.Behaviours, behaviour => behaviour.Sort == fights));
         using System.IO.Compression.ZipArchive particles = System.IO.Compression.ZipFile.OpenRead(Path.Combine(client, "contents", "particles", "particles.jar"));
         Assert.All(Enum.GetValues<Reaction>(), each => Assert.NotNull(particles.GetEntry($"{(int)each}.xps")));
     }
@@ -200,7 +223,10 @@ public sealed class RanchTests : IAsyncLifetime
             refused.Long();
             Assert.False(refused.Bool());
 
-            RanchCare brush = RanchCreature.All(folder)[creature.Kind].Cares.First(care => care is { Label: 480 });
+            // Something that it likes; one that is after a treat would care for nothing else.
+            RanchCreature sort = RanchCreature.All(folder)[creature.Kind];
+            Assert.False(WellBeing.WantsTreat(creature));
+            RanchCare brush = sort.Cares.First(care => care.Label is >= WellBeing.Stroke and <= WellBeing.Lullaby and not WellBeing.Treat && WellBeing.To(care.Label, sort, []) == Reaction.Happy);
             await client.SayAsync("CreatureCareRequest", WorldChannel, new WireWriter().Long(creature.Uid).Int(brush.Id).ToArray());
             WireReader busy = await client.WaitForAsync("CreatureBusy");
             Assert.Equal((1440L, creature.Uid, true), (busy.Long(), busy.Long(), busy.Bool()));
