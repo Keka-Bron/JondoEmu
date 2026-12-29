@@ -1,3 +1,4 @@
+#if !JONDO_MODERN_PROTOCOL
 using Google.Protobuf;
 using Jondo.Unity.Protocol.Game.Wire;
 using Xunit;
@@ -48,3 +49,4 @@ public sealed class PlayerCardPrivacyTests
         Assert.Equal(success, reply.Content.Value.ToByteArray());
     }
 }
+#endif

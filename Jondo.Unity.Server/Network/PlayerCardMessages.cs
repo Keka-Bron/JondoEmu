@@ -119,6 +119,7 @@ internal static class PlayerCardMessages
         if (xp != null) entries.Add(new(new PlayerCardRankingEntryCaseExperience(new(xp.Experience, xp.Rank))));
         var achievements = Ladders.Achievement(0).FirstOrDefault(row => row.Who.Id == characterId);
         if (achievements != null) entries.Add(new(new PlayerCardRankingEntryCaseAchievements(new(achievements.Points, achievements.Rank))));
+#if !JONDO_MODERN_PROTOCOL
         var dream = Ladders.Dreams(0).FirstOrDefault(row => row.Who.Id == characterId);
         if (dream != null)
             entries.Add(new(new PlayerCardRankingEntryCaseDreams(new(dream.Turn, dream.Waves, dream.Rank, dream.Intensity))));
@@ -130,6 +131,7 @@ internal static class PlayerCardMessages
                 modes.Add(new(ArenaMessages.TypeFor(mode), standing.Rating, standing.Rank, standing.WinRate));
         }
         if (modes.Count != 0) entries.Add(new(new PlayerCardRankingEntryCaseArena(new(modes))));
+#endif
         return new(entries);
     }
 }
