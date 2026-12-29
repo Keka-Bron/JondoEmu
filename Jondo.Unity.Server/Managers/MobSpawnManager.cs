@@ -1856,6 +1856,9 @@ namespace Jondo.Unity.Server.Managers
                 if (group == null) return null;
 
                 mobs.Add(group);
+                // The subarea's list names the events' monsters too, and whoever stands there sees the
+                // new group at once: an Al Howin Gobball came back in December until the map was loaded again.
+                DressForEvents(mapId, [group]);
                 return group;
             }
         }

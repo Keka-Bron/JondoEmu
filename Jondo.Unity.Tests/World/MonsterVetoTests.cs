@@ -203,6 +203,38 @@ namespace Jondo.Unity.Tests.World
             }
         }
 
+        /// <summary>A beaten group's replacement had an Al Howin Gobball in it in December, seen by whoever was there.</summary>
+        [Fact]
+        public void A_group_that_comes_back_leaves_the_monsters_of_a_shut_event_out()
+        {
+            if (!World()) return;
+
+            long corner = MapManager.Maps.Values.Where(map => map.SubAreaId == 5 && !MobSpawnManager.IsVetoed(map.MapId)
+                    && MobSpawnManager.LoadedGroups(map.MapId) > 0)
+                .Min(map => map.MapId);
+            try
+            {
+                foreach (var mode in new[] { EventMode.Off, EventMode.On })
+                {
+                    EventSettings.UseForTests(new EventSettings { Halouine = mode, EventMonsterChance = 100 });
+                    var drawn = new HashSet<int>();
+                    for (int i = 0; i < 80; i++)
+                    {
+                        if (MobSpawnManager.RespawnOneGroup(corner) is not { } group) continue;
+                        drawn.UnionWith(group.Members.Select(member => member.Monster.Id));
+                        MobSpawnManager.RemoveMobGroup(corner, group.MobId);
+                    }
+                    Assert.NotEmpty(drawn);
+                    Assert.Equal(mode == EventMode.On, drawn.Contains(793));
+                }
+            }
+            finally
+            {
+                EventSettings.UseForTests(null);
+                MobSpawnManager.RestoreMap(corner);
+            }
+        }
+
         [Theory]
         [InlineData(188483076L)] // Astrub Underground
         [InlineData(72091650L)] // Dragon Pig's Maze
