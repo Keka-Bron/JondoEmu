@@ -46,6 +46,29 @@ namespace Jondo.Unity.Tests.Combat
 
         private static byte[] Hex(string hex) => Convert.FromHexString(hex);
 
+        [Fact]
+        public void League_ornament_requires_placement_and_expires_with_the_season()
+        {
+            long a = Character(89821017), b = Character(89821018);
+            var start = KoliseoLadder.Current();
+            Assert.Equal(0, KoliseoLadder.SeasonOrnament(a));
+            Assert.False(new Jondo.Unity.Server.ServerSettings().EarnKoliseoOrnaments);
+            Assert.Equal(6, KoliseoLeagues.All.Select(l => l.OrnamentId).Distinct().Count());
+            Assert.False(KoliseoLadder.IsLeagueOrnament(0));
+            for (int i = 0; i < KoliseoLadder.PlacementFights; i++)
+            {
+                Assert.Equal(0, KoliseoLadder.SeasonOrnament(a));
+                KoliseoLadder.Record(0, new[] { (a, 200) }, new[] { (b, 200) });
+            }
+            int tier = KoliseoLadder.SeasonOrnament(a);
+            Assert.True(KoliseoLadder.IsLeagueOrnament(tier));
+            for (int i = 0; i < 12; i++)
+                KoliseoLadder.Record(0, new[] { (b, 200) }, new[] { (a, 200) });
+            Assert.Equal(tier, KoliseoLadder.SeasonOrnament(a));
+            KoliseoLadder.Clock = () => start.StartUtc + KoliseoLadder.SeasonLength.Add(TimeSpan.FromMinutes(1));
+            Assert.Equal(0, KoliseoLadder.SeasonOrnament(a));
+        }
+
         // ─── The leagues ────────────────────────────────────────────────────────────────────
 
         [Fact]
