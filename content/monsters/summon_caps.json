@@ -9,6 +9,10 @@
   ],
   "caps": [
     {
+      "monster": 1179, "cap": 5, "only36": true,
+      "why": "Sapik uses Kokapik (911) for up to five live Kipiks (849, cost 1). https://www.dofuspourlesnoobs.com/donjon-de-nowel.html"
+    },
+    {
       "monster": 289, "cap": 1,
       "why": "Master Cuerbok's Invocación de Cuerbok (629, once a turn): «Invoque un Corbac. Il ne peut y avoir qu'un seul Corbac invoqué sur le terrain [...] Si ce Corbac est éliminé, il peut en réinvoquer un directement au tour suivant» (Dofus pour les noobs, «Bibliothèque du Maître Corbac»). The crow (281) costs 1."
     },
