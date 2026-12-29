@@ -146,6 +146,10 @@ The 3.6.10.11 client does all of it with no patch: its `CurrentPlayedFighterServ
 fight panels are what play a controlled summon. Measured on 2026-11-15 with the `.heros` probe: two
 heroes moved, cast their class spells and passed their turns from the master's client.
 
+The weapon is the exception: the client aims it from the logged-in character, whoever is being
+played, so its range was drawn around the master on a hero's turn. The Heroes mod aims it from
+the fighter being played (`HeroesMod.WeaponAimedByWhoPlays`, client 3.6.10.x).
+
 His share of a won fight is planned with his master's (`PlanRewards`, paid in his own session) and
 shown in the master's end screen. Experience, levels, kamas and items go to the participating
 character, who is saved where the master stands.
