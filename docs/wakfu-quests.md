@@ -1,6 +1,6 @@
 # Wakfu quests played in the client
 
-**61 of 1,465 quests completed (4.2%)** across 182 areas and journal categories in Wakfu 1.94.3.
+**68 of 1,465 quests completed (4.6%)** across 182 areas and journal categories in Wakfu 1.94.3.
 
 Each quest counts once when a test character finishes it in the game client. Replays and additional heroes do not increase the count. Some runs use saved checkpoints or adjusted levels.
 
@@ -19,9 +19,9 @@ Each quest counts once when a test character finishes it in the game client. Rep
 | Level Group [006-020] | `█░░░░░░░░░` **14.3%** | 1/7 |
 | Level Group [021-035] | `█░░░░░░░░░` **14.3%** | 1/7 |
 | Nations - Chapter 1 | `██████████` **100%** | 9/9 |
-| Nations - Chapter 2 | `█░░░░░░░░░` **10%** | 2/20 |
+| Nations - Chapter 2 | `█████░░░░░` **45%** | 9/20 |
 | Otomai's Disciples | `██░░░░░░░░` **20%** | 2/10 |
-| **All quests** | **4.2%** | **61/1465** |
+| **All quests** | **4.6%** | **68/1465** |
 
 <details>
 <summary>Show the 167 remaining areas and categories with no recorded completion</summary>
@@ -220,7 +220,7 @@ Group [Quest.All](../Jondo.Wakfu.Server/Data/Quest.cs) entries with `Visible` se
 | Level Group [006-020] | 3766 |
 | Level Group [021-035] | 3765 |
 | Nations - Chapter 1 | 2675, 2676, 2684, 2687, 2688, 2689, 2690, 2691, 5492 |
-| Nations - Chapter 2 | 2692, 2698 |
+| Nations - Chapter 2 | 2692, 2698, 2699, 2700, 2701, 2702, 2703, 2704, 2705 |
 | Otomai's Disciples | 1695, 1708 |
 
 </details>
