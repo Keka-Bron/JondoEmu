@@ -658,8 +658,7 @@ Full list in **`docs/alliances.md`**.
 
 <!-- quest-status:start -->
 Quests played end to end in the game client — each step, conversation, NPC, item, interactive and
-reward checked against the guides and the client's own data. The rest are in the game but not yet
-played through.
+reward checked against the guides and the client's own data. The total includes assisted runs on separate Temporis worlds.
 
 | Area | Played | Quests |
 |---|:---|:---:|
@@ -705,8 +704,8 @@ played through.
 | Nimaltopia | `██████████` **100%** | 7/7 |
 | Archipelago of Scales | `██████████` **100%** | 6/6 |
 | Archipelago of Valonia | `██████████` **100%** | 16/16 |
-| Temporis (temporary servers only) | On separate worlds, not counted here | 10 |
-| **All quests** | **99.5%** | **1966/1976** |
+| [Temporis VII & VIII](docs/temporis-quest-validation.md) (temporary servers only) | `██████████` **100%** | 10/10 |
+| **All quests** | **100%** | **1976/1976** |
 
 - The ten Temporis quests were played, with test assistance, on [separate worlds](AssetImport/Osatopia/README.md) built from archives you supply ([report](docs/temporis-quest-validation.md)).
 
