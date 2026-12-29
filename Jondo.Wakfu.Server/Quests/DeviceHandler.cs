@@ -54,12 +54,12 @@ public sealed class DeviceHandler(QuestHandler quests, ItemHandler items, Travel
     public Func<WakfuConnection, WorldElement, bool> Works { get; set; } = (_, _) => true;
 
     /// <summary>Does what a quest has for something of the world; false when none has anything.</summary>
-    public Func<WakfuConnection, long, Task<bool>> Story { get; set; } = (_, _) => Task.FromResult(false);
+    public Func<WakfuConnection, long, int, Task<bool>> Story { get; set; } = (_, _, _) => Task.FromResult(false);
 
     private async Task ActAsync(WakfuConnection client, ElementActionRequest asked)
     {
         const int uses = 0, opens = 12, closes = 13, reads = 28;
-        if (await Furniture(client, asked.ElementId, asked.Action) || travels.AtHand(client, asked.ElementId) is not null && await Story(client, asked.ElementId))
+        if (await Furniture(client, asked.ElementId, asked.Action) || travels.AtHand(client, asked.ElementId) is not null && await Story(client, asked.ElementId, asked.Action))
             return;
         if (asked.Action == uses && travels.AtHand(client, asked.ElementId) is { Kind: ElementKind.Phoenix } phoenix)
             await LinkAsync(client, phoenix);
@@ -224,7 +224,7 @@ public sealed class DeviceHandler(QuestHandler quests, ItemHandler items, Travel
                 if (step.Id == Orchestrion)
                     await client.SendAsync(new ElementScript(elementId, step.Id));
                 // The sanctuary frescos and Astrub guard post bubbles use no server parameters.
-                if (step.Id is 467 or 470 or 471 or 1460 or 1461 or 1506 or 1509 or 1512 or 1515 || IsInspectionFallback(step.Id))
+                if (step.Id is 467 or 470 or 471 or 1460 or 1461 or 1506 or 1509 or 1512 or 1515 or 2428 or 2429 or 2430 || IsInspectionFallback(step.Id))
                     await client.SendAsync(new ElementScript(elementId, step.Id));
                 break;
             case ActivableEffect.Teleport when Place.Read(step.Parameters) is { } place:
