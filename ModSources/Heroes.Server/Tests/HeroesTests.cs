@@ -860,6 +860,66 @@ namespace Jondo.Unity.Tests.World
             }
         }
 
+        /// <summary>The time elementals of quest 2064, on the map of a hero who has it and a master who does not.</summary>
+        [Fact]
+        public async Task Switching_removes_the_monster_group_only_the_previous_character_sees()
+        {
+            const long map = 191104000, elementals = -2064001;
+            const int quest = 2064, objective = 14882;
+            QuestEngine.Load();
+            Npcs.Initialize();
+            MapManager.Initialize();
+            MobSpawnManager.InitializeAndSpawnAll();
+            Assert.Contains(MobSpawnManager.GetMobsForMap(map), group => group.MobId == elementals);
+            string tag = Guid.NewGuid().ToString("N")[..6];
+            long master = Character(Account + 47, "Sin-" + tag, 8);
+            long hero = Character(Account + 47, "Con-" + tag, 9);
+            DatabaseManager.SaveQuestProgress(hero,
+                new DatabaseManager.QuestRow(quest, QuestEngine.Book!.Objective(objective)!.StepId, "", false));
+            var codec = new Recording();
+            await using var pipe = await ClientPipe.OpenAsync(Account + 47, master, map, "Sin-" + tag, codec);
+            using var reading = new System.Threading.CancellationTokenSource();
+            var drain = Task.Run(async () =>
+            {
+                var buffer = new byte[65536];
+                try { while (await pipe.FromServer.ReadAsync(buffer, reading.Token) > 0) { } }
+                catch (OperationCanceledException) { }
+            });
+            try
+            {
+                using (SessionContext.Push(pipe.Session))
+                {
+                    DatabaseManager.LoadCharacter(master);
+                    QuestEngine.LoadFrom(master);
+                }
+                pipe.Session.State.MapId = map;
+                Assert.Equal("ok", _package.Groups.Connect(pipe.Session, hero));
+                bool visible = false;
+                foreach (var (target, sees) in new[] { (hero, true), (master, false), (hero, true), (master, false) })
+                {
+                    int before = codec.Frames.Count;
+                    Assert.Equal("ok", await _package.Groups.SwitchAsync(pipe.Session, target));
+                    foreach (var frame in codec.Frames.Skip(before))
+                    {
+                        if (frame.Content is ContextRemoveElementEvent removed && removed.ElementId == elementals) visible = false;
+                        if (frame.Content is MapComplementaryInformationEvent snapshot)
+                            visible |= snapshot.Actors.Any(actor => actor.ActorId == elementals);
+                    }
+                    Assert.Equal(sees, visible);
+                }
+            }
+            finally
+            {
+                reading.Cancel();
+                await drain;
+                _package.Groups.DisconnectAll(hero);
+                _package.Groups.DisconnectAll(master);
+                SessionRegistry.Unregister(pipe.Session);
+                DatabaseManager.DeleteCharacter(hero, Account + 47);
+                DatabaseManager.DeleteCharacter(master, Account + 47);
+            }
+        }
+
         /// <summary>
         /// The followed box across a switch: the client keeps it and adds an iel's quests to it, so
         /// a quest both follow is not sent again -- with quests shared, each Tab showed them once
