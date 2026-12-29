@@ -641,7 +641,12 @@ namespace Jondo.Unity.Server.Managers
                 timing?.Mark("authored");
 
                 // What every map had once loaded, to put a map back as it was (RestoreMap).
-                lock (_candado) _asLoaded = _mapMobs.ToDictionary(kv => kv.Key, kv => kv.Value.Select(CloneOf).ToList());
+                lock (_candado)
+                {
+                    _asLoaded = _mapMobs.ToDictionary(kv => kv.Key, kv => kv.Value.Select(CloneOf).ToList());
+                    // A pool worked out before every group was in would stay short, or empty, until the next start.
+                    _bySubArea.Clear();
+                }
                 timing?.Mark("snapshot", _asLoaded.Count);
 
                 // The written groups bring their id set from the seeding. The dispenser has to
