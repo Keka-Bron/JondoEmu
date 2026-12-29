@@ -59,7 +59,39 @@ namespace Jondo.Unity.Server.Managers
         public sealed record Threat(MobSpawnManager.MobGroup Group, int Zone, int Level, string Immunity, int DelayMs);
 
         private static readonly ConcurrentDictionary<long, bool> _maps = new();
-        private static readonly ConcurrentDictionary<long, long> _pending = new();
+        // The same group may be met twice. A timer from the first exposure must
+        // neither attack on the second nor remove the new timer in its finally.
+        internal sealed class RaidWatches
+        {
+            internal sealed class Exposure(long map, long group)
+            {
+                internal long Map { get; } = map;
+                internal long Group { get; } = group;
+            }
+
+            private readonly ConcurrentDictionary<long, Exposure> _active = new();
+
+            internal Exposure Begin(long character, long map, long group)
+            {
+                var next = new Exposure(map, group);
+                while (_active.TryGetValue(character, out var previous))
+                {
+                    if (previous.Map == map && previous.Group == group) return null;
+                    if (_active.TryUpdate(character, next, previous)) return next;
+                }
+                return _active.TryAdd(character, next) ? next : null;
+            }
+
+            internal bool Current(long character, Exposure timer)
+                => _active.TryGetValue(character, out var active) && active == timer;
+
+            internal void End(long character, Exposure timer)
+                => _active.TryRemove(new KeyValuePair<long, Exposure>(character, timer));
+
+            internal void Leave(long character) => _active.TryRemove(character, out _);
+        }
+
+        private static readonly RaidWatches Watches = new();
         private static int _sweeping;
 
         // ─── The data ───────────────────────────────────────────────────────────────────────
@@ -99,6 +131,7 @@ namespace Jondo.Unity.Server.Managers
 
         internal static void Arrived(GameSession session)
         {
+            Watches.Leave(session.CharacterId);
             Arrivals.TryRemove(session, out _);
             if (session.Stream == null || !session.IsInWorld || !session.HasCharacter
                 || SessionRegistry.IsManagedSocket(session) || !Applies(session.MapId)
@@ -229,11 +262,18 @@ namespace Jondo.Unity.Server.Managers
         public static void Watch(GameSession session)
         {
             var state = session?.State;
-            if (state == null || session.Stream == null || state.CharacterId == 0 || state.IsInFight) return;
-            var threat = Find(state.CharacterId, state.CharacterLevel, state.MapId, state.CellId);
-            if (threat == null || !_pending.TryAdd(state.CharacterId, threat.Group.MobId)) return;
-
+            if (state == null || state.CharacterId == 0) return;
             long characterId = state.CharacterId;
+            long map = state.MapId;
+            var threat = session.Stream == null || state.IsInFight ? null
+                : Find(characterId, state.CharacterLevel, map, state.CellId);
+            if (threat == null)
+            {
+                Watches.Leave(characterId);
+                return;
+            }
+            var timer = Watches.Begin(characterId, map, threat.Group.MobId);
+            if (timer == null) return;
             _ = Task.Run(async () =>
             {
                 try
@@ -245,7 +285,8 @@ namespace Jondo.Unity.Server.Managers
                         using (SessionContext.Push(session))
                         {
                             var now = session.State;
-                            if (now.IsInFight || SessionRegistry.FindByCharacter(characterId) != session) return;
+                            if (now.IsInFight || now.MapId != map || !Watches.Current(characterId, timer)
+                                || SessionRegistry.FindByCharacter(characterId) != session) return;
                             var still = Find(characterId, now.CharacterLevel, now.MapId, now.CellId);
                             if (still == null || still.Group.MobId != threat.Group.MobId) return;
                             Program.LogDebug($"[Aggression] Group {still.Group.MobId} jumps on {characterId} " +
@@ -264,7 +305,7 @@ namespace Jondo.Unity.Server.Managers
                 }
                 finally
                 {
-                    _pending.TryRemove(characterId, out _);
+                    Watches.End(characterId, timer);
                 }
             });
         }
