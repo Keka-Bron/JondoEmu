@@ -205,9 +205,7 @@ namespace Jondo.Unity.Server.Handlers
         private static async Task InventoryAsync(GameSession me)
         {
             await InventoryMessages.FromCatalogue.SendAsync(me);
-#if !JONDO_MODERN_PROTOCOL
-            await me.SendAsync(new Game.TagStoragesRefreshEvent([]));
-#endif
+            await InventoryBoxHandler.RefreshAsync(me);
         }
 
         // ─── Browsing ───────────────────────────────────────────────────────────────────────

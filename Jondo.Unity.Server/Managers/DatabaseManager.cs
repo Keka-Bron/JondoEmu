@@ -538,6 +538,9 @@ namespace Jondo.Unity.Server
                 if (ShortcutRowsMigration.Apply(worldConnection))
                     Console.WriteLine("[SQLite] Migration: general shortcuts are stored in typed rows.");
 
+                if (InventoryBoxesMigration.Apply(worldConnection))
+                    Console.WriteLine("[SQLite] Migration: the inventory's sorting boxes are saved.");
+
                 // Complete the colour migration before inserting any new characters:
                 // old databases still have a NOT NULL Look column to backfill and remove.
                 // Initialize's verified backup has already completed; failures propagate.
@@ -2523,7 +2526,7 @@ namespace Jondo.Unity.Server
             "CharacterKeyring", "CharacterDungeonProgress", "CharacterElements",
             "CharacterEnergy", "CharacterExperienceLimit",
             "CharacterSavedPositions", "CharacterZaapDiscoveries", "CharacterPresets", "CharacterItemShortcuts", "CharacterPendingChanges",
-            "CharacterColorSlots", "CharacterColorPalettes",
+            "CharacterColorSlots", "CharacterColorPalettes", "CharacterInventoryBoxes", "CharacterInventoryBoxItems",
         };
 
         /// <summary>The ids of deleted characters, so that none is ever handed out again.</summary>

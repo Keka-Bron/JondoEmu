@@ -6164,6 +6164,84 @@
       "defaultOneofs": {},
       "kind": "event"
     },
+    "hlx": {
+      "name": "TagStorageCreateRequest",
+      "kind": "request",
+      "fields": {
+        "fmot": "Name",
+        "fmou": "Picto"
+      }
+    },
+    "hlp": {
+      "name": "TagStorageCreateResponse",
+      "kind": "response",
+      "fields": {
+        "fmnq": "TagStorageUuid"
+      }
+    },
+    "hme": {
+      "name": "TagStorageUpdateRequest",
+      "kind": "request",
+      "fields": {
+        "fmqb": "TagStorageData"
+      }
+    },
+    "hmd": {
+      "name": "TagStorageUpdateResponse",
+      "kind": "response",
+      "fields": {
+        "fmpx": "TagStorageUuid"
+      }
+    },
+    "hlq": {
+      "name": "TagStorageDeleteRequest",
+      "kind": "request",
+      "fields": {
+        "fmnu": "TagStorageUuid"
+      }
+    },
+    "hlr": {
+      "name": "TagStorageDeleteResponse",
+      "kind": "response",
+      "fields": {
+        "fmnz": "TagStorageUuid"
+      }
+    },
+    "hmb": {
+      "name": "TagObjectsAddRequest",
+      "kind": "request",
+      "fields": {
+        "fmpo": "TagObjects"
+      }
+    },
+    "hly": {
+      "name": "TagObjectsAddResponse",
+      "kind": "response",
+      "fields": {
+        "fmpa": "ObjectUids"
+      }
+    },
+    "hlz": {
+      "name": "TagObjectsRemoveRequest",
+      "kind": "request",
+      "fields": {
+        "fmpf": "TagObjects"
+      }
+    },
+    "hlv": {
+      "name": "TagObjectsRemoveResponse",
+      "kind": "response",
+      "fields": {
+        "fmoj": "ObjectUids"
+      }
+    },
+    "hmc": {
+      "name": "TagObject",
+      "fields": {
+        "fmps": "ObjectUid",
+        "fmpt": "TagStorageUuid"
+      }
+    },
     "hls": {
       "name": "TagStorageData",
       "fields": {

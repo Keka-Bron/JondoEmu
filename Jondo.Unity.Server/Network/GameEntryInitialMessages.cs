@@ -49,8 +49,8 @@ internal sealed class GameEntryInitialMessages(
 
         await SendAsync(inventory());
 #if !JONDO_MODERN_PROTOCOL
-        // Remap reports tag storage as not applicable to the November target.
-        await SendAsync(AfterSelectionMessages.Tags());
+        // From 3.8 on the boxes are the client's own: nothing about them travels.
+        await SendAsync(afterSelection.Tags(characterState));
 #endif
         // Capture all set messages before the first send: transport continuations cannot
         // change the later sets in this snapshot. There is no invented set-zero clear.

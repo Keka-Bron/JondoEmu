@@ -1938,9 +1938,35 @@ public sealed record SurrenderStateEvent(bool HasSurrenderPopup, bool CanLeave) 
 
 public sealed record TagInformation(TagObjectData? TagObjectData, TagStorageData? TagStorageData);
 
+/// <summary>One item of the bag and the sorting box it goes into or comes out of.</summary>
+public sealed record TagObject(int ObjectUid, string TagStorageUuid);
+
 public sealed record TagObjectData(IReadOnlyList<int> TagObjectUuids);
 
+public sealed record TagObjectsAddRequest(IReadOnlyList<TagObject> TagObjects) : GameRequest;
+
+/// <summary>The items that went into the box; none is a refusal.</summary>
+public sealed record TagObjectsAddResponse(IReadOnlyList<int> ObjectUids) : GameResponse;
+
+public sealed record TagObjectsRemoveRequest(IReadOnlyList<TagObject> TagObjects) : GameRequest;
+
+/// <summary>The items that came out of the box; none is a refusal.</summary>
+public sealed record TagObjectsRemoveResponse(IReadOnlyList<int> ObjectUids) : GameResponse;
+
+public sealed record TagStorageCreateRequest(string Name, int Picto) : GameRequest;
+
+/// <summary>The new box; an empty uuid is a refusal, as in the two answers below.</summary>
+public sealed record TagStorageCreateResponse(string TagStorageUuid) : GameResponse;
+
 public sealed record TagStorageData(string TagStorageUuid, string Name, int Picto);
+
+public sealed record TagStorageDeleteRequest(string TagStorageUuid) : GameRequest;
+
+public sealed record TagStorageDeleteResponse(string TagStorageUuid) : GameResponse;
+
+public sealed record TagStorageUpdateRequest(TagStorageData? TagStorageData) : GameRequest;
+
+public sealed record TagStorageUpdateResponse(string TagStorageUuid) : GameResponse;
 
 public sealed record TagStoragesRefreshEvent(IReadOnlyList<TagInformation> TagInformation) : GameEvent;
 

@@ -960,7 +960,8 @@ sources are the selected session's inventory, the `ItemSets` catalogue, template
 `realWeight` values and `Bank.KamasOf(session.AccountId)`. All ten replaced reference
 frames passed the lossless projection audit. No new protocol bindings were needed.
 
-- Tag-storage refresh is explicitly empty; Jondo has no persisted tag model.
+- Tag-storage refresh carries the character's sorting boxes (`InventoryBoxes`) with the items he
+  still carries. Every later refresh of the inventory has to repeat it: the client starts its boxes over.
 - Spouse status is explicitly false; Jondo has no marriage model. The recording's
   true flag is not a default for other characters.
 - General advertised bonuses are explicitly empty until there is a supported feed.

@@ -74,6 +74,7 @@ namespace Jondo.Unity.Tests
             using var db = new SqliteConnection(Paths.WorldConnectionString);
             db.Open();
             Jondo.Unity.Server.Database.Migrations.ShortcutRowsMigration.Apply(db);
+            Jondo.Unity.Server.Database.Migrations.InventoryBoxesMigration.Apply(db);
         }
 
         /// <summary>

@@ -208,13 +208,11 @@ namespace Jondo.Unity.Server.Handlers
             if (session.State.Trade != null) _ = TradeHandler.AbandonAsync(session);
         }
 
-        /// <summary>itr: the client wants its inventory again. ivx and an empty hlm, twelve of twelve.</summary>
+        /// <summary>itr: the client wants its inventory again. ivx and hlm (empty for whoever has no boxes), twelve of twelve.</summary>
         public static async Task InventoryAsync(GameSession session)
         {
             await InventoryMessages.FromCatalogue.SendAsync(session);
-#if !JONDO_MODERN_PROTOCOL
-            await session.SendAsync(new Game.TagStoragesRefreshEvent([]));
-#endif
+            await InventoryBoxHandler.RefreshAsync(session);
         }
 
         // ─── The craft bench ────────────────────────────────────────────────────────────────
