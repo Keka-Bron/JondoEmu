@@ -118,6 +118,7 @@ public sealed class PlayerQuestions(WakfuConnection client, QuestBook book, Ques
             "getbattlegroundterritoryid" => -1,
             "getpvpstate" => (int)client.Pact,
             "getreallevel" or "getlevel" => level,
+            "geteffectivelevel" => (Hero is { } member ? member.Builds : client.Builds)?.Current.LevelAt(level) ?? level,
             "getinstanceid" => character.Place.World,
             "getx" => text == Target ? client.TalksTo.X : character.Place.X,
             "gety" => text == Target ? client.TalksTo.Y : character.Place.Y,

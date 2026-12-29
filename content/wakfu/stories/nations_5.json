@@ -60,11 +60,10 @@
     "9393": {"fight": 4160, "with": [4158, 4159, 4159], "ally": 4190, "won": {"goals": [6318, 6316], "scene": [2201, 17963]}},
     "9367": {"pays": 700, "goals": [6320]},
     "9368": {"goals": [6319]},
-    "9386": {"scene": [2195, 17926], "cast": [4170], "then": {"goals": [6325, 6323], "travel": [1098, -19, 0, -11]}},
+    "9386": {"scene": [2195, 17926], "sceneEnd": 2, "cast": [4170], "then": {"goals": [6325, 6323], "travel": [1098, -19, 0, -11]}},
     "9390": {"goals": [6326], "scene": [2194, 18001], "cast": [4170], "then": {"scene": [2194, 18065], "cast": [0]}},
     "9369": {"travel": [1135, -51, 68, -60]},
     "9366": {"pays": 500},
-    "9383": {"takes": {"20802": 1}},
     "9365": {"scene": [2195, 18003], "cast": [4151]}
   },
   "goals": {
@@ -78,6 +77,7 @@
     "6318": {},
     "6320": {},
     "6323": {},
+    "6324": {"items": {"20802": 1}, "individualHandIn": true},
     "6325": {},
     "6326": {},
     "6329": {"world": 1099},
@@ -94,7 +94,7 @@
     "6400": {},
     "6401": {},
     "6350": {},
-    "6355": {"kill": [4756, 4757, 4758, 1909, 1921]},
+    "6355": {"dungeon": 137, "atLevel": 50},
     "6311": {"times": 8},
     "6321": {},
     "6340": {},
@@ -167,7 +167,7 @@
     {"name": "Amakna pastures, the Moogrrs", "world": 1134, "x": 97, "y": 103, "radius": 6, "groups": 2, "biggest": 2, "maxLevel": 48, "monsters": [4756, 4757]}
   ],
   "finds": [
-    {"monsters": [4756, 4757, 4758, 1909, 1921], "item": 20802, "percent": 100, "when": "IsAchievementRunning(3010) and IsAchievementObjectiveComplete(6354) and GetItemQuantity(20802) == 0"}
+    {"monsters": [4758], "item": 20802, "percent": 100, "when": "IsAchievementRunning(3010) and IsAchievementObjectiveComplete(6354) and GetInstanceId() == 493 and GetEffectiveLevel() <= 50 and GetItemQuantity(20802) == 0"}
   ],
   "reveals": [
     {"element": 27401, "when": "IsAchievementRunning(3013) and IsAchievementObjectiveComplete(6346)"}
