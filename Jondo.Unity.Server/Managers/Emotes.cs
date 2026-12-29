@@ -145,6 +145,9 @@ namespace Jondo.Unity.Server.Managers
             await owner.SendAsync(new SetMoodEvent(SetMoodResult.Ok, smileyId));
             if (!changed || !Jondo.Unity.Protocol.Game.Wire.GameCodec.JondoVersion.StartsWith("3.6.", StringComparison.Ordinal)) return;
 
+            // The same mood appears in the list of mutual friends, even without a guild.
+            await FriendListService.Live.AnnouncePresenceAsync(owner.AccountId);
+
             // Changing mood updates the roster, without sending a connection notification.
             var guild = GuildStore.GuildOf(owner.CharacterId);
             if (guild == null) return;
