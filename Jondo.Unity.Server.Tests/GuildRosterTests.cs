@@ -44,6 +44,23 @@ public sealed class GuildRosterTests
         Assert.Empty(messages.Snapshot(rows).Members);
     }
 
+    [Theory]
+    [InlineData(12, 12)]
+    [InlineData(0, 0)]
+    [InlineData(-1, 0)]
+    public void Mood_is_session_scoped_and_hidden_when_offline(int mood, int expected)
+    {
+        if (!Jondo.Unity.Protocol.Game.Wire.GameCodec.JondoVersion.StartsWith("3.6.", StringComparison.Ordinal)) return;
+        var backend = new Backend();
+        backend.OnlineState.MoodSmileyId = mood;
+        var roster = new GuildRosterMessages(backend);
+        var member = new GuildStore.Member { CharacterId = 71_001 };
+        var character = backend.Character(member.CharacterId)!;
+        Assert.Equal(expected, Social(Assert.Single(roster.Snapshot([member]).Members)).GuildMember!.MoodSmileyId);
+        Assert.Equal(expected, Social(roster.Update(member, character).Member!).GuildMember!.MoodSmileyId);
+        Assert.Equal(0, Social(roster.Update(member, character, false).Member!).GuildMember!.MoodSmileyId);
+    }
+
     [Fact]
     public void Online_hero_without_socket_gets_available_status_and_roleplay_state()
     {
