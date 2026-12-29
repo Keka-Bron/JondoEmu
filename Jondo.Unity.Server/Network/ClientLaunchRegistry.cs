@@ -216,6 +216,12 @@ namespace Jondo.Unity.Server.Network
             if (accountId > 0 && !string.IsNullOrWhiteSpace(token)) Tokens[token] = accountId;
         }
 
+        /// <summary>Drops every token of an account kept since the start: its password changed.</summary>
+        internal static void ForgetTokens(long accountId)
+        {
+            foreach (var pair in Tokens.Where(p => p.Value == accountId).ToList()) Tokens.TryRemove(pair.Key, out _);
+        }
+
         public static long ResolveToken(string? token)
         {
             if (string.IsNullOrWhiteSpace(token)) return 0;

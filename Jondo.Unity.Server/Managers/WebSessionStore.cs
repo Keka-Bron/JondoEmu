@@ -74,11 +74,24 @@ internal sealed class WebSessionStore(string connectionString)
         Run(db, "DELETE FROM WebSessions WHERE TokenHash = $hash;", ("$hash", Hash(token)));
     }
 
-    /// <summary>Closes every site session of an account; how many there were.</summary>
-    internal int CloseAll(long accountId)
+    /// <summary>Closes every site session of an account, but the one of <paramref name="except"/>; how many there were.</summary>
+    internal int CloseAll(long accountId, string? except = null)
     {
         using var db = Connect();
-        return Run(db, "DELETE FROM WebSessions WHERE AccountId = $account;", ("$account", accountId));
+        return Run(db, "DELETE FROM WebSessions WHERE AccountId = $account AND TokenHash <> $kept;",
+            ("$account", accountId), ("$kept", except == null ? "" : Hash(except)));
+    }
+
+    /// <summary>How many live sessions an account has.</summary>
+    internal int Count(long accountId, DateTimeOffset now)
+    {
+        using var db = Connect();
+        using var count = db.CreateCommand();
+        count.CommandText = "SELECT COUNT(*) FROM WebSessions WHERE AccountId = $account AND CreatedAt > $born AND LastSeen > $idle;";
+        count.Parameters.AddWithValue("$account", accountId);
+        count.Parameters.AddWithValue("$born", (now - Lifetime).ToUnixTimeSeconds());
+        count.Parameters.AddWithValue("$idle", (now - Idle).ToUnixTimeSeconds());
+        return (int)(long)count.ExecuteScalar()!;
     }
 
     private SqliteConnection Connect()

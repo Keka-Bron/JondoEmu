@@ -16,12 +16,12 @@ An error answers `{ "error": "<code>", "field": "<field at fault, if any>" }`.
 
 | Status | Codes |
 |---|---|
-| 400 | `json`, `invalid`, `unknown` (a field that cannot be changed), `refused` (by the mod; `message` says why) |
+| 400 | `json`, `invalid`, `password-length` (3 to 32 characters), `unknown` (a field that cannot be changed), `refused` (by the mod; `message` says why) |
 | 401 | `credentials` (login), `session` (none, ended or closed) |
-| 403 | `role` (not an administrator), `private` (the character hides its sheet) |
-| 404 | `route`, `ladder`, `character`, `player`, `game`, `mod`, `action`, `events-in-settings` |
+| 403 | `role` (not an administrator), `password` (the current one is wrong), `private` (the character hides its sheet) |
+| 404 | `route`, `account`, `ladder`, `character`, `player`, `game`, `mod`, `action`, `events-in-settings` |
 | 405 | `method` |
-| 409 | `restarting`, `not-installed`, `not-running`, `unreadable-file` |
+| 409 | `restarting`, `own-account`, `not-installed`, `not-running`, `unreadable-file` |
 | 429 | `too-many-attempts`: five failures in a minute for an address or an account |
 
 ## Sessions
@@ -36,6 +36,18 @@ newest. They are in the `WebSessions` table of `auth.db`, which holds only a has
 | `POST logout` | | Closes this session |
 | `POST logout-all` | | Closes every site session of the account: `{ closed }` |
 | `GET me` | | `{ account, characters: [{ id, name, breed, sex, level, serverId, look, online }] }` |
+
+### The account
+
+| Route | Body | Answer |
+|---|---|---|
+| `GET account` | | `{ login, nickname, tag, ogrines, subscriptionEnd, characters, characterLimit, nicknameAvailableAt, nicknamePrice, sessions }` |
+| `POST account/password` | `{ current, password }` | `{ ok, closed }`. Ends the account's other site sessions and the launcher's; a wrong `current` answers 403 `password` and counts as a failed sign-in |
+| `POST account/nickname` | `{ nickname }` | `{ quote, nickname, tag, amount, expiresAt }`: a price to confirm, in ogrines |
+| `POST account/nickname/confirm` | `{ quote, amount }` | Pays and applies it: `{ nickname, tag }` |
+
+The nickname is the launcher's [account service](account-services.md), with its rules and its error codes
+(`nickname_taken`, `nickname_cooldown`…). `nicknamePrice` is absent when the shop does not sell it for ogrines.
 
 To create an account, use `POST /api/crear-cuenta` with `{ usuario, clave, apodo }`; it answers `{ bien, motivo }`.
 
@@ -91,6 +103,11 @@ Every route asks for role 5, read from the database each time. Changes are writt
 | `GET admin/metrics` | The counters of the Console page |
 | `GET admin/logs?from=<lastId>` | The log lines after that one |
 | `GET admin/players` | `{ players: [{ session, name, level, mapId, fighting, simulated }] }` |
+| `GET admin/accounts?search=` | `{ total, accounts: [{ id, login, nickname, role, characters, online }] }`: a hundred at most, by login, nickname or character name, without the simulated players |
+| `GET admin/accounts/{id}` | `{ id, role, account, characters }`, with `account` as in `GET account` |
+| `POST admin/accounts/{id}/password` `{ password }` | Gives a new password and ends the sessions; not one's own (`own-account`) |
+| `POST admin/accounts/{id}/nickname` `{ nickname }` | Free and without delay, with the same names refused |
+| `POST admin/accounts/{id}/logout-all` | Closes the account's site sessions |
 | `POST admin/kick` `{ session }` | Disconnects a player; the character is saved |
 | `POST admin/announce` `{ text }` | A line in every player's chat (200 characters) |
 | `GET`, `PATCH admin/events` | The yearly events, Osavora and the event monsters; at once |

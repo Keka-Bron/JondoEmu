@@ -31,6 +31,13 @@ public sealed class WebApiFlowTests : IDisposable
         if (_account <= 0) return;
         WebSessionStore.Current.CloseAll(_account);
         Sql("DELETE FROM Accounts WHERE Id = $id;");
+        using var world = new SqliteConnection(Paths.WorldConnectionString);
+        world.Open();
+        using var clean = world.CreateCommand();
+        AccountPublicIdentity.EnsureSchema(world);
+        clean.CommandText = "DELETE FROM AccountPublicIdentities WHERE AccountId = $id;";
+        clean.Parameters.AddWithValue("$id", _account);
+        clean.ExecuteNonQuery();
     }
 
     private object? Sql(string sql)
@@ -77,6 +84,102 @@ public sealed class WebApiFlowTests : IDisposable
         Assert.Equal(_account, me.GetProperty("account").GetProperty("id").GetInt64());
         Assert.Equal(200, (await Call("POST", "logout", token)).Status);
         Assert.Equal(401, (await Call("GET", "me", token)).Status);
+    }
+
+    [Fact]
+    public async Task A_new_password_puts_out_whoever_knew_the_old_one()
+    {
+        if (_account <= 0) return;
+        string launcher = "launcher-" + _login;
+        DatabaseManager.SetLauncherToken(_account, launcher);
+        ClientLaunchRegistry.RegisterToken(_account, launcher);
+        string token = await SignIn(), other = await SignIn();
+
+        var (status, account) = await Call("GET", "account", token);
+        Assert.Equal(200, status);
+        Assert.Equal(_login, account.GetProperty("login").GetString());
+        Assert.Equal(2, account.GetProperty("sessions").GetInt32());
+
+        const string changed = "another-password-2";
+        Assert.Equal(403, (await Call("POST", "account/password", token, new { current = "wrong", password = changed })).Status);
+        Assert.Equal(400, (await Call("POST", "account/password", token, new { current = Password, password = " a " })).Status);
+        Assert.Equal(200, (await Call("GET", "me", other)).Status);
+        Assert.Equal(_account, ClientLaunchRegistry.ResolveToken(launcher));
+
+        Assert.Equal(200, (await Call("POST", "account/password", token, new { current = Password, password = changed })).Status);
+        Assert.Equal(200, (await Call("GET", "me", token)).Status);
+        Assert.Equal(401, (await Call("GET", "me", other)).Status);
+        Assert.Equal(0, ClientLaunchRegistry.ResolveToken(launcher));
+        Assert.Equal(401, (await Call("POST", "login", body: new { login = _login, password = Password })).Status);
+        Assert.Equal(200, (await Call("POST", "login", body: new { login = _login, password = changed })).Status);
+    }
+
+    [Fact]
+    public async Task A_nickname_follows_the_rules_of_the_launcher_service()
+    {
+        if (_account <= 0) return;
+        string token = await SignIn();
+        var (status, refused) = await Call("POST", "account/nickname", token, new { nickname = "1" });
+        Assert.Equal((400, "nickname_invalid"), (status, refused.GetProperty("error").GetString()));
+
+        // An account without ogrines gets its quote, and nothing changes when it cannot pay.
+        string wanted = "N" + _login[3..];
+        var (quoted, quote) = await Call("POST", "account/nickname", token, new { nickname = wanted });
+        Assert.Equal(200, quoted);
+        var paid = await Call("POST", "account/nickname/confirm", token,
+            new { quote = quote.GetProperty("quote").GetString(), amount = quote.GetProperty("amount").GetInt64() });
+        Assert.Equal((402, "insufficient_ogrines"), (paid.Status, paid.Body.GetProperty("error").GetString()));
+        Assert.Equal(_login, (await Call("GET", "account", token)).Body.GetProperty("nickname").GetString());
+    }
+
+    [Fact]
+    public async Task An_administrator_changes_an_account_for_its_owner()
+    {
+        if (_account <= 0) return;
+        string login = "adm" + _login[3..];
+        Assert.True(DatabaseManager.RegisterNewAccount(login, Password, login, "", out string error), error);
+        long id = DatabaseManager.AccountIdOf(login);
+        try
+        {
+            string owner = await SignIn();
+            var (_, signed) = await Call("POST", "login", body: new { login, password = Password });
+            string admin = signed.GetProperty("token").GetString()!, route = "admin/accounts/" + _account;
+            // Not before having the role.
+            Assert.Equal(403, (await Call("GET", "admin/accounts", admin)).Status);
+            Assert.Equal(403, (await Call("POST", route + "/password", admin, new { password = "stolen-1" })).Status);
+            Assert.True(DatabaseManager.SetAccountRole(login, 5, out _));
+
+            var found = (await Call("GET", "admin/accounts", admin, query: "search=" + _login)).Body;
+            Assert.Equal(_account, Assert.Single(found.GetProperty("accounts").EnumerateArray()).GetProperty("id").GetInt64());
+            var (status, sheet) = await Call("GET", route, admin);
+            Assert.Equal((200, _login), (status, sheet.GetProperty("account").GetProperty("login").GetString()));
+            Assert.Equal(404, (await Call("GET", "admin/accounts/999999999999", admin)).Status);
+
+            string nickname = "N" + _login[3..];
+            Assert.Equal(200, (await Call("POST", route + "/nickname", admin, new { nickname })).Status);
+            var renamed = (await Call("GET", "account", owner)).Body;
+            Assert.Equal(nickname, renamed.GetProperty("nickname").GetString());
+            Assert.False(renamed.TryGetProperty("nicknameAvailableAt", out _));   // their own change is not used up
+            Assert.Equal(409, (await Call("POST", route + "/nickname", admin, new { nickname = login })).Status);
+
+            const string given = "given-password-3";
+            Assert.Equal(200, (await Call("POST", route + "/password", admin, new { password = given })).Status);
+            Assert.Equal(401, (await Call("GET", "me", owner)).Status);
+            Assert.Equal(200, (await Call("POST", "login", body: new { login = _login, password = given })).Status);
+            Assert.Equal(1, (await Call("POST", route + "/logout-all", admin)).Body.GetProperty("closed").GetInt32());
+            // Their own password asks for the current one.
+            Assert.Equal(409, (await Call("POST", $"admin/accounts/{id}/password", admin, new { password = given })).Status);
+        }
+        finally
+        {
+            WebSessionStore.Current.CloseAll(id);
+            using var db = new SqliteConnection(Paths.AuthConnectionString);
+            db.Open();
+            using var delete = db.CreateCommand();
+            delete.CommandText = "DELETE FROM Accounts WHERE Id = $id;";
+            delete.Parameters.AddWithValue("$id", id);
+            delete.ExecuteNonQuery();
+        }
     }
 
     [Fact]

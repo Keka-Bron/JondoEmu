@@ -27,6 +27,7 @@ internal static partial class WebApi
                 Only("GET", request);
                 return new(200, ConsoleLogBuffer.GetLogsJson(long.TryParse(request.Query["from"], out long from) ? from : 0));
             case ["players"]: Only("GET", request); return Ok(new { players = ServerControl.Players() });
+            case ["accounts", .. var rest]: return Accounts(request, rest, admin);
             case ["kick"]: return Kick(Only("POST", request), admin);
             case ["announce"]: return await AnnounceAsync(Only("POST", request), admin);
             case ["restart"]: return Restart(Only("POST", request), admin);

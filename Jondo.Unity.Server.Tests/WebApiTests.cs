@@ -54,8 +54,13 @@ public sealed class WebApiTests : IDisposable
         store.Close(closed);
         Assert.Equal(0, store.Resolve(closed, Noon));
         Assert.Equal(1, store.Resolve(other, Noon));
-        store.CloseAll(1);
+        string kept = store.Open(1, Noon).Token;
+        store.CloseAll(1, except: kept);
         Assert.Equal(0, store.Resolve(other, Noon));
+        Assert.Equal(1, store.Resolve(kept, Noon));
+        Assert.Equal(1, store.Count(1, Noon));
+        store.CloseAll(1);
+        Assert.Equal(0, store.Resolve(kept, Noon));
         Assert.Equal(2, store.Resolve(neighbour, Noon));
     }
 
@@ -85,6 +90,9 @@ public sealed class WebApiTests : IDisposable
     [InlineData("GET", "me", 401)]
     [InlineData("GET", "ladders/experience", 401)]
     [InlineData("GET", "characters/1", 401)]
+    [InlineData("GET", "account", 401)]
+    [InlineData("POST", "account/password", 401)]
+    [InlineData("POST", "account/nickname/confirm", 401)]
     [InlineData("GET", "admin/settings", 401)]
     [InlineData("POST", "admin/shutdown", 401)]
     [InlineData("GET", "login", 405)]

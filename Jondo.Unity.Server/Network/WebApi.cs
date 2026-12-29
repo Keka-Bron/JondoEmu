@@ -58,6 +58,7 @@ internal static partial class WebApi
                 ["logout"] => Logout(Only("POST", request)),
                 ["logout-all"] => LogoutAll(Only("POST", request)),
                 ["me"] => Me(Account(Only("GET", request))),
+                ["account", .. var rest] => await AccountAsync(request, rest, Account(request)),
                 ["ladders", var board] => Ladder(Only("GET", request), board, Account(request)),
                 ["characters", var id] => Sheet(Account(Only("GET", request)), id),
                 ["admin", .. var rest] => await AdminAsync(request, rest, Administrator(request)),
