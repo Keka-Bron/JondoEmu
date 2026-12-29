@@ -206,7 +206,7 @@ internal static partial class WebApi
         [nameof(ServerSettings.EnableLobbyBots)] = null, [nameof(ServerSettings.MaxLobbyBots)] = (1, 64),
         [nameof(ServerSettings.EnableTemporisVII)] = null, [nameof(ServerSettings.EnableTemporisVIII)] = null,
         [nameof(ServerSettings.OsatopiaDailyRotation)] = (29, 34),   // each of its alterations
-        [nameof(ServerSettings.CharacterSlots)] = (1, 20), [nameof(ServerSettings.RequireZaapDiscovery)] = null, [nameof(ServerSettings.EarnKoliseoOrnaments)] = null, [nameof(ServerSettings.EarnTitlesAndOrnaments)] = null, [nameof(ServerSettings.EstimateNaturalRuneThreshold)] = null, [nameof(ServerSettings.OpenWorld)] = null,
+        [nameof(ServerSettings.CharacterSlots)] = (1, 20), [nameof(ServerSettings.RequireZaapDiscovery)] = null, [nameof(ServerSettings.EarnKoliseoOrnaments)] = null, [nameof(ServerSettings.EarnTitlesAndOrnaments)] = null, [nameof(ServerSettings.EstimateNaturalRuneThreshold)] = null, [nameof(ServerSettings.LinkedClassicServerId)] = (0, 294), [nameof(ServerSettings.OpenWorld)] = null,
     };
 
     private static PropertyInfo SettingOf(string name) => typeof(ServerSettings).GetProperty(name)!;

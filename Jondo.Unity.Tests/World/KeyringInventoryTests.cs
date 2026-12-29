@@ -11,6 +11,20 @@ public sealed class KeyringInventoryTests
     private static Equipment.ItemEffect Key(int id) => new(814, id, 0, 0);
 
     [Fact]
+    public void Unlimited_projection_adds_dark_court_once_without_changing_the_saved_ring()
+    {
+        var throne = new DungeonManager.Dungeon { Id = 83, OnKeyring = false };
+        throne.Required.Add((15475, 1));
+        var stored = new[] { Key(9248), new Equipment.ItemEffect(123, 7, 0, 0) };
+        var projected = InventoryMessages.UnlimitedKeys(stored, [throne, throne]).ToArray();
+        Assert.Equal(3, projected.Length);
+        Assert.Equal(15475, projected.Last().Value);
+        Assert.Equal(814, projected.Last().Effect);
+        Assert.Equal(stored, projected.Take(2));
+        Assert.DoesNotContain(stored, e => e.Value == 15475);
+    }
+
+    [Fact]
     public void Inner_room_does_not_consume_the_outer_doors_key_or_unrelated_effects()
     {
         var outer = new DungeonManager.Dungeon { Id = 11, OnKeyring = true };

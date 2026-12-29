@@ -2197,7 +2197,20 @@ namespace Jondo.Unity.Server
                     IsDefault = true
                 });
             }
+            if (Jondo.Unity.Protocol.Game.Wire.GameCodec.JondoVersion.StartsWith("3.6.", StringComparison.Ordinal))
+                OfferLinkedClassic(list, ServerSettings.Current.LinkedClassicServerId);
             return list;
+        }
+
+        // Do not persist a second Joinable flag. SeedServers uses the single
+        // persisted default as its migration source on subsequent boots.
+        internal static void OfferLinkedClassic(List<DbServer> servers, int linked)
+        {
+            if (linked is < 290 or > 294 || !servers.Any(s => s.IsDefault && s.Joinable)) return;
+            var extra = servers.FirstOrDefault(s => s.Id == linked && !s.IsDefault && s.Type == 1);
+            if (extra == null) return;
+            extra.Joinable = true;
+            extra.Status = ServerStatusOnline;
         }
 
         /// <summary>Checks that a server exists and accepts connections.</summary>

@@ -36,11 +36,29 @@ internal sealed class InventoryMessages(ItemEffectMessages effects)
         return stored.Where(effect => effect.Effect != 814 || !hidden.Contains(effect.Value));
     }
 
+    // The classic ready check reads effect 814 locally before it sends an acceptance.
+    // Include dimension keys in the projection only. Never grant a tradeable item or edit saved effects.
+    internal static IEnumerable<Equipment.ItemEffect> UnlimitedKeys(IEnumerable<Equipment.ItemEffect> stored,
+        IEnumerable<DungeonManager.Dungeon> dungeons)
+    {
+        var seen = new HashSet<long>();
+        foreach (var effect in stored)
+        {
+            if (effect.Effect == 814) seen.Add(effect.Value);
+            yield return effect;
+        }
+        foreach (var dungeon in dungeons)
+            foreach (var (key, _) in dungeon.Required)
+                if (key > 0 && seen.Add(key)) yield return new Equipment.ItemEffect(814, key, 0, 0);
+    }
+
     private ObjectItemInventory KeyringItem(SessionState state, Equipment.Item item, DateTime now)
     {
         var spent = DungeonKeyring.SpentDungeons(state.CharacterId, now);
         state.KeyringRefreshAt = spent.Count == 0 ? null : DungeonKeyring.NextReset(now);
-        var visible = AvailableKeys(item.Effects, spent, DungeonManager.All);
+        var visible = ServerSettings.Current.UnlimitedDungeonKeys
+            ? UnlimitedKeys(item.Effects, DungeonManager.All.Values)
+            : AvailableKeys(item.Effects, spent, DungeonManager.All);
         return new(item.Position, false, Item(item.Template, visible, item.Quantity, item.Uid, state.Language));
     }
 

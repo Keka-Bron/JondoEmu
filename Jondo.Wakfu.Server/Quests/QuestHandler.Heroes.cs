@@ -83,6 +83,26 @@ public sealed partial class QuestHandler
 
     internal static int RemainingDrop(int limit, int held, int rolled) => Math.Min(rolled, Math.Max(0, limit - held));
 
+    /// <summary>
+    /// What a story gives for a quest is for the heroes as well: such things are of each character, and no client can hand them over.
+    /// Only for those the same step is open to, and who pay for it with their own when it asks for something.
+    /// </summary>
+    /// <param name="criterion">What the step asks for; without anything nobody can tell which of the heroes are at it.</param>
+    internal async Task GiveHeroesAsync(WakfuConnection client, World.Deed deed, string criterion)
+    {
+        int[] kinds = [.. deed.Gives.Keys.Where(item => items.Book?.Items.GetValueOrDefault(item)?.IsForQuests == true)];
+        if (kinds.Length == 0 || criterion.Length == 0)
+            return;
+        foreach (Doer hero in HeroesWith(client).Where(hero => QuestionsOf(hero)?.Holds(criterion) == true).ToArray())
+        {
+            if (deed.Pays > 0 || (deed.Takes.Count > 0 && !await HandOverAsync(hero, deed.Takes)))
+                continue;
+            foreach (int item in kinds)
+                if (deed.Gives[item] - (deed.OnlyMissing ? hero.Bags?.Count(item) ?? 0 : 0) is > 0 and var missing)
+                    await items.GiveToAsync(client, hero.Character.Id, item, missing);
+        }
+    }
+
     /// <summary>What each hero that is with a player answers for itself, by its number.</summary>
     internal IReadOnlyDictionary<long, T> AskHeroes<T>(WakfuConnection client, Func<PlayerQuestions, T> what)
     {

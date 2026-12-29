@@ -16,7 +16,7 @@ namespace Jondo.Unity.Tests.Movement;
 
 /// <summary>
 /// What a zaap trip costs and where it may be asked from, as each version says (GameVersion): on 3.6 the
-/// fare is charged and a trip needs the zaap's open window; on 3.8.2.5 travel is free and its autopilot and
+/// fare is charged even when the map sends the trip without a window; on 3.8.2.5 travel is free and its autopilot and
 /// world map ask a known zaap from anywhere, with no teleporter as the source. These run in every build and
 /// check the one compiled; the 3.8 profiles run them in their own batteries (Jondo.Unity.Server.csproj).
 /// </summary>
@@ -29,7 +29,7 @@ public sealed class ZaapFareTests
     public void Travel_rules_are_data_of_the_version()
     {
         Assert.False(GameVersion.Stable.FreeTravel);
-        Assert.False(GameVersion.Stable.ZaapsFromAnywhere);
+        Assert.True(GameVersion.Stable.ZaapsFromAnywhere);
         Assert.True(GameVersion.Experimental.FreeTravel);
         Assert.True(GameVersion.Experimental.ZaapsFromAnywhere);
         Assert.Equal(120, ZaapTravelHandler.FareOf(120, GameVersion.Stable));
@@ -87,7 +87,8 @@ public sealed class ZaapFareTests
                 return;
             }
             Assert.Equal(destination, pipe.Session.State.MapId);
-            Assert.Equal(10_000, pipe.Session.State.Kamas);
+            long cost = ZaapTravelHandler.CostBetween(afar, destination);
+            Assert.Equal(10_000L - (GameVersion.Compiled.FreeTravel ? 0 : cost), pipe.Session.State.Kamas);
             Assert.Contains(pipe.Session.State.CellId, MapManager.WalkableCells[destination]);
             var sent = await TypedEventsAsync(pipe);
             Assert.Contains(sent, e => e is MapCurrentEvent { MapId: var map } && map == destination);

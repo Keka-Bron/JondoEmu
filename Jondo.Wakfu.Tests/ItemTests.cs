@@ -147,7 +147,7 @@ public sealed class ItemTests : IDisposable
     }
 
     [Fact]
-    public void One_is_left_by_itself_and_the_others_of_its_pile_find_another_place()
+    public void One_of_a_pile_goes_to_the_first_free_place_and_the_others_stay()
     {
         if (_client is null)
             return;
@@ -155,11 +155,15 @@ public sealed class ItemTests : IDisposable
         long bag = mine.Bags.Single().Uid;
         mine.Add(Balm, 10, out _);
         long balm = mine.In(bag).Single().Uid;
-        Assert.Equal(2, mine.LeaveOne(balm)!.Count);
-        Assert.Equal((1, 9), (mine.Find(balm)!.Quantity, mine.In(bag).Last().Quantity));
-        Assert.Empty(mine.LeaveOne(balm)!);
+        Assert.True(mine.Move(balm, bag, 7));
+        var (news, one) = mine.TakeOneApart(balm)!.Value;
+        Assert.Equal(2, news.Count);
+        Assert.Equal((9, 7), (mine.Find(balm)!.Quantity, mine.Find(balm)!.Place));
+        Assert.Equal((1, 0), (mine.Find(one)!.Quantity, mine.Find(one)!.Place));
+        (news, long same) = mine.TakeOneApart(one)!.Value;
+        Assert.True(news.Count == 0 && same == one);
         mine.Add(Balm, 999 * 40, out _);
-        Assert.Null(mine.LeaveOne(balm));
+        Assert.Null(mine.TakeOneApart(balm));
     }
 
     [Fact]

@@ -273,7 +273,14 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _devices.RiftBegins = _fights.EnterRiftAsync;
         _devices.MeetAsync = _fights.MeetAsync;
         _crafts.GetUp = machines.StandAsync;
-        NationHandler nations = _nations = new NationHandler(characters, storage.Nations, _items, _population, clock ?? TimeProvider.System, log) { Joined = _guilds.ShowNationAsync };
+        NationHandler nations = _nations = new NationHandler(characters, storage.Nations, _items, _population, clock ?? TimeProvider.System, log)
+        {
+            Joined = async client =>
+            {
+                await _guilds.ShowNationAsync(client);
+                await _quests.ArrivedAsync(client);      // what is asked of the people of a nation
+            },
+        };
         nations.GuildOf = character => _guilds.Of(character) is { } guild ? (guild.Id, guild.Name) : (0, "");
         world.ScoresOf = _population.ScoresOf = storage.Nations.ScoresOf;
         _quests.NationScoresOf = storage.Nations.ScoresOf;

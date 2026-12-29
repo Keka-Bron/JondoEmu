@@ -27,5 +27,9 @@ public class TitanWithdrawalTests
         Assert.False(vote.Accepted);
         var expired = new FightHandler.WithdrawalVote([10], 0);
         Assert.False(expired.Answer(10, 0, 60000));
+        expired.Expire();
+        Assert.False(expired.Open);
+        Assert.False(expired.Accepted);
+        Assert.False(vote.Open);
     }
 }

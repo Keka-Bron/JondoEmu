@@ -67,6 +67,17 @@ public sealed partial class Fight
             LayRails(zone);
     }
 
+    /// <summary>
+    /// An effect done to something on the ground sets it off as whoever walks on it would, when its row names one of the events of
+    /// that effect; it acts on whoever does the effect (Qv.a of the client). A bomb goes off so, and so does the light of the
+    /// current hour give its Xelor anew what depends on its Punctuality.
+    /// </summary>
+    internal void Reaches(Happening what)
+    {
+        if (what is { Target.Who.Kind: ActorKind.Ground, Caster: { } caster } && _zones.Find(zone => zone.Body == what.Target) is { } zone && zone.Row.SetOffBy.Any(what.Ids.Contains))
+            Act(zone, caster, [.. what.Ids]);
+    }
+
     private void Act(Zone zone, Fighter fighter, params ReadOnlySpan<int> events) =>
         ResolveGround(zone, fighter, events, alreadyTriggered: false);
 

@@ -23,8 +23,12 @@ public sealed class SteleHandler(ItemHandler items, Travels travels, Population 
 
     public void UseClient(string folder) => _steles = Stele.All(folder);
 
-    public void AddTo(Dictionary<string, WakfuHandler> handlers) =>
+    public void AddTo(Dictionary<string, WakfuHandler> handlers)
+    {
         handlers["SteleRequest"] = (client, body) => WakeAsync(client, SteleRequest.Read(body));
+        // The window of a dungeon asks from anywhere for what its stele has this month; whoever is not beside it only gets to look.
+        handlers["StelePreviewRequest"] = (client, body) => _steles.TryGetValue(body.Int(), out Stele? stele) ? client.SendAsync(SheetOf(OfMonth(stele), null)) : Task.CompletedTask;
+    }
 
     public Task ShowAsync(WakfuConnection client) =>
         Beside(client) is not { } element || Of(element) is not { } stele ? Task.CompletedTask
@@ -34,7 +38,9 @@ public sealed class SteleHandler(ItemHandler items, Travels travels, Population 
         client.Character is null ? null : travels.Near(client).FirstOrDefault(element => element.Kind == ElementKind.Stele);
 
     private Stele? Of(WorldElement element) => int.TryParse(element.Parameter, out int id) && _steles.TryGetValue(id, out var stele)
-        ? Monthly(stele, (clock ?? TimeProvider.System).GetUtcNow()) : null;
+        ? OfMonth(stele) : null;
+
+    private Stele OfMonth(Stele stele) => Monthly(stele, (clock ?? TimeProvider.System).GetUtcNow());
 
     // Share one reproducible layout across instances. The official monthly seed is not public.
     internal static Stele Monthly(Stele stele, DateTimeOffset date)

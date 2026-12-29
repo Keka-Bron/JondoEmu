@@ -221,7 +221,7 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
         if (answer != MakingAnswer.Fine)
         {
             log($"character {client.Character?.Id} cannot make recipe {recipe.Id}: {answer}");
-            await client.SendAsync(new MakingAnswer(answer, recipe.Craft, level));
+            await client.SendAsync(new MakingAnswer(answer, recipe.Craft, 0));
             return;
         }
 
@@ -297,8 +297,8 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
             await GetAsync(client, resource, collect);
         else if (work is { Group: { } group, Monster: { } monster })
             await TrappedAsync(client, group, monster, work.Trap);
-        else if (work.Recipe is { } recipe && await MadeAsync(client, recipe) && --work.Left > 0 && HasAll(client, recipe))
-            await BeginAsync(client, work);
+        else if (work.Recipe is { } recipe)
+            await MadeAsync(client, recipe, work.Left);
     }
 
     /// <summary>Stops whatever somebody was doing, for nothing.</summary>
@@ -405,18 +405,22 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
         await Collected(client, resource);
     }
 
-    private async Task<bool> MadeAsync(WakfuConnection client, Recipe recipe)
+    /// <summary>
+    /// All the ones that were asked for come out together. Its client takes how many the answer speaks of from those it wanted: while some
+    /// are left it asks for them again by itself, and only when none is does it let another recipe be chosen.
+    /// </summary>
+    private async Task MadeAsync(WakfuConnection client, Recipe recipe, int wanted)
     {
-        if (client.Belongings is not { } bags || Ingredients(recipe) is not { } ingredients)
-            return false;
-        var parts = items.Among(client, ingredients);
-        var own = parts?.Where(each => each.Bags.Owner == bags.Owner).ToDictionary(each => each.Kind, each => each.Quantity);
-        int level = LevelOf(client, recipe.Craft);
-        bool success = Random.Shared.Next(100) < recipe.Luck;
-        if (own is null || !bags.Manufacture(own, success ? recipe.Products : [], out var news, out var pending))
+        if (client.Belongings is not { } bags || Ingredients(recipe) is not { } each)
+            return;
+        int times = Math.Min(wanted, each.Count == 0 ? 1 : each.Min(part => (int)Math.Min(int.MaxValue / 2, items.AllOf(client).Sum(all => (long)all.Count(part.Key)) / part.Value)));
+        var parts = times > 0 ? items.Among(client, each.ToDictionary(part => part.Key, part => part.Value * times)) : null;
+        var own = parts?.Where(part => part.Bags.Owner == bags.Owner).ToDictionary(part => part.Kind, part => part.Quantity);
+        int level = LevelOf(client, recipe.Craft), good = Enumerable.Range(0, Math.Max(0, times)).Count(_ => Random.Shared.Next(100) < recipe.Luck);
+        if (own is null || !bags.Manufacture(own, good > 0 ? [.. recipe.Products.Select(product => (product.Item, product.Quantity * good))] : [], out var news, out var pending))
         {
-            await client.SendAsync(new MakingAnswer(MakingAnswer.BadIngredients, recipe.Craft, level));
-            return false;
+            await client.SendAsync(new MakingAnswer(MakingAnswer.BadIngredients, recipe.Craft, 0));
+            return;
         }
         foreach (var (lent, kind, quantity) in parts!.Where(each => each.Bags.Owner != bags.Owner))
             news.AddRange(lent.Take(kind, quantity) ?? []);
@@ -424,17 +428,18 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
             await client.SendAsync(new InventoryChanges(news, Announced: true));
         if (pending.Count > 0)
             await WaitingItems.ShowAsync(client, pending);
-        if (!success)
+        if (good == 0)
         {
-            await client.SendAsync(new MakingAnswer(MakingAnswer.Failed, recipe.Craft, level));
-            return true;
+            await client.SendAsync(new MakingAnswer(MakingAnswer.Failed, recipe.Craft, wanted));
+            return;
         }
 
-        await LearnAsync(client, recipe.Craft, CraftExperience.Gain(level, recipe.Level, recipe.Experience / (float)CraftExperience.Each), making: true);
-        // Its window waits for this to be ready for another.
-        await client.SendAsync(new MakingAnswer(MakingAnswer.Fine, recipe.Craft, level));
-        await quests.MadeAsync(client, recipe, level);
-        return true;
+        long before = store.Of(client.Account!.Id).GetValueOrDefault(recipe.Craft), learnt = 0;
+        for (int made = 0; made < good; made++)          // each teaches what it does at the level that the last one has left
+            learnt += CraftExperience.Gain(CraftExperience.LevelAt(before + learnt), recipe.Level, recipe.Experience / (float)CraftExperience.Each);
+        await LearnAsync(client, recipe.Craft, learnt, making: true);
+        await client.SendAsync(new MakingAnswer(MakingAnswer.Fine, recipe.Craft, wanted));
+        await quests.MadeAsync(client, recipe, level, good);
     }
 
     /// <summary>What the operator of the server has changed, as it stands now.</summary>

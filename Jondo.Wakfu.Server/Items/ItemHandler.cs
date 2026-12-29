@@ -133,21 +133,30 @@ public sealed partial class ItemHandler(IWakfuItems store, IWakfuBuilds builds, 
         if (With(client, uid) is not { } belongings || belongings.Find(uid) is not { Sockets.Count: 0 } item
             || belongings.KindOf(item) is not { MostSockets: > 0 } kind)
             return;
-        if (belongings.LeaveOne(uid) is not { } apart)
+        await IdentifyAsync(client, belongings, item, each => WithSockets(each, kind));
+    }
+
+    /// <summary>The sockets of an item that has never been looked at.</summary>
+    private static OwnedItem WithSockets(OwnedItem item, Item kind) => kind.MostSockets == 0 || item.Sockets.Count > 0 ? item
+        : item with { Sockets = [.. Enumerable.Range(0, SocketRolls.Count(kind, Random.Shared)).Select(_ => new Socket(SocketRolls.Colour(Random.Shared)))] };
+
+    /// <summary>An item turns out to be what it is. Of a pile only one does: it goes to the first free place, and the others stay where they were.</summary>
+    private static async Task IdentifyAsync(WakfuConnection client, Belongings belongings, OwnedItem item, Func<OwnedItem, OwnedItem> how)
+    {
+        if (belongings.TakeOneApart(item.Uid) is not { } apart)
         {
             await client.SendAsync(new ItemRevealed(item.Sheet, NoRoom: true));
             return;
         }
 
-        if (apart.Count > 0)
-            await client.SendAsync(new InventoryChanges(apart, Announced: false));
-        Socket[] sockets = [.. Enumerable.Range(0, SocketRolls.Count(kind, Random.Shared)).Select(_ => new Socket(SocketRolls.Colour(Random.Shared)))];
-        await client.SendAsync(new ItemRevealed(belongings.Change(uid, each => each with { Sockets = sockets })!.Sheet));
+        if (apart.News.Count > 0)
+            await client.SendAsync(new InventoryChanges(apart.News, Announced: false));
+        await client.SendAsync(new ItemRevealed(belongings.Change(apart.One, how)!.Sheet));
     }
 
     private async Task ChooseAsync(WakfuConnection client, ChooseElementsRequest asked)
     {
-        if (With(client, asked.Uid) is not { } belongings || Effects is not { } effects || belongings.Find(asked.Uid) is not { Quantity: 1 } item || belongings.KindOf(item) is not { } kind)
+        if (With(client, asked.Uid) is not { } belongings || Effects is not { } effects || belongings.Find(asked.Uid) is not { } item || belongings.KindOf(item) is not { } kind)
             return;
         int four = ItemEffects.Four.Aggregate(0, (marks, element) => marks | 1 << (int)element);
         bool Fine(int marks, int action) => (marks & ~four) == 0 && int.PopCount(marks) == effects.ElementsOf(kind, action);
@@ -157,7 +166,8 @@ public sealed partial class ItemHandler(IWakfuItems store, IWakfuBuilds builds, 
             return;
         }
 
-        await client.SendAsync(new ItemRevealed(belongings.Change(asked.Uid, each => each with { Damage = asked.Damage, Resistance = asked.Resistance })!.Sheet));
+        // For what has elements to choose its client asks this alone, also for the sockets it is still waiting to see.
+        await IdentifyAsync(client, belongings, item, each => WithSockets(each, kind) with { Damage = asked.Damage, Resistance = asked.Resistance });
     }
 
     /// <summary>Gives something to a player.</summary>

@@ -158,10 +158,10 @@ public sealed class LevelBuildTests : IAsyncLifetime
             Assert.All(side.Builds!.All.Where(build => build.IsFixed), build =>
             {
                 Assert.True(abilities.Allows(build.Points, build.Level));
-                Assert.Equal(3, build.Points[first]);
                 int most = abilities.Abilities[third].Max is > 0 and var max ? max : int.MaxValue;
-                Assert.Equal(Math.Min(most, kind.PointsAt(build.Level) - 3), build.Points[third]);
-                Assert.Equal(2, build.Points.Count);
+                int kept = Math.Min(most, kind.PointsAt(build.Level)), rest = Math.Min(3, kind.PointsAt(build.Level) - kept);
+                Assert.Equal((kept, rest), (build.Points[third], build.Points.GetValueOrDefault(first)));   // the one with most goes first
+                Assert.Equal(rest > 0 ? 2 : 1, build.Points.Count);
             });
     }
 
