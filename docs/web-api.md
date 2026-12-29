@@ -71,9 +71,13 @@ container's own address rather than the whole range when port 8888 is published.
 `GET ladders/{experience|achievements|koliseo|dreams}` answers
 `{ total, lines: [{ rank, score, character }], mine: [...] }`: the first hundred, and apart the caller's own characters.
 
+The characters of administrators' accounts (role 5) are left out, of `total`, `search` and `mine` too, and the others are
+ranked without them. The game's own ranking window still shows them.
+
 | Query | For | |
 |---|---|---|
 | `search` | all | Up to a hundred lines whose name holds this text, with their true rank |
+| `hideBots` | all | 1 leaves out the characters named `Jondobot-…`, and ranks the others without them |
 | `server` | experience, achievements, dreams | A server's id; every server when left out |
 | `mode` | koliseo | 0 = 1v1 (default), 1 = 2v2, 2 = 3v3 |
 | `breed`, `level` | koliseo | One class; one band of levels (20 for 20–29 … 200) |
@@ -89,7 +93,7 @@ The experience ranking is also the one by level: `character.level` comes with ea
 - `equipment`: `items: [{ position, uid, item, effects }]`, `cosmetics` and `characteristics`. `item` is
   `{ id, name, nameId, iconId, typeId, level }`; `name` is in the language of the server's data (Spanish), and `nameId` finds
   it in the client's other languages. The server has no icons: the site must bring its own, by `iconId`.
-- `ranking`: the character's place in each ranking.
+- `ranking`: the character's place in each ranking, by the same count; an administrator's character has none.
 - `statistics`: what [`.statistics`](character-statistics.md) shows. `createdAt`, `secondsPlayed`, `secondsInFight`,
   `longestFight`, `fights: [{ kind, won, lost, abandoned }]` (`Monsters`, `Players`, `Koliseo`, `Duel`, `Dream`), `streak`,
   `bestStreak`, `knockOuts`, `nemesis` and `prey` (`{ id, name, count }`), `monsters`, `damageDealt`, `damageTaken`,

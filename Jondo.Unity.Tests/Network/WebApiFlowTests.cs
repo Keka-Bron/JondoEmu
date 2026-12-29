@@ -206,13 +206,88 @@ public sealed class WebApiFlowTests : IDisposable
         Assert.Equal(400, (await Call("GET", "ladders/koliseo", token, query: "mode=9")).Status);
         Assert.Equal(404, (await Call("GET", "characters/999999999999", token)).Status);
 
-        if (Ladders.Experience(0).FirstOrDefault(l => PlayerCardPrivacy.Read(l.Who.Id) == PlayerCardPrivacy.Public) is not { } first) return;
-        var (found, sheet) = await Call("GET", "characters/" + first.Who.Id, token);
+        var first = (await Call("GET", "ladders/experience", token)).Body.GetProperty("lines").EnumerateArray()
+            .FirstOrDefault(l => PlayerCardPrivacy.Read(l.GetProperty("character").GetProperty("id").GetInt64()) == PlayerCardPrivacy.Public);
+        if (first.ValueKind == JsonValueKind.Undefined) return;
+        var (found, sheet) = await Call("GET", "characters/" + first.GetProperty("character").GetProperty("id").GetInt64(), token);
         Assert.Equal(200, found);
-        Assert.Equal(first.Who.Name, sheet.GetProperty("character").GetProperty("name").GetString());
-        Assert.Equal(first.Rank, sheet.GetProperty("ranking").GetProperty("experience").GetProperty("rank").GetInt32());
+        Assert.Equal(first.GetProperty("character").GetProperty("name").GetString(), sheet.GetProperty("character").GetProperty("name").GetString());
+        Assert.Equal(first.GetProperty("rank").GetInt32(), sheet.GetProperty("ranking").GetProperty("experience").GetProperty("rank").GetInt32());
         Assert.True(sheet.GetProperty("equipment").TryGetProperty("items", out _));
         Assert.NotEqual(0, sheet.GetProperty("general").GetProperty("jobs").GetArrayLength());
+    }
+
+    [Fact]
+    public async Task The_rankings_leave_the_administrators_out()
+    {
+        if (_account <= 0) return;
+        string token = await SignIn();
+        long id;
+        using var world = new SqliteConnection(Paths.WorldConnectionString);
+        world.Open();
+        using (var create = world.CreateCommand())
+        {
+            // Experience enough to be the first of the ranking.
+            create.CommandText = "INSERT INTO Characters (AccountId, Name, Breed, Sex, Level, Experience) VALUES ($a, $n, 8, 0, 200, 9000000000000000000); SELECT last_insert_rowid();";
+            create.Parameters.AddWithValue("$a", _account);
+            create.Parameters.AddWithValue("$n", _login);
+            id = Convert.ToInt64(create.ExecuteScalar());
+        }
+        try
+        {
+            async Task<JsonElement> Board(string query = "") => (await Call("GET", "ladders/experience", token, query: query)).Body;
+            var before = await Board();
+            Assert.Equal(id, before.GetProperty("lines")[0].GetProperty("character").GetProperty("id").GetInt64());
+            Assert.Equal(1, before.GetProperty("mine").GetArrayLength());
+
+            Sql("UPDATE Accounts SET Role = 5 WHERE Id = $id;");
+            var after = await Board();
+            Assert.Equal(before.GetProperty("total").GetInt32() - 1, after.GetProperty("total").GetInt32());
+            Assert.Equal(0, after.GetProperty("mine").GetArrayLength());
+            Assert.Equal(0, (await Board("search=" + _login)).GetProperty("lines").GetArrayLength());
+            // No gap where the administrator was.
+            Assert.Equal(Enumerable.Range(1, after.GetProperty("lines").GetArrayLength()),
+                after.GetProperty("lines").EnumerateArray().Select(l => l.GetProperty("rank").GetInt32()));
+            var ranking = (await Call("GET", "characters/" + id, token)).Body.GetProperty("ranking");
+            Assert.False(ranking.TryGetProperty("experience", out _));
+        }
+        finally
+        {
+            using var clean = world.CreateCommand();
+            clean.CommandText = "DELETE FROM Characters WHERE Id = $c;";
+            clean.Parameters.AddWithValue("$c", id);
+            clean.ExecuteNonQuery();
+        }
+    }
+
+    [Fact]
+    public async Task The_rankings_can_leave_the_bots_out()
+    {
+        if (_account <= 0) return;
+        string token = await SignIn(), name = "Jondobot-" + _login;
+        using var world = new SqliteConnection(Paths.WorldConnectionString);
+        world.Open();
+        void Run(string sql)
+        {
+            using var command = world.CreateCommand();
+            command.CommandText = sql;
+            command.Parameters.AddWithValue("$a", _account);
+            command.Parameters.AddWithValue("$n", name);
+            command.ExecuteNonQuery();
+        }
+        Run("INSERT INTO Characters (AccountId, Name, Breed, Sex, Level, Experience) VALUES ($a, $n, 8, 0, 200, 9000000000000000000);");
+        try
+        {
+            async Task<JsonElement> Board(string query) => (await Call("GET", "ladders/experience", token, query: query)).Body;
+            static string? First(JsonElement board) => board.GetProperty("lines").EnumerateArray().Select(l => l.GetProperty("character").GetProperty("name").GetString()).FirstOrDefault();
+            Assert.Equal(name, First(await Board("")));
+            var without = await Board("hideBots=1");
+            Assert.NotEqual(name, First(without));
+            Assert.All(without.GetProperty("lines").EnumerateArray().Take(1), l => Assert.Equal(1, l.GetProperty("rank").GetInt32()));
+            Assert.Equal(0, (await Board("hideBots=1&search=" + name)).GetProperty("lines").GetArrayLength());
+            Assert.Equal(1, (await Board("search=" + name)).GetProperty("lines").GetArrayLength());
+        }
+        finally { Run("DELETE FROM Characters WHERE AccountId = $a AND Name = $n;"); }
     }
 
     [Fact]

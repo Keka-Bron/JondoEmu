@@ -159,33 +159,58 @@ internal static partial class WebApi
         int server = Number(request, "server", 0, int.MaxValue);
         return board switch
         {
-            "experience" => Board(request, account, Ladders.Experience(server), l => l.Who, l => l.Rank, l => new { experience = l.Experience }),
-            "achievements" => Board(request, account, Ladders.Achievement(server), l => l.Who, l => l.Rank, l => new { points = l.Points }),
+            "experience" => Board(request, account, Ladders.Experience(server), l => l.Who, l => new { experience = l.Experience }),
+            "achievements" => Board(request, account, Ladders.Achievement(server), l => l.Who, l => new { points = l.Points }),
             "koliseo" => Board(request, account,
                 Ladders.Koliseo(Number(request, "mode", 0, 2), Number(request, "breed", 0, 100), Number(request, "level", 0, 200)),
-                l => l.Who, l => l.Rank, l => new { winRate = l.WinRate, league = l.League, rating = l.Rating }),
-            "dreams" => Board(request, account, Ladders.Dreams(server), l => l.Who, l => l.Rank,
+                l => l.Who, l => new { winRate = l.WinRate, league = l.League, rating = l.Rating }),
+            "dreams" => Board(request, account, Ladders.Dreams(server), l => l.Who,
                 l => new { dreamer = l.Dreamer, intensity = l.Intensity, waves = l.Waves, turn = l.Turn, doneAt = l.DoneUtc }),
             _ => throw new Refusal(404, "ladder"),
         };
     }
 
     /// <summary>The first hundred lines, or those whose name holds <c>search</c>; and apart, the caller's own characters'.</summary>
-    private static Reply Board<T>(Request request, long account, List<T> lines, Func<T, Ladders.Person> who, Func<T, int> rank, Func<T, object> score)
+    private static Reply Board<T>(Request request, long account, List<T> lines, Func<T, Ladders.Person> who, Func<T, object> score)
     {
         var own = DatabaseManager.GetCharactersByAccountId(account).Select(c => c.Id).ToHashSet();
-        object Line(T line)
+        bool hideBots = Number(request, "hideBots", 0, 1) == 1;
+        var ranked = WithoutAdministrators(hideBots ? lines.Where(l => !IsBot(who(l).Name)) : lines, who, AdministratorCharacters());
+        object Line((int Rank, T Line) place)
         {
-            var person = who(line);
+            var person = who(place.Line);
             return new
             {
-                rank = rank(line), score = score(line),
+                rank = place.Rank, score = score(place.Line),
                 character = new { id = person.Id, name = person.Name, breed = person.Breed, sex = person.Sex, level = person.Level, serverId = person.Server },
             };
         }
-        var shown = request.Query["search"] is { Length: > 0 } text ? Ladders.Named(lines, who, text) : Ladders.Top(lines);
-        return Ok(new { total = lines.Count, lines = shown.Select(Line), mine = lines.Where(l => own.Contains(who(l).Id)).Select(Line) });
+        var shown = request.Query["search"] is { Length: > 0 } text ? Ladders.Named(ranked, l => who(l.Line), text) : Ladders.Top(ranked);
+        return Ok(new { total = ranked.Count, lines = shown.Select(Line), mine = ranked.Where(l => own.Contains(who(l.Line).Id)).Select(Line) });
     }
+
+    /// <summary>A simulated player, by its name: they are not always connected for their account to say so.</summary>
+    private static bool IsBot(string name) => name.StartsWith(Bots.SimulatedPlayers.NamePrefix, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>The characters of the administrators' accounts, which the site's rankings leave out. The game's own keep them.</summary>
+    private static HashSet<long> AdministratorCharacters()
+    {
+        var accounts = new List<long>();
+        using (var db = new SqliteConnection(Paths.AuthConnectionString))
+        {
+            db.Open();
+            using var query = db.CreateCommand();
+            query.CommandText = "SELECT Id FROM Accounts WHERE Role >= $role;";
+            query.Parameters.AddWithValue("$role", Roles.Administrador);
+            using var row = query.ExecuteReader();
+            while (row.Read()) accounts.Add(row.GetInt64(0));
+        }
+        return accounts.SelectMany(DatabaseManager.GetCharactersByAccountId).Select(c => c.Id).ToHashSet();
+    }
+
+    /// <summary>The lines left once the administrators' are taken out, ranked anew so that no gap gives them away.</summary>
+    private static List<(int Rank, T Line)> WithoutAdministrators<T>(IEnumerable<T> lines, Func<T, Ladders.Person> who, HashSet<long> hidden)
+        => lines.Where(l => !hidden.Contains(who(l).Id)).Select((line, i) => (i + 1, line)).ToList();
 
     // ─── The character sheet ────────────────────────────────────────────────────────────
 
@@ -276,19 +301,25 @@ internal static partial class WebApi
         return found;
     }
 
+    /// <summary>The character's places in the site's rankings: the same numbers, and none for an administrator's.</summary>
     private static object Ranks(long id)
     {
-        var experience = Ladders.Experience(0).FirstOrDefault(l => l.Who.Id == id);
-        var achievements = Ladders.Achievement(0).FirstOrDefault(l => l.Who.Id == id);
-        var dream = Ladders.Dreams(0).FirstOrDefault(l => l.Who.Id == id);
+        var hidden = AdministratorCharacters();
+        (int Rank, T Line)? Place<T>(List<T> lines, Func<T, Ladders.Person> who)
+            => WithoutAdministrators(lines, who, hidden).Where(l => who(l.Line).Id == id).Select(l => ((int, T)?)l).FirstOrDefault();
+
         return new
         {
-            experience = experience == null ? null : new { rank = experience.Rank, experience = experience.Experience },
-            achievements = achievements == null ? null : new { rank = achievements.Rank, points = achievements.Points },
-            dreams = dream == null ? null : new { rank = dream.Rank, intensity = dream.Intensity, waves = dream.Waves, turn = dream.Turn },
+            experience = Place(Ladders.Experience(0), l => l.Who) is { } experience
+                ? new { rank = experience.Rank, experience = experience.Line.Experience } : null,
+            achievements = Place(Ladders.Achievement(0), l => l.Who) is { } achievements
+                ? new { rank = achievements.Rank, points = achievements.Line.Points } : null,
+            dreams = Place(Ladders.Dreams(0), l => l.Who) is { } dream
+                ? new { rank = dream.Rank, intensity = dream.Line.Intensity, waves = dream.Line.Waves, turn = dream.Line.Turn } : null,
             koliseo = Enumerable.Range(0, 3)
-                .Select(mode => (Mode: mode, Line: Ladders.Koliseo(mode).FirstOrDefault(l => l.Who.Id == id))).Where(m => m.Line != null)
-                .Select(m => new { mode = m.Mode, rank = m.Line!.Rank, rating = m.Line.Rating, league = m.Line.League, winRate = m.Line.WinRate }),
+                .Select(mode => (Mode: mode, Place: Place(Ladders.Koliseo(mode), l => l.Who))).Where(m => m.Place != null)
+                .Select(m => new { mode = m.Mode, rank = m.Place!.Value.Rank, rating = m.Place.Value.Line.Rating,
+                                   league = m.Place.Value.Line.League, winRate = m.Place.Value.Line.WinRate }),
         };
     }
 }
