@@ -33,10 +33,26 @@ namespace Jondo.Unity.Tests.Combat
             Assert.Equal(312, KoliseoRewards.Estimate(2, 25).Tokens);
             Assert.Equal(722, KoliseoRewards.Estimate(2, 25).XpBasisPoints);
             Assert.Equal(3, KoliseoRewards.Estimate(2, 10).Ovatons);
-            var t = new System.Collections.Generic.Dictionary<string, KoliseoRewards.Payout>
+            var t = new System.Collections.Generic.Dictionary<string, KoliseoRewards.PayoutRow>
                 { ["1:4"] = new() { Kamas = 1 } };
             Assert.Equal(1, KoliseoRewards.Resolve(t, 1, 4, true).Kamas);
             Assert.Equal(new KoliseoRewards.Payout(), KoliseoRewards.Resolve(t, 3, 4, true));
+        }
+
+        [Fact]
+        public void Partial_rows_inherit_the_mode_then_the_wildcard_and_preserve_explicit_zero()
+        {
+            var settings = ServerSettings.Read("""
+                {"KoliseoPayouts":{"0:*":{"Kamas":42},"0:-1":{"Tokens":0},"2:*":{"Tokens":123}}}
+                """);
+            var rows = settings.KoliseoPayouts;
+            var solo = KoliseoRewards.Estimate(0, -1) with { Kamas = 42, Tokens = 0 };
+            Assert.Equal(solo, KoliseoRewards.Resolve(rows, 0, -1, true));
+            var trio = KoliseoRewards.Estimate(2, -1) with { Tokens = 123 };
+            Assert.Equal(trio, KoliseoRewards.Resolve(rows, 2, -1, true));
+            Assert.Equal(new KoliseoRewards.Payout { Tokens = 123 }, KoliseoRewards.Resolve(rows, 2, -1));
+            var saved = System.Text.Json.JsonSerializer.Serialize(new { KoliseoPayouts = rows });
+            Assert.Equal(solo, KoliseoRewards.Resolve(ServerSettings.Read(saved).KoliseoPayouts, 0, -1, true));
         }
 
         [Fact]
@@ -56,7 +72,7 @@ namespace Jondo.Unity.Tests.Combat
         [Fact]
         public void Payouts_are_scoped_by_mode_then_league_with_safe_defaults()
         {
-            var t = new System.Collections.Generic.Dictionary<string, KoliseoRewards.Payout>
+            var t = new System.Collections.Generic.Dictionary<string, KoliseoRewards.PayoutRow>
             {
                 ["1:*"] = new() { Tokens = 99 },
                 ["1:4"] = new() { Kamas = 3, Tokens = 0, Ovatons = 0, XpBasisPoints = 0 },
@@ -64,7 +80,8 @@ namespace Jondo.Unity.Tests.Combat
                 ["3:*"] = new() { Tokens = 1 }
             };
             Assert.Equal(99, KoliseoRewards.Resolve(t, 1, -1).Tokens);
-            Assert.Equal(t["1:4"], KoliseoRewards.Resolve(t, 1, 4));
+            Assert.Equal(new KoliseoRewards.Payout { Kamas = 3, Tokens = 0, Ovatons = 0, XpBasisPoints = 0 },
+                KoliseoRewards.Resolve(t, 1, 4));
             Assert.Equal(99, KoliseoRewards.Resolve(t, 1, 5).Tokens);
             Assert.Equal(new KoliseoRewards.Payout(), KoliseoRewards.Resolve(t, 2, 4));
             Assert.Equal(new KoliseoRewards.Payout(), KoliseoRewards.Resolve(t, 3, 4));
