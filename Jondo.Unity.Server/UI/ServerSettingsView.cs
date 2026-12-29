@@ -97,6 +97,7 @@ internal sealed class ServerSettingsView : SettingsForm
             Toggle("TemporisVIII", "TemporisVIIIHint", s.EnableTemporisVIII, v => s.EnableTemporisVIII = v),
             Row("OsatopiaRotation", "OsatopiaRotationHint", rotation),
             Number("CharacterSlots", "CharacterSlotsHint", s.CharacterSlots, 1, 20, 1, "", v => s.CharacterSlots = (int)v),
+            Number("LinkedServer", "LinkedServerHint", s.LinkedClassicServerId, 0, 294, 1, "", v => s.LinkedClassicServerId = (int)v),
             Toggle("KoliseoOrnaments", "KoliseoOrnamentsHint", s.EarnKoliseoOrnaments, v => s.EarnKoliseoOrnaments = v),
             Toggle("EarnedWardrobe", "EarnedWardrobeHint", s.EarnTitlesAndOrnaments, v => s.EarnTitlesAndOrnaments = v),
             Toggle("RuneThreshold", "RuneThresholdHint", s.EstimateNaturalRuneThreshold, v => s.EstimateNaturalRuneThreshold = v),
