@@ -189,7 +189,8 @@ public sealed partial class FightHandler(
             _fights.TryRemove(client, out _);
             foreach (Fighter each in fight.Fighters.Where(each => each.Who.Client == client))
                 _byFighter.TryRemove(each.Id, out _);
-            Settle(client, gone, 0);
+            if (fight.Game is not { Bworkball: > 0 })
+                Settle(client, gone, 0);
             FightShare[] shares = [.. fight.Fighters.Where(each => each.Summoner is null).Select(each => ShareOf(each, 0, 0, []))];
             await SayGoneAsync(client, ReportOf(fight, 1 - gone.Team, shares) with
                 { Lasted = fight.Lasted, Rounds = fight.Round, Kind = fight.Kind }, fight);
@@ -436,8 +437,19 @@ public sealed partial class FightHandler(
             || puzzle.Crates.Count > 0 && challengers.KindOf(puzzle.Crate) is null)
             return;
         Place start = character.Place with { X = puzzle.Start[0], Y = puzzle.Start[1], Altitude = (short)puzzle.Start[2] };
-        var group = new MonsterGroup(0, new MonsterArea(start.World, start.X, start.Y, 0, 0, [puzzle.Crate]) { Passing = true },
-            [.. puzzle.Crates.Select(cell => new WorldMonster(monsters.NextId(), challengers.KindOf(puzzle.Crate)!, challengers.KindOf(puzzle.Crate)!.MinLevel, start with { X = cell[0], Y = cell[1], Altitude = (short)cell[2] }))]) { After = after };
+        List<WorldMonster> pieces = [.. puzzle.Crates.Select(cell => new WorldMonster(monsters.NextId(), challengers.KindOf(puzzle.Crate)!, challengers.KindOf(puzzle.Crate)!.MinLevel, start with { X = cell[0], Y = cell[1], Altitude = (short)cell[2] }))];
+        if (puzzle.Bworkball > 0)
+        {
+            if (start.World != 719 || puzzle.Crate != 2783 || pieces.Count != 1)
+                return;
+            foreach (var (kind, x, y) in Fight.Lineup(puzzle.Bworkball))
+            {
+                if (challengers.KindOf(kind) is not { } rival)
+                    return;
+                pieces.Add(new WorldMonster(monsters.NextId(), rival, rival.MinLevel, start with { X = x, Y = y }));
+            }
+        }
+        var group = new MonsterGroup(0, new MonsterArea(start.World, start.X, start.Y, 0, 0, [puzzle.Crate]) { Passing = true }, pieces) { After = after };
         log($"character {character.Id} plays a game with {group.Monsters.Count} crates");
         await BeginAsync(new Fight(Interlocked.Increment(ref _lastId), new Arena(start, walks.Maps, level: true, puzzle.Centre), [challengers.Playing(character, client, puzzle) with { Place = start }],
             [.. challengers.Of(group).Select(each => challengers.With(each, puzzle.CrateStates) with { FromWave = true })], clock, EndAsync, puzzle) { Log = log, Elsewhere = Ask, Bonuses = challengers.SpeedBonuses, BonusOf = challengers.SpeedBonus, Against = group });
@@ -683,7 +695,8 @@ public sealed partial class FightHandler(
         if (fight.IsAbsent(client))
             return;
         lock (_notices)
-            _notices[client] = [];
+            _notices[client] = fight.Game is { Bworkball: > 0 } && client.Character is { Place: var at } player
+                ? [new ActorTeleport(player.Id, at.X, at.Y, at.Altitude)] : [];
         if (fight.NestLesson != null || fight.Game is { Kitchen: > 0 })
             _larvaHelp[client] = 0;
         await Population.TellAsync([(client, report), (client, new FightActionsEnd(fight.Id))]);
@@ -706,9 +719,8 @@ public sealed partial class FightHandler(
         List<Fighter> players = [.. fight.Fighters.Where(fighter => fighter.Who.IsPlayer && !fighter.Gone)];
         bool rift = fight.NextWave is not null;
         var rewards = new FightRewards(result);
-        // The kitchen uses a monster as a movable ingredient. A recipe has
-        // its own completion callback, no kill, loot or normal combat XP.
-        bool kitchen = fight.Game is { Kitchen: > 0 };
+        // Minigames award progress through their own callback, without combat drops or kill credit.
+        bool scenario = fight.Game is { Kitchen: > 0 } or { Bworkball: > 0 };
         var beaten = rewards.Beaten(id => Challengers?.KindOf(id));
         bool won = rift ? beaten.Count > 0 : group is not null && players.Any(fighter => fighter.Team == winner); // out of a rift with all that was beaten in it
         if (won && winner == 0 && fight.Ogrest is { Suffered: > 0 } boss
@@ -772,9 +784,10 @@ public sealed partial class FightHandler(
             }
 
             earned = ModulatedExperience.Of((long)(earned * faster[client.Character.Id]), Experience.LevelAt(client.Character.Experience), fighter.Who.Level, levels.DefaultIfEmpty().Max());
-            earned = kitchen ? 0 : earned;
-            long before = Settle(client, fighter, earned); // it stays on the cell where its client has it, out of a kitchen too
-            shares.Add(ShareOf(fighter, before, earned, won && !kitchen && !client.IsSimulated ? await LootAsync(client, fighter, beaten, run, result.DungeonBoss, fight, tries) : []));
+            earned = scenario ? 0 : earned;
+            // The pitch is disconnected from the spectator path. Keep the entry position for the return.
+            long before = fight.Game is { Bworkball: > 0 } ? client.Character.Experience : Settle(client, fighter, earned);
+            shares.Add(ShareOf(fighter, before, earned, won && !scenario && !client.IsSimulated ? await LootAsync(client, fighter, beaten, run, result.DungeonBoss, fight, tries) : []));
         }
 
         var report = ReportOf(fight, winner, shares) with
@@ -820,7 +833,7 @@ public sealed partial class FightHandler(
                 await Lost(client);
             if (group?.After is { } after)
                 await after(client, won);
-            if (!won || kitchen)
+            if (!won || scenario)
                 continue;
             await Found(client, [.. beaten.Select(monster => monster.Kind.Id)]);
             var level = players.First(p => p.Who.Client == client).Who.Level;
@@ -837,7 +850,7 @@ public sealed partial class FightHandler(
         }
 
         WakfuConnection[] winners = [.. players.Select(fighter => fighter.Who.Client!)];
-        if (won && !kitchen && group is not null && winners.Length > 0)
+        if (won && !scenario && group is not null && winners.Length > 0)
             await GroupBeaten(winners, [.. beaten.Select(monster => monster.Kind.Id)], group);
         if (won && rewards.Ranked([.. winners.Select(client => client.Run)]) is { } done)
             await DungeonDone([.. fight.Fighters.Where(each => each is { Summoner: null, Gone: false } && each.Team == winner && (each.Who.IsPlayer || each.Who.Hero is not null))

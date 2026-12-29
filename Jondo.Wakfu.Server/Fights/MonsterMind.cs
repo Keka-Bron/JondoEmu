@@ -27,8 +27,38 @@ public static class MonsterMind
             WalkTo(fight, self, away);
     }
 
+    private static void PlayBall(Fight fight, Fighter self, Fighter ball)
+    {
+        if (self == ball)
+            return;
+        bool Try(int id, Cell target) => self.Castable.FirstOrDefault(s => s.Id == id) is { } spell && fight.Cast(self, spell, target);
+        bool receiver = self.Who.Breed is 2782 or 2791;
+        if (receiver && Arena.Distance(self.Cell, ball.Cell) > self.MovementPoints)
+            Try(4023, self.Cell);
+        for (int step = 0; step < 3 && !fight.Over && self.Present; step++)
+        {
+            if (fight.BallHolder == self && (Try(4045, self.Cell) || Try(4044, ball.Cell)))
+                return;
+            if (fight.BallHolder?.Team != self.Team && Try(4026, ball.Cell))
+                continue;
+            var rival = fight.BallHolder is { } owner && owner.Team != self.Team ? owner
+                : fight.Fighters.Where(f => f != ball && f.Team != self.Team && f.Present).MinBy(f => Arena.Distance(self.Cell, f.Cell));
+            if (rival != null && Try(4024, rival.Cell))
+                continue;
+            Cell goal = fight.BallHolder == self ? new Cell(self.Team == 0 ? 8 : -8, 0, 0)
+                : (!receiver || fight.BallHolder?.Team == self.Team) && rival != null ? rival.Cell : ball.Cell;
+            if (Reachable(fight, self).MinBy(s => Arena.Distance(s.Cell, goal)) is not { Previous: not null } next || !WalkTo(fight, self, next))
+                return;
+        }
+    }
+
     public static void Play(Fight fight, Fighter self)
     {
+        if (fight.Ball is { } ball)
+        {
+            PlayBall(fight, self, ball);
+            return;
+        }
         if (fight.DefendingMilo && self.Team == 0 && self.Who.Breed == 4152)
         {
             if (self.Castable.FirstOrDefault(spell => spell.Id == 5828) is { } work)

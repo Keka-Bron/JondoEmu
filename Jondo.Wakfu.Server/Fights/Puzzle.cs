@@ -58,6 +58,9 @@ public sealed record Puzzle(IReadOnlyList<int> Start)
     /// <summary>The normal (1) or arcade (2) kitchen, otherwise zero.</summary>
     public int Kitchen { get; init; }
 
+    /// <summary>The opponent at the Bworkball field, from beginner to expert.</summary>
+    public int Bworkball { get; init; }
+
     internal bool IsCatching => Targets.Count + Fetch.Count == 0;
 
     /// <summary>What marks the cells, among the areas of the client; 0 is nothing.</summary>
@@ -68,6 +71,8 @@ public sealed record Puzzle(IReadOnlyList<int> Start)
     {
         get
         {
+            if (Bworkball != 0)
+                return (0, 0);
             if (Kitchen != 0)
                 return (0, -6);
             List<IReadOnlyList<int>> all = [Start, .. Crates, .. Targets, .. Fetch];

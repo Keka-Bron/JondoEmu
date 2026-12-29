@@ -116,6 +116,7 @@ public sealed partial class Fight
     {
         if (fighter.Cell == before)
             return;
+        FollowBall(fighter);
         if (fighter.Carries is { } load)
         {
             Cell from = load.Cell;
