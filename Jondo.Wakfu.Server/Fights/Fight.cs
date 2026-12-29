@@ -698,7 +698,8 @@ public sealed partial class Fight
             && (from != fighter.Cell || MeetsCondition(fighter, spell, target));
 
     internal bool CanPay(Fighter fighter, FightSpell spell, Cell target) =>
-        !Over && fighter.Alive && !fighter.Gone && !fighter.Has(FightProperty.CannotCast) && Arena.At(target.X, target.Y) == target
+        !(fighter == _patient && spell.Id == 4057 && _zones.Exists(z => z.Row.Id == 630))
+        && !Over && fighter.Alive && !fighter.Gone && !fighter.Has(FightProperty.CannotCast) && Arena.At(target.X, target.Y) == target
             && fighter.ActionPoints >= spell.Cost && fighter.MovementPoints >= spell.MovementCost && fighter.WakfuPoints >= spell.WakfuCost
             && (spell.StasisCost <= 0 || fighter.Stat(FighterStat.StasisPoints) >= spell.StasisCost) && fighter.HasBreezeFor(spell)
             && (!spell.OnFreeCellOnly || IsFree(target)) && fighter.HasLeft(spell, target, StandingAt(target));
@@ -896,6 +897,7 @@ public sealed partial class Fight
             OpenField();
         if (NestLesson is { } lesson && _fighters.Find(f => f.Team == 1 && f.Who.Breed == NannyLarva) is { } nanny)
             OpenNest(lesson, nanny);
+        OpenQuarantine();
         OfferChallenges();
         Broadcast(FightEvent.FightStart);
         if (Finish())

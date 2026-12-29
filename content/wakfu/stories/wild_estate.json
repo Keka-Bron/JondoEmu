@@ -67,11 +67,13 @@
   "5630": 2328,
   "5631": 2329,
   "5632": 0,
-  "5739": 0,
-  "5749": 0,
+  "5739": 2365,
+  "5737": 0,
+  "5749": 2371,
   "5626": 0
  },
  "deeds": {
+  "5737": {"when": "IsAchievementRunning(1666)", "onlyMissing": true, "teamKeys": [17864], "gives": {"17864": 1, "17830": 1}, "goals": [3169]},
   "5618": {"when": "IsAchievementRunning(1639) and IsAchievementObjectiveComplete(3083)", "goals": [3084]},
   "5619": {"when": "IsAchievementRunning(1640) and IsAchievementObjectiveComplete(3085) and GetItemQuantity(17829) >= 10", "goals": [3086]},
   "5629": {"when": "IsAchievementRunning(1688)", "onlyMissing": true, "gives": {"17831": 1}},
@@ -193,7 +195,7 @@
  "touches": [
   {"world": 720, "element": 21060, "when": "IsAchievementRunning(1640) and GetX() <= 10", "deed": {"travel": [720,12,-28,80]}},
   {
-   "element": 20449,
+   "world": 720, "element": 20449, "action": 0,
    "when": "IsAchievementRunning(1688)",
    "deed": {
     "takes": {
@@ -205,16 +207,14 @@
    }
   },
   {
-   "element": 20660,
-   "when": "IsAchievementRunning(1641)",
-   "deed": {
-    "takes": {
-     "17830": 1
-    },
-    "goals": [
-     3087
-    ]
-   }
+   "world": 720, "element": 20449, "action": 1,
+   "when": "IsAchievementRunning(1641) and IsAchievementObjectiveComplete(3104) and GetItemQuantity(17830) >= 1",
+   "deed": {"travel": [720,4,-32,72], "fight": 2803, "starts": [[4,-32,72],[0,-32,72]], "won": {"when": "IsAchievementRunning(1641) and IsAchievementObjectiveComplete(3104)", "goals": [3087]}}
+  },
+  {
+   "world": 720, "element": 20660, "action": 0,
+   "when": "GetItemQuantity(17830) >= 1",
+   "deed": {"travel": [720,6,-36,80]}
   },
   {
    "world": 719,
@@ -273,7 +273,10 @@
   "3084": {"requiresGoal": 3083},
   "3085": {"kill": [2812, 2816, 2817, 2818], "times": 10},
   "3086": {"requiresGoal": 3085, "items": {"17829": 10}, "individualHandIn": true},
-  "3087": {},
+  "3087": {"requiresGoal": 3104},
+  "3169": {},
+  "3088": {"requiresGoal": 3169, "reach": 5},
+  "3089": {"requiresGoal": 3088, "use": [20568]},
   "3055": {"times": 10},
   "3115": {},
   "3165": {},
