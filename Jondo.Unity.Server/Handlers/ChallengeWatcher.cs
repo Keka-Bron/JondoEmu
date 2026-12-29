@@ -60,6 +60,10 @@ namespace Jondo.Unity.Server.Handlers
         public const int Barbaro = 9;
         public const int Cruel = 10;
         public const int Intocable = 17;
+        public const int Contamination = 47;
+
+        // SW<3,0 counts each wounded ally's own turns, never the global round.
+        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<FightInstance, Dictionary<long, int>> Contaminated = new();
         public const int Elemental = 20;
         public const int Ordenado = 25;
         public const int Focalizacion = 31;
@@ -121,7 +125,7 @@ namespace Jondo.Unity.Server.Handlers
             [Nomada] = 80,          // Zombie (1) reversed, spending them all; Zombie is at 80
 
             // No twin: the floor of what was measured.
-            [Superviviente] = 50, [Reparto] = 50, [Elemental] = 50, [Blitzkrieg] = 50,
+            [Contamination] = 50, [Superviviente] = 50, [Reparto] = 50, [Elemental] = 50, [Blitzkrieg] = 50,
 
             // The ones that need the server to POINT OUT an enemy. Hitman carries its measured
             // percentage; the others go to the floor.
@@ -337,6 +341,15 @@ namespace Jondo.Unity.Server.Handlers
                                                       Fighter quien)
         {
             if (quien.TeamId != 0 || !Alguno(fight)) return;
+            if (quien.IsAlive && !quien.EsInvocado && Vivo(fight, Contamination)
+                && Contaminated.TryGetValue(fight, out var wounded)
+                && wounded.TryGetValue(quien.Id, out int elapsed))
+            {
+                wounded[quien.Id] = elapsed + 1;
+                if (elapsed + 1 >= 3)
+                    await BreakAsync(fight, Contamination, $"{quien.Name} reached the third turn after being hit", quien.Name);
+            }
+
             await AreaAllyStartAsync(fight, quien);
 
             // Rakoopeur's weakness rows 215..219 (spell 23632). Stacks of
@@ -632,6 +645,10 @@ namespace Jondo.Unity.Server.Handlers
                                               int shieldLoss = 0)
         {
             if (!Alguno(fight)) return;
+            if (quien.TeamId == 0 && !quien.EsInvocado && quien.IsAlive && (cuanto > 0 || shieldLoss > 0)
+                && Vivo(fight, Contamination))
+                Contaminated.GetOrCreateValue(fight).TryAdd(quien.Id, 0);
+
 
             if (quien.TeamId == 1 && quienPega is { TeamId: 0 } && (cuanto > 0 || shieldLoss > 0))
             {
@@ -981,6 +998,8 @@ namespace Jondo.Unity.Server.Handlers
                                                Fighter? killer)
         {
             if (!Alguno(fight) || quien.TeamId != 0) return;
+            if (Contaminated.TryGetValue(fight, out var wounded)) wounded.Remove(quien.Id);
+
 
             if (LateSpecialInPlay(fight, 1098) && fight.ChallengeTargets.TryGetValue(1098, out long marked)
                 && marked == quien.Id)
