@@ -162,7 +162,8 @@ internal sealed class MonsterTemplate(int id, int nameId, string look)
     internal readonly record struct Grade(int Number, int Level, int StartingSpellId, int Life, int AP, int MP,
         int Neutral, int Earth, int Fire, int Water, int Air, int Strength, int Intelligence, int Chance, int Agility,
         int BonusLife, int BonusStrength, int BonusIntelligence, int BonusChance, int BonusAgility,
-        int EarthDamage, int FireDamage, int WaterDamage, int AirDamage);
+        int EarthDamage, int FireDamage, int WaterDamage, int AirDamage,
+        int Wisdom, int BonusWisdom, int DodgeAP, int DodgeMP, int BonusEscape, int BonusTackle);
 
     private static ImmutableArray<Grade> ReadGrades(JsonElement root)
     {
@@ -180,7 +181,9 @@ internal sealed class MonsterTemplate(int id, int nameId, string look)
                 Int(g, "intelligence"u8), Int(g, "chance"u8), Int(g, "agility"u8),
                 Int(b, "lifePoints"u8), Int(b, "strength"u8), Int(b, "intelligence"u8),
                 Int(b, "chance"u8), Int(b, "agility"u8), Int(b, "bonusEarthDamage"u8),
-                Int(b, "bonusFireDamage"u8), Int(b, "bonusWaterDamage"u8), Int(b, "bonusAirDamage"u8)));
+                Int(b, "bonusFireDamage"u8), Int(b, "bonusWaterDamage"u8), Int(b, "bonusAirDamage"u8),
+                Int(g, "wisdom"u8), Int(b, "wisdom"u8), Int(g, "paDodge"u8), Int(g, "pmDodge"u8),
+                Int(b, "tackleEvade"u8), Int(b, "tackleBlock"u8)));
         }
         return result.MoveToImmutable();
     }
