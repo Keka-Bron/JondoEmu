@@ -66,6 +66,7 @@ namespace Jondo.Unity.Server.Managers
             public int Season { get; set; }
             public int Rating { get; set; }
             public int League { get; set; } = KoliseoLeagues.None;
+            public int LadderPosition { get; set; }
             public int BestLeague { get; set; } = KoliseoLeagues.None;
             public int PlacementLeft { get; set; } = PlacementFights;
             public int SeasonWins { get; set; }
@@ -110,6 +111,24 @@ namespace Jondo.Unity.Server.Managers
             }
         }
 
+        // 3.6 client help 1180972: Legend players see their position. Follow the
+        // ladder tie-break across all Unity worlds, excluding deleted characters.
+        internal static int LegendPosition(SqliteConnection connection, Standing row)
+        {
+            using var query = connection.CreateCommand();
+            query.CommandText = $@"SELECT 1 + COUNT(*) FROM KoliseoRatings r
+                JOIN Characters c ON c.Id = r.CharacterId
+                WHERE c.ServerId IS NOT {Dofus2.Dofus2Settings.CharacterServerId} AND r.Season = $season AND r.Mode = $mode
+                AND r.PlacementLeft = 0 AND r.League = $league
+                AND (r.Rating > $rating OR (r.Rating = $rating AND r.CharacterId < $actor))";
+            query.Parameters.AddWithValue("$season", row.Season);
+            query.Parameters.AddWithValue("$mode", row.Mode);
+            query.Parameters.AddWithValue("$league", row.League);
+            query.Parameters.AddWithValue("$rating", row.Rating);
+            query.Parameters.AddWithValue("$actor", row.CharacterId);
+            return Convert.ToInt32(query.ExecuteScalar());
+        }
+
         /// <summary>A character's standing in every mode, in the protocol's order.</summary>
         public static IReadOnlyList<Standing> AllOf(long characterId, int level)
         {
@@ -117,7 +136,12 @@ namespace Jondo.Unity.Server.Managers
             {
                 using var connection = Open();
                 var season = CurrentSeason(connection, Clock());
-                return Modes.Select(m => Read(connection, characterId, m, level, season, Clock())).ToList();
+                var rows = Modes.Select(m => Read(connection, characterId, m, level, season, Clock())).ToList();
+                if (Jondo.Unity.Protocol.Game.Wire.GameCodec.JondoVersion.StartsWith("3.6.", StringComparison.Ordinal))
+                    foreach (var row in rows.Where(row => row.Placed && row.Mode is >= 0 and <= 2 &&
+                                KoliseoLeagues.All.Any(l => l.Last && l.Id == row.League)))
+                        row.LadderPosition = LegendPosition(connection, row);
+                return rows;
             }
         }
 
