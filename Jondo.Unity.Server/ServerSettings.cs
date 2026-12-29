@@ -107,6 +107,10 @@ namespace Jondo.Unity.Server
         /// <summary>Offer the best ranked tier's title and ornament this season. Off keeps the free wardrobe.</summary>
         public bool EarnKoliseoOrnaments { get; set; }
 
+        /// <summary>3.6 standings only. Remote world id to absolute local path of a trusted SQLite
+        /// snapshot with Characters, KoliseoRatings and KoliseoSeasons. Opened read-only.</summary>
+        public Dictionary<int,string> KoliseoPeerDatabases { get; set; } = new();
+
         /// <summary>Optional victory payouts by "mode:league" (use * for every league).
         /// Modes 0/1/2 = 1v1/2v2/3v3. League -1 is placement. XP in level-band basis points.
         /// Omitted fields inherit the mode wildcard then the estimated or flat payout. Zero disables a component.</summary>
