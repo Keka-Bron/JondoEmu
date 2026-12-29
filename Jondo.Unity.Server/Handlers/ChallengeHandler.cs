@@ -214,7 +214,7 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         /// <summary>
-        /// The panel setting (kwo): it is sent back as it came in a kwn, and nothing else.
+        /// The panel setting (kwo) belongs to this participant only. Acknowledge it with kwn.
         ///
         /// The list of candidates does NOT follow it. The client asks for the list itself (kwr) when
         /// the player presses READY in placement with challenges still to choose
@@ -224,7 +224,14 @@ namespace Jondo.Unity.Server.Handlers
         /// leader could never close the fight in placement.
         /// </summary>
         internal static Task SettingsAsync(GameSession session, Game.ChallengeBonusChoiceRequest request)
-            => session.SendAsync(new Game.ChallengeBonusChoiceSelectedEvent(request.ChallengeBonus));
+        {
+            if (request.ChallengeBonus is Game.ChallengeBonus.Experience or Game.ChallengeBonus.Drop)
+                session.State.ChallengeReward = request.ChallengeBonus;
+            return session.SendAsync(new Game.ChallengeBonusChoiceSelectedEvent(session.State.ChallengeReward));
+        }
+
+        internal static (int Experience, int Drop) BonusFor(SessionState state, int percent)
+            => state.ChallengeReward == Game.ChallengeBonus.Drop ? (0, percent) : (percent, 0);
 
         /// <summary>
         /// The player has pressed ready and there are challenges left unchosen: the server fills them
