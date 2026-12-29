@@ -20,9 +20,9 @@
     "             including enemy summons» (the guide); the client only says «PdV adicionales».",
     "enemies      the monsters of every room instead of the world's groups: REVERSED's «Bribes",
     "             d'aventurier», the race «Retazos de aventurero» (327) less its templates.",
-    "             rareEnemies come one draw in ten (the guide: «The Féca is rarer»); lateEnemies only",
-    "             from the fourth band and in the last room («the Roublard appears only in palier",
-    "             IV-V hard rooms and the final room»). INFERRED: the one in ten."
+    "             In 3.6 each ordinary variant has two tickets and each trauma one (estimated).",
+    "             The Feca is limited to one per fight. The Rogue only appears in hard rooms of",
+    "             bands IV and V and the final room. See DofusPourLesNoobs, Epreuves de Songe."
   ],
   "trials": [
     { "id": 8,  "seed": "FONSOCAC", "difficulty": 6, "achievement": 9016, "monsterLifePercent": 100 },
