@@ -15700,7 +15700,8 @@ namespace Jondo.Unity.Server.Handlers
         {
             var perfect = new List<Managers.RandomLoot.Drop>();
             var loot = RollLoot(fight, extra, perfect);
-            Managers.GuildRaidManager.ShareFightSalt(fight.FightId, new Dictionary<long, Dictionary<int, int>> { [GameState.CharacterId] = loot });
+            Managers.GuildRaidManager.ShareFightSalt(fight.FightId, new Dictionary<long, Dictionary<int, int>> { [GameState.CharacterId] = loot },
+                PayingMonsters(fight).Select(m => m.MonsterId), TirarPorcentaje);
             EntregarBotin(Managers.GuildRaidManager.ForTheBag(GameState.CharacterId, loot), out caidos, perfect);
             return loot;
         }
@@ -15833,6 +15834,9 @@ namespace Jondo.Unity.Server.Handlers
                 {
                     // The anomaly fragment's row is the client's display of it: rolled below instead.
                     if (drop.ObjectId == Managers.AnomalyLoot.Fragment || drop.ObjectId == captive) continue;
+                    // The shared salt roll happens once after the winners' individual loot.
+                    if (drop.ObjectId == Jondo.Unity.World.Content.Luminomachine.SaltItem &&
+                        GuildRaidManager.SharedSalt36(session.CharacterId)) continue;
                     if (!SeLoLleva(fight, drop.ReceiverCriterion, Held, monster.MonsterId)) continue;
 
                     double probabilidad = extra > 0
