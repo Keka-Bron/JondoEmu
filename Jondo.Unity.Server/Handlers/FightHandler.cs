@@ -6043,6 +6043,7 @@ namespace Jondo.Unity.Server.Handlers
                 ConBonos(caster, CriticoCaracteristica, caster.CriticalBonus, fight.RoundNumber) +
                 Managers.SpellModifiers.Critical(caster, spell, fight.RoundNumber);
             bool critico = AlwaysCritical.ContainsKey(caster.Id) || TirarCritico(probabilidadCritico);
+            bool sramBonusAtRoll = critico && caster.Buffs.ActiveSpells.Any(h => h.Hechizo == SramCriticalBonus);
             if (critico)
             {
                 Program.LogDebug($"[Fight] CRITICAL! with spell {spell} " +
@@ -6200,7 +6201,7 @@ namespace Jondo.Unity.Server.Handlers
             // A critical hit (CC) is what the Zurcarák's Buena Estrella and Destino wait on --
             // "si el objetivo realiza un golpe crítico" -- on whoever landed it.
             if (critico && caster.IsAlive)
-                await DispararAsync(stream, fight, caster, Managers.EffectEngine.AlGolpeCritico);
+                await CriticalHitAsync(stream, fight, caster, sramBonusAtRoll);
 
             // The AP that bought damage, for the "per AP" of the end screen.
             if (cuenta != null && cuenta.OwnDamage > daboAntes) cuenta.ActionPointsOnDamage += cost;
@@ -11168,6 +11169,10 @@ namespace Jondo.Unity.Server.Handlers
                     var (spell, grade, depth) = porVer.Dequeue();
                     Encadenados(spell, grade, depth);
                     if (!quien.Buffs.GradosLanzados.Contains((spell, grade))) continue;
+                    // A chained grade can also be armed as a hook. Respect the
+                    // same trigger guard here as in EngancheAsync.
+                    if (fight.HooksResolving.TryGetValue((spell, disparador, quien.Id), out int depthInHook)
+                        && depthInHook > 0) continue;
                     await AplicarEfectosAsync(stream, fight, quien, spell, grade,
                                               quien, disparador, quien.CellId, armar: false,
                                               rondaDelEnganche: givenIn, delayHoldsBackOnly: givenIn >= 0);
@@ -11344,6 +11349,21 @@ namespace Jondo.Unity.Server.Handlers
                 return umbral;
             }
             return null;
+        }
+
+        private const int SramCriticalBonus = 21979;
+
+        internal static async Task CriticalHitAsync(NetworkStream stream, FightInstance fight, Fighter caster,
+                                                    bool sramBonusAtRoll)
+        {
+            // Damage can reveal a Sram and arm 21979 after this hit has already
+            // rolled. Only a later critical can consume that newly gained bonus.
+            const string trigger = Managers.EffectEngine.AlGolpeCritico;
+            var key = (SramCriticalBonus, trigger, caster.Id);
+            bool defer = !sramBonusAtRoll && caster.Buffs.ActiveSpells.Any(h => h.Hechizo == SramCriticalBonus)
+                         && fight.HooksResolving.TryAdd(key, 1);
+            try { await DispararAsync(stream, fight, caster, trigger); }
+            finally { if (defer) fight.HooksResolving.Remove(key); }
         }
 
         internal static async Task DispararAsync(NetworkStream stream, FightInstance fight,

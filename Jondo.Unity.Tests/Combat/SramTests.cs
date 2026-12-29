@@ -14,6 +14,22 @@ namespace Jondo.Unity.Tests.Combat
         private const int DobleChild = 12966;
         private const int Arsenico = 12907;
 
+        [Fact]
+        public async System.Threading.Tasks.Task Revealing_critical_preserves_the_bonus_until_the_next_critical()
+        {
+            var fight = new FightInstance(1, 1);
+            var sram = new Fighter { Id = 101, TeamId = 0, Breed = 4, CurrentHP = 100, MaxHP = 100, CellId = 212 };
+            fight.AddPlayer(sram);
+            sram.Buffs.PonerActitud(21978);
+            await FightHandler.DispararAsync(null, fight, sram, EffectEngine.AlVolverseVisible);
+            Assert.Equal(15, sram.Buffs.De(18, fight.RoundNumber));
+            await FightHandler.CriticalHitAsync(null, fight, sram, sramBonusAtRoll: false);
+            Assert.Equal(15, sram.Buffs.De(18, fight.RoundNumber));
+            Assert.Empty(fight.HooksResolving);
+            await FightHandler.CriticalHitAsync(null, fight, sram, sramBonusAtRoll: true);
+            Assert.Equal(0, sram.Buffs.De(18, fight.RoundNumber));
+        }
+
         /// <summary>
         /// Doble runs 12966 twice: at grade 1 on the double -- its "cast 12964 at the end of the
         /// turn", which swaps it with the Sram and kills its caster -- and at grade 2 on the Sram,
