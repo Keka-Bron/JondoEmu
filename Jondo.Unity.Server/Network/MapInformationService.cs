@@ -177,6 +177,7 @@ internal sealed class MapInformationService(IMapInformationBackend backend)
         }
         public async Task EnterAchievementMapAsync(GameSession session, int subAreaId)
         {
+            Managers.PlayTime.OnMap(session.Id, session.MapId);
             await AlterationHandler.RefreshMercenaryAsync(session);
             await Managers.Achievements.OnMapEnteredAsync(session, session.MapId, subAreaId);
         }

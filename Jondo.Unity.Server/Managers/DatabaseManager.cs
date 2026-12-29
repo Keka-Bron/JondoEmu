@@ -3470,6 +3470,7 @@ namespace Jondo.Unity.Server
                 }
 
                 transaction.Commit();
+                CharacterStatistics.Add(id, CharacterStatistics.CreatedAt, DateTimeOffset.UtcNow.ToUnixTimeSeconds());
                 return id;
             }
             catch (SqliteException ex) when (ex.SqliteErrorCode == 19 && ex.Message.Contains("Characters.Id"))

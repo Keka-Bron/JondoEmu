@@ -101,6 +101,10 @@ namespace Jondo.Unity.Server.Handlers
                 [".energy"] = "usage.energy",
                 [".heal"] = "usage.heal",
                 [".stats"] = "usage.stats",
+                // Not the staff's ".stats", which sets a characteristic: a player's own lifetime figures.
+                [".statistics"] = "usage.statistics",
+                [".statistiques"] = "usage.statistics",
+                [".estadisticas"] = "usage.statistics",
                 [".spawn"] = "usage.spawn",
                 [".remove"] = "usage.remove",
                 [".gate"] = "usage.gate",
@@ -172,6 +176,9 @@ namespace Jondo.Unity.Server.Handlers
                 [".energy"] = Roles.GameMaster,
                 [".heal"] = Roles.GameMaster,
                 [".stats"] = Roles.GameMaster,
+                [".statistics"] = Roles.Jugador,
+                [".statistiques"] = Roles.Jugador,
+                [".estadisticas"] = Roles.Jugador,
                 [".spawn"] = Roles.GameMaster,
                 [".remove"] = Roles.GameMaster,
                 [".gate"] = Roles.GameMaster,
@@ -199,7 +206,7 @@ namespace Jondo.Unity.Server.Handlers
 
         private static readonly (string Category, string[] Usages)[] CommandCategories =
         {
-            ("commands.character", new[] { "usage.kamas", "usage.level", "usage.size", "usage.energy", "usage.heal", "usage.stats", "usage.skin" }),
+            ("commands.character", new[] { "usage.kamas", "usage.level", "usage.size", "usage.energy", "usage.heal", "usage.stats", "usage.statistics", "usage.skin" }),
             ("commands.items", new[] { "usage.item", "usage.itemset", "usage.recipe", "usage.job", "usage.jobs", "usage.forgegod", "usage.gift" }),
             ("commands.breeding", new[] { "usage.paddockstats" }),
             ("commands.world", new[] { "usage.teleport", "usage.relative", "usage.shop", "usage.mapinfo", "usage.dialdebug", "usage.spawn", "usage.remove", "usage.gate" }),
@@ -236,6 +243,7 @@ namespace Jondo.Unity.Server.Handlers
                     {
                         "usage.forgegod" => normalized switch { "fr" => ".forgedieu", "en" => ".forgegod", _ => ".forjadios" },
                         "usage.dream" => normalized switch { "fr" => ".reve", "en" => ".dream", _ => ".sueno" },
+                        "usage.statistics" => normalized switch { "fr" => ".statistiques", "en" => ".statistics", _ => ".estadisticas" },
                         _ => names[0],
                     };
                 }).OrderBy(name => name, StringComparer.OrdinalIgnoreCase).ToArray();
@@ -488,6 +496,9 @@ namespace Jondo.Unity.Server.Handlers
                 case ".sueño":
                 case ".dream":
                 case ".reve": await DreamAsync(session, rest); break;
+                case ".statistics":
+                case ".statistiques":
+                case ".estadisticas": await StatisticsAsync(session, rest); break;
                 case ".allycontrol": await AllyControlProbeAsync(session, rest); break;
                 default: await AdminAsync(command, session, rest); break;
             }

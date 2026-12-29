@@ -260,6 +260,8 @@ namespace Jondo.Unity.Server.Handlers
                     ? FightHandler.CellBeside(target, arrival.Cell)
                     : MapManager.GetNearestWalkableCell(target, TeleportHandler.MapCentre);
             DatabaseManager.SaveCurrentCharacter();
+            if (kind != Anomalies.Kind && kind != PrismProtocol.DestinationKind && kind != Zaapis.Kind)
+                CharacterStatistics.Add(session.CharacterId, CharacterStatistics.ZaapsTaken);
 
             // A zaap ends the party following him, and his followers are told before the old map
             // is: the empty imk and then the kmu, frames 245-246 of "Grupos/con grupo seguir

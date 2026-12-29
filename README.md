@@ -559,6 +559,7 @@ Full list in **`docs/alliances.md`**.
 
 - ✅ Life regeneration and energy
 - ✅ Commands — `.teleport`, `.kamas`, `.shop`, `.size`, `.level`, `.item`, `.itemset`, `.receta`, `.sueno`, `.gremio`
+- ✅ Lifetime statistics of each character, `.statistics` — see [`docs/character-statistics.md`](docs/character-statistics.md)
 - ✅ Admin `.win` ends the current fight as a win
 - ✅ Monsters drawn at their size and colours
 - ✅ Live administration over HTTP for administrators — see [`docs/live-character-admin.md`](docs/live-character-admin.md)

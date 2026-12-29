@@ -56,6 +56,16 @@ namespace Jondo.Unity.World.Fights
         public int MovementPointsSpent { get; set; }
         public int TurnsPlayed { get; set; }
 
+        /// <summary>The biggest single blow of each spell, by spell. For the lifetime records, not the end screen.</summary>
+        public Dictionary<int, int> BestSpellHits { get; } = new();
+
+        /// <summary>The same of each weapon, by item template; zero is bare-handed.</summary>
+        public Dictionary<int, int> BestWeaponHits { get; } = new();
+
+        /// <summary>Times this person was knocked out, and by which monsters.</summary>
+        public int KnockOuts { get; set; }
+        public Dictionary<int, int> KnockedOutBy { get; } = new();
+
         /// <summary>Everything that hurt an enemy on this person's account, summons included.</summary>
         public int TotalDamage => DirectDamage + GlyphDamage + SummonDamage + TriggerDamage + PushDamage;
 

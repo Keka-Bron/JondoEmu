@@ -385,6 +385,11 @@ namespace Jondo.Unity.Server.Handlers
             await me.SendAsync(new Game.ExchangeBidHouseBuyResultEvent(true));
             await RefreshAveragePricesAsync(me);
             if (paid) await NotifySellerPaidAsync(listing);
+            CharacterStatistics.Write(me.CharacterId, new CharacterStatistics.Change[]
+                { new(CharacterStatistics.Purchases, 0, 1), new(CharacterStatistics.PurchasesKamas, 0, listing.Price) });
+            if (paid)
+                CharacterStatistics.Write(listing.SellerCharacterId, new CharacterStatistics.Change[]
+                    { new(CharacterStatistics.Sales, 0, 1), new(CharacterStatistics.SalesKamas, 0, listing.Price) });
             MarketplaceEvents.Bought(listing, me.CharacterId);
             Console.WriteLine($"[Marketplaces] {me.CharacterId} buys {listing.Gid} x{listing.Quantity} for " +
                               $"{listing.Price} from account {listing.SellerAccountId} (listing {listing.Id}).");
