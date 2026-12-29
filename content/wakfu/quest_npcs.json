@@ -7,7 +7,7 @@
     {"name": "Max Arturo", "kind": 5210, "world": 436, "x": -6, "y": -3, "altitude": 0, "direction": 3, "dialog": 0},
     {"name": "Bilby King", "kind": 2470, "world": 458, "x": -1, "y": -109, "altitude": 34, "direction": 3, "dialog": 0},
     {"name": "Bring Comedead", "kind": 2472, "world": 458, "x": 59, "y": -106, "altitude": 30, "direction": 3, "dialog": 0},
-    {"name": "Pappy Pal", "kind": 1134, "world": 527, "x": 39, "y": 2, "altitude": 5, "direction": 3, "dialog": 0, "dialogs": [2745], "says": [{"dialog": 3199, "when": "IsAchievementRunning(2675) and GetRealLevel() >= 21"}, {"dialog": 2745, "when": "IsAchievementRunning(2675) and GetRealLevel() < 21"}]},
+    {"name": "Pappy Pal", "kind": 1134, "world": 527, "x": 39, "y": 2, "altitude": 5, "direction": 3, "dialog": 0, "dialogs": [2745], "says": [{"dialog": 2767, "when": "IsAchievementRunning(2690)"}, {"dialog": 3199, "when": "IsAchievementRunning(2675) and GetRealLevel() >= 21"}, {"dialog": 2745, "when": "IsAchievementRunning(2675) and GetRealLevel() < 21"}]},
     {"name": "Master Bossowl", "kind": 1709, "world": 527, "x": 86, "y": 5, "altitude": 10, "direction": 3, "dialog": 0, "dialogs": [2437]},
     {"name": "Melmac", "kind": 2622, "world": 527, "x": -89, "y": -59, "altitude": 0, "direction": 3, "dialog": 0},
     {"name": "Katrina Slevastan", "kind": 2756, "world": 527, "x": -86, "y": -50, "altitude": 4, "direction": 3, "dialog": 0, "dialogs": [2284, 4410]},
