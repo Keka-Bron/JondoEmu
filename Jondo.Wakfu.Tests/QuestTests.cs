@@ -649,6 +649,36 @@ public sealed class QuestTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Sidimote_factory_corridor_opens_on_entry_and_stays_open_after_the_office()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        using var listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        listener.Start();
+        using var socket = new System.Net.Sockets.TcpClient();
+        await socket.ConnectAsync((System.Net.IPEndPoint)listener.LocalEndpoint);
+        using var peer = await listener.AcceptTcpClientAsync();
+        var place = new Place(1080, -30, -2, 0);
+        var client = new WakfuConnection(socket, Jondo.Wakfu.Protocol.ProtocolProfile.For("1.94.3"))
+            { Character = new WakfuCharacter(1, 1, "Belnador", 8, [], place) };
+        var book = Book(folder);
+        var log = new QuestLog { Started = { [2771] = 1 } };
+        var questions = new PlayerQuestions(client, book, log, () => 0, DateTime.UtcNow, DateTime.UtcNow);
+        var scenery = new Scenery { Elements = new WorldElements(folder), Holds = (_, condition) => questions.Holds(condition) };
+        scenery.Stages(NpcContent.Load(new WakfuSettings().ContentFolder).Reveals);
+        var gate = scenery.Elements.Of(place.World)[27090];
+        bool Blocked() => scenery.TakenUp(client, place).Any(cell => cell.X == gate.X && cell.Y == gate.Y);
+        Assert.True(Blocked());
+        Assert.Contains(6042, book.ByArriving[place.World]);
+        log.Goals.Add(6042);
+        Assert.False(Blocked());
+        log.Goals.Clear();
+        log.Started.Clear();
+        log.Finished[2771] = 1;
+        Assert.False(Blocked());
+    }
+
+    [Fact]
     public void Stadium_return_uses_the_geyser_exit_after_the_cup()
     {
         if (MapTests.Client is not { } folder)
