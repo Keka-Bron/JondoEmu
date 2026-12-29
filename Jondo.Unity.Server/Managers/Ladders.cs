@@ -45,7 +45,10 @@ namespace Jondo.Unity.Server.Managers
 
         public sealed record AchievementLine(int Rank, Person Who, int Points);
 
-        public sealed record KoliseoLine(int Rank, Person Who, int WinRate, int League, int Rating);
+        public sealed record KoliseoLine(int Rank, Person Who, int WinRate, int League, int Rating)
+        {
+            public bool Remote { get; init; }
+        }
 
         public sealed record DreamLine(int Rank, Person Who, bool Dreamer, int Intensity, int Waves, int Turn, DateTime DoneUtc);
 
@@ -87,8 +90,11 @@ namespace Jondo.Unity.Server.Managers
                 .Where(p => breed <= 0 || p.Who.Breed == breed)
                 .Where(p => firstLevel <= 0 || InBand(p.Who.Level, firstLevel))
                 .OrderByDescending(p => p.Standing.Rating).ThenBy(p => p.Who.Id);
-            return Rank(placed, (rank, p) => new KoliseoLine(rank, p.Who, WinRate(p.Standing.SeasonWins, p.Standing.SeasonFights),
+            var local = Rank(placed, (rank, p) => new KoliseoLine(rank, p.Who, WinRate(p.Standing.SeasonWins, p.Standing.SeasonFights),
                                                              p.Standing.League, p.Standing.Rating));
+            if (!Jondo.Unity.Protocol.Game.Wire.GameCodec.JondoVersion.StartsWith("3.6.", StringComparison.Ordinal)) return local;
+            return KoliseoPeers.Merge(local, people.Values.Select(p => p.Server), ServerSettings.Current.KoliseoPeerDatabases,
+                mode, breed, firstLevel, DateTimeOffset.UtcNow);
         }
 
         /// <summary>The level filter's bands: ten levels from 20, and 200 alone (with what is above it).</summary>

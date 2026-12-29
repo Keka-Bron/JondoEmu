@@ -44,7 +44,7 @@ internal static class LadderHandler
             LadderKoliseoListRequest q => new LadderKoliseoListResponse(
                 Ladders.Top(Koliseo(q.ArenaType, q.LevelGroup, q.BreedId)).Select(Entry).ToArray()),
             LadderKoliseoOwnRankRequest q => new LadderKoliseoOwnRankResponse(
-                Koliseo(q.ArenaType, q.LevelGroup, q.BreedId).Where(l => l.Who.Id == me).Select(Entry).FirstOrDefault()),
+                Koliseo(q.ArenaType, q.LevelGroup, q.BreedId).Where(l => !l.Remote && l.Who.Id == me).Select(Entry).FirstOrDefault()),
             LadderKoliseoSearchRequest q => new LadderKoliseoSearchResponse(
                 Ladders.Named(Koliseo(q.ArenaType, q.LevelGroup, q.BreedId), l => l.Who, q.Name).Select(Entry).ToArray()),
 
