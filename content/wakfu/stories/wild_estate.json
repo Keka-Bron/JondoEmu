@@ -47,6 +47,12 @@
   }
  ],
  "replies": {
+  "5616": 2322,
+  "5621": 2323,
+  "5622": 0,
+  "5617": 2324,
+  "5625": 0,
+  "5624": 0,
   "5639": 2332,
   "5640": 0,
   "5645": 2333,
@@ -66,6 +72,7 @@
   "5626": 0
  },
  "deeds": {
+  "5622": {"when": "IsAchievementRunning(1637)", "goals": [3058]},
   "5640": {
    "when": "IsAchievementRunning(1679) and not IsAchievementObjectiveComplete(3115)",
    "fight": 2798,

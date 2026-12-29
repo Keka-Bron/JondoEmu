@@ -2,7 +2,7 @@
 
 Le 29 décembre 2026, Alizane, Belliane et Liorane ont joué ensemble dans le client 1.94.3 sur un bureau non interactif, son désactivé. Les personnages disposent d’équipement de test. Leur niveau, ajusté précédemment à 49, est passé de 54 à 55 pendant cette série. Les numéros QA renvoient aux captures locales. Les reprises et les héros supplémentaires ne comptent jamais deux fois.
 
-Nous avons comparé les étapes 5 à 14 du [guide MethodWakfu](https://methodwakfu.com/quetes/domaine-sauvage/) aux objectifs, cartes, conditions, dialogues, tables de butin et scripts du client. La recherche sur Wakfuli n’a pas donné de guide détaillé de ce passage. Les emplacements des ressources et des groupes sont déduits des cartes et du parcours. Ils restent à comparer case par case au serveur officiel.
+Nous avons comparé les étapes 5 à 15 du [guide MethodWakfu](https://methodwakfu.com/quetes/domaine-sauvage/) aux objectifs, cartes, conditions, dialogues, tables de butin et scripts du client. La recherche sur Wakfuli n’a pas donné de guide détaillé de ce passage. Les emplacements des ressources et des groupes sont déduits des cartes et du parcours. Ils restent à comparer case par case au serveur officiel.
 
 ## Galeries de Bonta
 
@@ -36,4 +36,10 @@ Chacune de ces deux quêtes rapporte 92 304 XP par personnage. Les tests ciblés
 
 ## Bwork n°5 (1646)
 
-QA211, vues 27 à 30, puis QA212, vues 4 à 18. Les dix laines usagées viennent des tas au sol. Nous avons utilisé la réapparition du même tas au sud du camp. Le compteur 3055 avance chez les trois personnages. Retour dans la réserve, réponse 5634 du mineur, retrait des dix laines et réception d’une essence (17828) dans l’inventaire du meneur uniquement. Les trois personnages terminent 1646 et reçoivent Audience de Bwork. L’accès individuel des héros au quartier du chef reste à vérifier.
+QA211, vues 27 à 30, puis QA212, vues 4 à 18. Les dix laines usagées viennent des tas au sol. Nous avons utilisé la réapparition du même tas au sud du camp. Le compteur 3055 avance chez les trois personnages. Retour dans la réserve, réponse 5634 du mineur, retrait des dix laines et réception d’une essence (17828) dans l’inventaire du meneur uniquement. Les trois personnages terminent 1646 et reçoivent Audience de Bwork. La première tentative en groupe a révélé le problème ci-dessous.
+
+## Audience de Bwork (1637)
+
+QA213 a buté sur la falaise. Pour tester la porte, nous avons repositionné le meneur sur une copie de la sauvegarde, au Drago puis à proximité du camp. Le trajet complet reste à vérifier. QA214 vues 10 et 15, porte bloquée avec les héros et accessible en solo. Le client exige une essence par personnage. La correction attribue les essences manquantes à la remise des laines et rattrape les personnages déjà récompensés au passage de l’objectif 3057.
+
+QA215 vues 1 à 11. Reprise avant 3057, une essence chacun après le rattrapage, porte 20440 franchie en groupe. Le chef propose les réponses 5616, 5621 puis 5622. Seule la dernière termine 3058. Trois notifications de fin, trois licences individuelles (17877) et démarrage de 1638. Le match de Bworkballe reste à tester. La distribution directe à la remise des laines n’a pas été rejouée depuis le correctif.

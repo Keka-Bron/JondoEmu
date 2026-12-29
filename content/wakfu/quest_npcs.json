@@ -22,7 +22,7 @@
     {"name": "Donalangelo", "kind": 2542, "world": 546, "x": -9, "y": -6, "altitude": 3, "direction": 3, "dialog": 0, "dialogs": [7156, 7155]},
     {"name": "Wa Wabbit", "kind": 2685, "world": 592, "x": -14, "y": 7, "altitude": 5, "direction": 3, "dialog": 0, "dialogs": [5861, 5866, 6102]},
     {"name": "Bwork Cook", "kind": 2800, "world": 720, "x": -6, "y": -37, "altitude": 80, "direction": 3, "dialog": 0},
-    {"name": "Bwork Chief", "kind": 2801, "world": 726, "x": -2, "y": -15, "altitude": 0, "direction": 3, "dialog": 0},
+    {"name": "Bwork Chief", "kind": 2801, "world": 726, "x": -2, "y": -15, "altitude": 0, "direction": 3, "dialog": 2319},
     {"name": "Grand Master of the Occult Cult", "kind": 2881, "world": 747, "x": -122, "y": -9, "altitude": 0, "direction": 3, "dialog": 0, "dialogs": [2435]},
     {"name": "Ezam", "kind": 2999, "world": 792, "x": -105, "y": -71, "altitude": -80, "direction": 3, "dialog": 0, "dialogs": [4047]},
     {"name": "Guard", "kind": 4046, "world": 792, "x": -117, "y": -123, "altitude": -80, "direction": 3, "dialog": 0, "dialogs": [4613, 4446]},

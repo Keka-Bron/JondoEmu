@@ -569,6 +569,11 @@ public sealed partial class QuestHandler(
             quests.Goals.Add(goal);
             store.Save(character.Id, quests);
             log($"character {character.Id} does {goal} of quest {quest.Id}");
+            // The chief's gate checks each party member. Also cover heroes who finished
+            // the hand-in before the miner started supplying the whole party.
+            if ((quest.Id == 1646 && goal == 3056 || quest.Id == 1637 && goal == 3057 && quests.Finished.ContainsKey(1646))
+                && client.Bags?.Count(17828) == 0)
+                await items.GiveToAsync(client.Client, character.Id, 17828, 1);
             await client.SendAsync(new QuestGoalDone(character.Id, goal));
             if (!client.IsHero && content.Scenes.TryGetValue(goal, out IReadOnlyList<int>? scene) && IsNear(book, goal, client.Character.Place, SceneReach))
                 await client.SendAsync(new SceneMoment(scene[0], scene[1]));
