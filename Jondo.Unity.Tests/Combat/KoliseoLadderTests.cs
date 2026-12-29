@@ -55,6 +55,11 @@ namespace Jondo.Unity.Tests.Combat
             Assert.False(new Jondo.Unity.Server.ServerSettings().EarnKoliseoOrnaments);
             Assert.Equal(6, KoliseoLeagues.All.Select(l => l.OrnamentId).Distinct().Count());
             Assert.False(KoliseoLadder.IsLeagueOrnament(0));
+            Assert.Equal(0, KoliseoLadder.TitleFor(0));
+            Assert.False(KoliseoLadder.IsLeagueTitle(382));
+            Assert.False(KoliseoLadder.IsLeagueTitle(389));
+            Assert.Equal(Enumerable.Range(383, 6), KoliseoLeagues.All
+                .Select(l => KoliseoLadder.TitleFor(l.OrnamentId)).Distinct());
             for (int i = 0; i < KoliseoLadder.PlacementFights; i++)
             {
                 Assert.Equal(0, KoliseoLadder.SeasonOrnament(a));

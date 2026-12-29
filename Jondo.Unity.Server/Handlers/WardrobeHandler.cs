@@ -19,6 +19,8 @@ public static class WardrobeHandler
         EnsureDraft(owner.State);
         int title = request.TitleId ?? Wardrobe.None;
         if (!Titles.HasTitle(title)) return Task.CompletedTask;
+        if (!KoliseoLadder.CanWearTitle(owner.CharacterId, title))
+            return owner.SendAsync(new OutfitEquipTitleResponse(false), uid);
         owner.State.WardrobeDraftTitle = title;
         return owner.SendAsync(new OutfitEquipTitleResponse(true), uid);
     }
@@ -37,7 +39,8 @@ public static class WardrobeHandler
     internal static async Task SaveAsync(GameSession owner, int uid)
     {
         EnsureDraft(owner.State);
-        if (!KoliseoLadder.CanWear(owner.CharacterId, owner.State.WardrobeDraftOrnament))
+        if (!KoliseoLadder.CanWearTitle(owner.CharacterId, owner.State.WardrobeDraftTitle)
+            || !KoliseoLadder.CanWear(owner.CharacterId, owner.State.WardrobeDraftOrnament))
         {
             owner.State.IsWardrobeDraftLoaded = false;
             await owner.SendAsync(new OutfitSaveResponse(false), uid);

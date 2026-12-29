@@ -36,7 +36,7 @@ namespace Jondo.Unity.Server.Managers
     ///   * The season: <see cref="SeasonLength"/> from the first one this server opened.
     ///   * The day of the day counters: the server's local date.
     ///   * CharacterRemodel resets placements on class change and preserves BestLeague.
-    ///   * Not modelled: level gains outside the arena and the end-of-season title.
+    ///   * Not modelled: level gains outside the arena.
     /// </remarks>
     public static class KoliseoLadder
     {
@@ -143,6 +143,18 @@ namespace Jondo.Unity.Server.Managers
 
         internal static bool IsLeagueOrnament(int id)
             => id > 0 && KoliseoLeagues.All.Any(l => l.OrnamentId == id);
+
+        // Help 1120365: title and ornament last until the next season. The six
+        // unnumbered titles in category 12 follow the same Bronze-to-Legend order
+        // as ornaments 127..132. Leave numbered commemorative titles alone.
+        internal static int TitleFor(int ornament)
+            => ornament is >= 127 and <= 132 ? 383 + ornament - 127 : 0;
+
+        internal static bool IsLeagueTitle(int id) => id is >= 383 and <= 388;
+
+        internal static bool CanWearTitle(long characterId, int id)
+            => !ServerSettings.Current.EarnKoliseoOrnaments || !IsLeagueTitle(id)
+                || TitleFor(SeasonOrnament(characterId)) == id;
 
         internal static bool CanWear(long characterId, int id)
             => !ServerSettings.Current.EarnKoliseoOrnaments || !IsLeagueOrnament(id)

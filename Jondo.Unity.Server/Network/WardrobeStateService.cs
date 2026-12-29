@@ -22,8 +22,12 @@ internal sealed class WardrobeStateService(IWardrobeStateBackend backend, Wardro
         var owned = backend.Owned();
         if (!ServerSettings.Current.EarnKoliseoOrnaments) return owned;
         int earned = KoliseoLadder.SeasonOrnament(characterId);
-        return owned with { Ornaments = owned.Ornaments
-            .Where(id => id == earned || !KoliseoLadder.IsLeagueOrnament(id)).ToArray() };
+        int title = KoliseoLadder.TitleFor(earned);
+        return owned with
+        {
+            Titles = owned.Titles.Where(id => id == title || !KoliseoLadder.IsLeagueTitle(id)).ToArray(),
+            Ornaments = owned.Ornaments.Where(id => id == earned || !KoliseoLadder.IsLeagueOrnament(id)).ToArray()
+        };
     }
 
     internal async Task SendOwnedAsync(GameSession owner)
