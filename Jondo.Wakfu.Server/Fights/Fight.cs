@@ -632,17 +632,22 @@ public sealed partial class Fight
         // On rails it is the whole way that is rounded, whatever stops there are in it.
         int Price(int steps) => rides ? RailCost(fighter, start + steps) - RailCost(fighter, start) : steps;
         if (way.Count == 2 && way[1] != fighter.Cell && fighter.WakfuPoints >= DialCost && IsOnOwnHour(fighter, way[0]) && IsOnOwnHour(fighter, way[1]) && IsFree(way[1]))
-        {
-            GoByDial(fighter, way[1]);
-            return 1;
-        }
+            return GoByDial(fighter, way[1]) ? 1 : 0;
         List<Cell> done = [fighter.Cell];
         List<Fighter> lockers = [];
         int lostAction = 0, lostMovement = 0, reach = rides ? fighter.MovementPoints : fighter.Reach;
         bool byGate = way.Count == 2 && !Arena.Around(fighter.Cell).Contains(way[1]) && fighter.MovementPoints > 0 && IsFree(way[1])
             && !fighter.Has(FightProperty.CannotUseGates) && GateAt(fighter.Cell) is { } gate && GateAt(way[1])?.Caster.Team == gate.Caster.Team;
         if (byGate)
+        {
+            // The way through a portal is one cell more, from which whoever holds one takes its toll as from any other.
+            (lostAction, lostMovement) = LossAt(fighter, fighter.Cell);
+            if (lostAction > fighter.ActionPoints || lostMovement + 1 > fighter.MovementPoints)
+                return 0;
+            if (lostAction + lostMovement > 0 && LockedBy(fighter, fighter.Cell).FirstOrDefault() is { } keeps)
+                lockers.Add(keeps);
             done.Add(way[1]);
+        }
         bool crossing = false;
         for (int i = start + 1; !byGate && i < way.Count; i++)
         {
@@ -664,7 +669,7 @@ public sealed partial class Fight
 
         if (done.Count < 2)
             return 0;
-        int spent = byGate ? 1 : rides ? Price(done.Count - 1) + lostMovement : fighter.CostOf(done.Count - 1 + lostMovement);
+        int spent = byGate ? 1 + lostMovement : rides ? Price(done.Count - 1) + lostMovement : fighter.CostOf(done.Count - 1 + lostMovement);
         fighter.MovementPoints -= spent;
         fighter.ActionPoints -= lostAction;
         Cell before = fighter.Cell;

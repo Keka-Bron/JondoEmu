@@ -563,6 +563,7 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         Fighter caster = scene.Caster;
         target = what.Target ?? target;
         fight.Raise(what, Moment.BeforeDoing);
+        fight.Reaches(what);
         target = what.Target ?? target;                  // somebody may have come in between
         if (!Eligible(effect, target))
             return default;
@@ -1280,7 +1281,7 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
                 : TakesUpAgain(group, child, scene) ? scene with { Target = scene.Caster, Cell = scene.Caster.Cell } : scene;
             bool screened = (byLot || group.Action == EffectAction.GroupSomeByLot) && here.Target == scene.Target
                 && child.Criterion.Contains("GetRandomNumber", StringComparison.OrdinalIgnoreCase);
-            Outcome done = Run(child, here, deep - 1, byLot, screened);
+            Outcome done = Run(ShowsTheOther(group, child) ? child with { Targets = group.Targets } : child, here, deep - 1, byLot, screened);
             if (child.Action == EffectAction.LeaveThing)
                 created = done.Created;
             sum += done;
@@ -1292,6 +1293,14 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
 
         return sum;
     }
+
+    /// <summary>
+    /// The whole animation of four water spells of the Eniripsa (Healing Word, Regeneration, Infusion and Invigoration) is in a row that
+    /// only shows it: one in the group for enemies and another, whose script says "Allié", in the group for allies. The second one bears
+    /// the mark of the first, so that by its letter nobody ever sees it. No other row of the client asks for the side that its group leaves out.
+    /// </summary>
+    private static bool ShowsTheOther(SpellEffect group, SpellEffect child) => child is { Action: EffectAction.Nothing, Script: > 0 }
+        && group.Targets.HasFlag(EffectTargets.Allies) && child.Targets == (EffectTargets.InArea | EffectTargets.Enemies);
 
     // A single draw has one winner. Only a failed attempt in a group that
     // counts successes asks for another draw, without the previous candidate.

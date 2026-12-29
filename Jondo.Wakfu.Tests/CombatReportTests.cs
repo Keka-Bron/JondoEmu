@@ -67,6 +67,73 @@ public sealed class CombatReportTests
         Assert.Equal((4, 4), HourOf(fight, me));
     }
 
+    /// <summary>The current hour that comes to where its Xelor stands gives all of it at once: the Punctuality, and the range that only goes with it.</summary>
+    [Fact]
+    public void The_current_hour_that_comes_to_its_Xelor_gives_the_range_too()
+    {
+        if (Client.Value is null)
+            return;
+        const int punctuality = 7814;
+        FightSpell dial = Known(Dial), costly = Anywhere(Spell(Does(EffectKind.FireDamage, Enemy, 1))) with { Id = 7, WakfuCost = 6, Cost = 0 };
+        var (fight, me, foe) = Playing(Xelor, dial, costly);
+        Assert.True(fight.Cast(me, dial, new Cell(0, 0, 0)));
+        int inflicts = me.Stat(FighterStat.DamageInflicted);
+        Assert.True(fight.Cast(me, costly, foe.Cell));                       // it stands on the sixth
+        Assert.Equal(me.Cell, fight.Zones.Single(zone => zone.Row.Id == HourLight).Cell);
+        fight.Raise(FightEvent.TurnStart, me);
+        Assert.NotNull(me.InState(punctuality));
+        Assert.Equal((2, inflicts + 50), (me.Stat(FighterStat.Range), me.Stat(FighterStat.DamageInflicted)));
+        me.WakfuPoints = 6;
+        Assert.True(fight.Cast(me, costly, foe.Cell));                       // the hour goes away, and its range with it
+        Assert.Equal(0, me.Stat(FighterStat.Range));
+    }
+
+    /// <summary>Going from one hour to another is no way to leave an enemy for free: the client counts what it takes, and asks for it before it sends the move.</summary>
+    [Fact]
+    public void Whoever_goes_round_its_dial_pays_to_leave_an_enemy()
+    {
+        if (Client.Value is null)
+            return;
+        FightSpell dial = Known(Dial);
+        var (fight, me, foe) = Playing(Xelor, dial);
+        Assert.True(fight.Cast(me, dial, new Cell(0, 0, 0)));
+        foe.Cell = new Cell(-4, 0, 0);
+        Cell held = me.Cell;
+        Cell[] hours = [.. fight.Zones.Where(zone => zone.Row.Id is >= FirstHour and < HourLight && zone.Cell != held).Select(zone => zone.Cell)];
+        var (action, movement) = fight.LossAt(me, held);
+        Assert.True(action > 0 && movement > 0);
+        (me.ActionPoints, me.MovementPoints, me.WakfuPoints) = (action, movement - 1, 5);
+        Assert.False(fight.Walk(me, [held, hours[0]]));
+        Assert.Equal((held, 5), (me.Cell, me.WakfuPoints));
+        me.MovementPoints = movement;
+        Assert.True(fight.Walk(me, [held, hours[0]]));
+        Assert.Equal((hours[0], 0, 0, 4), (me.Cell, me.ActionPoints, me.MovementPoints, me.WakfuPoints));
+        Assert.True(fight.Walk(me, [hours[0], hours[1]]));                   // with nobody beside, only its point
+        Assert.Equal((hours[1], 3), (me.Cell, me.WakfuPoints));
+    }
+
+    /// <summary>The water spells of the Eniripsa have no script of their own: a row shows them, one for whoever is healed and another for an enemy.</summary>
+    [Theory]
+    [InlineData(779, 1007200)]
+    [InlineData(1532, 1007210)]
+    [InlineData(1533, 1007230)]
+    [InlineData(625, 1007240)]
+    public void The_water_spells_of_an_Eniripsa_are_seen(int id, int onAlly)
+    {
+        if (Client.Value is null)
+            return;
+        const int eniripsa = 7;
+        foreach (bool heals in new[] { true, false })
+        {
+            FightSpell word = Known(id);
+            var (fight, me, foe) = Playing(eniripsa, word);
+            _told.Clear();
+            Assert.True(fight.Cast(me, word, heals ? me.Cell : foe.Cell));
+            int[] shown = [.. _told.OfType<EffectExecution>().Where(each => each.EffectUid > 0).Select(each => Client.Value!.Value.Book.Effect((int)each.EffectUid)!.Script).Where(script => script is >= 1007200 and < 1007250)];
+            Assert.Equal([heals ? onAlly : onAlly + 1], shown);
+        }
+    }
+
     /// <summary>A dial that is moved takes its hours along, and the current one goes on shining: Tempus Fugit puts it on the current hour.</summary>
     [Theory]
     [InlineData(false)]
@@ -254,6 +321,69 @@ public sealed class CombatReportTests
         Assert.Equal(new FightChallengeNow(barbaric, ends), Assert.Single(_told.OfType<FightChallengeNow>()));
         Assert.True(_told.FindIndex(each => each is FightChallengeNow) < _told.FindIndex(each => each is FightEnd));
         Assert.Equal(ends == FightChallengeStage.Met ? (65, 65) : (0, 0), fight.Met);
+    }
+
+    /// <summary>A bomb on the ground that goes off sets off the one beside it, each of them once, and not one that is far.</summary>
+    [Fact]
+    public void A_bomb_on_the_ground_sets_off_the_one_beside_it()
+    {
+        if (Client.Value is null)
+            return;
+        const int rogue = 13, bomb = 970, setsOff = 1862;
+        Fight Laid(params Cell[] cells)
+        {
+            var (fight, me, foe) = Playing(rogue, Known(setsOff));
+            foe.Cell = new Cell(1, 1, 0);
+            foreach (Cell cell in cells)
+                new SpellRun(fight, Known(setsOff) with { Effects = [Does(EffectAction.LeaveOnGround, EffectTargets.InArea, bomb)] }).Go(me, cell);
+            Assert.Equal(cells.Length, fight.Zones.Count());
+            int before = foe.Health;
+            Assert.True(fight.Cast(me, Known(setsOff), cells[0]));
+            _hurt = before - foe.Health;
+            return fight;
+        }
+        Assert.Empty(Laid(new Cell(0, 0, 0)).Zones);
+        int one = _hurt;
+        Assert.True(one > 0);
+        Cell far = new(12, 0, 0);
+        Assert.Equal([far], Laid(new Cell(0, 0, 0), new Cell(1, 0, 0), far).Zones.Select(zone => zone.Cell));
+        Assert.InRange(_hurt, 2 * one - 2, 2 * one + 2);
+    }
+
+    private int _hurt;
+
+    /// <summary>An ally thrown about by a trap of the Sram neither meets a challenge nor fails one: none of them looks at that.</summary>
+    [Fact]
+    public void A_trap_that_moves_an_ally_settles_no_challenge()
+    {
+        if (Client.Value is not { } client)
+            return;
+        const int sram = 4;
+        FightSpell[] traps = [Known(5182), Known(5183), Known(5184)];         // repulsion, attraction and teleportation
+        List<string> settled = [];
+        int moved = 0;
+        foreach (FightChallenge only in FightChallenge.All(MapTests.Client!).Where(each => each.IsCommon))
+            foreach (FightSpell trap in traps)
+            {
+                Challenger one = Fighter(1) with { Breed = sram, ActionPoints = 12, WakfuPoints = 12, MovementPoints = 6 };
+                Fight fight = Begun([one, one with { Id = 2 }], new FightChallenges([only], new Dictionary<int, MonsterChallenges>(), client.Spells), monsters: 2);
+                if (fight.ChallengesNow is not [(_, FightChallengeStage.Running)])
+                    continue;
+                (Fighter me, Fighter ally) = (fight.Fighters[0], fight.Fighters[1]);
+                (me.Cell, ally.Cell) = (new Cell(0, 0, 0), new Cell(3, 2, 0));
+                (fight.Fighters[2].Cell, fight.Fighters[3].Cell) = (new Cell(9, 9, 0), new Cell(-9, 9, 0));
+                foreach (Cell at in new Cell[] { new(3, 1, 0), new(3, 4, 0) })
+                    fight.Cast(me, trap, at);
+                if (!fight.Zones.Any(zone => zone.Row.Kind == "TRAP"))
+                    continue;
+                Cell before = ally.Cell;
+                fight.Walk(ally, [ally.Cell, new Cell(3, 1, 0)]);
+                moved += ally.Cell != before && Arena.Distance(ally.Cell, before) != 1 ? 1 : 0;
+                if (fight.ChallengesNow[0].Stage != FightChallengeStage.Running)
+                    settled.Add($"{only.Id} by {trap.Id}: {fight.ChallengesNow[0].Stage}");
+            }
+        Assert.True(moved > 0);
+        Assert.Equal([], settled);
     }
 
     [Fact]

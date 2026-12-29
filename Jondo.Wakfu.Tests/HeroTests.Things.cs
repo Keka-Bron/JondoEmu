@@ -260,6 +260,29 @@ public sealed partial class HeroTests
         Assert.InRange(Fallen(true), 5, 50);
     }
 
+    /// <summary>The client shows over the head of each of its characters what it has got only when it is told aloud, and it finds whose it is by the bag.</summary>
+    [Fact]
+    public async Task What_each_of_ones_characters_wins_is_told_aloud()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        using FakeClient client = await EnterWithHeroAsync();
+        WakfuConnection side = Of(Player);
+        FightHandler fights = _server.Parts.Fights;
+        Server.Data.Monster generous = new(17, 1, 20, 20) { Drops = [new(Balm, 1)] };
+        foreach (long winner in new[] { _first, _hero })
+        {
+            var who = new Challenger(winner, ActorKind.Player, 8, 20, new Place(1, 0, 0, 0)) { Health = 100 };
+            var fight = new Fight(1, new Arena(who.Place, null), [who], [who with { Id = -1, Kind = ActorKind.Monster }], new HandClock(), _ => Task.CompletedTask);
+            int had = Has(winner).Count(Balm);
+            var gives = (Task)typeof(FightHandler).GetMethod("LootAsync", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+                .Invoke(fights, [side, fight.Fighters[0], new (Server.Data.Monster, int)[] { (generous, 20) }, null, 0, fight, new SharedTries(1)])!;
+            await gives;
+            Assert.True(Has(winner).Count(Balm) > had);
+            Assert.True((await client.WaitForAsync("InventoryChanges")).Bool());
+        }
+    }
+
     /// <summary>All that the client marks so and that is for a quest is asked about, but for what no quest names.</summary>
     [Fact]
     public void Each_thing_of_a_quest_that_is_not_for_everybody_has_its_rule()
