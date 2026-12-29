@@ -97,6 +97,7 @@ internal sealed class ServerSettingsView : SettingsForm
             Toggle("TemporisVIII", "TemporisVIIIHint", s.EnableTemporisVIII, v => s.EnableTemporisVIII = v),
             Row("OsatopiaRotation", "OsatopiaRotationHint", rotation),
             Number("CharacterSlots", "CharacterSlotsHint", s.CharacterSlots, 1, 20, 1, "", v => s.CharacterSlots = (int)v),
+            Toggle("KoliseoOrnaments", "KoliseoOrnamentsHint", s.EarnKoliseoOrnaments, v => s.EarnKoliseoOrnaments = v),
             Toggle("RequireZaap", "RequireZaapHint", s.RequireZaapDiscovery, v => s.RequireZaapDiscovery = v),
             Toggle("OpenWorld", "OpenWorldHint", s.OpenWorld, v => s.OpenWorld = v, out var openWorld));
         // «Open world» as this page was built or last saved: the Mods page has a row for it too.
