@@ -61,7 +61,7 @@ public sealed partial class NationHandler : IAsyncDisposable
         using var timer = new PeriodicTimer(_look, clock);
         try
         {
-            do
+            async Task OneAsync()
             {
                 await SettleAsync();
                 foreach (int nation in All)
@@ -72,7 +72,9 @@ public sealed partial class NationHandler : IAsyncDisposable
                         await TellAsync(nation, new VoteBegins(ElectionAt(nation), _voting));
                 }
             }
-            while (await timer.WaitForNextTickAsync(_stop.Token));
+
+            await OneAsync();
+            await timer.EachAsync(OneAsync, _stop.Token);
         }
         catch (OperationCanceledException)
         {

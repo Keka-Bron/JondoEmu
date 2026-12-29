@@ -75,12 +75,7 @@ namespace Jondo.Unity.Server.Handlers
         private static Task SendAsync(GameSession? session, Game.GameEvent message)
             => session?.SendAsync(message) ?? Task.CompletedTask;
 
-        private static Task RefreshTagsAsync(GameSession session)
-#if JONDO_MODERN_PROTOCOL
-            => Task.CompletedTask;
-#else
-            => session.SendAsync(new Game.TagStoragesRefreshEvent([]));
-#endif
+        private static Task RefreshTagsAsync(GameSession session) => InventoryBoxHandler.RefreshAsync(session);
 
         /// <summary>Something done as another character: their inventory, their kamas, their database rows.</summary>
         internal static T As<T>(GameSession session, Func<T> action)

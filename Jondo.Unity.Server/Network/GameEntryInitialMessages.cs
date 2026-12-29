@@ -23,7 +23,8 @@ internal sealed class GameEntryInitialMessages(
     Func<AlmanachCalendarDateEvent?> calendar,
     Func<TextInformationEvent?> previousConnection,
     AfterSelectionMessages afterSelection,
-    InitialPresentationMessages presentation)
+    InitialPresentationMessages presentation,
+    bool hasSpouse = false)
 {
     internal async Task<int> SendAsync(GameSession session)
     {
@@ -48,8 +49,8 @@ internal sealed class GameEntryInitialMessages(
 
         await SendAsync(inventory());
 #if !JONDO_MODERN_PROTOCOL
-        // Remap reports tag storage as not applicable to the November target.
-        await SendAsync(AfterSelectionMessages.Tags());
+        // From 3.8 on the boxes are the client's own: nothing about them travels.
+        await SendAsync(afterSelection.Tags(characterState));
 #endif
         // Capture all set messages before the first send: transport continuations cannot
         // change the later sets in this snapshot. There is no invented set-zero clear.
@@ -78,7 +79,7 @@ internal sealed class GameEntryInitialMessages(
         await SendAsync(new SequenceNumberEvent());
         await SendAsync(EntryInformationMessages.InitialWarning());
         if (previousConnection() is { } previous) await SendAsync(previous);
-        await SendAsync(AfterSelectionMessages.Spouse());
+        await SendAsync(new SpouseStatusEvent(hasSpouse));
         // The recording carried its owner's 763, 764, 766 and quest alteration 102.
         // This snapshot is the selected character's state, including an empty list.
         await SendAsync(alterations());

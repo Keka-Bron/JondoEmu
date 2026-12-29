@@ -411,6 +411,8 @@ namespace Jondo.Unity.Server
                 ";
                 createDream.ExecuteNonQuery();
 
+                Marriages.Initialize(worldConnection);
+
                 // The dungeon challenges already achieved. They carry an achievement, and an achievement
                 // is done ONCE: once the challenge is met, it is never offered to that character again.
                 // Normal challenges do not go through here, those always come up.
@@ -535,6 +537,9 @@ namespace Jondo.Unity.Server
 
                 if (ShortcutRowsMigration.Apply(worldConnection))
                     Console.WriteLine("[SQLite] Migration: general shortcuts are stored in typed rows.");
+
+                if (InventoryBoxesMigration.Apply(worldConnection))
+                    Console.WriteLine("[SQLite] Migration: the inventory's sorting boxes are saved.");
 
                 // Complete the colour migration before inserting any new characters:
                 // old databases still have a NOT NULL Look column to backfill and remove.
@@ -2521,7 +2526,7 @@ namespace Jondo.Unity.Server
             "CharacterKeyring", "CharacterDungeonProgress", "CharacterElements",
             "CharacterEnergy", "CharacterExperienceLimit",
             "CharacterSavedPositions", "CharacterZaapDiscoveries", "CharacterPresets", "CharacterItemShortcuts", "CharacterPendingChanges",
-            "CharacterColorSlots", "CharacterColorPalettes",
+            "CharacterColorSlots", "CharacterColorPalettes", "CharacterInventoryBoxes", "CharacterInventoryBoxItems",
         };
 
         /// <summary>The ids of deleted characters, so that none is ever handed out again.</summary>

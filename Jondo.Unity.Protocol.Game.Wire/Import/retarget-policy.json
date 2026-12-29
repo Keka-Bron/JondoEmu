@@ -53,6 +53,9 @@
         "ExchangeObjectsMoveRequest",
         "CharacterSelectionWithRemodelRequest", "CharacterListWithRemodelingEvent",
         "TagStoragesRefreshEvent", "TagStorageData", "TagObjectData", "TagInformation", "ConfigurationEvent",
+        "TagStorageCreateRequest", "TagStorageCreateResponse", "TagStorageUpdateRequest", "TagStorageUpdateResponse",
+        "TagStorageDeleteRequest", "TagStorageDeleteResponse", "TagObject", "TagObjectsAddRequest", "TagObjectsAddResponse",
+        "TagObjectsRemoveRequest", "TagObjectsRemoveResponse",
         "GuildConfiguration", "GuildContributionConfiguration", "GuildActivityConfiguration", "SubEntityBindingPointCategory",
         "SurrenderVoteWaiting", "ZaapPriceRequest", "ZaapPriceEvent"
       ],

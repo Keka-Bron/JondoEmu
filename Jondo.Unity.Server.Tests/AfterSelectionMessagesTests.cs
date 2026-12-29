@@ -18,7 +18,7 @@ public sealed class AfterSelectionMessagesTests
     [Fact]
     public void Unsupported_features_have_explicit_empty_and_unmarried_initial_policies()
     {
-        Assert.Empty(AfterSelectionMessages.Tags().TagInformation);
+        Assert.Empty(Empty.Tags(new SessionState()).TagInformation);
         Assert.False(AfterSelectionMessages.Spouse().HasSpouse);
         Assert.Empty(AfterSelectionMessages.Bonuses().Bonuses);
     }

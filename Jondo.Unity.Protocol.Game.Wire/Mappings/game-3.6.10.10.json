@@ -6164,6 +6164,84 @@
       "defaultOneofs": {},
       "kind": "event"
     },
+    "hlx": {
+      "name": "TagStorageCreateRequest",
+      "kind": "request",
+      "fields": {
+        "fmot": "Name",
+        "fmou": "Picto"
+      }
+    },
+    "hlp": {
+      "name": "TagStorageCreateResponse",
+      "kind": "response",
+      "fields": {
+        "fmnq": "TagStorageUuid"
+      }
+    },
+    "hme": {
+      "name": "TagStorageUpdateRequest",
+      "kind": "request",
+      "fields": {
+        "fmqb": "TagStorageData"
+      }
+    },
+    "hmd": {
+      "name": "TagStorageUpdateResponse",
+      "kind": "response",
+      "fields": {
+        "fmpx": "TagStorageUuid"
+      }
+    },
+    "hlq": {
+      "name": "TagStorageDeleteRequest",
+      "kind": "request",
+      "fields": {
+        "fmnu": "TagStorageUuid"
+      }
+    },
+    "hlr": {
+      "name": "TagStorageDeleteResponse",
+      "kind": "response",
+      "fields": {
+        "fmnz": "TagStorageUuid"
+      }
+    },
+    "hmb": {
+      "name": "TagObjectsAddRequest",
+      "kind": "request",
+      "fields": {
+        "fmpo": "TagObjects"
+      }
+    },
+    "hly": {
+      "name": "TagObjectsAddResponse",
+      "kind": "response",
+      "fields": {
+        "fmpa": "ObjectUids"
+      }
+    },
+    "hlz": {
+      "name": "TagObjectsRemoveRequest",
+      "kind": "request",
+      "fields": {
+        "fmpf": "TagObjects"
+      }
+    },
+    "hlv": {
+      "name": "TagObjectsRemoveResponse",
+      "kind": "response",
+      "fields": {
+        "fmoj": "ObjectUids"
+      }
+    },
+    "hmc": {
+      "name": "TagObject",
+      "fields": {
+        "fmps": "ObjectUid",
+        "fmpt": "TagStorageUuid"
+      }
+    },
     "hls": {
       "name": "TagStorageData",
       "fields": {
@@ -6191,6 +6269,82 @@
       "fields": {
         "fmpj": "TagObjectData",
         "fmpk": "TagStorageData"
+      },
+      "oneofs": {},
+      "ignoredStableMembers": [],
+      "defaultOnAbsence": [],
+      "defaultOneofs": {}
+    },
+    "hnp": {
+      "name": "SpouseJoinRequest",
+      "fields": {},
+      "oneofs": {},
+      "ignoredStableMembers": [],
+      "defaultOnAbsence": [],
+      "defaultOneofs": {},
+      "kind": "request"
+    },
+    "hot": {
+      "name": "SpouseFollowRequest",
+      "fields": {
+        "fmzx": "Enabled"
+      },
+      "oneofs": {},
+      "ignoredStableMembers": [],
+      "defaultOnAbsence": [],
+      "defaultOneofs": {},
+      "kind": "request"
+    },
+    "lse": {
+      "name": "CompassResetEvent",
+      "fields": {
+        "gcwq": "Type",
+        "gcwr": "SecondaryType"
+      },
+      "oneofs": {},
+      "ignoredStableMembers": [],
+      "defaultOnAbsence": [],
+      "defaultOneofs": {},
+      "kind": "event"
+    },
+    "hom": {
+      "name": "SpouseInformationRequest",
+      "fields": {},
+      "oneofs": {},
+      "ignoredStableMembers": [],
+      "defaultOnAbsence": [],
+      "defaultOneofs": {},
+      "kind": "request"
+    },
+    "hol": {
+      "name": "SpouseInformationEvent",
+      "fields": {
+        "fmyb": "Alignment",
+        "fmyc": "Online",
+        "fmyd": "Name",
+        "fmye": "Look",
+        "fmyf": "BreedId",
+        "fmyg": "Gender",
+        "fmyh": "CharacterId",
+        "fmyi": "Alliance",
+        "fmyj": "Level",
+        "fmyk": "AccountId",
+        "fmyo": "Guild"
+      },
+      "oneofs": {},
+      "ignoredStableMembers": [],
+      "defaultOnAbsence": [],
+      "defaultOneofs": {},
+      "kind": "event"
+    },
+    "hoj": {
+      "name": "SpouseOnlineInformation",
+      "fields": {
+        "fmxt": "SubAreaId",
+        "fmxu": "InFight",
+        "fmxv": "PvpGrade",
+        "fmxw": "MapId",
+        "fmxx": "Following"
       },
       "oneofs": {},
       "ignoredStableMembers": [],
@@ -13525,6 +13679,35 @@
         "fzpm": "CharacterId"
       }
     },
+    "kyf": {
+      "name": "PlayerCardVisibilityRequest",
+      "kind": "request",
+      "fields": {
+        "fzsh": "Tabs"
+      }
+    },
+    "kyb": {
+      "name": "PlayerCardVisibilityEvent",
+      "kind": "event",
+      "oneofs": {
+        "fzrr": {
+          "member": "ResultCase",
+          "noneType": "PlayerCardVisibilityCaseNone",
+          "cases": {
+            "fzrq": {
+              "type": "PlayerCardVisibilityCaseSuccess",
+              "member": "Value"
+            }
+          }
+        }
+      }
+    },
+    "kxw": {
+      "name": "PlayerCardVisibilitySuccess",
+      "fields": {
+        "fzre": "Tabs"
+      }
+    },
     "kxr": {
       "name": "PlayerCardBackgroundUpdateEvent",
       "kind": "event",
@@ -13690,6 +13873,14 @@
           "member": "RankingCase",
           "noneType": "PlayerCardRankingEntryCaseNone",
           "cases": {
+            "fzwu": {
+              "type": "PlayerCardRankingEntryCaseDreams",
+              "member": "Value"
+              },
+            "fzww": {
+              "type": "PlayerCardRankingEntryCaseArena",
+              "member": "Value"
+              },
             "fzwv": {
               "type": "PlayerCardRankingEntryCaseExperience",
               "member": "Value"
@@ -13700,6 +13891,30 @@
             }
           }
         }
+      }
+    },
+    "kyy": {
+      "name": "PlayerCardDreamRanking",
+      "fields": {
+        "fzve": "Turn",
+        "fzvf": "Waves",
+        "fzvg": "Rank",
+        "fzvh": "Intensity"
+      }
+    },
+    "kze": {
+      "name": "PlayerCardArenaRankings",
+      "fields": {
+        "fzwq": "Modes"
+      }
+    },
+    "kzc": {
+      "name": "PlayerCardArenaRanking",
+      "fields": {
+        "fzwf": "Mode",
+        "fzwg": "Rating",
+        "fzwh": "Rank",
+        "fzwk": "WinRate"
       }
     },
     "kyw": {

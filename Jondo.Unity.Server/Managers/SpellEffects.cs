@@ -143,6 +143,13 @@ namespace Jondo.Unity.Server.Managers
         public bool SoloEnLineaDeVista { get; init; }
 
         /// <summary>
+        /// Its zone does not take somebody carried (zoneDescr.includeCarried at 0). The Pandawa's throws
+        /// strike the one thrown with a row of his own ("98 on A,K") and the zone around with another
+        /// ("98 on A, X1") that has this off: «pandawa-pandikulacion» hits him once, not twice.
+        /// </summary>
+        public bool LeavesTheCarriedOut { get; init; }
+
+        /// <summary>
         /// The line does not follow the cast (zoneDescr.forcedDirection): an L or a '/' set so runs
         /// every way from its centre, the four straight rays or the four diagonal ones. The data
         /// keeps only the flag, and its users are all "who stands in line, or in diagonal, with
@@ -620,7 +627,7 @@ namespace Jondo.Unity.Server.Managers
                     if ((flags & SpellEffect.ForClientOnlyFlag) != 0) continue;
 
                     int forma = 'P', tamano = 1, minimo = 0, paso = 0, tope = 0;
-                    bool para = false, enLineaDeVista = false, forzada = false;
+                    bool para = false, enLineaDeVista = false, forzada = false, withoutTheCarried = false;
                     var fijas = new List<int>();
                     IReadOnlyList<int> relativas = Array.Empty<int>();
                     int escritaPara = -1;
@@ -644,6 +651,7 @@ namespace Jondo.Unity.Server.Managers
                         minimo = Entero(z, "param2");
                         para = Entero(z, "isStopAtTarget") != 0;
                         enLineaDeVista = Entero(z, "onlyAffectIfInSightLine") != 0;
+                        withoutTheCarried = z.TryGetProperty("includeCarried", out _) && Entero(z, "includeCarried") == 0;
                         forzada = Entero(z, "forcedDirection") > 0;
                         paso = Entero(z, "damageDecreaseStepPercent");
                         tope = Entero(z, "maxDamageDecreaseApplyCount");
@@ -680,6 +688,7 @@ namespace Jondo.Unity.Server.Managers
                         TamanoMinimo = minimo,
                         ParaEnElObjetivo = para,
                         SoloEnLineaDeVista = enLineaDeVista,
+                        LeavesTheCarriedOut = withoutTheCarried,
                         DireccionForzada = forzada,
                         PasoDeCaida = paso,
                         TopeDeCaida = tope,

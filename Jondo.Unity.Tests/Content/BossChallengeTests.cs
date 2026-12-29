@@ -74,16 +74,20 @@ namespace Jondo.Unity.Tests.Content
             if (!Available) return;
             Load();
 
-            // 296 "Místico" (Tc=0,0), 983 a boss's own mechanic (Ma=1). 124 "Manos limpias" (Sd!0)
+            // 124 "Manos limpias" (Sd!0)
             // is judged now, as the generic 19 it copies.
             Assert.True(Challenges.Get(124)!.Judged);
             Assert.Equal(ChallengeWatcher.ManosLimpias, Challenges.KindOf(124));
-            Assert.False(Challenges.Get(296)!.Judged);
-            Assert.False(Challenges.Get(983)!.Judged);
+            Assert.True(Challenges.Get(296)!.Judged);
+            Assert.True(Challenges.Get(983)!.Judged);
+            // Gourlo may have its own evaluator on another branch. Check that the
+            // catalogue never imposes the objective without that evaluator.
+            var gourlo = Challenges.Imposed(new[] { 1051 }, new int[0], players: 1, monsterCount: 4);
+            Assert.Equal(Challenges.Get(1004)!.Judged, gourlo.Any(ch => ch.Id == 1004));
 
-            // Merkator, alone: Dúo, Último, "Hay gente por aquí" and Solo. Not Místico.
+            // Merkator also imposes Mystique at any party size.
             var alone = Challenges.Imposed(new[] { 3534 }, new int[0], players: 1, monsterCount: 4);
-            Assert.Equal(new[] { 294, 295, 1074, 2018 }, alone.Select(r => r.Id).OrderBy(i => i).ToArray());
+            Assert.Equal(new[] { 294, 295, 296, 1074, 2018 }, alone.Select(r => r.Id).OrderBy(i => i).ToArray());
         }
 
         [Fact]
@@ -185,13 +189,51 @@ namespace Jondo.Unity.Tests.Content
             Load();
 
             // Catch mistyped ids and changes to the challenge catalogue.
-            foreach (int id in Challenges.HandWired)
+            // 498 also uses Ma=0, but its spell 17459 grade 2 invalidates on death.
+            int[] manualZero = { 452, 461, 474, 475, 476, 480, 498, 500, 501, 537 };
+            foreach (int id in manualZero)
+                Assert.True(Challenges.Get(id) is { Category: 4, NeedsMonster: true, Completion: "Ma=0", Judged: true },
+                            $"area challenge {id}");
+
+            Assert.True(Challenges.Get(488) is { Category: 4, NeedsMonster: true,
+                        Completion: "TD>1,e0,e1&TD<6,e0,e1", Judged: true });
+            foreach (int id in Challenges.HandWired.Except(manualZero).Where(id => id != 488))
             {
+                if (id is 225 or 296 or 395 or 763)
+                {
+                    var challenge = Challenges.Get(id);
+                    Assert.True(challenge is { NeedsMonster: true, Judged: true }, $"challenge {id}");
+                    Assert.Equal(id == 763 ? "SC=hc0,e,t" : "Tc=0,0", challenge.Completion);
+                    continue;
+                }
+
                 var reto = Challenges.Get(id);
-                string criterion = id == 1030 ? "CK#1188,1&Ma=1" : "Ma=1";
+                const string noMp = "Ta=0,77,1&Ta=0,127,1&Ta=0,169,1&Ta=0,1080,1";
+                string criterion = id switch
+                {
+                    1030 => "CK#1188,1&Ma=1",
+                    182 => "Ta=0,168,1&Ta=0,84,1&Ta=0,101,1&Ta=0,1079,1",
+                    213 or 219 or 312 or 324 or 405 or 417 => noMp,
+                    207 or 310 or 356 or 380 or 389 or 399 or 408 or 434 => noMp + "&Ta=0,116,1&Ta=0,320,1",
+                    _ => "Ma=1"
+                };
                 Assert.True(reto != null && reto.NeedsMonster && reto.Completion == criterion && reto.Judged,
                             $"challenge {id}");
             }
+        }
+
+        [Fact]
+        public void Anomaly_guardian_must_be_in_its_own_room()
+        {
+            if (!Available) return;
+            Load();
+            var room = AnomalyPlaces.ByGuardian(5663);
+            Assert.NotNull(room);
+            Assert.True(ChallengeHandler.GuardianInRoom(room.Room, new[] { 5716, 5663 }));
+            Assert.False(ChallengeHandler.GuardianInRoom(room.Room, new[] { 5716 }));
+            Assert.False(ChallengeHandler.GuardianInRoom(0, new[] { 5663 }));
+            var place = new Challenges.Place(room.Room, false, true);
+            Assert.Contains(Challenges.Imposed(new[] { 5663 }, place, new int[0], 1, 5), x => x.Id == 763);
         }
 
         [Fact]
@@ -203,8 +245,8 @@ namespace Jondo.Unity.Tests.Content
             int[] Of(int players) => Challenges.Imposed(new[] { 3534 }, new int[0], players, 4)
                                                .Select(r => r.Id).OrderBy(i => i).ToArray();
 
-            Assert.Equal(new[] { 294, 295, 1074 }, Of(2));   // Dúo stays, Solo goes
-            Assert.Equal(new[] { 295, 1074 }, Of(3));        // neither
+            Assert.Equal(new[] { 294, 295, 296, 1074 }, Of(2));   // Dúo stays, Solo goes
+            Assert.Equal(new[] { 295, 296, 1074 }, Of(3));        // neither
         }
 
         [Fact]

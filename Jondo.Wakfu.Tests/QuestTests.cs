@@ -343,96 +343,6 @@ public sealed class QuestTests : IAsyncLifetime
     }
 
     [Fact]
-    public void Amakna_archaeology_requires_a_victory_then_Lauras_last_answer()
-    {
-        if (MapTests.Client is not { } folder)
-            return;
-        var book = Book(folder);
-        var people = NpcContent.Load(new WakfuSettings().ContentFolder);
-        var laura = Assert.Single(people.Npcs, npc => npc.World == 1134 && npc.Kind == 3814);
-        Assert.Contains(book.Goals[5313].Places, p => p.World == laura.World && p.X == laura.X
-            && p.Y == laura.Y && p.Altitude == laura.Altitude);
-        Assert.DoesNotContain(5313, book.ByWorld[1134]);
-        Assert.Contains(new Saying(3219, "IsAchievementObjectiveComplete(5312)"), laura.Says);
-        Assert.Equal([3226, 3228, 3229, 3230], new[] { 8010, 8011, 8015, 8016 }.Select(id => people.Replies[id]));
-        Assert.Equal(5313, book.Content.Ends[8017]);
-        Assert.Contains(2698, book.After[2692]);
-        Assert.DoesNotContain(5333, book.ByWorld[1134]);
-        Assert.DoesNotContain(5334, book.ByWorld[1134]);
-        Assert.Equal([3252, 3253, 3254, 3287], new[] { 8013, 8051, 8052, 8106 }.Select(id => people.Replies[id]));
-        Assert.Equal(5333, book.Content.Ends[8053]);
-        Assert.Contains(5334, book.ByArriving[1003]);
-        Assert.Equal([1003, 19, -12, 1], people.Deeds[8107].Travel);
-    }
-
-    [Fact]
-    public void The_temple_door_plays_the_archaeologists_scene_and_only_their_final_answers_count()
-    {
-        if (MapTests.Client is not { } folder)
-            return;
-        var book = Book(folder);
-        var people = NpcContent.Load(new WakfuSettings().ContentFolder);
-        foreach (long element in new long[] { 25603, 25604, 25605 })
-            Assert.DoesNotContain(5335, book.ByUse[element]);
-        var door = Assert.Single(people.Touches, t => t.Element == 25603 && t.Deed.Scene.FirstOrDefault() == 2055);
-        Assert.Equal("IsAchievementRunning(2701)", door.When);
-        Assert.Equal([2055, 16299], door.Deed.Scene);
-        Assert.Equal([5335], door.Deed.Then!.Goals);
-        Assert.Equal([3827, 3828, 3829, 3831, 3830], door.Deed.Cast);
-        foreach (int kind in door.Deed.Cast)
-            Assert.Single(people.Npcs, npc => npc.World == 1003 && npc.Kind == kind);
-        Assert.Equal(3293, people.Replies[8068]);
-        Assert.Equal(5336, book.Content.Ends[8073]);
-        Assert.Equal(5337, book.Content.Ends[8119]);
-        Assert.Equal(5338, book.Content.Ends[8072]);
-        Assert.DoesNotContain(5337, book.ByTalk[3829]);
-        Assert.DoesNotContain(5338, book.ByTalk[3827]);
-    }
-
-    [Fact]
-    public void Magnum_requires_the_last_reply_and_Mimi_waits_for_the_lair()
-    {
-        if (MapTests.Client is not { } folder)
-            return;
-        var book = Book(folder);
-        var people = NpcContent.Load(new WakfuSettings().ContentFolder);
-        Assert.Equal(3225, Assert.Single(people.Npcs, npc => npc.World == 1134 && npc.Kind == 3819).Dialog);
-        Assert.Equal([3275, 3276, 3277, 3278, 3279, 3280, 3281, 3282],
-            new[] { 8008, 8074, 8075, 8080, 8083, 8084, 8086, 8088 }.Select(id => people.Replies[id]));
-        Assert.Equal([5339, 5342, 5344, 5347, 5348],
-            new[] { 8078, 8081, 8085, 8087, 8089 }.Select(id => book.Content.Ends[id]));
-        foreach (int goal in new[] { 5339, 5342, 5344, 5347 })
-            Assert.DoesNotContain(goal, book.ByTalk[3819]);
-        Assert.DoesNotContain(5348, book.ByWorld[1134]);
-        var log = new QuestLog();
-        Assert.False(book.Unlocked(2711, log));
-        log.Finished[2710] = 1;
-        Assert.True(book.Unlocked(2711, log));
-        Assert.Contains(2711, book.After[2710]);
-    }
-
-    [Fact]
-    public void The_well_uses_the_observe_action_and_requires_victory_after_the_scene()
-    {
-        if (MapTests.Client is not { } folder)
-            return;
-        var people = NpcContent.Load(new WakfuSettings().ContentFolder);
-        var well = Assert.Single(people.Touches, t => t.Element == 25457);
-        Assert.Equal(1134L, well.World);
-        Assert.Equal(1, well.Action); // The UI sends 0 for use and 1 for inspect, not the table row number.
-        Assert.Contains("IsAchievementRunning(2706)", well.When);
-        Assert.Contains("not IsAchievementObjectiveComplete(5340)", well.When);
-        Assert.Equal([2040, 16118], well.Deed.Scene);
-        Assert.Empty(well.Deed.Goals);
-        var battle = well.Deed.Then!;
-        Assert.Empty(battle.Goals);
-        Assert.Equal(3812, battle.Fight);
-        Assert.Equal([3811], battle.With);
-        Assert.Equal([5340], battle.Won!.Goals);
-        Assert.DoesNotContain(5340, Book(folder).ByUse[25457]);
-    }
-
-    [Fact]
     public async Task Temple_gates_keep_the_keys_in_order_and_prevent_pushback_through_closed_doors()
     {
         if (MapTests.Client is not { } folder)
@@ -716,6 +626,28 @@ public sealed class QuestTests : IAsyncLifetime
         Assert.DoesNotContain(11519, saved.Goals);
     }
 
+    /// <summary>By the paddocks of Amakna there are several quests that nobody gives: they are for whoever goes up to where each begins.</summary>
+    [Theory]
+    [InlineData(99, false)]
+    [InlineData(92, true)]
+    public async Task Walking_past_where_a_quest_begins_does_not_begin_it(int x, bool begins)
+    {
+        const int inspection = 4254, broken = 4263;
+        if (MapTests.Client is not { } folder)
+            return;
+        Place here = new WorldMaps(folder).Nearest(1134, x, 80, reach: 1)!.Value;
+        long id = _store.Add(new WakfuCharacter(0, 3, "Belnador", 8, [1, 2], here) { Experience = 20_000L * Level10, IsNew = false })!.Id;
+        (FakeClient client, _) = await FakeClient.ArriveAsync(_server.Port, "one");
+        using FakeClient me = client;
+        await me.SayAsync("CharacterSelectionRequest", Channel, new WireWriter().Long(id).LongText("Belnador").ToArray());
+        await me.WaitForAsync("EnterWorld");
+        await me.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+        await Task.Delay(1500);
+        var begun = _store.Storage.Quests.Of(id).Started.Keys;
+        Assert.Equal(begins, begun.Contains(inspection));
+        Assert.DoesNotContain(broken, begun);
+    }
+
     [Fact]
     public async Task A_grave_is_honoured_by_using_it()
     {
@@ -854,5 +786,188 @@ public sealed class QuestTests : IAsyncLifetime
         Assert.Equal(1, delivery.Takes[18689]);
         Assert.Equal(4136, Assert.Single(delivery.Goals));
         Assert.Contains(4076, book.ByQuest[2048]);
+    }
+
+    [Fact]
+    public async Task Temple_lever_only_updates_heroes_at_the_same_step()
+    {
+        if (MapTests.Client is null)
+            return;
+        using var listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        listener.Start();
+        using var socket = new System.Net.Sockets.TcpClient();
+        await socket.ConnectAsync((System.Net.IPEndPoint)listener.LocalEndpoint);
+        using var peer = await listener.AcceptTcpClientAsync();
+        static QuestLog Temple(int step) => new()
+        {
+            Started = { [2170] = 1 }, Finished = { [2166] = 1 }, Variables = { ["cultTemple"] = step }
+        };
+        var leader = new WakfuCharacter(1, 1, "Belnador", 8, [], new Place(887, 0, -7, 0));
+        var client = new WakfuConnection(socket, Jondo.Wakfu.Protocol.ProtocolProfile.For("1.94.3"))
+            { Character = leader, Account = new(1, "test", "test"), Quests = Temple(1) };
+        _server.Parts.Quests.HeroesOf = _ => [leader with { Id = 2 }, leader with { Id = 3 }];
+        _store.Storage.Quests.Save(2, Temple(1));
+        _store.Storage.Quests.Save(3, Temple(4));
+        Assert.True(await _server.Parts.Residents.TouchAsync(client, 23399));
+        Assert.Equal(2, client.Quests.Variables["cultTemple"]);
+        Assert.Equal(2, _store.Storage.Quests.Of(2).Variables["cultTemple"]);
+        Assert.Equal(4, _store.Storage.Quests.Of(3).Variables["cultTemple"]);
+    }
+
+    [Fact]
+    public void Zinit_return_waits_for_the_last_reply_in_both_conversations()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        var book = Book(folder);
+        var people = NpcContent.Load(new WakfuSettings().ContentFolder);
+        Assert.DoesNotContain(5310, book.ByTalk[1134]);
+        Assert.Equal(0, book.Content.Goals[5311].Reach);
+        Assert.Equal(3217, people.Replies[7993]);
+        Assert.Equal(5310, book.Content.Ends[7994]);
+        Assert.Equal([2786, 2787, 2788, 2789, 2790, 2791],
+            new[] { 6743, 6744, 6749, 6750, 6751, 6752 }.Select(id => people.Replies[id]));
+        Assert.Equal(5311, book.Content.Ends[6753]);
+        Assert.Equal([2031, 16090], people.Deeds[6753].Scene);
+        Assert.Contains(11376, book.ByQuest[2691]);
+        Assert.Equal(5492, book.OfGoal[11376].Id);
+    }
+
+    [Fact]
+    public async Task Cult_gallery_requires_the_drill_and_boss_before_the_Ullu_scene()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        using var listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        listener.Start();
+        using var socket = new System.Net.Sockets.TcpClient();
+        await socket.ConnectAsync((System.Net.IPEndPoint)listener.LocalEndpoint);
+        using var peer = await listener.AcceptTcpClientAsync();
+        var client = new WakfuConnection(socket, Jondo.Wakfu.Protocol.ProtocolProfile.For("1.94.3"))
+            { Character = new WakfuCharacter(1, 1, "Belnador", 8, [], new Place(987, 18, -8, 0)) };
+        var book = Book(folder);
+        var log = new QuestLog();
+        log.Finished[2688] = 1;
+        log.Started[2689] = 1;
+        var questions = new PlayerQuestions(client, book, log, () => 0, DateTime.UtcNow, DateTime.UtcNow);
+        string content = new WakfuSettings().ContentFolder;
+        var people = NpcContent.Load(content);
+        var rooms = MonsterArea.Load(content).Where(area => area.World == 987).ToList();
+        var scenery = new Scenery { Elements = new WorldElements(folder), Holds = (_, condition) => questions.Holds(condition) };
+        scenery.Stages(people.Reveals);
+        var drill = Assert.Single(people.Touches, t => t.Element == 25374);
+        for (int step = 0; step < 4; step++)
+        {
+            Assert.False(scenery.Allows(client, 987, 25430));
+            Assert.Equal(step == 2, questions.Holds(drill.When));
+            if (step == 2)
+            {
+                Assert.DoesNotContain(rooms, room => questions.Holds(room.When));
+                log.Variables["cultDrill"] = drill.Deed.Notes["cultDrill"];
+                continue;
+            }
+            var room = Assert.Single(rooms, r => questions.Holds(r.When));
+            var win = Assert.Single(people.Feats, f => f.World == 987 && questions.Holds(f.When));
+            Assert.All(win.Monsters, m => Assert.Contains(m, room.Monsters));
+            if (step == 3)
+            {
+                Assert.Equal(3780, room.Monsters.First());
+                Assert.Equal(7, room.Monsters.Count());
+            }
+            log.Variables["cultDrill"] = win.Deed.Notes["cultDrill"];
+        }
+        Assert.True(scenery.Allows(client, 987, 25430));
+        var exit = Assert.Single(people.Snares, s => s.World == 987 && questions.Holds(s.When));
+        Assert.Equal([989, -6, -7, 0], exit.Deed.Travel);
+        Assert.Equal(5308, Assert.Single(exit.Deed.Goals));
+        log.Goals.Add(5308);
+        var scene = Assert.Single(people.Snares, s => s.World == 989 && s.Arriving && questions.Holds(s.When));
+        Assert.Equal([2029, 16087], scene.Deed.Scene);
+        Assert.Equal([986, -6, -8, 0], scene.Deed.Then!.Travel);
+        Assert.DoesNotContain(5309, scene.Deed.Then.Goals);
+    }
+
+    [Fact]
+    public void Amakna_archaeology_requires_a_victory_then_Lauras_last_answer()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        var book = Book(folder);
+        var people = NpcContent.Load(new WakfuSettings().ContentFolder);
+        var laura = Assert.Single(people.Npcs, npc => npc.World == 1134 && npc.Kind == 3814);
+        Assert.Contains(book.Goals[5313].Places, p => p.World == laura.World && p.X == laura.X
+            && p.Y == laura.Y && p.Altitude == laura.Altitude);
+        Assert.DoesNotContain(5313, book.ByWorld[1134]);
+        Assert.Contains(new Saying(3219, "IsAchievementObjectiveComplete(5312)"), laura.Says);
+        Assert.Equal([3226, 3228, 3229, 3230], new[] { 8010, 8011, 8015, 8016 }.Select(id => people.Replies[id]));
+        Assert.Equal(5313, book.Content.Ends[8017]);
+        Assert.Contains(2698, book.After[2692]);
+    }
+
+    [Fact]
+    public void The_temple_door_plays_the_archaeologists_scene_and_only_their_final_answers_count()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        var book = Book(folder);
+        var people = NpcContent.Load(new WakfuSettings().ContentFolder);
+        foreach (long element in new long[] { 25603, 25604, 25605 })
+            Assert.DoesNotContain(5335, book.ByUse[element]);
+        var door = Assert.Single(people.Touches, t => t.Element == 25603 && t.Deed.Scene.FirstOrDefault() == 2055);
+        Assert.Equal("IsAchievementRunning(2701)", door.When);
+        Assert.Equal([2055, 16299], door.Deed.Scene);
+        Assert.Equal([5335], door.Deed.Then!.Goals);
+        Assert.Equal([3827, 3828, 3829, 3831, 3830], door.Deed.Cast);
+        foreach (int kind in door.Deed.Cast)
+            Assert.Single(people.Npcs, npc => npc.World == 1003 && npc.Kind == kind);
+        Assert.Equal(3293, people.Replies[8068]);
+        Assert.Equal(5336, book.Content.Ends[8073]);
+        Assert.Equal(5337, book.Content.Ends[8119]);
+        Assert.Equal(5338, book.Content.Ends[8072]);
+        Assert.DoesNotContain(5337, book.ByTalk[3829]);
+        Assert.DoesNotContain(5338, book.ByTalk[3827]);
+    }
+
+    [Fact]
+    public void Magnum_requires_the_last_reply_and_Mimi_waits_for_the_lair()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        var book = Book(folder);
+        var people = NpcContent.Load(new WakfuSettings().ContentFolder);
+        Assert.Equal(3225, Assert.Single(people.Npcs, npc => npc.World == 1134 && npc.Kind == 3819).Dialog);
+        Assert.Equal([3275, 3276, 3277, 3278, 3279, 3280, 3281, 3282],
+            new[] { 8008, 8074, 8075, 8080, 8083, 8084, 8086, 8088 }.Select(id => people.Replies[id]));
+        Assert.Equal([5339, 5342, 5344, 5347, 5348],
+            new[] { 8078, 8081, 8085, 8087, 8089 }.Select(id => book.Content.Ends[id]));
+        foreach (int goal in new[] { 5339, 5342, 5344, 5347 })
+            Assert.DoesNotContain(goal, book.ByTalk[3819]);
+        Assert.DoesNotContain(5348, book.ByWorld[1134]);
+        var log = new QuestLog();
+        Assert.False(book.Unlocked(2711, log));
+        log.Finished[2710] = 1;
+        Assert.True(book.Unlocked(2711, log));
+        Assert.Contains(2711, book.After[2710]);
+    }
+
+    [Fact]
+    public void The_well_uses_the_observe_action_and_requires_victory_after_the_scene()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        var people = NpcContent.Load(new WakfuSettings().ContentFolder);
+        var well = Assert.Single(people.Touches, t => t.Element == 25457);
+        Assert.Equal(1134L, well.World);
+        Assert.Equal(1, well.Action); // The UI sends 0 for use and 1 for inspect, not the table row number.
+        Assert.Contains("IsAchievementRunning(2706)", well.When);
+        Assert.Contains("not IsAchievementObjectiveComplete(5340)", well.When);
+        Assert.Equal([2040, 16118], well.Deed.Scene);
+        Assert.Empty(well.Deed.Goals);
+        var battle = well.Deed.Then!;
+        Assert.Empty(battle.Goals);
+        Assert.Equal(3812, battle.Fight);
+        Assert.Equal([3811], battle.With);
+        Assert.Equal([5340], battle.Won!.Goals);
+        Assert.DoesNotContain(5340, Book(folder).ByUse[25457]);
     }
 }

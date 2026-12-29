@@ -5,5 +5,17 @@ internal sealed class LaterClock : TimeProvider
 {
     public TimeSpan Later { get; set; }
 
-    public override DateTimeOffset GetUtcNow() => base.GetUtcNow() + Later;
+    private DateTimeOffset? _stopped;
+
+    public override DateTimeOffset GetUtcNow() => (_stopped ?? base.GetUtcNow()) + Later;
+
+    /// <summary>Does something in no time at all, however long it takes: a server that starts, on a machine that has much else to do.</summary>
+    public void During(Action what)
+    {
+        DateTimeOffset at = base.GetUtcNow();
+        _stopped = at;
+        what();
+        Later -= base.GetUtcNow() - at;
+        _stopped = null;
+    }
 }

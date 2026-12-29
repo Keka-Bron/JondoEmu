@@ -106,7 +106,7 @@ public sealed class GamesPageTests : IDisposable
         Click(page, "Game.wakfu");
         foreach (var (name, value) in new (string, decimal)[]
         {
-            ("Xp", 110), ("JobXp", 120), ("Drop", 130), ("Kamas", 140), ("CharacterSlots", 7), ("StartingLevel", 60), ("StartingKamas", 5000), ("ChestTabs", 24),
+            ("Xp", 110), ("JobXp", 120), ("Drop", 130), ("Kamas", 140), ("CharacterSlots", 7), ("StartingLevel", 60), ("StartingKamas", 5000), ("ChestTabs", 24), ("RareResources", 5), ("RareFish", 30),
         }) Find<NumericUpDown>(page, name).Value = value;
         Find<ToggleSwitch>(page, "Hardcore").IsChecked = Find<ToggleSwitch>(page, "BotsOn").IsChecked = true;
         Find<NumericUpDown>(page, "BotsMax").Value = 45;
@@ -117,8 +117,12 @@ public sealed class GamesPageTests : IDisposable
         {
             ExperienceBonusPercent = 110, CraftExperienceBonusPercent = 120, DropBonusPercent = 130, KamasBonusPercent = 140, CharactersPerAccount = 7,
             StartingLevel = 60, StartingKamas = 5000, Hardcore = true, Calendar = WakfuCalendar.Season3, SimulatedPlayers = true, SimulatedPlayersMax = 45,
-            WelcomeMessage = "Hello", ChestTabs = 24,
+            WelcomeMessage = "Hello", ChestTabs = 24, RareResourcePercent = 5, RareFishPercent = 30,
         }, _wakfu.Load());
+
+        // A file from before there was a number for the fish says how much oftener than usual both came.
+        WakfuRules old = _wakfu.Read("""{ "RareBonusPercent": 900 }""");
+        Assert.Equal((0, 20, 100), (old.RareBonusPercent, old.RareResourcePercent, old.RareFishPercent));
     });
 
     [AvaloniaFact]

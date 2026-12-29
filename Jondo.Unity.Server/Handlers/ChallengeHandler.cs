@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
@@ -74,9 +75,39 @@ namespace Jondo.Unity.Server.Handlers
         private static (int Players, int Monsters) Sides(FightInstance fight)
             => (fight.Azul.Count(f => !f.EsInvocado), fight.Rojo.Count(f => !f.EsInvocado));
 
+        internal static bool GuardianInRoom(long map, IEnumerable<int> monsters)
+            => AnomalyPlaces.ByRoom(map) is { Guardian: > 0 } room && monsters.Contains(room.Guardian);
+
         /// <summary>Are there challenges to offer in this fight?</summary>
         public static bool Any(FightInstance fight)
-            => Challenges.Candidates(GroupLevel(fight), Sides(fight), NoneFixed).Count > 0;
+            => Challenges.Candidates(GroupLevel(fight), Sides(fight), NoneFixed, StartingMonsters(fight), AreaSkills(fight), AreaDistance(fight)).Count > 0;
+
+        private static IReadOnlyCollection<int>? AreaSkills(FightInstance fight)
+        {
+            if (!fight.Rojo.Any(f => !f.EsInvocado && (ChallengeWatcher.IsKwapa(f.MonsterId)
+                || f.MonsterId is >= 6383 and <= 6394 or 2483 or 2470 or 2564 or 2477 or 2374 or 2471 or 2469 or 2370))) return null;
+            var known = new HashSet<int>();
+            foreach (var ally in fight.Azul.Where(a => !a.EsInvocado && !a.IsMonster))
+            {
+                known.UnionWith(ally.SpellIds);
+                known.UnionWith(ally.GrantedSpells.Select(item => item.Spell));
+                if (ally.Id > 0) known.UnionWith(LearnedSpells.Of(ally.Id));
+            }
+            return known;
+        }
+
+        private static int? AreaDistance(FightInstance fight)
+        {
+            if (!fight.Rojo.Any(x => x.MonsterId is >= 6251 and <= 6255 or 2526 or 2303 or 2278 or 2597))
+                return null;
+            return (from ally in fight.Azul where !ally.EsInvocado
+                    from foe in fight.Rojo where !foe.EsInvocado
+                    select (int?)Jondo.Unity.World.Maps.MapGeometry.Distance(ally.CellId, foe.CellId)).Min();
+        }
+
+        private static int[] StartingMonsters(FightInstance fight)
+            => fight.Rojo.Where(f => f.IsMonster && !f.EsInvocado && f.MonsterId > 0)
+                         .Select(f => f.MonsterId).ToArray();
 
         private static readonly int[] NoneFixed = Array.Empty<int>();
 
@@ -118,7 +149,7 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
 
-            var pair = Challenges.Pair(GroupLevel(fight), Sides(fight), FixedIds(fight), _dado);
+            var pair = Challenges.Pair(GroupLevel(fight), Sides(fight), FixedIds(fight), _dado, StartingMonsters(fight), AreaSkills(fight), AreaDistance(fight));
             // A test may ask for one challenge so a check does not wait on the draw (test API «challenge»).
             if (TestNextChallenge != 0 && Challenges.Get(TestNextChallenge) is { } wanted
                 && Array.IndexOf(FixedIds(fight), wanted.Id) < 0)
@@ -213,7 +244,7 @@ namespace Jondo.Unity.Server.Handlers
 
             while (fight.ChallengesPending)
             {
-                var pareja = Challenges.Pair(GroupLevel(fight), Sides(fight), FixedIds(fight), _dado);
+                var pareja = Challenges.Pair(GroupLevel(fight), Sides(fight), FixedIds(fight), _dado, StartingMonsters(fight), AreaSkills(fight), AreaDistance(fight));
                 if (pareja.Count == 0) break;
                 await FixAsync(fight, pareja[0].Id);
             }
@@ -246,15 +277,16 @@ namespace Jondo.Unity.Server.Handlers
             // looked at was whether the fight had monsters with a challenge. Coming out in the fourth of
             // five also misleads: the player reads them as «this is the last one» and stops advancing.
             //
-            // A fight outside a dungeon gets none -- IsBossRoom answers no when the map is no dungeon's
-            // room, and a map's own challenges ask for one ("Gm=d") --, which is what already happened
-            // before by another road.
+            // An anomaly guardian's own room also qualifies for monster challenges.
+            // Keep Dungeon false so a guardian cannot unlock dungeon-only objectives.
             //
             // The fight's ROLEPLAY map is asked about, not the session's: on entering a fight the
             // session moves to the arena's map, which is no dungeon's room, and with that one the
             // answer was always no. Not one imposed challenge came out since.
             long map = fight.RoleplayMapId;
-            var place = new Challenges.Place(map, DungeonManager.IsRoom(map), DungeonHandler.IsBossRoom(map));
+            bool boss = DungeonHandler.IsBossRoom(map) ||
+                GuardianInRoom(map, fight.Rojo.Where(f => f.IsMonster && !f.EsInvocado).Select(f => f.MonsterId));
+            var place = new Challenges.Place(map, DungeonManager.IsRoom(map), boss);
             if (!place.BossRoom && !Challenges.NamesTheMap(map)) return;
 
             var bichos = new List<int>();

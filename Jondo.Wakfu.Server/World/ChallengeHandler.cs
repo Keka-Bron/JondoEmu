@@ -144,8 +144,7 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
         using var timer = new PeriodicTimer(Look, clock);
         try
         {
-            while (await timer.WaitForNextTickAsync(_stop.Token))
-                await StepAsync();
+            await timer.EachAsync(StepAsync, _stop.Token);
         }
         catch (OperationCanceledException)
         {

@@ -16,6 +16,9 @@ public sealed class PlayerCardTests
     private static long Create(string name)
     {
         Wardrobe.Initialize();
+        using var world = new Microsoft.Data.Sqlite.SqliteConnection(DatabaseManager.WorldConnectionString);
+        world.Open();
+        Marriages.Initialize(world);
         long id = DatabaseManager.CreateCharacter(Account, 1, name, 11, 0, 1,
             [-1, -1, -1, -1, -1], 191105026, 120, 0, 0, []);
         Assert.True(id > 0);
@@ -103,9 +106,36 @@ public sealed class PlayerCardTests
             Assert.Equal(5, offline.BackgroundId);
             Assert.NotNull(offline.LookWithOutfit);
             var gear = Assert.IsType<PlayerCardTabSuccessCaseEquipment>(await Tab(other, id, PlayerCardTab.Equipment, 0));
-            Assert.Empty(gear.Value.Characteristics!.CharacteristicDetailsById);
+            var sheet = gear.Value.Characteristics!.CharacteristicDetailsById;
+            Assert.True(sheet[0].FromBase > 0);
+            Assert.True(sheet[1].FromBase > 0);
         }
         finally { DatabaseManager.DeleteCharacter(id, Account); }
+    }
+
+    [Fact]
+    public async Task GeneralTabReflectsMarriageAndDivorceEvenWhenTheSpouseIsOffline()
+    {
+        long id = Create("Ficha-Unida");
+        long partner = Create("Ficha-Pareja");
+        try
+        {
+            await using var owner = await ClientPipe.OpenAsync(Account, id, Map, "Ficha-Unida");
+            async Task<PlayerCardSpouse?> Spouse() => Assert.IsType<PlayerCardTabSuccessCaseGeneral>(
+                await Tab(owner, id, PlayerCardTab.General, 27)).Value.Spouse;
+            Assert.Null(await Spouse());
+            using var db = new Microsoft.Data.Sqlite.SqliteConnection(DatabaseManager.WorldConnectionString);
+            db.Open();
+            Assert.True(Marriages.Marry(db, id, partner));
+            Assert.Equal(new PlayerCardSpouse(partner, "Ficha-Pareja"), await Spouse());
+            Assert.True(Marriages.Divorce(db, id, partner, Marriages.DivorceFee));
+            Assert.Null(await Spouse());
+        }
+        finally
+        {
+            DatabaseManager.DeleteCharacter(partner, Account);
+            DatabaseManager.DeleteCharacter(id, Account);
+        }
     }
 
     [Fact]

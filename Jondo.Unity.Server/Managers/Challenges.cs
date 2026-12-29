@@ -81,6 +81,7 @@ namespace Jondo.Unity.Server.Managers
 
             /// <summary>Imposed by the content -- a monster in front, or the map it is fought on --, never proposed.</summary>
             public bool ImposedByContent => NeedsMonster || Maps.Count > 0;
+            public bool CarriesAchievement => ImposedByContent && Category != 4;
 
             /// <summary>
             /// Can it be proposed? Its percentage must have been seen, it must not depend on a dungeon or a
@@ -147,6 +148,14 @@ namespace Jondo.Unity.Server.Managers
 
             // Where the turn ends.
             EndInLineWithEnemy,
+            PirateBarrelMark,
+            ChouqueSwapDeadline,
+            HellMinaElement,
+            KimboGlyphFirst,
+            VortexHour,
+            OnlyLinkedShell,
+            SeparatedNowel,
+            OnlyHuntBoss,
             EndDiagonalToEnemy,
             NeverInLineWithEnemy,
             NeverLineOrDiagonalEnemy,
@@ -154,11 +163,23 @@ namespace Jondo.Unity.Server.Managers
             NeverLineEnemyOrAlly,
             NeverDiagonalEnemyOrAlly,
             EndOnStartCell,
+            RoninNoLivingCopies,
+            AtMostTwoWeaknesses,
+            OneBudHitPerAlly,
+            NoBonbombHealing,
             EndNearEnemy5,
             EndFarFromAllies3,
             EndFarFromAllies4,
+            OnlySpellDamageAndHealing,
+            OneElementPerAlly,
             BeginOrEndInLineWithEnemy,
             KardorimSpecial,
+            NoEnemyMpAttempt,
+            NoEnemyMpOrRangeAttempt,
+            NoEnemyApLoss,
+            TakeRoot,
+            FairBrawl,
+            GloursonRestraint,
             EnemiesStartAdjacentFromRound2,
             EnemiesStartInAllySightFromRound2,
             StartAdjacentToBossFromRound2AndKillBossLast,
@@ -179,6 +200,11 @@ namespace Jondo.Unity.Server.Managers
             IncurableFightersOnlyKill,
             AtMostTwoEnemyResurrections,
             BossLastAndBelowHalfForOtherKills,
+            ReturnDisplacement,
+            FleaOncePerRound,
+            SameDieFace,
+            InkRegency,
+            PaperRegency,
             KeepAshiMagariAlive,
             KeepSummonedScythesAlive,
             KeepCelestialSummonsAlive,
@@ -201,10 +227,20 @@ namespace Jondo.Unity.Server.Managers
             BossUntouchedUntilAlone,
             MinotauroroUntouchedWhileTofuAlive,
             DamageInLine,
+            RequireIntrepidEnemy,
+            WindSchoolDistance,
+            KeepFiresOut,
+            EachAllyGhouled,
+            MoonPhaseKills,
+            MiseryFirstAndCollect,
+            DemonicArmFinish,
             DamageInLineOrDiagonal,
             DamageOnlyToAdjacentFighters,
             DamageFarFromAllies,
             DamageFarFromEnemies,
+            SkeunkDolls,
+            RoyalHeal,
+            BelladonnaSight,
             NoEnemyFriendlyFire,
             MaxiluboThreeHitsPerEnemy,
             UshOneHitPerEnemyPerRound,
@@ -214,6 +250,7 @@ namespace Jondo.Unity.Server.Managers
 
             // Displacement.
             NoEnemyPushOrPull,
+            PandalaField,
             NoAllyDisplacement,
             PushOrPullLasponjaEachRound,
             NoPacifistAllies,
@@ -246,7 +283,22 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>Challenge → its rule. The numbers are those of the 3.6.10.10 client's table.</summary>
         private static readonly Dictionary<int, BossRule> _byHand = new()
         {
+            [1006] = BossRule.RequireIntrepidEnemy,
+            [1041] = BossRule.WindSchoolDistance,
+            [1042] = BossRule.KeepFiresOut,
+            [1084] = BossRule.EachAllyGhouled,
+            [1089] = BossRule.MoonPhaseKills,
+            [1092] = BossRule.MiseryFirstAndCollect,
+            [1096] = BossRule.DemonicArmFinish,
             [1037] = BossRule.EndInLineWithEnemy,          // Roblenlace
+            [1004] = BossRule.PirateBarrelMark,
+            [1009] = BossRule.ChouqueSwapDeadline,
+            [1046] = BossRule.HellMinaElement,
+            [1047] = BossRule.KimboGlyphFirst,
+            [1078] = BossRule.VortexHour,
+            [1082] = BossRule.OnlyLinkedShell,
+            [1279] = BossRule.SeparatedNowel,
+            [2086] = BossRule.OnlyHuntBoss,
             [1056] = BossRule.EndDiagonalToEnemy,          // Untouched
             [1054] = BossRule.NeverInLineWithEnemy,        // Maternal emancipation
             [1059] = BossRule.NeverLineOrDiagonalEnemy,    // Mycology
@@ -254,13 +306,44 @@ namespace Jondo.Unity.Server.Managers
             [985] = BossRule.NeverLineEnemyOrAlly,         // The forbidden line
             [1045] = BossRule.NeverDiagonalEnemyOrAlly,    // Diagonal of the void
             [1033] = BossRule.EndOnStartCell,              // Out of the ring
+            [983] = BossRule.RoninNoLivingCopies,
+            [992] = BossRule.AtMostTwoWeaknesses,
+            [1024] = BossRule.OneBudHitPerAlly,
+            [1076] = BossRule.NoBonbombHealing,
             [1023] = BossRule.EndNearEnemy5,               // Maestro Cuerbok
             [1061] = BossRule.EndFarFromAllies3,           // Mind my paws
             [1053] = BossRule.EndFarFromAllies4,           // Frozen autonomy
             [1074] = BossRule.BeginOrEndInLineWithEnemy,   // There are people around here
+            [213] = BossRule.NoEnemyMpAttempt,
+            [219] = BossRule.NoEnemyMpAttempt,
+            [312] = BossRule.NoEnemyMpAttempt,
+            [324] = BossRule.NoEnemyMpAttempt,
+            [405] = BossRule.NoEnemyMpAttempt,
+            [417] = BossRule.NoEnemyMpAttempt,
+            [207] = BossRule.NoEnemyMpOrRangeAttempt,
+            [310] = BossRule.NoEnemyMpOrRangeAttempt,
+            [356] = BossRule.NoEnemyMpOrRangeAttempt,
+            [380] = BossRule.NoEnemyMpOrRangeAttempt,
+            [389] = BossRule.NoEnemyMpOrRangeAttempt,
+            [399] = BossRule.NoEnemyMpOrRangeAttempt,
+            [408] = BossRule.NoEnemyMpOrRangeAttempt,
+            [434] = BossRule.NoEnemyMpOrRangeAttempt,
+            [182] = BossRule.NoEnemyApLoss,
+            [1039] = BossRule.TakeRoot,
+            [1058] = BossRule.FairBrawl,
+            [1064] = BossRule.GloursonRestraint,
             [977] = BossRule.KardorimSpecial,
+            [225] = BossRule.OnlySpellDamageAndHealing,
+            [296] = BossRule.OnlySpellDamageAndHealing,
+            [395] = BossRule.OnlySpellDamageAndHealing,
+            [763] = BossRule.OneElementPerAlly,
             [986] = BossRule.EnemiesStartAdjacentFromRound2,
             [1016] = BossRule.EnemiesStartInAllySightFromRound2,
+            [1011] = BossRule.ReturnDisplacement,
+            [1025] = BossRule.FleaOncePerRound,
+            [1079] = BossRule.SameDieFace,
+            [1094] = BossRule.InkRegency,
+            [1095] = BossRule.PaperRegency,
             [989] = BossRule.StartAdjacentToBossFromRound2AndKillBossLast,
             [1021] = BossRule.RataCortadaDamageBetweenTurns,
             [978] = BossRule.MalaSemillaSummonSecondTurn,
@@ -318,6 +401,9 @@ namespace Jondo.Unity.Server.Managers
             [997] = BossRule.DamageOnlyToAdjacentFighters,
             [1005] = BossRule.DamageFarFromAllies,
             [1010] = BossRule.DamageFarFromEnemies,
+            [1027] = BossRule.SkeunkDolls,
+            [1040] = BossRule.RoyalHeal,
+            [1098] = BossRule.BelladonnaSight,
             [1029] = BossRule.NoEnemyFriendlyFire,
             [1015] = BossRule.MaxiluboThreeHitsPerEnemy,
             [1051] = BossRule.UshOneHitPerEnemyPerRound,
@@ -325,6 +411,57 @@ namespace Jondo.Unity.Server.Managers
             [1002] = BossRule.OnlyDamageBossWhileRoyalCarrotIsAlive,
             [1036] = BossRule.NoDamageToCucurbiturrets,
             [1049] = BossRule.NoEnemyPushOrPull,
+            [451] = BossRule.PandalaField,
+            [452] = BossRule.PandalaField,
+            [453] = BossRule.PandalaField,
+            [457] = BossRule.PandalaField,
+            [458] = BossRule.PandalaField,
+            [459] = BossRule.PandalaField,
+            [460] = BossRule.PandalaField,
+            [461] = BossRule.PandalaField,
+            [474] = BossRule.PandalaField,
+            [480] = BossRule.PandalaField,
+            [475] = BossRule.PandalaField,
+            [482] = BossRule.PandalaField,
+            [487] = BossRule.PandalaField,
+            [497] = BossRule.PandalaField,
+            [498] = BossRule.PandalaField,
+            [499] = BossRule.PandalaField,
+            [500] = BossRule.PandalaField,
+            [502] = BossRule.PandalaField,
+            [503] = BossRule.PandalaField,
+            [504] = BossRule.PandalaField,
+            [506] = BossRule.PandalaField,
+            [507] = BossRule.PandalaField,
+            [511] = BossRule.PandalaField,
+            [513] = BossRule.PandalaField,
+            [515] = BossRule.PandalaField,
+            [534] = BossRule.PandalaField,
+            [470] = BossRule.PandalaField,
+            [473] = BossRule.PandalaField,
+            [476] = BossRule.PandalaField,
+            [477] = BossRule.PandalaField,
+            [479] = BossRule.PandalaField,
+            [488] = BossRule.PandalaField,
+            [501] = BossRule.PandalaField,
+            [505] = BossRule.PandalaField,
+            [522] = BossRule.PandalaField,
+            [523] = BossRule.PandalaField,
+            [524] = BossRule.PandalaField,
+            [529] = BossRule.PandalaField,
+            [537] = BossRule.PandalaField,
+            [467] = BossRule.PandalaField,
+            [468] = BossRule.PandalaField,
+            [469] = BossRule.PandalaField,
+            [471] = BossRule.PandalaField,
+            [472] = BossRule.PandalaField,
+            [478] = BossRule.PandalaField,
+            [481] = BossRule.PandalaField,
+            [483] = BossRule.PandalaField,
+            [484] = BossRule.PandalaField,
+            [486] = BossRule.NoAllyDisplacement,
+            [512] = BossRule.PandalaField,
+            [514] = BossRule.PandalaField,
             [1267] = BossRule.NoAllyDisplacement,
             [979] = BossRule.PushOrPullLasponjaEachRound,
             [1070] = BossRule.NoPacifistAllies,
@@ -479,6 +616,13 @@ namespace Jondo.Unity.Server.Managers
         /// for a dungeon's room and "Gm=id,&lt;map&gt;" for that map; any other leaf lets it through.
         /// </summary>
         public static bool FitsParty(Challenge challenge, (int Players, int Monsters) sides, Place? place = null)
+            => FitsParty(challenge, sides, place, null, null, null);
+
+        private static readonly System.Text.RegularExpressions.Regex _templateCount =
+            new(@"^GM([<>=!])(\d+),(\d+),[01]$");
+
+        private static bool FitsParty(Challenge challenge, (int Players, int Monsters) sides, Place? place,
+                                      IReadOnlyCollection<int>? templates, IReadOnlyCollection<int>? skills, int? distance)
         {
             // Each leaf becomes 1 or 0, then each bracket, the innermost first.
             string formula = _leaf.Replace(challenge.Activation, leaf => Holds(leaf.Value) ? "1" : "0");
@@ -495,6 +639,28 @@ namespace Jondo.Unity.Server.Managers
                 var onMap = _onMap.Match(leaf);
                 if (onMap.Success)
                     return place == null || long.TryParse(onMap.Groups[1].Value, out long map) && place.Value.Map == map;
+
+                if (templates != null)
+                {
+                    var gm = _templateCount.Match(leaf);
+                    if (gm.Success)
+                    {
+                        int template = int.Parse(gm.Groups[3].Value);
+                        int actual = templates.Count(id => id == template);
+                        int threshold = int.Parse(gm.Groups[2].Value);
+                        return gm.Groups[1].Value switch
+                        {
+                            ">" => actual > threshold, "<" => actual < threshold,
+                            "!" => actual != threshold, _ => actual == threshold
+                        };
+                    }
+                    // GD is not documented in the catalogue. Interpret GD<9,1
+                    // as the distance to the nearest opponent at placement.
+                    if (leaf == "GD<9,1") return distance is >= 0 and < 9;
+                    if (leaf.StartsWith("GS>0,", StringComparison.Ordinal) && leaf.EndsWith(",0", StringComparison.Ordinal))
+                        return skills != null && int.TryParse(leaf.Split(',')[1], out int spell) && skills.Contains(spell);
+                    if (!leaf.StartsWith("GN", StringComparison.Ordinal)) return false;
+                }
 
                 var gn = _fighterCount.Match(leaf);
                 if (!gn.Success) return true;
@@ -529,6 +695,13 @@ namespace Jondo.Unity.Server.Managers
 
             foreach (var reto in _byId.Values)
             {
+                if (reto.Category == 4 && reto.Judged && reto.Percent <= 0)
+                {
+                    // Unmeasured. Dofus pour les Noobs, Les challenges, reports ~80%
+                    // on average after 2.68. Captured percentages take precedence.
+                    reto.Percent = 80;
+                    reto.PercentMeasured = false;
+                }
                 if (!vigilados.TryGetValue(reto.Id, out int puesto)) continue;
                 if (reto.DungeonOnly || reto.ImposedByContent || reto.MinGroupLevel <= 0) continue;
 
@@ -678,7 +851,7 @@ namespace Jondo.Unity.Server.Managers
 
             void Impose(Challenge reto)
             {
-                if (alreadyDone.Contains(reto.Id)) return;
+                if (!reto.CarriesAchievement || alreadyDone.Contains(reto.Id)) return;
 
                 // One nobody judges would come out won just by winning, and one that asks for
                 // few is not for a whole party.
@@ -763,10 +936,30 @@ namespace Jondo.Unity.Server.Managers
 
         /// <summary>What <see cref="Pair"/> draws from: above its group level, fit for both sides, not against what is fixed.</summary>
         internal static List<Challenge> Candidates(int groupLevel, (int Players, int Monsters) sides,
-                                                   IReadOnlyCollection<int> alreadyFixed)
-            => _offerable.Where(reto => groupLevel > reto.MinGroupLevel && FitsParty(reto, sides)
+                                                   IReadOnlyCollection<int> alreadyFixed, IReadOnlyCollection<int>? templates = null,
+                                                   IReadOnlyCollection<int>? skills = null, int? distance = null)
+        {
+            var pool = _offerable.Where(reto => groupLevel > reto.MinGroupLevel && FitsParty(reto, sides)
                                         && !alreadyFixed.Contains(reto.Id) && !ClashesWithFixed(reto, alreadyFixed))
                          .ToList();
+            if (templates == null) return pool;
+
+            // Area challenges compete for ordinary slots. A mixed pack can
+            // mention a challenge several times but must not bias the draw.
+            var seen = new HashSet<int>();
+            foreach (int monster in templates)
+            {
+                if (!_byMonster.TryGetValue(monster, out var options)) continue;
+                foreach (var option in options)
+                {
+                    if (option.Category != 4 || !option.Judged || !seen.Add(option.Id)
+                        || option.Percent <= 0 || alreadyFixed.Contains(option.Id)
+                        || ClashesWithFixed(option, alreadyFixed)) continue;
+                    if (FitsParty(option, sides, null, templates, skills, distance)) pool.Add(option);
+                }
+            }
+            return pool;
+        }
 
         /// <summary>
         /// Two candidates to propose, or none if there is nowhere to take them from.
@@ -776,9 +969,10 @@ namespace Jondo.Unity.Server.Managers
         /// is what is already LOCKED IN: against that the list does rule.
         /// </summary>
         public static IReadOnlyList<Challenge> Pair(int groupLevel, (int Players, int Monsters) sides,
-                                                    IReadOnlyCollection<int> alreadyFixed, Random dado)
+                                                    IReadOnlyCollection<int> alreadyFixed, Random dado,
+                                                    IReadOnlyCollection<int>? templates = null, IReadOnlyCollection<int>? skills = null, int? distance = null)
         {
-            var pool = Candidates(groupLevel, sides, alreadyFixed);
+            var pool = Candidates(groupLevel, sides, alreadyFixed, templates, skills, distance);
             if (pool.Count < 2) return pool;
 
             int uno = dado.Next(pool.Count);

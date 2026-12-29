@@ -83,9 +83,20 @@ public sealed class ResourceFields : IAsyncDisposable
     /// <summary>How often they are looked at, and how long each step takes.</summary>
     private static readonly TimeSpan Look = TimeSpan.FromSeconds(5), Growing = TimeSpan.FromSeconds(90), Hatching = TimeSpan.FromSeconds(3);
 
-    /// <summary>How often one goes to its last step, the rare one, when it comes to it.</summary>
-    internal static double RareChance(ResourceKind kind, bool balanced) =>
-        balanced && kind is ResourceKind.Tree or ResourceKind.Crop or ResourceKind.Plant ? 0.02 : 0.01;
+    /// <summary>
+    /// How often one goes to its last step, the rare one, when it comes to it: 10 in 100 for the fish, whose recipes ask for many
+    /// more of them, and 2 for the ores; the rest, which the protectors have a say in, 1, or 2 where theirs is content with them.
+    /// </summary>
+    internal static double RareChance(ResourceKind kind, bool balanced) => kind switch
+    {
+        ResourceKind.Fish => 0.1,
+        ResourceKind.Ore => 0.02,
+        _ => balanced ? 0.02 : 0.01,
+    };
+
+    /// <summary>The same, unless the settings of the server say another.</summary>
+    internal static double RareChance(ResourceKind kind, bool balanced, WakfuRules rules) =>
+        (kind == ResourceKind.Fish ? rules.RareFishPercent : rules.RareResourcePercent) is > 0 and var held ? held / 100.0 : RareChance(kind, balanced);
 
     public Func<Place, Rain?> RainAt { get; set; } = _ => null;
 
@@ -483,7 +494,7 @@ public sealed class ResourceFields : IAsyncDisposable
         using var timer = new PeriodicTimer(Look, _clock);
         try
         {
-            while (await timer.WaitForNextTickAsync(_stop.Token))
+            await timer.EachAsync(async () =>
             {
                 Dictionary<int, IReadOnlyDictionary<int, int>> census = [];
                 bool Balanced(GrowingResource resource)
@@ -506,7 +517,7 @@ public sealed class ResourceFields : IAsyncDisposable
                     foreach (GrowingResource resource in _worlds.Values.SelectMany(field => field.Values))
                         if (resource.Taker is null && resource.GrowsAt <= now && resource.Kind.Family != 0 && resource.Step == resource.Kind.LastStep)
                             hatched.Add(resource);
-                        else if (resource.Taker is null && resource.GrowsAt <= now && NextOf(resource, Balanced, Random.Shared.NextDouble, Rules().RareBonusPercent) is { } next)
+                        else if (resource.Taker is null && resource.GrowsAt <= now && NextOf(resource, Balanced, Random.Shared.NextDouble, Rules()) is { } next)
                         {
                             (resource.Step, resource.GrowsAt) = (next, now + GrowthOf(resource.Kind, resource.Place));
                             grown.Add(resource);
@@ -518,7 +529,7 @@ public sealed class ResourceFields : IAsyncDisposable
                 await ClearAsync(hatched);
                 foreach (GrowingResource resource in hatched)
                     await Hatched(resource.Kind.Family, resource.Place);
-            }
+            }, _stop.Token);
         }
         catch (OperationCanceledException)
         {
@@ -527,7 +538,7 @@ public sealed class ResourceFields : IAsyncDisposable
 
     internal static int? NextOf(GrowingResource resource) => NextOf(resource, _ => false, Random.Shared.NextDouble);
 
-    internal static int? NextOf(GrowingResource resource, Func<GrowingResource, bool> balanced, Func<double> roll, int bonus = 0)
+    internal static int? NextOf(GrowingResource resource, Func<GrowingResource, bool> balanced, Func<double> roll, WakfuRules? rules = null)
     {
         if (resource.Always > 0)
             return resource.Step == resource.Always ? null : resource.Always;
@@ -539,7 +550,7 @@ public sealed class ResourceFields : IAsyncDisposable
         if (next == resource.Kind.RareStep)
         {
             resource.Rolled = true;
-            if (roll() < RareChance(resource.Kind.Kind, balanced(resource)) * (1 + bonus / 100.0))
+            if (roll() < RareChance(resource.Kind.Kind, balanced(resource), rules ?? new WakfuRules()))
                 return next;
             next++;                                      // trees that give fruit have it after the rare step
         }

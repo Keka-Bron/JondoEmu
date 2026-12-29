@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Text.RegularExpressions;
 using Jondo.Wakfu.Protocol;
 using Jondo.Wakfu.Protocol.Messages;
+using Jondo.Wakfu.Server.Characters;
 using Jondo.Wakfu.Server.Crafts;
 using Jondo.Wakfu.Server.Data;
 using Jondo.Wakfu.Server.Items;
@@ -44,6 +45,9 @@ public sealed partial class RanchHandler(IWakfuRanches store, WorldEntry worlds,
     private readonly Lock _gate = new();
     private readonly CancellationTokenSource _stop = new();
     private readonly ConcurrentDictionary<long, DateTimeOffset> _busy = new();
+
+    /// <summary>When the last gesture of each character began.</summary>
+    private readonly ConcurrentDictionary<long, DateTimeOffset> _gestures = new();
     private readonly Random _luck = new();
     private Task _living = Task.CompletedTask;
     private IReadOnlyDictionary<int, RanchKind> _ranches = new Dictionary<int, RanchKind>();
@@ -51,7 +55,6 @@ public sealed partial class RanchHandler(IWakfuRanches store, WorldEntry worlds,
     private IReadOnlyDictionary<int, RanchCreature> _creatures = new Dictionary<int, RanchCreature>();
     private IReadOnlyDictionary<int, BuildingShape> _shapes = new Dictionary<int, BuildingShape>();
     private IReadOnlyDictionary<int, LootList> _loot = new Dictionary<int, LootList>();
-    private ItemNames? _names;
     private WorldMaps? _maps;
     private ResourceFields? _fields;
 
@@ -62,7 +65,7 @@ public sealed partial class RanchHandler(IWakfuRanches store, WorldEntry worlds,
             ? [.. ranch.Growing.Select(each => fields.Restore(each.Kind, place with { X = each.X, Y = each.Y }, each.Step, each.GrowsAt, each.Planted)).OfType<GrowingResource>()] : [];
         fields.Changed = KeepGrowing;
         (_ranches, _buildings, _creatures, _shapes, _loot) = (RanchKind.All(folder), RanchBuilding.All(folder), RanchCreature.All(folder), BuildingShape.All(folder), LootList.All(folder));
-        (_names, _maps) = (new ItemNames(folder, ItemNames.Monsters), maps);
+        _maps = maps;
         _living = LiveAsync();
     }
 
@@ -114,7 +117,7 @@ public sealed partial class RanchHandler(IWakfuRanches store, WorldEntry worlds,
                 await each.SendAsync(what);
     }
 
-    /// <summary>Tells a player of its creatures and ranches when it comes into the game.</summary>
+    /// <summary>Tells a player of its creatures and ranches when it comes into the game, or into one of them.</summary>
     public async Task TellAsync(WakfuConnection client)
     {
         if (client.Account is not { Id: var account } || _ranches.Count == 0)
@@ -185,6 +188,13 @@ public sealed partial class RanchHandler(IWakfuRanches store, WorldEntry worlds,
     {
         if (KindAt(place) is not { } kind)
             return;
+        if (client.Account?.Id == -place.Copy)
+        {
+            await TellAsync(client);
+            await client.SendAsync(new RanchComing(-place.Copy, kind.World, null));
+            return;
+        }
+
         RanchSheet sheet;
         lock (_gate)
             sheet = SheetOf(store.Of(-place.Copy), kind);
@@ -269,13 +279,26 @@ public sealed partial class RanchHandler(IWakfuRanches store, WorldEntry worlds,
         };
     }
 
-    /// <summary>What a creature eats and how it is outside, and how it felt in its last cycle.</summary>
+    /// <summary>What a creature eats and how it is outside, how old it is, whether it is dirty and how it felt in its last cycle.</summary>
     private Dictionary<int, int> TraitsOf(Creature creature)
     {
         Dictionary<int, int> traits = (_creatures.GetValueOrDefault(creature.Kind)?.Traits ?? []).Where(trait => trait is < WellBeing.Worst or > WellBeing.Worst + WellBeing.Best).Distinct().ToDictionary(trait => trait, _ => 1);
         if (creature.Mood is { } mood)
             traits[WellBeing.Worst + mood] = 1;
+        if (creature.Cycles > 0)
+            traits[WellBeing.Age] = creature.Cycles;
+        if (creature.Dirty)
+            traits[WellBeing.Dirty] = 1;
         return traits;
+    }
+
+    /// <summary>The traits of a creature after a change, with those that it may have had before and are over.</summary>
+    private CreatureTraits TraitNews(RanchKind kind, Creature creature)
+    {
+        Dictionary<int, int> traits = TraitsOf(creature);
+        foreach (int trait in Enumerable.Range(WellBeing.Worst, WellBeing.Best + 1).Append(WellBeing.Dirty))
+            traits.TryAdd(trait, 0);
+        return new CreatureTraits(kind.World, creature.Uid, traits);
     }
 
     private RanchBuildingSheet SheetOf(PlacedBuilding building) =>
@@ -594,7 +617,7 @@ public sealed partial class RanchHandler(IWakfuRanches store, WorldEntry worlds,
 
     public bool HasRoom(WakfuConnection client) => client.Character is { AccountId: var account } && store.Of(account).Creatures.Count(creature => creature.Ranch is null) < InReserve;
 
-    /// <summary>One of the creatures of an item comes to somebody's reserve.</summary>
+    /// <summary>One of the creatures of an item comes to somebody's reserve, with a name made up like those of the characters.</summary>
     public async Task AddAsync(WakfuConnection client, IReadOnlyList<int> kinds)
     {
         if (kinds.Where(_creatures.ContainsKey).ToList() is not { Count: > 0 } known)
@@ -604,15 +627,13 @@ public sealed partial class RanchHandler(IWakfuRanches store, WorldEntry worlds,
         lock (_gate)
         {
             RanchBook book = store.Of(client.Character!.AccountId);
-            creature = new Creature(NewUid(book), kind, clock.GetUtcNow(), Short(_names?.Of(_creatures[kind].Breed, client.Language) ?? ""));
+            creature = new Creature(NewUid(book), kind, clock.GetUtcNow(), CharacterNames.MakeUp(_luck));
             book.Creatures.Add(creature);
             store.Save(book);
         }
 
         await client.SendAsync(new CreaturesChange(true, [SheetOf(new RanchBook(0), creature)]));
     }
-
-    private static string Short(string name) => name.Length > LongestName ? name[..LongestName] : name;
 
     private async Task PutAsync(WakfuConnection client, long uid, int x, int y)
     {
@@ -628,7 +649,7 @@ public sealed partial class RanchHandler(IWakfuRanches store, WorldEntry worlds,
                 || ranch.Buildings.Any(building => CellsOf(building).Contains((x, y))) || book.Creatures.Any(each => each.Ranch == kind.Id && (each.X, each.Y) == (x, y))
                 || book.Creatures.Count(each => each.Ranch == kind.Id && SectorAt(kind, each.X, each.Y) == sector) >= InAnIsland)
                 return;
-            book.Creatures[at] = creature = creature with { Ranch = kind.Id, X = x, Y = y, Since = clock.GetUtcNow(), Alone = 0, Cared = false };
+            book.Creatures[at] = creature = creature with { Ranch = kind.Id, X = x, Y = y, Since = clock.GetUtcNow(), Alone = 0, Cared = false, Done = [] };
             store.Save(book);
             sheet = SheetOf(book, creature);
         }
@@ -662,7 +683,7 @@ public sealed partial class RanchHandler(IWakfuRanches store, WorldEntry worlds,
     private async Task RenameAsync(WakfuConnection client, long uid, string name)
     {
         name = name.Trim();
-        if (client.Character is not { AccountId: var account } || name.Length is 0 or > LongestName || name.Any(char.IsControl))
+        if (client.Character is not { AccountId: var account } || name.Length is 0 or > LongestName || !name.All(each => char.IsLetter(each) || each is ' ' or '-' or '\''))
             return;
         lock (_gate)
         {
@@ -678,10 +699,10 @@ public sealed partial class RanchHandler(IWakfuRanches store, WorldEntry worlds,
         await (IsAtHome(client, out RanchKind kind) ? TellAsync(kind, account, news) : client.SendAsync(news));
     }
 
-    /// <summary>Somebody lets a creature of its reserve go.</summary>
-    private Task FreeAsync(WakfuConnection client, long uid) => client.Character is { AccountId: var account } ? EndAsync(client, account, uid, creature => creature.Ranch is null, CreatureEnd.Freed) : Task.CompletedTask;
+    /// <summary>Somebody lets one of its creatures go, from the reserve or from a paddock: the client offers it for both.</summary>
+    private Task FreeAsync(WakfuConnection client, long uid) => client.Character is { AccountId: var account } ? EndAsync(client, account, uid, _ => true) : Task.CompletedTask;
 
-    private async Task EndAsync(WakfuConnection client, long account, long uid, Func<Creature, bool> when, CreatureEnd how)
+    private async Task EndAsync(WakfuConnection client, long account, long uid, Func<Creature, bool> when)
     {
         CreatureMemory memory;
         CreatureSheet sheet;
@@ -691,7 +712,7 @@ public sealed partial class RanchHandler(IWakfuRanches store, WorldEntry worlds,
             if (book.Creatures.Find(each => each.Uid == uid) is not { } creature || !when(creature))
                 return;
             sheet = SheetOf(book, creature);
-            memory = new CreatureMemory(uid, creature.Kind, creature.Born.ToUnixTimeMilliseconds(), clock.GetUtcNow().ToUnixTimeMilliseconds(), how, creature.Cycles, creature.Name, creature.Gave);
+            memory = new CreatureMemory(uid, creature.Kind, creature.Born.ToUnixTimeMilliseconds(), clock.GetUtcNow().ToUnixTimeMilliseconds(), creature.Alive ? CreatureEnd.Freed : CreatureEnd.OldAge, creature.Cycles, creature.Name, creature.Gave);
             book.Creatures.Remove(creature);
             book.Gone.Add(memory);
             store.Save(book);
@@ -707,40 +728,92 @@ public sealed partial class RanchHandler(IWakfuRanches store, WorldEntry worlds,
 
     private bool IsBusy(long creature) => _busy.TryGetValue(creature, out DateTimeOffset until) && until > clock.GetUtcNow();
 
-    /// <summary>Somebody does something with a creature: it feels better for it, or it is buried.</summary>
+    /// <summary>Tells those in a ranch that a creature is in the middle of something, and later that it is not.</summary>
+    private async Task BeBusyAsync(RanchKind kind, long account, long uid, TimeSpan time)
+    {
+        DateTimeOffset until = _busy[uid] = clock.GetUtcNow() + time;
+        await TellAsync(kind, account, new CreatureBusy(kind.World, uid, true));
+        _ = LaterAsync(time, async () =>
+        {
+            if (_busy.GetValueOrDefault(uid) == until)
+                await TellAsync(kind, account, new CreatureBusy(kind.World, uid, false));
+        });
+    }
+
+    private async Task LaterAsync(TimeSpan time, Func<Task> what)
+    {
+        try
+        {
+            await Task.Delay(time, clock, _stop.Token);
+            await what();
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception e) when (e is IOException or ObjectDisposedException or InvalidOperationException)
+        {
+            log($"a ranch could not be told: {e.Message}");
+        }
+    }
+
+    /// <summary>Somebody does something with a creature, which says how it takes it once it is over; or it is buried.</summary>
     private async Task CareAsync(WakfuConnection client, long uid, int action)
     {
         if (KindAt(client.Character?.Place) is not { } kind || client.Character is not { } character || IsBusy(uid))
             return;
         long account = -character.Place.Copy;
         if (store.Of(account).Creatures.Find(each => each.Uid == uid && each.Ranch == kind.Id) is not { } creature
-            || _creatures.GetValueOrDefault(creature.Kind)?.Cares.FirstOrDefault(each => each.Id == action) is not { Milliseconds: > 0 } care || creature.Alive == care.Label is Bury or Cry
-            || (care.Item != 0 && !await items.TakeAsync(client, care.Item, Math.Max(1, care.Quantity))))
+            || _creatures.GetValueOrDefault(creature.Kind) is not { } sort || sort.Cares.FirstOrDefault(each => each.Id == action) is not { Milliseconds: > 0 } care || creature.Alive == care.Label is Bury or Cry)
             return;
-        _busy[uid] = clock.GetUtcNow() + TimeSpan.FromMilliseconds(care.Milliseconds);
-        await TellAsync(kind, account, new CreatureCare(kind.World, character.Id, uid, action));
-        if (care.Label == Call)
+        Reaction? reaction = care.Label is Bury or Cry or Call ? null : WellBeing.To(care.Label, sort, creature.Done);
+        if (care.Item != 0)
         {
-            await WalkAsync(kind, account, uid, (character.Place.X, character.Place.Y));
-            return;
-        }
-
-        if (care.Label == Bury)
-        {
-            await Task.Delay(TimeSpan.FromMilliseconds(care.Milliseconds), clock);
-            await EndAsync(client, account, uid, each => !each.Alive, CreatureEnd.OldAge);
-            return;
-        }
-
-        lock (_gate)
-        {
-            RanchBook book = store.Of(account);
-            if (creature.Alive && book.Creatures.FindIndex(each => each.Uid == uid) is >= 0 and var at)
+            // One treat a cycle: whoever insists keeps it.
+            if (reaction is Reaction.Indifferent)
             {
-                book.Creatures[at] = book.Creatures[at] with { Cared = true };
-                store.Save(book);
+                await BeBusyAsync(kind, account, uid, TimeSpan.FromMilliseconds(care.Milliseconds));
+                await TellAsync(kind, account, new CreatureReacts(kind.World, uid, (int)reaction));
+                return;
             }
+
+            if (!await items.TakeAsync(client, care.Item, Math.Max(1, care.Quantity)))
+                return;
         }
+
+        if (reaction is { } taken)
+            lock (_gate)
+            {
+                RanchBook book = store.Of(account);
+                if (book.Creatures.FindIndex(each => each.Uid == uid) is >= 0 and var at)
+                {
+                    Creature now = book.Creatures[at];
+                    book.Creatures[at] = now with
+                    {
+                        Cared = now.Cared || taken is not (Reaction.Unhappy or Reaction.Indifferent), Done = [.. now.Done.Append(care.Label).Distinct()], Dirty = now.Dirty && care.Label != WellBeing.Wash,
+                    };
+                    store.Save(book);
+                }
+            }
+
+        TimeSpan time = TimeSpan.FromMilliseconds(care.Milliseconds);
+        await BeBusyAsync(kind, account, uid, time);
+        await TellAsync(kind, account, new CreatureCare(kind.World, character.Id, uid, action));
+        Place where = character.Place;
+        DateTimeOffset since = _gestures[character.Id] = clock.GetUtcNow();
+        _ = LaterAsync(time, async () =>
+        {
+            // Whoever has walked away, or is with another creature, does something else already; and a call takes longer to show than to do.
+            if (care.Label != Call && client.Character?.Place == where && _gestures.GetValueOrDefault(character.Id) == since)
+                await TellAsync(kind, account, new GestureEnds(character.Id, care.Label));
+            if (care.Label == Bury)
+                await EndAsync(client, account, uid, each => !each.Alive);
+            if (reaction is { } bubble)
+                await TellAsync(kind, account, new CreatureReacts(kind.World, uid, (int)bubble));
+            if (care.Label == WellBeing.Wash && store.Of(account).Creatures.Find(each => each.Uid == uid) is { } washed)
+                await TellAsync(kind, account, TraitNews(kind, washed), new CreatureReacts(kind.World, uid, (int)Reaction.Clean));
+        });
+        if (care.Label == Call)
+            await WalkAsync(kind, account, uid, (character.Place.X, character.Place.Y));
     }
 
     // Time
@@ -763,7 +836,7 @@ public sealed partial class RanchHandler(IWakfuRanches store, WorldEntry worlds,
             TimeSpan cycle = TimeSpan.FromSeconds(Math.Max(1, sort.Cycle));
             while (creature.Alive && creature.Since + cycle <= now && creature.Alone < CyclesAlone)
             {
-                int mood = Feel(kind, ranch, creature, sort, news);
+                (int mood, bool eats) = Feel(kind, ranch, creature, sort, news);
                 DateTimeOffset when = creature.Since + cycle;
                 foreach (var (item, quantity) in _loot.GetValueOrDefault(sort.LootList) is { } list ? WellBeing.Gifts(list, mood, _luck) : [])
                 {
@@ -771,8 +844,8 @@ public sealed partial class RanchHandler(IWakfuRanches store, WorldEntry worlds,
                     creature.Gave[item] = creature.Gave.GetValueOrDefault(item) + quantity;
                 }
 
-                creature = creature with { Since = when, Cycles = creature.Cycles + 1, Alone = creature.Alone + 1, Cared = false, Mood = mood, Alive = creature.Cycles + 1 < Lifetime };
-                news.Add(new CreatureTraits(kind.World, creature.Uid, TraitsOf(creature)));
+                creature = creature with { Since = when, Cycles = creature.Cycles + 1, Alone = creature.Alone + 1, Cared = false, Done = [], Dirty = creature.Dirty || eats, Mood = mood, Alive = creature.Cycles + 1 < Lifetime };
+                news.Add(TraitNews(kind, creature));
                 dirty.Add((creature, mood > 1 ? Dung : Vomit));
                 if (!creature.Alive)
                     news.Add(new CreatureDies(kind.World, creature.Uid));
@@ -807,7 +880,7 @@ public sealed partial class RanchHandler(IWakfuRanches store, WorldEntry worlds,
     }
 
     /// <summary>A creature eats and drinks of what there is in its paddock, and feels according to all it has there.</summary>
-    private int Feel(RanchKind kind, Ranch ranch, Creature creature, RanchCreature sort, List<IToClient> news)
+    private (int Mood, bool Eats) Feel(RanchKind kind, Ranch ranch, Creature creature, RanchCreature sort, List<IToClient> news)
     {
         PaddockSheet? paddock = PaddockAt(PaddocksOf(kind, ranch, SectorAt(kind, creature.X, creature.Y)), creature.X, creature.Y);
         List<PlacedBuilding> beside = paddock is null ? [] : [.. ranch.Buildings.Where(building => CellsOf(building).Any(paddock.Inside.Contains))];
@@ -819,7 +892,7 @@ public sealed partial class RanchHandler(IWakfuRanches store, WorldEntry worlds,
             news.AddRange(Change(kind, ranch, uid, each => each with { Quantity = each.Quantity - 1 }));
         bool kennel = beside.Exists(building => _buildings[building.Kind] is { Category: RanchBuilding.Kennel } home && home.VersionFor().Effects.Any(effect => WellBeing.IsFor(effect, sort)));
         int mood = WellBeing.Of(food.Supply?.Quality, water is not null, kennel, creature.Cared);
-        return paddock is not null && IsCrowded(ranch, paddock) ? Math.Max(0, mood - 1) : mood;
+        return (paddock is not null && IsCrowded(ranch, paddock) ? Math.Max(0, mood - 1) : mood, food.Supply is not null);
     }
 
     private async Task LiveAsync()
@@ -827,9 +900,11 @@ public sealed partial class RanchHandler(IWakfuRanches store, WorldEntry worlds,
         using var timer = new PeriodicTimer(Between, clock);
         try
         {
-            while (await timer.WaitForNextTickAsync(_stop.Token))
+            await timer.EachAsync(async () =>
+            {
                 foreach (var (world, copy) in population.Everybody().Where(IsIn).Select(each => (each.Character!.Place.World, each.Character.Place.Copy)).Distinct().ToList())
                     await LiveAsync(_ranches.Values.First(ranch => ranch.World == world), -copy);
+            }, _stop.Token);
         }
         catch (OperationCanceledException)
         {
@@ -858,15 +933,15 @@ public sealed partial class RanchHandler(IWakfuRanches store, WorldEntry worlds,
                 await BehaveAsync(kind, account, creature, all);
     }
 
-    private Task BehaveAsync(RanchKind kind, long account, Creature creature, List<Creature> all)
+    private async Task BehaveAsync(RanchKind kind, long account, Creature creature, List<Creature> all)
     {
         Creature? friend = all.Find(each => each.Uid != creature.Uid && Math.Max(Math.Abs(each.X - creature.X), Math.Abs(each.Y - creature.Y)) <= FarthestWalk);
         RanchBehaviour[] can = [.. _creatures[creature.Kind].Behaviours.Where(each => each.Sort is PlaysAlone or Sleeps || (each.Sort == PlaysWithAnother && friend is not null))];
-        if (can.Length == 0)
-            return Task.CompletedTask;
+        if (can.Length == 0 || IsBusy(creature.Uid))
+            return;
         RanchBehaviour chosen = can[_luck.Next(can.Length)];
-        _busy[creature.Uid] = clock.GetUtcNow() + TimeSpan.FromMilliseconds(BehaviourTime);
-        return TellAsync(kind, account, new CreatureBehaves(kind.World, SectorAt(kind, creature.X, creature.Y), creature.Uid, chosen.Id, BehaviourTime, chosen.Sort == PlaysWithAnother ? friend!.Uid : 0));
+        await BeBusyAsync(kind, account, creature.Uid, TimeSpan.FromMilliseconds(BehaviourTime));
+        await TellAsync(kind, account, new CreatureBehaves(kind.World, SectorAt(kind, creature.X, creature.Y), creature.Uid, chosen.Id, BehaviourTime, chosen.Sort == PlaysWithAnother ? friend!.Uid : 0));
     }
 
     /// <summary>A creature walks inside its paddock: towards somebody, or wherever it likes.</summary>

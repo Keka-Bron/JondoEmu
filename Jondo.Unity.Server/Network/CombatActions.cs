@@ -86,6 +86,9 @@ internal static class CombatActions
     internal static GameActionFightEvent Throw(long source, long target, int cell)
         => new(source, EffectSupport.Throw, new FightActionCaseThrowCharacter(new(target, cell)));
 
+    internal static GameActionFightEvent Drop(long source, long target, int cell)
+        => new(source, EffectSupport.Drop, new FightActionCaseDropCharacter(new(target, cell)));
+
     internal static GameActionFightEvent Visibility(long source, long target, FightInvisibilityState state)
         => new(source, EffectSupport.Visibility, new FightActionCaseInvisibility(new(state, target)));
 

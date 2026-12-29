@@ -206,11 +206,6 @@ namespace Jondo.Unity.Server.Network
                 {
                     // The guild window closing. Nothing to answer.
                 }
-                else if (payloadStr == Op.Uri("hom"))
-                {
-                    // The spouse's information, asked with the contact lists: nobody here is
-                    // married, and the real server answers nothing to a player who is not.
-                }
                 else if (payloadStr == Op.Uri("kon"))
                 {
                     // The window's own setting, sent as it opens. The real server answers nothing.
@@ -588,6 +583,7 @@ namespace Jondo.Unity.Server.Network
             if (await SocialDispatch.TryHandleAsync(session, gameRequest, frame.Uid.Value)) return GameEntryResult.Handled;
             if (await GuildDispatch.TryHandleAsync(session, gameRequest, frame.Uid.Value)) return GameEntryResult.Handled;
             if (await PresetHandler.TryHandleAsync(session, gameRequest, frame.Uid.Value)) return GameEntryResult.Handled;
+            if (await InventoryBoxHandler.TryHandleAsync(session, gameRequest, frame.Uid.Value)) return GameEntryResult.Handled;
             if (await LineageHandler.TryHandleAsync(session, gameRequest, frame.Uid.Value)) return GameEntryResult.Handled;
             if (await LadderHandler.TryHandleAsync(session, gameRequest, frame.Uid.Value)) return GameEntryResult.Handled;
             if (await LobbyHandler.TryHandleAsync(session, gameRequest, frame.Uid.Value)) return GameEntryResult.Handled;
@@ -869,6 +865,15 @@ namespace Jondo.Unity.Server.Network
                     break;
                 case Game.GuideModQuitRequest quit:
                     if (GameEntryDispatch.IsAllowed(session, quit)) await Managers.Quests.LeaveTutorialAsync(session);
+                    break;
+                case Game.SpouseJoinRequest:
+                    await SpouseMessages.JoinAsync(session);
+                    break;
+                case Game.SpouseFollowRequest followSpouse:
+                    await SpouseMessages.FollowAsync(session, followSpouse.Enabled);
+                    break;
+                case Game.SpouseInformationRequest:
+                    await SpouseMessages.SendAsync(session);
                     break;
                 case Game.FriendListRequest:
                     await FriendsHandler.SendMutualAsync(session);

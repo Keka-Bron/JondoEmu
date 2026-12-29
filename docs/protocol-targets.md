@@ -44,7 +44,8 @@ such as beta's client-side zaap pricing.
 Incoming aliases identify different requests between builds. The beta server skips requests
 without a typed handler rather than routing their aliases to default-client handlers. The
 November profile has no binding for the tag-storage and configuration events,
-so the typed entry sequence omits them. The
+so the typed entry sequence omits them. The 3.8 clients keep the inventory's sorting boxes to themselves,
+as filters by item type in the character's options (`FilteredBoxInfo`), and ask the server nothing about them. The
 sub-entity binding point category is projected as an integer wire value;
 the named category stays unset until a target value table is reviewed.
 Both targets use the same typed SQLite rows for general shortcuts.

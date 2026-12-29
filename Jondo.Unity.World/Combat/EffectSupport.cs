@@ -81,6 +81,12 @@ namespace Jondo.Unity.World.Combat
         public const int Throw = 51;
 
         /// <summary>
+        /// The one carried set down without a throw: "jwe 52" with him and the cell, behind the death of
+        /// the bamboo that carried the Pandawa in «resto hechizos pandawa-variantes».
+        /// </summary>
+        public const int Drop = 52;
+
+        /// <summary>
         /// The two states of a carry: 3 on the one carrying, 8 on the one carried. Read off
         /// Pinzas, whose cast condition is "HS=3|HS!8" -- may throw while carrying, may pick up
         /// while not carried -- and whose pick-up carries "*e3" (the caster is not carrying) and

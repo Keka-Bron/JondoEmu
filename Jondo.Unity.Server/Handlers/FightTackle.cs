@@ -189,6 +189,9 @@ namespace Jondo.Unity.Server.Handlers
                 }
 
                 if (movementLeft <= 0) break;
+                // One who is carried gets off his carrier to walk; still held, he paid the walk and
+                // was put back on his carrier's cell at the next step of either.
+                if (mover.CarriedBy != 0) await SetDownAsync(stream, fight, mover);
                 stretch.Add(path[i + 1]);
                 walked.Add(path[i + 1]);
                 // Out of the contact of whoever held this cell and does not hold the next one.
@@ -229,6 +232,7 @@ namespace Jondo.Unity.Server.Handlers
         {
             int steps = stretch.Count - 1;
             mover.CurrentMP -= steps;
+            if (fight.CurrentFighter == mover) fight.TurnUsedMp += steps;
 
             // Unseen, his steps go to his own side alone: told them, the other side's client kept
             // him hidden on his true cell and drew its turn marker there, for anybody to see
@@ -255,6 +259,7 @@ namespace Jondo.Unity.Server.Handlers
             await ATodosAsync(fight, new Game.GameActionFightEvent(mover.Id, TackleProtocol.Tackled,
                 new Game.FightActionCaseTackled(new())));
 
+            if (fight.CurrentFighter == mover) fight.TurnTackles++;
             if (loss.ActionPoints > 0)
             {
                 mover.CurrentAP -= loss.ActionPoints;
@@ -264,7 +269,6 @@ namespace Jondo.Unity.Server.Handlers
             if (loss.MovementPoints > 0)
             {
                 mover.CurrentMP -= loss.MovementPoints;
-                if (fight.CurrentFighter == mover) fight.TurnTackledMp += loss.MovementPoints;
                 await AnnouncePointsAsync(fight, mover, MovementPointsCharacteristic, mover.CurrentMP);
                 await ATodosAsync(fight, CombatActions.Points(mover.Id, Network.FightProtocol.MovementPointsLost, mover.Id, -Math.Abs(loss.MovementPoints)));
             }

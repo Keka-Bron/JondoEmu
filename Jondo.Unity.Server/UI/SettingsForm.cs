@@ -112,7 +112,7 @@ internal abstract class SettingsForm(Language language) : UserControl
         var number = new NumericUpDown
         {
             Name = label, Minimum = min, Maximum = max, Increment = step, Value = Math.Clamp(value, min, max),
-            FormatString = decimals == 0 ? "0" : "0.##", Width = 114,
+            FormatString = decimals == 0 ? "0" : "0.##", Width = max >= 1_000_000 ? 200 : max >= 1000 ? 140 : 114,   // the arrows take most of the narrow one
             NumberFormat = Culture.NumberFormat,
         };
         number.Text = number.Value.Value.ToString(Culture.NumberFormat);

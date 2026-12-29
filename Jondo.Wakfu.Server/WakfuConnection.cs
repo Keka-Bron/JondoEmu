@@ -10,6 +10,7 @@ namespace Jondo.Wakfu.Server;
 public sealed class WakfuConnection(TcpClient client, ProtocolProfile profile)
 {
     private readonly NetworkStream _stream = client.GetStream();
+    private volatile bool _broken;
     private readonly SemaphoreSlim _writing = new(1, 1);
     private readonly System.Collections.Concurrent.ConcurrentDictionary<long, List<Items.OwnedItem>> _waiting = [];
 
@@ -173,9 +174,13 @@ public sealed class WakfuConnection(TcpClient client, ProtocolProfile profile)
 
     private static bool IsForQuests(ItemChange change) => change is QuestItemChange or AccountItemChange;
 
+    /// <summary>
+    /// Tells the client something. A line that breaks here stops nothing: what was being done is done to its end, and not left with the
+    /// potion drunk and without its effect; whoever reads from the line sees that it is over.
+    /// </summary>
     public async Task SendAsync(IToClient message, CancellationToken stop = default)
     {
-        if (Lost)
+        if (Lost || _broken)
             return;
         IEnumerable<IToClient>? apart = message switch
         {
@@ -197,6 +202,11 @@ public sealed class WakfuConnection(TcpClient client, ProtocolProfile profile)
         try
         {
             await _stream.WriteAsync(frame, stop);
+        }
+        catch (Exception e) when (e is IOException or ObjectDisposedException)
+        {
+            _broken = true;
+            client.Close();
         }
         finally
         {

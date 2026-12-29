@@ -57,8 +57,26 @@ public sealed class ChallengeTests
             foreach (Wanted wanted in each.Monsters)
             {
                 MonsterArea area = monsters.Territories.AreasOf(world).Single(some => some.Name == $"Territory {each.Id}, family {wanted.Family}");
-                Assert.InRange(area.Groups * (area.Smallest + area.Biggest) / 2, wanted.Fewest, wanted.Most);
+                Assert.InRange((int)Math.Round(area.Groups * Territories.Average(area.Biggest)), wanted.Fewest, wanted.Most);
             }
+    }
+
+    [Fact]
+    public void Groups_of_a_territory_are_of_one_to_seven_as_often_as_the_game_says()
+    {
+        Assert.Equal(100, Territories.Sizes.Sum());
+        Assert.Equal((2.16, 3.85), (Math.Round(Territories.Average(3), 2), Math.Round(Territories.Average(7), 2)));
+        MonsterArea all = new(1, 0, 0, 5, 1, [1]) { Biggest = 7, Sizes = Territories.Sizes }, few = all with { Biggest = 3, Sizes = [.. Territories.Sizes.Take(3)] };
+        Random dice = new(7);
+        int[] drawn = new int[8];
+        for (int time = 0; time < 20_000; time++)
+        {
+            drawn[all.SizeFor(dice)]++;
+            Assert.InRange(few.SizeFor(dice), 1, 3);
+        }
+        Assert.Equal(0, drawn[0]);
+        for (int size = 1; size <= 7; size++)
+            Assert.InRange(drawn[size] / 200.0, Territories.Sizes[size - 1] - 1.5, Territories.Sizes[size - 1] + 1.5);
     }
 
     [Fact]

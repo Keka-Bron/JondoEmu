@@ -8,15 +8,18 @@ internal sealed class AfterSelectionMessages(
     Func<int, int> itemWeight,
     Func<IEnumerable<int>, IReadOnlyList<ItemSets.EquippedSet>> equippedSets,
     Func<long, long> storageKamas,
-    ItemEffectMessages effects)
+    ItemEffectMessages effects,
+    Func<SessionState, TagStoragesRefreshEvent>? inventoryBoxes = null)
 {
     internal static AfterSelectionMessages Live { get; } = new(DatabaseManager.GetItemRealWeight,
-        ItemSets.Equipped, Bank.KamasOf, ItemEffectMessages.FromCatalogue);
+        ItemSets.Equipped, Bank.KamasOf, ItemEffectMessages.FromCatalogue, Handlers.InventoryBoxHandler.Snapshot);
 
-    // Jondo has no persisted storage tags, marriage model or general advertised-bonus
+    /// <summary>The character's sorting boxes, each with the items he keeps in it.</summary>
+    internal TagStoragesRefreshEvent Tags(SessionState state) => inventoryBoxes?.Invoke(state) ?? new([]);
+
+    // Jondo has no marriage model or general advertised-bonus
     // feed. These explicit initial policies replace the recording's state. In particular,
     // opaque BonusType numbers are not Almanax bonus IDs, and are not translated as such.
-    internal static TagStoragesRefreshEvent Tags() => new([]);
     internal static SpouseStatusEvent Spouse() => new(false);
     internal static BonusesEvent Bonuses() => new([]);
 

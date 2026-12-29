@@ -176,6 +176,14 @@ namespace Jondo.Unity.Server.Handlers
                         .ToHashSet();
             }
 
+            if (LateSpecialInPlay(fight, 1027))
+            {
+                if (!fight.ChallengeTargets.ContainsKey(1027))
+                    await MarkNextDollAsync(fight);
+                else
+                    await session.SendAsync(TargetEvent(1027, 0, TargetsOf(fight, 1027)));
+            }
+
             foreach (int reto in SenalanAlEmpezar.Append(Imprevisible))
             {
                 if (!Vivo(fight, reto)) continue;
@@ -254,12 +262,12 @@ namespace Jondo.Unity.Server.Handlers
             }
         }
 
-        /// <summary>Somebody's turn starts: where he starts from and with how many MP is noted.</summary>
+        /// <summary>Somebody's turn starts: where he starts from is noted, and his walk counted from here.</summary>
         public static void TurnStarted(FightInstance fight, Fighter quien)
         {
             fight.TurnStartCell = quien.CellId;
-            fight.TurnStartMp = quien.CurrentMP;
-            fight.TurnTackledMp = 0;
+            fight.TurnUsedMp = 0;
+            fight.TurnTackles = 0;
             fight.KillCells.Clear();
             Notes(fight).TurnKills = 0;
             Notes(fight).MaxiluboHits?.Clear();
@@ -329,6 +337,16 @@ namespace Jondo.Unity.Server.Handlers
                                                       Fighter quien)
         {
             if (quien.TeamId != 0 || !Alguno(fight)) return;
+            await AreaAllyStartAsync(fight, quien);
+
+            // Rakoopeur's weakness rows 215..219 (spell 23632). Stacks of
+            // the same element count once. Character equipment is irrelevant.
+            if (RuleInPlay(fight, Challenges.BossRule.AtMostTwoWeaknesses) &&
+                quien.Buffs.Puestos.Where(b => b.EffectId is >= 215 and <= 219 &&
+                                                b.Cuanto < 0 && b.Vivo(fight.RoundNumber))
+                                  .Select(b => b.EffectId).Distinct().Skip(2).Any())
+                await BreakRuleAsync(fight, Challenges.BossRule.AtMostTwoWeaknesses,
+                                     $"{quien.Name} starts with three different weaknesses");
 
             MidSpecialAllyTurnStarted(fight, quien);
 
@@ -355,9 +373,18 @@ namespace Jondo.Unity.Server.Handlers
             if (!Alguno(fight)) return;
             if (quien.TeamId != 0)
             {
+                if (quien.MonsterId == 5990 && quien.IsAlive && !quien.Buffs.TieneEstado(1559)
+                    && Notes(fight).CollectionRound != fight.RoundNumber)
+                    await BreakRuleAsync(fight, Challenges.BossRule.MiseryFirstAndCollect,
+                                         "Misery finished her turn without Collection");
                 await EarlySpecialTurnEndedAsync(fight, quien);
                 LateSpecialEnemyTurnEnded(fight, quien);
+                if (quien.MonsterId == 7210 && quien.IsAlive && LateSpecialInPlay(fight, 1098))
+                    await MarkAllyAsync(fight, 1098);
                 MidSpecialEnemyTurnEnded(fight, quien);
+                if (quien.MonsterId is 6387 or 6463 && quien.IsAlive && LateSpecialInPlay(fight, 515)
+                    && !quien.Buffs.TieneEstado(2086))
+                    await BreakOneAsync(fight, 515, "Kabushido did not use Shishi Sonson");
                 // «Kardorim must never finish his turn adjacent to a fighter» (1121929) counts, in
                 // the official game, the players only: ending beside a player breaks it, ending
                 // beside one of his own Kardoribs does not (screenshots of the official game).
@@ -372,13 +399,18 @@ namespace Jondo.Unity.Server.Handlers
             // Summons do not fail challenges
             if (quien.EsInvocado) return;
 
-            // Zombi: exactly one MP a turn. The MP lost getting out of a tackle do not count, its
-            // description says (1008205), so they are taken off what he spent.
-            int spentMp = fight.TurnStartMp - quien.CurrentMP - fight.TurnTackledMp;
-            if (Vivo(fight, Zombi) && spentMp != 1)
+            await AreaAllyEndAsync(fight, quien);
+
+            if (LateSpecialInPlay(fight, 1046) && !LateState(fight).MinaComplete &&
+                LateState(fight).RequiredElement.ContainsKey(quien.Id))
+                await BreakRuleAsync(fight, Challenges.BossRule.HellMinaElement,
+                                     $"{quien.Name} missed Hell Mina's required element");
+
+            // Zombi: exactly one MP used a turn ("TM=1"), whatever he has left or was given.
+            if (Vivo(fight, Zombi) && fight.TurnUsedMp != 1)
             {
                 await BreakAsync(fight, Zombi,
-                                 $"{quien.Name} ha gastado {spentMp} PM");
+                                 $"{quien.Name} has used {fight.TurnUsedMp} MP");
             }
 
             // Statue: end where you started.
@@ -387,11 +419,12 @@ namespace Jondo.Unity.Server.Handlers
                 await BreakAsync(fight, Estatua, $"{quien.Name} has moved");
             }
 
-            // Nomad: the reverse of Zombie, ALL of them have to be spent.
-            if (Vivo(fight, Nomada) && quien.CurrentMP > 0)
+            // Nomad: the reverse of Zombie, ALL of them have to be used ("TM=m&TT=0") -- what he was
+            // given too -- and none lost to a tackle: «La huida parcial hace que el reto fracase».
+            if (Vivo(fight, Nomada) && (quien.CurrentMP > 0 || fight.TurnTackles > 0))
             {
                 await BreakAsync(fight, Nomada,
-                                 $"{quien.Name} has {quien.CurrentMP} MP to spare");
+                                 $"{quien.Name} has {quien.CurrentMP} MP to spare and was tackled {fight.TurnTackles} time(s)");
             }
 
             bool pegadoAEnemigo = Adyacente(fight, quien, 1);
@@ -476,6 +509,8 @@ namespace Jondo.Unity.Server.Handlers
                           "ends on a diagonal with somebody");
             await BreakIf(toEnemy > 5, Challenges.BossRule.EndNearEnemy5, "ends more than 5 cells from every enemy");
             await BreakIf(toAlly <= 3, Challenges.BossRule.EndFarFromAllies3, "ends 3 cells or fewer from an ally");
+            if (LateSpecialInPlay(fight, 1079) && notes.StartCells.TryGetValue(quien.Id, out int original))
+                await CheckDieFaceAsync(fight, original, quien.CellId);
             await BreakIf(toAlly <= 4, Challenges.BossRule.EndFarFromAllies4, "ends 4 cells or fewer from an ally");
             await BreakIf(!notes.BeganInLineWithEnemy && !inLineWithEnemy, Challenges.BossRule.BeginOrEndInLineWithEnemy,
                           "neither starts nor ends in line with an enemy");
@@ -516,10 +551,29 @@ namespace Jondo.Unity.Server.Handlers
                                                        Fighter enemigo)
         {
             if (!Alguno(fight) || enemigo.TeamId == 0) return;
+            await AreaTurnAsync(fight, enemigo);
+
+            // Check before the ordinary turn-start cleanup removes the copies.
+            if (enemigo.MonsterId == 3238 && !enemigo.EsIlusion &&
+                enemigo.Ilusiones.Any(id => fight.Buscar(id) is { EsIlusion: true, IsAlive: true }))
+                await BreakRuleAsync(fight, Challenges.BossRule.RoninNoLivingCopies,
+                                     "Ronin starts with a living illusion");
 
             await EarlySpecialEnemyTurnStartedAsync(fight, enemigo);
+            if (enemigo.MonsterId == 2848 && LateSpecialInPlay(fight, 1040))
+                await MarkAllyAsync(fight, 1040);
+            if (enemigo.MonsterId == 7210 && LateSpecialInPlay(fight, 1098))
+                await CheckSightTargetAsync(fight, enemigo);
             await LateSpecialEnemyTurnStartedAsync(fight, enemigo);
+            if (LateSpecialInPlay(fight, 1009) && enemigo.IsAlive &&
+                LateState(fight).SwapDeadline.TryGetValue(enemigo.Id, out int due) && fight.RoundNumber >= due)
+                await BreakRuleAsync(fight, Challenges.BossRule.ChouqueSwapDeadline,
+                                     "swapped pirate survived two turns");
             await MidSpecialEnemyTurnStartedAsync(fight, enemigo);
+
+            if (LateSpecialInPlay(fight, 1011) && enemigo.IsAlive && LateState(fight).Displacers.Contains(enemigo.Id))
+                await BreakRuleAsync(fight, Challenges.BossRule.ReturnDisplacement,
+                                     $"{enemigo.Name} was not moved before its turn");
 
             if (!FirstTurnOf(fight, enemigo) && enemigo.IsAlive && AnyRule(fight))
             {
@@ -546,6 +600,29 @@ namespace Jondo.Unity.Server.Handlers
             }
         }
 
+        // Charge éclair's child 12219 (grade 2) has one line for each of states 956..959.
+        // Its caster is Julith, so the ordinary outgoing hit check cannot see the combination.
+        internal static async Task JulithChargeAsync(FightInstance fight, Fighter caster, Fighter target)
+        {
+            if (caster.MonsterId != 5663 || target.TeamId != 0 ||
+                !RuleInPlay(fight, Challenges.BossRule.OneElementPerAlly)) return;
+            int states = 0;
+            for (int id = 956; id <= 959; ++id)
+                if (target.Buffs.TieneEstado(id) && ++states > 1)
+                {
+                    await BreakRuleAsync(fight, Challenges.BossRule.OneElementPerAlly,
+                                         $"{target.Name} took a multi-element Charge éclair");
+                    return;
+                }
+        }
+
+        internal static async Task WeaponEffectAsync(FightInstance fight, Fighter actor)
+        {
+            if (actor.TeamId == 0 && fight.CurrentFighter == actor)
+                await BreakRuleAsync(fight, Challenges.BossRule.OnlySpellDamageAndHealing,
+                                     $"{actor.Name} dealt damage or healed with a weapon");
+        }
+
         /// <summary>
         /// Somebody loses life. Untouchable comes from here -- if the one losing it is an ally -- and
         /// Elemental, which looks at what the hit is made with.
@@ -558,7 +635,17 @@ namespace Jondo.Unity.Server.Handlers
 
             if (quien.TeamId == 1 && quienPega is { TeamId: 0 } && (cuanto > 0 || shieldLoss > 0))
             {
+                if (quien.MonsterId is >= 4279 and <= 4281 && LateSpecialInPlay(fight, 1025)
+                    && elemento != PushElement && MapGeometry.Distance(quienPega.CellId, quien.CellId) == 1)
+                {
+                    var hits = LateState(fight).FleaRounds;
+                    if (hits.TryGetValue(quien.Id, out int round) && round == fight.RoundNumber)
+                        await BreakRuleAsync(fight, Challenges.BossRule.FleaOncePerRound,
+                                             "same flea hit in melee twice this round");
+                    hits[quien.Id] = fight.RoundNumber;
+                }
                 await CountSpecialDamageLinesAsync(fight, quienPega, quien);
+                await CheckMarkedHitAsync(fight, quienPega, quien);
                 await CheckDiseaseDamageAsync(fight, quienPega, quien);
 
                 // Hundimiento (506) applies 4256, which Special spell 25955 checks on the attacker.
@@ -567,9 +654,31 @@ namespace Jondo.Unity.Server.Handlers
                                          $"{quienPega.Name} damages another enemy while affected by Downfall");
             }
 
+            // Julith (763) tracks each fighter separately. Ignore pushes and prevented hits.
+            if (quien.TeamId == 1 && quienPega is { TeamId: 0 } && elemento is >= 0 and <= 4
+                && (cuanto > 0 || shieldLoss > 0) && RuleInPlay(fight, Challenges.BossRule.OneElementPerAlly))
+            {
+                if (!fight.JulithElements.TryAdd(quienPega.Id, elemento)
+                    && fight.JulithElements[quienPega.Id] != elemento)
+                    await BreakRuleAsync(fight, Challenges.BossRule.OneElementPerAlly,
+                                         $"{quienPega.Name} changed element");
+            }
+
+            // Germe (16951) selects one of four elemental lines, then kills the bud.
+            if (quien.TeamId == 0 && quienPega is { MonsterId: 6328 } && (cuanto > 0 || shieldLoss > 0)
+                && RuleInPlay(fight, Challenges.BossRule.OneBudHitPerAlly)
+                && !Notes(fight).BudVictims.Add(quien.Id))
+                await BreakRuleAsync(fight, Challenges.BossRule.OneBudHitPerAlly,
+                                     $"{quien.Name} was hit by a second bud");
+
             if (quien.TeamId == 1 && quien.MonsterId == Chadarib && (cuanto > 0 || shieldLoss > 0))
                 await BreakRuleAsync(fight, Challenges.BossRule.KardorimSpecial,
                                      $"{quien.Name} takes damage");
+
+            if (quien.MonsterId == 780 && (cuanto > 0 || shieldLoss > 0) && LateSpecialInPlay(fight, 1027)
+                && fight.Rojo.Any(IsLivingDoll))
+                await BreakRuleAsync(fight, Challenges.BossRule.SkeunkDolls, "hit Skeunk before the last doll");
+
             if (cuanto <= 0) return;
 
             EarlySpecialEnemyDamaged(fight, quien, cuanto);
@@ -577,6 +686,7 @@ namespace Jondo.Unity.Server.Handlers
             await MidSpecialDamageAsync(fight, quien, quienPega);
             await BossDamageAsync(fight, quien, quienPega, elemento);
             await EarlySpecialBossDamagedAsync(fight, quien, cuanto);
+            await AreaDamageAsync(fight, quien, quienPega, elemento);
 
             // Ally fighter took damage: Untouchable failed
             if (quien.TeamId == 0)
@@ -664,6 +774,14 @@ namespace Jondo.Unity.Server.Handlers
         {
             Minawax.Move(target, source);
             if (!Alguno(fight)) return;
+
+            if (LateSpecialInPlay(fight, 1011) && source != null)
+            {
+                if (source.TeamId == 1 && target.TeamId == 0)
+                    LateState(fight).Displacers.Add(source.Id);
+                if (source.TeamId == 0 && target.TeamId == 1)
+                    LateState(fight).Displacers.Remove(target.Id);
+            }
 
             EarlySpecialDisplaced(fight, target, pushed, pulled);
             await MidSpecialDisplacedAsync(fight, target, source);
@@ -760,6 +878,15 @@ namespace Jondo.Unity.Server.Handlers
             }
             else if (quienPega is { TeamId: 0 })
             {
+                // Spell 26079 groups the two schools by template, including the older variants.
+                if (RuleInPlay(fight, Challenges.BossRule.WindSchoolDistance))
+                {
+                    bool distant = MapGeometry.Distance(quienPega.CellId, quien.CellId) > 1;
+                    if (distant ? quien.MonsterId is 6204 or 6214 or 6215 or 2511 or 2398
+                                : quien.MonsterId is 6212 or 6213 or 6216 or 6217 or 2512 or 2412)
+                        await BreakRuleAsync(fight, Challenges.BossRule.WindSchoolDistance,
+                                             $"{quien.Name} takes damage at the wrong distance");
+                }
                 bool ranged = MapGeometry.Distance(quienPega.CellId, quien.CellId) > 1;
                 await BreakRuleAsync(fight,
                     ranged ? Challenges.BossRule.NoRangedDamageToEnemies : Challenges.BossRule.NoMeleeDamageToEnemies,
@@ -823,11 +950,24 @@ namespace Jondo.Unity.Server.Handlers
                                              Fighter quienCura, Fighter curado)
         {
             if (!Alguno(fight)) return;
+            if (curado.TeamId == 1 && curado.MonsterId is >= 6467 and <= 6478 && !curado.EsInvocado
+                && curado.Buffs.TieneEstado(2114))
+                await AreaRegeneratedAsync(fight, curado);
+
+            // Nova's heal (4689, effect 1109) is only available to blue Bonbombes.
+            if (curado.TeamId == 0 && quienCura.MonsterId == 3725)
+                await BreakRuleAsync(fight, Challenges.BossRule.NoBonbombHealing,
+                                     $"{curado.Name} was healed by a Bonbombe");
 
             // The two boss challenges that let one side be healed by nobody, whoever heals.
             await BreakRuleAsync(fight,
                 curado.TeamId == 0 ? Challenges.BossRule.NoHealAllies : Challenges.BossRule.NoHealEnemies,
                 $"{curado.Name} gets healed by {quienCura.Name}");
+
+            if (curado.TeamId == 0 && LateSpecialInPlay(fight, 1040) &&
+                fight.Rojo.Any(m => m.MonsterId == 2848 && m.IsAlive) &&
+                fight.ChallengeTargets.TryGetValue(1040, out long chosen) && chosen != curado.Id)
+                await BreakRuleAsync(fight, Challenges.BossRule.RoyalHeal, "healed an unmarked ally");
 
             if (!Vivo(fight, SinCorazon)) return;
             if (curado.TeamId != 0 || quienCura.TeamId != 0 || quienCura.Id == curado.Id) return;
@@ -841,6 +981,10 @@ namespace Jondo.Unity.Server.Handlers
                                                Fighter? killer)
         {
             if (!Alguno(fight) || quien.TeamId != 0) return;
+
+            if (LateSpecialInPlay(fight, 1098) && fight.ChallengeTargets.TryGetValue(1098, out long marked)
+                && marked == quien.Id)
+                await BreakRuleAsync(fight, Challenges.BossRule.BelladonnaSight, "the marked ally died");
 
             if (quien.EsInvocado && killer is { TeamId: 1 })
                 await BreakRuleAsync(fight, Challenges.BossRule.NoAllySummonKilledByEnemy,
@@ -942,13 +1086,27 @@ namespace Jondo.Unity.Server.Handlers
             if (!Alguno(fight) || victima.TeamId == 0) return;
 
             await EarlySpecialMonsterDiedAsync(fight, victima);
+            if (LateSpecialInPlay(fight, 1027) && IsDoll(victima))
+            {
+                if (!fight.ChallengeTargets.TryGetValue(1027, out long next) || next != victima.Id)
+                    await BreakRuleAsync(fight, Challenges.BossRule.SkeunkDolls, "wrong doll defeated");
+                else
+                    await MarkNextDollAsync(fight, victima);
+            }
             await EarlySpecialDiedAsync(fight, victima, quienRemata);
+            await CheckSpecialFinishAsync(fight, victima, quienRemata);
             await PuppetDiedAsync(fight, victima);
+            await AreaDeathAsync(fight, victima, quienRemata);
             await DazahkAndWarEnemyDiedAsync(fight, victima, quienRemata);
             await MidSpecialZombieEnemyDiedAsync(fight, victima, victima.Buffs.TieneEstado(74));
+            if (victima.MonsterId is 6490 or 6496 && quienRemata?.TeamId != 0)
+                await BreakRuleAsync(fight, victima.MonsterId == 6496 ? Challenges.BossRule.InkRegency
+                                                                     : Challenges.BossRule.PaperRegency,
+                                     "Lotus counterpart was not killed by an ally");
             await MidSpecialKaoEnemyDiedAsync(fight, victima);
 
             fight.Wounded.Remove(victima.Id);
+            await CheckMarkedKillAsync(fight, victima);
             fight.KilledOnRound[victima.Id] = fight.RoundNumber;
             if (quienRemata != null && quienRemata.TeamId == 0)
             {
@@ -1211,6 +1369,15 @@ namespace Jondo.Unity.Server.Handlers
         {
             var end = new EndVerdict();
 
+            if (won && RuleInPlay(fight, Challenges.BossRule.EachAllyGhouled))
+            {
+                var untouched = fight.Azul.FirstOrDefault(a => !a.EsInvocado && !a.IsMonster &&
+                    !Notes(fight).Ghouled.Contains(a.Id));
+                if (untouched != null)
+                    foreach (int id in WithRule(fight, Challenges.BossRule.EachAllyGhouled))
+                        await BreakOneAsync(fight, id, "an ally was never ghouled", untouched.Name, end.Frames);
+            }
+
             if (won && Notes(fight).AlliesWithoutChocomatosis is { Count: > 0 } missing)
             {
                 var ally = fight.Buscar(missing.First());
@@ -1219,6 +1386,11 @@ namespace Jondo.Unity.Server.Handlers
             }
 
             // These two can only be judged at the end, because until it is over it cannot be known.
+
+            // A positive objective never succeeds merely because the fight ended.
+            foreach (var (id, _) in fight.ChallengesFixed.ToArray())
+                if (RequiresAreaSuccess(id) && !fight.ChallengesBroken.Contains(id))
+                    await BreakOneAsync(fight, id, "area objective not achieved", characterName, end.Frames);
 
             // Distribution: every ally has to have finished somebody off.
             // A summon's kills count for its owner, and a summon itself is not asked for one.
@@ -1290,7 +1462,7 @@ namespace Jondo.Unity.Server.Handlers
                 end.Won.Add(id);
 
                 // The ones the place imposes are the ones carrying an achievement.
-                if (reto != null && reto.ImposedByContent)
+                if (reto != null && reto.CarriesAchievement)
                 {
                     end.Achievements.Add(id);
                     Console.WriteLine($"[Challenges] Achievement «{reto.Name}» earned; it will not come up again.");
@@ -1356,6 +1528,7 @@ namespace Jondo.Unity.Server.Handlers
             public Dictionary<long, long> Claims { get; } = new Dictionary<long, long>();
 
             /// <summary>The allies (summons' masters) who finished somebody off.</summary>
+            public HashSet<long> BudVictims { get; } = new();
             public HashSet<long> KillOwners { get; } = new HashSet<long>();
 
             /// <summary>The kills of whoever plays, in this turn: Two for one.</summary>
@@ -1363,6 +1536,8 @@ namespace Jondo.Unity.Server.Handlers
 
             public Dictionary<(long Source, long Target), int>? MaxiluboHits { get; set; }
             public Dictionary<long, int>? UshLastHitRound { get; set; }
+            public HashSet<long> Ghouled { get; } = new();
+            public int CollectionRound { get; set; } = -1;
             public HashSet<long>? AlliesWithoutChocomatosis { get; set; }
         }
 
@@ -1380,6 +1555,41 @@ namespace Jondo.Unity.Server.Handlers
                 if (Challenges.Get(id)?.Rule == rule) found.Add(id);
             }
             return found;
+        }
+
+        // 25981 requires an actual displacement. 26070/26043 also forbid a
+        // failed attempt. Carrying and throwing are separate from these moves.
+        internal static async Task ForcedMoveAsync(FightInstance fight, Fighter source, Fighter target, bool moved)
+        {
+            if (target.TeamId != 1 || !Alguno(fight)) return;
+            await BreakRuleAsync(fight, Challenges.BossRule.FairBrawl, "attempt to move an enemy");
+            if (source.TeamId != 0) return;
+            await BreakRuleAsync(fight, Challenges.BossRule.GloursonRestraint, "ally tried to move an enemy");
+            if (moved)
+                await BreakRuleAsync(fight, Challenges.BossRule.TakeRoot, "enemy displaced by ally");
+        }
+
+        // Circulez and Liberté prohibit attempts, including a complete dodge.
+        // Silf's objective instead requires an actual AP loss.
+        internal static async Task RemovalAsync(FightInstance fight, Fighter source, Fighter target,
+                                                int stat, int change, int dodged)
+        {
+            if (target.TeamId != 1 || (change >= 0 && dodged <= 0) || !Alguno(fight)) return;
+            if (stat is 1 or 19 or 23)
+            {
+                await BreakRuleAsync(fight, Challenges.BossRule.FairBrawl, "enemy targeted by a removal");
+                if (source.TeamId == 0)
+                    await BreakRuleAsync(fight, Challenges.BossRule.GloursonRestraint, "ally attempted a removal");
+            }
+            if (source.TeamId != 0) return;
+            if (stat == 23)
+                await BreakRuleAsync(fight, Challenges.BossRule.TakeRoot, "ally attempted MP removal");
+            if (stat == 1 && change < 0)
+                await BreakRuleAsync(fight, Challenges.BossRule.NoEnemyApLoss, "enemy lost AP");
+            if (stat == 23)
+                await BreakRuleAsync(fight, Challenges.BossRule.NoEnemyMpAttempt, "MP removal attempted");
+            if (stat is 23 or 19)
+                await BreakRuleAsync(fight, Challenges.BossRule.NoEnemyMpOrRangeAttempt, "MP or range removal attempted");
         }
 
         private static bool RuleInPlay(FightInstance fight, Challenges.BossRule rule)
@@ -1449,6 +1659,7 @@ namespace Jondo.Unity.Server.Handlers
             foreach (var (id, percent) in fight.ChallengesFixed)
             {
                 if (fight.ChallengesBroken.Contains(id) && !fight.ChallengesMet.Contains(id)) continue;
+                if (RequiresAreaSuccess(id) && !fight.ChallengesMet.Contains(id)) continue;
                 if (id == Reparto && fight.Azul.Any(a => !a.EsInvocado && !fight.Killers.Contains(a.Id))) continue;
                 if (id == CadaUnoConSuMonstruo && fight.Azul.Any(a => !a.EsInvocado && !Notes(fight).KillOwners.Contains(a.Id))) continue;
                 if (id == DosPorUno && Notes(fight).TurnKills == 1) continue;
