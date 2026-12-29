@@ -23,6 +23,22 @@ public sealed class WorldStates(Population population)
     /// <summary>Any row will do for what puts a state, but the client has to be told of one.</summary>
     public const int AnyRow = 223;
 
+    /// <summary>
+    /// The things that let whoever has them go where the others cannot, and the property each gives, by the client's own lists (eKh and
+    /// eMa): to jump over gaps, climb cliffs, walk on clouds and swim; and on the island of the Bellaphones to climb the high cliffs with
+    /// a hair, to swim with a scale and to fly with a feather. The client looks for the property only, and never for the thing.
+    /// </summary>
+    internal static IReadOnlyDictionary<int, int> Relics { get; } = new Dictionary<int, int>
+    {
+        [18103] = 85, [19434] = 105, [20784] = 117, [21599] = 118, [33627] = 10, [33628] = 11, [33629] = 9,
+    };
+
+    /// <summary>
+    /// Some of the rows of the client that give a property, one for each of those things: which property goes with the effect, and with
+    /// the same row for all, the last one would take the others away.
+    /// </summary>
+    internal static readonly int[] PropertyRows = [117384, 117385, 117386, 117387, 117388, 117389, 117390];
+
     /// <summary>How deep effects are followed inside others.</summary>
     private const int Deepest = 6;
 
@@ -133,6 +149,26 @@ public sealed class WorldStates(Population population)
             else if (!client.States.ContainsKey(state))
                 await PutAsync(client, state, putBy, level, true, left);
         }
+    }
+
+    /// <summary>Somebody is in a world: its client has forgotten in the last one what its things let it do.</summary>
+    public Task RelicsAgainAsync(WakfuConnection client)
+    {
+        client.Relics.Clear();
+        return RelicsAsync(client);
+    }
+
+    /// <summary>Tells the client of somebody what the things it has let it do, when it does not know yet.</summary>
+    public async Task RelicsAsync(WakfuConnection client)
+    {
+        if (client is not { Character: { } character, Belongings: { } belongings, IsSimulated: false })
+            return;
+        foreach (var (at, (thing, property)) in Relics.Index())
+            if (belongings.Count(thing) > 0 && client.Relics.TryAdd(thing, 0))
+                await client.SendAsync(new WorldEffect(new EffectExecution(0, 0, GivesProperty, PropertyRows[at], character.Id, character.Id, property)
+                {
+                    Uid = Interlocked.Increment(ref _lastUid), Stays = true, Origin = (EffectOrigin.World, 1),
+                }));
     }
 
     /// <summary>

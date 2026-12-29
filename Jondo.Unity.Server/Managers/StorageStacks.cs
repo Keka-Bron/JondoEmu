@@ -29,10 +29,10 @@ namespace Jondo.Unity.Server.Managers
     ///   effects; that is the inference behind "the same stack", as it is the bank's.
     /// </para>
     /// <para>
-    /// Two tables. The haven bag chest keeps its own, HavenBagChest, one row per stack with the
-    /// character that owns it. Everything else shares StorageItems, where a storage is named by a
-    /// text key -- "house:map:door:chest" ("house:map:door/copy:chest" from a building's second copy
-    /// on), "bin:map:element", "guild:guild:tab" -- so a new storage
+    /// Two tables. The haven bag chest of a character without an account is in HavenBagChest, one
+    /// row per stack with its owner. Everything else shares StorageItems, where a storage is named by a
+    /// text key -- "havenbag:account:server", shared as the bank is, "house:map:door:chest"
+    /// ("house:map:door/copy:chest" from a building's second copy on), "bin:map:element", "guild:guild:tab" -- so a new storage
     /// is a new key and not a new table. Created at start with CREATE TABLE IF NOT EXISTS:
     /// datos/world.zip, the base CI tests against, has never heard of it.
     /// </para>
@@ -55,10 +55,15 @@ namespace Jondo.Unity.Server.Managers
             /// <summary>One string per storage, for its lock and for finding who else has it open.</summary>
             public string Key => $"{Table}:{Owner}";
 
+            /// <summary>Whether it is the chest of an account's haven bags.</summary>
+            internal bool IsHavenBag => Owner is string key && key.StartsWith(HavenBagPrefix, StringComparison.Ordinal);
+
             public override string ToString() => Key;
         }
 
         public const string SharedTable = "StorageItems";
+
+        private const string HavenBagPrefix = "havenbag:";
 
         /// <summary>A chest inside a house, for that copy of the building behind that door.</summary>
         public static Place HouseChest(long doorMapId, int doorElementId, int instance, int chestElementId)
@@ -82,9 +87,14 @@ namespace Jondo.Unity.Server.Managers
         public static Place GuildChest(long guildId, int tab)
             => new Place(SharedTable, "Storage", $"guild:{guildId}:{tab}");
 
-        /// <summary>A character's haven bag chest, in the table it always had.</summary>
+        /// <summary>
+        /// The haven bag chest a character opens: his account's on his server. One who is in no account keeps to
+        /// his own row of the table there was before the chest was shared.
+        /// </summary>
         public static Place HavenBag(long characterId)
-            => new Place("HavenBagChest", "CharacterId", characterId);
+            => AccountOnServer.OfCharacter(characterId) is { AccountId: > 0 } owner
+                ? new Place(SharedTable, "Storage", $"{HavenBagPrefix}{owner.AccountId}:{owner.ServerId}")
+                : new Place("HavenBagChest", "CharacterId", characterId);
 
         /// <summary>What went in: the storage's stack with its new total, and what stays in the bag.</summary>
         public sealed class Deposit
@@ -127,7 +137,7 @@ namespace Jondo.Unity.Server.Managers
         public static void Initialize()
         {
             EnsureTables();
-            Console.WriteLine($"[Storage] {Count()} stack(s) in house chests, bins and guild chests.");
+            Console.WriteLine($"[Storage] {Count()} stack(s) in house chests, bins, guild chests and haven bags.");
         }
 
         /// <summary>
@@ -172,6 +182,7 @@ namespace Jondo.Unity.Server.Managers
                         command.ExecuteNonQuery();
                     }
 
+                    ShareHavenBagChests(connection);
                     ProtectUids(connection);
                     _tablesReady = true;
                 }
@@ -179,6 +190,46 @@ namespace Jondo.Unity.Server.Managers
                 {
                     Console.WriteLine($"[Storage] The tables could not be created: {ex.Message}");
                 }
+            }
+        }
+
+        /// <summary>
+        /// Gathers in the chest of their account on their server the stacks its characters kept each in his own,
+        /// before the chest was shared. All of them or none, and nothing is left to move the next time.
+        /// </summary>
+        internal static void ShareHavenBagChests()
+        {
+            using var connection = Open();
+            ShareHavenBagChests(connection);
+        }
+
+        private static void ShareHavenBagChests(SqliteConnection connection)
+        {
+            try
+            {
+                using var transaction = connection.BeginTransaction();
+                using var move = connection.CreateCommand();
+                move.Transaction = transaction;
+                move.CommandText = "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'Characters';";
+                if (move.ExecuteScalar() is not 1L) return;
+
+                move.CommandText = $"INSERT INTO {SharedTable} (Uid, Storage, Gid, Quantity, Effects) " +
+                                   $"SELECT chest.Uid, '{HavenBagPrefix}' || owner.AccountId || ':' || " +
+                                   "CASE WHEN owner.ServerId > 0 THEN owner.ServerId ELSE $server END, chest.Gid, chest.Quantity, chest.Effects " +
+                                   "FROM HavenBagChest chest JOIN Characters owner ON owner.Id = chest.CharacterId " +
+                                   "WHERE owner.AccountId > 0;";
+                move.Parameters.AddWithValue("$server", DatabaseManager.DefaultServerId);
+                int moved = move.ExecuteNonQuery();
+                if (moved == 0) return;
+
+                move.CommandText = "DELETE FROM HavenBagChest WHERE CharacterId IN (SELECT Id FROM Characters WHERE AccountId > 0);";
+                move.ExecuteNonQuery();
+                transaction.Commit();
+                Console.WriteLine($"[Storage] {moved} haven bag stack(s) moved to their account's chest.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[Storage] The haven bag chests could not be shared: {ex.Message}");
             }
         }
 
@@ -296,7 +347,8 @@ namespace Jondo.Unity.Server.Managers
                         effects = reader.IsDBNull(3) ? "" : reader.GetString(3);
                     }
                     if (position != Equipment.Bag || have <= 0
-                        || (place.Table == SharedTable && ItemBinding.BlocksTransfer(Equipment.ParseEffects(effects), DateTimeOffset.UtcNow)))
+                        || (place.IsHavenBag ? ItemBinding.CharacterOnly(Equipment.ParseEffects(effects))
+                            : place.Table == SharedTable && ItemBinding.BlocksTransfer(Equipment.ParseEffects(effects), DateTimeOffset.UtcNow)))
                         return null;
 
                     int moving = Math.Min(quantity, have);

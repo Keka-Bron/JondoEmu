@@ -21,11 +21,24 @@ internal static class PlayerCardMessages
             CharacterPresets.Now(), card)));
     }
 
+#if !JONDO_MODERN_PROTOCOL
+    internal static int SavedAlignmentLevel(int side, IEnumerable<DatabaseManager.QuestRow> rows)
+        => Alignments.Index().Level(side - Alignments.Neutral, rows.Where(r => r.Completed).Select(r => r.QuestId));
+#endif
+
     internal static PlayerCardGeneralInformation General(long characterId)
     {
         var alignment = Alignments.Of(characterId);
+#if JONDO_MODERN_PROTOCOL
         int level = alignment.Sworn && SessionRegistry.FindByCharacter(characterId) is { IsInWorld: true } target
             ? Alignments.Level(target) : 0;
+#else
+        int level = 0;
+        if (alignment.Sworn)
+            level = SessionRegistry.FindByCharacter(characterId) is { IsInWorld: true } target
+                ? Alignments.Level(target)
+                : SavedAlignmentLevel(alignment.Side, DatabaseManager.LoadQuestProgress(characterId));
+#endif
 
         // The client looks up every displayed job in the levels map, including untrained jobs.
         var owner = DatabaseManager.GetCharacterById(characterId);

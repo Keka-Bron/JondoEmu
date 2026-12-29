@@ -8,7 +8,7 @@ namespace Jondo.Unity.Server.Managers
     /// What the haven bag keeps from one session to another: the chosen theme, the furniture that has been
     /// placed and what is inside the chest.
     ///
-    /// Three tables, all per character. Furniture is stored per theme, because each one has its own
+    /// The theme and the furniture are per character; the chest is the account's on that server. Furniture is stored per theme, because each one has its own
     /// room and its own cells: switching theme and coming back has to give back the room just as it
     /// was left.
     ///
@@ -378,7 +378,7 @@ namespace Jondo.Unity.Server.Managers
 
         // ─── The chest ──────────────────────────────────────────────────────────
 
-        /// <summary>What is in this character's chest, oldest uid first.</summary>
+        /// <summary>What is in the chest of this character's account, oldest uid first.</summary>
         public static List<StoredItem> ChestOf(long characterId)
             => StorageStacks.ItemsOf(StorageStacks.HavenBag(characterId));
 

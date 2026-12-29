@@ -218,8 +218,19 @@ namespace Jondo.Unity.Tests.Economy
             Assert.Equal(0, Forgemagic.OddsOf(Boots, new[] { E(Strength, 16), E(Strength, 16) }, mp).Clean);
             var stat = new Forgemagic.Rune(1, Strength, 1);
             var full = new[] { E(MP, 1), E(Strength, 31), E(Forgemagic.PoolEffect, 500) };
+#if JONDO_MODERN_PROTOCOL
             Assert.Equal(new Forgemagic.Odds(0, 0, 1), Forgemagic.OddsOf(Boots, full, stat));
             Assert.Equal(Forgemagic.Outcome.Failure, Forgemagic.Apply(Boots, full, stat, new Scripted(0)).Outcome);
+#else
+            var odds = Forgemagic.OddsOf(Boots, full, stat);
+            Assert.Equal(0, odds.Clean);
+            Assert.True(odds.Partial > 0);
+            var paid = Forgemagic.Apply(Boots, full, stat, new Scripted(0));
+            Assert.Equal(Forgemagic.Outcome.Partial, paid.Outcome);
+            Assert.DoesNotContain(paid.Effects, e => e.Effect == MP);
+            Assert.Equal(32, paid.Effects.Single(e => e.Effect == Strength).Value);
+            Assert.Equal(94, Forgemagic.PoolOf(paid.Effects));
+#endif
             var partial = Forgemagic.Apply(Boots, new[] { E(MP, 1), E(Strength, 31) }, stat, new Scripted(0));
             Assert.Equal(Forgemagic.Outcome.Partial, partial.Outcome);
             Assert.DoesNotContain(partial.Effects, e => e.Effect == MP);

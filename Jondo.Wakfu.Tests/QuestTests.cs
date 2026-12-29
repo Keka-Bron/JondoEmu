@@ -621,6 +621,7 @@ public sealed class QuestTests : IAsyncLifetime
         await me.WaitForAsync("DialogStep");
         var saved = _store.Storage.Quests.Of(id);
         Assert.Contains(5569, saved.Started.Keys);
+        Assert.DoesNotContain(2675, saved.Started.Keys);
         Assert.DoesNotContain(2676, saved.Started.Keys);
         Assert.DoesNotContain(5319, saved.Goals);
         Assert.DoesNotContain(11519, saved.Goals);
@@ -743,6 +744,126 @@ public sealed class QuestTests : IAsyncLifetime
         Assert.False(Residents.ReturnsFrom(deed with { Lost = null }, pool.World));
         Assert.False(Residents.ReturnsFrom(deed with { Lost = new Deed { Travel = [1103, 0, 0, 0] } }, pool.World));
         Assert.False(Residents.ReturnsFrom(deed with { Puzzle = null }, pool.World));
+    }
+
+    [Fact]
+    public void Nautilor_requires_the_royal_pasture_boss_in_its_level_bracket()
+    {
+        if (MapTests.Client is not { } folder) return;
+        var book = Book(folder);
+        var goal = book.Content.Goals[6355];
+        Assert.Equal(137, goal.Dungeon);
+        Assert.Empty(goal.Kill);
+        var pasture = Dungeon.All(folder)[goal.Dungeon];
+        Assert.Equal(pasture.HighestLevel, goal.AtLevel);
+        Assert.Contains(6355, book.ByDungeon[pasture.Id]);
+        var people = NpcContent.Load(new WakfuSettings().ContentFolder);
+        Assert.DoesNotContain(9383, people.Deeds.Keys);
+        Assert.True(book.Content.Goals[6324].IndividualHandIn);
+        Assert.Equal(1, book.Content.Goals[6324].Items[20802]);
+        Assert.Equal(2, people.Deeds[9386].SceneEnd);
+        var milk = Assert.Single(people.Finds, f => f.Item == 20802);
+        Assert.Equal(new[] { 4758 }, milk.Monsters);
+        Assert.Contains(4758, pasture.Monsters);
+        Assert.Equal(100, milk.Percent);
+        Assert.Contains($"GetInstanceId() == {pasture.World}", milk.When);
+        Assert.Contains($"GetEffectiveLevel() <= {goal.AtLevel}", milk.When);
+        Assert.Contains("GetItemQuantity(20802) == 0", milk.When);
+    }
+
+    [Fact]
+    public void Nemotilus_stages_the_banquet_and_the_prison_in_their_own_rooms()
+    {
+        var people = NpcContent.Load(new WakfuSettings().ContentFolder);
+        var banquet = people.Deeds[9390];
+        Assert.Equal(new[] { 1098, -16, 4, -11 }, banquet.Travel);
+        Assert.Equal(new[] { 2194, 18001 }, banquet.Scene);
+        Assert.NotNull(banquet.Then);
+        Assert.Equal(new[] { 1098, 23, -2, -11 }, banquet.Then.Travel);
+        Assert.Equal(new[] { 2194, 18065 }, banquet.Then.Scene);
+    }
+
+    [Fact]
+    public void The_lever_only_starts_the_defence_and_the_hatch_needs_a_victory()
+    {
+        var people = NpcContent.Load(new WakfuSettings().ContentFolder);
+        var lever = Assert.Single(people.Touches, t => t.Element == 27258);
+        Assert.Equal(new[] { 6331 }, lever.Deed.Goals);
+        Assert.Equal(new[] { 2194, 17917 }, lever.Deed.Scene);
+        var fight = Assert.IsType<Deed>(lever.Deed.Then);
+        Assert.Equal(4152, fight.Ally);
+        Assert.Equal(5, fight.Rounds);
+        Assert.Empty(fight.Goals);
+        Assert.Null(fight.Lost);
+        Assert.NotNull(fight.Won);
+        Assert.Equal(new[] { 6332 }, fight.Won.Goals);
+        Assert.Equal(new[] { 2194, 17930 }, fight.Won.Scene);
+        if (MapTests.Client is { } folder)
+            Assert.Empty(Book(folder).Content.Goals[6332].Use);
+    }
+
+    [Fact]
+    public void The_hatch_closes_the_subgoal_before_the_parent_and_only_victory_reaches_Merkator()
+    {
+        var people = NpcContent.Load(new WakfuSettings().ContentFolder);
+        var captain = Assert.Single(people.Npcs, n => n.World == 1099 && n.Dialog == 3711);
+        Assert.Equal(4183, captain.Kind);
+        var deck = Assert.Single(people.Snares, s => s.World == 1099 && s.Arriving);
+        Assert.Equal(new[] { 6333, 6329 }, deck.Deed.Goals);
+        Assert.Equal(new[] { 2193, 18219 }, deck.Deed.Scene);
+        var fight = Assert.IsType<Deed>(deck.Deed.Then);
+        Assert.Equal(4135, fight.Fight);
+        Assert.NotNull(fight.Won);
+        Assert.Equal(new[] { 6334 }, fight.Won.Goals);
+        Assert.Equal(new[] { 1099, -4, -108, 0 }, fight.Won.Travel);
+        Assert.NotNull(fight.Lost);
+        Assert.Empty(fight.Lost.Goals);
+        Assert.Equal(1098, fight.Lost.Travel[0]);
+    }
+
+    [Fact]
+    public async Task Sanctuary_stairs_open_after_Mimi_and_stay_open_after_the_artefact()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        using var listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        listener.Start();
+        using var socket = new System.Net.Sockets.TcpClient();
+        await socket.ConnectAsync((System.Net.IPEndPoint)listener.LocalEndpoint);
+        using var peer = await listener.AcceptTcpClientAsync();
+        var place = new Place(1102, -18, -60, 24);
+        var client = new WakfuConnection(socket, Jondo.Wakfu.Protocol.ProtocolProfile.For("1.94.3"))
+            { Character = new WakfuCharacter(1, 1, "Belnador", 8, [], place) };
+        var book = Book(folder);
+        var log = new QuestLog { Started = { [3013] = 1 } };
+        var questions = new PlayerQuestions(client, book, log, () => 0, DateTime.UtcNow, DateTime.UtcNow);
+        var scenery = new Scenery { Elements = new WorldElements(folder), Holds = (_, condition) => questions.Holds(condition) };
+        scenery.Stages(NpcContent.Load(new WakfuSettings().ContentFolder).Reveals);
+        int Blocked() => scenery.TakenUp(client, place)
+            .Count(cell => cell.Y == -61 && cell.X is >= -19 and <= -17);
+        Assert.Equal(3, Blocked());
+        log.Goals.Add(6346);
+        Assert.Equal(0, Blocked());
+        log.Goals.Clear();
+        log.Started.Clear();
+        log.Finished[3013] = 1;
+        Assert.Equal(0, Blocked());
+    }
+
+    [Theory]
+    [InlineData(4140, 18034, 18029)]
+    [InlineData(4171, 18035, 18235)]
+    public void Sanctuary_victories_release_the_client_after_the_final_scene_signal(int enemy, int scene, int release)
+    {
+        var people = NpcContent.Load(new WakfuSettings().ContentFolder);
+        var encounter = Assert.Single(people.Snares, s => s.World == 1102 && s.Deed.Fight == enemy);
+        var won = Assert.IsType<Deed>(encounter.Deed.Won);
+        Assert.Equal(new[] { 2203, scene }, won.Scene);
+        Assert.Equal(0, won.SceneDurationMs);
+        Assert.Equal(0, won.SceneEnd);
+        var cleanup = Assert.IsType<Deed>(won.Then);
+        Assert.Equal(new[] { 2203, release }, cleanup.Scene);
+        Assert.Empty(cleanup.Goals);
     }
 
     [Fact]

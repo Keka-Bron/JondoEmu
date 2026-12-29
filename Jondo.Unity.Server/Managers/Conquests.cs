@@ -295,19 +295,31 @@ namespace Jondo.Unity.Server.Managers
 
         private static readonly ConcurrentDictionary<int, Priority> _priorities = new();
 
+        // The winner owns the remaining 30-minute window even after a restart (help 1149317).
+        internal static bool PersistPriority =>
+            Jondo.Unity.Protocol.Game.Wire.GameCodec.JondoVersion.StartsWith("3.6.", StringComparison.Ordinal);
+
         public static void GivePriority(int subAreaId, long allianceId, long untilUtcMs)
-            => _priorities[subAreaId] = new Priority(allianceId, untilUtcMs);
+        {
+            if (PersistPriority) PrismStore.SavePriority(subAreaId, allianceId, untilUtcMs);
+            else _priorities[subAreaId] = new Priority(allianceId, untilUtcMs);
+        }
 
         /// <summary>The priority on a subarea still running, or null.</summary>
         public static Priority PriorityIn(int subAreaId, long nowMs)
         {
+            if (PersistPriority) return PrismStore.ReadPriority(subAreaId, nowMs);
             if (!_priorities.TryGetValue(subAreaId, out var priority)) return null;
             if (priority.UntilUtcMs > nowMs) return priority;
             _priorities.TryRemove(subAreaId, out _);
             return null;
         }
 
-        public static void TakePriority(int subAreaId) => _priorities.TryRemove(subAreaId, out _);
+        public static void TakePriority(int subAreaId)
+        {
+            if (PersistPriority) PrismStore.ConsumePriority(subAreaId);
+            else _priorities.TryRemove(subAreaId, out _);
+        }
 
         /// <summary>
         /// How long a prism the winner places stays pacified: the setting's hours divided by the

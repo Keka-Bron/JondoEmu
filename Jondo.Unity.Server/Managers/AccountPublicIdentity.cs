@@ -42,6 +42,19 @@ internal static class AccountPublicIdentity
         return reader.Read() ? new(account, reader.GetString(0), reader.GetString(1), reader.GetInt64(2)) : null;
     }
 
+    /// <summary>Every account that has one of its own; the others go by the nickname of their row in auth.db.</summary>
+    internal static Dictionary<long, Identity> All()
+    {
+        var all = new Dictionary<long, Identity>();
+        using var connection = OpenReadOnly();
+        if (connection is null || !HasTable(connection, "AccountPublicIdentities")) return all;
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT AccountId,Nickname,Tag,ChangedUtc FROM AccountPublicIdentities;";
+        using var reader = command.ExecuteReader();
+        while (reader.Read()) all[reader.GetInt64(0)] = new(reader.GetInt64(0), reader.GetString(1), reader.GetString(2), reader.GetInt64(3));
+        return all;
+    }
+
     internal static void Apply(SqliteConnection connection, SqliteTransaction transaction, long account,
         string nickname, string tag, long changedUtc)
     {

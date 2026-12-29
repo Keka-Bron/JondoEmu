@@ -225,7 +225,16 @@ public sealed class PartyHandler : IAsyncDisposable
         await Population.TellAsync(news);
     }
 
-    private Task TellAllAsync(Party party)
+    /// <summary>Tells somebody again who is in its party.</summary>
+    public Task TellAsync(WakfuConnection client)
+    {
+        Party? party;
+        lock (_gate)
+            _parties.TryGetValue(client, out party);
+        return party is null ? Task.CompletedTask : TellAllAsync(party, client);
+    }
+
+    private Task TellAllAsync(Party party, WakfuConnection? only = null)
     {
         List<WakfuConnection> members;
         PartyUpdate update;
@@ -235,7 +244,7 @@ public sealed class PartyHandler : IAsyncDisposable
             update = new PartyUpdate(party.Id, party.Leader.Character?.Id ?? 0, [.. members.Select(member => (member.Character!.Id, SheetOf(member).Pack())), .. party.Followers.Select(each => (each.Id, each.Sheet))]);
         }
 
-        return Population.TellAsync(members.Select(member => (member, (IToClient)update)));
+        return Population.TellAsync(members.Where(member => only is null || member == only).Select(member => (member, (IToClient)update)));
     }
 
     private async Task ExcludeAsync(WakfuConnection client, long member)

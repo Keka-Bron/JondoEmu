@@ -79,6 +79,14 @@ public static partial class WellBeing
 
     public static bool WantsTreat(Creature creature) => (creature.Uid + creature.Cycles) % BetweenTreats == 0 && !creature.Done.Contains(Treat);
 
+    /// <summary>Ours: a creature is glad to be called, unless it wants a treat.</summary>
+    public static Reaction ToCall(Creature creature) => WantsTreat(creature) ? Reaction.Indifferent : Reaction.Happy;
+
+    /// <summary>Ours: one cycle in so many a creature gets dirty, whatever it does. The client only has how it is then, and what a wash does.</summary>
+    private const int BetweenWashes = 3;
+
+    public static bool GetsDirty(Creature creature) => (creature.Uid + creature.Cycles) % BetweenWashes == 0;
+
     /// <summary>
     /// Ours: the families that cannot stand each other, who hunts and who is hunted: chachas and rats, mulous and both sorts of
     /// gobballs, crows and tofus, skouales and pichons. The client only has how two creatures fight, with the angry eyes, for any two of them.

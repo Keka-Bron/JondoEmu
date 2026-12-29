@@ -58,6 +58,38 @@ namespace Jondo.Unity.Tests.Combat
         }
 
         [Fact]
+        public async Task Only_the_36_hall_lists_running_arena_matches_and_secret_still_blocks_entry()
+        {
+            if (!Jondo.Unity.Protocol.Game.Wire.GameCodec.JondoVersion.StartsWith("3.6.", StringComparison.Ordinal)) return;
+            var fight = Running();
+            fight.Reglas = FightRules.Koliseo;
+            fight.KoliseoMode = 1;
+            var (owner, frames) = SessionOn(81788928);
+            var away = new SessionState { CharacterId = 9_100_003, MapId = Map };
+            Assert.True(Active.TryAdd(FightId, fight));
+            try
+            {
+                using var ambient = SessionContext.Push(GameSession.SinSocket());
+                Assert.NotNull(FightHandler.WhyNotWatch(fight, owner.State, true));
+                fight.StartFight();
+                Assert.Null(FightHandler.WhyNotWatch(fight, owner.State, true));
+                Assert.NotNull(FightHandler.WhyNotWatch(fight, away, false));
+                Assert.NotNull(FightHandler.WhyNotWatch(fight, away, true));
+                Assert.Empty(FightHandler.FightsOnMap(Map));
+                await Dispatch(owner, new MapRunningFightsRequest(), -10);
+                var list = Assert.IsType<MapRunningFightsResponse>(Assert.Single(frames).Content);
+                var row = Assert.Single(list.Fights, x => x.FightExternalInformation?.FightId == FightId);
+                Assert.Equal(ArenaType.TwoVsTwo, row.ArenaType);
+                frames.Clear();
+                await Dispatch(owner, new MapRunningFightDetailsRequest(unchecked((ushort)FightId)), -11);
+                Assert.IsType<MapRunningFightDetailsResponse>(Assert.Single(frames).Content);
+                fight.SetOption(FightInstance.Rojos, FightInstance.OptionSecret, true);
+                Assert.Equal("the fight takes no spectators", FightHandler.WhyNotWatch(fight, owner.State, true));
+            }
+            finally { Active.TryRemove(FightId, out _); }
+        }
+
+        [Fact]
         public async Task The_map_fight_list_uses_light_teams_and_the_signed_request_id()
         {
             var fight = Running();

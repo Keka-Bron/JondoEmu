@@ -141,6 +141,28 @@ internal sealed class MapInformationMessages(IMapInformationSource source)
                 actors.Add(MapActorMessages.Prism(prism, prismAlliance));
             foreach (var portal in DimensionPortals.OnMap(session.MapId))
                 if (MapActorMessages.Portal(portal) is { } actor) actors.Add(actor);
+#if !JONDO_MODERN_PROTOCOL
+            if (session.MapId == 81788928)
+            {
+                foreach (var (mode, place, winner) in KoliseoLadder.Podium())
+                {
+                    if (DatabaseManager.GetCharacterById(winner) is not { } champion) continue;
+                    // The three rows of plinths are staggered on the isometric grid.
+                    int cell = (mode, place) switch
+                    {
+                        (0, 1) => 283, (0, 2) => 268, (0, 3) => 297,
+                        (1, 1) => 384, (1, 2) => 370, (1, 3) => 399,
+                        (2, 1) => 486, (2, 2) => 471, (2, 3) => 500,
+                        _ => -1
+                    };
+                    if (cell < 0) continue;
+                    long contextId = -817889280L - mode * 3 - place;
+                    var look = CharacterLookBuilder.Build(champion, CharacterLookPurpose.AppearancePreview);
+                    actors.Add(MapActorMessages.Roleplay(contextId, cell, 3, look,
+                        new RolePlayActorCaseNpcStaticInformation(new(champion.Name, null, champion.Sex == 1 ? Gender.Female : Gender.Male, 0, 0, []))));
+                }
+            }
+#endif
             foreach (var statue in ContributorStatues.OnMap(session.MapId))
                 actors.Add(MapActorMessages.Statue(statue, ContributorStatues.Current));
             return actors.ToArray();

@@ -122,15 +122,16 @@ public sealed partial class QuestHandler(
         if (Book is not { } book)
             return QuestSheet.Fresh;
         bool changed = Renew(book, quests).Count > 0;
-        // Old Astrub welcomes offered the Wild Estate invitation even to level-one characters.
-        // Drop only an untouched invitation. The two versions exclude one another at level 50.
-        if (book.Quests.TryGetValue(1612, out var invitation) && level < invitation.Level
-            && quests.Started.ContainsKey(invitation.Id) && !quests.Finished.ContainsKey(invitation.Id)
-            && invitation.Goals.All(goal => !quests.Goals.Contains(goal.Id) && !quests.Progress.ContainsKey(goal.Id)))
-        {
-            quests.Forget(invitation);
-            changed = true;
-        }
+        // Older journals offered Wild Estate and Ullu before their level. Only withdraw
+        // untouched invitations. Ullu is offered again when the character is ready.
+        foreach (int id in new[] { 1612, LeavingAstrub })
+            if (book.Quests.TryGetValue(id, out var invitation) && level < invitation.Level
+                && quests.Started.ContainsKey(id) && !quests.Finished.ContainsKey(id)
+                && invitation.Goals.All(goal => !quests.Goals.Contains(goal.Id) && !quests.Progress.ContainsKey(goal.Id)))
+            {
+                quests.Forget(invitation);
+                changed = true;
+            }
         foreach (var (late, old) in QuestBook.InPlaceOf)
             if (quests.Finished.TryGetValue(late, out long at) && quests.Finished.TryAdd(old, at))
                 changed = quests.Started.TryAdd(old, at) || true;
@@ -295,6 +296,8 @@ public sealed partial class QuestHandler(
                 Remember(all, who, Beaten(all, who));
         await DoAsync(client, (book, who) => Beaten(book, who).GroupBy(goal => goal).Select(goal => (goal.Key, goal.Count())));
         await CountAsync(client, how => how.AnyKill ? kinds.Count : kinds.Count(how.Kill.Contains), fight.GuildKills);
+        foreach (Doer who in DoersOf(client))
+            await OfferUlluAsync(who);
         await DoAsync(client, (book, who) => book.ByLevel.Where(goal => content.Goals[goal].Level <= who.Level).Select(goal => (goal, 1)));
     }
 
@@ -343,7 +346,7 @@ public sealed partial class QuestHandler(
     private static bool Fits(Doer who, GoalContent how, FightFacts fight) => who.Client is var client &&
         (how.KillTerritories.Count == 0 || how.KillTerritories.Contains(fight.Territory))
         && (client.Run?.Level ?? 0) >= how.Stasis && (!how.Competitive || client.Run is { Competitive: true })
-        && (how.AtLevel == 0 || who.Level <= how.AtLevel)
+        && (how.AtLevel == 0 || (who.Builds?.Current.LevelAt(who.Level) ?? who.Level) <= how.AtLevel)
         && (client.Run?.Stele?.Trials.Count ?? 0) >= how.Steles && (!how.AllAlive || fight.AllAlive)
         && (how.Minutes == 0 || fight.Lasted < TimeSpan.FromMinutes(how.Minutes)) && (how.Turns == 0 || fight.Rounds < how.Turns);
 
@@ -360,11 +363,16 @@ public sealed partial class QuestHandler(
             await ArrivedAsync(who);
     }
 
+    private Task OfferUlluAsync(Doer who) =>
+        who.Quests.Finished.ContainsKey(2170) && !who.Quests.Started.ContainsKey(LeavingAstrub)
+            ? StartAsync(who, LeavingAstrub) : Task.CompletedTask;
+
     private async Task ArrivedAsync(Doer client)
     {
         Place place = client.Character.Place;
         await RenewAsync(client);
         int level = client.Level;
+        await OfferUlluAsync(client);
         // Tour of Astrub spans levels 10 to 35. Older journals only offered it at 35
         // and credited the rescue on the first conversation with Pappy Pal.
         if (place.World == Astrub && Book?.Unlocked(TourOfAstrub, client.Quests) == true && await StartAsync(client, TourOfAstrub))
@@ -466,6 +474,8 @@ public sealed partial class QuestHandler(
             await RenewAsync(client);
         if (Book?.Quests.GetValueOrDefault(quest) is not { } what
             || QuestionsOf(client) is not { } questions || questions.Has(quest) || !Book.Unlocked(quest, quests) || !questions.Holds(what.When))
+            return false;
+        if (quest == LeavingAstrub && client.Level < what.Level)
             return false;
         if (client.IsHero && what.ContractRank > 0 && what.Level > client.Level)
             return false;                                // it does not come by a contract too hard for it because of who it goes with
@@ -572,7 +582,7 @@ public sealed partial class QuestHandler(
             await client.SendAsync(new QuestCount(client.Character.Id, number, value));
     }
 
-    /// <summary>Whether what is done counts for a quest that is running: the one that leaves Astrub may be given before its level, and those of guilds are of one guild and one day.</summary>
+    /// <summary>Whether what is done counts for a quest that is running: old journals may contain an early invitation from Ullu, and those of guilds are of one guild and one day.</summary>
     private bool Eligible(Doer client, QuestLog quests, Quest quest) =>
         (quest.Id != LeavingAstrub || client.Level >= quest.Level)
         && (quest.Category != OfGuilds || (client is { IsHero: false, Client.Guild.Id: not 0 and var guild }

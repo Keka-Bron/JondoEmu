@@ -347,8 +347,7 @@ namespace Jondo.Unity.Server.Handlers
 
             foreach (var (character, amount) in shares)
             {
-                long account = DatabaseManager.AccountIdOfCharacter(character);
-                if (!await Bank.AddItemAsync(account, Recycling.Nugget, (int)amount, null))
+                if (!await Bank.AddItemAsync(AccountOnServer.OfCharacter(character), Recycling.Nugget, (int)amount, null))
                 {
                     AllianceNuggets.Add(alliance.Id, amount);
                     continue;

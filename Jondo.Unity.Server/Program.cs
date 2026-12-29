@@ -480,6 +480,7 @@ namespace Jondo.Unity.Server
         {
             if (Interlocked.Exchange(ref _servicesStopped, 1) != 0) return;
             Console.WriteLine("[+] Stopping services...");
+            try { Managers.PlayTime.WriteAll(); } catch { }
             try { Bots.SimulatedPlayers.Stop(); } catch { }
             try { Dofus2.Dofus2Bots.Stop(); } catch { }
             try { Wakfu.WakfuFrontend.Stop(); } catch { }

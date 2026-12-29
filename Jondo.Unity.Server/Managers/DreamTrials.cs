@@ -56,6 +56,23 @@ namespace Jondo.Unity.Server.Managers
         /// </summary>
         public static int DrawEnemy(Trial trial, int band, bool lastRoom, Random dice, bool hardRoom = false, bool fecaDrawn = false)
         {
+#if !JONDO_MODERN_PROTOCOL
+            if (trial.Seed == "REVERSED")
+            {
+                // Both traumas are rarer than a single ordinary variant. The exact
+                // ratio is unpublished. Give each ordinary variant two tickets.
+                bool allowRogue = lastRoom || (hardRoom && band >= LateFromBand && band <= Dreams.Bands);
+                int rare = fecaDrawn ? 0 : trial.RareEnemies.Count;
+                int late = allowRogue ? trial.LateEnemies.Count : 0;
+                int tickets = rare + late + 2 * trial.Enemies.Count;
+                if (tickets == 0) return 0;
+                int pick = dice.Next(tickets);
+                if (pick < rare) return trial.RareEnemies[pick];
+                pick -= rare;
+                if (pick < late) return trial.LateEnemies[pick];
+                return trial.Enemies[(pick - late) / 2];
+            }
+#endif
             var pool = new List<int>(trial.Enemies);
             if (lastRoom || (hardRoom && band >= LateFromBand && band <= Dreams.Bands)) pool.AddRange(trial.LateEnemies);
             if (trial.RareEnemies.Count > 0 && dice.Next(RareOneIn) == 0)

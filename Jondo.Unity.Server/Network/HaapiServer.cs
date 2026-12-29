@@ -79,7 +79,7 @@ namespace Jondo.Unity.Server.Network
         /// exactly the same; they are simply not logged.
         /// </summary>
         private static bool EsLatido(string path)
-            => path == Contract.Prefijo + "estado" || path == Contract.Prefijo + "activos"
+            => WebApi.Handles(path) || path == Contract.Prefijo + "estado" || path == Contract.Prefijo + "activos"
                // Reading the log, or a headless client's frames, writes nothing to it: a tool that
                // polls them would otherwise read mostly its own polling.
                || path == Contract.Prefijo + "test/logs" || path == Contract.Prefijo + "test/headless/frames";
@@ -155,7 +155,7 @@ namespace Jondo.Unity.Server.Network
             var req = ctx.Request;
             var resp = ctx.Response;
             string path = req.Url?.AbsolutePath ?? "/";
-            string clientIp = req.RemoteEndPoint.Address.ToString();
+            string clientIp = TrustedProxies.Current.ClientOf(req.RemoteEndPoint.Address, req.Headers["X-Forwarded-For"]);
             bool latido = EsLatido(path);
             if (path != "/" && !latido)
             {
@@ -209,6 +209,20 @@ namespace Jondo.Unity.Server.Network
             if (path.StartsWith(ClientModManifest.Route + "/", StringComparison.Ordinal))
             {
                 await ServeClientModAsync(path[(ClientModManifest.Route.Length + 1)..], req.HttpMethod, resp, clientMods);
+                return;
+            }
+
+            if (WebApi.Handles(path))
+            {
+                var web = await WebApi.RespondAsync(WebApi.Read(req.HttpMethod, path, req.QueryString,
+                    req.Headers["Authorization"], body, clientIp));
+                byte[] webBody = System.Text.Encoding.UTF8.GetBytes(web.Json);
+                resp.StatusCode = web.Status;
+                resp.ContentType = "application/json; charset=utf-8";
+                resp.Headers["Cache-Control"] = "no-store";
+                resp.ContentLength64 = webBody.Length;
+                await resp.OutputStream.WriteAsync(webBody);
+                resp.Close();
                 return;
             }
 

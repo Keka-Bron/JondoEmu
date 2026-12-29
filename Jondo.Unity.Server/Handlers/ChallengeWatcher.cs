@@ -469,12 +469,11 @@ namespace Jondo.Unity.Server.Handlers
             if (Vivo(fight, DosPorUno) && (kills == 1 || kills > 2))
                 await BreakAsync(fight, DosPorUno, $"{quien.Name} finishes off {kills} in his turn");
 
-            bool leVen = LoVeAlgunEnemigo(fight, quien);
-
-            if (Vivo(fight, LineaDeMira) && !leVen)
+            if (Vivo(fight, LineaDeMira) && !LoVeAlgunEnemigo(fight, quien))
                 await BreakAsync(fight, LineaDeMira, $"no enemy can see {quien.Name}");
 
-            if (Vivo(fight, SiNoSeVe) && leVen)
+            // «en línea de visión con un enemigo visible»: an invisible one does not count here.
+            if (Vivo(fight, SiNoSeVe) && LoVeAlgunEnemigo(fight, quien, onlyVisible: true))
                 await BreakAsync(fight, SiNoSeVe, $"an enemy can see {quien.Name}");
 
             // Conqueror: if you finished somebody off this turn, you end on his cell.
@@ -596,9 +595,7 @@ namespace Jondo.Unity.Server.Handlers
 
                 if (WithRule(fight, Challenges.BossRule.EnemiesStartInAllySightFromRound2).Count > 0)
                 {
-                    MapManager.LosBlockingCells.TryGetValue(fight.MapId, out var blockers);
-                    if (!fight.Azul.Any(ally => ally.IsAlive &&
-                        MapGeometry.HasLineOfSight(ally.CellId, enemigo.CellId, blockers)))
+                    if (!fight.Azul.Any(ally => ally.IsAlive && HasSight(fight, ally, enemigo)))
                     {
                         await BreakRuleAsync(fight, Challenges.BossRule.EnemiesStartInAllySightFromRound2,
                                              $"{enemigo.Name} starts out of every ally's sight");
@@ -1929,15 +1926,23 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         /// <summary>Can some enemy see him from where he is?</summary>
-        private static bool LoVeAlgunEnemigo(FightInstance fight, Fighter quien)
+        private static bool LoVeAlgunEnemigo(FightInstance fight, Fighter quien, bool onlyVisible = false)
+            => fight.Rojo.Any(enemigo => enemigo.IsAlive
+                                         && !(onlyVisible && MonsterTactics.IsInvisible(enemigo))
+                                         && HasSight(fight, enemigo, quien));
+
+        /// <summary>
+        /// Whether nothing stands between two fighters, by the rule the spells are cast with: the
+        /// board's opaque cells block, and so does any living, non-invisible fighter in between --
+        /// a Sadida's tree, a summon, an ally.
+        /// </summary>
+        private static bool HasSight(FightInstance fight, Fighter from, Fighter to)
         {
-            MapManager.LosBlockingCells.TryGetValue(fight.MapId, out var tapan);
-            foreach (var enemigo in fight.Rojo)
-            {
-                if (!enemigo.IsAlive) continue;
-                if (MapGeometry.HasLineOfSight(enemigo.CellId, quien.CellId, tapan)) return true;
-            }
-            return false;
+            var walls = MapManager.GetLosBlockers(fight.ArenaMapId);
+            return MapGeometry.HasLineOfSight(from.CellId, to.CellId,
+                cell => (walls != null && walls.Contains(cell))
+                        || fight.Todos.Any(f => f != from && f != to && f.IsAlive && f.Occupies(cell)
+                                                && !MonsterTactics.IsInvisible(f)));
         }
 
         /// <summary>

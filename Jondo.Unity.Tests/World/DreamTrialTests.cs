@@ -65,6 +65,24 @@ namespace Jondo.Unity.Tests.World
             Assert.Equal(allowed ? trial.LateEnemies.Single() : 0, enemy);
         }
 
+#if !JONDO_MODERN_PROTOCOL
+        [Theory]
+        [InlineData(1, false)]
+        [InlineData(4, true)]
+        public void Reversed_traumas_are_less_common_than_each_regular_variant(int band, bool hard)
+        {
+            var trial = DreamTrials.BySeed("REVERSED")!;
+            var dice = new System.Random(3636);
+            var counts = Enumerable.Range(0, 46000)
+                .Select(_ => DreamTrials.DrawEnemy(trial, band, false, dice, hard))
+                .GroupBy(id => id).ToDictionary(g => g.Key, g => g.Count());
+            int leastCommon = trial.Enemies.Min(id => counts[id]);
+            Assert.InRange(counts[8229], 1, leastCommon - 1);
+            if (hard) Assert.InRange(counts[8228], 1, leastCommon - 1);
+            else Assert.False(counts.ContainsKey(8228));
+        }
+#endif
+
         private sealed class FirstChoice : System.Random
         {
             public override int Next(int maxValue) => 0;

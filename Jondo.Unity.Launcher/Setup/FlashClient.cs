@@ -68,7 +68,9 @@ namespace Jondo.Unity.Launcher.Setup
         {
             var state = Program.Installation?.Load() ?? new InstallState();
             string repository = state.Repository.Length > 0 && ReleaseFeed.IsGitHubRepository(state.Repository)
-                ? state.Repository : ReleaseFeed.DefaultRepository;
+                ? state.Repository
+                : ReleaseFeed.IsGitHubRepository(ReleaseFeed.DefaultRepository) ? ReleaseFeed.DefaultRepository
+                : ReleaseFeed.OfficialRepository;
             string url = $"https://github.com/{repository}/releases/download/{RuntimeTag}/{RuntimeAsset}";
             string downloads = Path.Combine(Folder, ".download");
             Directory.CreateDirectory(downloads);

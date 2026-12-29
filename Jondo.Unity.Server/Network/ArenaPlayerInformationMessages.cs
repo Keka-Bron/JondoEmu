@@ -22,15 +22,14 @@ internal static class ArenaPlayerInformationMessages
         return new(expiry.ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", CultureInfo.InvariantCulture),
             standings.Select(standing => new ArenaRank(
                 ArenaType: ArenaMessages.TypeFor(standing.Mode),
-                // Historical best rating and ladder position are not stored in this snapshot.
-                // Retain their existing zero values rather than inventing historical/ranking data.
+                // Historical best rating is not stored.
                 BestRating: 0,
                 BestLeagueId: standing.BestLeague,
                 FightNeededForLadder: standing.PlacementLeft,
                 SeasonVictoryCount: standing.SeasonWins,
                 SeasonFightCount: standing.SeasonFights,
                 DailyVictoryCount: standing.DayWins,
-                LeagueRanking: new(standing.League, standing.Rating, LadderPosition: 0),
+                LeagueRanking: new(standing.League, standing.Rating, standing.LadderPosition),
                 DailyFightCount: standing.DayFights)).ToArray());
     }
 }

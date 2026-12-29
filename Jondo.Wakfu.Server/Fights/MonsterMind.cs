@@ -29,6 +29,12 @@ public static class MonsterMind
 
     public static void Play(Fight fight, Fighter self)
     {
+        if (fight.DefendingMilo && self.Team == 0 && self.Who.Breed == 4152)
+        {
+            if (self.Castable.FirstOrDefault(spell => spell.Id == 5828) is { } work)
+                fight.Cast(self, work, self.Cell);
+            return;
+        }
         if (fight.MayChooseArtifact(self))
         {
             // Search in movement order, keeping the attack budget and avoiding

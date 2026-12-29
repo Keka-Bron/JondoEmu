@@ -562,10 +562,10 @@ namespace Jondo.Unity.Server.Handlers
         {
             var worn = StorageStacks.TakeAll(TaxCollectorStore.EquipmentPrefix(tc));
             if (worn.Count == 0) return;
-            var owner = DatabaseManager.GetCharacterById(tc.OwnerId);
-            if (owner == null) return;
+            var owner = AccountOnServer.OfCharacter(tc.OwnerId);
+            if (owner.AccountId <= 0) return;
             foreach (var item in worn)
-                await Bank.AddItemAsync(owner.AccountId, item.Gid, Math.Max(1, item.Quantity), item.Effects);
+                await Bank.AddItemAsync(owner, item.Gid, Math.Max(1, item.Quantity), item.Effects);
             Program.LogDebug($"[TaxCollector] {worn.Count} item(s) of {tc.Uuid} go to the bank of {tc.OwnerName}.");
         }
 
