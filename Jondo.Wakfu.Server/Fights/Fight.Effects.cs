@@ -90,6 +90,9 @@ public sealed partial class Fight
         }
         amount = InLesson(caster, target, amount);
         int taken = target.Hurt(amount, effect.Has(EffectMark.ThroughArmor));
+        if (taken > 0 && DefendingMilo && target.Alive && target.Who.Breed == 4152
+            && target.Castable.FirstOrDefault(s => s.Id == 5828) is { } work)
+            new SpellRun(this, work).TakeState(target, 4489, 1);
         if (taken > 0)
             Show(caster, target, effect, taken);
         if (!target.Alive)

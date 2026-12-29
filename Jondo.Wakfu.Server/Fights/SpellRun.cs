@@ -1131,7 +1131,7 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
     }
 
     /// <summary>Takes a state away, or only some of its levels.</summary>
-    private int TakeState(Fighter target, int id, int levels)
+    internal int TakeState(Fighter target, int id, int levels)
     {
         if (target.InState(id) is not { State: { } state } before)
             return 0;
