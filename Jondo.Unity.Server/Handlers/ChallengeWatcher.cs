@@ -501,6 +501,7 @@ namespace Jondo.Unity.Server.Handlers
                                                        Fighter enemigo)
         {
             if (!Alguno(fight) || enemigo.TeamId == 0) return;
+            await AreaTurnAsync(fight, enemigo);
 
             await EarlySpecialEnemyTurnStartedAsync(fight, enemigo);
             await LateSpecialEnemyTurnStartedAsync(fight, enemigo);
@@ -562,6 +563,7 @@ namespace Jondo.Unity.Server.Handlers
             await MidSpecialDamageAsync(fight, quien, quienPega);
             await BossDamageAsync(fight, quien, quienPega, elemento);
             await EarlySpecialBossDamagedAsync(fight, quien, cuanto);
+            await AreaDamageAsync(fight, quien, quienPega, elemento);
 
             // Ally fighter took damage: Untouchable failed
             if (quien.TeamId == 0)
@@ -929,6 +931,7 @@ namespace Jondo.Unity.Server.Handlers
             await EarlySpecialMonsterDiedAsync(fight, victima);
             await EarlySpecialDiedAsync(fight, victima, quienRemata);
             await PuppetDiedAsync(fight, victima);
+            await AreaDeathAsync(fight, victima);
             await DazahkAndWarEnemyDiedAsync(fight, victima, quienRemata);
             await MidSpecialZombieEnemyDiedAsync(fight, victima, victima.Buffs.TieneEstado(74));
             await MidSpecialKaoEnemyDiedAsync(fight, victima);
@@ -1275,7 +1278,7 @@ namespace Jondo.Unity.Server.Handlers
                 end.Won.Add(id);
 
                 // The ones the place imposes are the ones carrying an achievement.
-                if (reto != null && reto.ImposedByContent)
+                if (reto != null && reto.CarriesAchievement)
                 {
                     end.Achievements.Add(id);
                     Console.WriteLine($"[Challenges] Achievement «{reto.Name}» earned; it will not come up again.");

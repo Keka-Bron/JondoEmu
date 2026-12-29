@@ -81,6 +81,7 @@ namespace Jondo.Unity.Server.Managers
 
             /// <summary>Imposed by the content -- a monster in front, or the map it is fought on --, never proposed.</summary>
             public bool ImposedByContent => NeedsMonster || Maps.Count > 0;
+            public bool CarriesAchievement => ImposedByContent && Category != 4;
 
             /// <summary>
             /// Can it be proposed? Its percentage must have been seen, it must not depend on a dungeon or a
@@ -212,6 +213,7 @@ namespace Jondo.Unity.Server.Managers
 
             // Displacement.
             NoEnemyPushOrPull,
+            PandalaField,
             NoAllyDisplacement,
             PushOrPullLasponjaEachRound,
             NoPacifistAllies,
@@ -324,6 +326,18 @@ namespace Jondo.Unity.Server.Managers
             [1002] = BossRule.OnlyDamageBossWhileRoyalCarrotIsAlive,
             [1036] = BossRule.NoDamageToCucurbiturrets,
             [1049] = BossRule.NoEnemyPushOrPull,
+            [467] = BossRule.PandalaField,
+            [468] = BossRule.PandalaField,
+            [469] = BossRule.PandalaField,
+            [471] = BossRule.PandalaField,
+            [472] = BossRule.PandalaField,
+            [478] = BossRule.PandalaField,
+            [481] = BossRule.PandalaField,
+            [483] = BossRule.PandalaField,
+            [484] = BossRule.PandalaField,
+            [486] = BossRule.NoAllyDisplacement,
+            [512] = BossRule.PandalaField,
+            [514] = BossRule.PandalaField,
             [1267] = BossRule.NoAllyDisplacement,
             [979] = BossRule.PushOrPullLasponjaEachRound,
             [1070] = BossRule.NoPacifistAllies,
@@ -478,6 +492,13 @@ namespace Jondo.Unity.Server.Managers
         /// for a dungeon's room and "Gm=id,&lt;map&gt;" for that map; any other leaf lets it through.
         /// </summary>
         public static bool FitsParty(Challenge challenge, (int Players, int Monsters) sides, Place? place = null)
+            => FitsParty(challenge, sides, place, null);
+
+        private static readonly System.Text.RegularExpressions.Regex _templateCount =
+            new(@"^GM([<>=!])(\d+),(\d+),[01]$");
+
+        private static bool FitsParty(Challenge challenge, (int Players, int Monsters) sides, Place? place,
+                                      IReadOnlyCollection<int>? templates)
         {
             // Each leaf becomes 1 or 0, then each bracket, the innermost first.
             string formula = _leaf.Replace(challenge.Activation, leaf => Holds(leaf.Value) ? "1" : "0");
@@ -494,6 +515,24 @@ namespace Jondo.Unity.Server.Managers
                 var onMap = _onMap.Match(leaf);
                 if (onMap.Success)
                     return place == null || long.TryParse(onMap.Groups[1].Value, out long map) && place.Value.Map == map;
+
+                if (templates != null)
+                {
+                    var gm = _templateCount.Match(leaf);
+                    if (gm.Success)
+                    {
+                        int template = int.Parse(gm.Groups[3].Value);
+                        int actual = templates.Count(id => id == template);
+                        int threshold = int.Parse(gm.Groups[2].Value);
+                        return gm.Groups[1].Value switch
+                        {
+                            ">" => actual > threshold, "<" => actual < threshold,
+                            "!" => actual != threshold, _ => actual == threshold
+                        };
+                    }
+                    // Do not guess whether the party knows a required spell.
+                    if (!leaf.StartsWith("GN", StringComparison.Ordinal)) return false;
+                }
 
                 var gn = _fighterCount.Match(leaf);
                 if (!gn.Success) return true;
@@ -528,6 +567,13 @@ namespace Jondo.Unity.Server.Managers
 
             foreach (var reto in _byId.Values)
             {
+                if (reto.Category == 4 && reto.Judged && reto.Percent <= 0)
+                {
+                    // Unmeasured. Dofus pour les Noobs, Les challenges, reports ~80%
+                    // on average after 2.68. Captured percentages take precedence.
+                    reto.Percent = 80;
+                    reto.PercentMeasured = false;
+                }
                 if (!vigilados.TryGetValue(reto.Id, out int puesto)) continue;
                 if (reto.DungeonOnly || reto.ImposedByContent || reto.MinGroupLevel <= 0) continue;
 
@@ -677,7 +723,7 @@ namespace Jondo.Unity.Server.Managers
 
             void Impose(Challenge reto)
             {
-                if (alreadyDone.Contains(reto.Id)) return;
+                if (!reto.CarriesAchievement || alreadyDone.Contains(reto.Id)) return;
 
                 // One nobody judges would come out won just by winning, and one that asks for
                 // few is not for a whole party.
@@ -762,10 +808,29 @@ namespace Jondo.Unity.Server.Managers
 
         /// <summary>What <see cref="Pair"/> draws from: above its group level, fit for both sides, not against what is fixed.</summary>
         internal static List<Challenge> Candidates(int groupLevel, (int Players, int Monsters) sides,
-                                                   IReadOnlyCollection<int> alreadyFixed)
-            => _offerable.Where(reto => groupLevel > reto.MinGroupLevel && FitsParty(reto, sides)
+                                                   IReadOnlyCollection<int> alreadyFixed, IReadOnlyCollection<int>? templates = null)
+        {
+            var pool = _offerable.Where(reto => groupLevel > reto.MinGroupLevel && FitsParty(reto, sides)
                                         && !alreadyFixed.Contains(reto.Id) && !ClashesWithFixed(reto, alreadyFixed))
                          .ToList();
+            if (templates == null) return pool;
+
+            // Area challenges compete for ordinary slots. A mixed pack can
+            // mention a challenge several times but must not bias the draw.
+            var seen = new HashSet<int>();
+            foreach (int monster in templates)
+            {
+                if (!_byMonster.TryGetValue(monster, out var options)) continue;
+                foreach (var option in options)
+                {
+                    if (option.Category != 4 || !option.Judged || !seen.Add(option.Id)
+                        || option.Percent <= 0 || alreadyFixed.Contains(option.Id)
+                        || ClashesWithFixed(option, alreadyFixed)) continue;
+                    if (FitsParty(option, sides, null, templates)) pool.Add(option);
+                }
+            }
+            return pool;
+        }
 
         /// <summary>
         /// Two candidates to propose, or none if there is nowhere to take them from.
@@ -775,9 +840,10 @@ namespace Jondo.Unity.Server.Managers
         /// is what is already LOCKED IN: against that the list does rule.
         /// </summary>
         public static IReadOnlyList<Challenge> Pair(int groupLevel, (int Players, int Monsters) sides,
-                                                    IReadOnlyCollection<int> alreadyFixed, Random dado)
+                                                    IReadOnlyCollection<int> alreadyFixed, Random dado,
+                                                    IReadOnlyCollection<int>? templates = null)
         {
-            var pool = Candidates(groupLevel, sides, alreadyFixed);
+            var pool = Candidates(groupLevel, sides, alreadyFixed, templates);
             if (pool.Count < 2) return pool;
 
             int uno = dado.Next(pool.Count);
