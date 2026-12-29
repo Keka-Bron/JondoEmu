@@ -26,3 +26,5 @@ Les trois personnages ont terminé les quêtes suivantes. Les numéros de captur
 | 2756 | v67–68 | La même porte dessert la bibliothèque incendiée. Le déplacement à l’intérieur valide 5560 et lance 2757 pour le groupe. Le déclencheur de zone reste une approximation. |
 | 2757 | v69–107 | Victoire en six tours contre deux Pilleurs et une Pilleuse du Culte. Les trois notifications de fin sont visibles ensemble. Le combat donne 6 237 XP à chacun et la suite 2799 démarre. Placement et niveaux des ennemis à comparer sur officiel. |
 | 2799 | v108–115 | Retour dans le hall puis signalement du vol à Jenry Hones Jr. Les trois personnages passent à 2758 dès la première réponse. Suite du dialogue jouée jusqu’aux indications du portail aquatique. |
+| 2758 | v116 | Le trajet vers la seconde porte à droite valide l’approche de la plateforme dans le couloir, avant de franchir la porte. La position exacte du déclencheur reste à vérifier. |
+| 2759 | v118–122 | Sortie sur l’île de Rok, interaction avec le portail bleu. Les trois notifications de fin apparaissent à l’arrivée dans les ruines de l’ancienne Bonta (1033). |
