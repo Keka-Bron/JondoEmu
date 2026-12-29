@@ -590,7 +590,7 @@ Full list in **`docs/alliances.md`**.
 - ✅ The bodies tab: your class's «base» or «retro» body
 - ✅ The colours tab: recolour your character, slot by slot
 - ✅ Face, body and pose items unlock their payable look for every character of the account
-- 🟡 The idles tab: your idle is kept and shown to everybody; not yet checked against the real client
+- ✅ The idles tab stores your pose. On the 3.6 client, a Cra kept the retro pose across a map change and could switch back to the default pose.
 - ✅ Saved outfits: keep a look under a name and an icon, star it, copy it, put it on with one click or throw it away
 - ✅ A build can be given an outfit, and putting the build on puts the outfit on too
 - ✅ Auras: the one you pick is kept between sessions, and other players see it
@@ -913,7 +913,7 @@ Ranked PvP through a queue. Open the window, pick a format, get matched, fight, 
 - ✅ The winner is paid — kamas, Kolichas, Vitorichas and experience
 - ✅ Fights on the Koliseo's own arenas
 - ✅ The ladder: hidden rating, the client's **26 leagues**, placement fights, seasons
-- 🟡 The payout is fixed amounts, not the game's formula
+- 🟡 Ranked payouts use estimates. Set `KoliseoPayouts` by mode and league, or disable `EstimateKoliseoPayouts` for flat fallback amounts.
 - 🟡 The rating curve and the season length are this server's own
 - ✅ The *match found* popup with accept and refuse, and the sanction for letting it run out
 - ✅ The ranking lists, per mode, class and level band, in the ladders window
