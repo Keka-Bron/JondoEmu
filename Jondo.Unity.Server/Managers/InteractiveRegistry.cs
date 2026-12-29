@@ -526,11 +526,13 @@ namespace Jondo.Unity.Server.Managers
             // The passages between maps. Houses have already gone through above with their jqw protocol;
             // only the generic ones TeleportManager has validated and left active come in here.
             //
-            // Giny's rule: every element with a teleport is clickable, be the graphic a sun, a
+            // Every element with a teleport is clickable, be the graphic a sun, a
             // staircase or a door. All are declared alike and resolved by their ElementId.
             foreach (var route in TeleportManager.All)
             {
                 if (route.NpcId != 0) continue;
+                // The door of a house is the house's, even when the passages were read before the houses.
+                if (_byElement.TryGetValue((route.SourceMapId, route.ElementId), out var door) && door.Type == Houses.DoorType) continue;
                 // A statue's ways are its own (RegisterWays): the graph's one route would offer
                 // the gods' territory to everybody.
                 var passage = Declared(route.SourceMapId,
@@ -1081,7 +1083,7 @@ namespace Jondo.Unity.Server.Managers
             else if (interactive.Type != type || interactive.Element.Cell != element.Cell)
             {
                 throw new InvalidOperationException(
-                    $"Inconsistent declaration of element {element.Id} on map {mapId}.");
+                    $"Inconsistent declaration of element {element.Id} on map {mapId}: type {interactive.Type} at {interactive.Element.Cell}, then {type} at {element.Cell}.");
             }
 
             return interactive;
