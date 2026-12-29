@@ -80,7 +80,7 @@ public sealed class QuestBook
     public IReadOnlyList<int> Counted { get; }
 
     /// <summary>What comes after another without saying so in its condition: the tour of Astrub speaks of what is won at the end of the arrival there.</summary>
-    internal static IReadOnlyDictionary<int, int> Follows { get; } = new Dictionary<int, int> { [5569] = 5568, [2711] = 2710 };
+    internal static IReadOnlyDictionary<int, int> Follows { get; } = new Dictionary<int, int> { [5569] = 5568, [2711] = 2710, [2715] = 2714 };
 
     /// <summary>
     /// What comes with something that another gives: the quest of the mount only asks for the Petsmount Permit, from the end of that tour.
