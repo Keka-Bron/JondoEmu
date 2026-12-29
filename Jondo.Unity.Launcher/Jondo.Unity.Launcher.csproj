@@ -31,6 +31,9 @@
     <!-- The default GitHub repository updates are looked for in until the player chooses another;
          the release workflow passes its own. -->
     <JondoRepository Condition="'$(JondoRepository)' == ''">Keka-Bron/JondoEmu</JondoRepository>
+    <!-- GitHub, Gitea or GitLab. A self-managed host does not say which it is, except a Gitea named so;
+         empty, the launcher infers it from the repository. -->
+    <JondoRepositoryProvider Condition="'$(JondoRepositoryProvider)' == '' and $(JondoRepository.StartsWith('https://gitea.'))">Gitea</JondoRepositoryProvider>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
   </PropertyGroup>
 
@@ -48,6 +51,16 @@
 
   <ItemGroup>
     <AssemblyMetadata Include="JondoRepository" Value="$(JondoRepository)" />
+    <AssemblyMetadata Include="JondoRepositoryProvider" Value="$(JondoRepositoryProvider)" />
+    <!-- The server a new player finds saved and chosen: JondoServerUrl (a host, an IP or an HTTP(S) address),
+         JondoServerName and the ports that are not the usual ones. Without an address there is none. -->
+    <AssemblyMetadata Include="JondoServerName" Value="$(JondoServerName)" />
+    <AssemblyMetadata Include="JondoServerUrl" Value="$(JondoServerUrl)" />
+    <AssemblyMetadata Include="JondoServerPortGame" Value="$(JondoServerPortGame)" />
+    <AssemblyMetadata Include="JondoServerPortGameNode" Value="$(JondoServerPortGameNode)" />
+    <AssemblyMetadata Include="JondoServerPortChat" Value="$(JondoServerPortChat)" />
+    <AssemblyMetadata Include="JondoServerPortHaapi" Value="$(JondoServerPortHaapi)" />
+    <AssemblyMetadata Include="JondoServerPortZaap" Value="$(JondoServerPortZaap)" />
     <!-- The background and the theme inside the executable: the setup is downloaded alone. -->
     <EmbeddedResource Include="../launcher_assets/dofus_bg_upscaled.jpg" LogicalName="JondoAssets.dofus_bg_upscaled.jpg" />
     <EmbeddedResource Include="../launcher_assets/theme.mp3" LogicalName="JondoAssets.theme.mp3" />

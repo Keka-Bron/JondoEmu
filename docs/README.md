@@ -148,6 +148,11 @@ set and recipe data sources, maximum factory effects, stacking, persistence, inv
 partial failures.
 *Go there* when giving an item by template id, creating a complete set or diagnosing a rejected id.
 
+**`web-api.md`** — The website's API: sessions, rankings, character sheets and administration.
+The `/api/web/` routes, their errors, the sessions apart from the launcher's, and the reverse proxies whose
+`X-Forwarded-For` is believed.
+*Go there* when building a website on the server's accounts and characters.
+
 **`live-character-admin.md`** — Live character administration over the local control API.
 The authenticated `POST /api/personaje` route, its administrator-role check, accepted base-stat and
 kamas fields, session serialization, persistence, immediate client refresh and error responses.

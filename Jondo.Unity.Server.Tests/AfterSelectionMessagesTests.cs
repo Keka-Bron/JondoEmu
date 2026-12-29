@@ -92,10 +92,10 @@ public sealed class AfterSelectionMessagesTests
     [InlineData(long.MaxValue)]
     public void Storage_reads_the_explicit_account_and_keeps_int64_without_adding_carried_currency(long balance)
     {
-        long seen = 0;
+        AccountOnServer seen = default;
         var messages = new AfterSelectionMessages(_ => 0, _ => [], account => { seen = account; return balance; }, Effects);
-        Assert.Equal(new StorageKamasUpdateEvent(balance), messages.Storage(8_000_000_001));
-        Assert.Equal(8_000_000_001, seen);
+        Assert.Equal(new StorageKamasUpdateEvent(balance), messages.Storage(new(8_000_000_001, 7)));
+        Assert.Equal(new AccountOnServer(8_000_000_001, 7), seen);
     }
 
     [Fact]
@@ -111,7 +111,7 @@ public sealed class AfterSelectionMessagesTests
         var reads = new List<string>();
         var messages = new AfterSelectionMessages(id => { Assert.Equal(81_001, id); reads.Add("weight"); return 7; },
             templates => { Assert.Equal(new[] { 81_001 }, templates); reads.Add("sets"); return [new(51_001, [81_001], [])]; },
-            account => { Assert.Equal(own.Session.AccountId, account); reads.Add("storage"); return 9_000_000_001; }, Effects);
+            account => { Assert.Equal(AccountOnServer.Of(own.Session), account); reads.Add("storage"); return 9_000_000_001; }, Effects);
         using var context = SessionContext.Push(wrong.Session);
         using var turn = await own.Session.EnterTurnAsync();
         int sent = await Initial(own.Session.State, messages).SendAsync(own.Session)

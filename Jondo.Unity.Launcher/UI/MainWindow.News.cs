@@ -55,11 +55,11 @@ namespace Jondo.Unity.Launcher.UI
         {
             try
             {
-                return Program.Installation?.Load().Provider ?? ReleaseProvider.GitHub;
+                return Program.Installation?.Load().Provider ?? ReleaseFeed.DefaultProvider;
             }
             catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
             {
-                return ReleaseProvider.GitHub;
+                return ReleaseFeed.DefaultProvider;
             }
         }
 

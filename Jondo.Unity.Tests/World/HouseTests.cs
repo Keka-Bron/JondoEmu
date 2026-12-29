@@ -359,8 +359,8 @@ namespace Jondo.Unity.Tests.World
                 Assert.Equal(1, done.LotsToSeller);
 
                 // The seller's bank: the price and what the chest held.
-                Assert.Equal(20_500_000, Bank.KamasOf(seller));
-                var banked = Assert.Single(Bank.ItemsOf(seller));
+                Assert.Equal(20_500_000, Bank.KamasOf(AccountOnServer.Main(seller)));
+                var banked = Assert.Single(Bank.ItemsOf(AccountOnServer.Main(seller)));
                 Assert.Equal(878, banked.Gid);
                 Assert.Equal(5, banked.Quantity);
                 Assert.Empty(StorageStacks.ItemsOf(chest));
@@ -388,7 +388,7 @@ namespace Jondo.Unity.Tests.World
             {
                 await HouseStore.BuyAsync(StoreMap, StoreDoor, Houses.FirstInstance, 2_500_000, seller, 8_820_100_030, 2_500_000, 2_500_000);
                 Assert.True(await HouseStore.SetPriceAsync(StoreMap, StoreDoor, Houses.FirstInstance, seller, 1_000));
-                Assert.True(await Bank.AddKamasAsync(seller, long.MaxValue));
+                Assert.True(await Bank.AddKamasAsync(AccountOnServer.Main(seller), long.MaxValue));
 
                 var (done, why) = await HouseStore.BuyAsync(StoreMap, StoreDoor, Houses.FirstInstance, 2_500_000, buyer, 8_820_100_031, 5_000, 1_000);
                 Assert.Null(done);
@@ -770,7 +770,7 @@ namespace Jondo.Unity.Tests.World
                 var sold = HouseStore.Of(Street, DoorElement, Houses.FirstInstance);
                 Assert.Equal(strangerAccount, sold.AccountId);
                 Assert.False(sold.Locked);
-                Assert.Equal(20_500_000, Jondo.Unity.Server.Managers.Bank.KamasOf(ownerAccount));
+                Assert.Equal(20_500_000, Jondo.Unity.Server.Managers.Bank.KamasOf(AccountOnServer.Main(ownerAccount)));
 
                 // A hears of it: the door as he sees it now, the plaque, the client's own sentence
                 // for a house bought (4/5), and his list of houses, empty.

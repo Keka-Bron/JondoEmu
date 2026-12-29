@@ -17,7 +17,7 @@ internal static class GroundItems
     private const int CellCount = 560;
 
     // By instance: one owner's haven bag is not another's, though both are the same map.
-    private static readonly Dictionary<MapAudienceScope, List<Lying>> Maps = [];
+    private static readonly Dictionary<Ground, List<Lying>> Maps = [];
     private static readonly object Gate = new();
 
     private static readonly Lazy<HashSet<int>> QuestTypes = new(() =>
@@ -34,13 +34,30 @@ internal static class GroundItems
            && !ItemBinding.BlocksTransfer(item.Effects, DateTimeOffset.UtcNow)
            && !QuestTypes.Value.Contains(DatabaseManager.GetItemTemplateType(item.Template));
 
-    internal static IReadOnlyList<Lying> On(MapAudienceScope map)
+    /// <summary>
+    /// A ground: a map and, in a haven bag, whose. There it is the account's on its server, as its chest is: what
+    /// one of its characters laid, the others find.
+    /// </summary>
+    internal readonly record struct Ground(MapAudienceScope Map, AccountOnServer? Bag)
+    {
+        public long MapId => Map.MapId;
+    }
+
+    /// <summary>The ground somebody stands on.</summary>
+    internal static Ground Under(SessionState state)
+    {
+        var map = MapAudienceScope.Capture(state);
+        return map.BagOwner is { } owner && AccountOnServer.OfCharacter(owner) is { AccountId: > 0 } account
+            ? new(map with { BagOwner = null }, account) : new(map, null);
+    }
+
+    internal static IReadOnlyList<Lying> On(Ground map)
     {
         lock (Gate) return Maps.TryGetValue(map, out var lying) ? lying.ToArray() : [];
     }
 
     /// <summary>Lays an item on the nearest free cell around one, or gives null when there is none.</summary>
-    internal static Lying? Lay(MapAudienceScope map, int around, int gid, int quantity, string effects)
+    internal static Lying? Lay(Ground map, int around, int gid, int quantity, string effects)
     {
         lock (Gate)
         {
@@ -57,7 +74,7 @@ internal static class GroundItems
     }
 
     /// <summary>Takes what lies on a cell, once: of two characters stopping there, one gets it.</summary>
-    internal static bool Take(MapAudienceScope map, Lying item)
+    internal static bool Take(Ground map, Lying item)
     {
         lock (Gate)
         {
@@ -67,7 +84,7 @@ internal static class GroundItems
         }
     }
 
-    internal static void PutBack(MapAudienceScope map, Lying item)
+    internal static void PutBack(Ground map, Lying item)
     {
         lock (Gate)
         {

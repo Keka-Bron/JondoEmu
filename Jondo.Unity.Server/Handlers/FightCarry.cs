@@ -32,6 +32,7 @@ namespace Jondo.Unity.Server.Handlers
         private static async Task FallsAsync(NetworkStream stream, FightInstance fight, long author, Fighter dead)
         {
             if (dead.CarriedBy != 0) await SetDownAsync(stream, fight, dead);
+            NoteKnockOut(fight, author, dead);
             await ATodosAsync(fight, CombatActions.Death(author, dead.Id));
             if (dead.Carrying == 0) return;
             if (fight.Buscar(dead.Carrying) is { } load) await SetDownAsync(stream, fight, load);

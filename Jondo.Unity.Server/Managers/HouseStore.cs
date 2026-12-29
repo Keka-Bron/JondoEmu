@@ -783,7 +783,9 @@ namespace Jondo.Unity.Server.Managers
 
                 // The money, to a seller online or not. A bank that cannot take it undoes the sale:
                 // the buyer keeps his kamas and the seller his house.
-                if (before.Owned && !await Bank.AddKamasAsync(before.AccountId, price).ConfigureAwait(false))
+                // A house keeps its owner's account and not his server.
+                var sellerBank = before.Owned ? AccountOnServer.Main(before.AccountId) : default;
+                if (before.Owned && !await Bank.AddKamasAsync(sellerBank, price).ConfigureAwait(false))
                 {
                     Restore(before, buyerCharacterId, buyerKamas);
                     return (null, Refusal.SellerBankFull);
@@ -795,7 +797,7 @@ namespace Jondo.Unity.Server.Managers
                 {
                     foreach (var item in left)
                     {
-                        if (await Bank.AddItemAsync(before.AccountId, item.Gid, item.Quantity, item.Effects).ConfigureAwait(false))
+                        if (await Bank.AddItemAsync(sellerBank, item.Gid, item.Quantity, item.Effects).ConfigureAwait(false))
                             lots++;
                     }
                 }

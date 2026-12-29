@@ -198,6 +198,89 @@ namespace Jondo.Unity.Tests.Economy
             }
         }
 
+        private static long Character(long account, int server = 1) => DatabaseManager.CreateCharacter(account, server, "Cofre-" + Guid.NewGuid().ToString("N")[..8],
+            8, 0, 1, new long[] { -1, -1, -1, -1, -1 }, 191105026, 300, 0, 0, Array.Empty<(int, int)>());
+
+        [Fact]
+        public void The_haven_bag_chest_is_the_account_s_on_its_server()
+        {
+            const long account = 8_810_200_001;
+            long first = Character(account), second = Character(account), stranger = Character(account + 1), elsewhere = Character(account, 2);
+            var chest = StorageStacks.HavenBag(first);
+            Forget(chest, first, second, stranger);
+            try
+            {
+                Assert.NotNull(StorageStacks.Put(chest, first, Give(first, 392, 5), 5));
+                var seen = Assert.Single(HavenBagStore.ChestOf(second));
+                Assert.Equal((392, 5), (seen.Gid, seen.Quantity));
+                Assert.Empty(HavenBagStore.ChestOf(stranger));
+                Assert.Empty(HavenBagStore.ChestOf(elsewhere));
+                Assert.Null(StorageStacks.Take(StorageStacks.HavenBag(stranger), stranger, seen.Uid, 5));
+
+                var taken = StorageStacks.Take(StorageStacks.HavenBag(second), second, seen.Uid, 2)!;
+                Assert.Equal(2, InBag(second, taken.InBag.Uid));
+                Assert.Equal(3, Assert.Single(HavenBagStore.ChestOf(first)).Quantity);
+
+                // What is bound to one character does not reach the others through it.
+                long bound = DatabaseManager.NextItemUid();
+                Assert.True(DatabaseManager.InsertCharacterItem(bound, first, 392, 1, Equipment.Bag,
+                    Forgemagic.Serialize([new Equipment.ItemEffect(ItemBinding.Character, 0, 0, 0)])));
+                Assert.Null(StorageStacks.Put(chest, first, bound, 1));
+                Assert.Equal(1, InBag(first, bound));
+
+                // Deleting who filled it leaves it to the others.
+                DatabaseManager.DeleteCharacter(first, account);
+                Assert.Equal(3, Assert.Single(HavenBagStore.ChestOf(second)).Quantity);
+            }
+            finally
+            {
+                Forget(chest, first, second, stranger);
+                DatabaseManager.DeleteCharacter(first, account);
+                DatabaseManager.DeleteCharacter(second, account);
+                DatabaseManager.DeleteCharacter(stranger, account + 1);
+                DatabaseManager.DeleteCharacter(elsewhere, account);
+            }
+        }
+
+        [Fact]
+        public void The_chests_each_character_had_are_gathered_in_the_account_s()
+        {
+            const long account = 8_810_200_003;
+            long first = Character(account), second = Character(account);
+            var chest = StorageStacks.HavenBag(first);
+            Forget(chest);
+            try
+            {
+                long one = DatabaseManager.NextItemUid(), two = DatabaseManager.NextItemUid();
+                using (var connection = new SqliteConnection(DatabaseManager.WorldConnectionString))
+                {
+                    connection.Open();
+                    using var insert = connection.CreateCommand();
+                    insert.CommandText = "INSERT INTO HavenBagChest (Uid, CharacterId, Gid, Quantity, Effects) VALUES ($u, $a, 392, 4, 'x'), ($v, $b, 6902, 1, NULL);";
+                    insert.Parameters.AddWithValue("$u", one);
+                    insert.Parameters.AddWithValue("$a", first);
+                    insert.Parameters.AddWithValue("$v", two);
+                    insert.Parameters.AddWithValue("$b", second);
+                    insert.ExecuteNonQuery();
+                }
+
+                // Twice, as at two starts: the second finds nothing to move, and doubles nothing.
+                for (int start = 0; start < 2; start++)
+                {
+                    StorageStacks.ShareHavenBagChests();
+                    Assert.Equal(new[] { (one, 392, 4, "x"), (two, 6902, 1, "") },
+                        HavenBagStore.ChestOf(second).Select(item => (item.Uid, item.Gid, item.Quantity, item.Effects)));
+                }
+                Assert.Empty(StorageStacks.ItemsOf(new StorageStacks.Place("HavenBagChest", "CharacterId", first)));
+            }
+            finally
+            {
+                Forget(chest, first, second);
+                DatabaseManager.DeleteCharacter(first, account);
+                DatabaseManager.DeleteCharacter(second, account);
+            }
+        }
+
         [Fact]
         public void A_house_s_chests_are_emptied_together_and_only_them()
         {

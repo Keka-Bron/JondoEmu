@@ -167,7 +167,11 @@ public static partial class FightHandler
                 if (reward != null)
                 {
                     if (reward.Xp > 0) GiveControlledParticipantExperience(reward.Xp);
-                    if (reward.Kamas > 0) GameState.Kamas += reward.Kamas;
+                    if (reward.Kamas > 0)
+                    {
+                        GameState.Kamas += reward.Kamas;
+                        CharacterStatistics.Add(fighter.Id, CharacterStatistics.FightKamas, reward.Kamas);
+                    }
                     if (reward.Loot.Count > 0)
                         EntregarBotin(GuildRaidManager.ForTheBag(fighter.Id, reward.Loot), out _, reward.Perfect);
                 }

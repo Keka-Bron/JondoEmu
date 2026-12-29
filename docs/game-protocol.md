@@ -957,7 +957,7 @@ failure propagation without replay or retry.
 
 `AfterSelectionMessages` constructs seven outgoing event types at this stage. Its live
 sources are the selected session's inventory, the `ItemSets` catalogue, template
-`realWeight` values and `Bank.KamasOf(session.AccountId)`. All ten replaced reference
+`realWeight` values and `Bank.KamasOf(AccountOnServer.Of(session))`. All ten replaced reference
 frames passed the lossless projection audit. No new protocol bindings were needed.
 
 - Tag-storage refresh carries the character's sorting boxes (`InventoryBoxes`) with the items he
@@ -982,7 +982,7 @@ frames passed the lossless projection audit. No new protocol bindings were neede
   with no stale login-inventory fallback. Capacity retains the existing policy:
   **1000 + 5 × (allocated strength + scrolled strength)**. Arithmetic is widened
   before multiplication, and both values are checked at the int32 boundary.
-- Storage kamas is the owning account's bank balance, retaining int64 width. It is
+- Storage kamas is the owning account's bank balance on that server, retaining int64 width. It is
   separate from inventory currency and the client's combined currency calculation
   (native storage receiver `0x4cb57e0`). The bank source retains its existing
   logged-zero database-read fallback; injected source errors propagate.

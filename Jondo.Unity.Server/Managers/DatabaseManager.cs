@@ -1622,6 +1622,24 @@ namespace Jondo.Unity.Server
             return command.ExecuteScalar() is long id ? id : 0;
         }
 
+        internal static bool ValidPassword(string password) => password.Length is >= 3 and <= 32;
+
+        /// <summary>
+        /// Gives an account another password and ends the launcher's and the game's stored sessions, in one write.
+        /// It throws when it cannot: whoever asked must not believe it was changed.
+        /// </summary>
+        internal static void ChangePassword(long accountId, string password)
+        {
+            using var connection = new SqliteConnection(AuthConnectionString);
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = "UPDATE Accounts SET Password = $pass, LauncherToken = NULL, GameToken = NULL WHERE Id = $id;";
+            // Trimmed as when signing up and signing in.
+            command.Parameters.AddWithValue("$pass", Managers.Claves.Cifrar(password.Trim()));
+            command.Parameters.AddWithValue("$id", accountId);
+            if (command.ExecuteNonQuery() != 1) throw new InvalidOperationException("No such account.");
+        }
+
         /// <param name="id">
         /// The account's id, for the test account only: its characters in the shipped world.db
         /// belong to it. Zero, as for anybody who signs up, lets the table pick; one already taken
@@ -1642,7 +1660,7 @@ namespace Jondo.Unity.Server
                 return false;
             }
 
-            if (password.Length < 3 || password.Length > 32)
+            if (!ValidPassword(password))
             {
                 errorMessage = "The password must be between 3 and 32 characters long.";
                 return false;
@@ -1839,6 +1857,34 @@ namespace Jondo.Unity.Server
                 Console.WriteLine($"[DatabaseManager] Could not save the token of account " +
                                   $"{accountId}: {ex.Message}");
             }
+        }
+
+        /// <summary>Every account by login, with the nickname of its own row (see <see cref="AccountPublicIdentity.All"/>).</summary>
+        internal static List<DbAccount> AllAccounts()
+        {
+            var all = new List<DbAccount>();
+            using var connection = new SqliteConnection(AuthConnectionString);
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = "SELECT Id, Login, Nickname, Role FROM Accounts ORDER BY LOWER(Login);";
+            using var reader = command.ExecuteReader();
+            while (reader.Read())
+                all.Add(new DbAccount { Id = reader.GetInt64(0), Login = reader.GetString(1), Nickname = reader.GetString(2), Role = reader.GetInt32(3) });
+            return all;
+        }
+
+        /// <summary>The accounts with a character whose name holds this text.</summary>
+        internal static HashSet<long> AccountsWithCharacterNamed(string text)
+        {
+            var owners = new HashSet<long>();
+            using var connection = new SqliteConnection(WorldConnectionString);
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = "SELECT DISTINCT AccountId FROM Characters WHERE INSTR(LOWER(Name), LOWER($text)) > 0;";
+            command.Parameters.AddWithValue("$text", text);
+            using var reader = command.ExecuteReader();
+            while (reader.Read()) owners.Add(reader.GetInt64(0));
+            return owners;
         }
 
         public static DbAccount? GetAccountById(long accountId)
@@ -2771,6 +2817,54 @@ namespace Jondo.Unity.Server
             }
         }
 
+        /// <summary>The account and the server of a character, or zeros when there is no such character.</summary>
+        internal static (long AccountId, int ServerId) AccountAndServerOf(long characterId)
+        {
+            if (characterId <= 0) return default;
+            try
+            {
+                using var connection = new SqliteConnection(WorldConnectionString);
+                connection.Open();
+                using var command = connection.CreateCommand();
+                command.CommandText = "SELECT AccountId, IFNULL(ServerId, 0) FROM Characters WHERE Id = $id;";
+                command.Parameters.AddWithValue("$id", characterId);
+                using var reader = command.ExecuteReader();
+                return reader.Read() ? (reader.GetInt64(0), reader.GetInt32(1)) : default;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[DatabaseManager] Could not read the account and server of {characterId}: {ex.Message}");
+                return default;
+            }
+        }
+
+        /// <summary>
+        /// The server an account has the most characters on, as an SQL expression over its id; $server, the
+        /// default one, breaks a tie and stands for an account without characters.
+        /// </summary>
+        internal static string MainServerSql(string accountId)
+            => $"IFNULL((SELECT owned.ServerId FROM Characters owned WHERE owned.AccountId = {accountId} AND owned.ServerId > 0 " +
+               "GROUP BY owned.ServerId ORDER BY COUNT(*) DESC, owned.ServerId = $server DESC, owned.ServerId LIMIT 1), $server)";
+
+        internal static int MainServerOf(long accountId)
+        {
+            try
+            {
+                using var connection = new SqliteConnection(WorldConnectionString);
+                connection.Open();
+                using var command = connection.CreateCommand();
+                command.CommandText = $"SELECT {MainServerSql("$account")};";
+                command.Parameters.AddWithValue("$account", accountId);
+                command.Parameters.AddWithValue("$server", DefaultServerId);
+                return Convert.ToInt32(command.ExecuteScalar());
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[DatabaseManager] Could not read the server of account {accountId}: {ex.Message}");
+                return DefaultServerId;
+            }
+        }
+
         /// <summary>A character's head, the face the appearance window picked.</summary>
         public static bool SetCharacterHead(long characterId, int headId)
         {
@@ -3422,6 +3516,7 @@ namespace Jondo.Unity.Server
                 }
 
                 transaction.Commit();
+                CharacterStatistics.Add(id, CharacterStatistics.CreatedAt, DateTimeOffset.UtcNow.ToUnixTimeSeconds());
                 return id;
             }
             catch (SqliteException ex) when (ex.SqliteErrorCode == 19 && ex.Message.Contains("Characters.Id"))

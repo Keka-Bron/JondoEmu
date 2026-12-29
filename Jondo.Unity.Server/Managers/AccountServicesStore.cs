@@ -286,6 +286,27 @@ internal sealed class AccountServicesStore
         }
     }
 
+    /// <summary>
+    /// An administrator's change: free, and at any time, but with the same names refused. The owner's own delay
+    /// stays what it was.
+    /// </summary>
+    internal AccountPublicIdentity.Identity Rename(long account, string nickname)
+    {
+        lock (AccountPublicIdentity.Gate)
+        {
+            string legacy = AccountName(account);
+            nickname = nickname.Trim().Normalize(NormalizationForm.FormC);
+            using var connection = Open();
+            using var transaction = connection.BeginTransaction();
+            ValidateNickname(connection, transaction, account, legacy, nickname, _clock(), cooldown: false);
+            var before = AccountPublicIdentity.Read(connection, transaction, account);
+            var after = new AccountPublicIdentity.Identity(account, nickname, before?.Tag ?? LegacyTag(account), before?.ChangedUtc ?? 0);
+            AccountPublicIdentity.Apply(connection, transaction, account, after.Nickname, after.Tag, after.ChangedUtc);
+            transaction.Commit();
+            return after;
+        }
+    }
+
     private ShopArticle Offer(string kind, DateTimeOffset now)
     {
         string id = kind switch { "nickname" => "9402", "restoreCharacter" => "1205",
@@ -311,14 +332,14 @@ internal sealed class AccountServicesStore
     }
 
     private void ValidateNickname(SqliteConnection connection, SqliteTransaction transaction, long account,
-        string legacy, string nickname, DateTimeOffset now)
+        string legacy, string nickname, DateTimeOffset now, bool cooldown = true)
     {
         if (!AccountPublicIdentity.ValidName(nickname)) throw new ShopException(400, "nickname_invalid");
         var identity = AccountPublicIdentity.Read(connection, transaction, account);
         string normalized = AccountPublicIdentity.Normalize(nickname);
         if (normalized == AccountPublicIdentity.Normalize(identity?.Nickname ?? legacy))
             throw new ShopException(409, "nickname_unchanged");
-        if (identity is not null && now.ToUnixTimeSeconds() < identity.ChangedUtc + (long)NicknameCooldown.TotalSeconds)
+        if (cooldown && identity is not null && now.ToUnixTimeSeconds() < identity.ChangedUtc + (long)NicknameCooldown.TotalSeconds)
             throw new ShopException(409, "nickname_cooldown");
         using (var taken = connection.CreateCommand())
         {

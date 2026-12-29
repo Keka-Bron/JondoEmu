@@ -2496,7 +2496,7 @@ namespace Jondo.Unity.Server.Handlers
 
         /// <summary>A blow landed: written down for whoever dealt it and for whoever took it.</summary>
         private static void AnotarElGolpe(FightInstance fight, Fighter author, Fighter victim, int amount,
-                                          bool fromTurnTrigger = false, bool push = false)
+                                          bool fromTurnTrigger = false, bool push = false, int spell = -1)
         {
             if (amount <= 0) return;
 
@@ -2513,6 +2513,8 @@ namespace Jondo.Unity.Server.Handlers
             else if (fromTurnTrigger) dealt.TriggerDamage += amount;
             else if (fight.CurrentDamageSource == Jondo.Unity.World.Fights.DamageSource.Glyph) dealt.GlyphDamage += amount;
             else dealt.DirectDamage += amount;
+
+            if (spell >= 0) NoteBestHit(fight, author, spell, amount, fromTurnTrigger);
         }
 
         /// <summary>A heal landed: given by one, received by the other.</summary>
@@ -2806,6 +2808,7 @@ namespace Jondo.Unity.Server.Handlers
                 if (fight.CurrentFighter == quitter) PararElReloj(fight);
                 var author = (fight.CurrentFighter ?? quitter).Id;
                 quitter.CurrentHP = 0;
+                RecordLifetimeStatistics(fight, quitter, Managers.CharacterStatistics.FightOutcome.Abandoned);
                 var timeline = FightTimeline(fight);
                 // A carry he was part of ends with him (FallsAsync), told to the others alone too.
                 var carrier = fight.Buscar(quitter.CarriedBy);
@@ -12309,7 +12312,7 @@ namespace Jondo.Unity.Server.Handlers
             }
 
             target.TakeDamage(aplicado);
-            AnotarElGolpe(fight, caster, target, aplicado, fromTurnTrigger);
+            AnotarElGolpe(fight, caster, target, aplicado, fromTurnTrigger, spell: spell);
             if (caster.IncarnatedMonster == 8350 || caster.EsInvocado)
                 await DofousseProgress.Hit(fight, caster, target, spell, aplicado);
 
@@ -14423,6 +14426,7 @@ namespace Jondo.Unity.Server.Handlers
             {
                 await FallsAsync(stream, fight, falls.Id, falls);
                 await CaenSusInvocadosAsync(stream, fight, falls);
+                RecordLifetimeStatistics(fight, falls, Managers.CharacterStatistics.FightOutcome.Abandoned);
             }
             await ReenviarLaListaAsync(stream, fight);
 
@@ -14617,6 +14621,7 @@ namespace Jondo.Unity.Server.Handlers
                 await ACadaUnoAsync(fight, player =>
                     player.SendAsync(WardrobeStateService.Live.OwnedFor(player.CharacterId)));
             await SettleControlledLineagesAsync(fight);
+            RecordLifetimeStatistics(fight);
             await ACadaUnoAsync(fight, sesion =>
             {
                 return TerminarParaUnoAsync(sesion, fight,
@@ -14911,7 +14916,11 @@ namespace Jondo.Unity.Server.Handlers
                     await SpellHandler.SendSpellsAndBarAsync(SessionContext.Current);
                 }
             }
-            if (kamas > 0) GameState.Kamas += kamas;
+            if (kamas > 0)
+            {
+                GameState.Kamas += kamas;
+                Managers.CharacterStatistics.Add(GameState.CharacterId, Managers.CharacterStatistics.FightKamas, kamas);
+            }
             if (xpGained > 0 || kamas > 0 || loot.Count > 0) DatabaseManager.SaveCurrentCharacter();
             // And as much for the lineage a Beliade follows: "c'est la lignée active au moment du combat
             // remporté qui obtient de l'expérience" (Dofus pour les noobs).

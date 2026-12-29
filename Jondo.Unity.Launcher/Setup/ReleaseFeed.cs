@@ -70,10 +70,21 @@ namespace Jondo.Unity.Launcher.Setup
 
         /// <summary>The repository the launcher was built from, as the build wrote it in the assembly.</summary>
         public static string DefaultRepository
+            => Built("JondoRepository") is { Length: > 0 } built
+                ? Normalize(built) ?? OfficialRepository
+                : OfficialRepository;
+
+        /// <summary>The project's own repository on GitHub.</summary>
+        public const string OfficialRepository = "Keka-Bron/JondoEmu";
+
+        /// <summary>The provider of <see cref="DefaultRepository"/>, as the build wrote it or as its address suggests.</summary>
+        public static ReleaseProvider DefaultProvider
+            => Enum.TryParse<ReleaseProvider>(Built("JondoRepositoryProvider"), ignoreCase: true, out var built)
+                ? built : InferProvider(DefaultRepository);
+
+        private static string? Built(string key)
             => typeof(ReleaseFeed).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
-                   .FirstOrDefault(a => a.Key == "JondoRepository")?.Value is { Length: > 0 } built
-                ? Normalize(built) ?? "Keka-Bron/JondoEmu"
-                : "Keka-Bron/JondoEmu";
+                   .FirstOrDefault(a => a.Key == key)?.Value;
 
         private static readonly Regex RepositoryShape = new(@"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})/[A-Za-z0-9._-]{1,100}$", RegexOptions.CultureInvariant);
 
