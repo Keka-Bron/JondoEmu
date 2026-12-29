@@ -4806,6 +4806,12 @@ namespace Jondo.Unity.Server.Handlers
         /// </summary>
         internal static bool LeTocaCaer(FightInstance fight, Fighter quienEmpieza, Jondo.Unity.World.Fights.Buff embrujo)
         {
+            // The Syncro casts its own one-turn growth lock, but takes its turn
+            // after the Xelor. Release an expired lock when the owner plays again.
+            // Keep the separate per-spell Telefrag states on their usual clocks.
+            if (embrujo.Estado == 306 && embrujo.HechizoOrigen == 13270 &&
+                fight.Buscar(embrujo.Quien) is { MonsterId: 3958, EsInvocado: true } syncro &&
+                syncro.Invocador == quienEmpieza.Id) return true;
             // Kept through its caster's turn (AguantaSuTurno): it falls at whoever's start comes next.
             if (embrujo.CaeAlAcabarSuTurno) return WhoseTurnCountsIt(fight, embrujo.Quien) != quienEmpieza.Id;
             return ItsCastersTurnHasCome(fight, quienEmpieza, embrujo.Quien);
