@@ -91,4 +91,16 @@ public sealed class PuzzleTests
         Assert.DoesNotContain(fight.Zones, zone => zone.Row.Id == Orichalcum);
         Assert.Equal(3, me.MostMovementPoints);
     }
+
+    [Fact]
+    public void Kitchen_reserves_one_order_per_uncooked_larva()
+    {
+        // With only green left, round 19 used to send two extra green
+        // larvae before the next batch of three red orders.
+        Assert.Empty(Fight.NeededColours([3055], [3239]));
+        Assert.Equal(new[] { 0, 2 }, Fight.NeededColours([3054, 3055, 3059], [3239]));
+        Assert.Equal(new[] { 0 }, Fight.NeededColours([3051, 3053, 3054], [3206, 3206]));
+        Assert.Equal(new[] { 2, 2 }, Fight.NeededColours([3058, 3059, 3060], [3239, 3240]));
+        Assert.Empty(Fight.NeededColours([], [3206]));
+    }
 }

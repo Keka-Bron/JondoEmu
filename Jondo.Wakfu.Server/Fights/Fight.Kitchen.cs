@@ -81,6 +81,16 @@ public sealed partial class Fight
         _nextLane = 1;
     }
 
+    // One uncooked larva can satisfy one order of its colour. Several toppings
+    // may use the same breed. A larva in an oven has already been scored.
+    internal static List<int> NeededColours(IEnumerable<int> recipes, IEnumerable<int> onLane)
+    {
+        List<int> colours = [.. recipes.Select(id => id <= 3054 ? 0 : id <= 3057 ? 1 : 2)];
+        foreach (int breed in onLane)
+            colours.Remove(breed switch { 3206 => 0, 3239 => 1, 3240 => 2, _ => -1 });
+        return colours;
+    }
+
     private void SendLarva()
     {
         foreach (var larva in _exits.Keys.Where(f => !f.Present).ToArray())
@@ -90,11 +100,11 @@ public sealed partial class Fight
 
         Fighter chef = _fighters[0];
         FightSpell rules = chef.Who.Passives[0];
-        int[] pending = [.. Recipes.Where(id => chef.InState(id) != null)];
-        if (pending.Length == 0)
+        var pending = NeededColours(Recipes.Where(id => chef.InState(id) != null),
+            _exits.Keys.Where(larva => larva.InState(3123) == null).Select(larva => larva.Who.Breed));
+        if (pending.Count == 0)
             return;
-        int order = pending[Random.Shared.Next(pending.Length)];
-        int colour = order <= 3054 ? 0 : order <= 3057 ? 1 : 2;
+        int colour = pending[Random.Shared.Next(pending.Count)];
         for (int i = 0; i < Lanes.Length; i++)
         {
             var (start, exit) = Lanes[_nextLane++ % Lanes.Length];
