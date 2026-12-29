@@ -5841,7 +5841,9 @@ namespace Jondo.Unity.Server.Handlers
             }
 
             int trainerGrade = OsatopiaTrainers.Grade(GameState.Breed,caster.Level,spell);
-            var limites = trainerGrade>0 ? LimitesDeGrado(spell,trainerGrade) :
+            if (spell == WithdrawSpell && !MayWithdraw(fight, caster)) return;
+            var limites = spell == WithdrawSpell ? LimitesDeGrado(spell, 1) :
+                trainerGrade>0 ? LimitesDeGrado(spell,trainerGrade) :
                 form != null ? LimitesDeGrado(spell, form.At(caster.Level).Rank) :
                 dreamGrade > 0 ? LimitesDeGrado(spell, dreamGrade) : LimitesDelQueLanza(caster, spell);
             int cost = limites.Cost, spellLevel = limites.LevelId, grade = limites.Grade;
@@ -6237,6 +6239,7 @@ namespace Jondo.Unity.Server.Handlers
 
             if (await EffectEndedTheFightAsync(stream, fight)) return;
             if (await CheckFightOverAsync(stream, fight, cierre)) return;
+            if (spell == WithdrawSpell) await OfferWithdrawalAsync(fight);
 
             if (await TurnOfTheDeadPassesAsync(stream, fight)) return;
 
@@ -14566,7 +14569,7 @@ namespace Jondo.Unity.Server.Handlers
             if (!skipWaves && alliesAlive && fight.State == Jondo.Unity.World.Fights.FightState.Ongoing)
                 await AdvanceTempleAsync(stream, fight);
             // A quest's fight may be won without a kill: the five yokais asleep at once.
-            bool enemiesAlive = fight.SigueVivo(FightInstance.Rojos)
+            bool enemiesAlive = !Withdrew(fight) && fight.SigueVivo(FightInstance.Rojos)
                                 && !fight.EnemiesAllHoldTheWinState()
                                 && !fight.MatchingFightersShareAWinState();
 
