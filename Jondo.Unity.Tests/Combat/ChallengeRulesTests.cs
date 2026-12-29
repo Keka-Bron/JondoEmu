@@ -55,6 +55,42 @@ namespace Jondo.Unity.Tests.Combat
             return (fight, a, b, enemy);
         }
 
+        [Theory]
+        [InlineData(213, 23)]
+        [InlineData(219, 23)]
+        [InlineData(312, 23)]
+        [InlineData(324, 23)]
+        [InlineData(405, 23)]
+        [InlineData(417, 23)]
+        [InlineData(207, 19)]
+        [InlineData(310, 19)]
+        [InlineData(356, 19)]
+        [InlineData(380, 19)]
+        [InlineData(389, 19)]
+        [InlineData(399, 19)]
+        [InlineData(408, 19)]
+        [InlineData(434, 19)]
+        [InlineData(182, 1)]
+        public async Task Removal_rules_apply_only_to_the_right_stat_and_side(int challenge, int stat)
+        {
+            if (!Available) return;
+            Load();
+            var (fight, a, b, enemy) = Fight(challenge, 940000 + challenge);
+            Assert.True(Challenges.Get(challenge)!.Judged);
+            await ChallengeWatcher.RemovalAsync(fight, a, b, stat, -1, 0);
+            await ChallengeWatcher.RemovalAsync(fight, enemy, a, stat, -1, 0);
+            await ChallengeWatcher.RemovalAsync(fight, a, enemy, stat, 1, 0);
+            await ChallengeWatcher.RemovalAsync(fight, a, enemy, stat == 19 ? 1 : 19, -1, 0);
+            if (stat == 1) await ChallengeWatcher.RemovalAsync(fight, a, enemy, 1, 0, 1);
+            Assert.DoesNotContain(challenge, fight.ChallengesBroken);
+            await ChallengeWatcher.RemovalAsync(fight, a, enemy, stat, stat == 23 ? 0 : -1, stat == 23 ? 1 : 0);
+            Assert.Contains(challenge, fight.ChallengesBroken);
+            if (stat != 19) return;
+            var (second, ally, _, foe) = Fight(challenge, 950000 + challenge);
+            await ChallengeWatcher.RemovalAsync(second, ally, foe, 23, 0, 1);
+            Assert.Contains(challenge, second.ChallengesBroken);
+        }
+
         [Fact]
         public void The_four_are_offered()
         {
