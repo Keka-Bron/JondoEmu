@@ -192,7 +192,11 @@ namespace Jondo.Unity.Server.Network
 
         private static Respuesta ConRol(string cuerpo, int haceFalta, Func<long, Respuesta> hacer)
         {
-            long cuenta = ClientLaunchRegistry.ResolveToken(Texto(cuerpo, "token"));
+            // An administrator's website session opens these too; never the account's own routes, which start clients.
+            string token = Texto(cuerpo, "token");
+            long cuenta = Managers.WebSessionStore.IsWebToken(token)
+                ? Managers.WebSessionStore.Current.Resolve(token, DateTimeOffset.UtcNow)
+                : ClientLaunchRegistry.ResolveToken(token);
             if (cuenta <= 0) return Mal(401, "sesion");
 
             int rol = DatabaseManager.GetAccountRole(cuenta);
