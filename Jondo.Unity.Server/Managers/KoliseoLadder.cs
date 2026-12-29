@@ -153,11 +153,13 @@ namespace Jondo.Unity.Server.Managers
         internal static bool IsLeagueTitle(int id) => id is >= 383 and <= 388;
 
         internal static bool CanWearTitle(long characterId, int id)
-            => !ServerSettings.Current.EarnKoliseoOrnaments || !IsLeagueTitle(id)
+            => EarnedWardrobe.Enabled ? id <= 0 || EarnedWardrobe.Of(characterId).Titles.Contains(id)
+                : !ServerSettings.Current.EarnKoliseoOrnaments || !IsLeagueTitle(id)
                 || TitleFor(SeasonOrnament(characterId)) == id;
 
         internal static bool CanWear(long characterId, int id)
-            => !ServerSettings.Current.EarnKoliseoOrnaments || !IsLeagueOrnament(id)
+            => EarnedWardrobe.Enabled ? id <= 0 || EarnedWardrobe.Of(characterId).Ornaments.Contains(id)
+                : !ServerSettings.Current.EarnKoliseoOrnaments || !IsLeagueOrnament(id)
                 || SeasonOrnament(characterId) == id;
 
         /// <summary>

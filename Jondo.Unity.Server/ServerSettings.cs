@@ -107,6 +107,10 @@ namespace Jondo.Unity.Server
         /// <summary>Offer the best ranked tier's title and ornament this season. Off keeps the free wardrobe.</summary>
         public bool EarnKoliseoOrnaments { get; set; }
 
+        /// <summary>3.6 only. Require personal unlocks for titles and ornaments, including league awards.
+        /// False preserves the free wardrobe and the independent EarnKoliseoOrnaments option.</summary>
+        public bool EarnTitlesAndOrnaments { get; set; }
+
         /// <summary>Optional victory payouts by "mode:league" (use * for every league).
         /// Modes 0/1/2 = 1v1/2v2/3v3. League -1 is placement. XP in level-band basis points.
         /// Omitted fields inherit the mode wildcard then the estimated or flat payout. Zero disables a component.</summary>
