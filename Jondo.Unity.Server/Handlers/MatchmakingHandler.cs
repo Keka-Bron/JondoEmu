@@ -262,9 +262,13 @@ public static class MatchmakingHandler
         if (offer == null || offer.AlreadyIn(who)) { await Answer(Acceptance.NoWaitingInvitation); return; }
         var dungeon = DungeonManager.Get(offer.DungeonId);
         int level = session.State.CharacterLevel;
-        if (session.State.IsInFight || !FitsGroupLevel(dungeon, level, offer.RandomFor(who)) || (!offer.RandomFor(who) && !DungeonHandler.CanEnterByMatch(session, dungeon)))
+        var refusal = session.State.IsInFight ? Acceptance.PlayerOccupied
+            : !FitsGroupLevel(dungeon, level, offer.RandomFor(who)) ? Acceptance.DungeonCriterion
+            : !offer.RandomFor(who) && !DungeonHandler.CanEnterByMatch(session, dungeon) ? Acceptance.KeyNeeded
+            : Acceptance.Success;
+        if (refusal != Acceptance.Success)
         {
-            await Answer(session.State.IsInFight ? Acceptance.PlayerOccupied : Acceptance.KeyNeeded);
+            await Answer(refusal);
             await DeclineAsync(who, offer);
             return;
         }
