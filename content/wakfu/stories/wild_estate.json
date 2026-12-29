@@ -213,13 +213,11 @@
    }
   },
   {
+   "world": 719,
    "element": 20383,
    "when": "IsAchievementRunning(1638) and not IsAchievementObjectiveComplete(3079)",
    "deed": {
-    "fight": 2789,
-    "with": [
-     2790
-    ],
+    "puzzle": {"bworkball": 1, "start": [-5,0,0], "states": [[2338,1]], "crate": 2783, "crates": [[0,0,0]]},
     "won": {
      "goals": [
       3079
@@ -228,14 +226,11 @@
    }
   },
   {
+   "world": 719,
    "element": 20407,
    "when": "IsAchievementRunning(1638) and not IsAchievementObjectiveComplete(3080) and IsAchievementObjectiveComplete(3079)",
    "deed": {
-    "fight": 2789,
-    "with": [
-     2790,
-     2791
-    ],
+    "puzzle": {"bworkball": 2, "start": [-5,0,0], "states": [[2338,1]], "crate": 2783, "crates": [[0,0,0]]},
     "won": {
      "goals": [
       3080
@@ -244,15 +239,11 @@
    }
   },
   {
+   "world": 719,
    "element": 20406,
    "when": "IsAchievementRunning(1638) and not IsAchievementObjectiveComplete(3081) and IsAchievementObjectiveComplete(3080)",
    "deed": {
-    "fight": 2784,
-    "with": [
-     2789,
-     2790,
-     2791
-    ],
+    "puzzle": {"bworkball": 3, "start": [-5,0,0], "states": [[2338,1]], "crate": 2783, "crates": [[0,0,0]]},
     "won": {
      "goals": [
       3081

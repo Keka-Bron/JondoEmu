@@ -694,7 +694,7 @@ public sealed partial class Fight
     }
 
     public bool CanCast(Fighter fighter, FightSpell spell, Cell from, Cell target) =>
-        CanPay(fighter, spell, target) && InReach(fighter, spell, from, target)
+        LegalPlay(fighter, spell.Id, target) && CanPay(fighter, spell, target) && InReach(fighter, spell, from, target)
             && (from != fighter.Cell || MeetsCondition(fighter, spell, target));
 
     internal bool CanPay(Fighter fighter, FightSpell spell, Cell target) =>
@@ -713,6 +713,7 @@ public sealed partial class Fight
     private string WhyNot(Fighter? fighter, long spellUid, Cell target) =>
         fighter is null ? "it is not its turn"
         : fighter.Castable.FirstOrDefault(each => each.Uid == spellUid) is not { } spell ? "not one of its spells"
+        : !LegalPlay(fighter, spell.Id, target) ? "ineligible Bworkball target or possession"
         : !Reaches(fighter, spell, fighter.Cell, target) ? $"out of reach{(Sees(fighter.Cell, target) ? "" : " or of sight")}"
         : spell.OnFreeCellOnly && !IsFree(target) ? "the cell is taken"
         : !fighter.HasLeft(spell, target, StandingAt(target)) ? "cast enough already"
@@ -795,7 +796,8 @@ public sealed partial class Fight
                     Raise(CastEvent(FightEvent.CriticalHit), Moment.Event);
                 if (!spell.IsItem)
                     Raise(new Happening(new HashSet<int> { FightEvent.SpellBegins }, fighter, StandingAt(target)) { Spell = spell, Critical = critical }, Moment.BeforeWorkingOut);
-                new SpellRun(this, spell, critical).Go(fighter, target);
+                if (!PlayBall(fighter, spell.Id, target))
+                    new SpellRun(this, spell, critical).Go(fighter, target);
                 Raise(CastEvent(spell.IsItem ? FightEvent.AfterWeapon : FightEvent.AfterCast), Moment.Event);
             }
         }
@@ -890,6 +892,8 @@ public sealed partial class Fight
             MarkSides();
         if (_puzzle is { Kitchen: > 0 })
             OpenKitchen();
+        if (_puzzle is { Bworkball: > 0 })
+            OpenField();
         if (NestLesson is { } lesson && _fighters.Find(f => f.Team == 1 && f.Who.Breed == NannyLarva) is { } nanny)
             OpenNest(lesson, nanny);
         OfferChallenges();
@@ -1148,6 +1152,13 @@ public sealed partial class Fight
         if (_phase == FightPhase.Going && _puzzle is { } game)
         {
             Fighter player = _fighters[0];
+            if (game.Bworkball > 0)
+            {
+                if (_touchdown is null && player.Present && _ball is { Present: true })
+                    return false;
+                End(_touchdown ?? 1);
+                return true;
+            }
             if (game.Kitchen > 0)
                 return KitchenFinished(player);
             // the client's own rules take the crates away once every one of them is in its place

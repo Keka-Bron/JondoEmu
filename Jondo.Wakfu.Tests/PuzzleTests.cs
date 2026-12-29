@@ -9,6 +9,35 @@ namespace Jondo.Wakfu.Tests;
 /// <summary>The games the client plays as fights.</summary>
 public sealed class PuzzleTests
 {
+    [Fact]
+    public void Bworkball_requires_possession_and_the_opposite_end_zone()
+    {
+        if (MapTests.Client is not { } client)
+            return;
+        var spells = new FightSpells(new SpellBook(client), Monster.All(client));
+        Place entry = new(719, 0, 0, 0);
+        var rules = spells.Being(2338, 1);
+        var captain = new Challenger(1, ActorKind.Player, 1, 50, entry)
+            { Health = 600, ActionPoints = 6, MovementPoints = 6, Passives = [rules] };
+        var ball = new Challenger(-1, ActorKind.Monster, 2783, 50, entry with { X = 1 }) { Health = 1000 };
+        var fight = new Fight(1, new Arena(entry, null), [captain], [ball],
+            new HandClock(), _ => Task.CompletedTask, new Puzzle([0, 0, 0]) { Bworkball = 1 });
+        Fighter runner = fight.Fighters[0], target = fight.Fighters[1];
+        new SpellRun(fight, rules).Stand(runner);
+        fight.OpenField();
+        bool Cast(int id) => fight.Cast(runner, runner.Castable.Single(s => s.Id == id), target.Cell);
+        Assert.False(Cast(4044));
+        Assert.True(Cast(4026));
+        Assert.Same(runner, fight.BallHolder);
+        Assert.False(Cast(4044));
+        Assert.True(fight.Walk(runner, [runner.Cell, new Cell(0, 1, 0), new Cell(1, 1, 0)]));
+        Assert.Equal(1, Arena.Distance(target.Cell, runner.Cell));
+        (runner.Cell, target.Cell) = (new(-6, 0, 0), new(-7, 0, 0));
+        Assert.False(Cast(4044));
+        (runner.Cell, target.Cell) = (new(6, 0, 0), new(7, 0, 0));
+        Assert.True(Cast(4044));
+    }
+
     [Theory]
     [InlineData(3206, 3046, 3051, 2)]
     [InlineData(3206, 3047, 3053, 4)]
