@@ -10,6 +10,41 @@ namespace Jondo.Wakfu.Tests;
 public sealed class PuzzleTests
 {
     [Fact]
+    public void Quarantine_requires_three_separate_rounds_of_nearby_beer()
+    {
+        if (MapTests.Client is not { } client)
+            return;
+        var kinds = Monster.All(client);
+        var spells = new FightSpells(new SpellBook(client), kinds);
+        Place at = new(720, 1, -32, 72);
+        var player = new Challenger(1, ActorKind.Player, 1, 56, at with { X = 4 }) { Health = 600 };
+        var boss = spells.Of(kinds[2803], 70, -1, at);
+        var fight = new Fight(1, new Arena(at, null), [player], [boss], new HandClock(), _ => Task.CompletedTask, startsInPlace: true)
+        {
+            Against = new MonsterGroup(-2, new MonsterArea(720, 4, -32, 1, 1, [2803]), [])
+                { Ordeal = new Ordeal { Starts = [[4,-32,72],[1,-32,72]] } }
+        };
+        Fighter hero = fight.Fighters[0], bwork = fight.Fighters[1];
+        fight.OpenQuarantine();
+        int Hit(Fighter target) => fight.Hurt(hero, target, Puzzle.Marking, 500, new Happening(new HashSet<int>(), hero, target));
+        void Smash() => Assert.Equal(100, Hit(fight.Zones.First(z => z.Row.Id == 630).Body));
+        Assert.Equal(0, Hit(bwork));
+        bwork.Cell = new(-3,-32,72);
+        Smash();
+        Assert.Null(bwork.InState(2365));
+        bwork.Cell = new(1,-32,72);
+        Smash();
+        Smash();
+        Assert.Equal(1, bwork.InState(2365)?.Level);
+        fight.NewRound();
+        Smash();
+        Assert.Equal(2, bwork.InState(2365)?.Level);
+        fight.NewRound();
+        Smash();
+        Assert.False(bwork.Alive);
+    }
+
+    [Fact]
     public void Bworkball_requires_possession_and_the_opposite_end_zone()
     {
         if (MapTests.Client is not { } client)
