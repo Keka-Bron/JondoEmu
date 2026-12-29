@@ -511,6 +511,20 @@ namespace Jondo.Unity.Tests.World
 
         /// <summary>The winner's priority lasts its thirty minutes; a conquered prism's invulnerability shrinks with the prisms held.</summary>
         [Fact]
+        public void Winner_priority_survives_reload_without_extending_or_reappearing()
+        {
+            if (!Jondo.Unity.Protocol.Game.Wire.GameCodec.JondoVersion.StartsWith("3.6.", StringComparison.Ordinal)) return;
+            Conquests.GivePriority(Zone, 7, 1_800_000);
+            Conquests.Clear();
+            Assert.Equal(7, Conquests.PriorityIn(Zone, 1_799_999)?.AllianceId);
+            Assert.Null(Conquests.PriorityIn(Zone, 1_800_000));
+            Conquests.GivePriority(Zone, 8, 2_500_000);
+            Conquests.TakePriority(Zone);
+            Conquests.Clear();
+            Assert.Null(Conquests.PriorityIn(Zone, 2_000_000));
+        }
+
+        [Fact]
         public void The_priority_and_the_invulnerability()
         {
             Conquests.GivePriority(9006, 7, 30 * 60_000);
