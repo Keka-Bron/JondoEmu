@@ -315,6 +315,15 @@ namespace Jondo.Unity.Server.Handlers
         {
             if (quien.TeamId != 0 || !Alguno(fight)) return;
 
+            // Rakoopeur's weakness rows 215..219 (spell 23632). Stacks of
+            // the same element count once. Character equipment is irrelevant.
+            if (RuleInPlay(fight, Challenges.BossRule.AtMostTwoWeaknesses) &&
+                quien.Buffs.Puestos.Where(b => b.EffectId is >= 215 and <= 219 &&
+                                                b.Cuanto < 0 && b.Vivo(fight.RoundNumber))
+                                  .Select(b => b.EffectId).Distinct().Skip(2).Any())
+                await BreakRuleAsync(fight, Challenges.BossRule.AtMostTwoWeaknesses,
+                                     $"{quien.Name} starts with three different weaknesses");
+
             MidSpecialAllyTurnStarted(fight, quien);
 
             if (!FirstTurnOf(fight, quien))
@@ -502,6 +511,12 @@ namespace Jondo.Unity.Server.Handlers
         {
             if (!Alguno(fight) || enemigo.TeamId == 0) return;
 
+            // Check before the ordinary turn-start cleanup removes the copies.
+            if (enemigo.MonsterId == 3238 && !enemigo.EsIlusion &&
+                enemigo.Ilusiones.Any(id => fight.Buscar(id) is { EsIlusion: true, IsAlive: true }))
+                await BreakRuleAsync(fight, Challenges.BossRule.RoninNoLivingCopies,
+                                     "Ronin starts with a living illusion");
+
             await EarlySpecialEnemyTurnStartedAsync(fight, enemigo);
             await LateSpecialEnemyTurnStartedAsync(fight, enemigo);
             await MidSpecialEnemyTurnStartedAsync(fight, enemigo);
@@ -584,6 +599,13 @@ namespace Jondo.Unity.Server.Handlers
                     await BreakRuleAsync(fight, Challenges.BossRule.OneElementPerAlly,
                                          $"{quienPega.Name} changed element");
             }
+
+            // Germe (16951) selects one of four elemental lines, then kills the bud.
+            if (quien.TeamId == 0 && quienPega is { MonsterId: 6328 } && (cuanto > 0 || shieldLoss > 0)
+                && RuleInPlay(fight, Challenges.BossRule.OneBudHitPerAlly)
+                && !Notes(fight).BudVictims.Add(quien.Id))
+                await BreakRuleAsync(fight, Challenges.BossRule.OneBudHitPerAlly,
+                                     $"{quien.Name} was hit by a second bud");
 
             if (quien.TeamId == 1 && quien.MonsterId == Chadarib && (cuanto > 0 || shieldLoss > 0))
                 await BreakRuleAsync(fight, Challenges.BossRule.KardorimSpecial,
@@ -841,6 +863,11 @@ namespace Jondo.Unity.Server.Handlers
                                              Fighter quienCura, Fighter curado)
         {
             if (!Alguno(fight)) return;
+
+            // Nova's heal (4689, effect 1109) is only available to blue Bonbombes.
+            if (curado.TeamId == 0 && quienCura.MonsterId == 3725)
+                await BreakRuleAsync(fight, Challenges.BossRule.NoBonbombHealing,
+                                     $"{curado.Name} was healed by a Bonbombe");
 
             // The two boss challenges that let one side be healed by nobody, whoever heals.
             await BreakRuleAsync(fight,
@@ -1374,6 +1401,7 @@ namespace Jondo.Unity.Server.Handlers
             public Dictionary<long, long> Claims { get; } = new Dictionary<long, long>();
 
             /// <summary>The allies (summons' masters) who finished somebody off.</summary>
+            public HashSet<long> BudVictims { get; } = new();
             public HashSet<long> KillOwners { get; } = new HashSet<long>();
 
             /// <summary>The kills of whoever plays, in this turn: Two for one.</summary>

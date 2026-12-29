@@ -74,12 +74,13 @@ namespace Jondo.Unity.Tests.Content
             if (!Available) return;
             Load();
 
-            // 983 remains unimplemented. 124 "Manos limpias" (Sd!0)
+            // 1004 remains unimplemented. 124 "Manos limpias" (Sd!0)
             // is judged now, as the generic 19 it copies.
             Assert.True(Challenges.Get(124)!.Judged);
             Assert.Equal(ChallengeWatcher.ManosLimpias, Challenges.KindOf(124));
             Assert.True(Challenges.Get(296)!.Judged);
-            Assert.False(Challenges.Get(983)!.Judged);
+            Assert.True(Challenges.Get(983)!.Judged);
+            Assert.False(Challenges.Get(1004)!.Judged);
 
             // Merkator also imposes Mystique at any party size.
             var alone = Challenges.Imposed(new[] { 3534 }, new int[0], players: 1, monsterCount: 4);

@@ -154,6 +154,10 @@ namespace Jondo.Unity.Server.Managers
             NeverLineEnemyOrAlly,
             NeverDiagonalEnemyOrAlly,
             EndOnStartCell,
+            RoninNoLivingCopies,
+            AtMostTwoWeaknesses,
+            OneBudHitPerAlly,
+            NoBonbombHealing,
             EndNearEnemy5,
             EndFarFromAllies3,
             EndFarFromAllies4,
@@ -257,6 +261,10 @@ namespace Jondo.Unity.Server.Managers
             [985] = BossRule.NeverLineEnemyOrAlly,         // The forbidden line
             [1045] = BossRule.NeverDiagonalEnemyOrAlly,    // Diagonal of the void
             [1033] = BossRule.EndOnStartCell,              // Out of the ring
+            [983] = BossRule.RoninNoLivingCopies,
+            [992] = BossRule.AtMostTwoWeaknesses,
+            [1024] = BossRule.OneBudHitPerAlly,
+            [1076] = BossRule.NoBonbombHealing,
             [1023] = BossRule.EndNearEnemy5,               // Maestro Cuerbok
             [1061] = BossRule.EndFarFromAllies3,           // Mind my paws
             [1053] = BossRule.EndFarFromAllies4,           // Frozen autonomy

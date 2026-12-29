@@ -115,6 +115,76 @@ namespace Jondo.Unity.Tests.Combat
         }
 
         [Fact]
+        public async Task Ronin_checks_only_surviving_copies_of_the_boss()
+        {
+            if (!Available) return;
+            Load();
+            var (fight, _, _, boss) = Fight(983, 991983);
+            boss.MonsterId = 3238;
+            var copy = fight.Buscar(-2);
+            copy.EsIlusion = true;
+            await ChallengeWatcher.EnemyTurnStartedAsync(fight, boss);
+            boss.Ilusiones.Add(copy.Id);
+            copy.CurrentHP = 0;
+            await ChallengeWatcher.EnemyTurnStartedAsync(fight, boss);
+            Assert.DoesNotContain(983, fight.ChallengesBroken);
+            copy.CurrentHP = 100;
+            await ChallengeWatcher.EnemyTurnStartedAsync(fight, boss);
+            Assert.Contains(983, fight.ChallengesBroken);
+        }
+
+        [Fact]
+        public async Task Rakoopeur_counts_distinct_active_weaknesses_on_one_ally()
+        {
+            if (!Available) return;
+            Load();
+            var (fight, a, b, _) = Fight(992, 991992);
+            void Weak(Fighter f, int effect, int delay = 0) => f.Buffs.Restaurar(new Buff
+                { EffectId = effect, Cuanto = -10, EmpiezaEnRonda = fight.RoundNumber + delay });
+            Weak(a, 215);
+            Weak(a, 215);
+            Weak(a, 218);
+            Weak(a, 217, 1);
+            Weak(b, 219);
+            await ChallengeWatcher.AllyTurnStartedAsync(fight, a);
+            Assert.DoesNotContain(992, fight.ChallengesBroken);
+            Weak(a, 219);
+            await ChallengeWatcher.AllyTurnStartedAsync(fight, a);
+            Assert.Contains(992, fight.ChallengesBroken);
+        }
+
+        [Fact]
+        public async Task Bud_explosions_are_counted_per_ally()
+        {
+            if (!Available) return;
+            Load();
+            var (fight, a, b, bud) = Fight(1024, 992024);
+            bud.MonsterId = 6328;
+            await ChallengeWatcher.DamagedAsync(fight, a, 0, bud, 1);
+            await ChallengeWatcher.DamagedAsync(fight, a, 4, bud, 1);
+            await ChallengeWatcher.DamagedAsync(fight, b, 4, bud, 1);
+            Assert.DoesNotContain(1024, fight.ChallengesBroken);
+            var next = fight.Buscar(-2);
+            next.MonsterId = 6328;
+            await ChallengeWatcher.DamagedAsync(fight, a, 4, next, 2);
+            Assert.Contains(1024, fight.ChallengesBroken);
+        }
+
+        [Fact]
+        public async Task Bonbomb_healing_only_fails_on_an_ally()
+        {
+            if (!Available) return;
+            Load();
+            var (fight, a, b, bomb) = Fight(1076, 992076);
+            bomb.MonsterId = 3725;
+            await ChallengeWatcher.HealedAsync(fight, a, b);
+            await ChallengeWatcher.HealedAsync(fight, bomb, fight.Buscar(-2));
+            Assert.DoesNotContain(1076, fight.ChallengesBroken);
+            await ChallengeWatcher.HealedAsync(fight, bomb, b);
+            Assert.Contains(1076, fight.ChallengesBroken);
+        }
+
+        [Fact]
         public void The_four_are_offered()
         {
             if (!Available) return;
