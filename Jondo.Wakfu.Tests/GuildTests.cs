@@ -92,6 +92,7 @@ public sealed class GuildTests : IAsyncLifetime
             Assert.Equal("The Loose Cogs", (await first.WaitForAsync("GuildCreated")).ShortText());
             ProtoReader guild = (await GuildOfAsync(first))!;
             Assert.Equal(("The Loose Cogs", 2, 1), (guild.Text(5), guild.Messages(13).Count(), guild.Messages(14).Count()));
+            Assert.Equal((7500L, 0L), (guild.Number(10), guild.Number(11) ?? 0));              // what it can earn in a week, and has
             WireReader seen = await second.WaitForAsync("GuildSeen");
             Assert.Equal(firstId, seen.Long());
 

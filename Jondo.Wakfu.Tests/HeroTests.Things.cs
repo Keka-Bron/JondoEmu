@@ -170,6 +170,21 @@ public sealed partial class HeroTests
     }
 
     [Fact]
+    public async Task A_hero_comes_into_the_guild_of_its_leader_with_no_questions()
+    {
+        if (MapTests.Client is null)
+            return;
+        const byte social = 6;
+        using FakeClient client = await EnterAsync("one", _hero, "Tilvena");
+        await client.SayAsync("HeroFollowRequest", WorldChannel, new WireWriter().Long(_first).ToArray());
+        Assert.Equal(FollowerAnswer.Ok, (await client.WaitForAsync("FollowerAnswer")).Byte());
+        await client.SayAsync("GuildInviteRequest", social, new WireWriter().ShortText("Belnador").ToArray());
+        await client.WaitForAsync("GuildNews");
+        await SettleAsync(client);
+        Assert.Equal(new[] { _first, _hero }.Order(), _store.Storage.Guilds.All().Single().Members.Select(each => each.Id).Order());
+    }
+
+    [Fact]
     public async Task The_pet_of_a_hero_eats_what_either_of_them_has()
     {
         if (MapTests.Client is null)

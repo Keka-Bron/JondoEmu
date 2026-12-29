@@ -211,8 +211,19 @@ public sealed partial class GuildHandler : IAsyncDisposable
         await ShowAsync(client, Of(client));
     }
 
-    private Task GiveAllAsync(WakfuConnection client, Guild? guild) =>
-        client.Character is { } character ? client.SendAsync(new OwnGuild(character.Id, character.Nation, guild?.Sheet) { Rank = RankOf(character), Ballot = BallotOf(character) }) : Task.CompletedTask;
+    private Task GiveAllAsync(WakfuConnection client, Guild? guild) => client.Character is { } character ? GiveAllAsync(client, character, guild) : Task.CompletedTask;
+
+    private Task GiveAllAsync(WakfuConnection client, Characters.WakfuCharacter character, Guild? guild)
+    {
+        DateTimeOffset now = _clock.GetUtcNow();
+        return client.SendAsync(new OwnGuild(character.Id, character.Nation, guild?.SheetAt(now, GameTime(now.UtcDateTime))) { Rank = RankOf(character), Ballot = BallotOf(character) });
+    }
+
+    /// <summary>The moment as the clock the client was given counts it.</summary>
+    public Func<DateTime, DateTime> GameTime { get; set; } = now => now;
+
+    /// <summary>The heroes that go with a player.</summary>
+    public Func<WakfuConnection, IReadOnlyList<Characters.WakfuCharacter>> HeroesOf { get; set; } = _ => [];
 
     /// <summary>Somebody has just come in: it gets its guild, and the others hear of it.</summary>
     public async Task ArriveAsync(WakfuConnection client)
@@ -305,6 +316,12 @@ public sealed partial class GuildHandler : IAsyncDisposable
     {
         if (client.Character is not { } character || Of(client) is not { } guild || !guild.May(character.Id, GuildRight.AddMember) || guild.Members.Count >= RoomIn(guild))
             return;
+        if (HeroesOf(client).FirstOrDefault(each => string.Equals(each.Name, name, StringComparison.OrdinalIgnoreCase)) is { } hero)
+        {
+            await JoinAsync(client, hero, guild);
+            return;
+        }
+
         if (_population.Named(name) is not { } other || other == client || other.StaffMode)
         {
             await client.SendAsync(new GuildError(GuildProblem.NotFound));
@@ -325,6 +342,21 @@ public sealed partial class GuildHandler : IAsyncDisposable
 
         _asked.Add(other, new StrongBox<long>(guild.Id));
         await other.SendAsync(new GuildInvitation(character.Name, guild.Name));
+    }
+
+    /// <summary>A hero comes in by the word of who plays it: there is nobody else to ask.</summary>
+    private async Task JoinAsync(WakfuConnection client, Characters.WakfuCharacter hero, Guild guild)
+    {
+        if (Of(hero.Id) is not null)
+        {
+            await client.SendAsync(new GuildError(GuildProblem.OtherInGuild));
+            return;
+        }
+
+        var member = new GuildMemberSheet(hero.Id, hero.AccountId, hero.Name, guild.FirstRank, 0, hero.Experience, hero.Breed, false) { Nation = hero.Nation, LastSeen = Now };
+        await ChangeAsync(guild.With(member), new GuildMemberAdded(member));
+        await GiveAllAsync(client, hero, Of(hero.Id));
+        _log($"character {hero.Id}, a hero, joins guild {guild.Id}");
     }
 
     private async Task AnswerAsync(WakfuConnection client, bool yes)

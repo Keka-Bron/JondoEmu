@@ -221,6 +221,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _chests.AddTo(_handlers);
         _guilds = new GuildHandler(storage.Guilds, _items, _population, clock ?? TimeProvider.System, log);
         _guilds.AddTo(_handlers);
+        (_guilds.HeroesOf, _guilds.GameTime) = (heroes.With, now => Jondo.Wakfu.Server.World.YearOfEvents.At(now, settings.Rules().Calendar));
         _items.FromGuild = _guilds.EffectsOn;
         var ladders = new LadderHandler(storage.Feats, _guilds, clock ?? TimeProvider.System, log);
         _seasons = new SeasonRewards(storage.Feats, storage.Prizes);

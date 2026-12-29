@@ -46,13 +46,13 @@ public sealed record GuildBonusSheet(int Id, long Bought, long Active)
 public sealed record GuildSheet(GuildMark Mark, string Description, string Message, int Points, int TotalPoints,
     IReadOnlyList<GuildRankSheet> Ranks, IReadOnlyList<GuildMemberSheet> Members, IReadOnlyList<GuildBonusSheet> Bonuses)
 {
-    /// <summary>Below zero there is no limit to what it earns in a week.</summary>
-    private const int NoLimit = -1;
+    /// <summary>The most it can earn in a week, what it has earned in one, and which: the client shows none of another week than its own.</summary>
+    public (int Limit, int Earned, int Week) Weekly { get; init; }
 
     internal byte[] Pack()
     {
         ProtoWriter guild = new ProtoWriter().Number(1, Mark.Id).Number(2, Mark.Level).Number(3, Mark.Blazon).Text(5, Mark.Name)
-            .Text(6, Description).Text(7, Message).Number(8, Points).Number(9, TotalPoints).Number(10, NoLimit).Number(11, 0).Number(12, 0);
+            .Text(6, Description).Text(7, Message).Number(8, Points).Number(9, TotalPoints).Number(10, Weekly.Limit).Number(11, Weekly.Earned).Number(12, Weekly.Week);
         foreach (GuildRankSheet rank in Ranks)
             guild.Message(13, rank.Pack());
         foreach (GuildMemberSheet member in Members)
