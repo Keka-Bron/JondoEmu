@@ -87,6 +87,130 @@ public sealed partial class HeroTests
         }
     }
 
+    [Fact]
+    public async Task Who_has_a_scroll_is_who_learns_from_it()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        const int learns = ItemUses.Use.Experience;
+        Item scroll = new ItemBook(folder).Items.Values.First(item => item.Actions is [{ Kind: learns, Consumes: true } only] && ItemUses.NumbersOf(only).First() > 0);
+        int worth = ItemUses.NumbersOf(scroll.Actions[0]).First();
+        long uid = Give(_hero, scroll.Id, 2);
+        using FakeClient client = await EnterWithHeroAsync();
+        await client.SayAsync("ItemUseRequest", WorldChannel, new WireWriter().Int(scroll.Actions[0].Id).Long(uid).ToArray());
+        await SettleAsync(client);
+        Assert.Equal(1, Has(_hero).Find(uid)!.Quantity);
+        Assert.Equal((100_000L, 50_000L + worth), (_store.Find(_first)!.Experience, _store.Find(_hero)!.Experience));
+    }
+
+    [Fact]
+    public async Task What_comes_out_of_a_thing_of_a_hero_is_for_the_hero()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        Item whole = new ItemBook(folder).Items.Values.First(item => item.Actions is [{ Kind: ItemUses.Use.SplitSet, Consumes: true }] && item.ToUse.Length == 0);
+        long uid = Give(_hero, whole.Id);
+        using FakeClient client = await EnterWithHeroAsync();
+        await client.SayAsync("ItemUseRequest", WorldChannel, new WireWriter().Int(whole.Actions[0].Id).Long(uid).ToArray());
+        await SettleAsync(client);
+        Assert.Empty(Pockets(_first));
+        Assert.True(Pockets(_hero).Length > 1);
+        Assert.Null(Has(_hero).Find(uid));
+    }
+
+    [Fact]
+    public async Task What_a_hero_has_goes_into_what_its_leader_makes()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        var tables = CraftTable.All(folder);
+        var book = new ItemBook(folder);
+        WorldElement tap = new WorldElements(folder).Of(527).Values.First(each => each.Kind == ElementKind.CraftTable && int.TryParse(each.Parameter, out int id) && tables.ContainsKey(id));
+        CraftTable table = tables[int.Parse(tap.Parameter)];
+        Recipe recipe = Recipe.All(folder).Values.Where(each => each.Craft == table.Craft && (table.Recipes.Count == 0 || table.Recipes.Contains(each.Id)) && each.Level <= 1 && each.When.Length == 0 && each.Luck == 100
+            && each.Ingredients.Select(part => part.Item).Distinct().Count() > 1 && each.Ingredients.All(part => book.Items[part.Item] is { IsForQuests: false, IsForAccountQuests: false })).MinBy(each => each.Milliseconds)!;
+        var (kind, quantity) = recipe.Ingredients[0];
+        Give(_hero, kind, quantity + 1);
+        foreach (var part in recipe.Ingredients.Skip(1))
+            Give(_first, part.Item, part.Quantity);
+        _store.Save(_store.Find(_first)! with { Place = new Place(527, tap.X, tap.Y, tap.Altitude) });
+        using FakeClient client = await EnterWithHeroAsync();
+        await client.SayAsync("MakeRequest", WorldChannel, new WireWriter().Long(tap.Id).Int(recipe.Id).Int(1).ToArray());
+        await client.WaitForAsync("MakingBegins");
+        await Task.Delay(TimeSpan.FromMilliseconds(recipe.Milliseconds));
+        await client.SayAsync("OccupationEndRequest", WorldChannel, new WireWriter().Byte(OccupationEndRequest.Done).Short(Occupation.Making).ToArray());
+        Assert.Equal(MakingAnswer.Fine, (await client.WaitForAsync("MakingAnswer")).Byte());
+        await SettleAsync(client);
+        Assert.Equal(recipe.Products.Select(each => each.Item).Order(), Pockets(_first).Select(each => each.Kind).Order());
+        Assert.Equal([(kind, 1)], Pockets(_hero).Select(each => (each.Kind, each.Quantity)));
+    }
+
+    [Fact]
+    public async Task What_each_has_drunk_goes_to_the_fight_with_that_one_alone()
+    {
+        if (MapTests.Client is null)
+            return;
+        const int potion = 27576, state = 6254;
+        var spells = new SpellBook(MapTests.Client);
+        Assert.Contains((FighterStat.MoreExperience, 1), spells.State(state)!.Effects.Select(spells.Effect).Select(each => StatChange.Of(each!) ?? default));
+        long uid = Give(_hero, potion, 2), own = Give(_first, potion);
+        using FakeClient client = await EnterWithHeroAsync();
+        WakfuConnection me = Of(Player);
+        bool Took(long who) => _server.Parts.Fights.Challengers!.Of(_store.Find(who)!, me).Passives.Any(each => each.Id == -state);
+        await client.SayAsync("ItemEffectsRequest", WorldChannel, new WireWriter().Long(uid).Byte(0).ToArray());
+        await SettleAsync(client);
+        Assert.Equal((false, true), (Took(_first), Took(_hero)));
+        Assert.Empty(me.States);
+        Assert.Equal(1, Has(_hero).Find(uid)!.Quantity);
+        await client.SayAsync("ItemEffectsRequest", WorldChannel, new WireWriter().Long(own).Byte(0).ToArray());
+        await SettleAsync(client);
+        Assert.Equal((true, true), (Took(_first), Took(_hero)));
+        _store.Storage.Traits.Forget(_hero, _store.Storage.Traits.Starting(_hero, "state:").Single().Key);
+        Assert.Equal((true, false), (Took(_first), Took(_hero)));
+    }
+
+    [Fact]
+    public async Task The_pet_of_a_hero_eats_what_either_of_them_has()
+    {
+        if (MapTests.Client is null)
+            return;
+        const int pet = 15819, meal = 18378;
+        long its = Give(_hero, pet), own = Give(_first, meal, 2);
+        using FakeClient client = await EnterWithHeroAsync();
+        await client.SayAsync("PetFeedRequest", WorldChannel, new WireWriter().Long(its).Long(own).Int(1).ToArray());
+        WireReader told = await client.WaitForAsync("PetChanged");
+        Assert.Equal((_hero, its), (told.Long(), told.Long()));
+        await SettleAsync(client);
+        Assert.Equal(1, Has(_first).Find(own)!.Quantity);
+        Assert.True(Has(_hero).Find(its)!.Pet!.Experience > 0);
+    }
+
+    [Fact]
+    public async Task What_a_hero_has_is_sold_out_of_as_many_piles_as_it_takes()
+    {
+        if (MapTests.Client is null)
+            return;
+        long balm = Give(_hero, Balm, 5);
+        Give(_first, Balm, 1);
+        _store.Save(_store.Find(_first)! with { Place = new Place(527, -2, -28, 3) });                 // by the board of the market
+        using FakeClient client = await EnterWithHeroAsync();
+        long pockets = PocketsOf(_hero), apart = _store.Storage.Items.NextUid();
+        await client.SayAsync("MoveItemRequest", WorldChannel, new WireWriter().Long(balm).Long(pockets).Long(pockets).Short(9).Bool(true).Long(apart).Short(2).ToArray());
+        await SettleAsync(client);
+        Assert.Equal(2, Pockets(_hero).Length);
+        async Task<MarketAnswer> SellAsync(int quantity)
+        {
+            await client.SayAsync("MarketSellRequest", WorldChannel, new WireWriter().Long(balm).Int(quantity).Long(100).Byte(0).ToArray());
+            return (MarketAnswer)(await client.WaitForAsync("MarketSellResult")).Byte();
+        }
+
+        Assert.Equal(MarketAnswer.NotSoMany, await SellAsync(6));
+        Assert.Equal(MarketAnswer.Done, await SellAsync(4));
+        await SettleAsync(client);
+        Assert.Equal(1, Pockets(_hero).Sum(item => item.Quantity));
+        Assert.Equal([(Balm, 0, 1)], Pockets(_first));
+    }
+
     /// <summary>The larvae leave their powder to who is at the quest that asks for it, whichever of those that are together.</summary>
     [Fact]
     public async Task What_monsters_leave_for_a_quest_falls_to_who_is_at_it_until_it_has_enough()

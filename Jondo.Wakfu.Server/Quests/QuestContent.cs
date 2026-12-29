@@ -59,6 +59,9 @@ public sealed record GoalContent
     /// <summary>Using one of these things of the world.</summary>
     public IReadOnlyList<long> Use { get; init; } = [];
 
+    /// <summary>A prior objective required for this character when the client delegates ordering to a scenario.</summary>
+    public int RequiresGoal { get; init; }
+
     /// <summary>Being in this world, wherever.</summary>
     public long World { get; init; }
 

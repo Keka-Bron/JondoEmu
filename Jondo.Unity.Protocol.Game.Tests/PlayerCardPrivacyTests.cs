@@ -1,4 +1,3 @@
-#if !JONDO_MODERN_PROTOCOL   // the switches and these two rankings are mapped for 3.6 alone
 using Google.Protobuf;
 using Jondo.Unity.Protocol.Game.Wire;
 using Xunit;
@@ -9,6 +8,7 @@ public sealed class PlayerCardPrivacyTests
 {
     private readonly GameCodec _codec = new();
 
+#if !JONDO_MODERN_PROTOCOL   // the switches are mapped for 3.6 alone
     [Fact]
     public void EquipmentOffKeepsGeneralAndRankingAndAnEmptySelectionHidesEverything()
     {
@@ -17,6 +17,9 @@ public sealed class PlayerCardPrivacyTests
         Check([], [], [34, 0]);
     }
 
+#endif
+
+#if !JONDO_PROTOCOL_3_8_1_2
     [Fact]
     public void RankingTabCarriesDreamPositionAndSeparateArenaFormats()
     {
@@ -33,7 +36,25 @@ public sealed class PlayerCardPrivacyTests
         Assert.Equal(dream, Assert.IsType<PlayerCardRankingEntryCaseDreams>(ranks[0].RankingCase).Value);
         Assert.Equal(modes, Assert.IsType<PlayerCardRankingEntryCaseArena>(ranks[1].RankingCase).Value.Modes);
     }
+#endif
 
+#if JONDO_PROTOCOL_DECEMBER
+    [Fact]
+    public void DecemberRankingsUseTheFieldsItsLadderViewReads()
+    {
+        var info = new PlayerCardRankingInformation([
+            new(new PlayerCardRankingEntryCaseDreams(new(Turn: 3, Waves: 7, Rank: 42, Intensity: 16))),
+            new(new PlayerCardRankingEntryCaseArena(new([new(ArenaType.ThreeVsThree, Rating: 9, Rank: 5, WinRate: 40)])))]);
+        var frame = _codec.Encode(new GameFrame(new PlayerCardTabResponse(new PlayerCardTabResponseCaseSuccess(
+            new(new PlayerCardTabSuccessCaseRanking(info)))), 1));
+        var content = Convert.ToHexString(_codec.ReadEnvelope(frame).Content.Value.ToByteArray());
+        // lbz: turn 2, intensity 3, waves 4, rank 5. lca: win rate 1, mode 2, rating 3, rank 4.
+        Assert.Contains("0A08" + "1003" + "1810" + "2007" + "282A", content);
+        Assert.Contains("0A08" + "0828" + "1002" + "1809" + "2005", content);
+    }
+#endif
+
+#if !JONDO_MODERN_PROTOCOL
     private void Check(PlayerCardTab[] tabs, byte[] request, byte[] success)
     {
         var encoded = _codec.Encode(new GameFrame(new PlayerCardVisibilityRequest(tabs), -1));
@@ -48,5 +69,5 @@ public sealed class PlayerCardPrivacyTests
         Assert.Null(reply.Uid);
         Assert.Equal(success, reply.Content.Value.ToByteArray());
     }
-}
 #endif
+}

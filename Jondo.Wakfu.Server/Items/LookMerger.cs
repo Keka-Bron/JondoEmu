@@ -20,27 +20,29 @@ public sealed class LookMerger(ItemHandler items, Action<string> log)
 
     private async Task MergeAsync(WakfuConnection client, LookMergeRequest asked)
     {
-        if (client is not { Character: { } character, Belongings: { } belongings } || items.IsBusy(client))
+        if (client is not { Character: { } character } || items.IsBusy(client))
             return;
-        if (belongings.Find(asked.With) is not { Bag: > 0 } with || belongings.KindOf(with)?.Actions.Any(action => action.Kind == Merger) != true
-            || FamilyOf(belongings, asked.Uid) is not { } family || FamilyOf(belongings, asked.Other) != family || asked.Uid == asked.Other
-            || belongings.Find(asked.Uid) is not { } item || belongings.Find(asked.Other) is not { } other || LooksOf(other) is var look && (look == item.Kind || look == LooksOf(item)))
+        // Each of the three can be in the bags of another of its characters.
+        if (items.With(client, asked.With) is not { } first || first.Find(asked.With) is not { Bag: > 0 } with || first.KindOf(with)?.Actions.Any(action => action.Kind == Merger) != true
+            || items.With(client, asked.Uid) is not { } belongings || items.With(client, asked.Other) is not { } last
+            || FamilyOf(belongings, asked.Uid) is not { } family || FamilyOf(last, asked.Other) != family || asked.Uid == asked.Other
+            || belongings.Find(asked.Uid) is not { } item || last.Find(asked.Other) is not { } other || LooksOf(other) is var look && (look == item.Kind || look == LooksOf(item)))
         {
             log($"character {character.Id} cannot give {asked.Uid} the looks of {asked.Other}");
             return;
         }
 
-        List<ItemChange> used = [.. belongings.Remove(with.Uid, 1), .. belongings.Remove(other.Uid)];
+        List<ItemChange> used = [.. first.Remove(with.Uid, 1), .. last.Remove(other.Uid)];
         belongings.Change(item.Uid, each => each with { Look = look });
         await client.SendAsync(new InventoryChanges(used, Announced: false));
         await client.SendAsync(new LookMerged(item.Uid, look));
     }
 
-    private static async Task UnmergeAsync(WakfuConnection client, long uid)
+    private async Task UnmergeAsync(WakfuConnection client, long uid)
     {
-        if (client.Belongings?.Find(uid) is not { Look: not 0, Bag: > 0 })
+        if (items.With(client, uid) is not { } belongings || belongings.Find(uid) is not { Look: not 0, Bag: > 0 })
             return;
-        client.Belongings.Change(uid, each => each with { Look = 0 });
+        belongings.Change(uid, each => each with { Look = 0 });
         await client.SendAsync(new LookUnmerged(uid));
     }
 

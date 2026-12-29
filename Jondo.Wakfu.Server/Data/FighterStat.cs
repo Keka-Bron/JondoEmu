@@ -70,6 +70,10 @@ public enum FighterStat
     BreezeGiven = 113,
     HealsPerformed = 114,
     OuginakResource = 117,
+
+    /// <summary>What the potions of experience and of loot add, in hundredths, to what is won in a fight.</summary>
+    MoreExperience = 118,
+    MoreLoot = 119,
     ArmorGiven = 120,
     ArmorReceived = 121,
 

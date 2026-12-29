@@ -108,14 +108,14 @@ public sealed class PetHandler(ItemHandler items, LooksHandler looks, Population
 
     private async Task FeedAsync(WakfuConnection client, PetFeedRequest asked)
     {
-        if (items.IsBusy(client) || client.Belongings is not { } belongings || belongings.Find(asked.Food) is not { Bag: > 0 } food || food.Uid == asked.Pet
+        if (items.IsBusy(client) || items.With(client, asked.Food) is not { } belongings || belongings.Find(asked.Food) is not { Bag: > 0 } food || food.Uid == asked.Pet
             || belongings.KindOf(food) is not { } kind || asked.Quantity <= 0 || asked.Quantity > food.Quantity)
             return;
         int Gives(int use) => kind.Actions.FirstOrDefault(action => action.Kind == use) is { Values: [var value, ..] } && int.TryParse(value, out int number) ? number : 0;
-        if (belongings.Find(asked.Pet)?.Pet is null)
+        if (items.With(client, asked.Pet)?.Find(asked.Pet)?.Pet is null)
             return;
         await ChangeAsync(client, asked.Pet, (its, pet) => PetCare.Later(its, pet, clock.GetUtcNow()), hungry: true);
-        if (client.Belongings != belongings || belongings.Find(food.Uid) != food)
+        if (items.With(client, food.Uid) is not { } still || still.Owner != belongings.Owner || still.Find(food.Uid) != food)
             return;
         int taken = 0;
         await ChangeAsync(client, asked.Pet, (its, pet) =>
@@ -124,16 +124,17 @@ public sealed class PetHandler(ItemHandler items, LooksHandler looks, Population
                 return null;
             taken = fed.Taken;
             return fed.Pet;
-        }, cost: () => (food, taken));
+        }, cost: () => (food, taken), from: () => still);
         if (taken == 0)
             log($"character {belongings.Owner}: its pet does not want item {kind.Id}");
     }
 
     private async Task DyeAsync(WakfuConnection client, PetLookRequest asked)
     {
-        if (items.IsBusy(client) || client.Belongings is not { } bags)
+        if (items.IsBusy(client))
             return;
         OwnedItem? spent = null;
+        Belongings? of = null;
         await ChangeAsync(client, asked.Pet, (kind, pet) =>
         {
             if (kind.Dyes.Count == 0)
@@ -143,24 +144,24 @@ public sealed class PetHandler(ItemHandler items, LooksHandler looks, Population
                 return null;
             if (dye != kind.Dyes[0])
             {
-                spent = bags.Bags.SelectMany(b => bags.In(b.Uid)).Where(i => i.Kind == dye).MinBy(i => i.Locked);
+                (of, spent) = items.AllOf(client).Select(bags => (bags, bags.Bags.SelectMany(b => bags.In(b.Uid)).Where(i => i.Kind == dye).MinBy(i => i.Locked))).FirstOrDefault(each => each.Item2 != null);
                 if (spent == null)
                     return null;
             }
             return pet with { Dye = dye };
-        }, cost: () => (spent, spent == null ? 0 : 1));
+        }, cost: () => (spent, spent == null ? 0 : 1), from: () => of);
     }
 
     private async Task ChangeAsync(WakfuConnection client, long uid, Func<PetKind, PetSheet, PetSheet?> how, bool hungry = false,
-        Func<(OwnedItem? Supply, int Count)>? cost = null)
+        Func<(OwnedItem? Supply, int Count)>? cost = null, Func<Belongings?>? from = null)
     {
-        if (client.Character is not { } character || client.Belongings is not { } belongings || belongings.Find(uid) is not { Pet: { } before } item
+        if (client.Character is not { } character || items.With(client, uid) is not { } belongings || belongings.Find(uid) is not { Pet: { } before } item
             || items.Book?.Pets.GetValueOrDefault(item.Kind) is not { } kind || how(kind, before) is not { } now || now == before)
             return;
         var (supply, count) = cost?.Invoke() ?? (null, 0);
-        if (!belongings.Care(item, now, supply, count, out var changes))
+        if (!belongings.Care(item, now, supply, count, out var changes, from?.Invoke()))
             return;
-        await client.SendAsync(new PetChanged(character.Id, uid, before, now, hungry && now.LastHungry != before.LastHungry && now.AsleepWith == 0));
+        await client.SendAsync(new PetChanged(belongings.Owner, uid, before, now, hungry && now.LastHungry != before.LastHungry && now.AsleepWith == 0));
         if (changes.Count > 0)
             await client.SendAsync(new InventoryChanges(changes, Announced: false));
         if (client.Character?.Id != character.Id)

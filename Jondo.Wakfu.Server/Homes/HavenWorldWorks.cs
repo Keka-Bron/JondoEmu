@@ -270,7 +270,7 @@ public sealed partial class HavenWorldHandler
     /// <summary>Turns items into what the buildings are made of: as much as the level of each.</summary>
     private async Task CollectAsync(WakfuConnection client, HavenCollectRequest asked)
     {
-        if (items.IsBusy(client) || client.Belongings is not { } belongings || !IsBeside(client, HavenWorld.Collector))
+        if (items.IsBusy(client) || client.Belongings is null || !IsBeside(client, HavenWorld.Collector))
             return;
         await _turn.WaitAsync();
         try
@@ -281,7 +281,7 @@ public sealed partial class HavenWorldHandler
             List<ItemChange> news = [];
             foreach (var (uid, quantity) in asked.Items)
             {
-                if (belongings.Find(uid) is not { Bag: > 0, Locked: false } item || belongings.KindOf(item) is not { CanBeTraded: true } kind)
+                if (items.With(client, uid) is not { } belongings || belongings.Find(uid) is not { Bag: > 0, Locked: false } item || belongings.KindOf(item) is not { CanBeTraded: true } kind)
                     continue;
                 int worth = Math.Max(1, kind.Level), taken = Math.Min(Math.Min(quantity, item.Quantity), (HavenWorld.MostResources - world.Resources) / worth);
                 if (taken <= 0)

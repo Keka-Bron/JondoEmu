@@ -99,10 +99,14 @@ public sealed partial class NationHandler : IAsyncDisposable
             if (old?.CharacterId != candidates[0].CharacterId)
                 store.Dissolve(nation);
             log($"character {candidates[0].CharacterId} governs nation {nation} with {candidates[0].Votes} votes");
-            await TellAsync(nation, new VoteEnds(election, election + _mandate, _voting, candidates.Count > 1,
+            await TellAsync(nation, new VoteEnds(election, election + _mandate, _voting, candidates.Count > 1 || old?.CharacterId != candidates[0].CharacterId,
                 characters.Find(candidates[0].CharacterId)?.Name, old is null ? null : characters.Find(old.CharacterId)?.Name));
             foreach (WakfuConnection client in population.Everybody())
                 await Population.TellAsync([(client, NationsNow)]);
+            // Whoever governs now, and whoever did, have other rights from this moment.
+            await TellAsync(nation, GovernmentOf(nation));
+            foreach (long who in new[] { candidates[0].CharacterId, old?.CharacterId ?? 0 }.Distinct())
+                await RankedAsync(who);
         }
     }
 
@@ -287,7 +291,15 @@ public sealed partial class NationHandler : IAsyncDisposable
     }
 
     /// <summary>Tells a player how the nations are.</summary>
-    public Task ArriveAsync(WakfuConnection client) => _protectors.Count == 0 ? Task.CompletedTask : client.SendAsync(NationsNow);
+    public async Task ArriveAsync(WakfuConnection client)
+    {
+        if (_protectors.Count > 0)
+            await client.SendAsync(NationsNow);
+    }
+
+    /// <summary>Tells who comes in while its nation votes.</summary>
+    public Task TellVoteAsync(WakfuConnection client) => client.Character is { Nation: not 0 and var nation } && _begun.ContainsKey(nation)
+        ? client.SendAsync(new VoteBegins(ElectionAt(nation), _voting)) : Task.CompletedTask;
 
     private NationsNow NationsNow => new([.. All.Select(SheetOf)]);
 

@@ -602,7 +602,7 @@ public sealed partial class FightHandler(
     {
         List<(int Item, int Quantity)> loot = [];
         AwakeStele? stele = boss != 0 ? run?.Stele : null;
-        int better = 100 + Rules().DropBonusPercent;
+        int better = (100 + Rules().DropBonusPercent) * (100 + Math.Max(0, winner.Stat(FighterStat.MoreLoot))) / 100;
         long world = client.Character?.Place.World ?? 0;
         IEnumerable<(int Item, int Quantity)> ofThePlace = WorldLoots.Where(each => beaten.Any(monster => each.IsFor(world, monster.Level)) && Random.Shared.NextDouble() < each.Chance * better / 100)
             .SelectMany(each => each.List.Draw(Random.Shared));
@@ -723,7 +723,7 @@ public sealed partial class FightHandler(
 
             var run = rewards.RunOf(client.Run);
             int wisdom = fighter.Stat(FighterStat.Wisdom) + fight.Met.Wisdom + (result.DungeonBoss != 0 ? run?.Stele?.Bonus ?? 0 : 0);
-            long baseXp = FightRewards.Earned(share, run, fighter.Alive, rift);
+            long baseXp = WakfuRules.More(FightRewards.Earned(share, run, fighter.Alive, rift), Math.Max(0, fighter.Stat(FighterStat.MoreExperience)));
             long earned = WakfuRules.More(WakfuRules.More(baseXp, Math.Clamp(wisdom, 0, 200)), Rules().ExperienceBonusPercent);
             if (fighter.Who.Hero is { } hero)
             {

@@ -870,6 +870,44 @@ namespace Jondo.Unity.Tests.Combat
             Assert.Contains(ChallengeWatcher.Versatil, fight.ChallengesBroken);
         }
 
+        [Theory]
+        [InlineData(0, 5)]
+        [InlineData(5, 0)]
+        public async Task Contamination_counts_personal_turns_from_the_first_loss(int life, int shield)
+        {
+            if (!Available) return;
+            Load();
+            var (fight, a, b, enemy) = Fight(47, 8_960_109_047);
+            await ChallengeWatcher.DamagedAsync(fight, a, life, enemy, 1, shield);
+            for (int i = 0; i < 3; i++) await ChallengeWatcher.AllyTurnStartedAsync(fight, b);
+            await ChallengeWatcher.AllyTurnStartedAsync(fight, a);
+            await ChallengeWatcher.DamagedAsync(fight, a, 1, enemy, 1);
+            await ChallengeWatcher.AllyTurnStartedAsync(fight, a);
+            Assert.DoesNotContain(47, fight.ChallengesBroken);
+            await ChallengeWatcher.AllyTurnStartedAsync(fight, a);
+            Assert.Contains(47, fight.ChallengesBroken);
+        }
+
+        [Fact]
+        public async Task Contamination_ignores_summons_prevented_hits_and_dead_allies()
+        {
+            if (!Available) return;
+            Load();
+            var (fight, a, b, enemy) = Fight(47, 8_960_109_048);
+            var summon = new Fighter { Id = -5, TeamId = 0, CurrentHP = 50, MaxHP = 50, Invocador = a.Id, IsMonster = true };
+            fight.AddPlayer(summon);
+            await ChallengeWatcher.DamagedAsync(fight, summon, 1, enemy, 1);
+            await ChallengeWatcher.DamagedAsync(fight, b, 0, enemy, 1);
+            await ChallengeWatcher.DamagedAsync(fight, a, 5, enemy, 1);
+            a.CurrentHP = 0;
+            await ChallengeWatcher.AllyDiedAsync(fight, a, enemy);
+            a.CurrentHP = 10;
+            for (int i = 0; i < 3; i++)
+                foreach (var ally in new[] { summon, a, b })
+                    await ChallengeWatcher.AllyTurnStartedAsync(fight, ally);
+            Assert.DoesNotContain(47, fight.ChallengesBroken);
+        }
+
         [Fact]
         public async Task Each_his_own_monster_breaks_when_another_ally_hits_it()
         {

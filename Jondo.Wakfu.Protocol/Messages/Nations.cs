@@ -208,7 +208,7 @@ public sealed record VoteBegins(DateTimeOffset Since, TimeSpan Lasts) : IToClien
 }
 
 /// <summary>The nation of a player has voted.</summary>
-/// <param name="Chosen">Whether they had anybody to choose from.</param>
+/// <param name="Chosen">False when whoever governed goes on because nobody else wanted to.</param>
 /// <param name="Governor">Nobody when null.</param>
 public sealed record VoteEnds(DateTimeOffset Began, DateTimeOffset Next, TimeSpan Lasts, bool Chosen, string? Governor, string? Before) : IToClient
 {

@@ -53,6 +53,35 @@ public sealed class RawMessagesTests
     }
 
     [Fact]
+    public void The_calendar_keeps_its_dates_under_the_fields_the_window_parses()
+    {
+        static ByteString Text(string value) => ByteString.CopyFromUtf8(value);
+        static byte[] Message(params (int Field, object Value)[] fields)
+        {
+            using var stream = new MemoryStream();
+            using (var output = new CodedOutputStream(stream, leaveOpen: true))
+                foreach (var (field, value) in fields)
+                    if (value is int number) { output.WriteTag(field, WireFormat.WireType.Varint); output.WriteInt32(number); }
+                    else
+                    {
+                        output.WriteTag(field, WireFormat.WireType.LengthDelimited);
+                        output.WriteBytes(value as ByteString ?? ByteString.CopyFrom((byte[])value));
+                    }
+            return stream.ToArray();
+        }
+        // mdq of 3.6.10.10: a krosmic event (id, world event, end, start) and a festivity (start, end, calendar event).
+        var krosmic = Message((1, Text("id")), (2, 5), (3, Text("end")), (4, Text("start")));
+        var festivity = Message((1, Text("start")), (2, Text("end")), (3, 7));
+        byte[] frame = RawMessages.Event("mdq", Message((2, krosmic), (3, festivity)))!;
+        Assert.Equal("mgw", _codec.ReadEnvelope(frame).Alias);
+        var said = Convert.ToHexString(_codec.ReadEnvelope(frame).Content.Value.ToByteArray());
+        // fkq.bfry reads an event's start in f1, its id in f3 and its end in f4; a festivity's start in f2.
+        foreach (var part in new[] { Message((1, Text("start"))), Message((2, 5)), Message((3, Text("id"))), Message((4, Text("end"))),
+            Message((2, Text("start"))), Message((1, Text("end"))) })
+            Assert.Contains(Convert.ToHexString(part), said);
+    }
+
+    [Fact]
     public void What_the_dictionary_lacks_is_said_once_and_never_sent()
     {
         var said = new List<string>();

@@ -254,8 +254,8 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
         return parts;
     }
 
-    private static bool HasAll(WakfuConnection client, Recipe recipe) =>
-        client.Belongings is { } belongings && Ingredients(recipe) is { } parts && parts.All(each => belongings.Count(each.Key) >= each.Value);
+    /// <summary>Its client counts what the heroes have too.</summary>
+    private bool HasAll(WakfuConnection client, Recipe recipe) => Ingredients(recipe) is { } parts && items.Among(client, parts) is not null;
 
     private Task BeginAsync(WakfuConnection client, Work work)
     {
@@ -337,7 +337,7 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
 
     private async Task PlantedAsync(WakfuConnection client, Seed seed, Place cell)
     {
-        if (client.Character is not { } character || client.Belongings?.Find(seed.Item) is not { Bag: > 0 }
+        if (client.Character is not { } character || items.With(client, seed.Item) is not { } bags || bags.Find(seed.Item) is not { Bag: > 0 }
             || !Fields!.WouldGrow(seed.Kind, cell))
         {
             await client.SendAsync(new PlantEnds(seed.Item, Planted: false));
@@ -347,7 +347,7 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
         if (PlantRoll() >= Fields.ChanceAt(seed.Kind, cell))
         {
             await client.SendAsync(new PlantEnds(seed.Item, Planted: false));
-            await client.SendAsync(new InventoryChanges(client.Belongings.Remove(seed.Item, 1), Announced: false));
+            await client.SendAsync(new InventoryChanges(bags.Remove(seed.Item, 1), Announced: false));
             await population.TellAroundAsync(client, new PlantStarts(character.Id, cell.X, cell.Y, seed.Craft, seed.Gesture, 0) { State = Occupation.Ends });
             return;
         }
@@ -359,7 +359,7 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
         }
 
         await client.SendAsync(new PlantEnds(seed.Item, Planted: true));             // before the seed goes: it counts those left by itself
-        await client.SendAsync(new InventoryChanges(client.Belongings.Remove(seed.Item, 1), Announced: false));
+        await client.SendAsync(new InventoryChanges(bags.Remove(seed.Item, 1), Announced: false));
         await population.TellAroundAsync(client, new PlantStarts(character.Id, cell.X, cell.Y, seed.Craft, seed.Gesture, 0) { State = Occupation.Ends });
         float ratio = planted.Kind.Steps.Values.SelectMany(step => step).Where(collect => collect.Craft == seed.Craft).Select(collect => collect.Ratio).DefaultIfEmpty(1).First();
         await LearnAsync(client, seed.Craft, local.Experience(CraftExperience.Gain(LevelOf(client, seed.Craft), seed.Level, ratio)));
@@ -399,13 +399,17 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
     {
         if (client.Belongings is not { } bags || Ingredients(recipe) is not { } ingredients)
             return false;
+        var parts = items.Among(client, ingredients);
+        var own = parts?.Where(each => each.Bags.Owner == bags.Owner).ToDictionary(each => each.Kind, each => each.Quantity);
         int level = LevelOf(client, recipe.Craft);
         bool success = Random.Shared.Next(100) < recipe.Luck;
-        if (!bags.Manufacture(ingredients, success ? recipe.Products : [], out var news, out var pending))
+        if (own is null || !bags.Manufacture(own, success ? recipe.Products : [], out var news, out var pending))
         {
             await client.SendAsync(new MakingAnswer(MakingAnswer.BadIngredients, recipe.Craft, level));
             return false;
         }
+        foreach (var (lent, kind, quantity) in parts!.Where(each => each.Bags.Owner != bags.Owner))
+            news.AddRange(lent.Take(kind, quantity) ?? []);
         if (news.Count > 0)
             await client.SendAsync(new InventoryChanges(news, Announced: true));
         if (pending.Count > 0)
@@ -417,6 +421,8 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
         }
 
         await LearnAsync(client, recipe.Craft, CraftExperience.Gain(level, recipe.Level, recipe.Experience / (float)CraftExperience.Each), making: true);
+        // Its window waits for this to be ready for another.
+        await client.SendAsync(new MakingAnswer(MakingAnswer.Fine, recipe.Craft, level));
         await quests.MadeAsync(client, recipe, level);
         return true;
     }

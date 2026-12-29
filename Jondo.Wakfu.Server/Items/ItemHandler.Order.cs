@@ -23,6 +23,31 @@ public sealed partial class ItemHandler
     /// <summary>Who has an item or a bag. The client names them by their number alone, whichever of its characters it is that has them.</summary>
     public Belongings? With(WakfuConnection client, long uid) => AllOf(client).FirstOrDefault(each => each.Find(uid) is not null);
 
+    /// <summary>
+    /// Out of whose bags so many of each kind come, those of the one a player plays first and then those of its heroes; null when there are
+    /// not so many among them all. What is for quests is not lent.
+    /// </summary>
+    public IReadOnlyList<(Belongings Bags, int Kind, int Quantity)>? Among(WakfuConnection client, IReadOnlyDictionary<int, int> wanted)
+    {
+        List<Belongings> team = [.. AllOf(client)];
+        List<(Belongings, int, int)> all = [];
+        foreach (var (kind, quantity) in wanted)
+        {
+            int left = quantity;
+            foreach (Belongings bags in Book?.Items.GetValueOrDefault(kind) is { IsForQuests: true } or { IsForAccountQuests: true } ? team.Take(1) : team)
+                if (Math.Min(left, bags.Count(kind)) is > 0 and var some)
+                {
+                    all.Add((bags, kind, some));
+                    left -= some;
+                }
+
+            if (left > 0)
+                return null;
+        }
+
+        return all;
+    }
+
     /// <summary>Takes some of a kind out of the bags of the characters of a player that are together, the one it plays first; null, and nothing done, when there are not so many among them all.</summary>
     public IReadOnlyList<ItemChange>? TakeFromAny(WakfuConnection client, int kind, int quantity)
     {

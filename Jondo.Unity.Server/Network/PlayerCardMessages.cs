@@ -14,7 +14,9 @@ internal static class PlayerCardMessages
             target is { IsInWorld: true }, character.Level,
             CharacterLookBuilder.Build(target, character, CharacterLookPurpose.Bare), Wardrobe.CardBackgroundOf(character.Id),
             SocialStatusMessages.Gender(character.Sex), character.Name, aura > 0 ? aura : null,
-            CharacterLookBuilder.Build(target, character, CharacterLookPurpose.AppearancePreview));
+            CharacterLookBuilder.Build(target, character, CharacterLookPurpose.AppearancePreview),
+            // The 3.8 client reads the status of every card and fails to open one that has none.
+            SocialStatusMessages.Status(target is { IsInWorld: true } ? target.State : null));
         return new(new PlayerCardResponseCaseSuccess(new(tabs ?? [PlayerCardTab.General, PlayerCardTab.Equipment, PlayerCardTab.Ranking],
             CharacterPresets.Now(), card)));
     }
@@ -122,7 +124,7 @@ internal static class PlayerCardMessages
         if (xp != null) entries.Add(new(new PlayerCardRankingEntryCaseExperience(new(xp.Experience, xp.Rank))));
         var achievements = Ladders.Achievement(0).FirstOrDefault(row => row.Who.Id == characterId);
         if (achievements != null) entries.Add(new(new PlayerCardRankingEntryCaseAchievements(new(achievements.Points, achievements.Rank))));
-#if !JONDO_MODERN_PROTOCOL
+#if !JONDO_PROTOCOL_3_8_1_2
         var dream = Ladders.Dreams(0).FirstOrDefault(row => row.Who.Id == characterId);
         if (dream != null)
             entries.Add(new(new PlayerCardRankingEntryCaseDreams(new(dream.Turn, dream.Waves, dream.Rank, dream.Intensity))));

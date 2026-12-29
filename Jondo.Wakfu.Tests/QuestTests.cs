@@ -649,6 +649,108 @@ public sealed class QuestTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Sidimote_factory_corridor_opens_on_entry_and_stays_open_after_the_office()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        using var listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        listener.Start();
+        using var socket = new System.Net.Sockets.TcpClient();
+        await socket.ConnectAsync((System.Net.IPEndPoint)listener.LocalEndpoint);
+        using var peer = await listener.AcceptTcpClientAsync();
+        var place = new Place(1080, -30, -2, 0);
+        var client = new WakfuConnection(socket, Jondo.Wakfu.Protocol.ProtocolProfile.For("1.94.3"))
+            { Character = new WakfuCharacter(1, 1, "Belnador", 8, [], place) };
+        var book = Book(folder);
+        var log = new QuestLog { Started = { [2771] = 1 } };
+        var questions = new PlayerQuestions(client, book, log, () => 0, DateTime.UtcNow, DateTime.UtcNow);
+        var scenery = new Scenery { Elements = new WorldElements(folder), Holds = (_, condition) => questions.Holds(condition) };
+        scenery.Stages(NpcContent.Load(new WakfuSettings().ContentFolder).Reveals);
+        var gate = scenery.Elements.Of(place.World)[27090];
+        bool Blocked() => scenery.TakenUp(client, place).Any(cell => cell.X == gate.X && cell.Y == gate.Y);
+        Assert.True(Blocked());
+        Assert.Contains(6042, book.ByArriving[place.World]);
+        log.Goals.Add(6042);
+        Assert.False(Blocked());
+        log.Goals.Clear();
+        log.Started.Clear();
+        log.Finished[2771] = 1;
+        Assert.False(Blocked());
+    }
+
+    [Theory]
+    [InlineData(25603)]
+    [InlineData(25604)]
+    [InlineData(25605)]
+    public void Temple_door_switches_to_the_open_island_after_the_cinematic(int element)
+    {
+        var stories = NpcContent.Load(new WakfuSettings().ContentFolder);
+        var touch = Assert.Single(stories.Touches, t => t.Element == element && t.When.Contains("IsAchievementRunning(2930)"));
+        Assert.Equal(new[] { 6105 }, touch.Deed.Goals);
+        Assert.Equal(new[] { 2202, 17972 }, touch.Deed.Scene);
+        Assert.Empty(touch.Deed.Travel);
+        Assert.Equal(new[] { 1003, -9, -166, -15 }, touch.Deed.Then!.Travel);
+        if (MapTests.Client is not { } folder) return;
+        var gate = new WorldElements(folder).Of(1003)[27296];
+        var exit = Assert.Single(Teleporter.All(folder)[int.Parse(gate.Parameter)].Exits);
+        Assert.Equal(1095, exit.World);
+    }
+
+    [Fact]
+    public void Palace_exit_uses_the_client_teleporter_after_defeating_the_boss()
+    {
+        if (MapTests.Client is not { } folder) return;
+        var gate = new WorldElements(folder).Of(1084)[26828];
+        var exit = Assert.Single(Teleporter.All(folder)[int.Parse(gate.Parameter)].Exits);
+        Assert.Single(gate.Cells);
+        Assert.Equal(1083, exit.World);
+        var stories = NpcContent.Load(new WakfuSettings().ContentFolder);
+        var rule = Assert.Single(stories.Reveals, r => r.World == 1084 && r.Element == gate.Id);
+        Assert.Equal("IsAchievementComplete(2928)", rule.When);
+    }
+
+    [Fact]
+    public void Stadium_return_uses_the_geyser_exit_after_the_cup()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        var gate = new WorldElements(folder).Of(1035)[26313];
+        var exit = Assert.Single(Teleporter.All(folder)[int.Parse(gate.Parameter)].Exits);
+        var stories = NpcContent.Load(new WakfuSettings().ContentFolder);
+        var pad = Assert.Single(stories.Snares, s => s.World == 1035 && s.X == gate.X && s.Y == gate.Y);
+        Assert.Equal(0, pad.Reach);
+        Assert.Equal("IsAchievementComplete(2769)", pad.When);
+        Assert.Equal(new[] { (int)exit.World, exit.X, exit.Y, (int)exit.Altitude }, pad.Deed.Travel);
+    }
+
+    [Fact]
+    public async Task Stadium_cup_checks_Khans_defeat_for_each_hero()
+    {
+        if (MapTests.Client is null)
+            return;
+        using var listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        listener.Start();
+        using var socket = new System.Net.Sockets.TcpClient();
+        await socket.ConnectAsync((System.Net.IPEndPoint)listener.LocalEndpoint);
+        using var peer = await listener.AcceptTcpClientAsync();
+        static QuestLog Stadium() => new() { Started = { [2769] = 1 }, Finished = { [2768] = 1 } };
+        var leader = new WakfuCharacter(1, 1, "Belnador", 8, [], new Place(1035, -19, -154, -30)) { Experience = 100 * Level10 };
+        var client = new WakfuConnection(socket, Jondo.Wakfu.Protocol.ProtocolProfile.For("1.94.3"))
+            { Character = leader, Account = new(1, "test", "test"), Quests = Stadium() };
+        _server.Parts.Quests.HeroesOf = _ => [leader with { Id = 2 }, leader with { Id = 3 }];
+        _store.Storage.Quests.Save(2, Stadium());
+        _store.Storage.Quests.Save(3, Stadium());
+        await _server.Parts.Quests.UsedAsync(client, 26217);
+        Assert.DoesNotContain(5578, client.Quests.Goals);
+        await _server.Parts.Quests.DoneAsync(client, [5577], id => id != 3);
+        await _server.Parts.Quests.UsedAsync(client, 26217);
+        Assert.Contains(2769, client.Quests.Finished.Keys);
+        Assert.Contains(2769, _store.Storage.Quests.Of(2).Finished.Keys);
+        Assert.DoesNotContain(5578, _store.Storage.Quests.Of(3).Goals);
+        Assert.Contains(2769, _store.Storage.Quests.Of(3).Started.Keys);
+    }
+
+    [Fact]
     public async Task A_grave_is_honoured_by_using_it()
     {
         const int spirits = 2142, soldier = 4236;
