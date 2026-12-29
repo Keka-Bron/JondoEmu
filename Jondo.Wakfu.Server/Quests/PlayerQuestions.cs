@@ -107,6 +107,8 @@ public sealed class PlayerQuestions(WakfuConnection client, QuestBook book, Ques
             "ishero" => Yes(Hero is not null),
             "isinhavenbag" => Yes(character.Place.World == HavenBag),
             "isinadminjail" => Yes(character.Place.World == AdminJail),
+            "isinnationjail" => Yes(Prison.IsOne(character.Place.World)),
+            "getjailinstanceid" => Prison.WorldOf(first),
             "isdungeon" => Yes(client.Run is not null),
             "getguildlevel" => client.Guild.Level,
             "getcrimescore" => NationScore(given.Count > 0 ? first : character.Nation),

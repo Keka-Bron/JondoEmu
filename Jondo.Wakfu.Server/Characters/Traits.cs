@@ -17,6 +17,9 @@ public static class Trait
 {
     /// <summary>The statue its soul is linked to, by the number of its element.</summary>
     public const string Phoenix = "phoenix";
+
+    /// <summary>The nation whose prison it is in.</summary>
+    public const string Prison = "prison";
 }
 
 public sealed class SqliteTraits : IWakfuTraits

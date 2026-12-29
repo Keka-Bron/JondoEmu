@@ -30,6 +30,9 @@ public sealed class DeathHandler(
     /// <summary>Where the characters begin. Ours: whoever dies in that world, which has no phoenix, comes back there.</summary>
     public Place? Start { get; init; }
 
+    /// <summary>The prison of who has been arrested as it fell; null for everybody else.</summary>
+    public Func<WakfuCharacter, Place?> CellOf { get; set; } = _ => null;
+
     private readonly ConcurrentDictionary<WakfuConnection, byte> _beaten = new(), _dead = new();
 
     public void AddTo(Dictionary<string, WakfuHandler> handlers)
@@ -56,7 +59,7 @@ public sealed class DeathHandler(
         if (!_beaten.TryRemove(client, out _) || client.Character is not { } character || !_dead.TryAdd(client, 0))
             return;
         log($"character {character.Id} is dead");
-        await TellAsync(client, new Dead(character.Id, CanBeRevived: true));
+        await TellAsync(client, new Dead(character.Id, CanBeRevived: CellOf(character) is null));
     }
 
     /// <summary>Its soul is linked to the statue: it will come back there.</summary>
@@ -75,7 +78,8 @@ public sealed class DeathHandler(
         if (!_dead.TryRemove(client, out _) || client.Character is not { } character)
             return;
         await TellAsync(client, new Dead(character.Id, false, Occupation.Cancelled));
-        await states.PutAsync(client, Weakness, WorldStates.AnyRow, WeaknessLevel);
+        if (CellOf(character) is null)
+            await states.PutAsync(client, Weakness, WorldStates.AnyRow, WeaknessLevel);
         long fell = character.Place.World;
         await worlds.TravelAsync(client, PlaceOf(character));
         if (client.Character?.Place.World == fell)       // with another world to load it is told once there
@@ -86,7 +90,7 @@ public sealed class DeathHandler(
     private async Task ReviveAsync(WakfuConnection client, long id)
     {
         if (client is not { Character: { } character, Belongings: { } belongings }
-            || population.Around(client).FirstOrDefault(each => each.Character?.Id == id) is not { Character: { } fallen } target || !IsDead(target)
+            || population.Around(client).FirstOrDefault(each => each.Character?.Id == id) is not { Character: { } fallen } target || !IsDead(target) || CellOf(fallen) is not null
             || target != client && (IsDead(client) || Math.Max(Math.Abs(character.Place.X - fallen.Place.X), Math.Abs(character.Place.Y - fallen.Place.Y)) > Reach)
             || belongings.Count(Reviver) == 0 || !_dead.TryRemove(target, out _))
         {
@@ -110,6 +114,8 @@ public sealed class DeathHandler(
     /// <summary>Where a character comes back: at the statue it is linked to, at that of the world it is in, or at that of its nation.</summary>
     public Place PlaceOf(WakfuCharacter character)
     {
+        if (CellOf(character) is { } cell)
+            return cell;
         if (character.Place.World == Start?.World)
             return Start.Value;
         if (scenery.Elements is not { } elements)

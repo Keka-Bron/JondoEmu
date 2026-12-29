@@ -137,6 +137,162 @@ public sealed class HavenBagTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_bag_stays_in_the_street_while_its_owner_is_in_it()
+    {
+        if (MapTests.Client is null)
+            return;
+        const long first = 1L << 40;
+        const short ofItsState = 2, ofItsOwn = 3, itIsOut = 2;
+        var outside = new Place(527, 8, 53, 0);
+        async Task<(FakeClient Client, long Id)> Comes(string account, string name, Place at)
+        {
+            long id = _store.Add(new WakfuCharacter(0, account.Length, name, 8, [1, 2], at) { IsNew = false })!.Id;
+            (FakeClient client, _) = await FakeClient.ArriveAsync(_server.Port, account);
+            await client.SayAsync("CharacterSelectionRequest", Channel, new WireWriter().Long(id).LongText(name).ToArray());
+            await client.WaitForAsync("EnterWorld");
+            await LoadsAsync(client);
+            return (client, id);
+        }
+
+        static async Task LoadsAsync(FakeClient client)
+        {
+            await client.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+            do
+                await client.WaitForAsync("ActorSpawnPhase");
+            while (client.Heard[^1].Body[0] != 0);
+        }
+
+        static byte[]? Bag(FakeClient client, string message, long id, short part = ofItsOwn)
+        {
+            foreach (var (name, body) in client.Heard.Where(each => each.Name == message))
+            {
+                var all = new WireReader(body);
+                for (int left = message == "ElementsPut" ? all.Short() : 1; left > 0; left--)
+                {
+                    long element = all.Long();
+                    if (message == "ElementsPut")
+                        all.Long();
+                    byte[] data = all.Raw(all.Short());
+                    if (message == "ElementsPut")
+                        all.Long();
+                    if (element == id)
+                        return SerialParts.Unpack(data)[part];
+                }
+            }
+
+            return null;
+        }
+
+        static (bool Locked, long Owner, string Name) Read(byte[] bag, long id, Place at)
+        {
+            var part = new WireReader(bag);
+            Assert.Equal((id, at.X, at.Y, at.Altitude), (part.Long(), part.Int(), part.Int(), part.Short()));
+            bool locked = part.Bool();
+            Assert.False(part.Bool());
+            part.Long();
+            return (locked, part.Long(), part.ShortText());
+        }
+
+        static Task Visits(FakeClient client, long owner) => client.SayAsync("EnterHavenBagRequest", WorldChannel, new WireWriter().Long(owner).ToArray());
+
+        (FakeClient host, long owner) = await Comes("one", "Belnador", outside);
+        (FakeClient guest, _) = await Comes("four", "Tibelia", outside with { X = 9 });
+        using (host)
+        using (guest)
+        {
+            long id = first + owner;
+            await Visits(guest, owner);                          // it is not there yet
+            await guest.WaitForAsync("HavenBagRefused");
+            await Visits(host, 0);
+            await guest.WaitForAsync("ElementsPut");
+            Assert.Equal((false, owner, "Belnador"), Read(Bag(guest, "ElementsPut", id)!, id, outside));
+            Assert.Equal(itIsOut, new WireReader(Bag(guest, "ElementsPut", id, ofItsState)!).Short());
+            await host.WaitForAsync("EnterWorld");
+            await LoadsAsync(host);
+
+            // Whoever comes later sees it as well, and too far away it cannot be gone into.
+            (FakeClient late, _) = await Comes("later", "Selmaris", outside with { X = 13 });
+            using (late)
+            {
+                Assert.NotNull(Bag(late, "ElementsPut", id));
+                await Visits(late, owner);
+                await late.WaitForAsync("HavenBagRefused");
+            }
+
+            guest.Heard.Clear();
+            await host.SayAsync("HavenBagLockRequest", WorldChannel, [1]);
+            while (Bag(guest, "ElementChanges", id) is null)
+                await guest.WaitForAsync("ElementChanges");
+            Assert.True(Read(Bag(guest, "ElementChanges", id)!, id, outside).Locked);
+            await Visits(guest, owner);
+            await guest.WaitForAsync("HavenBagRefused");
+            await host.SayAsync("HavenBagLockRequest", WorldChannel, [0]);
+            await guest.WaitForAsync("ElementChanges");
+
+            await Visits(guest, owner);
+            Assert.True((await guest.WaitForAsync("HavenBagEntered")).Bool());
+            await guest.WaitForAsync("EnterWorld");
+            await LoadsAsync(guest);
+            await host.SayAsync("LeaveHavenBagRequest", WorldChannel, []);
+            await host.WaitForAsync("EnterWorld");
+            await guest.WaitForAsync("HavenBagLeft");            // with nobody at home it is shut
+            await guest.WaitForAsync("EnterWorld");
+            guest.Heard.Clear();
+            await LoadsAsync(guest);
+            Assert.Null(Bag(guest, "ElementsPut", id));
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_bag_is_left_open_only_by_who_says_so(bool stays)
+    {
+        if (MapTests.Client is null)
+            return;
+        var outside = new Place(527, 8, 53, 0);
+        long owner = _store.Add(new WakfuCharacter(0, 3, "Belnador", 8, [1, 2], outside) { IsNew = false })!.Id;
+        long guest = _store.Add(new WakfuCharacter(0, 4, "Tibelia", 8, [1, 2], outside) { IsNew = false })!.Id;
+        async Task<FakeClient> Comes(string account, long id, string name)
+        {
+            (FakeClient client, _) = await FakeClient.ArriveAsync(_server.Port, account);
+            await client.SayAsync("CharacterSelectionRequest", Channel, new WireWriter().Long(id).LongText(name).ToArray());
+            await client.WaitForAsync("EnterWorld");
+            await client.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+            await client.WaitForAsync("ActorSpawnPhase");
+            return client;
+        }
+
+        FakeClient host = await Comes("one", owner, "Belnador");
+        using FakeClient visitor = await Comes("four", guest, "Tibelia");
+        using (host)
+        {
+            await host.SayAsync("EnterHavenBagRequest", WorldChannel, new WireWriter().Long(0).ToArray());
+            await visitor.WaitForAsync("ElementsPut");
+            await host.WaitForAsync("EnterWorld");
+            await host.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+            await host.WaitForAsync("ActorSpawnPhase");
+            await host.SayAsync("HavenBagStaysRequest", WorldChannel, [(byte)(stays ? 1 : 0)]);
+            await host.SayAsync("PlayedTimeRequest", WorldChannel, []);
+            await host.WaitForAsync("PlayedTime");
+        }
+
+        if (stays)
+        {
+            for (int left = 100; left > 0 && _server.Parts.Population.Everybody().Count() > 1; left--)
+                await Task.Delay(20);
+            await visitor.SayAsync("EnterHavenBagRequest", WorldChannel, new WireWriter().Long(owner).ToArray());
+            await visitor.WaitForAsync("EnterWorld");
+            await visitor.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+            await visitor.WaitForAsync("ActorSpawnPhase");
+            using FakeClient again = await Comes("one", owner, "Belnador"); // it comes out of it, and shuts it
+            await visitor.WaitForAsync("HavenBagLeft");
+        }
+        else
+            await visitor.WaitForAsync("ElementsGone");
+    }
+
+    [Fact]
     public async Task Trees_are_planted_in_the_gardens_stay_there_and_go_with_their_gem()
     {
         if (MapTests.Client is not { } folder)

@@ -88,7 +88,7 @@ public sealed class WorldStates(Population population)
         (long, long)? lasts = time is { } still
             ? (new DateTimeOffset(GameTime(Clock.GetUtcNow().UtcDateTime - (TimeSpan.FromSeconds(known.SecondsAt(level)) - still)), TimeSpan.Zero).ToUnixTimeMilliseconds(), (long)still.TotalMilliseconds)
             : null;
-        effects.Add(itself with { Effect = itself.Effect with { State = whole, Lasts = lasts } });
+        effects.Add(itself with { Effect = itself.Effect with { State = whole, Lasts = lasts, Origin = (EffectOrigin.World, 1) } });
         List<int> properties = [];
         foreach (SpellEffect each in known.Effects.Select(Spells.Effect).OfType<SpellEffect>().Where(each => each.Action == GivesProperty && each.Values.Count > 0 && Holds(client, each.Criterion)))
         {

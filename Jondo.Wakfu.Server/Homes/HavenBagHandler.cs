@@ -9,8 +9,29 @@ using Jondo.Wakfu.Server.World;
 namespace Jondo.Wakfu.Server.Homes;
 
 /// <summary>The haven bags: going in, coming out, and the gems that open their rooms.</summary>
-public sealed class HavenBagHandler(IWakfuHavenBags store, WorldEntry worlds, ItemHandler items, Population population, Action<string> log)
+public sealed class HavenBagHandler(IWakfuHavenBags store, WorldEntry worlds, ItemHandler items, Population population, Scenery scenery, Action<string> log)
 {
+    /// <summary>What the client makes a bag in the street with; it gives it its look by itself. And the first of our numbers for them.</summary>
+    private const long StreetModel = 3700, FirstInStreet = 1L << 40;
+
+    /// <summary>The two ways that what locks a bag is.</summary>
+    private const short Shut = 0, Open = 1;
+
+    /// <summary>A bag that is out. When it goes the client folds it to 1, and it is there until that has been seen: one already in 1 never goes (cHT).</summary>
+    private const short Out = 2;
+
+    /// <summary>How near one has to be to go into a bag; ours, for the client walks up to it.</summary>
+    private const int Reach = 2;
+
+    /// <summary>A bag that is where its owner went into it.</summary>
+    private sealed record StreetBag(Place At, WakfuCharacter Owner, long Guild)
+    {
+        public long Id => FirstInStreet + Owner.Id;
+    }
+
+    /// <summary>The bags in the street, by their owners.</summary>
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<long, StreetBag> _street = new();
+
     /// <summary>Whether the account of a player may use a look.</summary>
     public Func<WakfuConnection, int, bool> KnowsLook { get; set; } = (_, _) => false;
 
@@ -53,14 +74,11 @@ public sealed class HavenBagHandler(IWakfuHavenBags store, WorldEntry worlds, It
     public void AddTo(Dictionary<string, WakfuHandler> handlers)
     {
         handlers["EnterHavenBagRequest"] = (client, body) => EnterAsync(client, body.Long());
-        handlers["VisitHavenBagRequest"] = (client, body) => EnterAsync(client, body.Long());
+        // The client says this one to put somebody out as well (cXJ), and goes into the bags of others with the one above.
+        handlers["VisitHavenBagRequest"] = (client, body) => IsAtHome(client) ? KickAsync(client, body.Long()) : EnterAsync(client, body.Long());
         handlers["LeaveHavenBagRequest"] = (client, _) => LeaveAsync(client);
-        handlers["HavenBagKickRequest"] = (client, body) =>
-        {
-            long guest = body.Long();
-            return IsAtHome(client) && guest != client.Character!.Id && population.Everybody().FirstOrDefault(each => each.Character?.Id == guest) is { } visitor
-                && visitor.Character!.Place.IsWith(client.Character.Place) ? LeaveAsync(visitor) : Task.CompletedTask;
-        };
+        handlers["HavenBagKickRequest"] = (client, body) => KickAsync(client, body.Long());
+        handlers["HavenBagLockRequest"] = (client, body) => LockAsync(client, body.Bool());
         handlers["HavenBagStaysRequest"] = (client, body) =>
         {
             bool stays = body.Bool();
@@ -96,9 +114,9 @@ public sealed class HavenBagHandler(IWakfuHavenBags store, WorldEntry worlds, It
         if (client.Character is not { } character)
             return;
         bool own = owner == 0 || owner == character.Id;
-        WakfuConnection? host = own ? client : population.Everybody().FirstOrDefault(each => each.Character?.Id == owner);
-        if (items.IsBusy(client) || IsAway(client) || client.Run is not null || character.Place.World == HavenBag.World || host?.Character is not { } master
-            || (store.Of(master.Id) is var bag && !own && (bag.Locked || host.Character.Place is not { World: HavenBag.World } there || there.Copy != HavenBag.CopyOf(master.Id))))
+        HavenBag bag = store.Of(own ? character.Id : owner);
+        StreetBag? street = own ? new StreetBag(character.Place, character, client.Guild.Id) : _street.GetValueOrDefault(owner);
+        if (items.IsBusy(client) || IsAway(client) || client.Run is not null || character.Place.World == HavenBag.World || street is null || (!own && (bag.Locked || !IsBeside(character.Place, street.At))))
         {
             await client.SendAsync(new HavenBagRefused(own));
             return;
@@ -106,24 +124,87 @@ public sealed class HavenBagHandler(IWakfuHavenBags store, WorldEntry worlds, It
 
         lock (_gate)
             store.Save(store.Of(character.Id) with { Outside = character.Place with { Copy = 0 } });
-        await client.SendAsync(new HavenBagEntered(bag.Stays, own ? null : SheetOf(bag, master, host.Guild.Id)));
+        await client.SendAsync(new HavenBagEntered(bag.Stays, own ? null : SheetOf(bag, street.Owner, street.Guild)));
+        if (own)
+        {
+            // Before its owner goes: the client has it go into the bag by itself.
+            _street[character.Id] = street;
+            await scenery.TellAroundAsync(street.At, Put(street));
+        }
+
         await worlds.TravelAsync(client, bag.Inside);
-        log($"character {character.Id} goes into the haven bag of {master.Id}");
+        log($"character {character.Id} goes into the haven bag of {street.Owner.Id}");
     }
+
+    private static bool IsBeside(Place one, Place other) => one.IsWith(other) && Math.Max(Math.Abs(one.X - other.X), Math.Abs(one.Y - other.Y)) <= Reach;
+
+    private ElementState StateOf(StreetBag street) => new(street.Id, Out)
+    {
+        Bag = new HavenBagSpot(street.Id, street.At.X, street.At.Y, street.At.Altitude, SheetOf(store.Of(street.Owner.Id), street.Owner, street.Guild)),
+    };
+
+    private ElementsPut Put(params IReadOnlyList<StreetBag> all) => new([.. all.Select(each => (StateOf(each), StreetModel, each.At.X, each.At.Y, each.At.Altitude))]);
+
+    /// <summary>The bags that are in some of the cells of the streets.</summary>
+    public IEnumerable<IToClient> In(Place around, Func<Place, bool> where) =>
+        _street.Values.Where(each => each.At.IsWith(around) && where(each.At)).ToList() is { Count: > 0 } all ? [Put(all)] : [];
+
+    /// <summary>The bag of somebody is not in the street any more, and nobody is in it.</summary>
+    private async Task PutAwayAsync(long owner)
+    {
+        if (!_street.TryRemove(owner, out StreetBag? gone))
+            return;
+        await scenery.TellAroundAsync(gone.At, new ElementsGone([gone.Id]));
+        foreach (WakfuConnection guest in population.Everybody().Where(each => each.Character is { } inside && inside.Id != owner && Around(each)?.Owner == owner))
+            await LeaveAsync(guest);
+    }
+
+    /// <summary>Somebody goes out of the world it is in, by its own foot or by whatever takes it elsewhere: its bag goes with it.</summary>
+    public Task PartAsync(WakfuConnection client) => IsAtHome(client) ? PutAwayAsync(client.Character!.Id) : Task.CompletedTask;
+
+    /// <summary>Somebody leaves the game: its bag stays only if it has said so.</summary>
+    public Task QuitAsync(WakfuConnection client) => Around(client) is { Stays: false } ? PartAsync(client) : Task.CompletedTask;
+
+    /// <summary>Somebody has come into a world: out of its bag when it had left that open, or into it, where the client takes what locks it for shut.</summary>
+    public async Task ArriveAsync(WakfuConnection client)
+    {
+        if (client.Character is not { } character)
+            return;
+        if (!IsAtHome(client))
+            await PutAwayAsync(character.Id);
+        if (Around(client) is { } bag && LockOf(bag) is { } state)
+            await client.SendAsync(state);
+    }
+
+    private ElementChanges? LockOf(HavenBag bag) => scenery.Elements?.Of(HavenBag.World).Values.FirstOrDefault(each => each.Kind == ElementKind.HavenLock) is { } element
+        ? new ElementChanges(Scenery.AsMade(element) with { State = bag.Locked ? Shut : Open, Usable = true }) : null;
+
+    /// <summary>The owner of a bag shuts it to everybody else, or opens it; whoever is in it stays.</summary>
+    private async Task LockAsync(WakfuConnection client, bool locks)
+    {
+        if (!IsAtHome(client) || !await ChangeAsync(client, bag => bag with { Locked = locks }, null))
+            return;
+        HavenBag bag = store.Of(client.Character!.Id);
+        if (LockOf(bag) is { } state)
+            await Population.TellAsync(population.Everybody().Where(each => each.Character?.Place.IsWith(bag.Inside) == true).Select(each => (each, (IToClient)state)));
+        await ShowAsync(bag.Owner);
+    }
+
+    /// <summary>The bag of somebody looks another way, for whoever has it around.</summary>
+    private Task ShowAsync(long owner) =>
+        _street.TryGetValue(owner, out StreetBag? street) ? scenery.TellAroundAsync(street.At, new ElementChanges(StateOf(street))) : Task.CompletedTask;
+
+    private Task KickAsync(WakfuConnection client, long guest) =>
+        IsAtHome(client) && guest != client.Character!.Id && population.Everybody().FirstOrDefault(each => each.Character?.Id == guest) is { } visitor
+            && visitor.Character!.Place.IsWith(client.Character.Place) ? LeaveAsync(visitor) : Task.CompletedTask;
 
     /// <summary>Somebody goes out; whoever was in the bag with its owner goes too.</summary>
     private async Task LeaveAsync(WakfuConnection client)
     {
-        if (Around(client) is not { } bag || client.Character is not { } character)
+        if (Around(client) is null || client.Character is not { } character)
             return;
-        List<WakfuConnection> going = bag.Owner == character.Id
-            ? [.. population.Everybody().Where(each => each.Character?.Place is { World: HavenBag.World } place && place.Copy == HavenBag.CopyOf(bag.Owner))] : [client];
-        foreach (WakfuConnection each in going)
-        {
-            Place outside = store.Of(each.Character!.Id).Outside ?? new WakfuSettings().Start;
-            await each.SendAsync(new HavenBagLeft());
-            await worlds.TravelAsync(each, outside);
-        }
+        await client.SendAsync(new HavenBagLeft());
+        await worlds.TravelAsync(client, store.Of(character.Id).Outside ?? new WakfuSettings().Start);
     }
 
     private async Task<bool> ChangeAsync(WakfuConnection client, Func<HavenBag, HavenBag?> how, IToClient? news)
@@ -153,6 +234,7 @@ public sealed class HavenBagHandler(IWakfuHavenBags store, WorldEntry worlds, It
         HavenBag bag = store.Of(character.Id);
         await Population.TellAsync(population.Everybody().Where(each => each == client || each.Character?.Place.IsWith(bag.Inside) == true)
             .Select(each => (each, (IToClient)new HavenBagNow(SheetOf(bag, character, client.Guild.Id)))));
+        await ShowAsync(character.Id);
     }
 
     /// <summary>The owner of a bag has its orchestrion play something, or nothing of its own (-1), for whoever is in it.</summary>

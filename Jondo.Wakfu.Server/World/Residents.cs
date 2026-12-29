@@ -85,6 +85,9 @@ public sealed record Deed
     /// <summary>Where it takes the player: world, x, y and altitude.</summary>
     public IReadOnlyList<int> Travel { get; init; } = [];
 
+    /// <summary>Whether the player gives itself up to the nation whose prison it is in.</summary>
+    public bool GivesUp { get; init; }
+
     /// <summary>The kind of monster the player has to fight.</summary>
     public int Fight { get; init; }
 
@@ -595,12 +598,15 @@ public sealed partial class Residents(NpcContent content, QuestHandler quests, A
         }
         if (deed.Notes.Count > 0)
             quests.Note(client, deed.Notes, noteCriterion);
+        if (deed.GivesUp)
+            await GiveUpAsync(client);
         if (afterFight)
             _waiting.GetOrCreateValue(client).Add(deed);
         else
             await ShowAsync(client, deed);
     }
 
+    internal Func<WakfuConnection, Task> GiveUpAsync { get; set; } = _ => Task.CompletedTask;
     internal Func<WakfuConnection, long, Task> AttackAsync { get; set; } = (_, _) => Task.CompletedTask;
     internal Func<Place, IReadOnlyList<MonsterGroup>> MonstersHere { get; set; } = _ => [];
 

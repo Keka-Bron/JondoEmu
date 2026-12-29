@@ -696,6 +696,9 @@ public enum EffectOrigin
 {
     State = 1,
     Area = 3,
+
+    /// <summary>The world itself: outside fights the client takes away, when it is told to, only what comes from this one or from 28 (bll.f).</summary>
+    World = 32,
 }
 
 /// <summary>Somebody called to a fight, as the client needs to make it: the rest it has in its own tables.</summary>

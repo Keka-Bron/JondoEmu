@@ -89,6 +89,58 @@ public sealed class ElectionTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task The_laws_are_changed_once_for_nothing_and_then_for_what_the_client_says()
+    {
+        const int amakna = 30, price = 500;
+        const long duels = 8, devotion = 9, duelsOfBonta = 17, single = 28, eco = 21, poaching = 22, militancy = 29, beaten = 19;
+        if (MapTests.Client is not { } folder)
+            return;
+        _server.UseClient(folder);
+        (FakeClient governor, long id) = await EnterAsync("one", "Belnador", Bonta);
+        using (governor)
+        {
+            IWakfuNations nations = _store.Storage.Nations;
+            nations.Govern(Bonta, new InOffice(id, _clock.Now, "", 0));
+            // Each nation has the laws that the client has for it: one that is only of Amakna cannot come back from a governor of Bonta.
+            Assert.Contains(duels, _server.Parts.Nations.LawsOf(amakna));
+            Assert.DoesNotContain(duels, _server.Parts.Nations.LawsOf(Bonta));
+            Assert.Contains(duelsOfBonta, _server.Parts.Nations.LawsOf(Bonta));
+
+            int Score() => nations.ScoresOf(id)[Bonta];
+            async Task<bool> RulesAsync(params long[] laws)
+            {
+                int had = Score();
+                var asked = new WireWriter().Short(laws.Length);
+                foreach (long law in laws)
+                    asked.Long(law);
+                governor.Heard.Clear();
+                await governor.SayAsync("NationLawsChangeRequest", WorldChannel, asked.ToArray());
+                await governor.WaitForAsync("NationsNow");
+                return Score() != had;                   // whether it has paid
+            }
+
+            Assert.False(await RulesAsync(duels, militancy));    // the first time is free; what it may not have is left out, and what is locked stays
+            Assert.Equal(Enough, Score());
+            Assert.Equal([devotion, militancy], nations.Laws(Bonta)!.Order().Where(each => each is devotion or militancy or duels));
+            Assert.False(await RulesAsync(militancy));           // nothing new
+            Assert.True(await RulesAsync(militancy, single));
+            Assert.Equal(Enough - price, Score());
+            Assert.False(await RulesAsync(7, 24, 25, 26, 27, beaten, 20, eco, poaching, single, militancy)); // more than it may spend on them
+            Assert.Equal([single, militancy], nations.Laws(Bonta)!.Where(each => each is single or militancy).Order());
+
+            nations.AddScore(id, Bonta, price - 1 - Score());
+            Assert.False(await RulesAsync(militancy));
+            Assert.Contains(governor.Heard, each => each.Name == FakeClient.HeardAs("VicinityChat"));
+            Assert.Equal(price - 1, Score());
+            Assert.Contains(single, nations.Laws(Bonta)!);
+
+            nations.Govern(Bonta, new InOffice(id, _clock.Now.AddDays(14), "", 0)); // chosen again
+            Assert.False(await RulesAsync(militancy));
+            Assert.DoesNotContain(single, nations.Laws(Bonta)!);
+        }
+    }
+
+    [Fact]
     public async Task Whoever_governs_names_ministers_and_makes_allies()
     {
         const int sufokia = 33;

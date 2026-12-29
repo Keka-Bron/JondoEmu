@@ -26,6 +26,9 @@ public enum ElementKind : short
     Activable = 39,
     RecycleMachine = 32,
     MarketBoard = 40,
+
+    /// <summary>What locks a haven bag, which is in it.</summary>
+    HavenLock = 44,
     StreetLight = 45,
     PictureBoard = 46,
     Drago = 47,
@@ -75,6 +78,9 @@ public sealed record WorldElement(long Id, ElementKind Kind, int X, int Y, short
     public bool Usable { get; init; }
     public bool Blocks { get; init; }
     public byte Direction { get; init; }
+
+    /// <summary>The sides from which the client lets it be used: 1 in front, 2 behind, 4 left, 8 right and 256 its own cell (Ra).</summary>
+    public short Sides { get; init; }
 
     /// <summary>What it is drawn with, by the client's table of views.</summary>
     public IReadOnlyList<int> Views { get; init; } = [];
@@ -228,7 +234,7 @@ public sealed class WorldElements(string clientFolder)
         short altitude = body.Short(), state = body.Short();
         bool visible = body.Bool(), usable = body.Bool();
         byte direction = body.Byte();
-        body.Short();
+        short sides = body.Short();
         var cells = new (int, int, short)[body.Short()];
         for (int at = 0; at < cells.Length; at++)
             cells[at] = (body.Int(), body.Int(), body.Short());
@@ -239,7 +245,7 @@ public sealed class WorldElements(string clientFolder)
         return new WorldElement(id, kind, x, y, altitude)
         {
             Parameter = parameter, State = state, Visible = visible, Usable = usable, Blocks = blocks,
-            Direction = direction, Cells = cells,
+            Direction = direction, Sides = sides, Cells = cells,
         };
     }
 

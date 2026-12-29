@@ -25,7 +25,11 @@
     {"name": "Distracted Iop pupil of the Celestial Dojo", "kind": 5463, "world": 1388, "x": 5, "y": -13, "altitude": 0, "direction": 7, "dialog": 0},
     {"name": "Teacher of the Celestial Dojo", "kind": 5463, "world": 1388, "x": -8, "y": -8, "altitude": 0, "direction": 3, "dialog": 0},
     {"name": "Second teacher of the Celestial Dojo", "kind": 5463, "world": 1388, "x": -8, "y": -6, "altitude": 0, "direction": 7, "dialog": 0},
-    {"name": "Master in meditation, in the Celestial Dojo", "kind": 5463, "world": 1388, "x": 8, "y": -7, "altitude": 1, "direction": 3, "dialog": 0}
+    {"name": "Master in meditation, in the Celestial Dojo", "kind": 5463, "world": 1388, "x": 8, "y": -7, "altitude": 1, "direction": 3, "dialog": 0},
+    {"name": "Amaknian Guard at the door of the prison", "kind": 1322, "world": 1225, "x": 2, "y": -5, "altitude": 0, "direction": 3, "dialog": 4446, "dialogs": [4445, 4446]},
+    {"name": "Bontarian Guard at the door of the prison", "kind": 1324, "world": 1226, "x": -34, "y": 7, "altitude": -8, "direction": 3, "dialog": 4446, "dialogs": [4445, 4446]},
+    {"name": "Brakmarian Guard at the door of the prison", "kind": 1437, "world": 1227, "x": 20, "y": -21, "altitude": -12, "direction": 3, "dialog": 4446, "dialogs": [4445, 4446]},
+    {"name": "Sufokian Guard at the door of the prison", "kind": 1592, "world": 1228, "x": -14, "y": 14, "altitude": 0, "direction": 3, "dialog": 4446, "dialogs": [4445, 4446]}
   ],
   "replies": {
     "8704": 3489, "8712": 3514, "8786": 3486, "8755": 3504, "8756": 3507, "8761": 3486, "8763": 3506, "8759": 3486,
@@ -39,6 +43,7 @@
     "13360": 5788, "13364": 5788, "13339": 5789, "13361": 5789, "13365": 5789
   },
   "deeds": {
+    "10854": {"givesUp": true},
     "13275": {"goals": [10595]},
     "13289": {"goals": [10596]},
     "13258": {"goals": [10606], "quests": [5143]},
@@ -84,5 +89,5 @@
     {"world": 1385, "x": 3, "y": -19, "reach": 3, "when": "IsAchievementRunning(5161)", "deed": {"goals": [10637], "scene": [2536, 22534], "then": {"travel": [895, 0, 0, 0]}}},
     {"world": 1385, "x": 3, "y": -19, "reach": 3, "when": "not IsAchievementObjectiveComplete(10637) and not IsAchievementComplete(5161)", "deed": {"goals": [10637], "scene": [2536, 22533], "then": {"travel": [1385, 3, -13, 1]}}}
   ],
-  "endings": [13322, 13330, 13323, 13331, 13324, 13332, 13325, 13333, 13326, 13334, 13327, 13335, 13328, 13336, 13260, 13261, 13262, 13314, 13315, 13316, 13317, 13265, 8707, 8787, 8762, 8760, 8752, 8717, 8711, 8792, 8790, 5913, 13269, 13285, 13271, 13274, 13283, 13264, 13266, 13290, 13293, 13299, 13302, 13304, 13291, 13259, 13321, 13329, 13344, 13349, 13347, 13350, 13363, 13367, 13338, 13340]
+  "endings": [10854, 10855, 10857, 13322, 13330, 13323, 13331, 13324, 13332, 13325, 13333, 13326, 13334, 13327, 13335, 13328, 13336, 13260, 13261, 13262, 13314, 13315, 13316, 13317, 13265, 8707, 8787, 8762, 8760, 8752, 8717, 8711, 8792, 8790, 5913, 13269, 13285, 13271, 13274, 13283, 13264, 13266, 13290, 13293, 13299, 13302, 13304, 13291, 13259, 13321, 13329, 13344, 13349, 13347, 13350, 13363, 13367, 13338, 13340]
 }

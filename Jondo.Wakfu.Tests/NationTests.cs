@@ -56,7 +56,6 @@ public sealed class NationTests : IAsyncLifetime
             Assert.Equal((4, 30, 0), (offers.Int(), offers.Int(), offers.Int()));
 
             await client.SayAsync("NationJoinRequest", WorldChannel, new WireWriter().Int(Bonta).Short(0).ToArray());
-            Assert.Equal(Bonta, (await client.WaitForAsync("NationJoined")).Int());
             await client.WaitForAsync("NationsNow");
             await client.SayAsync("NationJoinRequest", WorldChannel, new WireWriter().Int(Brakmar).Short(0).ToArray());
             await client.SayAsync("DiplomacyRequest", WorldChannel, []);

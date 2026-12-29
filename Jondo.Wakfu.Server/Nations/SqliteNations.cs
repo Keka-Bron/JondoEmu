@@ -36,7 +36,11 @@ public interface IWakfuNations
     /// <summary>The laws of a nation; null when nobody has changed those it began with.</summary>
     IReadOnlyList<long>? Laws(int nation);
 
-    void SetLaws(int nation, IReadOnlyCollection<long> laws);
+    /// <param name="election">The one that whoever changes them was chosen at.</param>
+    void SetLaws(int nation, IReadOnlyCollection<long> laws, DateTimeOffset election);
+
+    /// <summary>The election that whoever last changed the laws was chosen at; null when nobody has.</summary>
+    DateTimeOffset? LawsOfElection(int nation);
 
     /// <summary>Who has each rank of the government, but for whoever governs.</summary>
     IReadOnlyDictionary<long, long> Ministers(int nation);
@@ -95,6 +99,8 @@ public sealed class SqliteNations : IWakfuNations
             CREATE TABLE IF NOT EXISTS WakfuConquests (Protector INTEGER PRIMARY KEY, Nation INTEGER NOT NULL);
             CREATE TABLE IF NOT EXISTS WakfuNationLinks (Nation INTEGER NOT NULL, Other INTEGER NOT NULL, Wanted INTEGER NOT NULL, Link INTEGER NOT NULL, PRIMARY KEY (Nation, Other, Wanted))
             """);
+        if (Read("SELECT 1 FROM pragma_table_info('WakfuLaws') WHERE name = 'Election'", row => row.GetInt32(0)).Count == 0)
+            Run("ALTER TABLE WakfuLaws ADD COLUMN Election INTEGER NOT NULL DEFAULT 0");
     }
 
     private SqliteConnection Open()
@@ -261,6 +267,10 @@ public sealed class SqliteNations : IWakfuNations
             Run("DELETE FROM WakfuNationLinks WHERE Nation = $nation AND Other = $other AND Wanted = $wanted", ("$nation", nation), ("$other", other), ("$wanted", wanted));
     }
 
-    public void SetLaws(int nation, IReadOnlyCollection<long> laws) =>
-        Run("INSERT OR REPLACE INTO WakfuLaws VALUES ($nation, $laws)", ("$nation", nation), ("$laws", string.Join(' ', laws.Order())));
+    public void SetLaws(int nation, IReadOnlyCollection<long> laws, DateTimeOffset election) =>
+        Run("INSERT OR REPLACE INTO WakfuLaws (Nation, Laws, Election) VALUES ($nation, $laws, $election)",
+            ("$nation", nation), ("$laws", string.Join(' ', laws.Order())), ("$election", election.ToUnixTimeSeconds()));
+
+    public DateTimeOffset? LawsOfElection(int nation) => Read("SELECT Election FROM WakfuLaws WHERE Nation = $nation",
+        row => (DateTimeOffset?)DateTimeOffset.FromUnixTimeSeconds(row.GetInt64(0)), ("$nation", nation)).FirstOrDefault();
 }
