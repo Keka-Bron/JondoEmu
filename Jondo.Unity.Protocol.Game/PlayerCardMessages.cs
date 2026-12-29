@@ -3,6 +3,16 @@ using System.Text.Json.Serialization;
 namespace Jondo.Unity.Protocol.Game;
 
 public enum PlayerCardTab { General, Equipment, Ranking }
+
+public sealed record PlayerCardVisibilityRequest(IReadOnlyList<PlayerCardTab> Tabs) : GameRequest;
+public sealed record PlayerCardVisibilityEvent(PlayerCardVisibilityCase ResultCase) : GameEvent;
+public sealed record PlayerCardVisibilitySuccess(IReadOnlyList<PlayerCardTab> Tabs);
+
+[JsonDerivedType(typeof(PlayerCardVisibilityCaseNone), "None")]
+[JsonDerivedType(typeof(PlayerCardVisibilityCaseSuccess), "Success")]
+public abstract record PlayerCardVisibilityCase;
+public sealed record PlayerCardVisibilityCaseNone() : PlayerCardVisibilityCase;
+public sealed record PlayerCardVisibilityCaseSuccess(PlayerCardVisibilitySuccess Value) : PlayerCardVisibilityCase;
 public enum PlayerCardErrorReason { Unknown0, Unknown1, Unknown2 }
 public enum PlayerCardTabErrorReason { Unknown0, Unknown1, Unknown2 }
 public enum PlayerCardBackgroundErrorReason
@@ -67,13 +77,20 @@ public sealed record PlayerCardCosmeticInformation(int CosmeticId, bool Visibili
 
 public sealed record PlayerCardRankingInformation(IReadOnlyList<PlayerCardRankingEntry> Rankings);
 public sealed record PlayerCardRankingEntry(PlayerCardRankingEntryCase RankingCase);
+public sealed record PlayerCardDreamRanking(int Turn, int Waves, long Rank, int Intensity);
+public sealed record PlayerCardArenaRankings(IReadOnlyList<PlayerCardArenaRanking> Modes);
+public sealed record PlayerCardArenaRanking(ArenaType Mode, int Rating, long Rank, int WinRate);
 public sealed record PlayerCardExperienceRanking(long Experience, long Rank);
 public sealed record PlayerCardAchievementRanking(long AchievementPoints, long Rank);
 
+[JsonDerivedType(typeof(PlayerCardRankingEntryCaseDreams), "Dreams")]
+[JsonDerivedType(typeof(PlayerCardRankingEntryCaseArena), "Arena")]
 [JsonDerivedType(typeof(PlayerCardRankingEntryCaseNone), "None")]
 [JsonDerivedType(typeof(PlayerCardRankingEntryCaseExperience), "Experience")]
 [JsonDerivedType(typeof(PlayerCardRankingEntryCaseAchievements), "Achievements")]
 public abstract record PlayerCardRankingEntryCase;
+public sealed record PlayerCardRankingEntryCaseDreams(PlayerCardDreamRanking Value) : PlayerCardRankingEntryCase;
+public sealed record PlayerCardRankingEntryCaseArena(PlayerCardArenaRankings Value) : PlayerCardRankingEntryCase;
 public sealed record PlayerCardRankingEntryCaseNone() : PlayerCardRankingEntryCase;
 public sealed record PlayerCardRankingEntryCaseExperience(PlayerCardExperienceRanking Value) : PlayerCardRankingEntryCase;
 public sealed record PlayerCardRankingEntryCaseAchievements(PlayerCardAchievementRanking Value) : PlayerCardRankingEntryCase;

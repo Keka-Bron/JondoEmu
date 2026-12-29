@@ -12,7 +12,7 @@ internal static class SocialDispatch
             or UnBlockRequest or IgnoreRequest or UnIgnoreRequest or FriendSetWarnOnConnectionRequest
             or ContactWarnOnAchievementCompleteSetRequest or ContactWarnOnPermanentDeathSetRequest
             or ChatPrivateMessageRequest or WhoIsRequest or EntityPingRequest or PvpEnableSetRequest
-            or PlayerCardRequest or PlayerCardTabRequest or PlayerCardSetJobsRequest or PlayerCardSetBackgroundRequest
+            or PlayerCardVisibilityRequest or PlayerCardRequest or PlayerCardTabRequest or PlayerCardSetJobsRequest or PlayerCardSetBackgroundRequest
             or EmotePlayRequest or SmileyRequest or SetMoodRequest or ConsoleCommand)) return false;
         if (!GameEntryDispatch.IsAllowed(owner, request)) return true;
 
@@ -35,6 +35,7 @@ internal static class SocialDispatch
             case WhoIsRequest who: await WhoisHandler.AskAsync(owner, who); break;
             case EntityPingRequest ping: await EntityPingHandler.PingAsync(owner, ping); break;
             case PvpEnableSetRequest pvp: await AlignmentHandler.PvpAsync(owner, pvp); break;
+            case PlayerCardVisibilityRequest visibility: await PlayerCardHandler.SetVisibilityAsync(owner, visibility); break;
             case PlayerCardRequest card: await PlayerCardHandler.ShowAsync(owner, card, uid); break;
             case PlayerCardTabRequest tab: await PlayerCardHandler.TabAsync(owner, tab, uid); break;
             case PlayerCardSetJobsRequest jobs: Wardrobe.SaveCardJobs(owner.CharacterId, jobs.JobIds); break;

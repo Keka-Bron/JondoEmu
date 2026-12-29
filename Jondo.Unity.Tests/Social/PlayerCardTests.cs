@@ -106,7 +106,9 @@ public sealed class PlayerCardTests
             Assert.Equal(5, offline.BackgroundId);
             Assert.NotNull(offline.LookWithOutfit);
             var gear = Assert.IsType<PlayerCardTabSuccessCaseEquipment>(await Tab(other, id, PlayerCardTab.Equipment, 0));
-            Assert.Empty(gear.Value.Characteristics!.CharacteristicDetailsById);
+            var sheet = gear.Value.Characteristics!.CharacteristicDetailsById;
+            Assert.True(sheet[0].FromBase > 0);
+            Assert.True(sheet[1].FromBase > 0);
         }
         finally { DatabaseManager.DeleteCharacter(id, Account); }
     }
