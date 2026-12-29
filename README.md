@@ -753,7 +753,7 @@ Full workings in **`docs/quests.md`**.
 <!-- wakfu-quest-status:start -->
 ### 📜 Wakfu quests
 
-**75 of 1,465 quests completed (5.1%)** across 182 areas and journal categories in Wakfu 1.94.3.
+**88 of 1,465 quests completed (6%)** across 182 areas and journal categories in Wakfu 1.94.3.
 
 Each quest counts once when a test character finishes it in the [game client](docs/qa/wakfu-astrub-pts-fr.md). Replays and additional heroes do not increase the count. Some runs use saved checkpoints or adjusted levels.
 
@@ -772,12 +772,13 @@ Each quest counts once when a test character finishes it in the [game client](do
 | Level Group [006-020] | `█░░░░░░░░░` **14.3%** | 1/7 |
 | Level Group [021-035] | `█░░░░░░░░░` **14.3%** | 1/7 |
 | Nations - Chapter 1 | `██████████` **100%** | 9/9 |
-| Nations - Chapter 2 | `████████░░` **80%** | 16/20 |
+| Nations - Chapter 2 | `██████████` **100%** | 20/20 |
+| Nations - Chapter 3 | `████░░░░░░` **42.9%** | 9/21 |
 | Otomai's Disciples | `██░░░░░░░░` **20%** | 2/10 |
-| **All quests** | **5.1%** | **75/1465** |
+| **All quests** | **6%** | **88/1465** |
 
 <details>
-<summary>Show the 167 remaining areas and categories with no recorded completion</summary>
+<summary>Show the 166 remaining areas and categories with no recorded completion</summary>
 
 | Area | Played | Quests |
 |---|:---|:---:|
@@ -892,7 +893,6 @@ Each quest counts once when a test character finishes it in the [game client](do
 | Mount Zinit - Upper Slope - Kali's Henchmen | `░░░░░░░░░░` **0%** | 0/5 |
 | Mount Zinit - Wild Beach | `░░░░░░░░░░` **0%** | 0/5 |
 | Nations | `░░░░░░░░░░` **0%** | 0/1 |
-| Nations - Chapter 3 | `░░░░░░░░░░` **0%** | 0/21 |
 | Nations - Chapter 4 | `░░░░░░░░░░` **0%** | 0/5 |
 | Nations - Chapter 5 | `░░░░░░░░░░` **0%** | 0/7 |
 | Nations Quests | `░░░░░░░░░░` **0%** | 0/2 |
@@ -973,7 +973,8 @@ Group [Quest.All](Jondo.Wakfu.Server/Data/Quest.cs) entries with `Visible` set a
 | Level Group [006-020] | 3766 |
 | Level Group [021-035] | 3765 |
 | Nations - Chapter 1 | 2675, 2676, 2684, 2687, 2688, 2689, 2690, 2691, 5492 |
-| Nations - Chapter 2 | 2692, 2698, 2699, 2700, 2701, 2702, 2703, 2704, 2705, 2706, 2707, 2708, 2709, 2710, 2711, 2720 |
+| Nations - Chapter 2 | 2692, 2698, 2699, 2700, 2701, 2702, 2703, 2704, 2705, 2706, 2707, 2708, 2709, 2710, 2711, 2712, 2713, 2714, 2720, 5493 |
+| Nations - Chapter 3 | 2715, 2753, 2754, 2755, 2756, 2757, 2758, 2759, 2799 |
 | Otomai's Disciples | 1695, 1708 |
 
 </details>
