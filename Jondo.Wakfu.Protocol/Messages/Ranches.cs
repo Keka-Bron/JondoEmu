@@ -13,7 +13,7 @@ public sealed record CreatureSheet(int Kind, long Uid, long Born, string Name)
 
     public bool Alive { get; init; } = true;
 
-    /// <summary>The ranch and the paddock it is in, if any.</summary>
+    /// <summary>The ranch and the paddock it is in; null in the reserve, and the client's list of creatures goes by it.</summary>
     public (int Ranch, long Paddock)? Home { get; init; }
 
     public int X { get; init; }
@@ -30,7 +30,7 @@ public sealed record CreatureSheet(int Kind, long Uid, long Born, string Name)
         writer.Int(Kind).Long(Uid).Long(Born).Short(Traits.Count);
         foreach (var (trait, value) in Traits)
             writer.Int(trait).Int(value);
-        writer.ShortText(Name).Float(1).Bool(Alive).Int(Home?.Ranch ?? Nowhere).Long(Home?.Paddock ?? Nowhere).Int(X).Int(Y).Short(Altitude).Long(Elapsed).Bool(true);
+        writer.ShortText(Name).Float(1).Bool(Home is null).Int(Home?.Ranch ?? Nowhere).Long(Home?.Paddock ?? Nowhere).Int(X).Int(Y).Short(Altitude).Long(Elapsed).Bool(Alive);
     }
 }
 
@@ -169,7 +169,7 @@ public sealed record RanchSheet(IReadOnlyList<SectorSheet> Sectors, IReadOnlyLis
     }
 }
 
-/// <summary>What an account knows of ranches from the start: its creatures, its ranches and the buildings it has learnt.</summary>
+/// <summary>What an account knows of ranches: its creatures, its ranches and the buildings it has learnt.</summary>
 public sealed record KnownRanches(IReadOnlyList<CreatureSheet> Creatures, IReadOnlyList<CreatureMemory> Gone, IReadOnlyDictionary<int, RanchSheet> Ranches, IReadOnlyList<int> Buildings) : IToClient
 {
     private const int Part = 18;
@@ -200,12 +200,13 @@ public sealed record KnownRanches(IReadOnlyList<CreatureSheet> Creatures, IReadO
 
 /// <summary>The ranch somebody is about to go into.</summary>
 /// <param name="Owner">Whose it is, by account.</param>
-public sealed record RanchComing(long Owner, long World, RanchSheet Ranch) : IToClient
+/// <param name="Ranch">How it is; null for one of its own, which the client takes from what it knows of its account, so that what changes there shows in its list of creatures too.</param>
+public sealed record RanchComing(long Owner, long World, RanchSheet? Ranch) : IToClient
 {
     public void Write(WireWriter writer)
     {
-        writer.Long(Owner).Long(World).Bool(true);
-        Ranch.Write(writer);
+        writer.Long(Owner).Long(World).Bool(Ranch is not null);
+        Ranch?.Write(writer);
     }
 }
 
@@ -315,9 +316,9 @@ public sealed record CreaturePut(long World, CreatureSheet? Creature) : IToClien
 
 public enum CreatureBack
 {
-    Done = 0,
-    Dead = 1,
-    Disabled = 2,
+    Done = 1,
+    Dead = 2,
+    Disabled = 3,
     Not = 99,
 }
 
@@ -337,7 +338,7 @@ public sealed record CreatureRenamed(long World, long Uid, string Name) : IToCli
     public void Write(WireWriter writer) => writer.Long(World).Long(Uid).ShortText(Name);
 }
 
-/// <summary>Something of a creature changes: how it feels.</summary>
+/// <summary>Something of a creature changes: how it feels. A trait at 0 is one that it has no more; those that are not told stay.</summary>
 public sealed record CreatureTraits(long World, long Uid, IReadOnlyDictionary<int, int> Traits) : IToClient
 {
     public void Write(WireWriter writer)
@@ -375,6 +376,29 @@ public sealed record CreatureDies(long World, long Uid) : IToClient
 public sealed record CreatureCare(long World, long Player, long Uid, int Action) : IToClient
 {
     public void Write(WireWriter writer) => writer.Long(World).Long(Player).Long(Uid).Int(Action);
+}
+
+/// <summary>Whether a creature is in the middle of something, and nothing can be done with it meanwhile.</summary>
+public sealed record CreatureBusy(long World, long Uid, bool Busy) : IToClient
+{
+    public void Write(WireWriter writer) => writer.Long(World).Long(Uid).Bool(Busy);
+}
+
+/// <summary>A bubble over a creature, which says how it takes something.</summary>
+/// <param name="Bubble">Which of the client's particles it is.</param>
+public sealed record CreatureReacts(long World, long Uid, int Bubble) : IToClient
+{
+    private const int OverItsHead = 3;
+
+    // The text is one of the client's by its key, for the chat as well: the bubble says it all.
+    public void Write(WireWriter writer) => writer.Long(World).Long(Uid).Text("").Bool(true).Int(Bubble).Byte(OverItsHead).Bool(true);
+}
+
+/// <summary>Somebody stops doing what the client shows it do: many of its gestures go on until this.</summary>
+/// <param name="Visual">Which of the client's gestures it is.</param>
+public sealed record GestureEnds(long Actor, int Visual) : IToClient
+{
+    public void Write(WireWriter writer) => writer.Long(Actor).Int(Visual).Bool(true);
 }
 
 /// <summary>The chest of the ranch has more, or less.</summary>

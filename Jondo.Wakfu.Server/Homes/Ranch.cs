@@ -25,8 +25,14 @@ public sealed record Creature(long Uid, int Kind, DateTimeOffset Born, string Na
 
     public int Alone { get; init; }
 
-    /// <summary>Whether somebody has looked after it in this cycle.</summary>
+    /// <summary>Whether somebody has looked after it in this cycle in a way that it likes.</summary>
     public bool Cared { get; init; }
+
+    /// <summary>What has been done with it in this cycle, by the labels of the client.</summary>
+    public IReadOnlyList<int> Done { get; init; } = [];
+
+    /// <summary>Whether it needs a wash, as it does once it has eaten.</summary>
+    public bool Dirty { get; init; }
 
     /// <summary>How it felt in the last cycle, from 0 to <see cref="WellBeing.Best"/>; null before the first one ends.</summary>
     public int? Mood { get; init; }
