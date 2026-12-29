@@ -127,8 +127,8 @@
     {"world": 1100, "x": 0, "y": 1, "reach": 3, "arriving": true, "when": "IsAchievementRunning(3012) and not IsAchievementObjectiveComplete(6336)", "deed": {"scene": [2207, 18043], "then": {"fight": 5855, "with": [5855, 5855], "won": {"goals": [6337, 6338, 6336], "scene": [2207, 18046]}}}},
     {"world": 1100, "x": -19, "y": 12, "reach": 6, "when": "IsAchievementRunning(3012) and IsAchievementObjectiveComplete(6340) and IsAchievementObjectiveComplete(6341) and not IsAchievementObjectiveComplete(6339)", "deed": {"goals": [6342, 6339], "scene": [2207, 18050], "then": {"travel": [1117, 0, 1, 0]}}},
     {"world": 1102, "x": -12, "y": 0, "reach": 6, "when": "IsAchievementRunning(3013) and not IsAchievementObjectiveComplete(6400)", "deed": {"fight": 4139, "won": {"goals": [6400]}, "with": [4138]}},
-    {"world": 1102, "x": -33, "y": -19, "reach": 6, "when": "IsAchievementRunning(3013) and not IsAchievementObjectiveComplete(6345) and IsAchievementObjectiveComplete(6400)", "deed": {"fight": 4140, "won": {"goals": [6401, 6345, 6344], "scene": [2203, 18034]}}},
-    {"world": 1102, "x": -18, "y": -55, "reach": 6, "when": "IsAchievementRunning(3013) and not IsAchievementObjectiveComplete(6346) and IsAchievementObjectiveComplete(6344)", "deed": {"fight": 4171, "won": {"goals": [6346], "scene": [2203, 18035]}}},
+    {"world": 1102, "x": -33, "y": -19, "reach": 6, "when": "IsAchievementRunning(3013) and not IsAchievementObjectiveComplete(6345) and IsAchievementObjectiveComplete(6400)", "deed": {"fight": 4140, "won": {"goals": [6401, 6345, 6344], "scene": [2203, 18034], "then": {"scene": [2203, 18029]}}}},
+    {"world": 1102, "x": -18, "y": -55, "reach": 6, "when": "IsAchievementRunning(3013) and not IsAchievementObjectiveComplete(6346) and IsAchievementObjectiveComplete(6344)", "deed": {"fight": 4171, "won": {"goals": [6346], "scene": [2203, 18035], "then": {"scene": [2203, 18235]}}}},
     {"world": 1095, "x": -23, "y": 0, "reach": 1, "when": "IsAchievementRunning(2930) and not IsAchievementObjectiveComplete(6311) and not (GetAchievementVariable(\"temple.hall\") == 1)", "deed": {"travel": [1095, -19, 0, 0]}},
     {"world": 1095, "x": -38, "y": -11, "reach": 1, "when": "IsAchievementRunning(2930) and not IsAchievementObjectiveComplete(6311) and not (GetAchievementVariable(\"temple.north\") == 1)", "deed": {"travel": [1095, -34, -11, 9]}},
     {"world": 1095, "x": -38, "y": 10, "reach": 1, "when": "IsAchievementRunning(2930) and not IsAchievementObjectiveComplete(6311) and not (GetAchievementVariable(\"temple.south\") == 1)", "deed": {"travel": [1095, -34, 10, -7]}},
@@ -170,6 +170,9 @@
     {"monsters": [4758], "item": 20802, "percent": 100, "when": "IsAchievementRunning(3010) and IsAchievementObjectiveComplete(6354) and GetInstanceId() == 493 and GetEffectiveLevel() <= 50 and GetItemQuantity(20802) == 0"}
   ],
   "reveals": [
+    {"world": 1102, "element": 27410, "when": "not IsAchievementObjectiveComplete(6346) and not IsAchievementComplete(3013)", "idle": true, "barrier": true},
+    {"world": 1102, "element": 27411, "when": "not IsAchievementObjectiveComplete(6346) and not IsAchievementComplete(3013)", "idle": true, "barrier": true},
+    {"world": 1102, "element": 27412, "when": "not IsAchievementObjectiveComplete(6346) and not IsAchievementComplete(3013)", "idle": true, "barrier": true},
     {"element": 27401, "when": "IsAchievementRunning(3013) and IsAchievementObjectiveComplete(6346)"}
   ]
 }
