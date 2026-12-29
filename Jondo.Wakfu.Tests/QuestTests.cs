@@ -195,6 +195,79 @@ public sealed class QuestTests : IAsyncLifetime
     }
 
     [Fact]
+    public void Zinit_return_waits_for_the_last_reply_in_both_conversations()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        var book = Book(folder);
+        var people = NpcContent.Load(new WakfuSettings().ContentFolder);
+        Assert.DoesNotContain(5310, book.ByTalk[1134]);
+        Assert.Equal(0, book.Content.Goals[5311].Reach);
+        Assert.Equal(3217, people.Replies[7993]);
+        Assert.Equal(5310, book.Content.Ends[7994]);
+        Assert.Equal([2786, 2787, 2788, 2789, 2790, 2791],
+            new[] { 6743, 6744, 6749, 6750, 6751, 6752 }.Select(id => people.Replies[id]));
+        Assert.Equal(5311, book.Content.Ends[6753]);
+        Assert.Equal([2031, 16090], people.Deeds[6753].Scene);
+        Assert.Contains(11376, book.ByQuest[2691]);
+        Assert.Equal(5492, book.OfGoal[11376].Id);
+    }
+
+    [Fact]
+    public async Task Cult_gallery_requires_the_drill_and_boss_before_the_Ullu_scene()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        using var listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        listener.Start();
+        using var socket = new System.Net.Sockets.TcpClient();
+        await socket.ConnectAsync((System.Net.IPEndPoint)listener.LocalEndpoint);
+        using var peer = await listener.AcceptTcpClientAsync();
+        var client = new WakfuConnection(socket, Jondo.Wakfu.Protocol.ProtocolProfile.For("1.94.3"))
+            { Character = new WakfuCharacter(1, 1, "Belnador", 8, [], new Place(987, 18, -8, 0)) };
+        var book = Book(folder);
+        var log = new QuestLog();
+        log.Finished[2688] = 1;
+        log.Started[2689] = 1;
+        var questions = new PlayerQuestions(client, book, log, () => 0, DateTime.UtcNow, DateTime.UtcNow);
+        string content = new WakfuSettings().ContentFolder;
+        var people = NpcContent.Load(content);
+        var rooms = MonsterArea.Load(content).Where(area => area.World == 987).ToList();
+        var scenery = new Scenery { Elements = new WorldElements(folder), Holds = (_, condition) => questions.Holds(condition) };
+        scenery.Stages(people.Reveals);
+        var drill = Assert.Single(people.Touches, t => t.Element == 25374);
+        for (int step = 0; step < 4; step++)
+        {
+            Assert.False(scenery.Allows(client, 987, 25430));
+            Assert.Equal(step == 2, questions.Holds(drill.When));
+            if (step == 2)
+            {
+                Assert.DoesNotContain(rooms, room => questions.Holds(room.When));
+                log.Variables["cultDrill"] = drill.Deed.Notes["cultDrill"];
+                continue;
+            }
+            var room = Assert.Single(rooms, r => questions.Holds(r.When));
+            var win = Assert.Single(people.Feats, f => f.World == 987 && questions.Holds(f.When));
+            Assert.All(win.Monsters, m => Assert.Contains(m, room.Monsters));
+            if (step == 3)
+            {
+                Assert.Equal(3780, room.Monsters.First());
+                Assert.Equal(7, room.Monsters.Count());
+            }
+            log.Variables["cultDrill"] = win.Deed.Notes["cultDrill"];
+        }
+        Assert.True(scenery.Allows(client, 987, 25430));
+        var exit = Assert.Single(people.Snares, s => s.World == 987 && questions.Holds(s.When));
+        Assert.Equal([989, -6, -7, 0], exit.Deed.Travel);
+        Assert.Equal(5308, Assert.Single(exit.Deed.Goals));
+        log.Goals.Add(5308);
+        var scene = Assert.Single(people.Snares, s => s.World == 989 && s.Arriving && questions.Holds(s.When));
+        Assert.Equal([2029, 16087], scene.Deed.Scene);
+        Assert.Equal([986, -6, -8, 0], scene.Deed.Then!.Travel);
+        Assert.DoesNotContain(5309, scene.Deed.Then.Goals);
+    }
+
+    [Fact]
     public async Task Crypt_exploration_requires_three_encounters_and_opens_the_shortcut_last()
     {
         if (MapTests.Client is not { } folder)
