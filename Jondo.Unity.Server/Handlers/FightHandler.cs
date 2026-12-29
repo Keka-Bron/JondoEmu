@@ -14393,6 +14393,11 @@ namespace Jondo.Unity.Server.Handlers
         /// </summary>
         private static async Task AbandonAsync(NetworkStream stream, FightInstance fight)
         {
+#if !JONDO_MODERN_PROTOCOL
+            if (OpensSurrender(fight, GameState.CharacterId) &&
+                CurrentSurrender(fight, fight.EquipoDe(GameState.CharacterId)).SurrenderResponse?.ResponseCase
+                    is not Game.SurrenderAvailabilityCaseAvailable) return;
+#endif
             // Leaving during the placement is captured now: «meterse en combate de otra persona
             // haciendo click en la espadita y luego abandonar para salirse», frames 50-55.
             if (fight.State == FightState.Placement)
@@ -14420,6 +14425,14 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
 
+#if !JONDO_MODERN_PROTOCOL
+            if (OpensSurrender(fight, quitter.Id) && _failedVotes.ContainsKey((fight.FightId, fight.EquipoDe(quitter.Id))))
+            {
+                var until = DateTime.UtcNow.AddMinutes(30);
+                if (Managers.KoliseoOffers.BannedUntil(quitter.Id) is not { } ban || ban < until)
+                    Managers.KoliseoOffers.Ban(quitter.Id, until);
+            }
+#endif
             // The heroes he plays go with him: left standing they had nobody to play them, and the
             // fight went on without a player who could take their turns.
             var leaving = LeavingWith(fight, quitter);

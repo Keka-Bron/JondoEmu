@@ -3,6 +3,8 @@ using System.Linq;
 using Jondo.Unity.Protocol;
 using Jondo.Unity.Server.Network;
 using Xunit;
+using Jondo.Unity.Server.Handlers;
+using Game = Jondo.Unity.Protocol.Game;
 
 namespace Jondo.Unity.Tests.Combat
 {
@@ -13,6 +15,23 @@ namespace Jondo.Unity.Tests.Combat
     /// </summary>
     public class KoliseoSurrenderTests
     {
+#if !JONDO_MODERN_PROTOCOL
+        [Theory]
+        [InlineData(1, 2, -1, typeof(Game.SurrenderVoteAvailabilityCaseBeforeTurn))]
+        [InlineData(1, 3, -1, typeof(Game.SurrenderVoteAvailabilityCaseAvailable))]
+        [InlineData(2, 4, 119, typeof(Game.SurrenderVoteAvailabilityCaseWaiting))]
+        [InlineData(2, 5, 120, typeof(Game.SurrenderVoteAvailabilityCaseAvailable))]
+        [InlineData(0, 3, -1, typeof(Game.SurrenderVoteAvailabilityCaseNone))]
+        public void Vote_window_by_team_turn_and_end_of_last_vote(int mode, int turn, int elapsed, Type expected)
+        {
+            var now = DateTimeOffset.UnixEpoch.AddDays(1);
+            var options = FightHandler.SurrenderRules(mode, turn, elapsed < 0 ? null : now.AddSeconds(-elapsed), now);
+            Assert.IsType(expected, options.SurrenderVoteResponse.ResponseCase);
+            Assert.Equal(turn >= 3 && (mode == 0 || elapsed >= 0),
+                options.SurrenderResponse.ResponseCase is Game.SurrenderAvailabilityCaseAvailable);
+            Assert.Equal(turn < 3, options.SurrenderResponse.ResponseCase is Game.SurrenderAvailabilityCaseBeforeTurn);
+        }
+#endif
         [Fact]
         public void The_window_opens_with_the_capture_s_field_and_the_button_s()
             => Assert.Equal(new byte[] { 0x08, 0x01, 0x10, 0x01 }, FightProtocol.BuildSurrenderOpen());
