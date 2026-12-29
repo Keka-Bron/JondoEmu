@@ -108,11 +108,51 @@ namespace Jondo.Unity.Server.Managers
         }
         private static string _override;
 
+        internal static void SavePriority(int zone, long alliance, long until)
+        {
+            using var db = Open();
+            using var cmd = db.CreateCommand();
+            cmd.CommandText = @"INSERT OR REPLACE INTO PrismPriorities36(SubAreaId, AllianceId, UntilUtcMs)
+                                VALUES($zone, $alliance, $until)";
+            cmd.Parameters.AddWithValue("$zone", zone);
+            cmd.Parameters.AddWithValue("$alliance", alliance);
+            cmd.Parameters.AddWithValue("$until", until);
+            cmd.ExecuteNonQuery();
+        }
+
+        internal static Conquests.Priority? ReadPriority(int zone, long now)
+        {
+            using var db = Open();
+            using var cmd = db.CreateCommand();
+            cmd.CommandText = @"SELECT AllianceId, UntilUtcMs FROM PrismPriorities36
+                                WHERE SubAreaId = $zone AND UntilUtcMs > $now";
+            cmd.Parameters.AddWithValue("$zone", zone);
+            cmd.Parameters.AddWithValue("$now", now);
+            using var reader = cmd.ExecuteReader();
+            return reader.Read() ? new Conquests.Priority(reader.GetInt64(0), reader.GetInt64(1)) : null;
+        }
+
+        internal static void ConsumePriority(int zone)
+        {
+            using var db = Open();
+            using var cmd = db.CreateCommand();
+            cmd.CommandText = "DELETE FROM PrismPriorities36 WHERE SubAreaId = $zone";
+            cmd.Parameters.AddWithValue("$zone", zone);
+            cmd.ExecuteNonQuery();
+        }
+
         private static SqliteConnection Open()
         {
             var conexion = new SqliteConnection(_override ?? DatabaseManager.WorldConnectionString);
             conexion.Open();
             EnsureTables(conexion);
+            if (Conquests.PersistPriority)
+            {
+                using var priority = conexion.CreateCommand();
+                priority.CommandText = @"CREATE TABLE IF NOT EXISTS PrismPriorities36 (
+                    SubAreaId INTEGER PRIMARY KEY, AllianceId INTEGER NOT NULL, UntilUtcMs INTEGER NOT NULL)";
+                priority.ExecuteNonQuery();
+            }
             return conexion;
         }
 
