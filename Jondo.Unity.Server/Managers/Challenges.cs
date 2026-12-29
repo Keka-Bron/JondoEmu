@@ -157,6 +157,8 @@ namespace Jondo.Unity.Server.Managers
             EndNearEnemy5,
             EndFarFromAllies3,
             EndFarFromAllies4,
+            OnlySpellDamageAndHealing,
+            OneElementPerAlly,
             BeginOrEndInLineWithEnemy,
             KardorimSpecial,
             EnemiesStartAdjacentFromRound2,
@@ -260,6 +262,10 @@ namespace Jondo.Unity.Server.Managers
             [1053] = BossRule.EndFarFromAllies4,           // Frozen autonomy
             [1074] = BossRule.BeginOrEndInLineWithEnemy,   // There are people around here
             [977] = BossRule.KardorimSpecial,
+            [225] = BossRule.OnlySpellDamageAndHealing,
+            [296] = BossRule.OnlySpellDamageAndHealing,
+            [395] = BossRule.OnlySpellDamageAndHealing,
+            [763] = BossRule.OneElementPerAlly,
             [986] = BossRule.EnemiesStartAdjacentFromRound2,
             [1016] = BossRule.EnemiesStartInAllySightFromRound2,
             [989] = BossRule.StartAdjacentToBossFromRound2AndKillBossLast,

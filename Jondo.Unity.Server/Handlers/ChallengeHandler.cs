@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
@@ -73,6 +74,9 @@ namespace Jondo.Unity.Server.Handlers
         /// <summary>Each side's fighters, summons left out: what the activation's «GN» counts.</summary>
         private static (int Players, int Monsters) Sides(FightInstance fight)
             => (fight.Azul.Count(f => !f.EsInvocado), fight.Rojo.Count(f => !f.EsInvocado));
+
+        internal static bool GuardianInRoom(long map, IEnumerable<int> monsters)
+            => AnomalyPlaces.ByRoom(map) is { Guardian: > 0 } room && monsters.Contains(room.Guardian);
 
         /// <summary>Are there challenges to offer in this fight?</summary>
         public static bool Any(FightInstance fight)
@@ -246,15 +250,16 @@ namespace Jondo.Unity.Server.Handlers
             // looked at was whether the fight had monsters with a challenge. Coming out in the fourth of
             // five also misleads: the player reads them as «this is the last one» and stops advancing.
             //
-            // A fight outside a dungeon gets none -- IsBossRoom answers no when the map is no dungeon's
-            // room, and a map's own challenges ask for one ("Gm=d") --, which is what already happened
-            // before by another road.
+            // An anomaly guardian's own room also qualifies for monster challenges.
+            // Keep Dungeon false so a guardian cannot unlock dungeon-only objectives.
             //
             // The fight's ROLEPLAY map is asked about, not the session's: on entering a fight the
             // session moves to the arena's map, which is no dungeon's room, and with that one the
             // answer was always no. Not one imposed challenge came out since.
             long map = fight.RoleplayMapId;
-            var place = new Challenges.Place(map, DungeonManager.IsRoom(map), DungeonHandler.IsBossRoom(map));
+            bool boss = DungeonHandler.IsBossRoom(map) ||
+                GuardianInRoom(map, fight.Rojo.Where(f => f.IsMonster && !f.EsInvocado).Select(f => f.MonsterId));
+            var place = new Challenges.Place(map, DungeonManager.IsRoom(map), boss);
             if (!place.BossRoom && !Challenges.NamesTheMap(map)) return;
 
             var bichos = new List<int>();
