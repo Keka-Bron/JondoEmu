@@ -314,6 +314,7 @@ namespace Jondo.Unity.Server.Handlers
                                                       Fighter quien)
         {
             if (quien.TeamId != 0 || !Alguno(fight)) return;
+            await AreaAllyStartAsync(fight, quien);
 
             MidSpecialAllyTurnStarted(fight, quien);
 
@@ -815,6 +816,9 @@ namespace Jondo.Unity.Server.Handlers
                                              Fighter quienCura, Fighter curado)
         {
             if (!Alguno(fight)) return;
+            if (curado.TeamId == 1 && curado.MonsterId is >= 6467 and <= 6478 && !curado.EsInvocado
+                && curado.Buffs.TieneEstado(2114))
+                await AreaRegeneratedAsync(fight, curado);
 
             // The two boss challenges that let one side be healed by nobody, whoever heals.
             await BreakRuleAsync(fight,

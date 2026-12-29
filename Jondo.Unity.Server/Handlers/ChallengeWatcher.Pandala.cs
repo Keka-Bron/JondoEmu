@@ -14,6 +14,9 @@ namespace Jondo.Unity.Server.Handlers
         {
             internal readonly Dictionary<long, int> Elements = new();
             internal readonly HashSet<long> RangedHits = new();
+            internal readonly HashSet<long> Mirrors = new();
+            internal readonly HashSet<long> Lotus = new();
+            internal readonly HashSet<long> Restored = new();
             internal readonly Dictionary<long, HashSet<long>> Copies = new();
             internal readonly HashSet<long> Jars = new();
             internal readonly Dictionary<long, long> BombVictims = new();
@@ -40,6 +43,13 @@ namespace Jondo.Unity.Server.Handlers
         private static async Task AreaAllyEndAsync(FightInstance fight, Fighter ally)
         {
             if (!ally.IsAlive) return;
+            if (LateSpecialInPlay(fight, 488))
+            {
+                int distance = fight.Rojo.Where(x => x.IsAlive)
+                    .Select(x => MapGeometry.Distance(ally.CellId, x.CellId)).DefaultIfEmpty(3).Min();
+                if (distance is < 2 or > 5)
+                    await BreakOneAsync(fight, 488, "nearest enemy outside the two to five cell range");
+            }
             if (LateSpecialInPlay(fight, 475) && ally.Buffs.TieneEstado(3458)
                 && fight.Rojo.Any(x => x.IsAlive && x.MonsterId is 6222 or 2527
                     && MapGeometry.Distance(x.CellId, ally.CellId) == 1))
@@ -50,9 +60,53 @@ namespace Jondo.Unity.Server.Handlers
                 await BreakOneAsync(fight, 507, "ended outside lantern glyph");
         }
 
+        internal static Task AreaControlTakenAsync(FightInstance fight, Fighter monster)
+            => monster.MonsterId is 6655 or 6689 && monster.SeizedByAFoe && LateSpecialInPlay(fight, 537)
+                ? MeetOneAsync(fight, 537, "player took control of a demonic arm") : Task.CompletedTask;
+
+        internal static Task AreaTrapTriggeredAsync(FightInstance fight)
+            => LateSpecialInPlay(fight, 470) ? BreakOneAsync(fight, 470, "Stratus triggered") : Task.CompletedTask;
+
+        private static async Task AreaRegeneratedAsync(FightInstance fight, Fighter target)
+        {
+            if (LateSpecialInPlay(fight, 524)) await BreakOneAsync(fight, 524, "Yokianzhi regenerated");
+            if (LateSpecialInPlay(fight, 523) && target.CurrentHP >= target.MaxHP)
+                ProgressInArea(fight).Restored.Add(target.Id);
+        }
+
+        private static async Task AreaAllyStartAsync(FightInstance fight, Fighter ally)
+        {
+            if (!ally.IsAlive || ally.EsInvocado) return;
+            if (LateSpecialInPlay(fight, 476)
+                && fight.Glifos.Any(g => !g.Gastado && g.Hechizo == 17054 && g.Centro == ally.CellId))
+                await MeetOneAsync(fight, 476, "started at the centre of the stone garden");
+            if (fight.RoundNumber >= 2 && LateSpecialInPlay(fight, 477)
+                && fight.Rojo.Any(x => x.IsAlive && x.MonsterId is 6221 or 2414)
+                && !ally.Buffs.TieneEstado(1976))
+                await BreakOneAsync(fight, 477, "no percussion before ally turn");
+        }
+
         private static async Task AreaTurnAsync(FightInstance fight, Fighter enemy)
         {
             if (enemy.EsInvocado || !enemy.IsAlive) return;
+            if (LateSpecialInPlay(fight, 473) && enemy.MonsterId is 6218 or 6219 or 6220 or 6221 or 6222 or 6223 or 2598 or 2434 or 2527 or 2414
+                && fight.Glifos.Any(g => !g.Gastado && (g.Hechizo == 17032 || g.Hechizo is >= 16708 and <= 16712 or 16787)
+                    && g.Casillas.Contains(enemy.CellId)))
+                await BreakOneAsync(fight, 473, "Tanuki started in a geoglyph");
+            if (enemy.MonsterId == 6219 && LateSpecialInPlay(fight, 479) && ProgressInArea(fight).Mirrors.Remove(enemy.Id))
+                await BreakOneAsync(fight, 479, "mirror caster took no damage");
+            if (enemy.MonsterId == 6393 && fight.RoundNumber >= 2 && LateSpecialInPlay(fight, 505)
+                && !enemy.Buffs.TieneEstado(2071))
+                await BreakOneAsync(fight, 505, "Onigori did not change direction");
+            if (enemy.MonsterId is >= 6467 and <= 6478)
+            {
+                int challenge = enemy.MonsterId < 6473 ? 529 : 522;
+                if (LateSpecialInPlay(fight, challenge) && ProgressInArea(fight).Lotus.Remove(enemy.Id)
+                    && fight.Rojo.Any(x => x != enemy && x.IsAlive && !x.EsInvocado
+                        && x.MonsterId is >= 6467 and <= 6478 && (x.MonsterId < 6473) == (enemy.MonsterId < 6473)
+                        && !x.Buffs.TieneEstado(2114)))
+                    await BreakOneAsync(fight, challenge, "another Yokianzhi has not become a Lotus");
+            }
             if (enemy.MonsterId is 6391 or 2470 && LateSpecialInPlay(fight, 502)
                 && fight.Rojo.Any(x => x.IsAlive && x.MonsterId == 6401 && x.Invocador == enemy.Id))
                 await BreakOneAsync(fight, 502, "offering still alive at summoner's turn");
@@ -84,6 +138,8 @@ namespace Jondo.Unity.Server.Handlers
         private static async Task AreaDamageAsync(FightInstance fight, Fighter target, Fighter? source, int element)
         {
             if (target.TeamId != 1) return;
+            if (target.MonsterId == 6219 && LateSpecialInPlay(fight, 479))
+                ProgressInArea(fight).Mirrors.Remove(target.Id);
             // The second pupil (2025) replaces the first marker (2024).
             if (target.MonsterId is 6389 or 2564 && LateSpecialInPlay(fight, 497)
                 && !target.Buffs.TieneEstado(2025))
@@ -113,7 +169,7 @@ namespace Jondo.Unity.Server.Handlers
         private static bool IsKin(int id) => id is 6204 or 6214 or 6215 or 2511 or 2398;
         private static bool IsKang(int id) => id is 6212 or 6213 or 6216 or 6217 or 2512 or 2412;
 
-        private static bool RequiresAreaSuccess(int id) => id is 452 or 461 or 474 or 475 or 480 or 500;
+        private static bool RequiresAreaSuccess(int id) => id is 452 or 461 or 474 or 475 or 476 or 480 or 500 or 501 or 537;
 
         internal static bool IsKwapa(int id)
             => id is 6203 or 6229 or 6230 or 6231 or 6247 or 2590 or 2591 or 2592 or 2510;
@@ -160,6 +216,9 @@ namespace Jondo.Unity.Server.Handlers
             if (victim.MonsterId == 6396 && LateSpecialInPlay(fight, 499) && !victim.Buffs.TieneEstado(2020))
                 await BreakOneAsync(fight, 499, "copy defeated without lantern");
             if (victim.EsInvocado) return;
+            if (victim.MonsterId is >= 6467 and <= 6478 && LateSpecialInPlay(fight, 523)
+                && !ProgressInArea(fight).Restored.Contains(victim.Id))
+                await BreakOneAsync(fight, 523, "defeated without a complete Lotus regeneration");
             if (victim.MonsterId is 6389 or 2564 && LateSpecialInPlay(fight, 498)
                 && (victim.Buffs.TieneEstado(2024) || victim.Buffs.TieneEstado(2025)))
                 await BreakOneAsync(fight, 498, "Madura still has a pupil");
