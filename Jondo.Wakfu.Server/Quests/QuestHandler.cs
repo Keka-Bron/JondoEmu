@@ -514,6 +514,8 @@ public sealed partial class QuestHandler(
                 continue;
             quests.DiscipleVictories.Remove(goal);       // it counts now, and not again when it comes back
             GoalContent? how = content.Goals.GetValueOrDefault(goal);
+            if (how is { RequiresGoal: > 0 } && !quests.Goals.Contains(how.RequiresGoal))
+                continue;
             int wanted = book.Goals[goal].Wanted is > 0 and var said ? said : how?.Times ?? 1, had = quests.Progress.GetValueOrDefault(goal);
             if (how is not null && book.Goals[goal] is { Wanted: > 0 } counted)
                 await SetAsync(client, counted.Names.First(), Math.Min(wanted, had + times));

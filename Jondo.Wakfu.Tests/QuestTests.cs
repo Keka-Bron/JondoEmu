@@ -649,6 +649,47 @@ public sealed class QuestTests : IAsyncLifetime
     }
 
     [Fact]
+    public void Stadium_return_uses_the_geyser_exit_after_the_cup()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        var gate = new WorldElements(folder).Of(1035)[26313];
+        var exit = Assert.Single(Teleporter.All(folder)[int.Parse(gate.Parameter)].Exits);
+        var stories = NpcContent.Load(new WakfuSettings().ContentFolder);
+        var pad = Assert.Single(stories.Snares, s => s.World == 1035 && s.X == gate.X && s.Y == gate.Y);
+        Assert.Equal(0, pad.Reach);
+        Assert.Equal("IsAchievementComplete(2769)", pad.When);
+        Assert.Equal(new[] { (int)exit.World, exit.X, exit.Y, (int)exit.Altitude }, pad.Deed.Travel);
+    }
+
+    [Fact]
+    public async Task Stadium_cup_checks_Khans_defeat_for_each_hero()
+    {
+        if (MapTests.Client is null)
+            return;
+        using var listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        listener.Start();
+        using var socket = new System.Net.Sockets.TcpClient();
+        await socket.ConnectAsync((System.Net.IPEndPoint)listener.LocalEndpoint);
+        using var peer = await listener.AcceptTcpClientAsync();
+        static QuestLog Stadium() => new() { Started = { [2769] = 1 }, Finished = { [2768] = 1 } };
+        var leader = new WakfuCharacter(1, 1, "Belnador", 8, [], new Place(1035, -19, -154, -30)) { Experience = 100 * Level10 };
+        var client = new WakfuConnection(socket, Jondo.Wakfu.Protocol.ProtocolProfile.For("1.94.3"))
+            { Character = leader, Account = new(1, "test", "test"), Quests = Stadium() };
+        _server.Parts.Quests.HeroesOf = _ => [leader with { Id = 2 }, leader with { Id = 3 }];
+        _store.Storage.Quests.Save(2, Stadium());
+        _store.Storage.Quests.Save(3, Stadium());
+        await _server.Parts.Quests.UsedAsync(client, 26217);
+        Assert.DoesNotContain(5578, client.Quests.Goals);
+        await _server.Parts.Quests.DoneAsync(client, [5577], id => id != 3);
+        await _server.Parts.Quests.UsedAsync(client, 26217);
+        Assert.Contains(2769, client.Quests.Finished.Keys);
+        Assert.Contains(2769, _store.Storage.Quests.Of(2).Finished.Keys);
+        Assert.DoesNotContain(5578, _store.Storage.Quests.Of(3).Goals);
+        Assert.Contains(2769, _store.Storage.Quests.Of(3).Started.Keys);
+    }
+
+    [Fact]
     public async Task A_grave_is_honoured_by_using_it()
     {
         const int spirits = 2142, soldier = 4236;

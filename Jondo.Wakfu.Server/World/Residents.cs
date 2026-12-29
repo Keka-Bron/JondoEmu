@@ -321,9 +321,33 @@ public sealed partial class Residents(NpcContent content, QuestHandler quests, A
     private bool Visible(WakfuConnection client, Npc npc) =>
         npc.When.Length == 0 || quests.QuestionsOf(client)?.Holds(npc.When) == true;
 
+    private readonly ConditionalWeakTable<WakfuConnection, HashSet<int>> _conditional = [];
+
+    // A quest can reveal or retire residents without a map change, notably on returning from combat.
+    private async Task RefreshResidentsAsync(WakfuConnection client)
+    {
+        if (_dialogs.Count == 0 || !_conditional.TryGetValue(client, out var previous))
+            return;
+
+        HashSet<int> current = [.. _npcs.Index().Where(n => n.Item.World == client.Character?.Place.World
+            && n.Item.When.Length > 0 && Visible(client, n.Item)).Select(n => n.Index)];
+        if (previous.SetEquals(current))
+            return;
+
+        _conditional.AddOrUpdate(client, current);
+        List<(int, long)> gone = [.. previous.Except(current).Select(i => (ActorKind.Npc, FirstId - i))];
+        if (gone.Count > 0)
+            await client.SendAsync(new ActorDespawn(gone));
+        List<SpawnedActor> added = [.. current.Except(previous).Select(i => Spawn((i, _npcs[i])))];
+        if (added.Count > 0)
+            await client.SendAsync(new ActorSpawn(added));
+    }
+
     public async Task ArriveAsync(WakfuConnection client)
     {
-        List<SpawnedActor> here = [.. _npcs.Index().Where(npc => npc.Item.World == client.Character?.Place.World && Visible(client, npc.Item)).Select(Spawn)];
+        var visible = _npcs.Index().Where(n => n.Item.World == client.Character?.Place.World && Visible(client, n.Item)).ToArray();
+        _conditional.AddOrUpdate(client, [.. visible.Where(n => n.Item.When.Length > 0).Select(n => n.Index)]);
+        List<SpawnedActor> here = [.. visible.Select(Spawn)];
         if (_dialogs.Count > 0 && here.Count > 0)
             await client.SendAsync(new ActorSpawn(here));
         await WelcomeAsync(client);
@@ -607,7 +631,10 @@ public sealed partial class Residents(NpcContent content, QuestHandler quests, A
     private async Task ShowAsync(WakfuConnection client, Deed deed)
     {
         if (deed.Notes.Count > 0 || deed.Goals.Count > 0 || deed.Gives.Count > 0)
+        {
+            await RefreshResidentsAsync(client);
             await RefreshAsync(client);
+        }
         if (deed.Dialog != 0)
             await client.SendAsync(new DialogOpen(deed.Dialog, 0));
         if (deed.Travel is [var world, var x, var y, var altitude])
@@ -651,6 +678,7 @@ public sealed partial class Residents(NpcContent content, QuestHandler quests, A
     /// <summary>Somebody goes to another world: its client has to be told that nobody of this one is there.</summary>
     public async Task PartAsync(WakfuConnection client)
     {
+        _conditional.Remove(client);
         List<(int, long)> here = [.. _npcs.Index().Where(npc => npc.Item.World == client.Character?.Place.World).Select(npc => (ActorKind.Npc, FirstId - npc.Index))];
         if (_dialogs.Count > 0 && here.Count > 0)
             await client.SendAsync(new ActorDespawn(here));
