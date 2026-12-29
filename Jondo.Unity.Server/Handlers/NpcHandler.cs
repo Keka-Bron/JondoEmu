@@ -936,7 +936,7 @@ namespace Jondo.Unity.Server.Handlers
                 parametros ??= new Dictionary<long, IReadOnlyList<long>>();
                 parametros[banker.Consult] = BankHandler.ConsultReplyEffects;
 
-                lineParameters = BankHandler.GreetingParameters(session.AccountId);
+                lineParameters = BankHandler.GreetingParameters(AccountOnServer.Of(session));
             }
 
             // A line that names somebody -- «Haré esta ofrenda en tu nombre, #1» -- carries the name,

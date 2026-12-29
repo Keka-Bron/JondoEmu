@@ -416,8 +416,16 @@ namespace Jondo.Unity.Server.Managers
             if (ExcessWeight(template, lines) <= Math.Max(WeightCap, before) + 1e-9) return odds;
 
             // Losing another over or exotic line can still make a partial success legal.
+#if JONDO_MODERN_PROTOCOL
             // A pool covering the entire rune guarantees that no line will fall.
             double partial = PoolOf(effects) >= rune.Weight - 1e-9 ? 0 : odds.Partial;
+#else
+            // Lose spends other surplus lines before touching the pool. Let Apply
+            // check the resulting budget after those losses, even with a full pool.
+            bool canPay = lines.Any(kv => kv.Key != rune.Effect && !InfoOf(kv.Key).IsMalus
+                && kv.Value > Math.Max(0, template.MaxOf(kv.Key) ?? 0) && WeightOf(kv.Key) > 0);
+            double partial = canPay || PoolOf(effects) < rune.Weight - 1e-9 ? odds.Partial : 0;
+#endif
             return new Odds(0, partial, 1 - partial);
         }
 

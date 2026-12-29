@@ -1141,6 +1141,8 @@ public sealed partial class Fight
     }
 
     /// <summary>Ends the fight once only one side is left standing.</summary>
+    internal bool DefendingMilo => Arena.World == 1098 && Against?.Ordeal is { Ally: 4152, Rounds: > 0 };
+
     private bool Finish(bool roundEnded = false)
     {
         if (_phase == FightPhase.Going && _puzzle is { } game)
@@ -1154,6 +1156,20 @@ public sealed partial class Fight
             if (player.Alive && !done)
                 return false;
             End(winner: player.Alive ? 0 : 1);
+            return true;
+        }
+
+        if (_phase == FightPhase.Going && DefendingMilo)
+        {
+            var milo = _fighters.Find(f => f.Team == 0 && f.Who.Breed == 4152 && f.Summoner is null);
+            if (milo is not { Present: true } || !_fighters.Exists(f => f.Team == 0 && f.Present && f.Who.Kind == ActorKind.Player))
+                End(winner: 1);
+            else if (roundEnded && milo.InState(4489)?.Level >= Against!.Ordeal.Rounds)
+                End(winner: 0);
+            else if (_fighters.Exists(f => f.Team == 1 && f.Present && f.Summoner is null) || ComesAnotherWave())
+                return false;
+            else
+                End(winner: 1);
             return true;
         }
 

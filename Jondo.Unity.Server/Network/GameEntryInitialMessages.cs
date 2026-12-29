@@ -97,7 +97,7 @@ internal sealed class GameEntryInitialMessages(
         // The second room dispatch is the official server's too: every captured entry sends
         // this same jbf twice, once after selection and once here, after the pack list.
         await SendAsync(roomDispatch);
-        await SendAsync(afterSelection.Storage(session.AccountId));
+        await SendAsync(afterSelection.Storage(Managers.AccountOnServer.Of(session)));
 #if !JONDO_MODERN_PROTOCOL
         // The reviewed November report marks this configuration message as not applicable.
         await SendAsync(presentation.Configuration());

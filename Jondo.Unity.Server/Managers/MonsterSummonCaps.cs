@@ -69,6 +69,8 @@ namespace Jondo.Unity.Server.Managers
             if (!doc.RootElement.TryGetProperty("caps", out var list) || list.ValueKind != JsonValueKind.Array) return rows;
             foreach (var row in list.EnumerateArray())
             {
+                if (row.TryGetProperty("only36", out var only36) && only36.ValueKind == JsonValueKind.True
+                    && !Jondo.Unity.Protocol.Game.Wire.GameCodec.JondoVersion.StartsWith("3.6.", StringComparison.Ordinal)) continue;
                 int monster = row.TryGetProperty("monster", out var m) && m.TryGetInt32(out int mv) ? mv : 0;
                 int cap = row.TryGetProperty("cap", out var c) && c.TryGetInt32(out int cv) ? cv : 0;
                 if (monster > 0 && cap > 0) rows.Add((monster, cap));

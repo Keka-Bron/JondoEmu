@@ -114,6 +114,32 @@ namespace Jondo.Unity.Tests.World
             Assert.Equal(0, GuildActivity.TokensOf(7001, NextWeek));
         }
 
+        [Theory]
+        [InlineData(4900)]
+        [InlineData(9900)]
+        [InlineData(25000)]
+        public void First_participation_catches_up_once_even_at_the_cap(int points)
+        {
+            var guild = GuildStore.Create(7003, "Jondo", 165, 8, 16744448, 9476018);
+            GuildStore.Join(7002, guild.Id);
+            GuildActivity.Choose(guild.Id, 1, Array.Empty<byte>(), ThisWeek);
+            GuildActivity.Credit(guild, 7003, 10, points, ThisWeek);
+            Assert.Equal(0, GuildActivity.AcknowledgmentsOf(7002));
+
+            GuildActivity.Credit(guild, 7002, 10, 100, ThisWeek);
+            int earned = GuildActivity.AcknowledgmentsOf(7003);
+            Assert.True(earned > 0);
+            Assert.Equal(earned, GuildActivity.AcknowledgmentsOf(7002));
+            GuildActivity.TakeAcknowledgments(7002, earned);
+            GuildActivity.Credit(guild, 7002, 10, 100, ThisWeek);
+            Assert.Equal(0, GuildActivity.AcknowledgmentsOf(7002));
+
+            GuildActivity.Credit(guild, 7003, 10, 5000, NextWeek);
+            Assert.Equal(0, GuildActivity.AcknowledgmentsOf(7002));
+            GuildActivity.Credit(guild, 7002, 10, 100, NextWeek);
+            Assert.Equal(10, GuildActivity.AcknowledgmentsOf(7002));
+        }
+
         /// <summary>
         /// A milestone's acknowledgments wait for whoever took part in the week, up to 100; the
         /// window (jga → jfz) shows them, and collecting takes them out.

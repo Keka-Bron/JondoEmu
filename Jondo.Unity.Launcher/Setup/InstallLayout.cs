@@ -123,7 +123,7 @@ namespace Jondo.Unity.Launcher.Setup
         public string Repository { get; set; } = "";
 
         /// <summary>The release API dialect used for <see cref="Repository"/>.</summary>
-        public ReleaseProvider Provider { get; set; } = ReleaseProvider.GitHub;
+        public ReleaseProvider Provider { get; set; } = ReleaseFeed.DefaultProvider;
 
         /// <summary>The platform of the release's files: «win-x64», «linux-x64».</summary>
         public string Platform { get; set; } = "";

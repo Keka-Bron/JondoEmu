@@ -117,12 +117,22 @@ internal static class LobbyHandler
     private static async Task DeleteAsync(GameSession session, string lobbyUid, int uid)
     {
         var (result, lobby) = Lobbies.Delete(session.CharacterId, lobbyUid);
-        if (lobby != null)
-        {
-            SimulatedPlayers.StopLobbyBots(lobby.Uid);
-            await NotifyAsync(lobby, new LobbyRemovedEvent(lobby.Uid));
-        }
+        if (lobby != null) await RemovedAsync(lobby);
         await session.SendAsync(new LobbyDeleteResponse(result), uid);
+    }
+
+    internal static Task DisconnectedAsync(long characterId)
+    {
+        if (!Jondo.Unity.Protocol.Game.Wire.GameCodec.JondoVersion.StartsWith("3.6.", StringComparison.Ordinal)
+            || Lobbies.OwnedBy(characterId) is not { } owned) return Task.CompletedTask;
+        var (_, lobby) = Lobbies.Delete(characterId, owned.Uid);
+        return lobby == null ? Task.CompletedTask : RemovedAsync(lobby);
+    }
+
+    private static Task RemovedAsync(Lobbies.Lobby lobby)
+    {
+        SimulatedPlayers.StopLobbyBots(lobby.Uid);
+        return NotifyAsync(lobby, new LobbyRemovedEvent(lobby.Uid));
     }
 
     private static async Task ApplyAsync(GameSession session, string lobbyUid, int uid)

@@ -99,6 +99,25 @@ public sealed class LobbyFlowTests : IDisposable
     );
 
     [Fact]
+    public async Task Owner_disconnect_removes_the_listing_and_notifies_board_watchers()
+    {
+        if (!Jondo.Unity.Protocol.Game.Wire.GameCodec.JondoVersion.StartsWith("3.6.", StringComparison.Ordinal)) return;
+        var owner = Player();
+        var watcher = Player();
+        string uid = await owner.Post();
+        Assert.Single((await watcher.Board()).Announcements);
+        await PartyHandler.DisconnectedAsync(watcher.Id);
+        Assert.NotNull(Lobbies.ByUid(uid));
+        await PartyHandler.DisconnectedAsync(owner.Id);
+        Assert.Null(Lobbies.ByUid(uid));
+        Assert.Equal(new LobbyRemovedEvent(uid), watcher.Next<LobbyRemovedEvent>());
+        await PartyHandler.DisconnectedAsync(owner.Id);
+        watcher.Quiet();
+        Assert.Empty((await watcher.Board()).Announcements);
+        Assert.Null(Lobbies.OwnedBy(owner.Id));
+    }
+
+    [Fact]
     public async Task Board_requires_world_entry_and_distinguishes_empty_board_from_missing_announcement()
     {
         var guest = new Client();

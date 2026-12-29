@@ -192,13 +192,13 @@ namespace Jondo.Unity.Tests.Economy
                 long first = DatabaseManager.NextItemUid(), pair = DatabaseManager.NextItemUid();
                 Assert.True(DatabaseManager.InsertCharacterItem(first, character, 17626, 1, Equipment.Bag, clean));
                 Assert.True(DatabaseManager.InsertCharacterItem(pair, character, 17626, 2, Equipment.Bag, forged));
-                var original = await Bank.DepositAsync(account, character, first, 1);
-                var part = await Bank.DepositAsync(account, character, pair, 1);
+                var original = await Bank.DepositAsync(new(account, 1), character, first, 1);
+                var part = await Bank.DepositAsync(new(account, 1), character, pair, 1);
                 Assert.Equal(original!.InBank.Uid, part!.InBank.Uid);
                 Assert.Equal(2, part.InBank.Quantity);
                 Assert.Equal(clean, part.InBank.Effects);
                 Assert.Equal(forged, HavenBagStore.FromInventory(character, pair)!.Effects);
-                var back = await Bank.WithdrawAsync(account, character, part.InBank.Uid, 1);
+                var back = await Bank.WithdrawAsync(new(account, 1), character, part.InBank.Uid, 1);
                 Assert.Equal(clean, back!.InBag.Effects);
             }
             finally
@@ -219,7 +219,7 @@ namespace Jondo.Unity.Tests.Economy
                 long pile = Give(character, 392, 10);
 
                 // The whole stack: gone from the bag, in the bank under a new uid.
-                var whole = await Bank.DepositAsync(account, character, single, 1);
+                var whole = await Bank.DepositAsync(new(account, 1), character, single, 1);
                 Assert.NotNull(whole);
                 Assert.True(whole!.NewStack);
                 Assert.Equal(0, whole.LeftInBag);
@@ -227,42 +227,42 @@ namespace Jondo.Unity.Tests.Economy
                 Assert.Equal(0, InBag(character, single));
 
                 // Four of ten: six stay behind.
-                var four = await Bank.DepositAsync(account, character, pile, 4);
+                var four = await Bank.DepositAsync(new(account, 1), character, pile, 4);
                 Assert.Equal(6, four!.LeftInBag);
                 Assert.Equal(4, four.InBank.Quantity);
                 Assert.Equal(6, InBag(character, pile));
 
                 // Three more land on the same bank stack.
-                var three = await Bank.DepositAsync(account, character, pile, 3);
+                var three = await Bank.DepositAsync(new(account, 1), character, pile, 3);
                 Assert.False(three!.NewStack);
                 Assert.Equal(four.InBank.Uid, three.InBank.Uid);
                 Assert.Equal(7, three.InBank.Quantity);
-                Assert.Equal(2, Bank.ItemsOf(account).Count);
-                Assert.Equal(2, Bank.FeeOf(account));
+                Assert.Equal(2, Bank.ItemsOf(new(account, 1)).Count);
+                Assert.Equal(2, Bank.FeeOf(new(account, 1)));
 
                 // Two out: they join what is left in the bag, and five stay in the bank.
-                var two = await Bank.WithdrawAsync(account, character, three.InBank.Uid, 2);
+                var two = await Bank.WithdrawAsync(new(account, 1), character, three.InBank.Uid, 2);
                 Assert.True(two!.Merged);
                 Assert.Equal(pile, two.InBag.Uid);
                 Assert.Equal(5, two.InBag.Quantity);
                 Assert.Equal(5, two.LeftInBank!.Quantity);
 
                 // Asking for more than there is takes what there is.
-                var rest = await Bank.WithdrawAsync(account, character, three.InBank.Uid, 99);
+                var rest = await Bank.WithdrawAsync(new(account, 1), character, three.InBank.Uid, 99);
                 Assert.Equal(5, rest!.Moved);
                 Assert.Null(rest.LeftInBank);
                 Assert.Equal(10, InBag(character, pile));
 
                 // The single one comes back under a uid of its own.
-                var back = await Bank.WithdrawAsync(account, character, whole.InBank.Uid, 1);
+                var back = await Bank.WithdrawAsync(new(account, 1), character, whole.InBank.Uid, 1);
                 Assert.False(back!.Merged);
                 Assert.NotEqual(whole.InBank.Uid, back.InBag.Uid);
                 Assert.Equal(1, InBag(character, back.InBag.Uid));
-                Assert.Empty(Bank.ItemsOf(account));
+                Assert.Empty(Bank.ItemsOf(new(account, 1)));
 
                 // Nothing that is not there moves.
-                Assert.Null(await Bank.WithdrawAsync(account, character, whole.InBank.Uid, 1));
-                Assert.Null(await Bank.DepositAsync(account, character, single, 1));
+                Assert.Null(await Bank.WithdrawAsync(new(account, 1), character, whole.InBank.Uid, 1));
+                Assert.Null(await Bank.DepositAsync(new(account, 1), character, single, 1));
             }
             finally
             {
@@ -278,9 +278,9 @@ namespace Jondo.Unity.Tests.Economy
             try
             {
                 long ring = Give(character, 2469, 1, position: 2);
-                Assert.Null(await Bank.DepositAsync(account, character, ring, 1));
+                Assert.Null(await Bank.DepositAsync(new(account, 1), character, ring, 1));
                 Assert.Equal(1, InBag(character, ring));
-                Assert.Empty(Bank.ItemsOf(account));
+                Assert.Empty(Bank.ItemsOf(new(account, 1)));
             }
             finally
             {
@@ -297,30 +297,88 @@ namespace Jondo.Unity.Tests.Economy
             try
             {
                 long uid = Give(first, 6902, 3);
-                var gone = await Bank.DepositAsync(account, first, uid, 3);
+                var gone = await Bank.DepositAsync(new(account, 1), first, uid, 3);
 
                 // The second character of the account takes out what the first put in...
-                var taken = await Bank.WithdrawAsync(account, second, gone!.InBank.Uid, 3);
+                var taken = await Bank.WithdrawAsync(new(account, 1), second, gone!.InBank.Uid, 3);
                 Assert.NotNull(taken);
                 Assert.Equal(3, InBag(second, taken!.InBag.Uid));
                 Assert.Equal(0, InBag(first, taken.InBag.Uid));
 
                 // ...and another account's bank knows nothing of it.
                 long mine = Give(stranger, 6902, 1);
-                var theirs = await Bank.DepositAsync(other, stranger, mine, 1);
-                Assert.Null(await Bank.WithdrawAsync(account, first, theirs!.InBank.Uid, 1));
-                Assert.Single(Bank.ItemsOf(other));
-                Assert.Empty(Bank.ItemsOf(account));
+                var theirs = await Bank.DepositAsync(new(other, 1), stranger, mine, 1);
+                Assert.Null(await Bank.WithdrawAsync(new(account, 1), first, theirs!.InBank.Uid, 1));
+                Assert.Single(Bank.ItemsOf(new(other, 1)));
+                Assert.Empty(Bank.ItemsOf(new(account, 1)));
 
                 // Kamas are the account's too.
-                Assert.NotNull(await Bank.MoveKamasAsync(account, first, 1_000, 400));
-                var out1 = await Bank.MoveKamasAsync(account, second, 0, -400);
+                Assert.NotNull(await Bank.MoveKamasAsync(new(account, 1), first, 1_000, 400));
+                var out1 = await Bank.MoveKamasAsync(new(account, 1), second, 0, -400);
                 Assert.Equal(400, out1!.Value.Character);
-                Assert.Equal(0, Bank.KamasOf(account));
+                Assert.Equal(0, Bank.KamasOf(new(account, 1)));
             }
             finally
             {
                 Forget(new[] { account, other }, new[] { first, second, stranger });
+            }
+        }
+
+        [Fact]
+        public async Task An_account_has_a_bank_on_each_server()
+        {
+            const long account = 8_800_000_061, character = 8_800_100_061;
+            AccountOnServer here = new(account, 1), elsewhere = new(account, 2);
+            Forget(new[] { account }, new[] { character });
+            try
+            {
+                Assert.True(await Bank.AddKamasAsync(here, 500));
+                Assert.True(await Bank.AddKamasAsync(elsewhere, 30));
+                Assert.Equal((500L, 30L), (Bank.KamasOf(here), Bank.KamasOf(elsewhere)));
+
+                long uid = Give(character, 2469, 1);
+                Assert.NotNull(await Bank.DepositAsync(here, character, uid, 1));
+                Assert.Empty(Bank.ItemsOf(elsewhere));
+                long banked = Assert.Single(Bank.ItemsOf(here)).Uid;
+                Assert.Null(await Bank.WithdrawAsync(elsewhere, character, banked, 1));
+                Assert.Single(Bank.ItemsOf(here));
+            }
+            finally
+            {
+                Forget(new[] { account }, new[] { character });
+            }
+        }
+
+        [Fact]
+        public void The_bank_of_before_goes_to_the_server_with_the_most_characters()
+        {
+            using var connection = new SqliteConnection("Data Source=:memory:");
+            connection.Open();
+            object Run(string sql)
+            {
+                using var command = connection.CreateCommand();
+                command.CommandText = sql;
+                return command.ExecuteScalar();
+            }
+
+            int other = DatabaseManager.DefaultServerId + 1;
+            Run($@"CREATE TABLE Characters (Id INTEGER PRIMARY KEY, AccountId INTEGER, ServerId INTEGER);
+                   INSERT INTO Characters (AccountId, ServerId) VALUES (1, {other}), (1, {other}), (1, {DatabaseManager.DefaultServerId});
+                   CREATE TABLE BankAccounts (AccountId INTEGER PRIMARY KEY, Kamas INTEGER NOT NULL DEFAULT 0);
+                   INSERT INTO BankAccounts VALUES (1, 700), (2, 80);
+                   CREATE TABLE BankItems (Uid INTEGER PRIMARY KEY, AccountId INTEGER NOT NULL, Gid INTEGER NOT NULL,
+                                           Quantity INTEGER NOT NULL DEFAULT 1, Effects TEXT);
+                   INSERT INTO BankItems VALUES (10, 1, 2469, 3, NULL), (11, 2, 2469, 4, NULL);");
+
+            // The second start finds nothing left to move.
+            for (int start = 0; start < 2; start++)
+            {
+                Bank.SplitByServer(connection);
+                Assert.Equal(700L, Run($"SELECT Kamas FROM BankAccounts WHERE AccountId = 1 AND ServerId = {other};"));
+                Assert.Equal(80L, Run($"SELECT Kamas FROM BankAccounts WHERE AccountId = 2 AND ServerId = {DatabaseManager.DefaultServerId};"));
+                Assert.Equal(2L, Run("SELECT COUNT(*) FROM BankAccounts;"));
+                Assert.Equal(3L, Run($"SELECT Quantity FROM BankItems WHERE Uid = 10 AND ServerId = {other};"));
+                Assert.Equal(4L, Run($"SELECT Quantity FROM BankItems WHERE Uid = 11 AND ServerId = {DatabaseManager.DefaultServerId};"));
             }
         }
 
@@ -331,22 +389,22 @@ namespace Jondo.Unity.Tests.Economy
             Forget(new[] { account }, Array.Empty<long>());
             try
             {
-                var put = await Bank.MoveKamasAsync(account, character, 1_500, 1_000);
+                var put = await Bank.MoveKamasAsync(new(account, 1), character, 1_500, 1_000);
                 Assert.Equal(new Bank.KamasMove(500, 1_000, 1_000), put);
 
                 // More than the purse holds puts the purse in, no more.
-                var all = await Bank.MoveKamasAsync(account, character, 500, 9_999);
+                var all = await Bank.MoveKamasAsync(new(account, 1), character, 500, 9_999);
                 Assert.Equal(new Bank.KamasMove(0, 1_500, 500), all);
 
-                var some = await Bank.MoveKamasAsync(account, character, 0, -200);
+                var some = await Bank.MoveKamasAsync(new(account, 1), character, 0, -200);
                 Assert.Equal(new Bank.KamasMove(200, 1_300, -200), some);
 
                 // More than the bank holds takes the bank out, no more; then nothing moves.
-                var rest = await Bank.MoveKamasAsync(account, character, 200, -99_999);
+                var rest = await Bank.MoveKamasAsync(new(account, 1), character, 200, -99_999);
                 Assert.Equal(new Bank.KamasMove(1_500, 0, -1_300), rest);
-                Assert.Null(await Bank.MoveKamasAsync(account, character, 1_500, -1));
-                Assert.Null(await Bank.MoveKamasAsync(account, character, 0, 1));
-                Assert.Equal(0, Bank.KamasOf(account));
+                Assert.Null(await Bank.MoveKamasAsync(new(account, 1), character, 1_500, -1));
+                Assert.Null(await Bank.MoveKamasAsync(new(account, 1), character, 0, 1));
+                Assert.Equal(0, Bank.KamasOf(new(account, 1)));
             }
             finally
             {
@@ -363,23 +421,23 @@ namespace Jondo.Unity.Tests.Economy
             {
                 Assert.Null(SessionRegistry.InWorld().FirstOrDefault(s => s.AccountId == account));
 
-                Assert.True(await Bank.AddKamasAsync(account, 5_000));
-                Assert.Equal(5_000, Bank.KamasOf(account));
+                Assert.True(await Bank.AddKamasAsync(new(account, 1), 5_000));
+                Assert.Equal(5_000, Bank.KamasOf(new(account, 1)));
 
                 // A take larger than the bank is refused whole.
-                Assert.False(await Bank.AddKamasAsync(account, -6_000));
-                Assert.Equal(5_000, Bank.KamasOf(account));
+                Assert.False(await Bank.AddKamasAsync(new(account, 1), -6_000));
+                Assert.Equal(5_000, Bank.KamasOf(new(account, 1)));
 
-                Assert.True(await Bank.AddKamasAsync(account, -5_000));
-                Assert.Equal(0, Bank.KamasOf(account));
+                Assert.True(await Bank.AddKamasAsync(new(account, 1), -5_000));
+                Assert.Equal(0, Bank.KamasOf(new(account, 1)));
 
-                Assert.True(await Bank.AddKamasAsync(account, 0));
-                Assert.False(await Bank.AddKamasAsync(0, 10));
+                Assert.True(await Bank.AddKamasAsync(new(account, 1), 0));
+                Assert.False(await Bank.AddKamasAsync(new(0, 1), 10));
 
                 // No overflow either.
-                Assert.True(await Bank.AddKamasAsync(account, long.MaxValue));
-                Assert.False(await Bank.AddKamasAsync(account, 1));
-                Assert.Equal(long.MaxValue, Bank.KamasOf(account));
+                Assert.True(await Bank.AddKamasAsync(new(account, 1), long.MaxValue));
+                Assert.False(await Bank.AddKamasAsync(new(account, 1), 1));
+                Assert.Equal(long.MaxValue, Bank.KamasOf(new(account, 1)));
             }
             finally
             {
@@ -394,17 +452,17 @@ namespace Jondo.Unity.Tests.Economy
             Forget(new[] { account }, Array.Empty<long>());
             try
             {
-                var credits = Enumerable.Range(0, 50).Select(_ => Task.Run(() => Bank.AddKamasAsync(account, 100)));
+                var credits = Enumerable.Range(0, 50).Select(_ => Task.Run(() => Bank.AddKamasAsync(new(account, 1), 100)));
                 var debits = Enumerable.Range(0, 20).Select(_ => Task.Run(async () =>
                 {
                     // A debit may come before there is anything to take; it is then refused and retried.
-                    while (!await Bank.AddKamasAsync(account, -10)) await Task.Yield();
+                    while (!await Bank.AddKamasAsync(new(account, 1), -10)) await Task.Yield();
                     return true;
                 }));
 
                 var results = await Task.WhenAll(credits.Concat(debits));
                 Assert.All(results, Assert.True);
-                Assert.Equal(50 * 100 - 20 * 10, Bank.KamasOf(account));
+                Assert.Equal(50 * 100 - 20 * 10, Bank.KamasOf(new(account, 1)));
             }
             finally
             {
@@ -427,8 +485,8 @@ namespace Jondo.Unity.Tests.Economy
             try
             {
                 // From another thread and no session at all, as a buyer's would be for this one.
-                Assert.True(await Task.Run(() => Bank.AddKamasAsync(account, 12_345)));
-                Assert.Equal(12_345, Bank.KamasOf(account));
+                Assert.True(await Task.Run(() => Bank.AddKamasAsync(new(account, 1), 12_345)));
+                Assert.Equal(12_345, Bank.KamasOf(new(account, 1)));
                 using (SessionContext.Push(seller)) Assert.True(BankHandler.IsOpen);
             }
             finally
@@ -446,20 +504,20 @@ namespace Jondo.Unity.Tests.Economy
             try
             {
                 // An empty bank is free.
-                var free = await Bank.OpenAsync(account, character, 0);
+                var free = await Bank.OpenAsync(new(account, 1), character, 0);
                 Assert.True(free!.Paid);
                 Assert.Equal(0, free.Fee);
 
                 foreach (int gid in new[] { 6902, 6903, 392 })
-                    await Bank.DepositAsync(account, character, Give(character, gid, 5), 5);
+                    await Bank.DepositAsync(new(account, 1), character, Give(character, gid, 5), 5);
 
-                var paid = await Bank.OpenAsync(account, character, 10);
+                var paid = await Bank.OpenAsync(new(account, 1), character, 10);
                 Assert.True(paid!.Paid);
                 Assert.Equal(3, paid.Fee);
                 Assert.Equal(7, paid.CharacterKamas);
                 Assert.Equal(3, paid.Items.Count);
 
-                var shortOf = await Bank.OpenAsync(account, character, 2);
+                var shortOf = await Bank.OpenAsync(new(account, 1), character, 2);
                 Assert.False(shortOf!.Paid);
                 Assert.Equal(2, shortOf.CharacterKamas);
             }
@@ -530,11 +588,11 @@ namespace Jondo.Unity.Tests.Economy
                     // In: gone from the bag and from the session's inventory.
                     Assert.True(await BankHandler.MoveAsync(player, 1, uid));
                     Assert.Null(Equipment.ByUid(player, uid));
-                    var stored = Assert.Single(Bank.ItemsOf(account));
+                    var stored = Assert.Single(Bank.ItemsOf(new(account, 1)));
 
                     // Out, with the -1 of frame 61: back under a new uid.
                     Assert.True(await BankHandler.MoveAsync(player, -1, stored.Uid));
-                    Assert.Empty(Bank.ItemsOf(account));
+                    Assert.Empty(Bank.ItemsOf(new(account, 1)));
                     var back = Assert.Single(Equipment.All(player), i => i.Template == 17626);
                     Assert.NotEqual(stored.Uid, back.Uid);
                     Assert.Equal(1, InBag(character, back.Uid));
@@ -542,10 +600,10 @@ namespace Jondo.Unity.Tests.Economy
                     // Kamas in and out.
                     Assert.True(await BankHandler.KamasAsync(player, 300));
                     Assert.Equal(700, player.State.Kamas);
-                    Assert.Equal(300, Bank.KamasOf(account));
+                    Assert.Equal(300, Bank.KamasOf(new(account, 1)));
                     Assert.True(await BankHandler.KamasAsync(player, -100));
                     Assert.Equal(800, player.State.Kamas);
-                    Assert.Equal(200, Bank.KamasOf(account));
+                    Assert.Equal(200, Bank.KamasOf(new(account, 1)));
 
                     await BankHandler.CloseAsync(player);
                     Assert.False(BankHandler.IsOpen);
@@ -595,21 +653,21 @@ namespace Jondo.Unity.Tests.Economy
 
                     // A selection: only the first.
                     Assert.True(await BankHandler.TransferAsync(player, new Game.ExchangeObjectTransferListFromInventoryRequest([checked((int)first)])));
-                    Assert.Single(Bank.ItemsOf(account));
+                    Assert.Single(Bank.ItemsOf(new(account, 1)));
 
                     // Everything else in, then everything out.
                     Assert.True(await BankHandler.TransferAsync(player, new Game.ExchangeObjectTransferAllFromInventoryRequest()));
-                    Assert.Equal(2, Bank.ItemsOf(account).Count);
+                    Assert.Equal(2, Bank.ItemsOf(new(account, 1)).Count);
                     Assert.DoesNotContain(Equipment.All(player), i => i.Position == Equipment.Bag && (i.Template == 17626 || i.Template == 289));
 
                     Assert.True(await BankHandler.TransferAsync(player, new Game.ExchangeObjectTransferAllToInventoryRequest()));
-                    Assert.Empty(Bank.ItemsOf(account));
+                    Assert.Empty(Bank.ItemsOf(new(account, 1)));
                     Assert.Contains(Equipment.All(player), i => i.Template == 289 && i.Quantity == 5);
 
                     // What the bank already has: a second stack of 289 joins it, 17626 stays.
                     Assert.True(await BankHandler.MoveAsync(player, 2, Equipment.All(player).First(i => i.Template == 289).Uid));
                     Assert.True(await BankHandler.TransferAsync(player, new Game.ExchangeObjectTransferExistingFromInventoryRequest()));
-                    Assert.Equal(5, Bank.ItemsOf(account).Where(i => i.Gid == 289).Sum(i => i.Quantity));
+                    Assert.Equal(5, Bank.ItemsOf(new(account, 1)).Where(i => i.Gid == 289).Sum(i => i.Quantity));
                     Assert.Contains(Equipment.All(player), i => i.Template == 17626 && i.Position == Equipment.Bag);
 
                     await BankHandler.CloseAsync(player);
@@ -654,7 +712,7 @@ namespace Jondo.Unity.Tests.Economy
                 actor.Session.State.MapId = map + 1;
                 actor.Session.State.MapId = map;
                 await actor.DispatchAsync(new Game.ExchangeObjectTransferAllToInventoryRequest(), entry);
-                Assert.Equal(arrived.Uid, Assert.Single(Bank.ItemsOf(account)).Uid);
+                Assert.Equal(arrived.Uid, Assert.Single(Bank.ItemsOf(new(account, 1))).Uid);
                 Assert.Empty(actor.Session.State.EquipmentItems);
                 await actor.Quiet();
                 await stranger.Quiet();
@@ -705,7 +763,7 @@ namespace Jondo.Unity.Tests.Economy
                 {
                     using var insert = connection.CreateCommand();
                     insert.Transaction = transaction;
-                    insert.CommandText = "INSERT INTO BankItems (Uid, AccountId, Gid, Quantity, Effects) VALUES ($u, $a, 2675, 2, '');";
+                    insert.CommandText = "INSERT INTO BankItems (Uid, AccountId, ServerId, Gid, Quantity, Effects) VALUES ($u, $a, 1, 2675, 2, '');";
                     insert.Parameters.AddWithValue("$u", DatabaseManager.NextItemUid());
                     insert.Parameters.AddWithValue("$a", account);
                     insert.ExecuteNonQuery();

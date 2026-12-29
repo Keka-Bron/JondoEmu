@@ -69,6 +69,9 @@ internal static partial class LauncherPreferences
         => ReadSavedServers(Leer(file, strict: true));
 
     private static SavedServers ReadSavedServers(Dictionary<string, string> values)
+        => ReadSavedServers(values, BuiltServer);
+
+    internal static SavedServers ReadSavedServers(Dictionary<string, string> values, SavedServer? built)
     {
         if (!values.TryGetValue(ServerProfilesKey, out string? json))
         {
@@ -82,7 +85,9 @@ internal static partial class LauncherPreferences
                 Ports = connection.IsLocal ? PublicServerPorts.Default : ReadPublicPorts(values),
             };
             legacy = ValidateServer(legacy);
-            return new SavedServers([legacy], legacy.Id);
+            return built != null && KnowsNoServer(values)
+                ? new SavedServers([built, legacy], built.Id)
+                : new SavedServers([legacy], legacy.Id);
         }
 
         List<SavedServer> servers;

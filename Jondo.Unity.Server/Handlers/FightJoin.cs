@@ -155,7 +155,7 @@ namespace Jondo.Unity.Server.Handlers
         /// </remarks>
         public static async Task SendFightCountAsync(GameSession session, long mapId)
         {
-            int count = FightsOnMap(mapId).Count;
+            int count = SpectatorList(mapId).Count;
             if (count == 0) return;
             await session.SendAsync(new Game.MapFightCountEvent(count));
         }
@@ -465,7 +465,7 @@ namespace Jondo.Unity.Server.Handlers
         {
             if (!me.IsAuthenticated || !me.HasCharacter || !me.IsInWorld) return;
             var (named, fightId) = request;
-            var fight = FightById(fightId);
+            var fight = named == 0 ? ListedFight(me, fightId) : FightById(fightId);
             if (fight == null)
             {
                 // Swords clicked as their fight ended, or a second party's swords drawn before it
@@ -481,7 +481,7 @@ namespace Jondo.Unity.Server.Handlers
             await InTurnAsync(fight, async () =>
             {
                 if (!me.IsInWorld || me.CharacterId != character || me.State.SpectatingFightId != 0) return;
-                if (FightById(fightId) != fight)
+                if (FightById(fight.FightId) != fight)
                 {
                     if (named != 0) await RefuseAsync(me, fightId, named, Game.FighterRefusedReason.TooLate, "the fight is over");
                     return;
@@ -1169,7 +1169,11 @@ namespace Jondo.Unity.Server.Handlers
             _activeFights.TryRemove(fight.FightId, out _);
             _onTheMap.TryRemove(fight.FightId, out var where);
             await SpectatorsHomeAsync(fight);
-            if (fight.Reglas.PagaElKoliseo) return;
+            if (fight.Reglas.PagaElKoliseo)
+            {
+                await UpdateHallCountAsync();
+                return;
+            }
 
             await ToTheMapAsync(fight, new Game.MapFightCountEvent(FightsOnMap(fight.RoleplayMapId).Count));
 

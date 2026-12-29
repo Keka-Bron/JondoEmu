@@ -9,8 +9,8 @@ using Microsoft.Data.Sqlite;
 namespace Jondo.Unity.Server.Managers
 {
     /// <summary>
-    /// What an account keeps in the bank: items and kamas, shared by every character of that
-    /// account and kept in world.db.
+    /// What an account keeps in the bank of a server: items and kamas, shared by every character the
+    /// account has there and kept in world.db.
     /// </summary>
     /// <remarks>
     /// <para>
@@ -24,8 +24,8 @@ namespace Jondo.Unity.Server.Managers
     /// Two tables, created at start with <c>CREATE TABLE IF NOT EXISTS</c> -- datos/world.zip, the
     /// base CI tests against, has never heard of them:
     ///
-    ///   BankAccounts (AccountId, Kamas)
-    ///   BankItems    (Uid, AccountId, Gid, Quantity, Effects)
+    ///   BankAccounts (AccountId, ServerId, Kamas)
+    ///   BankItems    (Uid, AccountId, ServerId, Gid, Quantity, Effects)
     ///
     /// An item keeps what CharacterItems keeps -- template, quantity, effects -- so a stack stored
     /// and taken back is the same stack. It is in the bag or in the bank, never both: every move
@@ -102,12 +102,12 @@ namespace Jondo.Unity.Server.Managers
             public long CharacterKamas { get; init; }
         }
 
-        private static readonly ConcurrentDictionary<long, SemaphoreSlim> _gates = new();
+        private static readonly ConcurrentDictionary<AccountOnServer, SemaphoreSlim> _gates = new();
         private static readonly object _tablesLock = new object();
         private static volatile bool _tablesReady;
 
-        private static SemaphoreSlim GateOf(long accountId)
-            => _gates.GetOrAdd(accountId, _ => new SemaphoreSlim(1, 1));
+        private static SemaphoreSlim GateOf(AccountOnServer owner)
+            => _gates.GetOrAdd(owner, _ => new SemaphoreSlim(1, 1));
 
         // â”€â”€â”€ Tables â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
@@ -135,12 +135,15 @@ namespace Jondo.Unity.Server.Managers
                     {
                         command.CommandText = @"
                             CREATE TABLE IF NOT EXISTS BankAccounts (
-                                AccountId INTEGER PRIMARY KEY,
-                                Kamas     INTEGER NOT NULL DEFAULT 0);
+                                AccountId INTEGER NOT NULL,
+                                ServerId  INTEGER NOT NULL,
+                                Kamas     INTEGER NOT NULL DEFAULT 0,
+                                PRIMARY KEY (AccountId, ServerId));
 
                             CREATE TABLE IF NOT EXISTS BankItems (
                                 Uid       INTEGER PRIMARY KEY,
                                 AccountId INTEGER NOT NULL,
+                                ServerId  INTEGER NOT NULL DEFAULT 0,
                                 Gid       INTEGER NOT NULL,
                                 Quantity  INTEGER NOT NULL DEFAULT 1,
                                 Effects   TEXT);
@@ -148,6 +151,7 @@ namespace Jondo.Unity.Server.Managers
                             CREATE INDEX IF NOT EXISTS BankItemsByAccount ON BankItems (AccountId);";
                         command.ExecuteNonQuery();
                     }
+                    SplitByServer(connection);
 
                     // A bank uid comes from the same dispenser as any other item's, and that one
                     // starts above the highest uid in CharacterItems only. Without this, the first
@@ -166,6 +170,49 @@ namespace Jondo.Unity.Server.Managers
                     Console.WriteLine($"[Bank] The tables could not be created: {ex.Message}");
                 }
             }
+        }
+
+        /// <summary>
+        /// A base from when an account had one bank for every server: what is in it goes to the server the account
+        /// has the most characters on. Both tables or neither.
+        /// </summary>
+        internal static void SplitByServer(SqliteConnection connection)
+        {
+            using var transaction = connection.BeginTransaction();
+            using var command = connection.CreateCommand();
+            command.Transaction = transaction;
+            command.Parameters.AddWithValue("$server", DatabaseManager.DefaultServerId);
+            bool Lacks(string table)
+            {
+                command.CommandText = $"SELECT COUNT(*) FROM pragma_table_info('{table}') WHERE name = 'ServerId';";
+                return command.ExecuteScalar() is 0L;
+            }
+
+            bool items = Lacks("BankItems"), kamas = Lacks("BankAccounts");
+            if (!items && !kamas) return;
+            if (items)
+            {
+                command.CommandText = "ALTER TABLE BankItems ADD COLUMN ServerId INTEGER NOT NULL DEFAULT 0;";
+                command.ExecuteNonQuery();
+                command.CommandText = $"UPDATE BankItems SET ServerId = {DatabaseManager.MainServerSql("BankItems.AccountId")};";
+                command.ExecuteNonQuery();
+            }
+            if (kamas)
+            {
+                command.CommandText = $@"
+                    CREATE TABLE BankAccountsByServer (
+                        AccountId INTEGER NOT NULL,
+                        ServerId  INTEGER NOT NULL,
+                        Kamas     INTEGER NOT NULL DEFAULT 0,
+                        PRIMARY KEY (AccountId, ServerId));
+                    INSERT INTO BankAccountsByServer (AccountId, ServerId, Kamas)
+                        SELECT AccountId, {DatabaseManager.MainServerSql("BankAccounts.AccountId")}, Kamas FROM BankAccounts;
+                    DROP TABLE BankAccounts;
+                    ALTER TABLE BankAccountsByServer RENAME TO BankAccounts;";
+                command.ExecuteNonQuery();
+            }
+            transaction.Commit();
+            Console.WriteLine("[Bank] Migration: each account has a bank per server.");
         }
 
         private static SqliteConnection Open()
@@ -194,53 +241,55 @@ namespace Jondo.Unity.Server.Managers
         // â”€â”€â”€ Reading â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
         /// <summary>The kamas in this account's bank.</summary>
-        public static long KamasOf(long accountId)
+        public static long KamasOf(AccountOnServer owner)
         {
             EnsureTables();
             try
             {
                 using var connection = Open();
-                return KamasOf(connection, null, accountId);
+                return KamasOf(connection, null, owner);
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"[Bank] Could not read the kamas of account {accountId}: {ex.Message}");
+                Console.WriteLine($"[Bank] Could not read the kamas of account {owner}: {ex.Message}");
                 return 0;
             }
         }
 
-        private static long KamasOf(SqliteConnection connection, SqliteTransaction? transaction, long accountId)
+        private static long KamasOf(SqliteConnection connection, SqliteTransaction? transaction, AccountOnServer owner)
         {
             using var command = connection.CreateCommand();
             command.Transaction = transaction;
-            command.CommandText = "SELECT Kamas FROM BankAccounts WHERE AccountId = $a;";
-            command.Parameters.AddWithValue("$a", accountId);
+            command.CommandText = "SELECT Kamas FROM BankAccounts WHERE AccountId = $a AND ServerId = $s;";
+            command.Parameters.AddWithValue("$a", owner.AccountId);
+            command.Parameters.AddWithValue("$s", owner.ServerId);
             return command.ExecuteScalar() is long kamas ? kamas : 0;
         }
 
         /// <summary>Every stack in this account's bank, oldest uid first.</summary>
-        public static List<HavenBagStore.StoredItem> ItemsOf(long accountId)
+        public static List<HavenBagStore.StoredItem> ItemsOf(AccountOnServer owner)
         {
             EnsureTables();
             try
             {
                 using var connection = Open();
-                return ItemsOf(connection, accountId);
+                return ItemsOf(connection, owner);
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"[Bank] Could not read the items of account {accountId}: {ex.Message}");
+                Console.WriteLine($"[Bank] Could not read the items of account {owner}: {ex.Message}");
                 return new List<HavenBagStore.StoredItem>();
             }
         }
 
-        private static List<HavenBagStore.StoredItem> ItemsOf(SqliteConnection connection, long accountId)
+        private static List<HavenBagStore.StoredItem> ItemsOf(SqliteConnection connection, AccountOnServer owner)
         {
             var items = new List<HavenBagStore.StoredItem>();
             using var command = connection.CreateCommand();
             command.CommandText = "SELECT Uid, Gid, Quantity, Effects FROM BankItems " +
-                                  "WHERE AccountId = $a ORDER BY Uid;";
-            command.Parameters.AddWithValue("$a", accountId);
+                                  "WHERE AccountId = $a AND ServerId = $s ORDER BY Uid;";
+            command.Parameters.AddWithValue("$a", owner.AccountId);
+            command.Parameters.AddWithValue("$s", owner.ServerId);
 
             using var reader = command.ExecuteReader();
             while (reader.Read())
@@ -268,7 +317,7 @@ namespace Jondo.Unity.Server.Managers
         /// templates. The banker's own sentence says the same in words: "El precio de las
         /// consultas dependerá de la cantidad de objetos que metas dentro".
         /// </remarks>
-        public static long FeeOf(long accountId) => ItemsOf(accountId).Count;
+        public static long FeeOf(AccountOnServer owner) => ItemsOf(owner).Count;
 
         // â”€â”€â”€ Kamas â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
@@ -286,25 +335,25 @@ namespace Jondo.Unity.Server.Managers
         /// at the counter, or long gone. Online at the counter, every one of his windows gets the
         /// bank's content again with the new total -- see <see cref="Handlers.BankHandler"/>.
         /// </remarks>
-        public static async Task<bool> AddKamasAsync(long accountId, long amount)
+        public static async Task<bool> AddKamasAsync(AccountOnServer owner, long amount)
         {
-            if (accountId <= 0) return false;
+            if (owner.AccountId <= 0) return false;
             if (amount == 0) return true;
 
             EnsureTables();
-            var gate = GateOf(accountId);
+            var gate = GateOf(owner);
             await gate.WaitAsync().ConfigureAwait(false);
             try
             {
                 using var connection = Open();
                 using var transaction = connection.BeginTransaction();
 
-                if (!TryAddKamas(connection, transaction, accountId, amount)) return false;
+                if (!TryAddKamas(connection, transaction, owner, amount)) return false;
                 transaction.Commit();
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"[Bank] Could not add {amount} kamas to account {accountId}: {ex.Message}");
+                Console.WriteLine($"[Bank] Could not add {amount} kamas to account {owner}: {ex.Message}");
                 return false;
             }
             finally
@@ -312,29 +361,30 @@ namespace Jondo.Unity.Server.Managers
                 gate.Release();
             }
 
-            await Handlers.BankHandler.RefreshWindowsAsync(accountId, null).ConfigureAwait(false);
+            await Handlers.BankHandler.RefreshWindowsAsync(owner, null).ConfigureAwait(false);
             return true;
         }
 
         /// <summary>Updates the persisted balance inside the caller's SQLite write transaction.</summary>
-        internal static bool TryAddKamas(SqliteConnection connection, SqliteTransaction transaction, long accountId, long amount)
+        internal static bool TryAddKamas(SqliteConnection connection, SqliteTransaction transaction, AccountOnServer owner, long amount)
         {
             long now;
-            try { now = checked(KamasOf(connection, transaction, accountId) + amount); }
+            try { now = checked(KamasOf(connection, transaction, owner) + amount); }
             catch (OverflowException) { return false; }
-            if (accountId <= 0 || now < 0) return false;
-            WriteKamas(connection, transaction, accountId, now);
+            if (owner.AccountId <= 0 || now < 0) return false;
+            WriteKamas(connection, transaction, owner, now);
             return true;
         }
 
         private static void WriteKamas(SqliteConnection connection, SqliteTransaction transaction,
-                                       long accountId, long kamas)
+                                       AccountOnServer owner, long kamas)
         {
             using var command = connection.CreateCommand();
             command.Transaction = transaction;
-            command.CommandText = "INSERT INTO BankAccounts (AccountId, Kamas) VALUES ($a, $k) " +
-                                  "ON CONFLICT(AccountId) DO UPDATE SET Kamas = $k;";
-            command.Parameters.AddWithValue("$a", accountId);
+            command.CommandText = "INSERT INTO BankAccounts (AccountId, ServerId, Kamas) VALUES ($a, $s, $k) " +
+                                  "ON CONFLICT(AccountId, ServerId) DO UPDATE SET Kamas = $k;";
+            command.Parameters.AddWithValue("$a", owner.AccountId);
+            command.Parameters.AddWithValue("$s", owner.ServerId);
             command.Parameters.AddWithValue("$k", kamas);
             command.ExecuteNonQuery();
         }
@@ -362,20 +412,20 @@ namespace Jondo.Unity.Server.Managers
         /// that is the one that counts while he is online -- and what comes back is what it has to
         /// become.
         /// </remarks>
-        public static async Task<KamasMove?> MoveKamasAsync(long accountId, long characterId,
+        public static async Task<KamasMove?> MoveKamasAsync(AccountOnServer owner, long characterId,
                                                             long characterKamas, long amount)
         {
-            if (accountId <= 0 || amount == 0) return null;
+            if (owner.AccountId <= 0 || amount == 0) return null;
 
             EnsureTables();
-            var gate = GateOf(accountId);
+            var gate = GateOf(owner);
             await gate.WaitAsync().ConfigureAwait(false);
             try
             {
                 using var connection = Open();
                 using var transaction = connection.BeginTransaction();
 
-                long bank = KamasOf(connection, transaction, accountId);
+                long bank = KamasOf(connection, transaction, owner);
                 long moved = amount > 0
                     ? Math.Min(amount, Math.Max(0, characterKamas))
                     : -Math.Min(-amount, bank);
@@ -384,14 +434,14 @@ namespace Jondo.Unity.Server.Managers
                 long character = characterKamas - moved;
                 long banked = bank + moved;
 
-                WriteKamas(connection, transaction, accountId, banked);
+                WriteKamas(connection, transaction, owner, banked);
                 WriteCharacterKamas(connection, transaction, characterId, character);
                 transaction.Commit();
                 return new KamasMove(character, banked, moved);
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"[Bank] Could not move {amount} kamas for account {accountId}: {ex.Message}");
+                Console.WriteLine($"[Bank] Could not move {amount} kamas for account {owner}: {ex.Message}");
                 return null;
             }
             finally
@@ -410,18 +460,18 @@ namespace Jondo.Unity.Server.Managers
         /// A character who cannot pay gets <c>Paid = false</c> and loses nothing; the capture never
         /// shows that case, so what the counter says then is the handler's inference.
         /// </remarks>
-        public static async Task<Opening?> OpenAsync(long accountId, long characterId, long characterKamas)
+        public static async Task<Opening?> OpenAsync(AccountOnServer owner, long characterId, long characterKamas)
         {
-            if (accountId <= 0) return null;
+            if (owner.AccountId <= 0) return null;
 
             EnsureTables();
-            var gate = GateOf(accountId);
+            var gate = GateOf(owner);
             await gate.WaitAsync().ConfigureAwait(false);
             try
             {
                 using var connection = Open();
-                var items = ItemsOf(connection, accountId);
-                long kamas = KamasOf(connection, null, accountId);
+                var items = ItemsOf(connection, owner);
+                long kamas = KamasOf(connection, null, owner);
                 long fee = items.Count;
 
                 if (characterKamas < fee)
@@ -446,7 +496,7 @@ namespace Jondo.Unity.Server.Managers
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"[Bank] Could not open the bank of account {accountId}: {ex.Message}");
+                Console.WriteLine($"[Bank] Could not open the bank of account {owner}: {ex.Message}");
                 return null;
             }
             finally
@@ -466,12 +516,12 @@ namespace Jondo.Unity.Server.Managers
         /// and taking a ring off a finger into the bank would leave the sheet counting a ring that
         /// is not there until the next relog.
         /// </remarks>
-        public static async Task<Deposit?> DepositAsync(long accountId, long characterId, long uid, int quantity)
+        public static async Task<Deposit?> DepositAsync(AccountOnServer owner, long characterId, long uid, int quantity)
         {
-            if (accountId <= 0 || uid == 0 || quantity <= 0) return null;
+            if (owner.AccountId <= 0 || uid == 0 || quantity <= 0) return null;
 
             EnsureTables();
-            var gate = GateOf(accountId);
+            var gate = GateOf(owner);
             await gate.WaitAsync().ConfigureAwait(false);
             try
             {
@@ -519,8 +569,8 @@ namespace Jondo.Unity.Server.Managers
                 effects = Forgemagic.WithoutPool(effects);
                 // Into the bank: on an identical stack if there is one, else as a new one.
                 long into = SameStack(connection, transaction,
-                    "SELECT Uid, Quantity FROM BankItems WHERE AccountId = $o AND Gid = $gid " +
-                    "AND IFNULL(Effects, '') = $e ORDER BY Uid LIMIT 1;", accountId, gid, effects, out int there);
+                    "SELECT Uid, Quantity FROM BankItems WHERE AccountId = $o AND ServerId = $s AND Gid = $gid " +
+                    "AND IFNULL(Effects, '') = $e ORDER BY Uid LIMIT 1;", owner.AccountId, gid, effects, out int there, owner.ServerId);
 
                 bool fresh = into == 0;
                 if (fresh)
@@ -528,10 +578,11 @@ namespace Jondo.Unity.Server.Managers
                     into = DatabaseManager.NextItemUid();
                     using var insert = connection.CreateCommand();
                     insert.Transaction = transaction;
-                    insert.CommandText = "INSERT INTO BankItems (Uid, AccountId, Gid, Quantity, Effects) " +
-                                         "VALUES ($uid, $a, $gid, $n, $e);";
+                    insert.CommandText = "INSERT INTO BankItems (Uid, AccountId, ServerId, Gid, Quantity, Effects) " +
+                                         "VALUES ($uid, $a, $s, $gid, $n, $e);";
                     insert.Parameters.AddWithValue("$uid", into);
-                    insert.Parameters.AddWithValue("$a", accountId);
+                    insert.Parameters.AddWithValue("$a", owner.AccountId);
+                    insert.Parameters.AddWithValue("$s", owner.ServerId);
                     insert.Parameters.AddWithValue("$gid", gid);
                     insert.Parameters.AddWithValue("$n", moving);
                     insert.Parameters.AddWithValue("$e", effects);
@@ -541,10 +592,11 @@ namespace Jondo.Unity.Server.Managers
                 {
                     using var grow = connection.CreateCommand();
                     grow.Transaction = transaction;
-                    grow.CommandText = "UPDATE BankItems SET Quantity = Quantity + $n WHERE Uid = $uid AND AccountId = $a;";
+                    grow.CommandText = "UPDATE BankItems SET Quantity = Quantity + $n WHERE Uid = $uid AND AccountId = $a AND ServerId = $s;";
                     grow.Parameters.AddWithValue("$n", moving);
                     grow.Parameters.AddWithValue("$uid", into);
-                    grow.Parameters.AddWithValue("$a", accountId);
+                    grow.Parameters.AddWithValue("$a", owner.AccountId);
+                    grow.Parameters.AddWithValue("$s", owner.ServerId);
                     grow.ExecuteNonQuery();
                 }
 
@@ -564,7 +616,7 @@ namespace Jondo.Unity.Server.Managers
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"[Bank] Could not put {uid} in the bank of account {accountId}: {ex.Message}");
+                Console.WriteLine($"[Bank] Could not put {uid} in the bank of account {owner}: {ex.Message}");
                 return null;
             }
             finally
@@ -579,13 +631,13 @@ namespace Jondo.Unity.Server.Managers
         /// time on sale is over. Safe from any session and from none; an open bank window of that
         /// account is refreshed. False when nothing was put in.
         /// </summary>
-        public static async Task<bool> AddItemAsync(long accountId, int gid, int quantity, string? effects)
+        public static async Task<bool> AddItemAsync(AccountOnServer owner, int gid, int quantity, string? effects)
         {
-            if (accountId <= 0 || gid <= 0 || quantity <= 0) return false;
+            if (owner.AccountId <= 0 || gid <= 0 || quantity <= 0) return false;
             string stored = effects ?? "";
 
             EnsureTables();
-            var gate = GateOf(accountId);
+            var gate = GateOf(owner);
             await gate.WaitAsync().ConfigureAwait(false);
             try
             {
@@ -593,32 +645,33 @@ namespace Jondo.Unity.Server.Managers
                 using var transaction = connection.BeginTransaction();
 
                 long into = SameStack(connection, transaction,
-                    "SELECT Uid, Quantity FROM BankItems WHERE AccountId = $o AND Gid = $gid " +
-                    "AND IFNULL(Effects, '') = $e ORDER BY Uid LIMIT 1;", accountId, gid, stored, out _);
+                    "SELECT Uid, Quantity FROM BankItems WHERE AccountId = $o AND ServerId = $s AND Gid = $gid " +
+                    "AND IFNULL(Effects, '') = $e ORDER BY Uid LIMIT 1;", owner.AccountId, gid, stored, out _, owner.ServerId);
 
                 using var write = connection.CreateCommand();
                 write.Transaction = transaction;
                 if (into == 0)
                 {
-                    write.CommandText = "INSERT INTO BankItems (Uid, AccountId, Gid, Quantity, Effects) " +
-                                        "VALUES ($uid, $a, $gid, $n, $e);";
+                    write.CommandText = "INSERT INTO BankItems (Uid, AccountId, ServerId, Gid, Quantity, Effects) " +
+                                        "VALUES ($uid, $a, $s, $gid, $n, $e);";
                     write.Parameters.AddWithValue("$uid", DatabaseManager.NextItemUid());
                     write.Parameters.AddWithValue("$gid", gid);
                     write.Parameters.AddWithValue("$e", stored);
                 }
                 else
                 {
-                    write.CommandText = "UPDATE BankItems SET Quantity = Quantity + $n WHERE Uid = $uid AND AccountId = $a;";
+                    write.CommandText = "UPDATE BankItems SET Quantity = Quantity + $n WHERE Uid = $uid AND AccountId = $a AND ServerId = $s;";
                     write.Parameters.AddWithValue("$uid", into);
                 }
-                write.Parameters.AddWithValue("$a", accountId);
+                write.Parameters.AddWithValue("$a", owner.AccountId);
+                write.Parameters.AddWithValue("$s", owner.ServerId);
                 write.Parameters.AddWithValue("$n", quantity);
                 write.ExecuteNonQuery();
                 transaction.Commit();
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"[Bank] Could not put {gid} x{quantity} in the bank of account {accountId}: {ex.Message}");
+                Console.WriteLine($"[Bank] Could not put {gid} x{quantity} in the bank of account {owner}: {ex.Message}");
                 return false;
             }
             finally
@@ -626,7 +679,7 @@ namespace Jondo.Unity.Server.Managers
                 gate.Release();
             }
 
-            await Handlers.BankHandler.RefreshWindowsAsync(accountId, null).ConfigureAwait(false);
+            await Handlers.BankHandler.RefreshWindowsAsync(owner, null).ConfigureAwait(false);
             return true;
         }
 
@@ -634,12 +687,12 @@ namespace Jondo.Unity.Server.Managers
         /// From the bank to the bag: <paramref name="quantity"/> units of the bank stack
         /// <paramref name="uid"/>, or the whole stack if it has fewer. Null when it cannot be done.
         /// </summary>
-        public static async Task<Withdrawal?> WithdrawAsync(long accountId, long characterId, long uid, int quantity)
+        public static async Task<Withdrawal?> WithdrawAsync(AccountOnServer owner, long characterId, long uid, int quantity)
         {
-            if (accountId <= 0 || uid == 0 || quantity <= 0) return null;
+            if (owner.AccountId <= 0 || uid == 0 || quantity <= 0) return null;
 
             EnsureTables();
-            var gate = GateOf(accountId);
+            var gate = GateOf(owner);
             await gate.WaitAsync().ConfigureAwait(false);
             try
             {
@@ -650,9 +703,10 @@ namespace Jondo.Unity.Server.Managers
                 using (var read = connection.CreateCommand())
                 {
                     read.CommandText = "SELECT Gid, Quantity, Effects FROM BankItems " +
-                                       "WHERE Uid = $uid AND AccountId = $a;";
+                                       "WHERE Uid = $uid AND AccountId = $a AND ServerId = $s;";
                     read.Parameters.AddWithValue("$uid", uid);
-                    read.Parameters.AddWithValue("$a", accountId);
+                    read.Parameters.AddWithValue("$a", owner.AccountId);
+                    read.Parameters.AddWithValue("$s", owner.ServerId);
                     using var reader = read.ExecuteReader();
                     if (!reader.Read()) return null;
                     gid = reader.GetInt32(0);
@@ -669,10 +723,11 @@ namespace Jondo.Unity.Server.Managers
                 {
                     take.Transaction = transaction;
                     take.CommandText = moving >= have
-                        ? "DELETE FROM BankItems WHERE Uid = $uid AND AccountId = $a;"
-                        : "UPDATE BankItems SET Quantity = Quantity - $n WHERE Uid = $uid AND AccountId = $a;";
+                        ? "DELETE FROM BankItems WHERE Uid = $uid AND AccountId = $a AND ServerId = $s;"
+                        : "UPDATE BankItems SET Quantity = Quantity - $n WHERE Uid = $uid AND AccountId = $a AND ServerId = $s;";
                     take.Parameters.AddWithValue("$uid", uid);
-                    take.Parameters.AddWithValue("$a", accountId);
+                    take.Parameters.AddWithValue("$a", owner.AccountId);
+                    take.Parameters.AddWithValue("$s", owner.ServerId);
                     if (moving < have) take.Parameters.AddWithValue("$n", moving);
                     if (take.ExecuteNonQuery() != 1) return null;
                 }
@@ -727,7 +782,7 @@ namespace Jondo.Unity.Server.Managers
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"[Bank] Could not take {uid} out of the bank of account {accountId}: {ex.Message}");
+                Console.WriteLine($"[Bank] Could not take {uid} out of the bank of account {owner}: {ex.Message}");
                 return null;
             }
             finally
@@ -738,13 +793,14 @@ namespace Jondo.Unity.Server.Managers
 
         /// <summary>The stack an arrival joins: its uid and how many it has, or zero.</summary>
         private static long SameStack(SqliteConnection connection, SqliteTransaction transaction, string sql,
-                                      long owner, int gid, string effects, out int quantity)
+                                      long owner, int gid, string effects, out int quantity, int server = 0)
         {
             quantity = 0;
             using var find = connection.CreateCommand();
             find.Transaction = transaction;
             find.CommandText = sql;
             find.Parameters.AddWithValue("$o", owner);
+            if (server > 0) find.Parameters.AddWithValue("$s", server);
             find.Parameters.AddWithValue("$gid", gid);
             find.Parameters.AddWithValue("$e", effects ?? "");
             using var reader = find.ExecuteReader();

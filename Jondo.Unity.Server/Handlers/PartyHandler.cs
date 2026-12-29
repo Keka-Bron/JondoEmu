@@ -212,6 +212,7 @@ public static class PartyHandler
 
     public static async Task DisconnectedAsync(long characterId)
     {
+        await LobbyHandler.DisconnectedAsync(characterId);
         await MatchmakingHandler.DisconnectedAsync(characterId);
         var party = Parties.Of(characterId);
         if (party == null) return;

@@ -202,6 +202,7 @@ namespace Jondo.Unity.Server.Network
             if (!IsAuthenticated || !HasCharacter)
                 throw new InvalidOperationException("A session needs an account and character before entering the world.");
             IsInWorld = true;
+            Managers.PlayTime.Entered(Id, CharacterId);
         }
 
         public void LeaveWorld()
@@ -210,6 +211,7 @@ namespace Jondo.Unity.Server.Network
             QuestStateService.ClearProgress(this);
             State.LeaveMap();
             IsInWorld = false;
+            Managers.PlayTime.Left(Id);
         }
     }
 

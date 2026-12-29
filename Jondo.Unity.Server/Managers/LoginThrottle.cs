@@ -142,8 +142,11 @@ namespace Jondo.Unity.Server.Managers
             }
         }
 
+        /// <summary>How the message of an attempt that was held back begins: a wrong password's does not.</summary>
+        internal const string BlockedPrefix = "[Anti-DDoS]";
+
         private static string Wait(double seconds)
-            => $"[Anti-DDoS] Too many failed attempts. Temporarily locked out for {Math.Ceiling(seconds)} s.";
+            => $"{BlockedPrefix} Too many failed attempts. Temporarily locked out for {Math.Ceiling(seconds)} s.";
 
         private static void Sweep(DateTime now)
         {

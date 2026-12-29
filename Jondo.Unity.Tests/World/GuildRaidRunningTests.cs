@@ -310,6 +310,22 @@ namespace Jondo.Unity.Tests.World
         /// rolled, it goes into the pool once, and it does not go into the bags.
         /// </summary>
         [Fact]
+        public async Task Salt_rolls_once_per_monster_not_once_per_winner()
+        {
+            if (!Jondo.Unity.Protocol.Game.Wire.GameCodec.JondoVersion.StartsWith("3.6.", StringComparison.Ordinal)) return;
+            var (_, raid) = await Launched(Raids.Gigalodon);
+            raid.Add(7001);
+            raid.Add(7002);
+            var loot = new Dictionary<long, Dictionary<int, int>> { [7001] = new() { [32465] = 1 }, [7002] = new() };
+            var rolls = new Queue<double>(new[] { 29.99, 30.0, 90.0 });
+            Assert.Equal(1, GuildRaidManager.ShareFightSalt(2, loot, new[] { 8324, 8324, 8324 }, rolls.Dequeue));
+            Assert.Empty(rolls);
+            Assert.Equal(1, GuildRaidManager.SaltOf(7002));
+            Assert.Equal(1, loot[7001][32465]);
+            Assert.All(loot.Values, bag => Assert.Equal(1, bag[Luminomachine.SaltItem]));
+        }
+
+        [Fact]
         public async Task The_salt_is_the_raid_s_pool()
         {
             var (_, raid) = await Launched(Raids.Gigalodon);

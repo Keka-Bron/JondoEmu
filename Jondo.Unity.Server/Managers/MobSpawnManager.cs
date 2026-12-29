@@ -641,7 +641,12 @@ namespace Jondo.Unity.Server.Managers
                 timing?.Mark("authored");
 
                 // What every map had once loaded, to put a map back as it was (RestoreMap).
-                lock (_candado) _asLoaded = _mapMobs.ToDictionary(kv => kv.Key, kv => kv.Value.Select(CloneOf).ToList());
+                lock (_candado)
+                {
+                    _asLoaded = _mapMobs.ToDictionary(kv => kv.Key, kv => kv.Value.Select(CloneOf).ToList());
+                    // A pool worked out before every group was in would stay short, or empty, until the next start.
+                    _bySubArea.Clear();
+                }
                 timing?.Mark("snapshot", _asLoaded.Count);
 
                 // The written groups bring their id set from the seeding. The dispenser has to
@@ -1595,6 +1600,9 @@ namespace Jondo.Unity.Server.Managers
         /// written on the other maps of that same subzone: 12,907 maps have them, so
         /// there is almost always somewhere to take it from. If there is not, nobody comes out, which is better than bringing out
         /// whoever does not belong.
+        ///
+        /// A group only some see, or one a quest brought out, is not the zone's: its monsters drawn into a
+        /// wild group stood there for everybody, as the time elementals of quest 2064 did in Astrub.
         /// </summary>
         private static List<int> GetSpawnableMonsterIds(long mapId)
         {
@@ -1606,7 +1614,7 @@ namespace Jondo.Unity.Server.Managers
             if (_incarnam.Contains(mapId) && OsatopiaSeason.WildArea(map.SubAreaId)
                 && !DungeonManager.IsRoom(mapId) && _subareaRosters.TryGetValue(OsatopiaSeason.Habitat(map.SubAreaId), out var regular))
                 return regular.Where(id => id != OsatopiaSeason.Wild && _monsters.ContainsKey(id)).ToList();
-            if (_bySubArea.TryGetValue(map.SubAreaId, out var vecinos)) return vecinos;
+            if (_bySubArea.TryGetValue(map.SubAreaId, out var vecinos)) return WithoutQuestMonsters(mapId, vecinos);
 
             var salida = new List<int>();
             foreach (var otro in _mapMobs)
@@ -1616,6 +1624,7 @@ namespace Jondo.Unity.Server.Managers
 
                 foreach (var grupo in otro.Value)
                 {
+                    if (grupo.QuestSpawn || !string.IsNullOrWhiteSpace(grupo.Criterion)) continue;
                     foreach (var miembro in grupo.Members)
                     {
                         if (miembro.Monster != null && !salida.Contains(miembro.Monster.Id))
@@ -1627,8 +1636,12 @@ namespace Jondo.Unity.Server.Managers
             }
 
             _bySubArea[map.SubAreaId] = salida;
-            return salida;
+            return WithoutQuestMonsters(mapId, salida);
         }
+
+        /// <summary>The rule of the groups read at start (<see cref="QuestOnly"/>), for the ones drawn later.</summary>
+        private static List<int> WithoutQuestMonsters(long mapId, List<int> monsters)
+            => monsters.Where(monster => !QuestOnly(mapId, monster)).ToList();
 
         /// <summary>Each subzone's monsters, which are worked out once and kept.</summary>
         private static readonly Dictionary<int, List<int>> _bySubArea = new Dictionary<int, List<int>>();
@@ -1843,6 +1856,9 @@ namespace Jondo.Unity.Server.Managers
                 if (group == null) return null;
 
                 mobs.Add(group);
+                // The subarea's list names the events' monsters too, and whoever stands there sees the
+                // new group at once: an Al Howin Gobball came back in December until the map was loaded again.
+                DressForEvents(mapId, [group]);
                 return group;
             }
         }

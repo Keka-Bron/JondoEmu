@@ -294,6 +294,8 @@ public sealed partial class Residents(NpcContent content, QuestHandler quests, A
         foreach (var (world, protector) in territories.All)
         {
             int index = all.FindIndex(npc => npc.World == world && npc.Kind is >= 4790 and <= 4835 && Math.Abs(npc.X - protector.X) <= Beside && Math.Abs(npc.Y - protector.Y) <= Beside);
+            if (index < 0 || taken.Contains(index))      // whoever stands right there is the one, such as Convolvula in her pool
+                index = all.FindIndex(npc => npc.World == world && npc.X == protector.X && npc.Y == protector.Y && npc.When.Length == 0);
             if (index < 0 || !taken.Add(index))
             {
                 if (maps.Nearest(world, protector.X, protector.Y, Beside) is not { } place)
@@ -645,6 +647,12 @@ public sealed partial class Residents(NpcContent content, QuestHandler quests, A
         })];
     }
 
+    /// <summary>Who of those around says something, when it is the word of a kind of people: without one the client shows nothing.</summary>
+    private long SpeakerOf(WakfuConnection client, int dialog) =>
+        _dialogs.GetValueOrDefault(dialog)?.Voice is not (null or 0) and { } kind && client.Character is { Place: var place }
+            && _npcs.Index().Where(npc => npc.Item.Kind == kind && npc.Item.World == place.World && Visible(client, npc.Item))
+                .OrderBy(npc => Math.Max(Math.Abs(npc.Item.X - place.X), Math.Abs(npc.Item.Y - place.Y))).Select(npc => (int?)npc.Index).FirstOrDefault() is { } index ? FirstId - index : 0;
+
     /// <summary>What a player sees of a deed, and where it takes it.</summary>
     internal Func<WakfuConnection, Task> RefreshAsync { get; set; } = _ => Task.CompletedTask;
 
@@ -656,7 +664,7 @@ public sealed partial class Residents(NpcContent content, QuestHandler quests, A
             await RefreshAsync(client);
         }
         if (deed.Dialog != 0)
-            await client.SendAsync(new DialogOpen(deed.Dialog, 0));
+            await client.SendAsync(new DialogOpen(deed.Dialog, SpeakerOf(client, deed.Dialog)));
         if (deed.Travel is [var world, var x, var y, var altitude])
         {
             var from = client.Character?.Place;

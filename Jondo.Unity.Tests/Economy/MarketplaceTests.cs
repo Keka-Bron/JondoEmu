@@ -351,7 +351,7 @@ namespace Jondo.Unity.Tests.Economy
                 [new(added.ObjectUid, listed.Item.Effects, 853, [800, 0, 0, 0])]));
             await Buy(buyer, added.ObjectUid, 999, 1);
             Assert.Equal(InfoMessages.MarketplaceSoldOut, Assert.IsType<TextInformationEvent>(scene.Events(buyer).Last()).MessageId);
-            long bank = Bank.KamasOf(seller.AccountId);
+            long bank = Bank.KamasOf(AccountOnServer.Main(seller.AccountId));
             scene.ClearMessages();
             await Buy(buyer, added.ObjectUid, 800, 1);
             var receipt = scene.Events(buyer);
@@ -362,7 +362,7 @@ namespace Jondo.Unity.Tests.Economy
             Assert.Equal((853, 1), (Assert.Single(Bag(buyer)).Template, Assert.Single(Bag(buyer)).Quantity));
             Assert.Equal(1200, buyer.State.Kamas);
             Assert.Equal(972, seller.State.Kamas);
-            Assert.Equal(bank + 800, Bank.KamasOf(seller.AccountId));
+            Assert.Equal(bank + 800, Bank.KamasOf(AccountOnServer.Main(seller.AccountId)));
             Assert.Empty(MarketplaceListings.OfAccount(EquipmentHouse, seller.AccountId));
             Assert.Equal(listed.Item.Uid, Assert.Single(scene.Events(seller).OfType<ExchangeBidHouseItemRemovedEvent>()).SellId);
             var history = Assert.IsType<SalesHistoryEvent>(scene.Events(seller).Last());
@@ -518,7 +518,7 @@ namespace Jondo.Unity.Tests.Economy
             await OpenToSell(seller, 522691);
             await Sell(seller, 997, ring, 1);
             var listing = Assert.Single(MarketplaceListings.OfAccount(EquipmentHouse, seller.AccountId));
-            long kamas = seller.State.Kamas, bank = Bank.KamasOf(seller.AccountId);
+            long kamas = seller.State.Kamas, bank = Bank.KamasOf(AccountOnServer.Main(seller.AccountId));
 
             await As(seller, async () => Assert.True(await MarketplaceHandler.ModeAsync(seller,
                 new(MarketplaceProtocol.BuyAction, 212600837, (int)MarketplaceProtocol.NoNpc))));
@@ -530,7 +530,7 @@ namespace Jondo.Unity.Tests.Economy
             await Buy(seller, row.ObjectUid, 997, 1);
             var refusal = Assert.IsType<TextInformationEvent>(Assert.Single(scene.Events(seller)));
             Assert.Equal((TextInformationType.TextInformationError, InfoMessages.MarketplaceOwnLot), (refusal.MessageType, refusal.MessageId));
-            Assert.Equal((kamas, bank), (seller.State.Kamas, Bank.KamasOf(seller.AccountId)));
+            Assert.Equal((kamas, bank), (seller.State.Kamas, Bank.KamasOf(AccountOnServer.Main(seller.AccountId))));
             Assert.Empty(Bag(seller));
             Assert.Equal(listing.Id, Assert.Single(MarketplaceListings.OfAccount(EquipmentHouse, seller.AccountId)).Id);
             Assert.Empty(MarketplaceListings.HistoryOf(seller.AccountId, DateTime.UtcNow.AddDays(-1)));
@@ -643,7 +643,7 @@ namespace Jondo.Unity.Tests.Economy
             var seller = scene.Player(9_000_000_111, 9_000_000_111, 100_000);
             var buyer = scene.Player(9_000_000_112, 9_000_000_112, 5_000);
             long runes = scene.Give(seller, 1523, 121, "[[125,5,0,0]]");
-            long bankBefore = Bank.KamasOf(seller.AccountId);
+            long bankBefore = Bank.KamasOf(AccountOnServer.Main(seller.AccountId));
 
             await OpenToSell(seller, 522693);
             await Sell(seller, 198, runes, 1);
@@ -670,7 +670,7 @@ namespace Jondo.Unity.Tests.Economy
             Assert.Equal(5_000 - 2150, buyer.State.Kamas);
             var got = Assert.Single(Bag(buyer));
             Assert.Equal((1523, 10), (got.Template, got.Quantity));
-            Assert.Equal(bankBefore + 2150, Bank.KamasOf(seller.AccountId));
+            Assert.Equal(bankBefore + 2150, Bank.KamasOf(AccountOnServer.Main(seller.AccountId)));
             Assert.Equal(new long[] { 198, 2200, 21760, 0 }, MarketplaceListings.OffersOf(House(RuneHouse), 1523).Single().Prices);
 
             // What the buyer was told, in the capture's order: kgp, ivf, iua, iun, lqn 252, kcx; then
@@ -869,7 +869,7 @@ namespace Jondo.Unity.Tests.Economy
             try
             {
                 Assert.Empty(Bag(seller));
-                var banked = Assert.Single(Bank.ItemsOf(seller.AccountId));
+                var banked = Assert.Single(Bank.ItemsOf(AccountOnServer.Main(seller.AccountId)));
                 Assert.Equal(853, banked.Gid);
                 Assert.Equal(1, banked.Quantity);
             }
@@ -1047,7 +1047,7 @@ namespace Jondo.Unity.Tests.Economy
 
             var seller = scene.Player(9_000_000_191, 9_000_000_191, 10_000);
             long runes = scene.Give(seller, 1523, 10, "[[125,5,0,0]]");
-            long bankBefore = Bank.KamasOf(seller.AccountId);
+            long bankBefore = Bank.KamasOf(AccountOnServer.Main(seller.AccountId));
             await OpenToSell(seller, 522693);
             await Sell(seller, 1900, runes, 10);
             var lot = Assert.Single(MarketplaceListings.OfAccount(RuneHouse, seller.AccountId));
@@ -1057,10 +1057,10 @@ namespace Jondo.Unity.Tests.Economy
             Assert.NotNull(bought);
             Assert.Equal((lot.Id, seller.AccountId, 1523, 10, 1900L), (bought!.Id, bought.SellerAccountId, bought.ItemId, bought.Quantity, bought.Price));
             Assert.Empty(MarketplaceListings.OfAccount(RuneHouse, seller.AccountId));
-            Assert.Equal(bankBefore + 1900, Bank.KamasOf(seller.AccountId));
+            Assert.Equal(bankBefore + 1900, Bank.KamasOf(AccountOnServer.Main(seller.AccountId)));
             Assert.Contains(scene.To(seller), s => s.Opcode == Op.Lqn
                 && s.Body.SequenceEqual(ConnectionProtocol.BuildInfoMessage(InfoMessages.Info, InfoMessages.MarketplaceSoldLinked, "1900", "", "1523", "10")));
-            Assert.Empty(Bank.ItemsOf(system.AccountId));
+            Assert.Empty(Bank.ItemsOf(AccountOnServer.Main(system.AccountId)));
             Assert.Null(world.BuyForMarket(lot.Id, 1900, system));          // gone
             Assert.Null(world.BuyForMarket(world.ListingsOf(system.AccountId).Single().Id, 210, system)); // its own
         }

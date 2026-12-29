@@ -563,9 +563,10 @@ group are the two ends of the same trip — `itc` leaves the chest and `iua` arr
 leaves the bag and `itd` arrives in the chest. Having those crossed is what made an item vanish from
 where it left and not appear where it went until the chest was closed and reopened.
 
-An item is in one place or the other, never both: `HavenBagChest` and `CharacterItems` are updated in
+An item is in one place or the other, never both: `StorageItems` and `CharacterItems` are updated in
 one transaction, uid, quantity and effects included, so an item stored and retrieved comes back
-identical.
+identical. The chest is the account's on that server: all its characters there open the same one. An
+item bound to one character does not go in.
 
 ### 3.5 The lottery
 

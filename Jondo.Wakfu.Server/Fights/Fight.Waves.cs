@@ -23,13 +23,17 @@ public sealed partial class Fight
 
     private bool ComesAnotherWave()
     {
-        if (NextWave is null || _phase != FightPhase.Going)
+        if (_phase != FightPhase.Going || NextWave is null && !DefendingMilo)
             return false;
-        FinishArtifacts();
+        if (NextWave is not null)
+            FinishArtifacts();
         List<Fighter> players = [.. _fighters.Where(fighter => fighter is { Alive: true, Team: 0, Summoner: null, Gone: false })], come = [];
         if (players.Count == 0)
             return false;
-        foreach (Challenger who in NextWave(Wave + 1))
+        IReadOnlyList<Challenger> attackers = NextWave is not null ? NextWave(Wave + 1)
+            : [.. _fighters.Where(f => f.Team == 1 && f.Summoner is null && !f.Who.FromWave)
+                .Select(f => f.Who with { Id = -(SummonIds | (uint)NextNumber()) })];
+        foreach (Challenger who in attackers)
         {
             var arriving = new Fighter(who, 1, players[0].Cell);
             int Away(Cell cell) => players.Min(player => Arena.Distance(player.Cell, cell, who.Radius));
@@ -53,16 +57,19 @@ public sealed partial class Fight
         var active = come.Where(each => !each.Has(FightProperty.HasNoTurns)).ToList();
         if (active.Count > 0)
             Mix(active);
-        Tell(new MonsterWave(Id, NextNumber(), Wave));
+        if (NextWave is not null)
+            Tell(new MonsterWave(Id, NextNumber(), Wave));
         Tell(new FightActionsEnd(Id));
         foreach (Fighter fighter in come)
             foreach (FightSpell passive in fighter.Who.Passives)
                 if (fighter.Present)
                     new SpellRun(this, passive).Stand(fighter);
-        foreach (var enemy in come.Where(f => f.Present))
-            InheritArtifacts(enemy);
+        if (NextWave is not null)
+            foreach (var enemy in come.Where(f => f.Present))
+                InheritArtifacts(enemy);
         Broadcast(FightEvent.Reinforcements);
-        OfferArtifacts(Wave - 1);
+        if (NextWave is not null)
+            OfferArtifacts(Wave - 1);
         Tell(new FightActionsEnd(Id));                   // the client throws away what is still open when the turns are told anew
         Tell(new FightTimelineNow(Id, Now()));
         Log($"fight {Id}: wave {Wave} comes with {string.Join(", ", come.Select(fighter => $"{fighter.Who.Breed} level {fighter.Who.Level}"))}");
