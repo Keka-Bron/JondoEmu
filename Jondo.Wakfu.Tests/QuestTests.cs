@@ -35,6 +35,20 @@ public sealed class QuestTests : IAsyncLifetime
     private static QuestBook Book(string client) => new(Quest.All(client), Quest.Variables(client), QuestContent.Load(new WakfuSettings().ContentFolder));
 
     [Fact]
+    public void Rii_class_change_reminder_ends_at_level_thirty_without_a_fight()
+    {
+        if (MapTests.Client is not { } client)
+            return;
+        var book = Book(client);
+        var reminder = book.Quests[5144];
+        Assert.True(reminder.StartsActive);
+        int goal = Assert.Single(reminder.Goals).Id;
+        Assert.Contains(goal, book.ByLevel);
+        Assert.Equal(30, book.Content.Goals[goal].Level);
+        Assert.False(book.Content.Goals[goal].Win);
+    }
+
+    [Fact]
     public void Bwork_temple_exit_requires_the_artefact_and_the_death_corridor()
     {
         if (MapTests.Client is not { } client)
@@ -1154,6 +1168,7 @@ public sealed class QuestTests : IAsyncLifetime
         long id = _store.Of(3).Single().Id;
         // Already accepted at the board, not by walking up to this grave.
         var log = new QuestLog();
+        log.Finished[5144] = 1; // Already past the level 30 class change reminder.
         log.Started[spirits] = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
         _store.Storage.Quests.Save(id, log);
         (FakeClient client, _) = await FakeClient.ArriveAsync(_server.Port, "one");

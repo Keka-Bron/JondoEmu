@@ -1,6 +1,6 @@
 # Wakfu quests played in the client
 
-**143 of 1,465 quests completed (9.8%)** across 182 areas and journal categories in Wakfu 1.94.3.
+**146 of 1,465 quests completed (10%)** across 182 areas and journal categories in Wakfu 1.94.3.
 
 Each quest counts once when a test character finishes it in the game client. Replays and additional heroes do not increase the count. Some runs use saved checkpoints or adjusted levels.
 
@@ -13,8 +13,8 @@ Each quest counts once when a test character finishes it in the game client. Rep
 | Astrub - Secondary Quests | `██████████` **100%** | 9/9 |
 | Astrub - Sewers | `██████████` **100%** | 5/5 |
 | Boss Hunt [006-020] | `████████░░` **75%** | 3/4 |
-| Boss Hunt [021-035] | `███░░░░░░░` **33.3%** | 1/3 |
-| Celestial Island of Rii | `█████████░` **88.9%** | 8/9 |
+| Boss Hunt [021-035] | `██████████` **100%** | 3/3 |
+| Celestial Island of Rii | `██████████` **100%** | 9/9 |
 | Extra | `██░░░░░░░░` **16.7%** | 1/6 |
 | Level Group [006-020] | `█░░░░░░░░░` **14.3%** | 1/7 |
 | Level Group [021-035] | `█░░░░░░░░░` **14.3%** | 1/7 |
@@ -28,7 +28,7 @@ Each quest counts once when a test character finishes it in the game client. Rep
 | Nations - Chapter 5 | `█████████░` **85.7%** | 6/7 |
 | Otomai's Disciples | `██░░░░░░░░` **20%** | 2/10 |
 | Wild Estate | `█████████░` **91.7%** | 22/24 |
-| **All quests** | **9.8%** | **143/1465** |
+| **All quests** | **10%** | **146/1465** |
 
 <details>
 <summary>Show the 160 remaining areas and categories with no recorded completion</summary>
@@ -214,8 +214,8 @@ Group [Quest.All](../Jondo.Wakfu.Server/Data/Quest.cs) entries with `Visible` se
 | Astrub - Secondary Quests | 1721, 1726, 2158, 2159, 2160, 2161, 2162, 2190, 2191 |
 | Astrub - Sewers | 2139, 2147, 2149, 2150, 2151 |
 | Boss Hunt [006-020] | 4140, 4141, 4142 |
-| Boss Hunt [021-035] | 4144 |
-| Celestial Island of Rii | 5143, 5145, 5146, 5155, 5156, 5160, 5161, 5163 |
+| Boss Hunt [021-035] | 4144, 4145, 4146 |
+| Celestial Island of Rii | 5143, 5144, 5145, 5146, 5155, 5156, 5160, 5161, 5163 |
 | Extra | 1647 |
 | Level Group [006-020] | 3766 |
 | Level Group [021-035] | 3765 |
