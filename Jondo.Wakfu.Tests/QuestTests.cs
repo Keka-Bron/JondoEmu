@@ -545,6 +545,19 @@ public sealed class QuestTests : IAsyncLifetime
     }
 
     [Fact]
+    public void The_hamlet_has_the_pupil_from_the_Astrub_map_not_his_dungeon_fighter()
+    {
+        var people = NpcContent.Load(new WakfuSettings().ContentFolder).Npcs.Where(n => n.World == 527).ToArray();
+        Assert.Single(people, n => n.Kind == 4688);
+        var pupil = Assert.Single(people, n => n.Kind == 4687);
+        Assert.Equal((11, 159, 0), (pupil.X, pupil.Y, (int)pupil.Altitude)); // poi/527/map.poi, marker 7175
+        Assert.DoesNotContain(people, n => n.Kind == 4691);
+        if (MapTests.Client is not { } folder) return;
+        Assert.True(new WorldMaps(folder).CanStand(new Place(527, pupil.X, pupil.Y, pupil.Altitude)));
+        Assert.Equal(pupil.Kind, Dialog.All(folder)[7125].Speaker);
+    }
+
+    [Fact]
     public async Task Grandmeows_rooms_follow_the_prologue_and_only_the_boss_unlocks_the_waterfront()
     {
         if (MapTests.Client is not { } folder)
