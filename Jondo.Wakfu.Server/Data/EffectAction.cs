@@ -76,6 +76,12 @@ public static class EffectAction
     /// <summary>Makes somebody of the other side, or leaves it without anybody to play it, for as long as it lasts.</summary>
     public const int ChangeSide = 1030, PlaysItself = 325;
 
+    /// <summary>
+    /// What whoever is played by the server is told to do: with regard to somebody, or to a cell. The client has no names for the kinds; of those its rows give, all
+    /// that are for a cell but three say 3, with the way to it looked at before, and "Scared" and what goes back from its enemies say 6.
+    /// </summary>
+    public const int OrderAboutSomebody = 327, OrderAboutCell = 328, GoThere = 3, KeepAway = 6;
+
     /// <summary>Another spell to cast by hand while it lasts, in a place of the client's bars.</summary>
     public const int LendSpell = 649;
 

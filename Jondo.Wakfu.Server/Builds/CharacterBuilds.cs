@@ -50,6 +50,9 @@ public sealed class CharacterBuilds
         return true;
     }
 
+    /// <summary>Whether it plays the build of a bracket only for a while.</summary>
+    public bool IsLowered => _before is not null;
+
     /// <summary>Plays again what it had before it was lowered; false when nothing has lowered it.</summary>
     public bool Rise()
     {

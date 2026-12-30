@@ -119,7 +119,7 @@ internal static class Blow
 
     public static bool IsFromTheSide(Fighter caster, Fighter target) => Facing(caster, target) == FromTheSide;
 
-    public static bool IsFromBehind(Fighter caster, Fighter target) => Facing(caster, target) == FromBehind;
+    public static bool IsFromBehind(Fighter caster, Fighter target) => target.Who.Kind != ActorKind.Ground && Facing(caster, target) == FromBehind;
 
     /// <summary>Whether an effect counts as one at close quarters: by the distance, unless it says so itself (fcT.b of the client).</summary>
     public static bool IsMelee(SpellEffect effect, Fighter caster, Fighter target) =>

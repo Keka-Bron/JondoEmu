@@ -130,7 +130,9 @@ public sealed partial class BuildHandler
         foreach (Owner owner in OwnersOf(client))
         {
             int level = Experience.LevelAt(owner.Character.Experience), most = run.LevelOf(level);
-            if (owner.Builds.Current.LevelAt(level) > most && owner.Builds.All.FirstOrDefault(build => build.IsFixed && build.Level == most) is { } its && owner.Builds.Lower(its))
+            // Whoever was cut off in another dungeon has its level still: it may be lower than that of this one.
+            bool back = owner.Builds.IsLowered && owner.Builds.Current.LevelAt(level) != most && owner.Builds.Rise();
+            if (owner.Builds.Current.LevelAt(level) > most && owner.Builds.All.FirstOrDefault(build => build.IsFixed && build.Level == most) is { } its && owner.Builds.Lower(its) || back)
                 await PlayAsync(client, owner);
         }
     }

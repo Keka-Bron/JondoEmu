@@ -891,6 +891,7 @@ public sealed partial class Fight
         Tell(new FightPlacementEnd(Id), outside: true);
         Tell(new FightStart(Id, 0));
         DrawEdge();
+        LayWhatWasThere();
         foreach (Fighter fighter in _fighters.ToList())
             foreach (FightSpell passive in fighter.Who.Passives)
                 if (fighter.Present)

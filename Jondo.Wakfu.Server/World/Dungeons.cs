@@ -45,6 +45,8 @@ public sealed class Dungeons
         Rooms told = Told(contentFolder);
         _companies = (told.Groups ?? []).Concat(told.Drawn ?? []).ToDictionary(company => company.World);
         _placements = Placement.Load(contentFolder);
+        _vows = (told.AllAlive ?? []).ToDictionary(vow => vow.World);
+        _laid = (told.Laid ?? []).ToDictionary(thing => thing.World);
         _edges = (told.Borders ?? []).ToDictionary(edge => edge.World);
         (_maps, _elements, _teleporters, _kinds) = (maps, new WorldElements(clientFolder), Teleporter.All(clientFolder), kinds);
         _byWorld = Dungeon.All(clientFolder).Values.Concat(told.Unlisted ?? []).Where(dungeon => dungeon.World != 0 && dungeon.Monsters.Count > 0)
@@ -59,7 +61,11 @@ public sealed class Dungeons
     /// <summary>The bosses that the client's lists leave out, by world.</summary>
     private readonly IReadOnlyDictionary<long, int> _bosses;
 
-    private sealed record Rooms(IReadOnlyList<Dungeon>? Unlisted, IReadOnlyList<Company>? Groups, IReadOnlyList<Company>? Drawn, IReadOnlyList<Edge>? Borders);
+    private sealed record Rooms(IReadOnlyList<Dungeon>? Unlisted, IReadOnlyList<Company>? Groups, IReadOnlyList<Company>? Drawn, IReadOnlyList<Edge>? Borders, IReadOnlyList<Vow>? AllAlive, IReadOnlyList<Thing>? Laid);
+
+    /// <summary>What lies on the ground in the fight with a boss before anybody does anything.</summary>
+    private sealed record Thing(long World, int Area, int X, int Y);
+
 
     /// <summary>What goes along the edge of the fights of a dungeon, by the numbers of the client's areas; 0 is nothing.</summary>
     /// <param name="Rooms">In each room, in the order in which one gets to them, that of the boss last; one alone is for all of them, and with fewer than
@@ -70,6 +76,19 @@ public sealed class Dungeons
     }
 
     private readonly IReadOnlyDictionary<long, Edge> _edges;
+    private readonly IReadOnlyDictionary<long, Thing> _laid;
+
+    /// <summary>
+    /// The rooms before that of the boss that only let go on whoever keeps everybody alive in them, with the moments of the client's scene that say so, that
+    /// it has been so and that it has not: one of each for each room.
+    /// </summary>
+    internal sealed record Vow(long World, int Scene, IReadOnlyList<int> Asks, IReadOnlyList<int> Kept, IReadOnlyList<int> Broken);
+
+    private readonly IReadOnlyDictionary<long, Vow> _vows;
+
+    /// <summary>What a room asks for, and which one of those that ask for it it is; null when to win is enough.</summary>
+    internal (Vow Vow, int At)? VowOf(MonsterArea area) => area.Boss == 0 && _vows.GetValueOrDefault(area.World) is { } vow
+        && AreasOf(area.World).Where(each => each.Boss == 0).TakeWhile(each => each.Room != area.Room).Count() is var at && at < vow.Asks.Count ? (vow, at) : null;
 
     /// <summary>What goes along the edge of the fights in the first room of a dungeon, which is ours for whoever is called to it.</summary>
     internal int BorderOf(long world) => _edges.GetValueOrDefault(world)?.In(0, last: false) ?? 0;
@@ -83,7 +102,7 @@ public sealed class Dungeons
     /// <summary>What we say of them: those of an event, which are in the client's maps and have no row in its table of dungeons, and who is in each room.</summary>
     private static Rooms Told(string? contentFolder) =>
         (contentFolder is null || Path.Combine(contentFolder, "dungeons.json") is var file && !File.Exists(file) ? null
-            : JsonSerializer.Deserialize<Rooms>(File.ReadAllText(file), new JsonSerializerOptions(JsonSerializerDefaults.Web) { ReadCommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true })) ?? new Rooms(null, null, null, null);
+            : JsonSerializer.Deserialize<Rooms>(File.ReadAllText(file), new JsonSerializerOptions(JsonSerializerDefaults.Web) { ReadCommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true })) ?? new Rooms(null, null, null, null, null, null);
 
     private bool IsBossElsewhere(Dungeon dungeon, int kind) => _byWorld.Values.Any(other => other != dungeon && BossOf(other) == kind);
 
@@ -186,12 +205,13 @@ public sealed class Dungeons
                 {
                     Field = FieldIn(plan, room, placement?.Start ?? spot, placement?.Middle),
                     Name = $"Dungeon {dungeon.Id}, {areas.Count + 1}", Dungeon = dungeon.Id, Boss = last ? boss : 0, Border = _edges.GetValueOrDefault(world)?.In(areas.Count(area => area.Boss == 0), last) ?? 0, Room = room.Id, Order = at, Placement = placement,
+                    Laid = last && _laid.GetValueOrDefault(world) is { } thing ? (thing.Area, thing.X, thing.Y) : null,
                     Ground = GroundAround(plan, room, spot), Within = cell => plan.RoomOf(cell) == room.Id,
                     Smallest = last ? Math.Min(WithBoss, others.Length + 1) : FewestTogether,
                     Biggest = last ? Math.Min(WithBoss, others.Length + 1) : MostTogether,
                 });
-                if (company is not null)
-                    areas[^1] = With(areas[^1], last ? company.Rooms[^1] : company.Rooms[areas.Count(area => area.Boss == 0) - 1], company.Size == 0 ? 0 : company.Size + (last ? 1 : 0));
+                if (company is not null && (last ? company.Rooms[^1] : company.Rooms[areas.Count(area => area.Boss == 0) - 1]) is { Count: > 0 } members)
+                    areas[^1] = With(areas[^1], members, company.Size == 0 ? 0 : company.Size + (last ? 1 : 0));
             }
         }
 

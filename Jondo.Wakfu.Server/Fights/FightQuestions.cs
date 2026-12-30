@@ -230,6 +230,8 @@ internal sealed class FightQuestions(
             "ishero" => Yes(caster.Who.Hero is not null),
             "ischallenger" => Yes(aimed is not null && IsHuman(aimed)),
             "isabandonning" or "isfleeing" => 0,
+            // A monster asks it too, and no player is behind it.
+            "isdungeon" => Yes(fight.Against?.Area.Dungeon > 0),
             _ => AskPlayer(holder),
         };
 
@@ -372,7 +374,7 @@ internal sealed class FightQuestions(
     private IEnumerable<Zone> OfType(Cell from, double least, double most, double type) => fight.Zones.Where(each =>
         each.Type == (int)type && Arena.Distance(each.Cell, from) is var far && far >= least && (most < 0 || far <= most));
 
-    private Zone? ZoneOf(Fighter? body) => body is null ? null : fight.Zones.FirstOrDefault(each => each.Body == body);
+    private Zone? ZoneOf(Fighter? body) => body is null ? null : fight.ZoneOf(body);
 
     /// <summary>What there is on the ground of one kind, by how far its middle is.</summary>
     private IEnumerable<Zone> Ground(Cell from, double least, double most, int kind, bool own) => fight.Zones.Where(each =>

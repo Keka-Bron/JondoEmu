@@ -113,6 +113,23 @@ public sealed partial class HeroTests : IAsyncLifetime
         }
     }
 
+    /// <summary>One that was cut off with its player in a dungeon of a lower level is not of that level any more when it comes along again outside.</summary>
+    [Fact]
+    public async Task A_hero_that_was_lowered_has_its_own_level_again_when_it_comes_along()
+    {
+        if (MapTests.Client is null)
+            return;
+        var builds = _store.Storage.Builds;
+        builds.Save(_hero, new Build(0, "Tilvena"));
+        builds.Save(_hero, new Build(1, "") { Level = 20, IsFixed = true });
+        builds.Use(_hero, 1);
+        builds.Remember(_hero, 0);
+        using FakeClient client = await EnterWithHeroAsync();
+        await SettleAsync(client);
+        Assert.Null(builds.Before(_hero));
+        Assert.Equal(0, builds.Of(_hero).InUse);
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]

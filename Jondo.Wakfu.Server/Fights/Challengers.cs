@@ -48,6 +48,10 @@ public sealed class Challengers(
     /// <summary>What goes along the edge of the fights in a room of a dungeon; null in the rest.</summary>
     internal FightSpell? BorderOf(MonsterGroup group) => group.Area.Border == 0 ? null : spells.Ground(group.Area.Border);
 
+    /// <summary>What lies on the ground of a room from the first turn on; null in nearly all.</summary>
+    internal (FightSpell Area, int X, int Y)? LaidIn(MonsterGroup group) =>
+        group.Area.Laid is var (area, x, y) && spells.Ground(area) is { } row ? (row, x, y) : null;
+
     public FightSpell? SpeedBonus(int effect, int level) => spells.Bonus(effect, level);
 
     /// <summary>The Multimen, the knights, those of the stories and the others: all the families the client keeps under that of its companions.</summary>

@@ -38,6 +38,12 @@ public enum EffectTargets : long
     Fighter = 1L << 47,
     NotArea = 1L << 49,
 
+    /// <summary>
+    /// It takes its place on the ground of the fight, as every fighter does and, of what lies there, only what one cannot walk or see through (fgT of the client, by
+    /// its number of obstacle). Whoever is carried counts: the claw of the Black Bow Meow works through its Ecaflip up on its tree.
+    /// </summary>
+    OnTheGround = 1L << 50,
+
     /// <summary>All areas count too; without it only those that are always targets do.</summary>
     AreasToo = 1L << 51,
 

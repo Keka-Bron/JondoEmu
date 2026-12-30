@@ -177,6 +177,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         world.GobgobOf = _gobgobs.Of;
         HeroHandler heroes = _heroes = new HeroHandler(characters, _items, _parties, world, log);
         heroes.AddTo(_handlers);
+        heroes.Joined = _builds.ArriveAsync;          // one that was cut off with its player in a dungeon has its own level again
         _fights.FollowersOf = client => [.. heroes.FightersOf(client), .. companions.FightersOf(client)];
         (_fights.HeroEarns, _fights.HeroWiser) = (heroes.Earn, heroes.RiseAsync);
         _fights.HeroBack = heroes.ComeBackAsync;
@@ -202,6 +203,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         CallingHandler callings = _callings = new CallingHandler(_scenery, _population, _items, _travels, doors, log) { TellAsync = _fights.TellAfterwardsAsync };
         callings.AddTo(_handlers);
         doors.Keeps = callings.Keeps;
+        (doors.TellAsync, _fights.Begun) = (_fights.TellAfterwardsAsync, doors.BegunAsync);
         _fights.WatchOf = callings.WatchOf;
         (_crafts.MayBury, _crafts.Buried) = (callings.MaySow, callings.SownAsync);
         _devices.Browsed[ElementKind.Offering] = callings.LookAsync;

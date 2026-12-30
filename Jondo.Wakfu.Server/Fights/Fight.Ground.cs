@@ -9,7 +9,7 @@ public sealed partial class Fight
     /// <summary>What makes areas act, by the client's numbers.</summary>
     private static class GroundEvent
     {
-        public const int TurnStart = 10000, ComesIn = 10001, GoesOut = 10002, IsPutUnder = 10006, StopsIn = 10008, IsCleared = 10011;
+        public const int TurnStart = 10000, ComesIn = 10001, GoesOut = 10002, IsPutUnder = 10006, StopsIn = 10008, IsCleared = 10011, IsBroken = 10014;
     }
 
     private readonly List<Zone> _zones = [];
@@ -18,7 +18,12 @@ public sealed partial class Fight
     internal IReadOnlyList<Zone> Zones => _zones;
 
     // Objects can carry states and listen to events without being timeline participants.
-    private IEnumerable<Fighter> Holders => _fighters.Concat(_zones.Select(zone => zone.Body));
+    private IEnumerable<Fighter> Holders => _fighters.Concat(_zones.Concat(_leaving).Select(zone => zone.Body));
+
+    /// <summary>What has just gone from the ground, while those that wait for it hear of it.</summary>
+    private readonly List<Zone> _leaving = [];
+
+    internal Zone? ZoneOf(Fighter body) => _zones.Find(zone => zone.Body == body) ?? _leaving.Find(zone => zone.Body == body);
 
     /// <summary>Leaves something on the ground for as long as the effect says; with no turns, until it is taken away.</summary>
     internal Zone Leave(SpellRun run, SpellEffect effect, GroundArea row, Fighter caster, Cell cell, int level, int turns, int? facing, Lasting? state,
@@ -35,6 +40,7 @@ public sealed partial class Fight
             });
         else
             Tell(Of(caster, carrier ?? caster, effect, row.Id) with { Ground = GroundOf(zone), At = cell });
+        Raise(FightEvent.PutDown, owner, zone.Body);
         foreach (Fighter fighter in _fighters.Where(each => each.Alive && zone.Touches(each)).ToList())
             Act(zone, fighter, GroundEvent.IsPutUnder);
         if (zone.IsMicrobot && _zones.Contains(zone))
@@ -62,6 +68,16 @@ public sealed partial class Fight
         _zones.Add(new Zone(uid, row, corner, itself, 0, 0, new SpellRun(this, Border), Arena.All.Where(Arena.IsEdge)));
     }
 
+    /// <summary>What lies on the ground before anybody does anything, and where; the monsters' own.</summary>
+    internal (FightSpell Area, int X, int Y)? Laid { get; init; }
+
+    internal void LayWhatWasThere()
+    {
+        if (Laid is var (spell, x, y) && spell.AreaOf((int)spell.Id) is { } row && _fighters.Find(each => NumberOf(each.Team) == 0) is { } owner
+            && Arena.All.Where(each => (each.X, each.Y) == (x, y)).ToList() is [var cell, ..])
+            Leave(new SpellRun(this, spell), Puzzle.Marking, row, owner, cell, 1, 0, null, null);
+    }
+
     private static GroundLeft GroundOf(Zone zone) => new(zone.Uid, zone.Level) { Facing = zone.Faces ?? GroundLeft.AsItsCaster };
 
     /// <summary>Takes something away from the ground, and from those it was acting on.</summary>
@@ -69,6 +85,12 @@ public sealed partial class Fight
     {
         if (zone.IsEdge || !_zones.Remove(zone))
             return;
+        if (!Over)
+        {
+            _leaving.Add(zone);
+            Raise(FightEvent.Cleared, zone.Caster, zone.Body);
+            _leaving.Remove(zone);
+        }
         zone.Body.Gone = true;
         foreach (var attached in zone.Body.Lasting.ToList())
             TakeAway(attached);
@@ -82,6 +104,32 @@ public sealed partial class Fight
             Tell(new GroundCleared(Id, NextNumber(), zone.Uid));
         if (zone.IsMicrobot)
             LayRails(zone);
+    }
+
+    /// <summary>
+    /// A wall or a thing with a body has no health left: it does what its row has for that, around itself and on who has broken it, and goes. The cask of the Bworks says
+    /// "destroy to force the Bwork to drink", and waits for 10011; the barricades and the fragile graves wait for 10014, and what ends by either names both.
+    /// </summary>
+    private void Break(Zone zone, Fighter by)
+    {
+        if (!_zones.Contains(zone))
+            return;
+        zone.Body.SetHealth(1, false);                   // it is there until it has done it
+        if ((zone.Row.SetOffBy.Contains(GroundEvent.IsCleared) || zone.Row.SetOffBy.Contains(GroundEvent.IsBroken)) && MaySetOff && _activating.Add((zone, by)))
+            try
+            {
+                _setOff++;
+                zone.Run.Act(zone, by, zone.Cell);
+            }
+            finally
+            {
+                _activating.Remove((zone, by));
+            }
+
+        if (!_zones.Contains(zone))
+            return;
+        Raise(FightEvent.Broken, by, zone.Body);
+        Clear(zone);
     }
 
     /// <summary>

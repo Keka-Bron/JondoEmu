@@ -309,6 +309,28 @@ public sealed class LevelBuildTests : IAsyncLifetime
         }
     }
 
+    /// <summary>A hero that was cut off with its player in a dungeon of level 20 came with that build to one of level 50, and stayed so in it.</summary>
+    [Fact]
+    public async Task Whoever_is_still_lowered_by_another_dungeon_gets_the_level_of_this_one()
+    {
+        const long cracklers = 1224;
+        if (MapTests.Client is not { } folder)
+            return;
+        (FakeClient client, WakfuConnection side) = await EnterAsync(200);
+        using (client)
+        {
+            var dungeons = new Dungeons(folder, new WorldMaps(folder), Monster.All(folder), new WakfuSettings().ContentFolder);
+            foreach ((long world, int level) in new[] { (Tofus, 20), (cracklers, 50) })
+            {
+                await _server.World.TravelAsync(side, dungeons.PlanOf(world)!.Door!.Value, Stasis.Normal, competitive: true);
+                await client.WaitForAsync("EnterWorld");
+                await LoadedAsync(client);
+                Assert.Equal(level, side.Builds!.Current.Level);
+                Assert.Equal(0, _store.Storage.Builds.Before(side.Character!.Id));
+            }
+        }
+    }
+
     [Theory]
     [InlineData(200, 20, 20, 100_000)]
     [InlineData(200, 20, 50, 16_000)]                    // somebody of level 50 is with it
