@@ -16,13 +16,24 @@ public sealed class NovemberProtocolTests
     {
         var codec = new GameCodec();
         var session = new GameSession(codec, _ => Task.CompletedTask);
-        byte[] request = valid ? codec.Encode(new GameFrame(new PrismAttackRequest(), 7)) : [0xff];
-        if (valid) Assert.Equal("ifu", codec.ReadEnvelope(request).Alias); // August's preset item removal.
+        byte[] request = valid ? codec.Encode(new GameFrame(new FriendSetStatusShareRequest(true), 7)) : [0xff];
 
         var result = await GameNodeProxy.DispatchPacketAsync(session, request,
             new GameEntryService(session, new GameEntryBackend()),
             () => throw new InvalidOperationException("August dispatcher called for a November packet"));
         Assert.Equal(GameEntryResult.Unhandled, result);
+    }
+
+    [Fact]
+    public async Task November_prism_attack_is_claimed_before_world_entry_despite_the_August_preset_alias()
+    {
+        var codec = new GameCodec();
+        var session = new GameSession(codec, _ => throw new InvalidOperationException("Unexpected reply"));
+        var request = codec.Encode(new GameFrame(new PrismAttackRequest(), 7));
+        Assert.Equal("ifu", codec.ReadEnvelope(request).Alias); // August's preset item removal.
+        Assert.Equal(GameEntryResult.Handled, await GameNodeProxy.DispatchPacketAsync(session, request,
+            new GameEntryService(session, new GameEntryBackend()),
+            () => throw new InvalidOperationException("Unexpected August fallback")));
     }
 
     [Fact]

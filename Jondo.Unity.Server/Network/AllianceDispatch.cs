@@ -19,7 +19,10 @@ internal static class AllianceDispatch
             or AllianceRankUpdateRequest or AllianceRankDeletionRequest or AllianceRankUpdateAllRequest
             or AllianceRightsUpdateRequest or AllianceRankChangeRequest or AllianceMotdSetRequest or AllianceBulletinSetRequest
             or AllianceMemberStartWarningOnConnectionRequest or AllianceMemberStopWarningOnConnectionRequest
-            or AVAStateUpdateRequest)) return false;
+            or AVAStateUpdateRequest or AllianceFightListenStartRequest or AllianceFightListenStopRequest
+            or AllianceFightJoinRequest or AllianceFightLeaveRequest or AllianceFightReplaceRequest
+            or PrismAttackRequest or PrismTeleportationRequest or PrismExchangeRequest or FreeSoulRequest
+            or NuggetsListenStartRequest or AllianceNuggetsListenStopRequest or AllianceNuggetsDistributionRequest)) return false;
         if (!GameEntryDispatch.IsAllowed(owner, request)) return true;
 
         using var context = SessionContext.Push(owner);
@@ -60,6 +63,18 @@ internal static class AllianceDispatch
             case AllianceMemberStartWarningOnConnectionRequest: AllianceStore.SetWarnsOnConnection(owner.CharacterId, true); break;
             case AllianceMemberStopWarningOnConnectionRequest: AllianceStore.SetWarnsOnConnection(owner.CharacterId, false); break;
             case AVAStateUpdateRequest ava: await AllianceHandler.AvaSwitchAsync(owner, ava.Enable); break;
+            case AllianceFightListenStartRequest: await AllianceFights.ListenAsync(owner); break;
+            case AllianceFightListenStopRequest: break; // Membership, not the open tab, controls broadcasts.
+            case AllianceFightJoinRequest join: await AllianceFights.JoinAsync(owner, join.FightInformation); break;
+            case AllianceFightLeaveRequest leave: await AllianceFights.LeaveAsync(owner, leave.FightInformation); break;
+            case AllianceFightReplaceRequest swap: await AllianceFights.JoinAsync(owner, swap.FightInformation, swap.ToReplaceFighterId); break;
+            case PrismAttackRequest: await PrismHandler.AttackAsync(owner); break;
+            case PrismTeleportationRequest: await PrismHandler.TeleportListAsync(owner); break;
+            case PrismExchangeRequest: await PrismHandler.CrystalWindowAsync(owner); break;
+            case FreeSoulRequest: await ConquestHandler.FreeSoulAsync(owner); break;
+            case NuggetsListenStartRequest: await RecycleHandler.ShowPotAsync(owner); break;
+            case AllianceNuggetsListenStopRequest: break;
+            case AllianceNuggetsDistributionRequest shares: await RecycleHandler.DistributeAsync(owner, shares); break;
         }
         return true;
     }

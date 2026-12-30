@@ -5351,6 +5351,7 @@
       "oneofs": {
         "ggbh": {
           "member": "ComplementCase",
+          "noneType": "CharacterLookComplementCaseNone",
           "cases": {
             "ggbf": {
               "type": "CharacterLookComplementCaseBaseInformation",

@@ -194,16 +194,7 @@ namespace Jondo.Unity.Server.Network
                 }
                 // The owning session is the only source of authentication state.
                 bool isAuthenticated = session.IsAuthenticated;
-                // ─── 3.6.10.10 world messages. The joi/jos/jpp branches further down belong to
-                // an earlier version of the protocol and this client never sends them.
-                // The alliance's nugget pot: its tab opening (mdw) and closing (mdt), and handing it out.
-                if (payloadStr == Op.Uri("mdw")) await RecycleHandler.ShowPotAsync(stream);
-                else if (payloadStr == Op.Uri("meb")) await RecycleHandler.DistributeAsync(stream, payload);
-                else if (payloadStr == Op.Uri("mdt"))
-                {
-                    // The nuggets tab closing. Nothing to answer.
-                }
-                else if (payloadStr == Op.Uri("jlh"))
+                if (payloadStr == Op.Uri("jlh"))
                 {
                     // The guild window closing. Nothing to answer.
                 }
@@ -214,28 +205,6 @@ namespace Jondo.Unity.Server.Network
                 // The Calendar window's week (key X): its festivities and krosmic events.
                 else if (isAuthenticated && payloadStr == Op.Uri(Op.Mdm))
                     await Handlers.CalendarHandler.AskAsync(stream, payload);
-                // The alliance's fights.
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Meq)))
-                    await Handlers.AllianceFights.ListenAsync(stream);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Mdy)))
-                {
-                    // The fights tab closed: the list keeps coming to every member all the same.
-                }
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Mer)))
-                    await Handlers.AllianceFights.JoinAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Mea)))
-                    await Handlers.AllianceFights.LeaveAsync(stream, payload);
-                // The prisms: see Handlers.PrismHandler.
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Iez)))
-                    await Handlers.PrismHandler.AttackAsync(stream);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Ifd)))
-                    await Handlers.PrismHandler.TeleportListAsync(session);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Iey)))
-                    await Handlers.PrismHandler.CrystalWindowAsync(stream);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Med)))
-                    await Handlers.AllianceFights.SwapAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Kug)))
-                    await Handlers.ConquestHandler.FreeSoulAsync(stream);
                 else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Jii)))
                 {
                     // A tab of the guild window: the real server never answers it (26 of 28
@@ -349,9 +318,8 @@ namespace Jondo.Unity.Server.Network
         {
             if (move.ObjectUid <= 0 || move.Quantity is 0 or int.MinValue) return;
             using var actor = SessionContext.Push(session); // Equipment and the older exchange services use the ambient actor.
-            var stream = session.Stream!;
             var (quantity, uid) = move;
-            if (await TaxCollectorHandler.MoveItemAsync(session, quantity, uid) || await PrismHandler.MoveCrystalAsync(stream, quantity, uid)
+            if (await TaxCollectorHandler.MoveItemAsync(session, quantity, uid) || await PrismHandler.MoveCrystalAsync(session, quantity, uid)
                 || await CommissionHandler.OfferAsync(session, quantity, uid) || await TradeHandler.MoveAsync(session, quantity, uid)
                 || await NpcBarterHandler.MoveAsync(session, quantity, uid) || await WorkshopHandler.MoveAsync(session, quantity, uid)
                 || await BankHandler.MoveAsync(session, quantity, uid) || await StorageHandler.MoveInWindowAsync(session, quantity, uid)) return;

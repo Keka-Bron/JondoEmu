@@ -1,9 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Net.Sockets;
 using System.Threading.Tasks;
-using Jondo.Unity.Protocol;
 using Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
@@ -56,19 +54,17 @@ namespace Jondo.Unity.Server.Handlers
         /// A prism item used: the prism stands where its user stands, in a capturable subarea with
         /// none, if the item's criterion holds there. False when the item is no prism.
         /// </summary>
-        public static async Task<bool> TryPlaceAsync(NetworkStream stream, Equipment.Item item)
+        public static async Task<bool> TryPlaceAsync(GameSession session, Equipment.Item item)
         {
             if (!IsPrism(item.Template)) return false;
 
-            var session = SessionContext.Current;
             var me = session.State;
             var alliance = AllianceStore.AllianceOf(me.CharacterId);
             var map = MapManager.GetMapInfo(me.MapId);
             int refusal = WhyNotHere(alliance, me.CharacterId, map, item.Template, out bool rights);
             if (!rights)
             {
-                await SendAsync(stream, ConnectionProtocol.Push(Op.Hla,
-                    TaxCollectorProtocol.BuildError(TaxCollectorProtocol.ErrorNoRights)));
+                await session.SendAsync(new TaxCollectorErrorEvent(TaxCollectorErrorReason.TaxCollectorNoRights));
                 return true;
             }
             if (refusal > 0)
@@ -168,40 +164,32 @@ namespace Jondo.Unity.Server.Handlers
         /// subarea's prism from the ife, its alliance and its state. Unanswered, «Speak» did nothing.
         /// Its «Leave» is the kla, closed like a tax collector's (TaxCollectorHandler.CloseTalkAsync).
         /// </remarks>
-        public static async Task<bool> TalkAsync(NetworkStream stream, long mapId, long contextId)
+        public static async Task<bool> TalkAsync(GameSession session, long mapId, int contextId)
         {
             var prism = PrismStore.ByContextId(contextId);
             if (prism == null || prism.MapId != mapId) return false;
             if (AllianceStore.ById(prism.AllianceId) == null) return false;
 
-            SessionContext.State.OpenActorDialogue = contextId;
-            await SendAsync(stream, ConnectionProtocol.Push(Op.Ioc, ConnectionProtocol.BuildNpcDialog(mapId, contextId)));
-            await SendAsync(stream, ConnectionProtocol.Push(Op.Iot, Array.Empty<byte>()));
+            session.State.OpenActorDialogue = contextId;
+            await session.SendAsync(new NpcDialogCreationEvent(mapId, contextId));
+            await session.SendAsync(new PrismDialogQuestionEvent());
             return true;
         }
 
         /// <summary>
         /// A prism placed or changed (ifa) to the whole world: its alliance's members get their own
-        /// view of it (<see cref="PrismProtocol.State"/>), everybody else the plain one.
+        /// view of it (<see cref="PrismMessages.State"/>), everybody else the plain one.
         /// </summary>
         internal static async Task BroadcastChangedAsync(PrismStore.Prism prism)
         {
             var alliance = AllianceStore.ById(prism.AllianceId);
             if (alliance == null) return;
-            byte[] theirs = ConnectionProtocol.Push(Op.Ifa, PrismProtocol.BuildChanged(PrismProtocol.Information(prism, alliance)));
-            byte[] ours = ConnectionProtocol.Push(Op.Ifa, PrismProtocol.BuildChanged(PrismProtocol.Information(prism, alliance, own: true)));
+            var theirs = new PrismAddOrUpdateEvent(PrismMessages.Live.Localized(prism, alliance, own: false));
+            var ours = new PrismAddOrUpdateEvent(PrismMessages.Live.Localized(prism, alliance, own: true));
             var members = AllianceStore.Members(alliance.Id).Select(m => m.CharacterId).ToHashSet();
-            foreach (var session in SessionRegistry.InWorld())
-            {
-                if (session.State.CharacterId == 0) continue;
-                await session.SendAsync(members.Contains(session.State.CharacterId) ? ours : theirs);
-            }
+            await SessionRegistry.SendToAsync(SessionRegistry.InWorld(),
+                session => session.SendAsync(members.Contains(session.CharacterId) ? ours : theirs));
         }
-
-        /// <summary>The ifa of a prism for one character: his alliance's own view when it is its.</summary>
-        internal static byte[] ChangedFor(PrismStore.Prism prism, AllianceStore.Alliance alliance, long characterId)
-            => ConnectionProtocol.Push(Op.Ifa, PrismProtocol.BuildChanged(PrismProtocol.Information(prism, alliance,
-                own: AllianceStore.AllianceOf(characterId)?.Id == alliance.Id)));
 
         // ─── Teleport ───────────────────────────────────────────────────────────
 
@@ -272,35 +260,35 @@ namespace Jondo.Unity.Server.Handlers
         /// one's alliance's prism, with the right to modify it: the crystal window -- a storage of
         /// kind 18 (kci), the client's PrismModuleUi, its slot taking a crystal from the bag.
         /// </summary>
-        public static async Task CrystalWindowAsync(NetworkStream stream)
+        public static async Task CrystalWindowAsync(GameSession session)
         {
-            var me = SessionContext.State;
+            var me = session.State;
             var prism = PrismStore.OnMap(me.MapId);
             if (prism == null)
             {
-                await SessionContext.Current.SendAsync(InfoMessages.Error(NoPrismHere));
+                await session.SendAsync(InfoMessages.Error(NoPrismHere));
                 return;
             }
             var alliance = AllianceStore.ById(prism.AllianceId);
             if (alliance == null || AllianceStore.AllianceOf(me.CharacterId)?.Id != alliance.Id)
             {
-                await SessionContext.Current.SendAsync(InfoMessages.Error(NotYourPrism));
+                await session.SendAsync(InfoMessages.Error(NotYourPrism));
                 return;
             }
             if (!AllianceStore.HasRight(me.CharacterId, AllianceData.PlacePrism))
             {
-                await SendAsync(stream, ConnectionProtocol.Push(Op.Hla, TaxCollectorProtocol.BuildError(TaxCollectorProtocol.ErrorNoRights)));
+                await session.SendAsync(new TaxCollectorErrorEvent(TaxCollectorErrorReason.TaxCollectorNoRights));
                 return;
             }
             if (prism.State == PrismStore.Vulnerable)
             {
-                await SessionContext.Current.SendAsync(InfoMessages.Error(StateForbids));
+                await session.SendAsync(InfoMessages.Error(StateForbids));
                 return;
             }
 
             me.OpenPrismCrystals = prism.Id;
-            await SendAsync(stream, ChangedFor(prism, alliance, me.CharacterId));
-            await SendAsync(stream, ConnectionProtocol.Push(Op.Kci, StorageProtocol.BuildOpened(1, PrismProtocol.CrystalWindowKind)));
+            await session.SendAsync(new PrismAddOrUpdateEvent(PrismMessages.Live.Localized(prism, alliance, own: true)));
+            await session.SendAsync(new ExchangeStartedWithStorageEvent(1, ExchangeType.AlliancePrism));
         }
 
         /// <summary>
@@ -309,29 +297,29 @@ namespace Jondo.Unity.Server.Handlers
         /// cristal ya presente», 1003776) -- and one of its four crystals gone. False when the window
         /// is not open, for the next one in line.
         /// </summary>
-        public static async Task<bool> MoveCrystalAsync(NetworkStream stream, int quantity, long uid)
+        public static async Task<bool> MoveCrystalAsync(GameSession session, int quantity, long uid)
         {
-            var me = SessionContext.State;
+            var me = session.State;
             if (me.OpenPrismCrystals == 0) return false;
             if (uid <= 0 || quantity <= 0) return true;
 
             var prism = PrismStore.All().FirstOrDefault(p => p.Id == me.OpenPrismCrystals);
-            var item = Equipment.ByUid(SessionContext.Current, uid);
+            var item = Equipment.ByUid(session, uid);
             if (prism == null || item == null || AllianceStore.AllianceOf(me.CharacterId)?.Id != prism.AllianceId) return true;
             int hours = CrystalHours(item.Template);
             if (hours <= 0) return true;
 
             if (prism.CrystalsUsed >= PrismProtocol.MaxCrystals)
             {
-                await SessionContext.Current.SendAsync(InfoMessages.Error(CrystalLimitReached, PrismProtocol.MaxCrystals.ToString()));
+                await session.SendAsync(InfoMessages.Error(CrystalLimitReached, PrismProtocol.MaxCrystals.ToString()));
                 return true;
             }
             if (prism.State == PrismStore.Weakened || prism.State == PrismStore.Vulnerable)
             {
-                await SessionContext.Current.SendAsync(InfoMessages.Error(StateForbids));
+                await session.SendAsync(InfoMessages.Error(StateForbids));
                 return true;
             }
-            if (!await ItemUseHandler.SpendOneAsync(SessionContext.Current, uid)) return true;
+            if (!await ItemUseHandler.SpendOneAsync(session, uid)) return true;
 
             PrismStore.SetCrystal(prism, item.Template, prism.CrystalsUsed + 1);
             await ConquestHandler.ChangeStateAsync(prism, PrismStore.Pacified,
@@ -356,9 +344,9 @@ namespace Jondo.Unity.Server.Handlers
         /// The prism's «Attack» (iez, empty: a subarea has one prism and the map names it): a
         /// fight against the prism, which its alliance hears of (iex) and may come to defend.
         /// </summary>
-        public static async Task AttackAsync(NetworkStream stream)
+        public static async Task AttackAsync(GameSession session)
         {
-            var me = SessionContext.State;
+            var me = session.State;
             var prism = PrismStore.OnMap(me.MapId);
             if (prism == null || me.IsInFight || me.FightId != 0) return;
             if (FightHandler.IsGroupFighting(prism.ContextId)) return;
@@ -370,13 +358,13 @@ namespace Jondo.Unity.Server.Handlers
             // one is being conquered, a pacified one is protected (Translations 1149320).
             if (prism.State != PrismStore.Normal)
             {
-                await SessionContext.Current.SendAsync(InfoMessages.Error(StateForbids));
+                await session.SendAsync(InfoMessages.Error(StateForbids));
                 return;
             }
             if (DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() - prism.PlacedUtcMs
                 < Math.Max(0, ServerSettings.Current.PrismProtectionMinutes) * 60_000L)
             {
-                await SessionContext.Current.SendAsync(InfoMessages.Error(TooYoungToAttack));
+                await session.SendAsync(InfoMessages.Error(TooYoungToAttack));
                 return;
             }
 
@@ -394,13 +382,13 @@ namespace Jondo.Unity.Server.Handlers
                 Orientation = prism.Direction,
                 Members = { new MobSpawnManager.MobMember { Monster = monster, GradeIndex = 0, Level = monster.Grades[0].Level } },
             };
-            await FightHandler.InitiateFightFromMobCollision(stream, alone, prism.MapId, rules: FightRules.ContraPrisma);
+            await FightHandler.InitiateFightFromMobCollision(session.Stream, alone, prism.MapId, rules: FightRules.ContraPrisma);
 
             var fight = FightHandler.FightOf(me.CharacterId);
             if (fight == null || AllianceFights.Of(fight) == null) return;
 
-            await AllianceHandler.TellMembersAsync(alliance, ConnectionProtocol.Push(Op.Iex,
-                PrismProtocol.BuildAttacked(PrismProtocol.Information(prism, alliance, own: true))));
+            await AllianceHandler.TellMembersAsync(alliance,
+                new PrismAttackedEvent(PrismMessages.Live.Localized(prism, alliance, own: true)));
             await AllianceFights.AnnounceAsync(fight);
             Program.LogDebug($"[Prism] The prism of «{alliance.Name}» in subarea {prism.SubAreaId} attacked: " +
                              $"fight #{fight.FightId}.");
@@ -415,8 +403,8 @@ namespace Jondo.Unity.Server.Handlers
             var alliance = AllianceStore.ById(prism.AllianceId);
             foreach (var fighter in fight.Rojo.Where(f => f.IsMonster && f.MonsterId == PrismProtocol.Monster))
                 fighter.Look = PrismProtocol.LookString(alliance);
-            AllianceFights.Open(fight, TaxCollectorProtocol.FightOfPrism, prism.MapId, prism.AllianceId,
-                                () => PrismProtocol.Fighter(prism, alliance));
+            AllianceFights.Open(fight, SocialFightType.Prism, prism.MapId, prism.AllianceId,
+                                () => AllianceFightMessages.Prism(prism, alliance));
         }
 
         /// <summary>
@@ -440,9 +428,9 @@ namespace Jondo.Unity.Server.Handlers
             }
             if (alliance == null) return;
 
-            await AllianceHandler.TellMembersAsync(alliance, ConnectionProtocol.Push(Op.Iev,
-                PrismProtocol.BuildFightResult(attackersWon ? PrismProtocol.Weakened : PrismProtocol.NotDefeated,
-                                               PrismProtocol.Information(prism, alliance, own: true))));
+            await AllianceHandler.TellMembersAsync(alliance, new PrismAttackResultEvent(
+                attackersWon ? PrismAttackResult.AttackersWin : PrismAttackResult.DefendersWin,
+                PrismMessages.Live.Localized(prism, alliance, own: true)));
             if (!attackersWon)
                 await SessionRegistry.BroadcastToMapAsync(prism.MapId, MapActorMessages.PrismShown(prism, alliance), fightId: 0);
         }
@@ -451,7 +439,7 @@ namespace Jondo.Unity.Server.Handlers
         internal static async Task GoneAsync(PrismStore.Prism prism)
         {
             await SessionRegistry.BroadcastToMapAsync(prism.MapId, new ContextRemoveElementEvent(prism.ContextId), fightId: 0);
-            await SessionRegistry.BroadcastAsync(ConnectionProtocol.Push(Op.Iew, PrismProtocol.BuildGone(prism.SubAreaId)));
+            await SessionRegistry.SendToAsync(SessionRegistry.InWorld(), new PrismRemoveEvent(prism.SubAreaId));
         }
 
         /// <summary>An alliance dissolved: its prisms go.</summary>
@@ -465,10 +453,5 @@ namespace Jondo.Unity.Server.Handlers
             }
         }
 
-        private static async Task SendAsync(NetworkStream stream, byte[] frame)
-        {
-            if (stream == null) return;
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, frame);
-        }
     }
 }

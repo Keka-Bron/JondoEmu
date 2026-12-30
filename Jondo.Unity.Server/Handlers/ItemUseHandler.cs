@@ -97,7 +97,7 @@ namespace Jondo.Unity.Server.Handlers
                 await NightmareInvestigation.RevealAnchorAsync(session, item);
                 return;
             }
-            if (await PrismHandler.TryPlaceAsync(stream, item)) return;
+            if (await PrismHandler.TryPlaceAsync(session, item)) return;
             if (await ConquestHandler.UseRolePotionAsync(session, item)) return;
 
             // A travel item: the recall potion, a city's, one's home, an ankla's choice.

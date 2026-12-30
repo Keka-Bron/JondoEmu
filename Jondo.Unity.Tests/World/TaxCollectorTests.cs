@@ -168,7 +168,7 @@ namespace Jondo.Unity.Tests.World
             Assert.Equal("{7313|1762|8=16630094,7=1002575|115}",
                          TaxCollectorProtocol.LookString(AllianceThree, TaxCollectorProtocol.FightBones));
             Assert.Equal(Hex("0a08ce82f747cf98bd3810031891392a01733202e20d"),
-                         TaxCollectorProtocol.Look(AllianceThree, TaxCollectorProtocol.FightBones).Build());
+                         ConnectionProtocol.MonsterLook(TaxCollectorProtocol.LookString(AllianceThree, TaxCollectorProtocol.FightBones), false).Build());
         }
 
         /// <summary>The fight's rules: the kam's 5, the usual clock, no challenges and no loot table.</summary>
@@ -498,7 +498,9 @@ namespace Jondo.Unity.Tests.World
         public void A_fighter_of_the_list_is_the_fighter_variant()
         {
             byte[] look = { 0x0a, 0x01, 0x02 };
-            var (numbers, blocks) = Fields(TaxCollectorProtocol.Fighter(-40001, "78,241", 200, look, TaxCollectorProtocol.FighterListMarker).Build());
+            var character = AllianceFightMessages.Fighter(-40001, "78,241", 200, TaxCollectorProtocol.FighterListMarker,
+                new([2], 0, 0, [], [], []));
+            var (numbers, blocks) = Fields(Field(Body(new AllianceFightFighterAddedEvent(character, null, Team.Defender)), 1));
             Assert.Equal(-40001, numbers[2]);
             var (_, entry) = Fields(Assert.Single(blocks[1]));
             Assert.False(entry.ContainsKey(6));

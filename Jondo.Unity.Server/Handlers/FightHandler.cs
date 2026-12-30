@@ -14808,7 +14808,7 @@ namespace Jondo.Unity.Server.Handlers
             var defence = await AllianceFights.CloseAsync(fight);
             // A won fight's tax collectors gather in PlanRewards, before the end screens that list them.
             if (defence == null) return;
-            if (defence.Kind == Network.TaxCollectorProtocol.FightOfPrism)
+            if (defence.Key.FightType == Protocol.Game.SocialFightType.Prism)
                 await PrismHandler.FightEndedAsync(fight, attackersWon);
             else
                 await TaxCollectorHandler.FightEndedAsync(fight, attackersWon);

@@ -5351,6 +5351,7 @@
       "oneofs": {
         "gfmk": {
           "member": "ComplementCase",
+          "noneType": "CharacterLookComplementCaseNone",
           "cases": {
             "gfmj": {
               "type": "CharacterLookComplementCaseBaseInformation",

@@ -19,8 +19,8 @@ public sealed class GameNodeListenerCollection;
 public sealed class GameNodeDispatchTests
 {
     private static readonly GameCodec Wire = new();
-    // The raid ladder stop still goes through legacy dispatch and always answers.
-    private static byte[] LegacyRequest() => Request("ibl", []);
+    // The calendar week is the remaining legacy request with an observable reply.
+    private static byte[] LegacyRequest() => Request("mdm", []);
 
     [Theory]
     [InlineData("handled")]
@@ -31,14 +31,13 @@ public sealed class GameNodeDispatchTests
         var codec = new AliasCodec(scenario == "decode-failure",
             scenario == "unhandled" ? new UnhandledRequest() : new PingRequest(false));
         await using var pipe = await Pipe.OpenAsync(codec);
-        // Both routes have observable replies for this alias. Typed handling must claim it;
-        // an unsupported typed request or failed decode must retain the legacy reply.
+        // Both routes can reply to this alias. Typed handling must claim it first.
         pipe.Start(LegacyRequest());
         if (scenario == "handled")
             Assert.Equal(new PongEvent(false), Assert.IsType<PongEvent>(Wire.Decode(await pipe.Next()).Content));
         // A frame that a newer client's dictionary cannot read is written down as rejected and goes no further.
         else if (scenario == "unhandled" || !RawMessages.Available)
-            Assert.Equal(ConnectionProtocol.UriPrefix + Letters("hwb"), Wire.ReadEnvelope(await pipe.Next()).Content.TypeUrl);
+            Assert.Equal(ConnectionProtocol.UriPrefix + Letters("mdq"), Wire.ReadEnvelope(await pipe.Next()).Content.TypeUrl);
         await pipe.Finish();
         Assert.Equal(1, codec.Decodes);
         Assert.Equal(scenario == "handled" ? 1 : 0, codec.Encodes);

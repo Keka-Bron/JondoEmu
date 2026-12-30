@@ -1,9 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Net.Sockets;
 using System.Threading.Tasks;
-using Jondo.Unity.Protocol;
+using Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 
@@ -115,13 +114,13 @@ namespace Jondo.Unity.Server.Handlers
             await actor.SendAsync(InteractiveUseMessages.Started(actor, elementId, skillId));
             if (me.CharacterLevel < Recycling.MinimumLevel)
             {
-                await actor.SendAsync(new Jondo.Unity.Protocol.Game.TextInformationEvent(Jondo.Unity.Protocol.Game.TextInformationType.TextInformationError, NotAllowed, []));
+                await actor.SendAsync(InfoMessages.Error(NotAllowed));
                 return;
             }
 
             var session = new Session { ToPlayer = NeutralPrismShare, ToAlliance = 0, SubAreaId = SubAreaOf(me.MapId) };
             me.Workshop = new WorkshopHandler.Bench { ElementId = elementId, SkillId = skillId, Recycle = session };
-            await actor.SendAsync(new Jondo.Unity.Protocol.Game.ExchangeRecycleStartedEvent(
+            await actor.SendAsync(new ExchangeRecycleStartedEvent(
                 session.ToPlayer, session.ToAlliance, [], session.Possessed, session.Unpossessed));
             Console.WriteLine($"[Recycling] {me.CharacterName} opens the neutral prism.");
         }
@@ -149,9 +148,8 @@ namespace Jondo.Unity.Server.Handlers
                 uid++;
             }
             actor.State.Workshop = bench;
-            await actor.SendAsync(new Protocol.Game.ExchangeRecycleStartedEvent(session.ToPlayer, session.ToAlliance,
-                session.Loot.Select(pair => new Protocol.Game.ObjectItemInventory(Equipment.Bag, false,
-                    new(pair.Value.Gid, [], pair.Value.Quantity, checked((int)pair.Key), []))).ToArray(),
+            await actor.SendAsync(new ExchangeRecycleStartedEvent(session.ToPlayer, session.ToAlliance,
+                session.Loot.Select(pair => LootStack(pair.Key, pair.Value.Gid, pair.Value.Quantity)).ToArray(),
                 possessed, unpossessed));
             Console.WriteLine($"[Recycling] {actor.State.CharacterName} recycles a tax collector's {items.Count} stack(s).");
             return true;
@@ -159,8 +157,11 @@ namespace Jondo.Unity.Server.Handlers
 
         // ─── The window ──────────────────────────────────────────────────────────────────────
 
+        private static ObjectItemInventory LootStack(long uid, int gid, int quantity)
+            => new(Equipment.Bag, false, new(gid, [], quantity, checked((int)uid), []));
+
         /// <summary>kcr in a recycling: an item in or out; a tax collector's item out goes to the bag.</summary>
-        internal static async Task MoveAsync(NetworkStream stream, WorkshopHandler.Bench bench, int delta, long uid)
+        internal static async Task MoveAsync(GameSession actor, WorkshopHandler.Bench bench, int delta, long uid)
         {
             var session = bench.Recycle!;
             int index = bench.Slots.FindIndex(s => s.Uid == uid);
@@ -171,50 +172,51 @@ namespace Jondo.Unity.Server.Handlers
                 if (delta >= 0 || index < 0) return;
                 int left = Math.Max(0, had + delta);
                 int taken = had - left;
-                await KeepAsync(stream, loot.Gid, taken);
+                if (!await WorkshopHandler.GiveAsync(actor, loot.Gid, taken)) return;
+                await actor.SendAsync(InfoMessages.ItemChange(InfoMessages.ItemGained, taken, loot.Gid));
+                await InventoryMessages.WeighAsync(actor);
                 if (left == 0)
                 {
                     session.Loot.Remove(uid);
                     bench.Slots.RemoveAt(index);
-                    await Write(stream, Op.Kfs, WorkshopProtocol.BuildRemoved(uid));
+                    await actor.SendAsync(WorkshopMessages.Removed(uid));
                 }
                 else
                 {
                     session.Loot[uid] = (loot.Gid, left);
                     bench.Slots[index] = (uid, left);
-                    await Write(stream, Op.Kex, WorkshopProtocol.BuildModified(loot.Gid, Array.Empty<Equipment.ItemEffect>(), left, uid));
+                    await actor.SendAsync(new ExchangeObjectsModifiedEvent([LootStack(uid, loot.Gid, left)], false));
                 }
                 return;
             }
 
-            var item = Equipment.ByUid(SessionContext.Current, uid);
+            var item = Equipment.ByUid(actor, uid);
             if (delta > 0 && (item == null || !Recycling.Recyclable(item.Template))) return;
             if (index < 0 && bench.Slots.Count >= Recycling.MaxItems) return;
-            int now = item == null || item.Position != Equipment.Bag ? 0 : Math.Clamp(had + delta, 0, item.Quantity);
+            int now = item == null || item.Position != Equipment.Bag ? 0 : (int)Math.Clamp((long)had + delta, 0, item.Quantity);
             if (now == had) return;
 
             if (now == 0)
             {
                 bench.Slots.RemoveAt(index);
-                await Write(stream, Op.Kfs, WorkshopProtocol.BuildRemoved(uid));
+                await actor.SendAsync(WorkshopMessages.Removed(uid));
             }
             else if (index < 0)
             {
                 bench.Slots.Add((uid, now));
-                await Write(stream, Op.Kfb, WorkshopProtocol.BuildAdded(item!.Template, item.Effects, now, uid, withFloat: false));
+                await actor.SendAsync(WorkshopMessages.Added(WorkshopMessages.Stack(item!, now)));
             }
             else
             {
                 bench.Slots[index] = (uid, now);
-                await Write(stream, Op.Kex, WorkshopProtocol.BuildModified(item!.Template, item.Effects, now, uid));
+                await actor.SendAsync(new ExchangeObjectsModifiedEvent([WorkshopMessages.Stack(item!, now)], false));
             }
         }
 
         /// <summary>kep in a recycling: everything in the window becomes nuggets.</summary>
-        internal static async Task RecycleAsync(NetworkStream stream, WorkshopHandler.Bench bench)
+        internal static async Task RecycleAsync(GameSession me, WorkshopHandler.Bench bench)
         {
             var session = bench.Recycle!;
-            var me = SessionContext.Current;
             if (bench.Slots.Count == 0) return;
 
             double nuggets = 0;
@@ -237,15 +239,17 @@ namespace Jondo.Unity.Server.Handlers
             }
             bench.Slots.Clear();
 
-            var (toPlayer, toAlliance) = Recycling.Split(nuggets, session.ToPlayer, session.ToAlliance, session.Bonus);
-            if (toPlayer > 0) await WorkshopHandler.GiveAsync(stream, Recycling.Nugget, (int)Math.Min(toPlayer, int.MaxValue));
+            var split = Recycling.Split(nuggets, session.ToPlayer, session.ToAlliance, session.Bonus);
+            int toPlayer = Quantity(split.Player);
+            long toAlliance = split.Alliance;
+            if (toPlayer > 0) await WorkshopHandler.GiveAsync(me, Recycling.Nugget, toPlayer);
             // The alliance's share goes to its prisms, by their zones' levels (AllianceNuggets.Collect).
             if (toAlliance > 0)
                 AllianceNuggets.Collect(session.AllianceId, toAlliance,
                     PrismStore.OfAlliance(session.AllianceId).Select(p => (p.Id, Interactives.LevelOfSubArea(p.SubAreaId))).ToList());
-            await ItemUseHandler.WeighAsync(stream);
+            await InventoryMessages.WeighAsync(me);
 
-            await Write(stream, "kgh", Pb.New().VarIfNotZero(1, toAlliance).VarIfNotZero(2, toPlayer).Build());
+            await me.SendAsync(new RecycleResultEvent(Quantity(toAlliance), toPlayer));
             await me.SendAsync(session.ToAlliance > 0
                 ? InfoMessages.Message(RecycledWithPot,
                     toPlayer.ToString(), Recycling.Nugget.ToString(), toAlliance.ToString())
@@ -259,85 +263,65 @@ namespace Jondo.Unity.Server.Handlers
         /// la ventana de recolecta, el recaudador, así como los recursos que todavía posee,
         /// desaparecen» (Translations 1149321).
         /// </summary>
-        internal static Task ClosingAsync(NetworkStream stream, WorkshopHandler.Bench bench)
+        internal static void Close(GameSession session, WorkshopHandler.Bench bench)
         {
-            Drop(SessionContext.Current, bench);
-            return Task.CompletedTask;
+            if (bench?.Recycle == null) return;
+            if (bench.Recycle.Loot.Count > 0)
+                Console.WriteLine($"[Recycling] {session.State.CharacterName} closes a collection with " +
+                                  $"{bench.Recycle.Loot.Count} stack(s) left in it: gone with the tax collector.");
+            bench.Recycle.Loot.Clear();
+            bench.Slots.Clear();
         }
 
         /// <summary>
         /// The player is gone with a tax collector's items still in the window -- disconnected, or
         /// moved away --: the window is closed, and they are gone as on closing it.
         /// </summary>
-        public static void Abandon(GameSession session) => Drop(session, session.State.Workshop);
-
-        private static void Drop(GameSession session, WorkshopHandler.Bench bench)
-        {
-            if (bench?.Recycle == null) return;
-            if (bench.Recycle.Loot.Count > 0)
-                Console.WriteLine($"[Recycling] {session?.State.CharacterName} closes a collection with " +
-                                  $"{bench.Recycle.Loot.Count} stack(s) left in it: gone with the tax collector.");
-            bench.Recycle.Loot.Clear();
-            bench.Slots.Clear();
-        }
-
-        private static async Task KeepAsync(NetworkStream stream, int gid, int quantity)
-        {
-            if (quantity <= 0 || !await WorkshopHandler.GiveAsync(stream, gid, quantity)) return;
-            await SessionContext.Current.SendAsync(InfoMessages.ItemChange(InfoMessages.ItemGained, quantity, gid));
-            await ItemUseHandler.WeighAsync(stream);
-        }
+        public static void Abandon(GameSession session) => Close(session, session.State.Workshop);
 
         // ─── The pot ─────────────────────────────────────────────────────────────────────────
 
         /// <summary>mdw: the nuggets tab opened; the pot, to whoever may see it.</summary>
-        public static async Task ShowPotAsync(NetworkStream stream)
+        public static async Task ShowPotAsync(GameSession actor)
         {
-            long me = SessionContext.State.CharacterId;
+            long me = actor.CharacterId;
             var alliance = AllianceStore.AllianceOf(me);
             if (alliance == null) return;
             if (!AllianceStore.HasRight(me, AllianceData.SeeNuggets) && !AllianceStore.HasRight(me, AllianceData.DistributeNuggets))
                 return;
-            await Write(stream, "mec", BuildPot(AllianceNuggets.PotOf(alliance.Id)));
+            await SendPotAsync(actor, alliance.Id);
         }
 
-        /// <summary>mec: the pot.</summary>
-        internal static byte[] BuildPot(long pot) => Pb.New().VarIfNotZero(1, Math.Min(pot, int.MaxValue)).Build();
+        // The pot is stored as a long; inventory stacks and displayed quantities are signed int32.
+        private static int Quantity(long value) => (int)Math.Clamp(value, 0, int.MaxValue);
+
+        private static Task SendPotAsync(GameSession actor, long allianceId)
+            => actor.SendAsync(new AllianceNuggetsInformationEvent(Quantity(AllianceNuggets.PotOf(allianceId))));
 
         /// <summary>meb: the pot handed out, each share into a member's bank.</summary>
-        public static async Task DistributeAsync(NetworkStream stream, byte[] payload)
+        public static async Task DistributeAsync(GameSession actor, AllianceNuggetsDistributionRequest request)
         {
-            byte[]? meb = ConnectionProtocol.ReadPayload(payload, "meb");
-            var me = SessionContext.State;
+            var me = actor.State;
             var alliance = AllianceStore.AllianceOf(me.CharacterId);
-            if (meb == null || alliance == null) return;
+            if (alliance == null) return;
             if (!AllianceStore.HasRight(me.CharacterId, AllianceData.DistributeNuggets))
             {
                 Console.WriteLine($"[Nuggets] {me.CharacterName} has not the right to hand out nuggets.");
                 return;
             }
 
-            var shares = new List<(long Character, long Amount)>();
-            foreach (var entry in ProtoMessage.Parse(meb).Fields.Where(f => f.FieldNumber == 1 && f.WireType == 2))
-            {
-                var fields = ProtoMessage.Parse(entry.BytesValue).Fields;
-                long character = fields.FirstOrDefault(f => f.FieldNumber == 2 && f.WireType == 0)?.VarIntValue ?? 0;
-                long amount = fields.FirstOrDefault(f => f.FieldNumber == 3 && f.WireType == 0)?.VarIntValue ?? 0;
-                if (character <= 0 || amount <= 0 || amount > int.MaxValue) continue;
-                if (AllianceStore.AllianceOf(character)?.Id != alliance.Id) continue;
-                shares.Add((character, amount));
-            }
-
-            long total = shares.Sum(s => s.Amount);
+            var shares = request.Beneficiaries.Where(s => s.CharacterId > 0 && s.NuggetsQuantity > 0
+                && AllianceStore.AllianceOf(s.CharacterId)?.Id == alliance.Id).ToList();
+            long total = shares.Sum(s => (long)s.NuggetsQuantity);
             if (total <= 0 || !AllianceNuggets.TryTake(alliance.Id, total))
             {
-                await Write(stream, "mec", BuildPot(AllianceNuggets.PotOf(alliance.Id)));
+                await SendPotAsync(actor, alliance.Id);
                 return;
             }
 
             foreach (var (character, amount) in shares)
             {
-                if (!await Bank.AddItemAsync(AccountOnServer.OfCharacter(character), Recycling.Nugget, (int)amount, null))
+                if (!await Bank.AddItemAsync(AccountOnServer.OfCharacter(character), Recycling.Nugget, amount, null))
                 {
                     AllianceNuggets.Add(alliance.Id, amount);
                     continue;
@@ -348,7 +332,7 @@ namespace Jondo.Unity.Server.Handlers
                     amount.ToString(), me.CharacterName, alliance.Name));
             }
 
-            await Write(stream, "mec", BuildPot(AllianceNuggets.PotOf(alliance.Id)));
+            await SendPotAsync(actor, alliance.Id);
             Console.WriteLine($"[Nuggets] {me.CharacterName} hands out {total} nugget(s) of «{alliance.Name}» " +
                               $"among {shares.Count} member(s).");
         }
@@ -357,7 +341,5 @@ namespace Jondo.Unity.Server.Handlers
 
         private static int SubAreaOf(long mapId) => MapManager.GetMapInfo(mapId)?.SubAreaId ?? 0;
 
-        private static Task Write(NetworkStream stream, string opcode, byte[] message)
-            => Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, ConnectionProtocol.Push(opcode, message));
     }
 }

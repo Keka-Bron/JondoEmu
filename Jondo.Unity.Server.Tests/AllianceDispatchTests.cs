@@ -28,7 +28,10 @@ public sealed class AllianceDispatchTests
             new AllianceRankDeletionRequest(0, 0), new AllianceRankUpdateAllRequest([]), new AllianceRightsUpdateRequest([], 0),
             new AllianceRankChangeRequest(0, 0), new AllianceMotdSetRequest(""), new AllianceBulletinSetRequest(""),
             new AllianceMemberStartWarningOnConnectionRequest(), new AllianceMemberStopWarningOnConnectionRequest(),
-            new AVAStateUpdateRequest(false)
+            new AVAStateUpdateRequest(false), new AllianceFightListenStartRequest(), new AllianceFightListenStopRequest(),
+            new AllianceFightJoinRequest(null), new AllianceFightLeaveRequest(null), new AllianceFightReplaceRequest(null, 0),
+            new PrismAttackRequest(), new PrismExchangeRequest(), new PrismTeleportationRequest(), new FreeSoulRequest(),
+            new NuggetsListenStartRequest(), new AllianceNuggetsListenStopRequest(), new AllianceNuggetsDistributionRequest([])
         ];
         foreach (var request in requests)
             Assert.Equal(GameEntryResult.Handled, await GameNodeProxy.DispatchPacketAsync(owner,

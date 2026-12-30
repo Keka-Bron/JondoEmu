@@ -392,8 +392,8 @@ namespace Jondo.Unity.Server.Handlers
 
         private static TaxCollectorState StateOf(TaxCollectorStore.TaxCollector tc)
         {
-            var defence = AllianceFights.All.FirstOrDefault(d => d.Kind == TaxCollectorProtocol.FightOfTaxCollector
-                                                                 && d.MapId == tc.MapId);
+            var defence = AllianceFights.All.FirstOrDefault(d => d.Key.FightType == SocialFightType.TaxCollector
+                                                                 && d.Key.MapId == tc.MapId);
             if (defence == null) return TaxCollectorState.StateCollecting;
             return defence.Fighting ? TaxCollectorState.StateFighting : TaxCollectorState.StateWaitingForHelp;
         }
@@ -456,8 +456,8 @@ namespace Jondo.Unity.Server.Handlers
                 fighter.LookBoneId = TaxCollectorProtocol.FightBones;
                 Dress(fighter, tc);
             }
-            AllianceFights.Open(fight, TaxCollectorProtocol.FightOfTaxCollector, tc.MapId, tc.AllianceId,
-                                () => TaxCollectorProtocol.TaxCollectorFighter(tc, alliance));
+            AllianceFights.Open(fight, SocialFightType.TaxCollector, tc.MapId, tc.AllianceId,
+                                () => AllianceFightMessages.Collector(tc, alliance));
         }
 
         /// <summary>

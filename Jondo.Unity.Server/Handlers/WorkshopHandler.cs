@@ -186,8 +186,7 @@ namespace Jondo.Unity.Server.Handlers
             SessionContext.State.Workshop = null;
             SessionContext.State.DirectoryJob = 0;
             await session.SendAsync(new Game.ExchangeLeaveEvent(false, Game.DialogType.DialogExchange));
-            if (bench?.Recycle != null) await RecycleHandler.ClosingAsync(
-                session.Stream ?? throw new InvalidOperationException("Recycling requires a connected session."), bench);
+            if (bench?.Recycle != null) RecycleHandler.Close(session, bench);
             if (bench?.Breaker == true || bench?.Book == true || bench?.Recycle != null) return;   // the grinder's close, the book's and the recycling's is the khd alone
             await InventoryAsync(session);
 
@@ -285,7 +284,7 @@ namespace Jondo.Unity.Server.Handlers
 
             if (bench.Recycle != null)
             {
-                await RecycleHandler.MoveAsync(session.Stream!, bench, delta, uid);
+                await RecycleHandler.MoveAsync(session, bench, delta, uid);
                 return true;
             }
 
@@ -339,14 +338,13 @@ namespace Jondo.Unity.Server.Handlers
         public static async Task<bool> CraftAsync(GameSession session, bool ready)
         {
             using var context = SessionContext.Push(session);
-            var stream = session.Stream;
             var bench = SessionContext.State.Workshop;
             if (bench == null) return false;
             if (bench.Breaker || !ready) return true;
 
             if (bench.Recycle != null)
             {
-                await RecycleHandler.RecycleAsync(stream, bench);
+                await RecycleHandler.RecycleAsync(session, bench);
                 return true;
             }
 

@@ -417,22 +417,21 @@ namespace Jondo.Unity.Tests.World
             var alliance = new AllianceStore.Alliance { Uuid = "u", Name = "N", Tag = "T" };
             var prism = new PrismStore.Prism { Id = 5, PlacedUtcMs = 1_784_886_505_835, CrystalsUsed = 1 };
 
-            var theirs = Fields(PrismProtocol.State(prism, alliance).Build());
-            Assert.False(theirs.ContainsKey(1));
-            Assert.False(theirs.ContainsKey(6));
+            var theirs = PrismMessages.Live.State(prism, alliance);
+            Assert.Null(theirs.CristalNumberLeft);
+            Assert.Null(theirs.Cristal);
 
-            var ours = Fields(PrismProtocol.State(prism, alliance, own: true).Build());
-            Assert.Equal(PrismProtocol.MaxCrystals - 1, ours[1].VarIntValue);
+            var ours = PrismMessages.Live.State(prism, alliance, own: true);
+            Assert.Equal(PrismProtocol.MaxCrystals - 1, ours.CristalNumberLeft);
             // No crystal in it: still a lec, with an empty item (f5), or the client throws.
-            var empty = Fields(ours[6].BytesValue);
-            Assert.False(empty.ContainsKey(3));
-            Assert.Empty(Fields(empty[2].BytesValue)[5].BytesValue);
+            Assert.Equal(Game.PrismCristalType.NoCristal, ours.Cristal!.Type);
+            Assert.Equal(0, ours.Cristal.CristalObject.Item.Gid);
 
             prism.CrystalGid = 27632;
             prism.State = PrismStore.Pacified;
-            var lno = Fields(Fields(PrismProtocol.State(prism, alliance, own: true).Build())[6].BytesValue);
-            Assert.Equal(1, lno[3].VarIntValue);
-            Assert.True(lno.ContainsKey(2));
+            var held = PrismMessages.Live.State(prism, alliance, own: true).Cristal!;
+            Assert.Equal(Game.PrismCristalType.Protective, held.Type);
+            Assert.Equal(27632, held.CristalObject.Item.Gid);
         }
 
         /// <summary>
@@ -453,14 +452,21 @@ namespace Jondo.Unity.Tests.World
             using (SessionContext.Push(a.Session))
             {
                 Equipment.Add(a.Session, crystal.Uid, 27632, 1, Equipment.Bag, null);
-                await PrismHandler.CrystalWindowAsync(a.ToClient);
-                var view = await a.Next(Op.Ifa);
-                Assert.Equal(PrismHandler.ChangedFor(prism, defence, CharacterA), ConnectionProtocol.Push(Op.Ifa, view));
-                Assert.Equal(StorageProtocol.BuildOpened(1, PrismProtocol.CrystalWindowKind), await a.Next(Op.Kci));
+                await a.DispatchAsync(new Game.PrismExchangeRequest());
+                var view = (await a.NextEvent<Game.PrismAddOrUpdateEvent>()).PrismLocalizedInformation!;
+                Assert.Equal(defence.Uuid, view.Prism!.AllianceInformation!.Uid);
+                Assert.Equal(4, view.Prism.CristalNumberLeft);
+                Assert.Equal(new Game.ExchangeStartedWithStorageEvent(1, Game.ExchangeType.AlliancePrism),
+                    await a.NextEvent<Game.ExchangeStartedWithStorageEvent>());
 
                 long before = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
-                Assert.True(await PrismHandler.MoveCrystalAsync(a.ToClient, 1, crystal.Uid));
-                Assert.Equal(ConnectionProtocol.BuildItemGone(crystal.Uid), await a.Next(Op.Ium));
+                await a.DispatchAsync(new Game.ExchangeObjectMoveRequest(1, checked((int)crystal.Uid)), uid: -1);
+                Assert.Equal(crystal.Uid, (await a.NextEvent<Game.ObjectDeletedEvent>()).ObjectUid);
+                var changed = (await a.Until<Game.PrismAddOrUpdateEvent>()).PrismLocalizedInformation!.Prism!;
+                Assert.Equal(3, changed.CristalNumberLeft);
+                Assert.Equal(27632, changed.Cristal!.CristalObject.Item.Gid);
+                await a.NextEvent<Game.GameRolePlayShowActorsEvent>();
+                await a.TheMoveIsAnsweredAsync(-1);
                 Assert.Equal(PrismStore.Pacified, prism.State);
                 Assert.Equal(27632, prism.CrystalGid);
                 Assert.Equal(1, prism.CrystalsUsed);
@@ -468,8 +474,11 @@ namespace Jondo.Unity.Tests.World
                 Assert.True(prism.HasActiveCrystal);
                 Assert.False(PrismHandler.IsDestination(CharacterA, PrismMap));
 
-                Assert.True(await PrismHandler.CloseCrystalWindowAsync(a.Session));
-                Assert.False(await PrismHandler.CloseCrystalWindowAsync(a.Session));
+                await a.DispatchAsync(new Game.DialogLeaveRequest());
+                await a.NextEvent<Game.ExchangeLeaveEvent>();
+                Assert.Equal(0, a.Session.State.OpenPrismCrystals);
+                await a.DispatchAsync(new Game.PrismTeleportationRequest());
+                Assert.Equal(Game.TeleporterType.Prism, (await a.NextEvent<Game.TeleportDestinationsEvent>()).Type);
             }
 
             // Its hours over, the crystal is gone from its slot and the prism normal again.
@@ -578,17 +587,17 @@ namespace Jondo.Unity.Tests.World
             var alliance = new AllianceStore.Alliance { Uuid = "u", Name = "N", Tag = "T" };
             var prism = new PrismStore.Prism { PlacedUtcMs = 1_784_886_505_835 };
 
-            var normal = Fields(PrismProtocol.State(prism, alliance).Build());
-            Assert.Equal(1_784_886_505_835, normal[2].VarIntValue);
-            Assert.False(normal.ContainsKey(3));
-            Assert.Equal(1_784_886_505, normal[4].VarIntValue);
+            var normal = PrismMessages.Live.State(prism, alliance);
+            Assert.Equal(1_784_886_505_835, normal.NextEvolutionDate);
+            Assert.Equal(Game.PrismState.Normal, normal.State);
+            Assert.Equal(1_784_886_505, normal.PlacementDate);
 
             prism.State = PrismStore.Weakened;
             prism.NextChangeUtcMs = 1_784_972_905_835;
-            var weakened = Fields(PrismProtocol.State(prism, alliance).Build());
-            Assert.Equal(1_784_972_905_835, weakened[2].VarIntValue);
-            Assert.Equal(PrismStore.Weakened, (int)weakened[3].VarIntValue);
-            Assert.Equal(1_784_886_505, weakened[4].VarIntValue);
+            var weakened = PrismMessages.Live.State(prism, alliance);
+            Assert.Equal(1_784_972_905_835, weakened.NextEvolutionDate);
+            Assert.Equal(Game.PrismState.Weakened, weakened.State);
+            Assert.Equal(1_784_886_505, weakened.PlacementDate);
         }
 
         /// <summary>The score: each alliance's line -- its roles, minutes, three kinds of points, members -- and the conquest's clocks.</summary>
@@ -652,29 +661,35 @@ namespace Jondo.Unity.Tests.World
             long hours = Math.Max(0, ServerSettings.Current.PrismWeakenedHours);
             Assert.Equal(PrismStore.Weakened, prism.State);
             Assert.Equal(now + hours * 3_600_000L, prism.NextChangeUtcMs);
-            Assert.Equal(new[] { "ifa", "jsn", "lqn" }, (await a.Take(3)).Select(f => f.Opcode));
-            var bSaw = await b.Take(3);
-            Assert.Equal(new[] { "ifa", "jsn", "lqn" }, bSaw.Select(f => f.Opcode));
-            Assert.Equal(ConnectionProtocol.BuildInfoMessage(2, 94, Zone.ToString()), bSaw[2].Payload);
+            static async Task Change(Economy.ClientPipe pipe, Game.PrismState state, int notice)
+            {
+                Assert.Equal(state, (await pipe.NextEvent<Game.PrismAddOrUpdateEvent>()).PrismLocalizedInformation!.Prism!.State);
+                await pipe.NextEvent<Game.GameRolePlayShowActorsEvent>();
+                var message = await pipe.NextEvent<Game.TextInformationEvent>();
+                Assert.Equal(notice, message.MessageId);
+                Assert.Equal(Zone.ToString(), Assert.Single(message.Parameters));
+            }
+            await Change(a, Game.PrismState.Weakened, 95);
+            await Change(b, Game.PrismState.Weakened, 94);
 
             // Weakened, it is not fought.
-            using (SessionContext.Push(b.Session))
-                await PrismHandler.AttackAsync(b.ToClient);
-            Assert.Equal(ConnectionProtocol.BuildInfoMessage(InfoMessages.Warning, 406), await b.Next(Op.Lqn));
+            await b.DispatchAsync(new Game.PrismAttackRequest());
+            Assert.Equal(406, (await b.NextEvent<Game.TextInformationEvent>()).MessageId);
 
             // Its hour come: vulnerable, the conquest open, both aggressable.
             now += hours * 3_600_000L;
             await ConquestHandler.TickAsync(now);
             Assert.Equal(PrismStore.Vulnerable, prism.State);
             Assert.NotNull(Conquests.In(Zone));
-            var aSaw = await a.Take(5);
-            Assert.Equal(new[] { "ifa", "jsn", "lqn", "hon", "hoh" }, aSaw.Select(f => f.Opcode));
-            Assert.Equal(ConnectionProtocol.BuildInfoMessage(2, 86, Zone.ToString()), aSaw[2].Payload);
-            Assert.Equal(AllianceProtocol.BuildAggressableStatus(AllianceProtocol.AvaAggressable, KothRolesDefault), aSaw[3].Payload);
+            await Change(a, Game.PrismState.Vulnerable, 86);
+            await Change(b, Game.PrismState.Vulnerable, 89);
+            Assert.Equal(new Game.SelfAttackableStatusUpdateEvent(0, KothRolesDefault, Game.AttackableStatus.AvaEnabledAttackable),
+                await a.NextEvent<Game.SelfAttackableStatusUpdateEvent>());
             // «Asalto»'s fighter, his role hidden from one who is no seer.
-            Assert.Equal(Pb.New().Msg(1, AllianceProtocol.StatusOf(CharacterB, AllianceProtocol.AvaAggressable, -1)).Build(), aSaw[4].Payload);
-            bSaw = await b.Take(5);
-            Assert.Equal(ConnectionProtocol.BuildInfoMessage(2, 89, Zone.ToString()), bSaw[2].Payload);
+            Assert.Equal(new Game.MapPlayerAttackableStatus(-1, Game.AttackableStatus.AvaEnabledAttackable, CharacterB),
+                Assert.Single((await a.NextEvent<Game.PlayersMapAttackableStatusUpdateEvent>()).PvpPlayers));
+            await b.NextEvent<Game.SelfAttackableStatusUpdateEvent>();
+            await b.NextEvent<Game.PlayersMapAttackableStatusUpdateEvent>();
             Assert.Equal(AllianceProtocol.AvaAggressable, AllianceProtocol.AggressableStatus(CharacterB));
 
             // «Defensa» leaves; «Asalto» holds the zone twenty minutes.
@@ -682,16 +697,16 @@ namespace Jondo.Unity.Tests.World
             for (int minute = 1; minute <= Conquests.DominationToWin; minute++)
             {
                 await ConquestHandler.TickAsync(now + minute * Conquests.TickMs);
-                var score = ProtoMessage.Parse(await b.Next(Op.Mep)).Fields;
-                Assert.Equal(2, score.Count(f => f.FieldNumber == 1));
+                Assert.Equal(2, (await b.NextEvent<Game.KothUpdateEvent>()).Alliances.Count);
             }
 
-            Assert.Equal(AllianceProtocol.Block(assault).Build(),
-                         ProtoMessage.Parse(await b.Next(Op.Mdz)).Fields.Single(f => f.FieldNumber == 1).BytesValue);
-            await b.Next(Op.Kmu);
-            Assert.Equal(PrismProtocol.BuildGone(Zone), await b.Next(Op.Iew));
-            Assert.Equal(ConnectionProtocol.BuildSystemMessage(1567, Zone.ToString(), "30"), await b.Next(Op.Lqn));
-            Assert.Equal(AllianceProtocol.BuildAggressableStatus(AllianceProtocol.AvaNotAggressable), await b.Next(Op.Hon));
+            Assert.Equal(assault.Uuid, (await b.NextEvent<Game.KothEndEvent>()).Winner!.Uid);
+            Assert.Equal(prism.ContextId, (await b.NextEvent<Game.ContextRemoveElementEvent>()).ElementId);
+            Assert.Equal(Zone, (await b.NextEvent<Game.PrismRemoveEvent>()).SubAreaId);
+            var priority = await b.NextEvent<Game.TextInformationEvent>();
+            Assert.Equal(1567, priority.MessageId);
+            Assert.Equal(new[] { Zone.ToString(), "30" }, priority.Parameters);
+            Assert.Equal(Game.AttackableStatus.AvaEnabledNonAttackable, (await b.NextEvent<Game.SelfAttackableStatusUpdateEvent>()).Status);
             Assert.Null(PrismStore.InSubArea(Zone));
             Assert.Null(Conquests.In(Zone));
 
@@ -782,8 +797,8 @@ namespace Jondo.Unity.Tests.World
             Assert.True(ConquestHandler.StaysAsTomb(Lost(), CharacterB));
             await ConquestHandler.AggressionEndedAsync(Lost(), attackersWon: true);
             var (savePoint, _) = FightHandler.SavePointOf(CharacterB);
-            Assert.Equal(KothProtocol.BuildLifeState(KothProtocol.Tomb, savePoint), await Economy.RecyclingTests.Until(b, Op.Kup));
-            Assert.Equal(AllianceProtocol.BuildAggressableStatus(AllianceProtocol.AvaNotAggressable), await b.Next(Op.Hon));
+            Assert.Equal(new Game.CharacterLifeStatusEvent(Game.CharacterLifeStatus.Tombstone, savePoint), await b.Until<Game.CharacterLifeStatusEvent>());
+            Assert.Equal(Game.AttackableStatus.AvaEnabledNonAttackable, (await b.NextEvent<Game.SelfAttackableStatusUpdateEvent>()).Status);
             Assert.False(ConquestHandler.FightsInAWar(CharacterB));
             Assert.Equal(AllianceProtocol.AvaNotAggressable, AllianceProtocol.AggressableStatus(CharacterB));
             Assert.DoesNotContain(ConquestHandler.PresentIn(Zone), p => p.CharacterId == CharacterB);
@@ -791,7 +806,7 @@ namespace Jondo.Unity.Tests.World
             // His ally the resurrector raises him.
             using (SessionContext.Push(c.Session))
                 Assert.True(await ConquestHandler.UseRolePotionAsync(c.Session, Equipment.ByUid(c.Session, potion.Uid)));
-            Assert.Equal(KothProtocol.BuildLifeState(KothProtocol.Alive), await Economy.RecyclingTests.Until(b, Op.Kup));
+            Assert.Equal(Game.CharacterLifeStatus.AliveAndKicking, (await b.Until<Game.CharacterLifeStatusEvent>()).State);
             Assert.Empty(war.Fallen);
             Assert.True(ConquestHandler.FightsInAWar(CharacterB));
             Assert.Equal(0, Equipment.HowMany(c.Session, 14443));
@@ -799,8 +814,10 @@ namespace Jondo.Unity.Tests.World
             // Fallen again, he frees his soul himself: out of this conquest for good.
             await ConquestHandler.AggressionEndedAsync(Lost(), attackersWon: true);
             Assert.True(war.Fallen.ContainsKey(CharacterB));
-            using (SessionContext.Push(b.Session))
-                await ConquestHandler.FreeSoulAsync(b.ToClient);
+            Assert.Equal(Game.CharacterLifeStatus.Tombstone, (await b.Until<Game.CharacterLifeStatusEvent>()).State);
+            await b.DispatchAsync(new Game.FreeSoulRequest(), uid: -1);
+            Assert.Equal(Game.CharacterLifeStatus.AliveAndKicking, (await b.Until<Game.CharacterLifeStatusEvent>()).State);
+            Assert.Equal(savePoint, b.Session.MapId);
             Assert.True(war.Freed.ContainsKey(CharacterB));
             Assert.False(war.Admitted.ContainsKey(CharacterB));
             Assert.False(Conquests.Admit(war, CharacterB, assault.Id, AllianceData.DefaultKothRole));

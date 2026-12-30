@@ -101,8 +101,5 @@ namespace Jondo.Unity.Server.Network
         public static byte[] BuildLifeState(int state, long mapId = 0)
             => Pb.New().VarIfNotZero(1, state).VarIfNotZero(2, mapId).Build();
 
-        /// <summary>The conquest over (mdz): { f1 the winner }, «KohEnd» to the window.</summary>
-        public static byte[] BuildEnd(AllianceStore.Alliance winner)
-            => Pb.New().Msg(1, AllianceProtocol.Block(winner)).Build();
     }
 }

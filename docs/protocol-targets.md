@@ -140,7 +140,8 @@ The test also compares Connection when both modern manifests register its mappin
 
 ### Alliance, conquest and recycling bindings
 
-[AllianceDispatch](../Jondo.Unity.Server/Network/AllianceDispatch.cs) claims 32 core requests on each profile.
+[AllianceDispatch](../Jondo.Unity.Server/Network/AllianceDispatch.cs) claims 44 requests on each profile:
+32 core operations, five defence requests, three prism actions, soul release and three nugget operations.
 All require an authenticated character in the world. The listener is silent; application changes go to
 managers. Application pages use a timestamp cursor (default eight rows), while directory pages use a
 row offset (default 40). Facts carry ranks, including a present graphics block, and insider sheets carry
@@ -172,6 +173,30 @@ collections read at `0x4e06c20` alongside the two percentages. `RecycleResultEve
 December translates preset moves `hkw` → `hmc`, removals `hli` → `hku`, and the optional attack
 value on collector dialogue `ion` tag 6 → `iop` tag 3, including explicit zero.
 
+**Alliance defence.** Opening the tab sends the requester a snapshot. All connected members receive
+fight changes, even after a silent close. The defended entity comes first: collector names are two
+base-36 IDs separated by a comma (breed `-5`); prisms use `3451` (breed `-2`). Each fighter selects
+the character-look case and leaves its nested complement unset. Join, leave and replace match the
+displayed kind, map and fight ID. On a full team the named defender leaves before the replacement joins.
+August `AllianceFightUi.PrepareOneFightData` (`0x6099120`) adds a timer only for phase 1. Jondo keeps
+its historical transition from `JoiningPhase` (deadline in milliseconds) to `PositioningPhase` (zero)
+when combat begins. The timer check alone does not distinguish the two non-countdown phases.
+
+**Prisms and conquest.** Incremental updates reuse the [world-list construction policy](populated-unmapped-fields.md#prism-list-construction-policy).
+Owners see the remaining count, including zero, and an inventory item even with an empty crystal slot;
+outsiders see neither. The owner's update precedes the one-slot `AlliancePrism` window (18 in August,
+17 on both modern profiles). Destruction removes the map actor before the world-list entry. Release
+restores life before return travel. `KothEndEvent` names the winner to fighters in the zone.
+
+**Nuggets.** Pot close is silent. The requester gets the balance after distribution or a rejected total.
+Failed deposits return their shares to the pot; only online recipients of successful deposits get the
+bank notice. Both recycling benches use workshop slot events and send quantities, alliance first in
+`RecycleResultEvent`, followed by notice 1706 with a pot or 1707 without. The shared move route owns
+the correlated acknowledgement on profiles that carry it.
+
+See [defence and delivery tests](../Jondo.Unity.Tests/World/CollectorPrismPresenceTests.cs),
+[conquest flows](../Jondo.Unity.Tests/World/ConquestTests.cs) and [recycling flows](../Jondo.Unity.Tests/Economy/RecyclingTests.cs).
+
 ### Tax collectors
 
 [TaxCollectorDispatch](../Jondo.Unity.Server/Network/TaxCollectorDispatch.cs) claims twelve requests on all three
@@ -191,7 +216,7 @@ The August collection receiver (`0x526f090`) reads the caller name, ID and pods 
 harvester supplies `UserName`. `CollectorName` retains the historical UID: the client passes tag 3
 to two calls (`0x526f406`, `0x526f499`), which alone does not establish a display-name format.
 The [attack notification omission](populated-unmapped-fields.md#tax-collector-attack) is separate from
-the UID-bearing state update that follows it. The defence list remains a separate protocol path.
+the UID-bearing state update that follows it. The alliance defence list follows the rules above.
 See [collector message tests](../Jondo.Unity.Server.Tests/TaxCollectorMessagesTests.cs) and
 [session flows](../Jondo.Unity.Tests/World/TaxCollectorRequestTests.cs).
 

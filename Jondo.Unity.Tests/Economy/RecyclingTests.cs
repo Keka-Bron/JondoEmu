@@ -106,14 +106,14 @@ namespace Jondo.Unity.Tests.Economy
                     // Under level 50: «No cumples los requisitos».
                     pipe.Session.State.CharacterLevel = 40;
                     await RecycleHandler.OpenAtPrismAsync(pipe.Session, RecycleHandler.PrismElement, RecycleHandler.RecycleSkill);
-                    await pipe.Next(Op.Iwn);
-                    Assert.Equal(ConnectionProtocol.BuildInfoMessage(InfoMessages.Warning, RecycleHandler.NotAllowed), await pipe.Next(Op.Lqn));
+                    await pipe.NextEvent<InteractiveUsedEvent>();
+                    Assert.Equal(RecycleHandler.NotAllowed, (await pipe.NextEvent<TextInformationEvent>()).MessageId);
                     Assert.Null(pipe.Session.State.Workshop);
 
                     pipe.Session.State.CharacterLevel = 60;
                     var stack = Equipment.Create(pipe.Session, Resource, 20, Array.Empty<Equipment.ItemEffect>())!;
                     await RecycleHandler.OpenAtPrismAsync(pipe.Session, RecycleHandler.PrismElement, RecycleHandler.RecycleSkill);
-                    await pipe.Next(Op.Iwn);
+                    await pipe.NextEvent<InteractiveUsedEvent>();
                     // 60 % to the player, none to his alliance: the 40 % left is destroyed (update 3.3).
                     var opened = await pipe.NextEvent<ExchangeRecycleStartedEvent>();
                     Assert.Equal((60, 0), (opened.PercentToPlayer, opened.PercentToAlliance));
@@ -121,18 +121,31 @@ namespace Jondo.Unity.Tests.Economy
                     Assert.Empty(opened.AdjacentSubareasPossessed);
                     Assert.Empty(opened.AdjacentSubareasNotPossessed);
 
-                    Assert.True(await WorkshopHandler.MoveAsync(pipe.Session, 20, stack.Uid));
-                    await pipe.Next(Op.Kfb);
+                    int uid = checked((int)stack.Uid);
+                    await pipe.DispatchAsync(new ExchangeObjectMoveRequest(8, uid), uid: -5);
+                    var added = await pipe.NextEvent<ExchangeObjectsAddedEvent>();
+                    Assert.Equal(8, Assert.Single(added.Objects).Item.Quantity);
+                    Assert.False(added.Remote);
+#if !JONDO_MODERN_PROTOCOL
+                    Assert.Null(added.FmPower);
+#endif
+                    await pipe.TheMoveIsAnsweredAsync(-5);
+                    await pipe.DispatchAsync(new ExchangeObjectMoveRequest(12, uid));
+                    Assert.Equal(20, Assert.Single((await pipe.NextEvent<ExchangeObjectsModifiedEvent>()).Objects).Item.Quantity);
+                    await pipe.TheMoveIsAnsweredAsync();
+                    await pipe.DispatchAsync(new ExchangeReadyRequest(false));
+                    Assert.False(pipe.FromServer.DataAvailable);
+                    Assert.Single(pipe.Session.State.Workshop!.Slots);
 
                     double whole = Recycling.NuggetsOf(Resource, 20, MapManager.GetMapInfo(RecycleHandler.PrismMap)!.SubAreaId);
                     long expected = Recycling.Split(whole, RecycleHandler.NeutralPrismShare, 0, 1.0).Player;
                     Assert.True(expected > 0 && expected < whole, $"{expected} of {whole}");
-                    Assert.True(await WorkshopHandler.CraftAsync(pipe.Session, true));
-                    var kgh = await Until(pipe, "kgh");
-                    Assert.Equal(expected, Var(kgh, 2));
-                    Assert.Equal(0, Var(kgh, 1));
-                    Assert.Equal(ConnectionProtocol.BuildInfoMessage(InfoMessages.Info, RecycleHandler.Recycled,
-                        expected.ToString(), Recycling.Nugget.ToString()), await pipe.Next(Op.Lqn));
+                    await pipe.DispatchAsync(new ExchangeReadyRequest(true));
+                    await pipe.Until<InventoryWeightEvent>();
+                    Assert.Equal(new RecycleResultEvent(0, (int)expected), await pipe.NextEvent<RecycleResultEvent>());
+                    var notice = await pipe.NextEvent<TextInformationEvent>();
+                    Assert.Equal(RecycleHandler.Recycled, notice.MessageId);
+                    Assert.Equal(new[] { expected.ToString(), Recycling.Nugget.ToString() }, notice.Parameters);
 
                     Assert.Null(Equipment.ByUid(pipe.Session, stack.Uid));
                     Assert.Equal(expected, Equipment.All(pipe.Session).Where(i => i.Template == Recycling.Nugget).Sum(i => i.Quantity));
@@ -246,8 +259,6 @@ namespace Jondo.Unity.Tests.Economy
                 Empty();
             }
         }
-        private static long Var(byte[] body, int field) => RecyclingTests.Var(body, field);
-        private static Task<byte[]> Until(ClientPipe pipe, string opcode) => RecyclingTests.Until(pipe, opcode);
 
         [Fact]
         public async Task A_tax_collector_shares_with_the_pot_which_is_handed_out_into_the_banks()
@@ -272,58 +283,81 @@ namespace Jondo.Unity.Tests.Economy
                     const int subArea = 95;
                     Assert.True(await RecycleHandler.OpenForTaxCollectorAsync(a.Session, alliance.Id, subArea,
                         new[] { (Resource, 100), (BossDrop, 2) }));
-                    var kga = ProtoMessage.Parse(await a.Next("kga")).Fields;
-                    Assert.Equal(2, kga.Count(f => f.FieldNumber == 1));
-                    Assert.Equal(50, kga.Single(f => f.FieldNumber == 2).VarIntValue);
-                    Assert.Equal(50, kga.Single(f => f.FieldNumber == 5).VarIntValue);
+                    var opened = await a.NextEvent<ExchangeRecycleStartedEvent>();
+                    Assert.Equal(2, opened.Items.Count);
+                    Assert.Equal((50, 50), (opened.PercentToPlayer, opened.PercentToAlliance));
 
                     // The boss drop is kept: out of the window, into the bag.
-                    var loot = a.Session.State.Workshop!.Recycle!.Loot.Single(l => l.Value.Gid == BossDrop).Key;
-                    await WorkshopHandler.MoveAsync(a.Session, -2, loot);
-                    await Until(a, Op.Kfs);
+                    int loot = opened.Items.Single(l => l.Item.Gid == BossDrop).Item.Uid;
+                    await a.DispatchAsync(new ExchangeObjectMoveRequest(-1, loot));
+                    var left = Assert.Single((await a.Until<ExchangeObjectsModifiedEvent>()).Objects).Item;
+                    Assert.Equal((loot, 1), (left.Uid, left.Quantity));
+                    await a.TheMoveIsAnsweredAsync();
+                    await a.DispatchAsync(new ExchangeObjectMoveRequest(-1, loot), uid: 12);
+                    Assert.Equal(loot, (await a.Until<ExchangeObjectRemovedEvent>()).ObjectUid);
+                    await a.TheMoveIsAnsweredAsync(12);
                     Assert.Equal(2, Equipment.All(a.Session).Where(i => i.Template == BossDrop).Sum(i => i.Quantity));
 
                     var session = a.Session.State.Workshop!.Recycle!;
                     var (player, toPot) = Recycling.Split(Recycling.NuggetsOf(Resource, 100, subArea), 50, 50, session.Bonus);
                     Assert.True(player > 0 && toPot > 0);
-                    await WorkshopHandler.CraftAsync(a.Session, true);
-                    var kgh = await Until(a, "kgh");
-                    Assert.Equal(toPot, Var(kgh, 1));
-                    Assert.Equal(player, Var(kgh, 2));
-                    await a.Next(Op.Lqn);
+                    await a.DispatchAsync(new ExchangeReadyRequest(true));
+                    Assert.Equal(new RecycleResultEvent((int)toPot, (int)player), await a.Until<RecycleResultEvent>());
+                    var notice = await a.NextEvent<TextInformationEvent>();
+                    Assert.Equal(RecycleHandler.RecycledWithPot, notice.MessageId);
+                    Assert.Equal(new[] { player.ToString(), Recycling.Nugget.ToString(), toPot.ToString() }, notice.Parameters);
                     pot = AllianceNuggets.PotOf(alliance.Id);
                     Assert.Equal(toPot, pot);
 
                     // Closing: nothing left in the window, nothing more given.
-                    await WorkshopHandler.CloseAsync(a.Session);
-                    await a.Next(Op.Khd);
+                    await a.DispatchAsync(new DialogLeaveRequest());
+                    await a.NextEvent<ExchangeLeaveEvent>();
                     Assert.Equal(2, Equipment.All(a.Session).Where(i => i.Template == BossDrop).Sum(i => i.Quantity));
 
                     // The pot, to the founder, who holds every right.
-                    await RecycleHandler.ShowPotAsync(a.ToClient);
-                    Assert.Equal(pot, Var(await a.Next("mec"), 1));
+                    await a.DispatchAsync(new NuggetsListenStartRequest());
+                    Assert.Equal(pot, (await a.NextEvent<AllianceNuggetsInformationEvent>()).Quantity);
+                    await a.DispatchAsync(new AllianceNuggetsListenStopRequest());
+                    Assert.False(a.FromServer.DataAvailable);
                 }
 
-                // Handed out: B's share in his bank, the pot the less.
+                // Empty or overdrawn (including a sum larger than int32): just the unchanged balance.
+                await a.DispatchAsync(new AllianceNuggetsDistributionRequest([]));
+                Assert.Equal(pot, (await a.NextEvent<AllianceNuggetsInformationEvent>()).Quantity);
+                await a.DispatchAsync(new AllianceNuggetsDistributionRequest([new(characterB, int.MaxValue), new(characterB, 1)]));
+                Assert.Equal(pot, (await a.NextEvent<AllianceNuggetsInformationEvent>()).Quantity);
+                Assert.False(b.FromServer.DataAvailable);
+
+                // B's share is deposited; A is a synthetic member without a bank account and is refunded.
                 AllianceNuggets.Add(alliance.Id, 7);
-                using (SessionContext.Push(a.Session))
-                {
-                    var meb = Pb.New().Msg(1, Pb.New().Var(2, characterB).Var(3, 5)).Build();
-                    await RecycleHandler.DistributeAsync(a.ToClient, ConnectionProtocol.Push("meb", meb));
-                    Assert.Equal(pot + 2, Var(await a.Next("mec"), 1));
-                }
+                Assert.Equal(0, AccountOnServer.OfCharacter(CharacterA).AccountId);
+                await a.DispatchAsync(new AllianceNuggetsDistributionRequest([
+                    new(CharacterA, 2), new(characterB, 5), new(characterB, -1), new(0, 7), new(CharacterA + 1, 1000)]), uid: -9);
+                Assert.Equal(pot + 2, (await a.NextEvent<AllianceNuggetsInformationEvent>()).Quantity);
                 Assert.Equal(pot + 2, AllianceNuggets.PotOf(alliance.Id));
-                Assert.Equal(ConnectionProtocol.BuildInfoMessage(InfoMessages.Info, RecycleHandler.SharedInBank,
-                    "Pepitero-Dos", "5", "Pepitero-Uno", "Los Pepiteros"), await b.Next(Op.Lqn));
+                var bank = await b.NextEvent<TextInformationEvent>();
+                Assert.Equal(RecycleHandler.SharedInBank, bank.MessageId);
+                Assert.Equal(new[] { "Pepitero-Dos", "5", "Pepitero-Uno", "Los Pepiteros" }, bank.Parameters);
                 Assert.Contains(Bank.ItemsOf(AccountOnServer.Main(8_930_000_002)), i => i.Gid == Recycling.Nugget && i.Quantity == 5);
 
-                // B has no right: he cannot hand it out.
-                using (SessionContext.Push(b.Session))
-                {
-                    var meb = Pb.New().Msg(1, Pb.New().Var(2, CharacterA).Var(3, 1)).Build();
-                    await RecycleHandler.DistributeAsync(b.ToClient, ConnectionProtocol.Push("meb", meb));
-                }
+                // B cannot see the balance until granted view-only rights.
+                await b.DispatchAsync(new NuggetsListenStartRequest());
+                Assert.False(b.FromServer.DataAvailable);
+                var viewer = AllianceStore.CreateRank(alliance.Id, "Viewer", 1, afterRankId: 1);
+                viewer.Rights = [AllianceData.SeeNuggets];
+                AllianceStore.SaveRank(viewer);
+                AllianceStore.SetRank(characterB, viewer.Id);
+                await b.DispatchAsync(new NuggetsListenStartRequest());
+                Assert.Equal(pot + 2, (await b.NextEvent<AllianceNuggetsInformationEvent>()).Quantity);
+                await b.DispatchAsync(new AllianceNuggetsDistributionRequest([new(characterB, 1)]));
+                await b.Quiet();
                 Assert.Equal(pot + 2, AllianceNuggets.PotOf(alliance.Id));
+
+                await b.DisposeAsync();
+                await a.DispatchAsync(new AllianceNuggetsDistributionRequest([new(characterB, 1)]));
+                Assert.Equal(pot + 1, (await a.NextEvent<AllianceNuggetsInformationEvent>()).Quantity);
+                Assert.Contains(Bank.ItemsOf(AccountOnServer.OfCharacter(characterB)), i => i.Gid == Recycling.Nugget && i.Quantity == 6);
+                await a.Quiet();
             }
             finally
             {

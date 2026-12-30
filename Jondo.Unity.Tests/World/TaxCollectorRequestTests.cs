@@ -83,6 +83,15 @@ public sealed class TaxCollectorRequestTests : IDisposable
             Assert.Equal(new TaxCollectorRemovedEvent(collector.Uuid), await recipient.NextEvent<TaxCollectorRemovedEvent>());
         }
         Assert.Equal(collector.ContextId, (await outsider.NextEvent<ContextRemoveElementEvent>()).ElementId);
+        if (loot)
+        {
+            var bench = owner.Session.State.Workshop!;
+            await owner.DispatchAsync(new DialogLeaveRequest());
+            await owner.NextEvent<ExchangeLeaveEvent>();
+            Assert.Null(owner.Session.State.Workshop);
+            Assert.Empty(bench.Slots);
+            Assert.Empty(bench.Recycle!.Loot);
+        }
         await outsider.Quiet();
         await owner.DispatchAsync(new TaxCollectorCollectRequest(collector.Uuid));
         Assert.Equal(TaxCollectorErrorReason.TaxCollectorErrorUnknown, (await owner.NextEvent<TaxCollectorErrorEvent>()).Reason);

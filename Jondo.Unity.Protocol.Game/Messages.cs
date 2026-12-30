@@ -204,10 +204,12 @@ public sealed record CharacterListRequest() : GameRequest;
 
 public sealed record CharacterLook(EntityLook Look, int BreedId, string LastConnectionDate, string LastDisconnectionDate, CharacterLookComplementCase ComplementCase);
 
+[JsonDerivedType(typeof(CharacterLookComplementCaseNone), "None")]
 [JsonDerivedType(typeof(CharacterLookComplementCaseBaseInformation), "BaseInformation")]
 [JsonDerivedType(typeof(CharacterLookComplementCaseGuild), "Guild")]
 [JsonDerivedType(typeof(CharacterLookComplementCaseGrade), "Grade")]
 public abstract record CharacterLookComplementCase;
+public sealed record CharacterLookComplementCaseNone() : CharacterLookComplementCase;
 public sealed record CharacterLookComplementCaseBaseInformation(CharacterBaseInformation Value) : CharacterLookComplementCase;
 public sealed record CharacterLookComplementCaseGuild(GuildInformation Value) : CharacterLookComplementCase;
 public sealed record CharacterLookComplementCaseGrade(AllianceInformation Value) : CharacterLookComplementCase;

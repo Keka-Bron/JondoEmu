@@ -72,7 +72,7 @@ public sealed class CollectorPrismPresenceTests : IDisposable
                 own.Session.State.Orientation = 7;
                 Equipment.Add(own.Session, item.Uid, template, 1, Equipment.Bag, null);
                 var placing = prism
-                    ? PrismHandler.TryPlaceAsync(own.ToClient, Equipment.ByUid(own.Session, item.Uid)!)
+                    ? PrismHandler.TryPlaceAsync(own.Session, Equipment.ByUid(own.Session, item.Uid)!)
                     : TaxCollectorHandler.TryPlaceAsync(own.Session, Equipment.ByUid(own.Session, item.Uid)!);
                 if (ownFailure) await Assert.ThrowsAsync<IOException>(() => placing);
                 else Assert.True(await placing.WaitAsync(TimeSpan.FromSeconds(5)));
@@ -84,7 +84,7 @@ public sealed class CollectorPrismPresenceTests : IDisposable
             Assert.Equal(checked((int)item.Uid), Assert.IsType<ObjectDeletedEvent>(codec.Frames[0].Content).ObjectUid);
             Assert.Equal(new byte[] { 0x71, 2 }, await Read(own));
             Assert.IsType<InventoryWeightEvent>(codec.Frames[1].Content);
-            Assert.Equal(prism || ownFailure ? 3 : 4, codec.Frames.Count);
+            Assert.Equal(ownFailure ? 3 : 4, codec.Frames.Count);
             var actor = Show(codec.Frames[2]);
             Assert.Equal(312, actor.Disposition.CellId);
             Assert.Equal(Direction.NorthEast, actor.Disposition.Direction);
@@ -99,18 +99,17 @@ public sealed class CollectorPrismPresenceTests : IDisposable
             else
             {
                 Assert.Equal(new byte[] { 0x71, 3 }, await Read(own));
-                if (prism) await own.Next("ifa");
+                Assert.Equal(new byte[] { 0x71, 4 }, await Read(own));
+                if (prism)
+                    Assert.Equal(4, Assert.IsType<PrismAddOrUpdateEvent>(codec.Frames[3].Content).PrismLocalizedInformation!.Prism!.CristalNumberLeft);
                 else
                 {
-                    Assert.Equal(new byte[] { 0x71, 4 }, await Read(own));
                     Assert.Equal(TaxCollectorStore.OnMap(Map)!.Uuid, Assert.IsType<TaxCollectorAddedEvent>(codec.Frames[3].Content).TaxCollector!.Uid);
                 }
-                Assert.Equal(prism ? new[] { "typed-show", "ifa" } : new[] { "typed-show" }, peer.Labels);
-                Assert.Same(codec.Frames[2].Content, Assert.Single(peer.Codec.Frames).Content);
-                Assert.Empty(fighter.Codec.Frames);
-                Assert.Empty(elsewhere.Codec.Frames);
-                Assert.Equal(prism ? new[] { "ifa" } : [], fighter.Labels);
-                Assert.Equal(prism ? new[] { "ifa" } : [], elsewhere.Labels);
+                Assert.Equal(prism ? new[] { "typed-show", nameof(PrismAddOrUpdateEvent) } : new[] { "typed-show" }, peer.Labels);
+                Assert.Same(codec.Frames[2].Content, peer.Codec.Frames[0].Content);
+                Assert.Equal(prism ? new[] { nameof(PrismAddOrUpdateEvent) } : [], fighter.Labels);
+                Assert.Equal(prism ? new[] { nameof(PrismAddOrUpdateEvent) } : [], elsewhere.Labels);
             }
         }
         finally
@@ -153,8 +152,10 @@ public sealed class CollectorPrismPresenceTests : IDisposable
             else await TaxCollectorHandler.FightEndedAsync(fight, attackersWon: false);
             Assert.Same(elsewhere.Session, SessionContext.Actual);
         }
-        Assert.Equal(prism ? new[] { "iev", "typed-show" } : new[] { nameof(TaxCollectorAttackResultEvent), nameof(TaxCollectorStateUpdateEvent), "typed-show" }, own.Labels);
-        if (!prism)
+        Assert.Equal(prism ? new[] { nameof(PrismAttackResultEvent), "typed-show" } : new[] { nameof(TaxCollectorAttackResultEvent), nameof(TaxCollectorStateUpdateEvent), "typed-show" }, own.Labels);
+        if (prism)
+            Assert.Equal(PrismAttackResult.DefendersWin, Assert.IsType<PrismAttackResultEvent>(own.Codec.Frames[0].Content).PrismAttackResult);
+        else
         {
             Assert.False(Assert.IsType<TaxCollectorAttackResultEvent>(own.Codec.Frames[0].Content).Dead);
             Assert.Equal(new TaxCollectorStateUpdateEvent(collector!.Uuid, TaxCollectorState.StateCollecting), own.Codec.Frames[1].Content);
@@ -184,11 +185,12 @@ public sealed class CollectorPrismPresenceTests : IDisposable
         using var elsewhere = new Recipient(Owner + 3, Map + 1);
         if (prism) await PrismHandler.AllianceDissolvedAsync(alliance.Id);
         else await TaxCollectorHandler.AllianceDissolvedAsync(alliance.Id);
-        Assert.Equal(new ContextRemoveElementEvent(actorId), Assert.Single(own.Codec.Frames).Content);
-        Assert.Equal(new ContextRemoveElementEvent(actorId), Assert.Single(peer.Codec.Frames).Content);
-        Assert.Equal(prism ? new[] { "typed-remove", "iew" } : new[] { "typed-remove" }, own.Labels);
-        Assert.Equal(prism ? new[] { "iew" } : [], fighter.Labels);
-        Assert.Equal(prism ? new[] { "iew" } : [], elsewhere.Labels);
+        Assert.Equal(new ContextRemoveElementEvent(actorId), own.Codec.Frames[0].Content);
+        Assert.Equal(new ContextRemoveElementEvent(actorId), peer.Codec.Frames[0].Content);
+        Assert.Equal(prism ? new[] { "typed-remove", nameof(PrismRemoveEvent) } : new[] { "typed-remove" }, own.Labels);
+        Assert.Equal(own.Labels, peer.Labels);
+        Assert.Equal(prism ? new[] { nameof(PrismRemoveEvent) } : [], fighter.Labels);
+        Assert.Equal(prism ? new[] { nameof(PrismRemoveEvent) } : [], elsewhere.Labels);
         Assert.Null(PrismStore.OnMap(Map));
         Assert.Null(TaxCollectorStore.OnMap(Map));
     }
@@ -240,11 +242,17 @@ public sealed class CollectorPrismPresenceTests : IDisposable
         using var elsewhere = new Recipient(Owner + 3, Map + 1);
         const long next = 1_800_123_456_789;
         await ConquestHandler.ChangeStateAsync(prism, PrismStore.Pacified, next);
-        Assert.Equal(new[] { "ifa", "typed-show" }, own.Labels);
-        Assert.Equal(new[] { "ifa", "typed-show" }, peer.Labels);
-        Assert.Equal(new[] { "ifa" }, fighter.Labels);
-        Assert.Equal(new[] { "ifa" }, elsewhere.Labels);
-        var actor = Show(Assert.Single(own.Codec.Frames));
+        Assert.Equal(new[] { nameof(PrismAddOrUpdateEvent), "typed-show" }, own.Labels);
+        Assert.Equal(own.Labels, peer.Labels);
+        Assert.Equal(new[] { nameof(PrismAddOrUpdateEvent) }, fighter.Labels);
+        Assert.Equal(fighter.Labels, elsewhere.Labels);
+        var ours = Assert.IsType<PrismAddOrUpdateEvent>(own.Codec.Frames[0].Content).PrismLocalizedInformation!.Prism!;
+        Assert.Equal(4, ours.CristalNumberLeft);
+        Assert.Equal(0, ours.Cristal!.CristalObject.Item.Gid);
+        var theirs = Assert.IsType<PrismAddOrUpdateEvent>(peer.Codec.Frames[0].Content).PrismLocalizedInformation!.Prism!;
+        Assert.Null(theirs.CristalNumberLeft);
+        Assert.Null(theirs.Cristal);
+        var actor = Show(own.Codec.Frames[1]);
         var state = Assert.IsType<RolePlayActorCasePrismActor>(Roleplay(actor).ActorCase).Value;
         Assert.Equal(PrismState.Protected, state.State);
         Assert.Equal(next, state.NextEvolutionDate);
@@ -257,11 +265,50 @@ public sealed class CollectorPrismPresenceTests : IDisposable
         Assert.True(active.TryAdd(fight.FightId, fight));
         try { await ConquestHandler.ChangeStateAsync(prism, PrismStore.Weakened, next + 90_000); }
         finally { active.TryRemove(fight.FightId, out _); }
-        Assert.Equal(new[] { "ifa", "typed-show", "ifa" }, own.Labels);
-        Assert.Single(own.Codec.Frames);
-        Assert.Single(peer.Codec.Frames);
+        Assert.Equal(new[] { nameof(PrismAddOrUpdateEvent), "typed-show", nameof(PrismAddOrUpdateEvent) }, own.Labels);
+        Assert.Equal(own.Labels, peer.Labels);
         Assert.Equal(PrismState.Protected, state.State);
         Assert.Equal(next, state.NextEvolutionDate);
+    }
+
+    [Fact]
+    public async Task Prism_defence_announces_the_entity_first_and_updates_members_after_the_tab_closes()
+    {
+        var alliance = Alliance();
+        var prism = PrismStore.Place(alliance.Id, 838, Map, 312, 5)!;
+        var fight = new FightInstance(7_966_004, Map)
+        {
+            Reglas = FightRules.ContraPrisma, DefenderLeaderId = prism.ContextId
+        };
+        fight.Azul.Add(new Fighter { Id = Owner + 7, Name = "Attacker" });
+        await using var member = await ClientPipe.OpenAsync(Account, Owner, Map + 1);
+        await using var outsider = await ClientPipe.OpenAsync(Account + 7, Owner + 7, Map);
+        await member.DispatchAsync(new AllianceFightListenStopRequest());
+        PrismHandler.OnFightCreated(fight);
+        var key = new SocialFightInformation(SocialFightType.Prism, Map, (int)fight.FightId);
+        try
+        {
+            await AllianceFights.AnnounceAsync(fight);
+            var start = await member.NextEvent<AllianceFightStartedEvent>();
+            Assert.Equal(key, start.FightInformation);
+            Assert.Equal(FightPhase.JoiningPhase, start.Phase!.Phase);
+            Assert.True(start.Phase.PhaseEndTimestamp > 0);
+            var first = await member.NextEvent<AllianceFightFighterAddedEvent>();
+            Assert.Equal(Team.Defender, first.Team);
+            Assert.Equal(prism.ContextId, first.Fighter!.Id);
+            var basic = Assert.IsType<CharacterComplementCaseCharacterBasicInformation>(first.Fighter.ComplementCase).Value;
+            Assert.Equal("3451", basic.Name);
+            Assert.Equal(-2, Assert.IsType<CharacterBasicInformationComplementCaseCharacterLook>(basic.ComplementCase).Value.BreedId);
+            var attacker = await member.NextEvent<AllianceFightFighterAddedEvent>();
+            Assert.Equal(Team.Challenger, attacker.Team);
+            Assert.Equal(Owner + 7, attacker.Fighter!.Id);
+            await AllianceFights.StartedAsync(fight);
+            Assert.Equal(new AllianceFightPhaseUpdateEvent(key, new(0, FightPhase.PositioningPhase)),
+                await member.NextEvent<AllianceFightPhaseUpdateEvent>());
+        }
+        finally { await AllianceFights.CloseAsync(fight); }
+        Assert.Equal(new AllianceFightFinishedEvent(key), await member.NextEvent<AllianceFightFinishedEvent>());
+        await outsider.Quiet();
     }
 
     [Theory]
@@ -282,7 +329,9 @@ public sealed class CollectorPrismPresenceTests : IDisposable
         fight.SetPlacementCells([312, 313], [352, 353]);
         fight.AddPlayer(new() { Id = Owner + 50, Name = "Attacker", CurrentHP = 100, MaxHP = 100 });
         fight.AddMonster(new() { Id = -1, IsMonster = true, CurrentHP = 100, MaxHP = 100, TaxCollectorFirstName = 35, TaxCollectorLastName = 109 });
-        AllianceFights.Open(fight, TaxCollectorProtocol.FightOfTaxCollector, Map, alliance.Id, Pb.New);
+        var collector = TaxCollectorStore.Place(alliance.Id, Owner, "Owner", Map, 838, 312, 5, 35, 109)!;
+        AllianceFights.Open(fight, SocialFightType.TaxCollector, Map, alliance.Id,
+            () => AllianceFightMessages.Collector(collector, alliance));
         Assert.True(active.TryAdd(fightId, fight));
         var codec = new RecordingCodec { FailTeam = failOwnTeam, UseWireEncoding = true };
         await using var own = await ClientPipe.OpenAsync(Account, Owner, oldMap, "Defender", codec);
@@ -296,23 +345,56 @@ public sealed class CollectorPrismPresenceTests : IDisposable
             using (await own.Session.EnterTurnAsync())
             using (await oldPeer.Session.EnterTurnAsync())
             {
-                var request = ConnectionProtocol.Push(Op.Mer,
-                    Pb.New().Msg(1, TaxCollectorProtocol.FightKey(TaxCollectorProtocol.FightOfTaxCollector, Map, fightId)).Build());
-                await AllianceFights.JoinAsync(own.ToClient, request).WaitAsync(TimeSpan.FromSeconds(10));
+                await own.DispatchAsync(new AllianceFightListenStartRequest());
+                var line = Assert.Single((await own.NextEvent<AllianceFightsInformationEvent>()).AllianceFights);
+                Assert.Equal(new SocialFightInformation(SocialFightType.TaxCollector, Map, (int)fightId), line.SocialFightInfo);
+                Assert.Equal(FightPhase.JoiningPhase, line.Phase!.Phase);
+                Assert.Equal(Owner + 50, Assert.Single(line.Attackers).Id);
+                var basic = Assert.IsType<CharacterComplementCaseCharacterBasicInformation>(Assert.Single(line.Defenders).ComplementCase).Value;
+                Assert.Equal("z,31", basic.Name);
+                var appearance = Assert.IsType<CharacterBasicInformationComplementCaseCharacterLook>(basic.ComplementCase).Value;
+                Assert.Equal(-5, appearance.BreedId);
+                Assert.IsType<CharacterLookComplementCaseNone>(appearance.ComplementCase);
+                await own.DispatchAsync(new AllianceFightJoinRequest(null));
+                await own.DispatchAsync(new AllianceFightJoinRequest(line.SocialFightInfo! with { MapId = oldMap }));
+                await own.DispatchAsync(new AllianceFightReplaceRequest(line.SocialFightInfo, Owner));
+                await own.DispatchAsync(new AllianceFightLeaveRequest(null));
+                await own.DispatchAsync(new AllianceFightListenStopRequest());
+                Assert.Equal(0, own.Session.State.FightId);
+                Assert.False(own.FromServer.DataAvailable);
+                await own.DispatchAsync(new AllianceFightJoinRequest(line.SocialFightInfo), uid: -8).WaitAsync(TimeSpan.FromSeconds(10));
             }
             // A failed mirrored fight-team delivery is isolated; the completed join still
             // removes the defender from his old map before notifying alliance observers.
             var removal = new GameCodec().Decode(oldPeer.Packets[0]);
             Assert.Equal(new ContextRemoveElementEvent(Owner), removal.Content);
             Assert.Null(removal.Uid);
-            Assert.Empty(oldPeer.Codec.Frames);
+            var joined = Assert.IsType<AllianceFightFighterAddedEvent>(Assert.Single(oldPeer.Codec.Frames).Content);
+            Assert.Equal(Team.Defender, joined.Team);
+            Assert.Equal(Owner, joined.Fighter!.Id);
             Assert.Single(codec.Frames, frame => frame.Content is ContextRemoveElementEvent);
-            Assert.Equal(new[] { "kmu", "mdx" }, oldPeer.Labels);
+            Assert.Equal(nameof(AllianceFightFighterAddedEvent), oldPeer.Labels[1]);
             Assert.Empty(otherFight.Packets);
             Assert.Equal(arena, own.Session.MapId);
             Assert.Equal(oldMap, own.Session.State.RoleplayMapId);
             Assert.Equal(fightId, own.Session.State.FightId);
             Assert.Contains(roleplay.Codec.Frames, frame => frame.Content is ContextRemoveElementEvent { ElementId: Owner });
+            if (!failOwnTeam)
+            {
+                var key = joined.FightInformation!;
+                await using var replacement = await ClientPipe.OpenAsync(Account + 4, Owner + 4, oldMap + 1, "Replacement");
+                await replacement.DispatchAsync(new AllianceFightReplaceRequest(key, Owner));
+                Assert.Equal(0, replacement.Session.State.FightId); // Not an alliance member.
+                AllianceStore.Join(Owner + 4, alliance.Id);
+                Assert.Equal(FightInstance.JoinRefusal.TeamFull, fight.CanJoin(FightInstance.Rojos, FightHandler.CapOf(fight)));
+                await replacement.DispatchAsync(new AllianceFightReplaceRequest(key, Owner));
+                Assert.Equal(0, own.Session.State.FightId);
+                Assert.Equal(fightId, replacement.Session.State.FightId);
+                await replacement.DispatchAsync(new AllianceFightLeaveRequest(key));
+                Assert.Equal(0, replacement.Session.State.FightId);
+                Assert.Equal(new[] { Owner, Owner + 4 }, oldPeer.Codec.Frames.Select(f => f.Content)
+                    .OfType<AllianceFightFighterRemovedEvent>().Select(e => e.FighterId));
+            }
         }
         finally
         {
@@ -367,7 +449,8 @@ public sealed class CollectorPrismPresenceTests : IDisposable
                 throw new IOException("recipient codec failed");
             return UseWireEncoding ? new GameCodec().Encode(frame) : [0x71, checked((byte)Frames.Count)];
         }
-        public GameFrame Decode(ReadOnlySpan<byte> payload) => throw new InvalidOperationException("Unexpected presence decode");
+        public GameFrame Decode(ReadOnlySpan<byte> payload) => UseWireEncoding ? new GameCodec().Decode(payload)
+            : throw new InvalidOperationException("Unexpected presence decode");
     }
 
     private sealed class Recipient : IDisposable

@@ -5444,6 +5444,7 @@
       "oneofs": {
         "gckt": {
           "member": "ComplementCase",
+          "noneType": "CharacterLookComplementCaseNone",
           "cases": {
             "gckq": {
               "type": "CharacterLookComplementCaseBaseInformation",

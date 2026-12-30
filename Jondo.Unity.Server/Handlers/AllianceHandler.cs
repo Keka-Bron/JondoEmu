@@ -1250,21 +1250,6 @@ namespace Jondo.Unity.Server.Handlers
                     await recipient.SendAsync(message);
         }
 
-        /// <summary>A frame for every member connected but one. Returns how many got it.</summary>
-        internal static async Task<int> TellMembersAsync(AllianceStore.Alliance alliance, byte[] frame, long except = 0)
-        {
-            int told = 0;
-            foreach (var member in AllianceStore.Members(alliance.Id))
-            {
-                if (member.CharacterId == except) continue;
-                var session = SessionRegistry.FindByCharacter(member.CharacterId);
-                if (session == null) continue;
-                await session.SendAsync(frame);
-                told++;
-            }
-            return told;
-        }
-
         /// <summary>A frame for every member connected who manages applications.</summary>
         private static async Task TellManagersAsync(AllianceStore.Alliance alliance, Game.GameEvent message)
         {
