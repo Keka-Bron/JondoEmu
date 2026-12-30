@@ -61,6 +61,8 @@ public sealed record AllianceRankChangeRequest(long MemberId, int RankId) : Game
 public sealed record AllianceMotdSetRequest(string Content) : GameRequest;
 public sealed record AllianceBulletinSetRequest(string Content) : GameRequest;
 public enum SocialNoticeError { SocialNoticeUnknownError, SocialNoticeInvalidRights, SocialNoticeCooldown }
+public sealed record AllianceMotdSetErrorEvent(SocialNoticeError Error) : GameEvent;
+public sealed record AllianceBulletinSetErrorEvent(SocialNoticeError Error) : GameEvent;
 public sealed record AllianceMemberStartWarningOnConnectionRequest() : GameRequest;
 public sealed record AllianceMemberStopWarningOnConnectionRequest() : GameRequest;
 public sealed record AVAStateUpdateRequest(bool Enable) : GameRequest;

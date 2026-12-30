@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Jondo.Unity.Launcher;
 using Jondo.Unity.Protocol;
+using Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server;
 using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Managers;
@@ -84,21 +85,20 @@ public sealed class ShopAlliancePotionTests : IDisposable
             using var turn = await pipe.Session.EnterTurnAsync();
             Assert.True(await Equipment.GiveAsync(pipe.Session, AllianceHandler.ReEmblemPotionTemplate, 1));
             var potion = Equipment.All(pipe.Session).Single(i => i.Template == AllianceHandler.ReEmblemPotionTemplate);
-            Assert.True(await AllianceHandler.TryUsePotionAsync(pipe.ToClient, potion));
-            await ShopPotionTestSupport.Until(pipe, Op.Mce);
+            Assert.True(await AllianceHandler.TryUsePotionAsync(pipe.Session, potion));
+            Assert.Equal(new AllianceModificationStartedEvent(true, false), await pipe.Until<AllianceModificationStartedEvent>());
             AllianceStore.SetRank(who, 2);
-            var request = ConnectionProtocol.Push(Op.Mcz,
-                Pb.New().Msg(1, Pb.New().Var(1, 303).Var(2, 404).Var(3, 0x234567).Var(5, 0xbcdef0)).Build());
-            await AllianceHandler.ReEmblemAsync(pipe.ToClient, request);
-            Assert.Equal(AllianceProtocol.BuildModificationResult(AllianceProtocol.CreationRequirementUnmet),
-                await ShopPotionTestSupport.Until(pipe, Op.Mcn));
+            var request = new AllianceEmblemModificationValidRequest(new(303, 404, 0x234567, 0xbcdef0));
+            await pipe.DispatchAsync(request);
+            Assert.Equal(SocialGroupOperationResult.SocialGroupErrorRequirementUnmet,
+                (await pipe.NextEvent<AllianceModificationResultEvent>()).Result);
             Assert.Equal(165, AllianceStore.ById(alliance.Id).EmblemSymbol);
             Assert.Equal(1, Equipment.All(pipe.Session).Single(i => i.Uid == potion.Uid).Quantity);
 
             AllianceStore.SetRank(who, AllianceStore.RankLeader);
-            await AllianceHandler.ReEmblemAsync(pipe.ToClient, request);
-            Assert.Equal(AllianceProtocol.BuildModificationResult(AllianceProtocol.CreationOk),
-                await ShopPotionTestSupport.Until(pipe, Op.Mcn));
+            await pipe.DispatchAsync(request);
+            Assert.Equal(SocialGroupOperationResult.SocialGroupOperationOk,
+                (await pipe.Until<AllianceModificationResultEvent>()).Result);
             Assert.Equal(303, AllianceStore.ById(alliance.Id).EmblemSymbol);
             Assert.DoesNotContain(Equipment.All(pipe.Session), i => i.Uid == potion.Uid);
         }

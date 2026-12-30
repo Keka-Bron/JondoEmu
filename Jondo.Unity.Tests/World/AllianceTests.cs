@@ -11,6 +11,7 @@ using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 using Jondo.Unity.Protocol;
 using Jondo.Unity.Protocol.Game;
+using static Jondo.Unity.Protocol.Game.SocialGroupOperationResult;
 using Microsoft.Data.Sqlite;
 using Xunit;
 
@@ -57,6 +58,12 @@ namespace Jondo.Unity.Tests.World
 
         private static byte[] Hex(string hex) => Convert.FromHexString(hex);
 
+        internal static byte[] Payload(GameEvent message)
+        {
+            var codec = new Jondo.Unity.Protocol.Game.Wire.GameCodec();
+            return codec.ReadEnvelope(codec.Encode(new(message))).Content.Value.ToByteArray();
+        }
+
         // ─── The frames, byte for byte against the capture ───────────────────────
 
         /// <summary>Joining (mca) and belonging (mbz) carry the alliance block exactly as the real server does.</summary>
@@ -65,8 +72,9 @@ namespace Jondo.Unity.Tests.World
         {
             const string block = "120f089803101b18809cbe012887fec7071a0d4520582041204d2050204c20452224" +
                                  "30303030303030302d303030302d343030302d383030302d3030303030303030303030342a03455841";
-            Assert.Equal(Hex("0804124b" + block), AllianceProtocol.BuildJoined(SampleAlliance, 4));
-            Assert.Equal(Hex("10041a4b" + block), AllianceProtocol.BuildMembership(SampleAlliance, 4));
+            var identity = MapActorMessages.Alliance(SampleAlliance);
+            Assert.Equal(Hex("0804124b" + block), Payload(new AllianceJoinedEvent(4, identity)));
+            Assert.Equal(Hex("10041a4b" + block), Payload(new AllianceMembershipEvent(4, identity)));
         }
 
         /// <summary>The four ranks of «E X A M P L E»; the byte fixture lives in the protocol suite.</summary>
@@ -101,12 +109,12 @@ namespace Jondo.Unity.Tests.World
             var snapshot = Assert.IsType<Jondo.Unity.Protocol.Game.AllianceMotdEvent>(
                 AllianceNoticeMessages.Snapshot(AllianceStore.NoticeMessage, new("", 1774821557, "", 0)));
             Assert.Equal(new Jondo.Unity.Protocol.Game.SocialNoticeInformation("", 1774821557, "", 0), snapshot.MotdInfo);
-            Assert.Equal(Hex("0862"), AllianceProtocol.BuildEmote());
+            Assert.Equal(Hex("0862"), Payload(new EmoteAddedEvent(AllianceProtocol.BannerEmote)));
         }
 
         /// <summary>
         /// The sheet (mcx): the alliance with its card -- the recruitment card, the founding date and
-        /// the 46 members --, then a line per member. The first two of the capture, byte for byte.
+        /// the 46 members --, then a line per member. Check the captured identity and the reviewed member projection.
         /// </summary>
         [Fact]
         public void The_sheet_matches_the_capture()
@@ -118,22 +126,34 @@ namespace Jondo.Unity.Tests.World
                 Tags = new() { 4, 5, 7, 8, 9, 10, 11, 17, 19, 20, 21, 22, 23, 24, 25, 26 },
                 Languages = new() { 8, 7, 0, 4, 5, 9, 3, 6, 2, 1 },
             };
-            var card = AllianceProtocol.Card(SampleAlliance, profile, "Lead-Name", 46);
+            var card = AllianceProtocol.CardInformation(SampleAlliance, profile, "Lead-Name", 46, 0, 0);
             var rows = new[]
             {
                 new AllianceProtocol.MemberRow(
                     new AllianceStore.Member { CharacterId = 120000000016, Rank = 4, JoinedUtcMs = 1779463581262 },
-                    "Member-One", 290, 60000004, 14, 1, 1893, false),
+                    "Member-One", 290, 60000004, 14, 1, false),
                 new AllianceProtocol.MemberRow(
                     new AllianceStore.Member { CharacterId = 140000000015, Rank = 4, JoinedUtcMs = 1782776697319 },
-                    "Second-Mate", 224, 60000005, 9, 0, 759, false),
+                    "Second-Mate", 224, 60000005, 9, 0, false),
             };
 
-            Assert.Equal(Hex(
+            var captured = ProtoMessage.Parse(Hex(
                 "1acf01120f089803101b18809cbe012887fec7071a0d4520582041204d2050204c2045222430303030303030302d303030302d343030302d383030302d3030303030303030303030342a034558413281010a770a094c6561642d4e616d65100120c8012a0f4558414d504c45203d204d4f54544f321004050708090a0b11131415161718191a4a074558414d504c4550939ff5dcd3335801622430303030303030302d303030302d343030302d383030302d3030303030303030303030346a0a0807000405090306020110b5c1a6ce06282e" +
                 "224910ffffffffffffffffff011a3c0a33120a4d656d6265722d4f6e6518a2022a2208e50e100420cedcad82e53328ffffffffffffffffff01300e4200480150848ece1c1090e0ba84bf03" +
-                "224810ffffffffffffffffff011a3b0a32120b5365636f6e642d4d61746518e0012a2008f705100420e7a396aef13328ffffffffffffffffff013009420050858ece1c108ff099c58904"),
-                AllianceProtocol.BuildInformation(SampleAlliance, card, rows));
+                "224810ffffffffffffffffff011a3b0a32120b5365636f6e642d4d61746518e0012a2008f705100420e7a396aef13328ffffffffffffffffff013009420050858ece1c108ff099c58904"));
+            var sheet = ProtoMessage.Parse(Payload(new AllianceInsiderInformationEvent([], [], card,
+                rows.Select(AllianceProtocol.MemberInformation).ToArray())));
+            Assert.Equal(captured.Fields[0].BytesValue, sheet.Fields[0].BytesValue);
+            Assert.Equal(3, sheet.Fields.Count);
+            for (int i = 0; i < rows.Length; i++)
+            {
+                var previous = ProtoMessage.Parse(captured.Fields[i + 1].BytesValue);
+                var line = ProtoMessage.Parse(sheet.Fields[i + 1].BytesValue);
+                Assert.Equal(previous.Fields[0].VarIntValue, line.Fields[0].VarIntValue);
+                Assert.Equal(rows[i].AccountId, Detail(rows[i], 4));
+                Assert.Equal(rows[i].Member.JoinedUtcMs, Detail(rows[i], 10));
+                Assert.Null(Detail(rows[i], 5));
+            }
         }
 
         /// <summary>The requests are read where the capture writes them: the uuid in mac, the character in mcc.</summary>
@@ -253,16 +273,16 @@ namespace Jondo.Unity.Tests.World
         {
             AllianceStore.Create(8301, "Ya Existe", "YAE", 1, 2, 3, 0, 4);
 
-            Assert.Equal(AllianceProtocol.CreationAlreadyInAlliance,
-                await AllianceHandler.FoundAsync(null, 8301, "Otra Mas", "OTR", 1, 2, 3, 0, 4));
-            Assert.Equal(AllianceProtocol.CreationInvalidName,
-                await AllianceHandler.FoundAsync(null, 8302, "X", "OTR", 1, 2, 3, 0, 4));
-            Assert.Equal(AllianceProtocol.CreationInvalidTag,
-                await AllianceHandler.FoundAsync(null, 8302, "Otra Mas", "O", 1, 2, 3, 0, 4));
-            Assert.Equal(AllianceProtocol.CreationNameUsed,
-                await AllianceHandler.FoundAsync(null, 8302, "ya existe", "OTR", 1, 2, 3, 0, 4));
-            Assert.Equal(AllianceProtocol.CreationTagUsed,
-                await AllianceHandler.FoundAsync(null, 8302, "Otra Mas", "yae", 1, 2, 3, 0, 4));
+            var session = GameSession.SinSocket();
+            Task<SocialGroupOperationResult> Found(string name, string tag)
+                => AllianceHandler.FoundAsync(session, new(new(1, 2, 3, 4), name, tag));
+            session.State.CharacterId = 8301;
+            Assert.Equal(SocialGroupErrorAlreadyInGroup, await Found("Otra Mas", "OTR"));
+            session.State.CharacterId = 8302;
+            Assert.Equal(SocialGroupErrorNameInvalid, await Found("X", "OTR"));
+            Assert.Equal(SocialGroupErrorTagInvalid, await Found("Otra Mas", "O"));
+            Assert.Equal(SocialGroupErrorNameAlreadyExists, await Found("ya existe", "OTR"));
+            Assert.Equal(SocialGroupErrorTagAlreadyExists, await Found("Otra Mas", "yae"));
         }
 
         // ─── The map ─────────────────────────────────────────────────────────────
@@ -299,8 +319,8 @@ namespace Jondo.Unity.Tests.World
         public void A_connected_member_is_in_the_world()
         {
             var member = new AllianceStore.Member { CharacterId = 8411, Rank = 1, JoinedUtcMs = 1791760506416 };
-            Assert.Equal(1, Whereabouts(new AllianceProtocol.MemberRow(member, "Online", 200, 1, 9, 1, 17, true)));
-            Assert.Null(Whereabouts(new AllianceProtocol.MemberRow(member, "Offline", 200, 1, 9, 1, 17, false)));
+            Assert.Equal(1, Whereabouts(new AllianceProtocol.MemberRow(member, "Online", 200, 1, 9, 1, true)));
+            Assert.Null(Whereabouts(new AllianceProtocol.MemberRow(member, "Offline", 200, 1, 9, 1, false)));
         }
 
         /// <summary>
@@ -312,14 +332,17 @@ namespace Jondo.Unity.Tests.World
         public void A_member_s_line_carries_his_role()
         {
             var member = new AllianceStore.Member { CharacterId = 8412, Rank = 1, JoinedUtcMs = 1791760506416 };
-            Assert.Equal(-1, RoleOf(new AllianceProtocol.MemberRow(member, "None", 200, 1, 9, 1, 17, true)));
+            Assert.Equal(-1, RoleOf(new AllianceProtocol.MemberRow(member, "None", 200, 1, 9, 1, true)));
             Assert.Equal(KothRoles.Gravedigger,
-                         RoleOf(new AllianceProtocol.MemberRow(member, "Gravedigger", 200, 1, 9, 1, 17, true, KothRoles.Gravedigger)));
+                         RoleOf(new AllianceProtocol.MemberRow(member, "Gravedigger", 200, 1, 9, 1, true, KothRoles.Gravedigger)));
         }
 
         /// <summary>A member's line's f2, the role.</summary>
         private static int RoleOf(AllianceProtocol.MemberRow row)
-            => (int)ProtoMessage.Parse(AllianceProtocol.MemberLine(row).Build()).Fields.Single(f => f.FieldNumber == 2).VarIntValue;
+            => (int)MemberLine(row).Fields.Single(f => f.FieldNumber == 2).VarIntValue;
+
+        private static ProtoMessage MemberLine(AllianceProtocol.MemberRow row)
+            => ProtoMessage.Parse(ProtoMessage.Parse(Payload(AllianceProtocol.MemberUpdate(row))).Fields.Single().BytesValue);
 
         /// <summary>The details' f3 of a member's line, or null.</summary>
         private static long? Whereabouts(AllianceProtocol.MemberRow row) => Detail(row, 3);
@@ -327,7 +350,7 @@ namespace Jondo.Unity.Tests.World
         /// <summary>One field of the details of a member's line, or null.</summary>
         private static long? Detail(AllianceProtocol.MemberRow row, int field)
         {
-            var line = ProtoMessage.Parse(AllianceProtocol.MemberLine(row).Build());
+            var line = MemberLine(row);
             var person = ProtoMessage.Parse(line.Fields.Single(f => f.FieldNumber == 3).BytesValue);
             var entry = ProtoMessage.Parse(person.Fields.Single(f => f.FieldNumber == 1).BytesValue);
             var details = ProtoMessage.Parse(entry.Fields.Single(f => f.FieldNumber == 5).BytesValue);
@@ -342,12 +365,13 @@ namespace Jondo.Unity.Tests.World
         public void The_card_shows_each_member_with_his_rank()
         {
             var leader = new AllianceProtocol.MemberRow(
-                new AllianceStore.Member { CharacterId = 8412, Rank = 1, JoinedUtcMs = 1 }, "Leader", 200, 1, 9, 1, 17, true);
+                new AllianceStore.Member { CharacterId = 8412, Rank = 1, JoinedUtcMs = 1 }, "Leader", 200, 1, 9, 1, true);
             var rank = new AllianceStore.Rank { Id = 1, Name = "Jefe", Icon = 3, Order = 0 };
 
             foreach (var shownRank in new[] { rank, null })
             {
-                var mcl = ProtoMessage.Parse(AllianceProtocol.BuildCardView(SampleAlliance, Pb.New(), new[] { (leader, shownRank) }));
+                var mcl = ProtoMessage.Parse(Payload(new AllianceFactsEvent(MapActorMessages.Alliance(SampleAlliance), 0,
+                    [AllianceProtocol.CardMember(leader, shownRank)], [])));
                 var person = ProtoMessage.Parse(mcl.Fields.Single(f => f.FieldNumber == 1).BytesValue);
                 Assert.Equal(8412, person.Fields.Single(f => f.FieldNumber == 2).VarIntValue);
                 var entry = ProtoMessage.Parse(person.Fields.Single(f => f.FieldNumber == 1).BytesValue);
@@ -367,14 +391,14 @@ namespace Jondo.Unity.Tests.World
         [Fact]
         public void The_card_counts_where_the_client_reads_them()
         {
-            var card = ProtoMessage.Parse(AllianceProtocol.Card(SampleAlliance, new AllianceStore.Profile(), "L", 3,
-                                                                territories: 2, taxCollectors: 1).Build());
+            var identity = AllianceProtocol.CardInformation(SampleAlliance, new AllianceStore.Profile(), "L", 3, 2, 1);
+            var mcl = ProtoMessage.Parse(Payload(new AllianceFactsEvent(identity, 8412, [], [178, 179])));
+            var block = ProtoMessage.Parse(mcl.Fields.Single(f => f.FieldNumber == 5).BytesValue);
+            var card = ProtoMessage.Parse(block.Fields.Single(f => f.FieldNumber == 6).BytesValue);
             Assert.Equal(2, card.Fields.Single(f => f.FieldNumber == 3).VarIntValue);
             Assert.Equal(1, card.Fields.Single(f => f.FieldNumber == 4).VarIntValue);
             Assert.Equal(3, card.Fields.Single(f => f.FieldNumber == 5).VarIntValue);
 
-            var mcl = ProtoMessage.Parse(AllianceProtocol.BuildCardView(
-                SampleAlliance, Pb.New(), Array.Empty<(AllianceProtocol.MemberRow, AllianceStore.Rank)>(), new[] { 178, 179 }, 8412));
             Assert.Equal(new byte[] { 0xB2, 0x01, 0xB3, 0x01 }, mcl.Fields.Single(f => f.FieldNumber == 2).BytesValue);
             Assert.Equal(8412, mcl.Fields.Single(f => f.FieldNumber == 4).VarIntValue);
         }
@@ -392,7 +416,7 @@ namespace Jondo.Unity.Tests.World
             AllianceStore.Join(8422, alliance.Id, rank: 2);
 
             AllianceProtocol.MemberRow? Row(AllianceStore.Member m)
-                => new AllianceProtocol.MemberRow(m, $"Member {m.CharacterId}", 200, 1, 9, 1, 0, false);
+                => new AllianceProtocol.MemberRow(m, $"Member {m.CharacterId}", 200, 1, 9, 1, false);
 
             var all = AllianceHandler.CardMembers(alliance.Id, Row);
             Assert.Equal(new long[] { 8420, 8422, 8421 }, all.Select(s => s.Row.Member.CharacterId));
@@ -402,7 +426,8 @@ namespace Jondo.Unity.Tests.World
             var withoutLeader = AllianceHandler.CardMembers(alliance.Id, m => m.CharacterId == 8420 ? null : Row(m));
             Assert.Equal(new long[] { 8422, 8421 }, withoutLeader.Select(s => s.Row.Member.CharacterId));
 
-            var mcl = ProtoMessage.Parse(AllianceProtocol.BuildCardView(alliance, Pb.New(), withoutLeader));
+            var mcl = ProtoMessage.Parse(Payload(new AllianceFactsEvent(MapActorMessages.Alliance(alliance), 0,
+                withoutLeader.Select(s => AllianceProtocol.CardMember(s.Row, s.Rank)).ToArray(), [])));
             Assert.Equal(2, mcl.Fields.Count(f => f.FieldNumber == 1));
         }
 

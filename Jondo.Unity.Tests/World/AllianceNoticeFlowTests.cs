@@ -56,7 +56,8 @@ public sealed class AllianceNoticeFlowTests : IDisposable
         Assert.Equal(new SocialNoticeInformation("", alliance.CreatedUtcS, "", 0),
             Assert.IsType<AllianceBulletinEvent>((await Frame(own)).Content).BulletinInfo);
         Type[] expected = joining
-            ? [typeof(AllianceRanksEvent), typeof(AllianceInsiderInformationEvent), typeof(AllianceMotdEvent), typeof(AllianceBulletinEvent)]
+            ? [typeof(AllianceRanksEvent), typeof(AllianceMembershipEvent), typeof(AllianceInsiderInformationEvent),
+                typeof(AllianceJoinedEvent), typeof(EmoteAddedEvent), typeof(AllianceMotdEvent), typeof(AllianceBulletinEvent)]
             : [typeof(AllianceRanksEvent), typeof(AllianceMembershipEvent), typeof(AllianceInsiderInformationEvent), typeof(AllianceMotdEvent), typeof(AllianceBulletinEvent)];
         Assert.Equal(expected, codec.Frames.Select(f => f.Content.GetType()));
         using var connection = Open();
@@ -112,8 +113,12 @@ public sealed class AllianceNoticeFlowTests : IDisposable
         await using var member = await ClientPipe.OpenAsync(8_197_104, Member, 8_197_204, codec: codec);
         using var context = SessionContext.Push(member.Session);
         await Edit(member, bulletin, "Forbidden");
-        Assert.NotNull(ConnectionProtocol.ReadPayload(await Packet(member), bulletin ? Op.Mco : Op.Mdf));
-        Assert.Empty(codec.Frames);
+        var refusal = await Frame(member);
+        Assert.Null(refusal.Uid);
+        Assert.Single(codec.Frames);
+        Assert.Equal(SocialNoticeError.SocialNoticeInvalidRights, bulletin
+            ? Assert.IsType<AllianceBulletinSetErrorEvent>(refusal.Content).Error
+            : Assert.IsType<AllianceMotdSetErrorEvent>(refusal.Content).Error);
         Assert.Equal("", AllianceStore.NoticeOf(alliance, bulletin ? 1 : 0).Text);
         await member.Quiet();
     }
@@ -170,13 +175,12 @@ public sealed class AllianceNoticeFlowTests : IDisposable
             ? AllianceHandler.SendJoinedAsync(own.Session, alliance) : AllianceHandler.OnWorldEntryAsync(own.Session)));
         Assert.IsType<AllianceMotdEvent>(await UntilNotice(own));
         Assert.Same(other, SessionContext.Actual);
-        Assert.Equal(joining ? 4 : 5, codec.Frames.Count);
+        Assert.Equal(joining ? 7 : 5, codec.Frames.Count);
         await own.Quiet();
     }
 
-    private static Task Edit(ClientPipe pipe, bool bulletin, string text) => bulletin
-        ? AllianceHandler.SetBulletinAsync(pipe.ToClient, ConnectionProtocol.Push(Op.Mdg, Pb.New().Str(1, text).Build()))
-        : AllianceHandler.SetMessageAsync(pipe.ToClient, ConnectionProtocol.Push(Op.Mcs, Pb.New().Str(1, text).Build()));
+    private static Task Edit(ClientPipe pipe, bool bulletin, string text) => pipe.DispatchAsync(bulletin
+        ? new AllianceBulletinSetRequest(text) : new AllianceMotdSetRequest(text));
     private static Task<byte[]> Packet(ClientPipe pipe) => Jondo.Protocol.NetworkMessage.ReadFrameAsync(pipe.FromServer).WaitAsync(TimeSpan.FromSeconds(5));
     private static async Task<GameFrame> Frame(ClientPipe pipe) => Wire.Decode(await Packet(pipe));
     private static async Task<GamePayload> UntilNotice(ClientPipe pipe)

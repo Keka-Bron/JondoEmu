@@ -16333,6 +16333,20 @@
         "geld": "Result"
       }
     },
+    "mdf": {
+      "name": "AllianceMotdSetErrorEvent",
+      "kind": "event",
+      "fields": {
+        "gens": "Error"
+      }
+    },
+    "mco": {
+      "name": "AllianceBulletinSetErrorEvent",
+      "kind": "event",
+      "fields": {
+        "geli": "Error"
+      }
+    },
     "mcs": {
       "name": "AllianceMotdSetRequest",
       "kind": "request",

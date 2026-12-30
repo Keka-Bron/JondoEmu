@@ -15974,6 +15974,20 @@
         "gizr": "Result"
       }
     },
+    "mgp": {
+      "name": "AllianceMotdSetErrorEvent",
+      "kind": "event",
+      "fields": {
+        "gjcr": "Error"
+      }
+    },
+    "mgf": {
+      "name": "AllianceBulletinSetErrorEvent",
+      "kind": "event",
+      "fields": {
+        "gjbr": "Error"
+      }
+    },
     "mge": {
       "name": "AllianceMotdSetRequest",
       "kind": "request",

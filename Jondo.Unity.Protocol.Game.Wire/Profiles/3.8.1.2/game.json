@@ -15900,6 +15900,20 @@
         "ghof": "Result"
       }
     },
+    "mdm": {
+      "name": "AllianceMotdSetErrorEvent",
+      "kind": "event",
+      "fields": {
+        "ghkt": "Error"
+      }
+    },
+    "mdw": {
+      "name": "AllianceBulletinSetErrorEvent",
+      "kind": "event",
+      "fields": {
+        "ghmk": "Error"
+      }
+    },
     "mec": {
       "name": "AllianceMotdSetRequest",
       "kind": "request",

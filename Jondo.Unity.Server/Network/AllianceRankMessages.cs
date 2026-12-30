@@ -10,7 +10,8 @@ namespace Jondo.Unity.Server.Network;
 internal static class AllianceRankMessages
 {
     internal static AllianceRanksEvent Snapshot(IEnumerable<AllianceStore.Rank> ranks)
-        => new(ranks.Select(rank => new RankInformation(rank.Name,
-            new RankInformationPrivateInformation(rank.Flag, rank.Rights.ToArray()),
-            new RankInformationOrderAndGfx(rank.Icon, rank.Order), rank.Id)).ToArray());
+        => new(ranks.Select(Information).ToArray());
+
+    internal static RankInformation Information(AllianceStore.Rank rank)
+        => new(rank.Name, new(rank.Flag, rank.Rights.ToArray()), new(rank.Icon, rank.Order), rank.Id);
 }

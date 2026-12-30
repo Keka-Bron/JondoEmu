@@ -140,6 +140,22 @@ The test also compares Connection when both modern manifests register its mappin
 
 ### Alliance, conquest and recycling bindings
 
+[AllianceDispatch](../Jondo.Unity.Server/Network/AllianceDispatch.cs) claims 32 core requests on each profile.
+All require an authenticated character in the world. The listener is silent; application changes go to
+managers. Application pages use a timestamp cursor (default eight rows), while directory pages use a
+row offset (default 40). Facts carry ranks, including a present graphics block, and insider sheets carry
+social-member details. Each recipient encodes its own events without a UID.
+
+- The August combined editor (`0x6094ea0` → `0x5ebd4f0` → `0x5275ca0`) writes **tag text to field 2**
+  and **name to field 4** of `mcy`. The named request corrects the reversed raw reader.
+- `AllianceDirectory.OnEditApplication` (`0x5fcaac0`) constructs `mba`. The client sets the application
+  and alliance on `lzx` (`0x525fbd0`) and clears both on `mag` (`0x524fee0`). Explicit queries return the
+  pending application when present. World entry remains silent when none exists.
+- Missing notice rights send a typed error only to the editor. The published MOTD/bulletin bindings are
+  `mdf.gens`/`mco.geli` in August, `mdm.ghkt`/`mdw.ghmk` in November and `mgp.gjcr`/`mgf.gjbr` in December.
+  All use `SocialNoticeError` at field 1 (August receivers `0x524d060`/`0x5273d60`).
+  See [field omissions](populated-unmapped-fields.md#alliance-management).
+
 The three Game profiles gained 44 requests, 31 events, three common records and four enums.
 Tags below are local to each profile.
 
@@ -588,7 +604,7 @@ buttons it supports, then an open chest or bin, then the account bank. Selected 
 whole stacks by UID. The inspected default client sender (`emq.zsv`, RVA `0x4e035c0`) fills only
 `kdd` field 1; the server does not interpret unmapped field 2 as quantities. Single-item moves
 and dialog closes likewise select the open window by session state on both targets. Trade readiness uses
-the mapped character ID. Bank kamas updates, guild chest tab-to-tab moves and founding confirmations retain legacy paths.
+the mapped character ID. Bank kamas updates and guild chest tab-to-tab moves retain legacy paths.
 
 All three profiles run the 16 breeding-window requests through the in-world session dispatcher.
 Window snapshots, ride transfers and rewards, gauge changes, mating previews and results, and

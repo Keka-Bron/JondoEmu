@@ -1,13 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Net.Sockets;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Jondo.Unity.Core;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
-using Jondo.Unity.Protocol;
+using static Jondo.Unity.Protocol.Game.SocialGroupOperationResult;
+using static Jondo.Unity.Protocol.Game.SocialGroupInvitationState;
 using Game = Jondo.Unity.Protocol.Game;
 
 namespace Jondo.Unity.Server.Handlers
@@ -81,9 +81,6 @@ namespace Jondo.Unity.Server.Handlers
         /// <summary>The directory's page when the request names none, the capture's.</summary>
         private const int DefaultPageSize = 40;
 
-        private static Task WriteAsync(NetworkStream stream, byte[] frame)
-            => Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, frame);
-
         // ─── Founding ───────────────────────────────────────────────────────────
 
         /// <summary>
@@ -119,36 +116,10 @@ namespace Jondo.Unity.Server.Handlers
             => session.State.CharacterLevel >= AllianceStore.MinimumLevel &&
                Equipment.HowMany(session, AllianceGemTemplate) > 0;
 
-        /// <summary>
-        /// Founding an alliance (mdk): f1 the emblem {symbol, symbol colour, background, shape,
-        /// symbol RGB}, f2 the name, f3 the tag, as the editor leaves them.
-        /// </summary>
-        public static async Task CreateAsync(NetworkStream stream, byte[] frame)
+        public static async Task CreateAsync(GameSession owner, Game.AllianceCreationValidRequest request)
         {
-            byte[] mdk = ConnectionProtocol.ReadPayload(frame, Op.Mdk);
-            if (mdk == null) return;
-
-            string name = "", tag = "";
-            var emblem = new int[6];
-            foreach (var field in ProtoMessage.Parse(mdk).Fields)
-            {
-                if (field.WireType != 2) continue;
-                if (field.FieldNumber == 2) name = System.Text.Encoding.UTF8.GetString(field.BytesValue);
-                else if (field.FieldNumber == 3) tag = System.Text.Encoding.UTF8.GetString(field.BytesValue);
-                else if (field.FieldNumber == 1)
-                {
-                    foreach (var e in ProtoMessage.Parse(field.BytesValue).Fields)
-                        if (e.WireType == 0 && e.FieldNumber is >= 1 and <= 5) emblem[e.FieldNumber] = (int)e.VarIntValue;
-                }
-            }
-
-            int result = await FoundAsync(stream, SessionContext.State.CharacterId, name, tag,
-                                          emblem[1], emblem[2], emblem[3], emblem[4], emblem[5]);
-            if (result != AllianceProtocol.CreationOk)
-            {
-                await WriteAsync(stream, ConnectionProtocol.Push(Op.Mch, AllianceProtocol.BuildCreationResult(result)));
-                Console.WriteLine($"[Alliance] Founding of «{name}» [{tag}] refused: result {result}.");
-            }
+            var result = await FoundAsync(owner, request);
+            if (result != SocialGroupOperationOk) await owner.SendAsync(new Game.AllianceCreationResultEvent(result));
         }
 
         /// <summary>
@@ -161,29 +132,28 @@ namespace Jondo.Unity.Server.Handlers
         /// the sheet, the banner emote and the redrawn character --, behind the empty mch the
         /// editor waits for to say «enhorabuena».
         /// </remarks>
-        public static async Task<int> FoundAsync(NetworkStream stream, long founder, string name, string tag,
-                                                 int symbol, int symbolColor, int background, int shape, int symbolRgb)
+        internal static async Task<Game.SocialGroupOperationResult> FoundAsync(GameSession session, Game.AllianceCreationValidRequest request)
         {
-            if (founder == 0) return AllianceProtocol.CreationRequirementUnmet;
-            if (AllianceStore.AllianceOf(founder) != null) return AllianceProtocol.CreationAlreadyInAlliance;
+            long founder = session.CharacterId;
+            if (founder == 0) return SocialGroupErrorRequirementUnmet;
+            if (AllianceStore.AllianceOf(founder) != null) return SocialGroupErrorAlreadyInGroup;
+            string name = request.AllianceName.Trim(), tag = request.AllianceTag.Trim();
+            if (!IsValidName(name)) return SocialGroupErrorNameInvalid;
+            if (!IsValidTag(tag)) return SocialGroupErrorTagInvalid;
+            if (AllianceStore.ByName(name) != null) return SocialGroupErrorNameAlreadyExists;
+            if (AllianceStore.ByTag(tag) != null) return SocialGroupErrorTagAlreadyExists;
+            if (request.AllianceEmblem is not { } emblem) return SocialGroupErrorEmblemInvalid;
+            if (!MayFound(session) || !await Equipment.TakeAsync(session, AllianceGemTemplate, 1)) return SocialGroupErrorRequirementUnmet;
 
-            name = (name ?? "").Trim();
-            tag = (tag ?? "").Trim();
-            if (!IsValidName(name)) return AllianceProtocol.CreationInvalidName;
-            if (!IsValidTag(tag)) return AllianceProtocol.CreationInvalidTag;
-            if (AllianceStore.ByName(name) != null) return AllianceProtocol.CreationNameUsed;
-            if (AllianceStore.ByTag(tag) != null) return AllianceProtocol.CreationTagUsed;
-            var session = SessionContext.Current;
-            if (!MayFound(session)) return AllianceProtocol.CreationRequirementUnmet;
-            if (!await Equipment.TakeAsync(session, AllianceGemTemplate, 1)) return AllianceProtocol.CreationRequirementUnmet;
-
-            var alliance = AllianceStore.Create(founder, name, tag, symbol, symbolColor, background, shape, symbolRgb);
-            await WriteAsync(stream, ConnectionProtocol.Push(Op.Mch, AllianceProtocol.BuildCreationResult(AllianceProtocol.CreationOk)));
+            // Inverse of MapActorMessages.Alliance: the historical SymbolColor column holds the background shape.
+            var alliance = AllianceStore.Create(founder, name, tag, emblem.SymbolShapeId, emblem.BackgroundShapeId,
+                emblem.BackgroundColor, 0, emblem.SymbolColor);
+            await session.SendAsync(new Game.AllianceCreationResultEvent(SocialGroupOperationOk));
             await SendJoinedAsync(session, alliance);
 
-            Console.WriteLine($"[Alliance] {SessionContext.State.CharacterName} founds «{name}» [{tag}] " +
+            Console.WriteLine($"[Alliance] {session.State.CharacterName} founds «{name}» [{tag}] " +
                               "and spends their alliance gem.");
-            return AllianceProtocol.CreationOk;
+            return SocialGroupOperationOk;
         }
 
         /// <summary>
@@ -229,7 +199,7 @@ namespace Jondo.Unity.Server.Handlers
         /// emblema», 28330 the moderation's): the leader gets the editor in its mode (mce). The potion
         /// goes only once the change is made. False if the item is not one of them.
         /// </summary>
-        public static async Task<bool> TryUsePotionAsync(NetworkStream stream, Equipment.Item item)
+        public static async Task<bool> TryUsePotionAsync(GameSession owner, Equipment.Item item)
         {
             bool name = false, emblem = false;
             foreach (var effect in DatabaseManager.GetItemEffectsData(DatabaseManager.GetItemTemplatePossibleEffects(item.Template)))
@@ -239,68 +209,21 @@ namespace Jondo.Unity.Server.Handlers
             }
             if (!name && !emblem) return false;
 
-            long who = SessionContext.State.CharacterId;
+            long who = owner.CharacterId;
             if (AllianceStore.AllianceOf(who) == null)
             {
-                await WarnAsync(NeedsAlliance);
+                await owner.SendAsync(InfoMessages.Error(NeedsAlliance));
                 return true;
             }
             if (AllianceStore.RankOf(who) != AllianceStore.RankLeader)
             {
-                await WarnAsync(MissingRight);
+                await owner.SendAsync(InfoMessages.Error(MissingRight));
                 return true;
             }
 
             _potions[who] = (item.Uid, name, emblem);
-            await WriteAsync(stream, ConnectionProtocol.Push(Op.Mce, AllianceProtocol.BuildModificationStarted(name, emblem)));
+            await owner.SendAsync(new Game.AllianceModificationStartedEvent(emblem, name));
             return true;
-        }
-
-        /// <summary>The new name and tag (mcg): f1 the name, f2 the tag.</summary>
-        public static async Task RenameAsync(NetworkStream stream, byte[] frame)
-        {
-            byte[] mcg = ConnectionProtocol.ReadPayload(frame, Op.Mcg);
-            if (mcg == null) return;
-            string name = "", tag = "";
-            foreach (var field in ProtoMessage.Parse(mcg).Fields)
-            {
-                if (field.FieldNumber == 1 && field.WireType == 2) name = System.Text.Encoding.UTF8.GetString(field.BytesValue);
-                else if (field.FieldNumber == 2 && field.WireType == 2) tag = System.Text.Encoding.UTF8.GetString(field.BytesValue);
-            }
-            await ModifyAsync(stream, name, tag, null);
-        }
-
-        /// <summary>The new emblem (mcz): f1 the lld.</summary>
-        public static async Task ReEmblemAsync(NetworkStream stream, byte[] frame)
-        {
-            byte[] mcz = ConnectionProtocol.ReadPayload(frame, Op.Mcz);
-            if (mcz == null) return;
-            var lld = ProtoMessage.Parse(mcz).Fields.Find(f => f.FieldNumber == 1 && f.WireType == 2);
-            await ModifyAsync(stream, null, null, lld == null ? new int[6] : ReadEmblem(lld.BytesValue));
-        }
-
-        /// <summary>A new name, tag and emblem at once (mcy): f1 the lld, f2 the name, f4 the tag.</summary>
-        public static async Task ModifyAllAsync(NetworkStream stream, byte[] frame)
-        {
-            byte[] mcy = ConnectionProtocol.ReadPayload(frame, Op.Mcy);
-            if (mcy == null) return;
-            string name = "", tag = "";
-            int[] emblem = new int[6];
-            foreach (var field in ProtoMessage.Parse(mcy).Fields)
-            {
-                if (field.FieldNumber == 2 && field.WireType == 2) name = System.Text.Encoding.UTF8.GetString(field.BytesValue);
-                else if (field.FieldNumber == 4 && field.WireType == 2) tag = System.Text.Encoding.UTF8.GetString(field.BytesValue);
-                else if (field.FieldNumber == 1 && field.WireType == 2) emblem = ReadEmblem(field.BytesValue);
-            }
-            await ModifyAsync(stream, name, tag, emblem);
-        }
-
-        private static int[] ReadEmblem(byte[] lld)
-        {
-            var emblem = new int[6];
-            foreach (var e in ProtoMessage.Parse(lld).Fields)
-                if (e.WireType == 0 && e.FieldNumber is >= 1 and <= 5) emblem[e.FieldNumber] = (int)e.VarIntValue;
-            return emblem;
         }
 
         /// <summary>
@@ -309,49 +232,50 @@ namespace Jondo.Unity.Server.Handlers
         /// success (mcn), and every member connected gets the alliance anew -- belonging, his
         /// character redrawn -- with «Se ha cambiado el nombre / el emblema de la alianza».
         /// </summary>
-        private static async Task ModifyAsync(NetworkStream stream, string name, string tag, int[] emblem)
+        internal static async Task ModifyAsync(GameSession owner, string name, string tag, Game.SocialEmblem emblem, bool changeEmblem)
         {
-            long who = SessionContext.State.CharacterId;
+            long who = owner.CharacterId;
             var alliance = AllianceStore.AllianceOf(who);
             if (alliance == null || !_potions.TryGetValue(who, out var potion)) return;
 
-            int result = AllianceProtocol.CreationOk;
-            if (name != null)
+            var result = SocialGroupOperationOk;
+            if (AllianceStore.RankOf(who) != AllianceStore.RankLeader || (name != null && !potion.Name) || (changeEmblem && !potion.Emblem))
+                result = SocialGroupErrorRequirementUnmet;
+            else if (changeEmblem && emblem == null)
+                result = SocialGroupErrorEmblemInvalid;
+            else if (name != null)
             {
                 name = name.Trim();
                 tag = (tag ?? "").Trim();
                 var byName = AllianceStore.ByName(name);
                 var byTag = AllianceStore.ByTag(tag);
-                if (!potion.Name || AllianceStore.RankOf(who) != AllianceStore.RankLeader) result = AllianceProtocol.CreationRequirementUnmet;
-                else if (!IsValidName(name)) result = AllianceProtocol.CreationInvalidName;
-                else if (!IsValidTag(tag)) result = AllianceProtocol.CreationInvalidTag;
-                else if (byName != null && byName.Id != alliance.Id) result = AllianceProtocol.CreationNameUsed;
-                else if (byTag != null && byTag.Id != alliance.Id) result = AllianceProtocol.CreationTagUsed;
+                if (!IsValidName(name)) result = SocialGroupErrorNameInvalid;
+                else if (!IsValidTag(tag)) result = SocialGroupErrorTagInvalid;
+                else if (byName != null && byName.Id != alliance.Id) result = SocialGroupErrorNameAlreadyExists;
+                else if (byTag != null && byTag.Id != alliance.Id) result = SocialGroupErrorTagAlreadyExists;
             }
-            if (result == AllianceProtocol.CreationOk && emblem != null
-                && (!potion.Emblem || AllianceStore.RankOf(who) != AllianceStore.RankLeader))
-                result = AllianceProtocol.CreationRequirementUnmet;
-            if (result == AllianceProtocol.CreationOk && !await ItemUseHandler.SpendOneAsync(SessionContext.Current, potion.Uid))
-                result = AllianceProtocol.CreationRequirementUnmet;
+            if (result == SocialGroupOperationOk && !await ItemUseHandler.SpendOneAsync(owner, potion.Uid))
+                result = SocialGroupErrorRequirementUnmet;
 
-            await WriteAsync(stream, ConnectionProtocol.Push(Op.Mcn, AllianceProtocol.BuildModificationResult(result)));
-            if (result != AllianceProtocol.CreationOk) return;
+            await owner.SendAsync(new Game.AllianceModificationResultEvent(result));
+            if (result != SocialGroupOperationOk) return;
 
             _potions.TryRemove(who, out _);
             if (name != null) alliance = AllianceStore.Rename(alliance.Id, name, tag);
-            if (emblem != null)
-                alliance = AllianceStore.SetEmblem(alliance.Id, emblem[1], emblem[2], emblem[3], emblem[4], emblem[5]);
+            if (changeEmblem)
+                alliance = AllianceStore.SetEmblem(alliance.Id, emblem.SymbolShapeId, emblem.BackgroundShapeId,
+                    emblem.BackgroundColor, alliance.EmblemBackgroundShape, emblem.SymbolColor);
 
             var said = InfoMessages.Message(name != null ? NameChanged : EmblemChanged);
             foreach (var member in AllianceStore.Members(alliance.Id))
             {
                 var session = SessionRegistry.FindByCharacter(member.CharacterId);
-                if (session?.Stream == null) continue;
-                await session.SendAsync(ConnectionProtocol.Push(Op.Mbz, AllianceProtocol.BuildMembership(alliance, member.Rank)));
+                if (session == null) continue;
+                await session.SendAsync(new Game.AllianceMembershipEvent(member.Rank, MapActorMessages.Alliance(alliance)));
                 await session.SendAsync(said);
-                await RedrawAsync(session.Stream, member.CharacterId);
+                await RedrawAsync(member.CharacterId);
             }
-            Console.WriteLine($"[Alliance] «{alliance.Name}» [{alliance.Tag}] changed by {SessionContext.State.CharacterName}.");
+            Console.WriteLine($"[Alliance] «{alliance.Name}» [{alliance.Tag}] changed by {owner.State.CharacterName}.");
         }
 
         // ─── Joining ────────────────────────────────────────────────────────────
@@ -367,11 +291,12 @@ namespace Jondo.Unity.Server.Handlers
             long characterId = session.CharacterId;
             int rank = AllianceStore.RankOf(characterId);
             await AllianceRankService.Live.SendAsync(session, alliance.Id);
-            await session.SendAsync(ConnectionProtocol.Push(Op.Mbz, AllianceProtocol.BuildMembership(alliance, rank)));
+            var identity = MapActorMessages.Alliance(alliance);
+            await session.SendAsync(new Game.AllianceMembershipEvent(rank, identity));
             await session.SendAsync(Information(alliance));
-            await session.SendAsync(ConnectionProtocol.Push(Op.Mca, AllianceProtocol.BuildJoined(alliance, rank)));
-            await session.SendAsync(ConnectionProtocol.Push(Op.Khi, AllianceProtocol.BuildEmote()));
-            await RedrawAsync(session.Stream, characterId);
+            await session.SendAsync(new Game.AllianceJoinedEvent(rank, identity));
+            await session.SendAsync(new Game.EmoteAddedEvent(AllianceProtocol.BannerEmote));
+            await RedrawAsync(characterId);
             await SendNoticesAsync(session, alliance);
         }
 
@@ -391,42 +316,35 @@ namespace Jondo.Unity.Server.Handlers
             await SendJoinedAsync(session, alliance);
             var row = RowOf(AllianceStore.MemberOf(characterId));
             if (row != null)
-                await TellMembersAsync(alliance, ConnectionProtocol.Push(Op.Mbv, AllianceProtocol.BuildMemberUpdate(row.Value)), characterId);
+                await SendMemberUpdateAsync(alliance, row.Value, characterId);
         }
 
         /// <summary>
         /// Joining from the directory (mac): f1 the alliance's uuid. «E X A M P L E» took the
         /// character at once, as an alliance with an open recruitment does.
         /// </summary>
-        public static async Task JoinAsync(NetworkStream stream, byte[] frame)
+        internal static async Task JoinAsync(GameSession owner, Game.AllianceRecruitmentAutomaticJoinRequest request)
         {
-            byte[] mac = ConnectionProtocol.ReadPayload(frame, Op.Mac);
-            if (mac == null) return;
-
-            string uuid = "";
-            foreach (var field in ProtoMessage.Parse(mac).Fields)
-                if (field.FieldNumber == 1 && field.WireType == 2) uuid = System.Text.Encoding.UTF8.GetString(field.BytesValue);
-
-            long who = SessionContext.State.CharacterId;
-            var alliance = AllianceStore.ByUuid(uuid);
+            long who = owner.CharacterId;
+            var alliance = AllianceStore.ByUuid(request.AllianceUid);
             if (who == 0 || alliance == null || AllianceStore.AllianceOf(who) != null) return;
 
             var profile = AllianceStore.ProfileOf(alliance.Id);
-            if (SessionContext.State.CharacterLevel < Math.Max(AllianceStore.MinimumLevel, profile.MinLevel))
+            if (owner.State.CharacterLevel < Math.Max(AllianceStore.MinimumLevel, profile.MinLevel))
             {
-                await WarnAsync(JoinTooLow);
+                await owner.SendAsync(InfoMessages.Error(JoinTooLow));
                 return;
             }
             if (profile.Recruitment != AllianceStore.RecruitmentOpen) return;
             if (AllianceStore.IsFull(alliance.Id))
             {
-                await WarnAsync(AllianceFull);
+                await owner.SendAsync(InfoMessages.Error(AllianceFull));
                 return;
             }
 
             AllianceStore.Join(who, alliance.Id);
-            await WelcomeAsync(SessionContext.Current, alliance);
-            Console.WriteLine($"[Alliance] {SessionContext.State.CharacterName} joins «{alliance.Name}».");
+            await WelcomeAsync(owner, alliance);
+            Console.WriteLine($"[Alliance] {owner.State.CharacterName} joins «{alliance.Name}».");
         }
 
         // ─── Leaving and expelling ──────────────────────────────────────────────
@@ -435,20 +353,13 @@ namespace Jondo.Unity.Server.Handlers
         /// Expelling (mcc): f1 the member. With one's own id it is leaving, which is how the capture
         /// leaves «E X A M P L E». Anybody else takes the right to expel.
         /// </summary>
-        public static async Task ExpelAsync(NetworkStream stream, byte[] frame)
+        internal static async Task ExpelAsync(GameSession owner, Game.AllianceKickRequest request)
         {
-            byte[] mcc = ConnectionProtocol.ReadPayload(frame, Op.Mcc);
-            if (mcc == null) return;
-
-            long target = 0;
-            foreach (var field in ProtoMessage.Parse(mcc).Fields)
-                if (field.FieldNumber == 1 && field.WireType == 0) target = field.VarIntValue;
-
-            long who = SessionContext.State.CharacterId;
+            long target = request.KickedId, who = owner.CharacterId;
             if (who == 0 || target == 0) return;
             if (target == who)
             {
-                await LeaveAsync(stream, who);
+                await LeaveAsync(owner);
                 return;
             }
 
@@ -457,7 +368,7 @@ namespace Jondo.Unity.Server.Handlers
             if (alliance == null || victim == null || victim.AllianceId != alliance.Id) return;
             if (!AllianceStore.HasRight(who, AllianceData.Expel) || victim.Rank == AllianceStore.RankLeader)
             {
-                await WarnAsync(MissingRight);
+                await owner.SendAsync(InfoMessages.Error(MissingRight));
                 return;
             }
 
@@ -469,12 +380,12 @@ namespace Jondo.Unity.Server.Handlers
             {
                 using (SessionContext.Push(expelled))
                 {
-                    await GoneAsync(expelled.Stream, alliance, target);
+                    await GoneAsync(expelled, alliance);
                 }
             }
 
-            await SessionContext.Current.SendAsync(InfoMessages.Message(YouExpelled, name));
-            await TellMembersAsync(alliance, ConnectionProtocol.Push(Op.Mby, AllianceProtocol.BuildMemberGone(target)));
+            await owner.SendAsync(InfoMessages.Message(YouExpelled, name));
+            await TellMembersAsync(alliance, new Game.AllianceMemberLeavingEvent(target));
             await TellMembersAsync(alliance, InfoMessages.Message(WasExpelled, name), who);
             Console.WriteLine($"[Alliance] {name} expelled from «{alliance.Name}».");
         }
@@ -483,13 +394,14 @@ namespace Jondo.Unity.Server.Handlers
         /// Leaving one's alliance. A leader hands it on -- the new leader learns his rank, and the
         /// others his line --; the last one out takes it with him.
         /// </summary>
-        public static async Task LeaveAsync(NetworkStream stream, long who)
+        private static async Task LeaveAsync(GameSession owner)
         {
+            long who = owner.CharacterId;
             var departure = AllianceStore.Leave(who);
             if (departure == null) return;
 
-            await GoneAsync(stream, departure.Alliance, who);
-            await DepartedAsync(departure, who, SessionContext.State.CharacterName ?? "");
+            await GoneAsync(owner, departure.Alliance);
+            await DepartedAsync(departure, who, owner.State.CharacterName ?? "");
         }
 
         /// <summary>
@@ -507,7 +419,7 @@ namespace Jondo.Unity.Server.Handlers
             }
             else
             {
-                await TellMembersAsync(alliance, ConnectionProtocol.Push(Op.Mby, AllianceProtocol.BuildMemberGone(who)));
+                await TellMembersAsync(alliance, new Game.AllianceMemberLeavingEvent(who));
                 if (name.Length > 0)
                     await TellMembersAsync(alliance, InfoMessages.Message(HasLeft, name));
                 if (departure.NewLeader != 0) await RankChangedAsync(alliance, departure.NewLeader);
@@ -546,33 +458,32 @@ namespace Jondo.Unity.Server.Handlers
         /// emote taken (khj 98), «Ya no formas parte de la alianza» with its name, the empty mbt that
         /// empties the window, and the character redrawn without the tag.
         /// </summary>
-        private static async Task GoneAsync(NetworkStream stream, AllianceStore.Alliance alliance, long characterId)
+        private static async Task GoneAsync(GameSession owner, AllianceStore.Alliance alliance)
         {
-            await WriteAsync(stream, ConnectionProtocol.Push(Op.Khj, AllianceProtocol.BuildEmote()));
-            await SessionContext.Current.SendAsync(InfoMessages.Message(NoLongerMember, alliance.Name));
-            await WriteAsync(stream, ConnectionProtocol.Push(Op.Mbt, Array.Empty<byte>()));
-            await RedrawAsync(stream, characterId);
+            await owner.SendAsync(new Game.EmoteRemovedEvent(AllianceProtocol.BannerEmote));
+            await owner.SendAsync(InfoMessages.Message(NoLongerMember, alliance.Name));
+            await owner.SendAsync(new Game.AllianceLeftEvent());
+            await RedrawAsync(owner.CharacterId);
         }
 
         // ─── The window and the directory ───────────────────────────────────────
 
         /// <summary>The alliance window's sheet is asked for (mcf): the mcx with the card and the members.</summary>
-        public static async Task SheetAsync(NetworkStream stream)
+        internal static async Task SheetAsync(GameSession owner)
         {
-            long who = SessionContext.State.CharacterId;
-            var alliance = who == 0 ? null : AllianceStore.AllianceOf(who);
+            var alliance = AllianceStore.AllianceOf(owner.CharacterId);
             if (alliance == null) return;
-            await SessionContext.Current.SendAsync(Information(alliance));
+            await owner.SendAsync(Information(alliance));
         }
 
         // ─── Ranks and rights ───────────────────────────────────────────────────
 
         /// <summary>The ranks are asked for (mbg), when the rights window loads: the mbm.</summary>
-        public static async Task RanksAsync(NetworkStream stream)
+        internal static async Task RanksAsync(GameSession owner)
         {
-            var alliance = MyAlliance();
+            var alliance = AllianceStore.AllianceOf(owner.CharacterId);
             if (alliance == null) return;
-            await AllianceRankService.Live.SendAsync(SessionContext.Current, alliance.Id);
+            await AllianceRankService.Live.SendAsync(owner, alliance.Id);
         }
 
         /// <summary>
@@ -593,22 +504,13 @@ namespace Jondo.Unity.Server.Handlers
         /// Creating a rank (mbj): f1 its icon, f3 its name, f4 the rank it is created after -- the
         /// window's m_currentRankIconId, name and m_parentRank, read in Ghidra.
         /// </summary>
-        public static async Task CreateRankAsync(NetworkStream stream, byte[] frame)
+        internal static async Task CreateRankAsync(GameSession owner, Game.AllianceRankCreationRequest request)
         {
-            byte[] mbj = ConnectionProtocol.ReadPayload(frame, Op.Mbj);
-            var alliance = MyAlliance();
-            if (mbj == null || alliance == null) return;
-
-            int icon = 0, after = 0;
-            string name = "";
-            foreach (var field in ProtoMessage.Parse(mbj).Fields)
-            {
-                if (field.FieldNumber == 1 && field.WireType == 0) icon = (int)field.VarIntValue;
-                else if (field.FieldNumber == 4 && field.WireType == 0) after = (int)field.VarIntValue;
-                else if (field.FieldNumber == 3 && field.WireType == 2) name = System.Text.Encoding.UTF8.GetString(field.BytesValue).Trim();
-            }
-
-            long who = SessionContext.State.CharacterId;
+            long who = owner.CharacterId;
+            var alliance = AllianceStore.AllianceOf(who);
+            if (alliance == null) return;
+            int after = request.ParentRankId;
+            string name = request.Name.Trim();
             var ranks = AllianceStore.Ranks(alliance.Id);
             var parent = ranks.FirstOrDefault(r => r.Id == after);
             var own = ranks.FirstOrDefault(r => r.Id == AllianceStore.RankOf(who));
@@ -617,11 +519,11 @@ namespace Jondo.Unity.Server.Handlers
                                         parent != null && parent.Order >= own.Order));
             if (!IsValidRankName(name) || parent == null || parent.Id == AllianceStore.RankNewcomer || !may)
             {
-                await WarnAsync(MissingRight);
+                await owner.SendAsync(InfoMessages.Error(MissingRight));
                 return;
             }
 
-            var created = AllianceStore.CreateRank(alliance.Id, name, icon, after);
+            var created = AllianceStore.CreateRank(alliance.Id, name, request.GfxId, after);
             await RanksChangedAsync(alliance);
             Console.WriteLine($"[Alliance] Rank {created.Id} «{created.Name}» created in «{alliance.Name}».");
         }
@@ -632,26 +534,21 @@ namespace Jondo.Unity.Server.Handlers
                !name.Contains(AllianceStore.RankKeyPrefix, StringComparison.OrdinalIgnoreCase);
 
         /// <summary>A rank renamed or given another icon (mbd): f1 the rank as the editor leaves it.</summary>
-        public static async Task EditRankAsync(NetworkStream stream, byte[] frame)
+        internal static async Task EditRankAsync(GameSession owner, Game.AllianceRankUpdateRequest request)
         {
-            byte[] mbd = ConnectionProtocol.ReadPayload(frame, Op.Mbd);
-            var alliance = MyAlliance();
-            if (mbd == null || alliance == null) return;
-            var inner = ProtoMessage.Parse(mbd).Fields.Find(f => f.FieldNumber == 1 && f.WireType == 2);
-            if (inner == null) return;
-
-            var sent = AllianceProtocol.ReadRank(inner.BytesValue);
+            var alliance = AllianceStore.AllianceOf(owner.CharacterId);
+            if (alliance == null || request.Rank is not { } sent) return;
             var rank = AllianceStore.Ranks(alliance.Id).FirstOrDefault(r => r.Id == sent.Id);
             string name = (sent.Name ?? "").Trim();
             if (rank == null || !rank.Flag || !IsValidRankName(name) ||
-                !MayManageRank(SessionContext.State.CharacterId, rank))
+                !MayManageRank(owner.CharacterId, rank))
             {
-                await WarnAsync(MissingRight);
+                await owner.SendAsync(InfoMessages.Error(MissingRight));
                 return;
             }
 
             rank.Name = name;
-            rank.Icon = sent.Icon;
+            rank.Icon = sent.OrderAndGfx?.GfxId ?? rank.Icon;
             AllianceStore.SaveRank(rank);
             await RanksChangedAsync(alliance);
             Console.WriteLine($"[Alliance] Rank {rank.Id} of «{alliance.Name}» is now «{rank.Name}».");
@@ -661,28 +558,20 @@ namespace Jondo.Unity.Server.Handlers
         /// Removing a rank (mbk): f1 the rank its members go to, f2 the rank removed. Neither the
         /// leader's nor the newcomers' can go.
         /// </summary>
-        public static async Task RemoveRankAsync(NetworkStream stream, byte[] frame)
+        internal static async Task RemoveRankAsync(GameSession owner, Game.AllianceRankDeletionRequest request)
         {
-            byte[] mbk = ConnectionProtocol.ReadPayload(frame, Op.Mbk);
-            var alliance = MyAlliance();
-            if (mbk == null || alliance == null) return;
-
-            int replacement = 0, removed = 0;
-            foreach (var field in ProtoMessage.Parse(mbk).Fields)
-            {
-                if (field.FieldNumber == 1 && field.WireType == 0) replacement = (int)field.VarIntValue;
-                else if (field.FieldNumber == 2 && field.WireType == 0) removed = (int)field.VarIntValue;
-            }
-
+            long who = owner.CharacterId;
+            var alliance = AllianceStore.AllianceOf(who);
+            if (alliance == null) return;
+            var (removed, replacement) = request;
             var ranks = AllianceStore.Ranks(alliance.Id);
-            long who = SessionContext.State.CharacterId;
             var gone = ranks.FirstOrDefault(r => r.Id == removed);
             var into = ranks.FirstOrDefault(r => r.Id == replacement);
             if (gone == null || into == null || !MayManageRank(who, gone) ||
                 (into.Id != AllianceStore.RankNewcomer && !MayManageRank(who, into)) ||
                 !AllianceStore.RemoveRank(alliance.Id, removed, replacement))
             {
-                await WarnAsync(MissingRight);
+                await owner.SendAsync(InfoMessages.Error(MissingRight));
                 return;
             }
 
@@ -697,29 +586,33 @@ namespace Jondo.Unity.Server.Handlers
         /// is taken for the ranks the member may manage, and the names and icons of the modifiable
         /// ones; the leader's stays first and the newcomers' last.
         /// </summary>
-        public static async Task ReorderRanksAsync(NetworkStream stream, byte[] frame)
+        internal static async Task ReorderRanksAsync(GameSession owner, Game.AllianceRankUpdateAllRequest request)
         {
-            byte[] mbn = ConnectionProtocol.ReadPayload(frame, Op.Mbn);
-            var alliance = MyAlliance();
-            if (mbn == null || alliance == null) return;
-
-            long who = SessionContext.State.CharacterId;
+            long who = owner.CharacterId;
+            var alliance = AllianceStore.AllianceOf(who);
+            if (alliance == null || request.Ranks.Count == 0) return;
             var ranks = AllianceStore.Ranks(alliance.Id);
-            var sentOrder = new Dictionary<int, int>();
-            foreach (var field in ProtoMessage.Parse(mbn).Fields)
+            int ownRankId = AllianceStore.RankOf(who);
+            var own = ranks.FirstOrDefault(r => r.Id == ownRankId);
+            if (own == null || (own.Id != AllianceStore.RankLeader && !AllianceStore.HasRight(who, AllianceData.ManageRanks)))
             {
-                if (field.FieldNumber != 1 || field.WireType != 2) continue;
-                var sent = AllianceProtocol.ReadRank(field.BytesValue);
+                await owner.SendAsync(InfoMessages.Error(MissingRight));
+                return;
+            }
+            var sentOrder = new Dictionary<int, int>();
+            foreach (var sent in request.Ranks)
+            {
                 var rank = ranks.FirstOrDefault(r => r.Id == sent.Id);
-                if (rank == null || !MayManageRank(who, rank)) continue;
-                sentOrder[rank.Id] = sent.Order;
+                if (rank == null || rank.Order <= own.Order || sent.OrderAndGfx is not { } display) continue;
+                sentOrder[rank.Id] = Math.Max(own.Order + 1, display.Order);
                 if (rank.Flag && IsValidRankName((sent.Name ?? "").Trim()))
                 {
                     rank.Name = sent.Name.Trim();
-                    rank.Icon = sent.Icon;
+                    rank.Icon = display.GfxId;
                 }
             }
 
+            if (sentOrder.Count == 0) return;
             // The new order, as a ranking: what was sent for the ranks it may move, what they had
             // for the others; the leader first and the newcomers last whatever came.
             int position = 0;
@@ -737,52 +630,23 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         /// <summary>A rank's rights (mbl): f2 the rights, f3 the rank. The leader's keep every one.</summary>
-        public static async Task SetRightsAsync(NetworkStream stream, byte[] frame)
+        internal static async Task SetRightsAsync(GameSession owner, Game.AllianceRightsUpdateRequest request)
         {
-            byte[] mbl = ConnectionProtocol.ReadPayload(frame, Op.Mbl);
-            var alliance = MyAlliance();
-            if (mbl == null || alliance == null) return;
-
-            int rankId = 0;
-            var rights = new List<int>();
-            foreach (var field in ProtoMessage.Parse(mbl).Fields)
-            {
-                if (field.FieldNumber == 3 && field.WireType == 0) rankId = (int)field.VarIntValue;
-                else if (field.FieldNumber == 2 && field.WireType == 0) rights.Add((int)field.VarIntValue);
-                else if (field.FieldNumber == 2 && field.WireType == 2) rights.AddRange(PackedInts(field.BytesValue));
-            }
-
-            var rank = AllianceStore.Ranks(alliance.Id).FirstOrDefault(r => r.Id == rankId);
+            var alliance = AllianceStore.AllianceOf(owner.CharacterId);
+            if (alliance == null) return;
+            var rank = AllianceStore.Ranks(alliance.Id).FirstOrDefault(r => r.Id == request.RankId);
             if (rank == null || rank.Id == AllianceStore.RankLeader ||
-                !MayManageRank(SessionContext.State.CharacterId, rank))
+                !MayManageRank(owner.CharacterId, rank))
             {
-                await WarnAsync(MissingRight);
+                await owner.SendAsync(InfoMessages.Error(MissingRight));
                 return;
             }
 
             var known = AllianceData.Rights.Select(r => r.Id).ToHashSet();
-            rank.Rights = rights.Distinct().Where(r => known.Count == 0 || known.Contains(r)).ToList();
+            rank.Rights = request.Rights.Distinct().Where(r => known.Count == 0 || known.Contains(r)).ToList();
             AllianceStore.SaveRank(rank);
             await RanksChangedAsync(alliance);
             Console.WriteLine($"[Alliance] Rank {rank.Id} of «{alliance.Name}»: rights {string.Join(",", rank.Rights)}.");
-        }
-
-        private static IEnumerable<int> PackedInts(byte[] bytes)
-        {
-            int i = 0;
-            while (i < bytes.Length)
-            {
-                ulong value = 0;
-                int shift = 0;
-                while (i < bytes.Length)
-                {
-                    byte b = bytes[i++];
-                    value |= (ulong)(b & 0x7F) << shift;
-                    if ((b & 0x80) == 0) break;
-                    shift += 7;
-                }
-                yield return (int)value;
-            }
         }
 
         /// <summary>
@@ -790,21 +654,12 @@ namespace Jondo.Unity.Server.Handlers
         /// inferiores al mío», and both the member's rank and the new one below one's own. The
         /// leader giving his own rank hands the alliance over, and takes the rank under it.
         /// </summary>
-        public static async Task SetMemberRankAsync(NetworkStream stream, byte[] frame)
+        internal static async Task SetMemberRankAsync(GameSession owner, Game.AllianceRankChangeRequest request)
         {
-            byte[] mbo = ConnectionProtocol.ReadPayload(frame, Op.Mbo);
-            var alliance = MyAlliance();
-            if (mbo == null || alliance == null) return;
-
-            int rankId = 0;
-            long target = 0;
-            foreach (var field in ProtoMessage.Parse(mbo).Fields)
-            {
-                if (field.FieldNumber == 1 && field.WireType == 0) rankId = (int)field.VarIntValue;
-                else if (field.FieldNumber == 2 && field.WireType == 0) target = field.VarIntValue;
-            }
-
-            long who = SessionContext.State.CharacterId;
+            long who = owner.CharacterId;
+            var alliance = AllianceStore.AllianceOf(who);
+            if (alliance == null) return;
+            var (target, rankId) = request;
             var member = AllianceStore.MemberOf(target);
             var ranks = AllianceStore.Ranks(alliance.Id);
             var newRank = ranks.FirstOrDefault(r => r.Id == rankId);
@@ -814,7 +669,7 @@ namespace Jondo.Unity.Server.Handlers
             bool leader = AllianceStore.RankOf(who) == AllianceStore.RankLeader;
             if (newRank.Id == AllianceStore.RankLeader)
             {
-                if (!leader) { await WarnAsync(MissingRight); return; }
+                if (!leader) { await owner.SendAsync(InfoMessages.Error(MissingRight)); return; }
                 var second = ranks.Where(r => r.Id != AllianceStore.RankLeader).OrderBy(r => r.Order).First();
                 AllianceStore.SetRank(target, AllianceStore.RankLeader);
                 AllianceStore.SetRank(who, second.Id);
@@ -827,7 +682,7 @@ namespace Jondo.Unity.Server.Handlers
             if (!leader && (!AllianceStore.HasRight(who, AllianceData.AssignRanks) ||
                             !MayManageRankOrder(who, newRank) || !MayManageRankOrder(who, oldRank)))
             {
-                await WarnAsync(MissingRight);
+                await owner.SendAsync(InfoMessages.Error(MissingRight));
                 return;
             }
 
@@ -856,49 +711,34 @@ namespace Jondo.Unity.Server.Handlers
         {
             var row = RowOf(AllianceStore.MemberOf(characterId));
             if (row != null)
-                await TellMembersAsync(alliance, ConnectionProtocol.Push(Op.Mbv, AllianceProtocol.BuildMemberUpdate(row.Value)));
+                await SendMemberUpdateAsync(alliance, row.Value);
             var session = SessionRegistry.FindByCharacter(characterId);
             if (session != null)
-                await session.SendAsync(ConnectionProtocol.Push(Op.Mbz,
-                    AllianceProtocol.BuildMembership(alliance, AllianceStore.RankOf(characterId))));
+                await session.SendAsync(new Game.AllianceMembershipEvent(AllianceStore.RankOf(characterId), MapActorMessages.Alliance(alliance)));
         }
 
-        private static Task WarnAsync(int messageId) => SessionContext.Current.SendAsync(InfoMessages.Error(messageId));
-
         // ─── The alliance message and the bulletin ──────────────────────────────
-
-        /// <summary>The alliance message (mcs): f1 the text. Everybody connected gets the mcm.</summary>
-        public static Task SetMessageAsync(NetworkStream stream, byte[] frame)
-            => SetNoticeAsync(stream, frame, Op.Mcs, AllianceStore.NoticeMessage, Op.Mdf);
-
-        /// <summary>The bulletin (mdg): f1 the text. Everybody connected gets the mcr.</summary>
-        public static Task SetBulletinAsync(NetworkStream stream, byte[] frame)
-            => SetNoticeAsync(stream, frame, Op.Mdg, AllianceStore.NoticeBulletin, Op.Mco);
 
         /// <summary>
         /// A notice written: it takes «Modificar el mensaje de alianza», and without it the window is
         /// told why (mdf / mco, «no rights»).
         /// </summary>
-        private static async Task SetNoticeAsync(NetworkStream stream, byte[] frame, string request, int kind,
-                                                 string refusal)
+        internal static async Task SetNoticeAsync(GameSession owner, int kind, string text)
         {
-            byte[] payload = ConnectionProtocol.ReadPayload(frame, request);
-            var alliance = MyAlliance();
-            if (payload == null || alliance == null) return;
-
-            string text = "";
-            foreach (var field in ProtoMessage.Parse(payload).Fields)
-                if (field.FieldNumber == 1 && field.WireType == 2) text = System.Text.Encoding.UTF8.GetString(field.BytesValue);
-
-            long who = SessionContext.State.CharacterId;
+            long who = owner.CharacterId;
+            var alliance = AllianceStore.AllianceOf(who);
+            if (alliance == null) return;
             if (!AllianceStore.HasRight(who, AllianceData.EditMessage))
             {
-                await WriteAsync(stream, ConnectionProtocol.Push(refusal, AllianceProtocol.BuildNoticeRefused(AllianceProtocol.NoticeNoRights)));
+                const Game.SocialNoticeError reason = Game.SocialNoticeError.SocialNoticeInvalidRights;
+                Game.GameEvent refusal = kind == AllianceStore.NoticeMessage
+                    ? new Game.AllianceMotdSetErrorEvent(reason) : new Game.AllianceBulletinSetErrorEvent(reason);
+                await owner.SendAsync(refusal);
                 return;
             }
 
             var notice = new AllianceStore.Notice(text, DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
-                                                  SessionContext.State.CharacterName ?? "", who);
+                                                  owner.State.CharacterName ?? "", who);
             AllianceStore.SetNotice(alliance.Id, kind, notice);
             await AllianceNoticeService.Live.BroadcastAsync(alliance.Id, kind, notice);
         }
@@ -919,81 +759,64 @@ namespace Jondo.Unity.Server.Handlers
         /// gets his application back (lzx) and the line; whoever manages applications, the
         /// notification (mad) and the new line of the list (mbb).
         /// </summary>
-        public static async Task ApplyAsync(NetworkStream stream, byte[] frame)
+        internal static async Task ApplyAsync(GameSession owner, Game.AllianceApplicationSubmitRequest request)
         {
-            byte[] mai = ConnectionProtocol.ReadPayload(frame, Op.Mai);
-            if (mai == null) return;
-            string uuid = "", message = "";
-            foreach (var field in ProtoMessage.Parse(mai).Fields)
-            {
-                if (field.FieldNumber == 1 && field.WireType == 2) uuid = System.Text.Encoding.UTF8.GetString(field.BytesValue);
-                else if (field.FieldNumber == 2 && field.WireType == 2) message = System.Text.Encoding.UTF8.GetString(field.BytesValue);
-            }
-
-            long who = SessionContext.State.CharacterId;
-            var alliance = AllianceStore.ByUuid(uuid);
+            long who = owner.CharacterId;
+            var alliance = AllianceStore.ByUuid(request.AllianceUid);
             if (who == 0 || alliance == null || AllianceStore.AllianceOf(who) != null) return;
             var profile = AllianceStore.ProfileOf(alliance.Id);
-            if (SessionContext.State.CharacterLevel < Math.Max(AllianceStore.MinimumLevel, profile.MinLevel))
+            if (owner.State.CharacterLevel < Math.Max(AllianceStore.MinimumLevel, profile.MinLevel))
             {
-                await WarnAsync(JoinTooLow);
+                await owner.SendAsync(InfoMessages.Error(JoinTooLow));
                 return;
             }
 
             var previous = AllianceStore.ApplicationOf(who);
-            var application = AllianceStore.Apply(who, alliance.Id, message);
+            var application = AllianceStore.Apply(who, alliance.Id, request.Text);
             if (previous != null && previous.AllianceId != alliance.Id)
                 await ApplicationGoneAsync(previous, who);
 
             var row = RowOf(application);
             if (row == null) return;
-            await SessionContext.Current.SendAsync(OwnApplication(row.Value, alliance));
-            await SessionContext.Current.SendAsync(InfoMessages.Message(ApplicationSent));
-            await TellManagersAsync(alliance, ConnectionProtocol.Push(Op.Mad,
-                AllianceProtocol.BuildApplicationArrived(who, row.Value.Name)));
-            await TellManagersAsync(alliance, ConnectionProtocol.Push(Op.Mbb,
-                AllianceProtocol.BuildApplicationsMoved(AllianceProtocol.ApplicationAdded, row.Value, 0)));
+            var applied = OwnApplication(row.Value, alliance);
+            await owner.SendAsync(applied);
+            await owner.SendAsync(InfoMessages.Message(ApplicationSent));
+            await TellManagersAsync(alliance, new Game.AllianceApplicationReceivedEvent(who, row.Value.Name));
+            await TellManagersAsync(alliance, new Game.AllianceApplicationModifiedEvent(
+                Game.SocialApplicationState.ApplicationAdded, applied.ApplicationInformation, 0));
             Console.WriteLine($"[Alliance] {row.Value.Name} applies to «{alliance.Name}».");
         }
 
         /// <summary>Rewriting one's application (mae): f1 the message, f2 the alliance's uuid.</summary>
-        public static async Task RewriteApplicationAsync(NetworkStream stream, byte[] frame)
+        internal static async Task RewriteApplicationAsync(GameSession owner, Game.AllianceApplicationUpdateRequest request)
         {
-            byte[] mae = ConnectionProtocol.ReadPayload(frame, Op.Mae);
-            if (mae == null) return;
-            string message = "", uuid = "";
-            foreach (var field in ProtoMessage.Parse(mae).Fields)
-            {
-                if (field.FieldNumber == 1 && field.WireType == 2) message = System.Text.Encoding.UTF8.GetString(field.BytesValue);
-                else if (field.FieldNumber == 2 && field.WireType == 2) uuid = System.Text.Encoding.UTF8.GetString(field.BytesValue);
-            }
-
-            long who = SessionContext.State.CharacterId;
-            var alliance = AllianceStore.ByUuid(uuid);
+            long who = owner.CharacterId;
+            var alliance = AllianceStore.ByUuid(request.AllianceUid);
             var previous = AllianceStore.ApplicationOf(who);
             if (alliance == null || previous == null || previous.AllianceId != alliance.Id) return;
 
-            var row = RowOf(AllianceStore.Apply(who, alliance.Id, message));
+            var row = RowOf(AllianceStore.Apply(who, alliance.Id, request.Text));
             if (row == null) return;
-            await SessionContext.Current.SendAsync(OwnApplication(row.Value, alliance));
-            await TellManagersAsync(alliance, ConnectionProtocol.Push(Op.Mbb,
-                AllianceProtocol.BuildApplicationsMoved(AllianceProtocol.ApplicationRewritten, row.Value, 0)));
+            var applied = OwnApplication(row.Value, alliance);
+            await owner.SendAsync(applied);
+            await TellManagersAsync(alliance, new Game.AllianceApplicationModifiedEvent(
+                Game.SocialApplicationState.ApplicationUpdated, applied.ApplicationInformation, 0));
         }
 
         /// <summary>Deleting one's application (mau): mav says it went, and the list loses it.</summary>
-        public static async Task DeleteApplicationAsync(NetworkStream stream)
+        internal static async Task DeleteApplicationAsync(GameSession owner)
         {
-            long who = SessionContext.State.CharacterId;
+            long who = owner.CharacterId;
             var application = AllianceStore.ApplicationOf(who);
             if (application == null)
             {
-                await WriteAsync(stream, ConnectionProtocol.Push(Op.Mav, AllianceProtocol.BuildApplicationDeleted(false)));
+                await owner.SendAsync(new Game.AllianceApplicationDeletedEvent(false));
                 return;
             }
 
             AllianceStore.DropApplication(who);
-            await WriteAsync(stream, ConnectionProtocol.Push(Op.Mav, AllianceProtocol.BuildApplicationDeleted(true)));
-            await SessionContext.Current.SendAsync(InfoMessages.Message(ApplicationCancelled));
+            await owner.SendAsync(new Game.AllianceApplicationDeletedEvent(true));
+            await owner.SendAsync(InfoMessages.Message(ApplicationCancelled));
             await ApplicationGoneAsync(application, who);
         }
 
@@ -1003,42 +826,29 @@ namespace Jondo.Unity.Server.Handlers
             var alliance = AllianceStore.ById(application.AllianceId);
             var row = RowOf(application);
             if (alliance == null || row == null) return;
-            await TellManagersAsync(alliance, ConnectionProtocol.Push(Op.Mbb,
-                AllianceProtocol.BuildApplicationsMoved(AllianceProtocol.ApplicationGone, row.Value, handledBy)));
+            await TellManagersAsync(alliance, new Game.AllianceApplicationModifiedEvent(
+                Game.SocialApplicationState.ApplicationDeleted, ApplicationOf(row.Value), handledBy));
         }
 
         /// <summary>
         /// A page of the applications (mah): f2 after which one, f3 how many -- the window asks for
         /// 8 from the start, then 8 after the last it shows. Answered with the maz.
         /// </summary>
-        public static async Task ApplicationsAsync(NetworkStream stream, byte[] frame)
+        internal static async Task ApplicationsAsync(GameSession owner, Game.AllianceApplicationListRequest request)
         {
-            byte[] mah = ConnectionProtocol.ReadPayload(frame, Op.Mah);
-            var alliance = MyAlliance();
+            var alliance = AllianceStore.AllianceOf(owner.CharacterId);
             if (alliance == null) return;
-
-            long after = 0, asked = ApplicationsPage;
-            if (mah != null)
+            if (!AllianceStore.HasRight(owner.CharacterId, AllianceData.ManageApplications))
             {
-                foreach (var field in ProtoMessage.Parse(mah).Fields)
-                {
-                    if (field.FieldNumber == 2 && field.WireType == 0) after = field.VarIntValue;
-                    else if (field.FieldNumber == 3 && field.WireType == 0) asked = field.VarIntValue;
-                }
-            }
-            if (asked <= 0) asked = ApplicationsPage;
-
-            if (!AllianceStore.HasRight(SessionContext.State.CharacterId, AllianceData.ManageApplications))
-            {
-                await WriteAsync(stream, ConnectionProtocol.Push(Op.Maz, Array.Empty<byte>()));
+                await owner.SendAsync(new Game.AllianceApplicationListEvent([], 0, 0, 0));
                 return;
             }
 
+            long asked = request.Count <= 0 ? ApplicationsPage : request.Count;
             var all = AllianceStore.Applications(alliance.Id);
-            var page = all.Where(a => a.WhenMs > after).Take((int)asked).Select(RowOf)
-                          .Where(r => r != null).Select(r => r.Value).ToList();
-            await WriteAsync(stream, ConnectionProtocol.Push(Op.Maz,
-                AllianceProtocol.BuildApplications(all.Count, page, asked, after)));
+            var page = all.Where(a => a.WhenMs > request.Offset).Take((int)Math.Min(int.MaxValue, asked)).Select(RowOf)
+                          .Where(r => r.HasValue).Select(r => ApplicationOf(r.Value)).ToArray();
+            await owner.SendAsync(new Game.AllianceApplicationListEvent(page, all.Count, request.Offset, asked));
         }
 
         /// <summary>
@@ -1046,32 +856,23 @@ namespace Jondo.Unity.Server.Handlers
         /// candidaturas e invitaciones». Accepted, the applicant joins as a newcomer; either way he
         /// is told (maq) if he is connected, and the list loses the application.
         /// </summary>
-        public static async Task AnswerApplicationAsync(NetworkStream stream, byte[] frame)
+        internal static async Task AnswerApplicationAsync(GameSession owner, Game.AllianceApplicationAnswerRequest request)
         {
-            byte[] maf = ConnectionProtocol.ReadPayload(frame, Op.Maf);
-            var alliance = MyAlliance();
-            if (maf == null || alliance == null) return;
-
-            bool accepted = false;
-            long applicant = 0;
-            foreach (var field in ProtoMessage.Parse(maf).Fields)
-            {
-                if (field.FieldNumber == 1 && field.WireType == 0) accepted = field.VarIntValue != 0;
-                else if (field.FieldNumber == 2 && field.WireType == 0) applicant = field.VarIntValue;
-            }
-
-            long who = SessionContext.State.CharacterId;
+            long who = owner.CharacterId;
+            var alliance = AllianceStore.AllianceOf(who);
+            if (alliance == null) return;
+            var (accepted, applicant) = request;
             var application = AllianceStore.ApplicationOf(applicant);
             if (application == null || application.AllianceId != alliance.Id) return;
             if (!AllianceStore.HasRight(who, AllianceData.ManageApplications))
             {
-                await WarnAsync(MissingRight);
+                await owner.SendAsync(InfoMessages.Error(MissingRight));
                 return;
             }
             // Full, an application is not accepted: it waits for a place.
             if (accepted && AllianceStore.IsFull(alliance.Id))
             {
-                await WarnAsync(AllianceFull);
+                await owner.SendAsync(InfoMessages.Error(AllianceFull));
                 return;
             }
 
@@ -1082,42 +883,32 @@ namespace Jondo.Unity.Server.Handlers
             if (joins) AllianceStore.Join(applicant, alliance.Id);
 
             var session = SessionRegistry.FindByCharacter(applicant);
-            if (session?.Stream != null)
+            if (session != null)
             {
-                using (SessionContext.Push(session))
-                {
-                    await WriteAsync(session.Stream, ConnectionProtocol.Push(Op.Maq,
-                        AllianceProtocol.BuildApplicationAnswered(alliance, accepted)));
-                    if (joins) await WelcomeAsync(session, alliance);
-                }
+                await session.SendAsync(new Game.AllianceApplicationResponseEvent(MapActorMessages.Alliance(alliance), accepted));
+                if (joins) await WelcomeAsync(session, alliance);
             }
             else if (joins)
             {
                 var row = RowOf(AllianceStore.MemberOf(applicant));
                 if (row != null)
-                    await TellMembersAsync(alliance, ConnectionProtocol.Push(Op.Mbv, AllianceProtocol.BuildMemberUpdate(row.Value)));
+                    await SendMemberUpdateAsync(alliance, row.Value);
             }
             Console.WriteLine($"[Alliance] Application of {applicant} to «{alliance.Name}» " +
                               (accepted ? "accepted." : "refused."));
         }
 
         /// <summary>An alliance's card from the directory (mck): f1 its uuid; the mcl with its members.</summary>
-        public static async Task CardAsync(NetworkStream stream, byte[] frame)
+        internal static async Task CardAsync(GameSession owner, Game.AllianceFactsRequest request)
         {
-            byte[] mck = ConnectionProtocol.ReadPayload(frame, Op.Mck);
-            if (mck == null) return;
-            string uuid = "";
-            foreach (var field in ProtoMessage.Parse(mck).Fields)
-                if (field.FieldNumber == 1 && field.WireType == 2) uuid = System.Text.Encoding.UTF8.GetString(field.BytesValue);
-
-            var alliance = AllianceStore.ByUuid(uuid);
+            var alliance = AllianceStore.ByUuid(request.AllianceUuid);
             if (alliance == null) return;
             var shown = CardMembers(alliance.Id);
             long leaderId = shown.Where(s => s.Row.Member.Rank == AllianceStore.RankLeader)
                                  .Select(s => s.Row.Member.CharacterId).FirstOrDefault();
             var prisms = PrismStore.OfAlliance(alliance.Id).Select(p => p.SubAreaId).ToList();
-            await WriteAsync(stream, ConnectionProtocol.Push(Op.Mcl, AllianceProtocol.BuildCardView(
-                alliance, CardOf(alliance), shown, prisms, leaderId)));
+            var members = shown.Select(s => AllianceProtocol.CardMember(s.Row, s.Rank)).ToArray();
+            await owner.SendAsync(new Game.AllianceFactsEvent(CardOf(alliance), leaderId, members, prisms));
         }
 
         /// <summary>
@@ -1158,44 +949,36 @@ namespace Jondo.Unity.Server.Handlers
         /// invitaciones»; the player must be connected, of level 50 and without an alliance. He gets
         /// the popup (mbs) and whoever invites waits for him (mbq 1).
         /// </summary>
-        public static async Task InviteAsync(NetworkStream stream, byte[] frame)
+        internal static async Task InviteAsync(GameSession owner, Game.AllianceInvitationRequest request)
         {
-            byte[] mbr = ConnectionProtocol.ReadPayload(frame, Op.Mbr);
-            var alliance = MyAlliance();
-            if (mbr == null || alliance == null) return;
-
-            long target = 0;
-            foreach (var field in ProtoMessage.Parse(mbr).Fields)
-                if (field.FieldNumber == 1 && field.WireType == 0) target = field.VarIntValue;
-
-            long who = SessionContext.State.CharacterId;
+            long who = owner.CharacterId, target = request.CharacterId;
+            var alliance = AllianceStore.AllianceOf(who);
+            if (alliance == null) return;
             if (!AllianceStore.HasRight(who, AllianceData.ManageApplications))
             {
-                await WarnAsync(InviteNoRights);
+                await owner.SendAsync(InfoMessages.Error(InviteNoRights));
                 return;
             }
 
             if (AllianceStore.IsFull(alliance.Id))
             {
-                await WarnAsync(AllianceFull);
+                await owner.SendAsync(InfoMessages.Error(AllianceFull));
                 return;
             }
 
             var invited = SessionRegistry.FindByCharacter(target);
             var character = DatabaseManager.GetCharacterById(target);
-            if (invited?.Stream == null || character == null || target == who ||
+            if (invited == null || character == null || target == who ||
                 AllianceStore.AllianceOf(target) != null || character.Level < AllianceStore.MinimumLevel ||
-                _invitations.ContainsKey(target))
+                !_invitations.TryAdd(target, (who, alliance.Id)))
             {
-                await WarnAsync(InviteNotEligible);
+                await owner.SendAsync(InfoMessages.Error(InviteNotEligible));
                 return;
             }
 
-            string inviterName = SessionContext.State.CharacterName ?? "";
-            _invitations[target] = (who, alliance.Id);
-            await invited.SendAsync(ConnectionProtocol.Push(Op.Mbs, AllianceProtocol.BuildInvited(inviterName, alliance)));
-            await WriteAsync(stream, ConnectionProtocol.Push(Op.Mbq,
-                AllianceProtocol.BuildInvitationForInviter(character.Name, inviterName, AllianceProtocol.InvitationSent)));
+            string inviterName = owner.State.CharacterName ?? "";
+            await invited.SendAsync(new Game.AllianceInvitedEvent(inviterName, MapActorMessages.Alliance(alliance)));
+            await owner.SendAsync(new Game.AllianceInvitationStateRecruiterEvent(character.Name, SocialGroupInvitationSent));
             Console.WriteLine($"[Alliance] {inviterName} invites {character.Name} into «{alliance.Name}».");
         }
 
@@ -1203,15 +986,10 @@ namespace Jondo.Unity.Server.Handlers
         /// The answer to an invitation (mbu): f1 accepted. From the invited it accepts or refuses;
         /// from whoever invited, it is his «cancel». Both popups close (mbq / mcb 2 or 3).
         /// </summary>
-        public static async Task AnswerInvitationAsync(NetworkStream stream, byte[] frame)
+        internal static async Task AnswerInvitationAsync(GameSession owner, Game.AllianceInvitationAnswerRequest request)
         {
-            byte[] mbu = ConnectionProtocol.ReadPayload(frame, Op.Mbu);
-            if (mbu == null) return;
-            bool accepted = false;
-            foreach (var field in ProtoMessage.Parse(mbu).Fields)
-                if (field.FieldNumber == 1 && field.WireType == 0) accepted = field.VarIntValue != 0;
-
-            long who = SessionContext.State.CharacterId;
+            bool accepted = request.Accepted;
+            long who = owner.CharacterId;
             long invitedId = who;
             if (!_invitations.ContainsKey(who))
             {
@@ -1225,27 +1003,22 @@ namespace Jondo.Unity.Server.Handlers
             var invitedSession = SessionRegistry.FindByCharacter(invitedId);
             var inviterSession = SessionRegistry.FindByCharacter(invitation.Inviter);
             string invitedName = DatabaseManager.GetCharacterById(invitedId)?.Name ?? "";
-            string inviterName = DatabaseManager.GetCharacterById(invitation.Inviter)?.Name ?? "";
             // Filled up since the invitation: refused, and the invited told why.
             bool full = accepted && alliance != null && AllianceStore.IsFull(alliance.Id);
             bool joins = accepted && alliance != null && AllianceStore.AllianceOf(invitedId) == null && !full;
-            int state = joins ? AllianceProtocol.InvitationAccepted : AllianceProtocol.InvitationRefused;
-            if (full && invitedSession?.Stream != null)
+            var state = joins ? SocialGroupInvitationOk : SocialGroupInvitationCanceled;
+            if (full && invitedSession != null)
                 await invitedSession.SendAsync(InfoMessages.Error(AllianceFull));
 
             if (inviterSession != null)
-                await inviterSession.SendAsync(ConnectionProtocol.Push(Op.Mbq,
-                    AllianceProtocol.BuildInvitationForInviter(invitedName, inviterName, state)));
-            if (invitedSession?.Stream != null)
+                await inviterSession.SendAsync(new Game.AllianceInvitationStateRecruiterEvent(invitedName, state));
+            if (invitedSession != null)
             {
-                await invitedSession.SendAsync(ConnectionProtocol.Push(Op.Mcb, AllianceProtocol.BuildInvitationForInvited(state)));
+                await invitedSession.SendAsync(new Game.AllianceInvitationStateRecruitedEvent(state));
                 if (joins)
                 {
                     AllianceStore.Join(invitedId, alliance.Id);
-                    using (SessionContext.Push(invitedSession))
-                    {
-                        await WelcomeAsync(invitedSession, alliance);
-                    }
+                    await WelcomeAsync(invitedSession, alliance);
                 }
             }
             Console.WriteLine($"[Alliance] Invitation of {invitedName} into «{alliance?.Name}»: " +
@@ -1261,70 +1034,59 @@ namespace Jondo.Unity.Server.Handlers
                 var other = SessionRegistry.FindByCharacter(pending.Key == characterId ? invitation.Inviter : pending.Key);
                 if (other == null) continue;
                 await other.SendAsync(pending.Key == characterId
-                    ? ConnectionProtocol.Push(Op.Mbq, AllianceProtocol.BuildInvitationForInviter(
-                          DatabaseManager.GetCharacterById(characterId)?.Name ?? "", "", AllianceProtocol.InvitationRefused))
-                    : ConnectionProtocol.Push(Op.Mcb, AllianceProtocol.BuildInvitationForInvited(AllianceProtocol.InvitationRefused)));
+                    ? new Game.AllianceInvitationStateRecruiterEvent(
+                          DatabaseManager.GetCharacterById(characterId)?.Name ?? "", SocialGroupInvitationCanceled)
+                    : new Game.AllianceInvitationStateRecruitedEvent(SocialGroupInvitationCanceled));
             }
         }
 
         // ─── The recruitment card ───────────────────────────────────────────────
 
         /// <summary>The recruitment card is asked for (mas): the mar.</summary>
-        public static async Task RecruitmentCardAsync(NetworkStream stream)
+        internal static async Task RecruitmentCardAsync(GameSession owner)
         {
-            var alliance = MyAlliance();
+            var alliance = AllianceStore.AllianceOf(owner.CharacterId);
             if (alliance == null) return;
-            await WriteAsync(stream, ConnectionProtocol.Push(Op.Mar, RecruitmentCardOf(alliance)));
+            await owner.SendAsync(RecruitmentCardOf(alliance));
         }
 
         /// <summary>
         /// The recruitment card as the window leaves it (lzy): f1 the lmn. It takes «Gestionar el
         /// reclutamiento»; the card goes back (mar) as it is now, and to the directory.
         /// </summary>
-        public static async Task SetRecruitmentAsync(NetworkStream stream, byte[] frame)
+        internal static async Task SetRecruitmentAsync(GameSession owner, Game.AllianceRecruitmentUpdateRequest request)
         {
-            byte[] lzy = ConnectionProtocol.ReadPayload(frame, Op.Lzy);
-            var alliance = MyAlliance();
-            if (lzy == null || alliance == null) return;
-            var inner = ProtoMessage.Parse(lzy).Fields.Find(f => f.FieldNumber == 1 && f.WireType == 2);
-            if (inner == null) return;
+            var alliance = AllianceStore.AllianceOf(owner.CharacterId);
+            if (alliance == null || request.Recruitment is not { } settings) return;
 
-            if (!AllianceStore.HasRight(SessionContext.State.CharacterId, AllianceData.ManageRecruitment))
+            if (!AllianceStore.HasRight(owner.CharacterId, AllianceData.ManageRecruitment))
             {
-                await WarnAsync(MissingRight);
+                await owner.SendAsync(InfoMessages.Error(MissingRight));
                 return;
             }
 
             var profile = AllianceStore.ProfileOf(alliance.Id);
-            AllianceProtocol.ReadRecruitment(inner.BytesValue, profile);
-            profile.MinLevel = Math.Max(AllianceStore.MinimumLevel, profile.MinLevel);
+            profile.Recruitment = (int)settings.RecruitmentType;
+            profile.MinLevel = Math.Max(AllianceStore.MinimumLevel, settings.MinLevel);
+            profile.Description = settings.Text;
+            profile.Title = settings.Title;
+            profile.Tags = settings.SelectedCriterion.ToList();
+            profile.Languages = settings.SelectedLanguages.ToList();
             profile.WhenMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
             AllianceStore.SaveProfile(profile);
-            await TellMembersAsync(alliance, ConnectionProtocol.Push(Op.Mar, RecruitmentCardOf(alliance)));
+            await TellMembersAsync(alliance, RecruitmentCardOf(alliance));
             Console.WriteLine($"[Alliance] Recruitment of «{alliance.Name}»: {profile.Recruitment}, level {profile.MinLevel}.");
         }
 
-        private static byte[] RecruitmentCardOf(AllianceStore.Alliance alliance)
+        private static Game.AllianceRecruitmentInformationEvent RecruitmentCardOf(AllianceStore.Alliance alliance)
         {
             var leader = AllianceStore.LeaderOf(alliance.Id);
             string leaderName = leader == null ? "" : DatabaseManager.GetCharacterById(leader.CharacterId)?.Name ?? "";
-            return AllianceProtocol.BuildRecruitmentCard(alliance, AllianceStore.ProfileOf(alliance.Id), leaderName);
+            return new(AllianceProtocol.RecruitmentInformation(alliance, AllianceStore.ProfileOf(alliance.Id), leaderName));
         }
-
-        // ─── Warning when a member connects ─────────────────────────────────────
 
         /// <summary>«Un miembro de tu alianza, {{player,{0},{1}}}, está en línea.»</summary>
         public const int MemberOnline = 1580;
-
-        /// <summary>
-        /// The option «avisar cuando un miembro se conecte» (mdj on, mda off). The client sends it
-        /// on every login, right behind the mbz, so the server always knows it.
-        /// </summary>
-        public static void SetConnectionWarnings(bool on)
-        {
-            long who = SessionContext.State.CharacterId;
-            if (who != 0) AllianceStore.SetWarnsOnConnection(who, on);
-        }
 
         /// <summary>
         /// The alliance window's «Alliance fight» switch (mes { f1 on }): taking part in AvA, kept
@@ -1332,61 +1094,45 @@ namespace Jondo.Unity.Server.Handlers
         /// AllianceUI.OnPvpAvaStateChange listens to); unanswered, it stayed off however often it
         /// was clicked. From then on the map's actor carries the status too.
         /// </summary>
-        public static async Task AvaSwitchAsync(NetworkStream stream, byte[] frame)
+        internal static async Task AvaSwitchAsync(GameSession owner, bool on)
         {
-            byte[] mes = ConnectionProtocol.ReadPayload(frame, Op.Mes);
-            long who = SessionContext.State.CharacterId;
-            if (mes == null || who == 0 || AllianceStore.AllianceOf(who) == null) return;
-
-            bool on = false;
-            foreach (var field in ProtoMessage.Parse(mes).Fields)
-                if (field.FieldNumber == 1 && field.WireType == 0) on = field.VarIntValue != 0;
+            long who = owner.CharacterId;
+            if (who == 0 || AllianceStore.AllianceOf(who) == null) return;
 
             // Not in the middle of a conquest (info 1/399): the switch goes back where it was.
             if (ConquestHandler.InWarZone(who))
-            {
-                await WarnAsync(ConquestHandler.NoSwitchInAWar);
-                await SessionContext.Current.SendAsync(KothProtocol.SelfStatus(AllianceProtocol.AggressableStatus(who)));
-                return;
-            }
-
-            AllianceStore.SetTakesPartInAva(who, on);
-            await SessionContext.Current.SendAsync(KothProtocol.SelfStatus(AllianceProtocol.AggressableStatus(who)));
+                await owner.SendAsync(InfoMessages.Error(ConquestHandler.NoSwitchInAWar));
+            else
+                AllianceStore.SetTakesPartInAva(who, on);
+            await owner.SendAsync(KothProtocol.SelfStatus(AllianceProtocol.AggressableStatus(who)));
         }
 
-        /// <summary>The directory opens (mba): the empty mag the capture answers with.</summary>
-        public static Task DirectoryOpenedAsync(NetworkStream stream)
-            => WriteAsync(stream, ConnectionProtocol.Push(Op.Mag, Array.Empty<byte>()));
+        internal static async Task OwnApplicationAsync(GameSession owner, bool onEntry = false)
+        {
+            var application = AllianceStore.ApplicationOf(owner.CharacterId);
+            if (application != null && AllianceStore.ById(application.AllianceId) is { } applied && RowOf(application) is { } row)
+                await owner.SendAsync(OwnApplication(row, applied));
+            else if (!onEntry)
+                await owner.SendAsync(new Game.AllianceApplicationNoInformationEvent());
+        }
 
         /// <summary>
         /// A page of the directory (mde): f5 where it starts, f7 a name to look for, f10 how many.
         /// The capture asks {f4 2, f8 200, f9 50, f10 40} and gets 40 alliances of 1,999.
         /// </summary>
-        public static async Task DirectoryAsync(NetworkStream stream, byte[] frame)
+        internal static async Task DirectoryAsync(GameSession owner, Game.AllianceSummaryRequest request)
         {
-            byte[] mde = ConnectionProtocol.ReadPayload(frame, Op.Mde);
-            if (mde == null) return;
-
-            long offset = 0, size = DefaultPageSize;
-            string search = "";
-            foreach (var field in ProtoMessage.Parse(mde).Fields)
-            {
-                if (field.FieldNumber == 5 && field.WireType == 0) offset = field.VarIntValue;
-                else if (field.FieldNumber == 10 && field.WireType == 0) size = field.VarIntValue;
-                else if (field.FieldNumber == 7 && field.WireType == 2) search = System.Text.Encoding.UTF8.GetString(field.BytesValue).Trim();
-            }
-            if (size <= 0) size = DefaultPageSize;
+            long offset = Math.Max(0, request.Offset), size = request.Count <= 0 ? DefaultPageSize : request.Count;
+            string search = request.TextFilter.Trim();
 
             var found = AllianceStore.All()
                 .Where(a => search.Length == 0 ||
                             a.Name.Contains(search, StringComparison.OrdinalIgnoreCase) ||
                             a.Tag.Contains(search, StringComparison.OrdinalIgnoreCase))
                 .ToList();
-            var page = found.Skip((int)Math.Max(0, offset)).Take((int)size)
-                .Select(a => new AllianceProtocol.DirectoryEntry(a, CardOf(a)))
-                .ToList();
-
-            await WriteAsync(stream, ConnectionProtocol.Push(Op.Mcv, AllianceProtocol.BuildDirectory(page, found.Count, size)));
+            var page = found.Skip((int)Math.Min(found.Count, offset)).Take((int)Math.Min(found.Count, size))
+                .Select(CardOf).ToArray();
+            await owner.SendAsync(new Game.AllianceSummaryEvent(page, found.Count, offset, size));
         }
 
         // ─── World entry ────────────────────────────────────────────────────────
@@ -1404,11 +1150,7 @@ namespace Jondo.Unity.Server.Handlers
             var alliance = AllianceStore.AllianceOf(characterId);
             if (alliance == null)
             {
-                var application = AllianceStore.ApplicationOf(characterId);
-                var applied = application == null ? null : AllianceStore.ById(application.AllianceId);
-                var row = application == null ? null : RowOf(application);
-                if (applied != null && row != null)
-                    await session.SendAsync(OwnApplication(row.Value, applied));
+                await OwnApplicationAsync(session, onEntry: true);
                 return;
             }
 
@@ -1475,13 +1217,6 @@ namespace Jondo.Unity.Server.Handlers
 
         // ─── Shared pieces ──────────────────────────────────────────────────────
 
-        /// <summary>The alliance of whoever is speaking, or null.</summary>
-        private static AllianceStore.Alliance MyAlliance()
-        {
-            long who = SessionContext.State.CharacterId;
-            return who == 0 ? null : AllianceStore.AllianceOf(who);
-        }
-
         /// <summary>A member's line, with his sheet; online as the registry says unless told.</summary>
         internal static AllianceProtocol.MemberRow? RowOf(AllianceStore.Member member, bool? online = null)
         {
@@ -1490,7 +1225,6 @@ namespace Jondo.Unity.Server.Handlers
             if (character == null) return null;
             return new AllianceProtocol.MemberRow(member, character.Name, character.Level, character.AccountId,
                                                   character.Breed, character.Sex,
-                                                  Achievements.PointsOf(member.CharacterId),
                                                   online ?? SessionRegistry.IsOnline(member.CharacterId),
                                                   KothRoles.HeldRoleOf(member.CharacterId));
         }
@@ -1532,13 +1266,13 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         /// <summary>A frame for every member connected who manages applications.</summary>
-        private static async Task TellManagersAsync(AllianceStore.Alliance alliance, byte[] frame)
+        private static async Task TellManagersAsync(AllianceStore.Alliance alliance, Game.GameEvent message)
         {
             foreach (var member in AllianceStore.Members(alliance.Id))
             {
                 if (!AllianceStore.HasRight(member.CharacterId, AllianceData.ManageApplications)) continue;
                 var session = SessionRegistry.FindByCharacter(member.CharacterId);
-                if (session != null) await session.SendAsync(frame);
+                if (session != null) await session.SendAsync(message);
             }
         }
 
@@ -1546,20 +1280,23 @@ namespace Jondo.Unity.Server.Handlers
         /// The alliance's card: its recruitment, its founding, how many it is, the territories its
         /// prisms hold and its tax collectors.
         /// </summary>
-        internal static Pb CardOf(AllianceStore.Alliance alliance)
+        private static Game.AllianceInformation CardOf(AllianceStore.Alliance alliance)
         {
             var leader = AllianceStore.LeaderOf(alliance.Id);
             string leaderName = leader == null ? "" : DatabaseManager.GetCharacterById(leader.CharacterId)?.Name ?? "";
             int territories = PrismStore.OfAlliance(alliance.Id).Select(p => p.SubAreaId).Distinct().Count();
-            return AllianceProtocol.Card(alliance, AllianceStore.ProfileOf(alliance.Id), leaderName,
+            return AllianceProtocol.CardInformation(alliance, AllianceStore.ProfileOf(alliance.Id), leaderName,
                                          AllianceStore.Members(alliance.Id).Count, territories,
                                          TaxCollectorStore.OfAlliance(alliance.Id).Count);
         }
 
         private static Game.AllianceApplicationInformationEvent OwnApplication(AllianceProtocol.ApplicationRow row, AllianceStore.Alliance alliance)
+            => new(ApplicationOf(row), MapActorMessages.Alliance(alliance));
+
+        private static Game.SocialApplicationInformation ApplicationOf(AllianceProtocol.ApplicationRow row)
         {
             var account = DatabaseManager.GetAccountById(row.AccountId);
-            return AllianceProtocol.ApplicationInformation(row, alliance, account?.Nickname ?? "",
+            return AllianceProtocol.ApplicationInformation(row, account?.Nickname ?? "",
                 row.AccountId > 0 ? GameServerProxy.BuildAccountTag(row.AccountId) : "");
         }
 
@@ -1583,7 +1320,7 @@ namespace Jondo.Unity.Server.Handlers
         /// The character drawn again (jsn) -- for him and for whoever shares his map --, so the
         /// alliance's tag appears or goes under his name.
         /// </summary>
-        private static async Task RedrawAsync(NetworkStream stream, long characterId)
+        private static async Task RedrawAsync(long characterId)
         {
             var session = SessionRegistry.FindByCharacter(characterId);
             var character = DatabaseManager.GetCharacterById(characterId);

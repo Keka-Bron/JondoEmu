@@ -211,72 +211,9 @@ namespace Jondo.Unity.Server.Network
                 {
                     // The window's own setting, sent as it opens. The real server answers nothing.
                 }
-                // The alliance: see Handlers.AllianceHandler.
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Mdk)))
-                    await Handlers.AllianceHandler.CreateAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Mac)))
-                    await Handlers.AllianceHandler.JoinAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Mcc)))
-                    await Handlers.AllianceHandler.ExpelAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Mcf)))
-                    await Handlers.AllianceHandler.SheetAsync(stream);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Mah)))
-                    await Handlers.AllianceHandler.ApplicationsAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Mai)))
-                    await Handlers.AllianceHandler.ApplyAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Mae)))
-                    await Handlers.AllianceHandler.RewriteApplicationAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Mau)))
-                    await Handlers.AllianceHandler.DeleteApplicationAsync(stream);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Maf)))
-                    await Handlers.AllianceHandler.AnswerApplicationAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Mbg)))
-                    await Handlers.AllianceHandler.RanksAsync(stream);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Mbj)))
-                    await Handlers.AllianceHandler.CreateRankAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Mbd)))
-                    await Handlers.AllianceHandler.EditRankAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Mbk)))
-                    await Handlers.AllianceHandler.RemoveRankAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Mbn)))
-                    await Handlers.AllianceHandler.ReorderRanksAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Mbl)))
-                    await Handlers.AllianceHandler.SetRightsAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Mbo)))
-                    await Handlers.AllianceHandler.SetMemberRankAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Mcs)))
-                    await Handlers.AllianceHandler.SetMessageAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Mdg)))
-                    await Handlers.AllianceHandler.SetBulletinAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Mas)))
-                    await Handlers.AllianceHandler.RecruitmentCardAsync(stream);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Lzy)))
-                    await Handlers.AllianceHandler.SetRecruitmentAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Mck)))
-                    await Handlers.AllianceHandler.CardAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Mcg)))
-                    await Handlers.AllianceHandler.RenameAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Mcz)))
-                    await Handlers.AllianceHandler.ReEmblemAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Mcy)))
-                    await Handlers.AllianceHandler.ModifyAllAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Mbr)))
-                    await Handlers.AllianceHandler.InviteAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Mbu)))
-                    await Handlers.AllianceHandler.AnswerInvitationAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Mdj)))
-                    Handlers.AllianceHandler.SetConnectionWarnings(true);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Mda)))
-                    Handlers.AllianceHandler.SetConnectionWarnings(false);
                 // The Calendar window's week (key X): its festivities and krosmic events.
                 else if (isAuthenticated && payloadStr == Op.Uri(Op.Mdm))
                     await Handlers.CalendarHandler.AskAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Mes)))
-                    await Handlers.AllianceHandler.AvaSwitchAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Mba)))
-                    await Handlers.AllianceHandler.DirectoryOpenedAsync(stream);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Mde)))
-                    await Handlers.AllianceHandler.DirectoryAsync(stream, payload);
                 // The tax collectors and the alliance's fights: see Handlers.TaxCollectorHandler.
                 else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Hkc)))
                     await Handlers.TaxCollectorHandler.AttackAsync(stream);
@@ -325,10 +262,6 @@ namespace Jondo.Unity.Server.Network
                     await Handlers.AllianceFights.SwapAsync(stream, payload);
                 else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Kug)))
                     await Handlers.ConquestHandler.FreeSoulAsync(stream);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Mab)))
-                {
-                    // Listening to the applications: nothing is answered in the capture.
-                }
                 else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Jii)))
                 {
                     // A tab of the guild window: the real server never answers it (26 of 28
@@ -524,6 +457,7 @@ namespace Jondo.Unity.Server.Network
             if (await AppearanceDispatch.TryHandleAsync(session, gameRequest, frame.Uid.Value)) return GameEntryResult.Handled;
             if (await SocialDispatch.TryHandleAsync(session, gameRequest, frame.Uid.Value)) return GameEntryResult.Handled;
             if (await GuildDispatch.TryHandleAsync(session, gameRequest, frame.Uid.Value)) return GameEntryResult.Handled;
+            if (await AllianceDispatch.TryHandleAsync(session, gameRequest)) return GameEntryResult.Handled;
             if (await GuildRaidDispatch.TryHandleAsync(session, gameRequest, frame.Uid.Value)) return GameEntryResult.Handled;
             if (await PresetHandler.TryHandleAsync(session, gameRequest, frame.Uid.Value)) return GameEntryResult.Handled;
             if (await InventoryBoxHandler.TryHandleAsync(session, gameRequest, frame.Uid.Value)) return GameEntryResult.Handled;

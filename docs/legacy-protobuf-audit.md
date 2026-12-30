@@ -1,7 +1,7 @@
 # Remaining raw Game protobuf work
 
-[Legacy dispatch](../Jondo.Unity.Server/Network/GameNodeProxy.cs#L177-L341) has **61 explicit aliases**:
-53 call handlers and eight have empty branches. This inventory also covers raw Game packets produced
+[Legacy dispatch](../Jondo.Unity.Server/Network/GameNodeProxy.cs#L178-L269) has **28 explicit aliases**:
+22 call handlers and six have empty branches. This inventory also covers raw Game packets produced
 outside dispatch. It excludes the diagnostic `Silenced` list, test harnesses and unused packet builders.
 Remove a task when its last live path is verified.
 
@@ -10,8 +10,8 @@ Aliases and tags below use [3.6.10.10](../Jondo.Unity.Protocol.Game.Wire/Mapping
 
 | Profile | What to check |
 | --- | --- |
-| [3.8.1.2](../Jondo.Unity.Protocol.Game.Wire/Profiles/3.8.1.2/game.json) | [DispatchPacketAsync](../Jondo.Unity.Server/Network/GameNodeProxy.cs#L411-L445) stops after typed dispatch. There is no raw dictionary; raw pushes reached through other routes still use legacy bytes. |
-| [3.8.2.5](../Jondo.Unity.Protocol.Game.Wire/Profiles/3.8.2.5/game.json) | [RawMessages](../Jondo.Unity.Protocol.Game.Wire/RawMessages.cs) translates unclaimed requests and raw replies. The [dictionary](../Jondo.Unity.Protocol.Game.Wire/Profiles/3.8.2.5/raw.json) covers all 61 request aliases. It drops unknown fields. |
+| [3.8.1.2](../Jondo.Unity.Protocol.Game.Wire/Profiles/3.8.1.2/game.json) | [DispatchPacketAsync](../Jondo.Unity.Server/Network/GameNodeProxy.cs#L341-L374) stops after typed dispatch. There is no raw dictionary; raw pushes reached through other routes still use legacy bytes. |
+| [3.8.2.5](../Jondo.Unity.Protocol.Game.Wire/Profiles/3.8.2.5/game.json) | [RawMessages](../Jondo.Unity.Protocol.Game.Wire/RawMessages.cs) translates unclaimed requests and raw replies. The [dictionary](../Jondo.Unity.Protocol.Game.Wire/Profiles/3.8.2.5/raw.json) covers all 28 request aliases. It drops unknown fields. |
 
 For each migration, exercise the production dispatcher with the selected codec, including refusals and
 empty inputs. Check populated fields against independent bytes or client evidence, following the
@@ -21,8 +21,8 @@ Check that neither success nor refusal falls through to the raw router.
 
 ## Legacy requests
 
-**57 of 61** aliases have semantic request bindings on all three profiles. They still need typed
-dispatch, and some bindings lack fields. `hom` lacks a November binding; `mdm jlh jii` lack bindings on all three.
+**25 of 28** aliases have semantic request bindings on all three profiles. They still need typed
+dispatch, and some bindings lack fields. `mdm jlh jii` lack bindings on all three.
 Output aliases describe current server behavior where the client contract is still in question.
 
 ### Social and staff
@@ -45,14 +45,11 @@ The silent close/tab aliases are tracked separately below, as are the raid opera
 
 ### Alliances, conquest and recycling
 
-All 52 active requests below and the four related silent branches have bindings on all three profiles.
+[AllianceDispatch](../Jondo.Unity.Server/Network/AllianceDispatch.cs) handles the 32 core requests on all three profiles,
+including the silent application listener. The remaining 21 active requests and three related silent branches have bindings on all three profiles.
 See [wire coverage](protocol-targets.md#alliance-conquest-and-recycling-bindings) for the team labels,
 distribution records and recycling lists. The checkboxes track server migration and gameplay verification.
 
-- [ ] [Founding and membership](../Jondo.Unity.Server/Handlers/AllianceHandler.cs): `mdk mcg mcz mcy mac mcc mcf mbr mbu`. Cover potion and combined edits, sheet, invitations, expulsion and leave. Replace raw membership, emblem, emote and member changes outside the entry snapshot.
-- [ ] [Applications and recruitment](../Jondo.Unity.Server/Handlers/AllianceHandler.cs): `mah mai mae mau maf mas lzy mck mba mde`. Keep manager notifications separate from applicant results. `mba`/`mag` are mapped as application request/no information; verify the current directory-open interpretation, page counts, recruitment settings and card views.
-- [ ] [Ranks, rights and notices](../Jondo.Unity.Server/Handlers/AllianceHandler.cs#L571-L912): `mbg mbj mbd mbk mbn mbl mbo mcs mdg`. Migrate inputs and member changes. Identify and bind the refusal packets `mdf mco` before replacing their writers; test lower-rank restrictions.
-- [ ] Route [connection warnings and AvA](../Jondo.Unity.Server/Handlers/AllianceHandler.cs#L1330-L1366) `mdj mda mes` per character, including refusal inside a war zone.
 - [ ] [Tax collector interaction](../Jondo.Unity.Server/Handlers/TaxCollectorHandler.cs): `hkc kbu`. Check target context versus collector UID, collection with and without loot, placement, dialogue, attack, removal and owner/absence notices. Include alliance broadcasts during fight settlement.
 - [ ] [Collector equipment](../Jondo.Unity.Server/Handlers/TaxCollectorEquipmentHandler.cs): `hkt ker hle hjx hke hjy hko hli hkw`. Route consultation, editing, spells and presets. `TaxCollectorPreset` (`lfd`) still lacks bindings for characteristics, spells and preset ID. Trace slot and bag changes through exchange moves, including stack counts, weight and other viewers.
 - [ ] [Alliance defence](../Jondo.Unity.Server/Handlers/AllianceFights.cs): `meq mer mea med`. Replace raw list `mdu` and member broadcasts `meh mdx met meu mdv`. Verify fight key, phase, team, swap target and the defended entity's look and name. Check that the displayed defence can be joined.
@@ -74,8 +71,8 @@ See [delivery rules and evidence](protocol-targets.md#guild-raids).
 
 ### Empty legacy branches
 
-- [ ] Explicitly consume or retire the [spouse and status-share requests](../Jondo.Unity.Server/Network/GameNodeProxy.cs#L208-L216) `hom kon`, and guild close/tab `jlh jii`. Verify that they produce no extra replies; the mapped `Share` value is currently ignored.
-- [ ] Preserve the current silence for pot close `mdt`, collector preset listener stop `hkl`, fight-list close `mdy` and alliance application listening `mab`. Check subscriptions separately from replies: closing the fight list currently leaves member broadcasts enabled.
+- [ ] Explicitly consume or retire the status-share request `kon` and guild close/tab `jlh jii`. Verify that they produce no extra replies; the mapped `Share` value is currently ignored.
+- [ ] Preserve the current silence for pot close `mdt`, collector preset listener stop `hkl` and fight-list close `mdy`. Check subscriptions separately from replies: closing the fight list currently leaves member broadcasts enabled.
 
 ## Raw writers outside legacy dispatch
 

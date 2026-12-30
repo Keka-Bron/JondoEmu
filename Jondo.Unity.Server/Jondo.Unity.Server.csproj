@@ -129,6 +129,8 @@
       <ProfileCodecFilter>$(ProfileCodecFilter)|FullyQualifiedName~InventoryBoxProtocolTests|FullyQualifiedName~RawMessagesTests</ProfileCodecFilter>
       <ProfileServerFilter>$(ProfileServerFilter)|FullyQualifiedName~InventoryBoxesMigrationTests</ProfileServerFilter>
       <ProfileFlowFilter>$(ProfileFlowFilter)|FullyQualifiedName~Economy.InventoryBoxTests</ProfileFlowFilter>
+      <ProfileFlowFilter>$(ProfileFlowFilter)|FullyQualifiedName~World.AllianceRequestTests|FullyQualifiedName~World.AllianceRankFlowTests|FullyQualifiedName~World.AllianceNoticeFlowTests|FullyQualifiedName~World.ShopAlliancePotionTests</ProfileFlowFilter>
+      <ProfileServerFilter>$(ProfileServerFilter)|FullyQualifiedName~AllianceDispatchTests</ProfileServerFilter>
       <GameTestFilter Condition="'$(JondoProtocolTarget)' == '3.8.2.5'">--filter &quot;FullyQualifiedName~DecemberProtocolTests|FullyQualifiedName~EnvelopeGeneratorTests|FullyQualifiedName~ShortcutStorageTests|FullyQualifiedName~ReviewedCandidateMappingsTests|$(ProfileCodecFilter)&quot;</GameTestFilter>
       <ServerTestFilter Condition="'$(JondoProtocolTarget)' == '3.8.2.5'">--filter &quot;FullyQualifiedName~DecemberProtocolTests|FullyQualifiedName~MovementDispatchTests|FullyQualifiedName~ShortcutRowsMigrationTests|FullyQualifiedName~ConnectionTests|FullyQualifiedName~GameEntryInitialMessagesTests|FullyQualifiedName~BreedingDispatchTests|$(ProfileServerFilter)&quot;</ServerTestFilter>
        <GameTestFilter Condition="'$(JondoProtocolTarget)' == '3.8.1.2'">--filter &quot;FullyQualifiedName~NovemberProtocolTests|FullyQualifiedName~EnvelopeGeneratorTests|FullyQualifiedName~ShortcutStorageTests|FullyQualifiedName~ReviewedCandidateMappingsTests|$(ProfileCodecFilter)&quot;</GameTestFilter>

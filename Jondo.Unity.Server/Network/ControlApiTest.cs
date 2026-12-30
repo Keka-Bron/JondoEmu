@@ -648,7 +648,8 @@ namespace Jondo.Unity.Server.Network
                         else if (op == "ido" && GameNodeProxy.DecodeRequest(session, frame)?.Content is Jondo.Unity.Protocol.Game.QuestStartRequest start)
                             await QuestHandler.StartFromDocumentAsync(session, start);
                         // The alliance editor's founding, without walking to the Temple's door.
-                        else if (op == Op.Mdk) await AllianceHandler.CreateAsync(stream, frame);
+                        else if (op == Op.Mdk && GameNodeProxy.DecodeRequest(session, frame)?.Content is Jondo.Unity.Protocol.Game.AllianceCreationValidRequest founding)
+                            await AllianceHandler.CreateAsync(session, founding);
                         else throw new InvalidOperationException($"op {op} is not one the harness sends");
                     }
                     finally
