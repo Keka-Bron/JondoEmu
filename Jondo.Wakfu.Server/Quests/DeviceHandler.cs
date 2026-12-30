@@ -215,6 +215,8 @@ public sealed class DeviceHandler(QuestHandler quests, ItemHandler items, Travel
     {
         // The equipment crate in the Mercenaries' Reserve runs a script instead of a scenario.
         [] when step.Id == 1459 => [2601, 2601],
+        // The southern Kelba shipment is guarded by immature Raskaws.
+        ["1968"] when step.Id == 2235 => [3599, 3600, 3601],
         ["1737"] => [3262, 3265],
         ["1738"] => [3261, 3264],
         ["1739"] => [3263, 3266],

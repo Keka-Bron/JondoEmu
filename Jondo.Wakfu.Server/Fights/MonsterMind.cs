@@ -107,6 +107,15 @@ public static class MonsterMind
                 Flee(fight, self, enemies[0]);
                 return;
             }
+            // The hideout guards follow players into the barrel rings, even the archer.
+            if (!moved && fight.IsHideoutGuard(self))
+            {
+                moved = true;
+                var nearest = enemies[0].Cell;
+                if (Reachable(fight, self).MinBy(step => Arena.Distance(step.Cell, nearest)) is { Previous: not null } next
+                    && WalkTo(fight, self, next))
+                    continue;
+            }
             var options = new Approaches();
             if (away && !moved && Farther(fight, self, enemies))
                 (moved, options) = (true, new Approaches());

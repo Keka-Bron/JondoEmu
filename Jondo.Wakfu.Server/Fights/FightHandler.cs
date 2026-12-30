@@ -392,7 +392,13 @@ public sealed partial class FightHandler(
             await Hunts(client, group);
         var run = Fight.RunFor(group, client.Run);
         List<Challenger> friends = group.Ordeal.IsLesson ? [] : [.. FollowersOf(client)];
-        if (character.Place.World == 947 && group.Ordeal.Ally == 3700 && starts is not null
+        if (character.Place.World == 948 && starts is { Count: 4 })
+        {
+            // Keep the party on the floor, off the single-file stairs.
+            for (int i = 0; i < friends.Count; i++)
+                friends[i] = friends[i] with { Place = character.Place with { X = i % 2 == 0 ? 5 - i / 2 : 9 + i / 2, Y = -15, Altitude = 0 } };
+        }
+        else if (character.Place.World == 947 && group.Ordeal.Ally == 3700 && starts is not null
             && challengers.KindOf(3700) is { } mercenary)
         {
             for (int i = 0; i < friends.Count; i++)

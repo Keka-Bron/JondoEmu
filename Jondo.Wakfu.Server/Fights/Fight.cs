@@ -909,6 +909,7 @@ public sealed partial class Fight
             OpenNest(lesson, nanny);
         foreach (var carrier in _fighters.Where(IsCrateCarrier))
             carrier.CarriesConvoyCrate = true;
+        OpenHideout();
         OpenQuarantine();
         OfferChallenges();
         foreach (IToClient said in Watch?.Opens ?? [])
