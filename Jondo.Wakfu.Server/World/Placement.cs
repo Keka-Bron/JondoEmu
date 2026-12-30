@@ -9,6 +9,9 @@ namespace Jondo.Wakfu.Server.World;
 /// <param name="Exact">Whether the cells are those of the picture; otherwise sides and shape are, and the whole may be a few cells off.</param>
 public sealed record Placement(long World, int Room, bool Exact, IReadOnlyList<(int X, int Y)> Players, IReadOnlyList<(int X, int Y)> Monsters)
 {
+    /// <summary>Breed assigned to the first monster cell, when the room has a fixed start.</summary>
+    public int FirstMonster { get; init; }
+
     /// <summary>Where the ground of the fight is taken from: one of the cells, the nearest to the middle of them all.</summary>
     public Place Start { get; init; }
 
@@ -28,7 +31,10 @@ public sealed record Placement(long World, int Room, bool Exact, IReadOnlyList<(
             using JsonDocument document = JsonDocument.Parse(File.ReadAllText(file), new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true });
             foreach (JsonElement each in document.RootElement.GetProperty("rooms").EnumerateArray())
                 all.Add(new Placement(each.GetProperty("world").GetInt64(), each.GetProperty("room").GetInt32(), each.GetProperty("exact").GetBoolean(),
-                    Cells(each, "players"), Cells(each, "monsters")));
+                    Cells(each, "players"), Cells(each, "monsters"))
+                {
+                    FirstMonster = each.TryGetProperty("firstMonster", out var breed) ? breed.GetInt32() : 0
+                });
         }
 
         return all.ToLookup(placement => placement.World);

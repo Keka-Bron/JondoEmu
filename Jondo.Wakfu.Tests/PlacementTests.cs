@@ -1,3 +1,4 @@
+using Jondo.Wakfu.Protocol.Messages;
 using Jondo.Wakfu.Server;
 using Jondo.Wakfu.Server.Data;
 using Jondo.Wakfu.Server.Fights;
@@ -11,6 +12,27 @@ public sealed class PlacementTests
     private static readonly ILookup<long, Placement> _all = Placement.Load(new WakfuSettings().ContentFolder);
 
     private static Dungeons Load(string folder) => new(folder, new WorldMaps(folder), Monster.All(folder), new WakfuSettings().ContentFolder);
+
+    [Fact]
+    public void Royal_Tofu_keeps_the_raised_cell_even_when_listed_last()
+    {
+        if (MapTests.Client is not { } folder) return;
+        var area = Load(folder).AreasOf(1087).Single(a => a.Boss == 1259);
+        var placement = Assert.IsType<Placement>(area.Placement);
+        var maps = new WorldMaps(folder);
+        var player = new Challenger(1, ActorKind.Player, 1, 20, placement.Start);
+        foreach (int count in new[] { 4, 7 })
+        {
+            Challenger[] enemies = [.. Enumerable.Range(1, count).Select(i =>
+                new Challenger(-i, ActorKind.Monster, i == count ? 1259 : 4, 23, placement.Start))];
+            var fight = new Fight(1, Arena.Of(placement, maps), [player], enemies, new HandClock(),
+                _ => Task.CompletedTask, placement: placement);
+            var boss = fight.Fighters.Single(f => f.Who.Breed == 1259);
+            Assert.Equal((33, -13), (boss.Cell.X, boss.Cell.Y));
+            Assert.Equal(count + 1, fight.Fighters.Select(f => f.Cell).Distinct().Count());
+            Assert.All(fight.Fighters.Where(f => f.Team == 1), f => Assert.Contains((f.Cell.X, f.Cell.Y), placement.Monsters));
+        }
+    }
 
     [Fact]
     public void Every_cell_is_walkable_in_its_room_and_on_the_ground_of_the_fight()

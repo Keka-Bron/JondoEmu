@@ -39,7 +39,7 @@
       "players": [[35, -37], [36, -38], [38, -38], [39, -37], [39, -36], [40, -38], [42, -38], [43, -37]],
       "monsters": [[33, -30], [36, -28], [37, -30], [38, -28], [41, -30], [40, -28], [44, -30], [42, -28]],
       "why": "Plan of room 2, https://methodwakfu.com/pvm/donjons/le-tofulailler/" },
-    { "world": 1087, "room": 2, "exact": true,
+    { "world": 1087, "room": 2, "exact": true, "firstMonster": 1259,
       "players": [[42, -8], [43, -7], [44, -8], [43, -12], [44, -13], [44, -11], [42, -17], [43, -18], [44, -17]],
       "monsters": [[33, -13], [34, -15], [35, -17], [34, -10], [33, -9], [35, -8], [37, -10]],
       "why": "Plan of room 3, https://methodwakfu.com/pvm/donjons/le-tofulailler/" },
