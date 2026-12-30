@@ -374,11 +374,14 @@ public sealed partial class WakfuServer : IAsyncDisposable
                 if (client.IsSimulated || client.Character is not { } hero) return;
                 if (shop.Ascension) await shop.ShowBalanceAsync(client, remind: true);
                 var pending = storage.Prizes.Of(hero.Id);
-                if (pending.Any(p => p.Origin == Protocol.Messages.PrizeOrigin.Staff) && client.Character?.Id == hero.Id)
-                    await client.SendAsync(new Protocol.Messages.PrizesWaiting(pending));
+                if (client.Character?.Id == hero.Id && (pending.Any(p => p.Origin == Protocol.Messages.PrizeOrigin.Staff) || shop.PendingSeeds(client).Count > 0))
+                    await prizes.TellAsync(client);
             }
+            if (shop.Ascension) prizes.Seeds = shop;
             shop.Notify = ShowPurchases;
-            world.Arrivals.Add(client => client.Greeted ? Task.CompletedTask : ShowPurchases(client));
+            // CharacterRewardsRequest refreshes the native rewards list on entry. Do not send a second popup.
+            world.Arrivals.Add(client => client.Greeted ? Task.CompletedTask :
+                shop.Ascension ? shop.ShowBalanceAsync(client, remind: true) : ShowPurchases(client));
         }
         _states = new WorldStates(_population) { GameTime = now => Jondo.Wakfu.Server.World.YearOfEvents.At(now, settings.Rules().Calendar), Traits = storage.Traits, Clock = clock ?? TimeProvider.System, Holds = (client, when) => _quests.QuestionsOf(client)?.Holds(when) != false };
         new ShortcutHandler(storage.Shortcuts, characters).AddTo(_handlers);

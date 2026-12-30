@@ -51,9 +51,21 @@ public sealed class WorldTests : IAsyncLifetime
             Assert.Equal(new ShopReply(true, 2000), _shop.Exchange(order));
             Assert.Equal((1L, 2000L), _shop.Stock(3));
             Assert.Equal((0L, 0L), _shop.Stock(5));
+            await player.SayAsync("LeaveWorldRequest", WorldChannel, [0]);
+            await player.WaitForAsync("CharacterList");
+            Assert.Equal(2000, _shop.Exchange(new(key))?.Amount);
+            Assert.Null(_shop.Exchange(order));
+            Assert.False(_shop.ClaimSeed(5, (1L << 44) + 1));
         }
         using var other = await EnterAsync("one", first);
         await other.WaitForAsync("VicinityChat");
+        await other.SayAsync("CharacterRewardsRequest", WorldChannel, []);
+        await other.WaitForAsync("PrizesWaiting");
+        var take = new WireWriter().Text(((1L << 44) + 1).ToString()).Text("").Long(first.Id).ToArray();
+        await other.SayAsync("PrizeRequest", WorldChannel, take);
+        await other.WaitForAsync("VicinityChat");
+        await other.WaitForAsync("PrizesWaiting");
+        Assert.False(_shop.ClaimSeed(3, (1L << 44) + 1));
         await other.SayAsync("VicinityChatRequest", WorldChannel, new WireWriter().Text(".ogrines").ToArray());
         await other.WaitForAsync("VicinityChat");
         Assert.Equal((1L, 2000L), _shop.Stock(3));
