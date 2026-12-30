@@ -68,6 +68,21 @@ public sealed record WakfuRules
 
     public int SimulatedPlayersMax { get; init; } = 20;
 
+    /// <summary>What else those players do, each apart, for it changes the world of the others: they sell and buy at the market boards.</summary>
+    public bool SimulatedTrade { get; init; }
+
+    /// <summary>They stand and vote where nobody else stands, and govern a nation that nobody governs.</summary>
+    public bool SimulatedPolitics { get; init; }
+
+    /// <summary>They tend and cut what grows, and arrest the outlaws among them.</summary>
+    public bool SimulatedPatrols { get; init; }
+
+    /// <summary>A few of them come to each side of the battles for the territories.</summary>
+    public bool SimulatedBattles { get; init; }
+
+    /// <summary>Whether those who are old enough take a nation: only what they do for one asks for it.</summary>
+    internal bool SimulatedCitizens => SimulatedPolitics || SimulatedPatrols;
+
     public const int MostLevel = 245, HardcoreFactor = 3;
 
     /// <summary>An amount with a percent more.</summary>
@@ -96,7 +111,7 @@ public sealed record WakfuRules
         ChestTabs = Math.Clamp(ChestTabs, 1, Items.AccountChest.MostTabs),
         StartingLevel = Math.Clamp(StartingLevel, 1, MostLevel),
         StartingKamas = Math.Clamp(StartingKamas, 0, 1_000_000_000),
-        SimulatedPlayersMax = Math.Clamp(SimulatedPlayersMax, 1, 200),
+        SimulatedPlayersMax = Math.Clamp(SimulatedPlayersMax, 1, 10000),
         WelcomeMessage = (WelcomeMessage ?? "").Trim(),
         Calendar = Enum.IsDefined(Calendar) ? Calendar : WakfuCalendar.Auto,
     };

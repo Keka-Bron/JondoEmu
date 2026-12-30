@@ -9,6 +9,8 @@ using Jondo.Wakfu.Server.Characters;
 using Jondo.Wakfu.Server.Data;
 using Jondo.Wakfu.Server.Fights;
 using Jondo.Wakfu.Server.World;
+using Jondo.Wakfu.Server.Trade;
+using Jondo.Wakfu.Server.Nations;
 using Xunit;
 
 namespace Jondo.Wakfu.Tests;
@@ -30,12 +32,14 @@ public sealed class SimulatedPlayerTests : IAsyncLifetime
 
     private readonly CharacterStore _store = new();
     private readonly ConcurrentQueue<string> _said = new();
-    private volatile WakfuRules _rules = new() { SimulatedPlayers = true, SimulatedPlayersMax = 1 };
+    private static readonly WakfuRules Busy = new() { SimulatedPlayers = true, SimulatedTrade = true, SimulatedPolitics = true, SimulatedPatrols = true, SimulatedBattles = true };
+    private volatile WakfuRules _rules = Busy with { SimulatedPlayersMax = 1 };
+    private readonly LaterClock _clock = new();
     private WakfuServer _server = null!;
 
     public Task InitializeAsync()
     {
-        _server = new WakfuServer(new WakfuSettings { Address = IPAddress.Loopback, Port = 0, Rules = () => _rules }, new FakeAccounts(), _store.Storage, _said.Enqueue);
+        _server = new WakfuServer(new WakfuSettings { Address = IPAddress.Loopback, Port = 0, Rules = () => _rules }, new FakeAccounts(), _store.Storage, _said.Enqueue, _clock);
         _server.Bots.Pace = Hurried;
         return Task.CompletedTask;
     }
@@ -93,6 +97,235 @@ public sealed class SimulatedPlayerTests : IAsyncLifetime
             if ((await client.WaitForAsync(name)).Rest().AsSpan().IndexOf(wanted) >= 0)
                 return;
         Assert.Fail($"{name} of {actor} never came");
+    }
+
+    [Fact]
+    public void Field_workers_keep_one_patrol_in_each_nation_and_do_not_strip_scarce_stock()
+    {
+        var roster = Enumerable.Range(1, WorldCrowd.Regular).Select(slot => CitizenProfile.Identity(slot, 36, Busy))
+            .Where(CitizenProfile.FieldWorker).Select(CitizenProfile.For).ToArray();
+        Assert.Equal(8, roster.Length);
+        foreach (int nation in NationHandler.All)
+        {
+            Assert.Single(roster, p => p.Nation == nation && p.Job == Vocation.Ranger);
+            Assert.Single(roster, p => p.Nation == nation && p.Job is Vocation.Poacher or Vocation.Grower);
+        }
+        var target = new Jondo.Wakfu.Server.Crafts.HarvestConditions(31, default, new Wanted(1, 10, 25), 26);
+        Assert.True(SimulatedPlayer.MayCut(target, false, 0, 98));
+        Assert.False(SimulatedPlayer.MayCut(target with { Count = 25 }, false, 0, 0));
+        Assert.False(SimulatedPlayer.MayCut(target with { Count = 10 }, false, 0, 0));
+        Assert.True(SimulatedPlayer.MayCut(target with { Count = 10 }, true, -50, 0));
+        Assert.False(SimulatedPlayer.MayCut(target with { Count = 10 }, true, -60, 0));
+        Assert.False(SimulatedPlayer.MayCut(target with { Count = 5 }, true, 0, 0));
+        Assert.False(SimulatedPlayer.MayCut(target with { Wish = null }, true, 0, 0));
+    }
+
+    [Fact]
+    public void Delegates_do_not_scale_with_crowd_size_and_respond_to_the_mandate()
+    {
+        var roster = Enumerable.Range(1, WorldCrowd.Regular).Select(slot => CitizenProfile.Identity(slot, 36, Busy)).ToArray();
+        Assert.Equal(36, roster.Distinct().Count());
+        var citizens = roster.Where(CitizenProfile.Delegate).Select(CitizenProfile.For).ToArray();
+        foreach (int nation in NationHandler.All)
+        {
+            Assert.Equal(3, citizens.Count(c => c.Nation == nation));
+            Assert.Equal(2, citizens.Count(c => c.Nation == nation && c.Ambition >= 80));
+        }
+        var standard = Enumerable.Range(1, 20).Select(slot => CitizenProfile.Identity(slot, 20, Busy)).ToArray();
+        Assert.Equal(4, standard.Count(CitizenProfile.Merchant));
+        Assert.Equal(4, standard.Where(CitizenProfile.Delegate).Select(CitizenProfile.For).Select(p => p.Nation).Distinct().Count());
+        var voter = citizens.First(c => c.Job == Vocation.Grower);
+        int Rank(bool incumbent, int likes, int dislikes, int stability) =>
+            NationHandler.Appeal(voter, 707, 44, 1000, incumbent, new(30, 10, likes, dislikes), stability, 10);
+        Assert.True(Rank(true, 9, 0, 100) > Rank(false, 0, 0, 0));
+        Assert.True(Rank(true, 0, 9, 0) < Rank(false, 0, 0, 100));
+    }
+
+    [Fact]
+    public async Task Delegates_pay_once_vote_late_and_take_office_only_after_the_poll()
+    {
+        if (MapTests.Client is null) return;
+        var start = new DateTimeOffset(2026, 12, 24, 0, 0, 0, TimeSpan.Zero);
+        _clock.Later = start.AddHours(8) - DateTimeOffset.UtcNow;
+        _rules = _rules with { SimulatedPlayersMax = 201 };
+        _server.Bots.Pace = Hurried with { Idling = Within(2, 4) };
+        Start();
+        var store = _store.Storage.Nations;
+        var nations = _server.Parts.Nations;
+        WakfuConnection[] Delegates() => Bots.Where(c => c.InWorld && CitizenProfile.Delegate(c.Account!.Id)).ToArray();
+        await UntilAsync(() => Delegates().Length == 12, "campaigners arrive", 60);
+        var delegates = Delegates();
+        foreach (var voter in delegates) await nations.ParticipateAsync(voter);
+        foreach (var nation in NationHandler.All)
+        {
+            var candidates = store.Candidates(nation, start);
+            Assert.Equal(2, candidates.Count);
+            Assert.All(candidates, c => Assert.Equal(0, c.Votes));
+            Assert.Null(store.Governor(nation));
+        }
+        foreach (var bot in delegates.Where(c => CitizenProfile.For(c.Account!.Id).Ambition >= 80))
+            Assert.Equal(300, _store.Storage.Items.Kamas(bot.Account!.Id));
+        var excluded = delegates.First(c => CitizenProfile.For(c.Account!.Id).Ambition < 80).Character!;
+        store.AddScore(excluded.Id, excluded.Nation, -51);
+        _clock.Later += TimeSpan.FromHours(32);
+        await Task.WhenAll(delegates.Concat(delegates).Select(nations.ParticipateAsync));
+        foreach (var nation in NationHandler.All)
+            Assert.Equal(nation == excluded.Nation ? 2 : 3, store.Candidates(nation, start).Sum(c => c.Votes));
+        _clock.Later += TimeSpan.FromHours(12);
+        await nations.SettleAsync();
+        foreach (var voter in delegates) await nations.ParticipateAsync(voter);
+        foreach (var nation in NationHandler.All)
+        {
+            var winner = store.Governor(nation)!;
+            Assert.Equal(store.Candidates(nation, start)[0].CharacterId, winner.CharacterId);
+            Assert.NotEmpty(winner.Speech);
+            Assert.True(store.Ministers(nation).ContainsKey(Minister.Deputy));
+            Assert.True(store.Links(nation, false).Count <= 1);
+            foreach (var ally in store.Links(nation, false).Keys)
+                Assert.Equal(1, store.Links(ally, false)[nation]);
+        }
+    }
+
+    [Fact]
+    public void Traders_react_to_sales_and_supply_with_price_guards()
+    {
+        Assert.Equal(11, MarketHandler.Quote(10, [], null, 0, 50));
+        Assert.Equal(8, MarketHandler.Quote(10, [], null, 10, 50));
+        Assert.Equal(13, MarketHandler.Quote(10, [13, long.MaxValue, 10], null, 1, 65));
+        Assert.InRange(MarketHandler.Quote(10, [long.MaxValue], long.MaxValue, 0, 99), 5, 30);
+        Assert.InRange(MarketHandler.Quote(10, [1], 1, 90, 0), 5, 30);
+    }
+
+    [Fact]
+    public async Task Merchants_restock_a_missing_staple_once_and_pay_for_it()
+    {
+        if (MapTests.Client is null) return;
+        _rules = _rules with { SimulatedPlayersMax = 36 };
+        // They come in and then do nothing by themselves: what is ordered is what the test orders, however slow the machine is.
+        _server.Bots.Pace = Hurried with { Idling = Within(3600, 3601) };
+        Start();
+        var store = _store.Storage;
+        WakfuConnection? Trader() => Bots.FirstOrDefault(b => b is { InWorld: true, Changes: false, Belongings: not null, Character: { Place: var at } }
+            && CitizenProfile.Merchant(b.Account!.Id) && _server.Bots.Ground!.ToMarket(at) is { Steps.Count: 0 });
+        await UntilAsync(() => Trader() is not null, "a trader at a board", 90);
+        var bot = Trader()!;
+        long account = bot.Account!.Id;
+        var market = _server.Bots.Market!;
+        var missing = MarketHandler.Staples[0];
+        long before = store.Items.Kamas(account);
+        var attempts = await Task.WhenAll(Enumerable.Range(0, 3).Select(_ => Task.Run(() => market.OrderAsync(bot, missing.Kind, missing.Anchor))));
+        Assert.Equal(1, attempts.Count(x => x));
+        var order = Assert.Single(store.Deals.All().OfType<Entry>(), e => e.OrderedAt > 0 && e.Account == account);
+        Assert.Equal(6, order.Left);
+        Assert.True(before - store.Items.Kamas(account) >= 6 * (missing.Anchor / 2));
+        Assert.False(await market.OrderAsync(bot, -1, 1));
+        var sold = order with { Left = 0, Open = false };
+        Assert.False(MarketHandler.CanOrder(order.OrderedAt + 599999, account, missing.Kind, [sold]));
+        Assert.True(MarketHandler.CanOrder(order.OrderedAt + 600000, account, missing.Kind, [sold]));
+        Assert.False(MarketHandler.CanOrder(order.OrderedAt + 600000, account + 1, missing.Kind, [order]));
+        Assert.Empty(store.Deals.All().OfType<Sale>());
+    }
+
+    [Fact]
+    public async Task Volunteers_enter_both_camps_through_the_active_nation_gates()
+    {
+        if (MapTests.Client is null) return;
+        var saturday = new DateTimeOffset(2027, 1, 2, 9, 59, 54, TimeSpan.Zero);
+        _clock.Later = saturday - DateTimeOffset.UtcNow;
+        _rules = _rules with { SimulatedPlayersMax = 201 };
+        Start();
+        var battles = _server.Bots.Battles!;
+        Assert.Null(battles.Volunteer(-1));
+        _clock.Later += TimeSpan.FromMinutes(1);
+        await UntilAsync(() => battles.Volunteer(0) != null, "Saturday battle opens");
+        var defenders = battles.Volunteer(0)!;
+        var attackers = battles.Volunteer(1)!;
+        Assert.Equal(defenders.BattleId, attackers.BattleId);
+        Assert.NotEqual(defenders.Nation, attackers.Nation);
+        Assert.NotEqual(defenders.Account, attackers.Account);
+        Assert.Null(battles.Volunteer(8));
+        bool Inside(long account) => Bots.Any(b => b.Account?.Id == account && battles.IsIn(b));
+        await UntilAsync(() => Inside(defenders.Account) && Inside(attackers.Account), "both sides enter", 60);
+        await UntilAsync(() => Bots.Any(b => b.Account?.Id == defenders.Account && battles.Objective(b, defenders) is { Door: 0, Leave: false }),
+            "walk out of the defenders' camp", 40);
+    }
+
+    [Fact]
+    public async Task Traders_list_real_stock_once_and_do_not_trade_with_each_other()
+    {
+        if (MapTests.Client is null) return;
+        _rules = _rules with { SimulatedPlayersMax = 36 };
+        Start();
+        var store = _store.Storage;
+        await UntilAsync(() => store.Deals.All().OfType<Entry>().Any(), "a listing at a real board");
+        var entry = store.Deals.All().OfType<Entry>().First();
+        Assert.True(CitizenProfile.Merchant(entry.Account));
+        Assert.InRange(entry.Left, 3, 10);
+        Assert.InRange(store.Items.Kamas(entry.Account), 0, 900);
+        var trader = _store.Of(entry.Account).Single();
+        int remaining = store.Items.Of(trader.Id).Where(i => i.Kind == entry.Item.Kind).Sum(i => i.Quantity);
+        Assert.InRange(remaining + entry.Left, 12, 30);
+        _server.Bots.Maker!.Of(entry.Account, trader.Place, new Random(2));
+        Assert.Equal(remaining, store.Items.Of(trader.Id).Where(i => i.Kind == entry.Item.Kind).Sum(i => i.Quantity));
+        Assert.Empty(store.Deals.All().OfType<Purchase>());
+    }
+
+    [Fact]
+    public void Citizens_have_stable_schedules_and_all_four_capitals()
+    {
+        var accounts = Enumerable.Range(0, 10000).Select(i => SimulatedAccounts.First + WorldCrowd.First + i);
+        var profiles = accounts.Select(CitizenProfile.For).ToArray();
+        Assert.Equal(profiles, accounts.Select(CitizenProfile.For).ToArray());
+        Assert.Equal(6, profiles.Select(p => p.Job).Distinct().Count());
+        Assert.Equal(4, profiles.Select(p => p.Capital).Distinct().Count());
+        Assert.All(profiles, p =>
+        {
+            var day = Enumerable.Range(0, 24).Select(p.At).Distinct().ToList();
+            Assert.Contains(Destination.Market, day);
+            Assert.Contains(Destination.Home, day);
+            Assert.Contains(Destination.Transit, day);
+        });
+    }
+
+    [Theory]
+    [InlineData(201)]
+    [InlineData(1200)]
+    public async Task Large_populations_share_a_bounded_pool_of_sessions(int total)
+    {
+        _rules = _rules with { SimulatedPlayersMax = total };
+        _server.Bots.Pace = new BotPace();
+        if (!Start())
+            return;
+        var bots = _server.Bots;
+        await UntilAsync(() => bots.Count == 48 && bots.Walking == total - 48 && Bots.Length == 48, $"{total} players", 240);
+        await UntilAsync(() => bots.Walks > total / 5, "they walk about", 60);
+        var all = Enumerable.Range(0, total - WorldCrowd.Regular).Select(index => _store.Of(SimulatedAccounts.First + WorldCrowd.First + index).Single()).ToArray();
+        Assert.Equal(total - WorldCrowd.Regular, all.Select(each => each.Name).Distinct().Count());
+        Assert.True(all.Select(each => each.Place.World).Distinct().Count() >= 20);
+        Assert.True(all.Select(each => bots.Looks.OutfitOf(each.AccountId, each.Id).Costume).Distinct().Count() > 40);
+        var clothes = all.Select(each => string.Join(",", bots.Seen(each).Select(piece => piece.Kind))).ToHashSet();
+        Assert.True(clothes.Count > all.Length * 3 / 4, $"{clothes.Count} combinations");
+        // Where most of them are together: one by itself may stand still for a minute, or go to play.
+        var middle = all.MaxBy(one => all.Count(other => Population.InSight(one.Place, other.Place)))!;
+        var ids = all.Select(each => each.Id).ToHashSet();
+        long id = _store.Add(new WakfuCharacter(0, Person.Length, Person, 8, [1, 2], middle.Place) { IsNew = false })!.Id;
+        (FakeClient client, _) = await FakeClient.ArriveAsync(_server.Port, Person);
+        using (client)
+        {
+            await client.SayAsync("CharacterSelectionRequest", Channel, new WireWriter().Long(id).LongText(Person).ToArray());
+            await client.WaitForAsync("EnterWorld");
+            await client.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+            await client.WaitForAsync("ActorSpawnPhase");
+            // Count elapsed time, not unrelated monster walks in a crowded area.
+            long until = Environment.TickCount64 + 90000;
+            while (Environment.TickCount64 < until)
+            {
+                long moving = (await client.WaitForAsync("ActorWalk")).Long();
+                if (ids.Contains(moving) && client.HasHeard("ActorSpawn", moving))
+                    return;
+            }
+            Assert.Fail("No lightweight walker seen by a player");
+        }
     }
 
     [Fact]

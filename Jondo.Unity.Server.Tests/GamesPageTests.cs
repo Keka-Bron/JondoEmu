@@ -111,6 +111,12 @@ public sealed class GamesPageTests : IDisposable
         Find<ToggleSwitch>(page, "Hardcore").IsChecked = Find<ToggleSwitch>(page, "BotsOn").IsChecked = true;
         Assert.False(Find<ToggleSwitch>(page, "WakfuShop").IsChecked == true || Find<ToggleSwitch>(page, "AscensionSeed").IsChecked == true);
         Find<ToggleSwitch>(page, "WakfuShop").IsChecked = Find<ToggleSwitch>(page, "AscensionSeed").IsChecked = true;
+        foreach (string name in new[] { "BotsTrade", "BotsPolitics", "BotsPatrols", "BotsBattles" })
+        {
+            var deed = Find<ToggleSwitch>(page, name);
+            Assert.False(deed.IsChecked);                                                   // a server that had them on goes on as it was
+            deed.IsChecked = true;
+        }
         Find<NumericUpDown>(page, "BotsMax").Value = 45;
         Find<ComboBox>(page, "Calendar").SelectedIndex = (int)WakfuCalendar.Season3;
         Find<TextBox>(page, "WelcomeMessage").Text = "Hello";
@@ -119,6 +125,7 @@ public sealed class GamesPageTests : IDisposable
         {
             ExperienceBonusPercent = 110, CraftExperienceBonusPercent = 120, DropBonusPercent = 130, KamasBonusPercent = 140, CharactersPerAccount = 7,
             StartingLevel = 60, StartingKamas = 5000, Hardcore = true, Calendar = WakfuCalendar.Season3, SimulatedPlayers = true, SimulatedPlayersMax = 45,
+            SimulatedTrade = true, SimulatedPolitics = true, SimulatedPatrols = true, SimulatedBattles = true,
             WelcomeMessage = "Hello", ChestTabs = 24, RareResourcePercent = 5, RareFishPercent = 30, Shop = true, AscensionSeed = true,
         }, _wakfu.Load());
 

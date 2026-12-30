@@ -100,7 +100,9 @@ internal sealed partial class SimulatedPlayer(SimulatedPlayers all, long account
             _me = all.Population.Everybody().First(each => each.Character?.Id == character.Id);
             all.Minding(_me);
             _home = _me.Character!.Place;
-            Volatile.Write(ref _leaveAt, In(Reserved ? TimeSpan.FromHours(2) : SimulatedPlayers.Some(all.Pace.Staying)));
+            var stay = Reserved || Duty != null ? TimeSpan.FromHours(2) : account - SimulatedAccounts.First >= WorldCrowd.First
+                ? TimeSpan.FromMinutes(_dice.Next(2, 6)) : SimulatedPlayers.Some(all.Pace.Staying);
+            Volatile.Write(ref _leaveAt, In(stay));
             _fightAt = In(SimulatedPlayers.Some(all.Pace.BetweenFights) / 2);
             if (expedition is { } trip)
             {
@@ -144,11 +146,26 @@ internal sealed partial class SimulatedPlayer(SimulatedPlayers all, long account
             all.Storage.Characters.Save(recruit);
             return recruit;
         }
+        if (Duty is { } duty)
+        {
+            if (maker.Of(account, duty.Start, _dice, duty.Level) is not { } volunteer) return null;
+            volunteer = volunteer with { Nation = duty.Nation, Place = duty.Start };
+            all.Storage.Characters.Save(volunteer);
+            return volunteer;
+        }
+        if (account - SimulatedAccounts.First >= 10000)
+            return all.Storage.Characters.Of(account).FirstOrDefault();
         if (Adventurer && (account - SimulatedAccounts.First) % 5 == 0)
             return maker.Of(account, all.StartPlace, _dice, 6);
         if (ground.InTown(_dice) is not { } town || maker.Of(account, town, _dice) is not { } character)
             return null;
-        character = character with { Place = ground.Somewhere(Experience.LevelAt(character.Experience), maker.HealthOf(character), all.Pace.Towns, _dice) ?? town, Direction = 2 * _dice.Next(4) + 1 };
+        if (all.Prisons?.PlaceOf(character) is { } cell)
+            return character with { Place = cell };
+        var district = CitizenProfile.FieldWorker(account) ? ground.District(CitizenProfile.For(account), all.Crafts?.Fields, _dice) : null;
+        var stall = CitizenProfile.Merchant(account) ? ground.TradingPost(CitizenProfile.For(account).Capital, _dice)
+            ?? ground.TradingPost(527, _dice) : null;
+        character = character with { Nation = character.Nation == 0 && all.Rules.SimulatedCitizens && Experience.LevelAt(character.Experience) >= 15 ? CitizenProfile.For(account).Nation : character.Nation,
+            Place = district ?? stall ?? ground.Somewhere(Experience.LevelAt(character.Experience), maker.HealthOf(character), all.Pace.Towns, _dice) ?? town, Direction = 2 * _dice.Next(4) + 1 };
         all.Storage.Characters.Save(character);
         return character;
     }
@@ -268,6 +285,25 @@ internal sealed partial class SimulatedPlayer(SimulatedPlayers all, long account
                 pause = await FightAsync(fight);
             else if (await RestAsync() is { } rest)
                 pause = rest;
+            else if (_me.Character is { Place: var cell } && Prison.IsOne(cell.World) && all.Prisons is { } prisons)
+            {
+                pause = TimeSpan.FromSeconds(8);
+                if (prisons.IsPrisoner(_me))
+                {
+                    if (await prisons.ReleaseDoorAsync(_me) is { } door)
+                    {
+                        var at = cell with { X = door.X, Y = door.Y };
+                        if (BotGround.Far(cell, at) > 1 && ground.Towards(cell, at, 1) is { } path)
+                            pause = await WalkAsync(path) + TimeSpan.FromSeconds(1);
+                        else
+                            await SayAsync("ElementActionRequest", new WireWriter().Long(door.Id).Short(0));
+                    }
+                }
+                else if (await ThroughAsync(ground, cell, CitizenProfile.For(account).Capital) is { } exit)
+                    pause = exit;
+            }
+            else if (Duty is { } duty)
+                pause = await CampaignAsync(ground, duty);
             else if (expedition is { } trip)
             {
                 if (await FollowAsync(ground, trip) is not { } delay)
@@ -342,6 +378,39 @@ internal sealed partial class SimulatedPlayer(SimulatedPlayers all, long account
         return SimulatedPlayers.Some(all.Pace.Resting);
     }
 
+    private long _marketAt, _councilAt, _patrolAt;
+
+    // Never initiate combat against a human or one of their party members.
+    // The usual FightAttackRequest rechecks the law, sight and terrain.
+    private async Task<TimeSpan?> PatrolAsync(BotGround ground, Place here)
+    {
+        if (!IsTime(_patrolAt) || here.Copy != 0 || all.Prisons is not { } prisons || all.Council is not { } council ||
+            _me.Character is not { Nation: > 0 } guard || CitizenProfile.For(account).Job != Vocation.Ranger)
+            return null;
+        _patrolAt = In(TimeSpan.FromSeconds(_dice.Next(15, 41)));
+        if (prisons.NationAt(here) != guard.Nation || council.IsOutlaw(guard.Id, guard.Nation) || all.Parties.With(_me).Count > 1)
+            return null;
+        foreach (var other in all.Population.Around(_me).Where(c => c != _me && c.IsSimulated && c.Character is not null)
+            .OrderBy(c => c.Character is { } actor ? BotGround.Far(here, actor.Place) : int.MaxValue).Take(16))
+        {
+            if (other.Character is not { } suspect || BotGround.Far(here, suspect.Place) > 24 ||
+                other.Changes || all.Fights.IsFighting(other) || all.Fights.IsDead(other) ||
+                !council.IsOutlaw(suspect.Id, guard.Nation) || !prisons.MayArrest(_me, other) ||
+                all.Parties.With(other).Count > 1 || Experience.LevelAt(suspect.Experience) > Level + 25) continue;
+            if (BotGround.Far(here, suspect.Place) > 3)
+            {
+                if (ground.Towards(here, suspect.Place, 2) is not { } approach) continue;
+                var delay = await WalkAsync(approach) + SimulatedPlayers.Some(all.Pace.Thinking);
+                _patrolAt = In(delay);
+                return delay;
+            }
+            _patrolAt = In(TimeSpan.FromMinutes(3));
+            await SayAsync("FightAttackRequest", new WireWriter().Long(suspect.Id).Int(suspect.Place.X).Int(suspect.Place.Y).Short(suspect.Place.Altitude));
+            return SimulatedPlayers.Some(all.Pace.Thinking);
+        }
+        return null;
+    }
+
     private async Task<TimeSpan> WanderAsync(BotGround ground)
     {
         Place here = _me.Character!.Place;
@@ -358,7 +427,46 @@ internal sealed partial class SimulatedPlayer(SimulatedPlayers all, long account
             }
         }
 
-        if (IsTime(_fightAt))
+        if (CitizenProfile.FieldWorker(account) && all.Rules.SimulatedPatrols)
+        {
+            if (await PatrolAsync(ground, here) is { } duty) return duty;
+            if (await TendAsync(ground, here) is { } work) return work;
+            if (BotGround.Far(here, _home) > 10 && ground.Towards(here, _home, 3) is { } road)
+                return await WalkAsync(road) + SimulatedPlayers.Some(all.Pace.Thinking);
+            if (_dice.Next(3) != 0 && ground.Stroll(here, _home, _dice) is { } walkHome)
+                return await WalkAsync(walkHome) + SimulatedPlayers.Some(all.Pace.Thinking);
+            return SimulatedPlayers.Some(all.Pace.Idling);
+        }
+
+        if (CitizenProfile.Delegate(account) && all.Rules.SimulatedPolitics && IsTime(_councilAt) && all.Council is { } council)
+        {
+            _councilAt = In(TimeSpan.FromMinutes(_dice.Next(2, 6)));
+            await council.ParticipateAsync(_me);
+        }
+
+        if (!Adventurer && all.Rules.SimulatedTrade && IsTime(_marketAt) && all.Market is { } market)
+        {
+            _marketAt = In(TimeSpan.FromSeconds(_dice.Next(50, 130)));
+            if (CitizenProfile.Merchant(account) && BotGround.Far(here, _home) > 5 && ground.Towards(here, _home, 2) is { } back)
+            {
+                var delay = await WalkAsync(back) + TimeSpan.FromSeconds(1);
+                _marketAt = In(delay);
+                return delay;
+            }
+            if (ground.ToMarket(here) is { } walk)
+            {
+                if (walk.Steps.Count != 0)
+                {
+                    var duration = await WalkAsync(walk) + TimeSpan.FromSeconds(1);
+                    _marketAt = In(duration);
+                    return duration;
+                }
+                if (await market.TradeAsync(_me, _dice))
+                    return TimeSpan.FromSeconds(_dice.Next(8, 24));
+            }
+        }
+
+        if (!CitizenProfile.Merchant(account) && IsTime(_fightAt))
         {
             _fightAt = In(SimulatedPlayers.Some(all.Pace.BetweenFights));
             if (ground.Prey(here, Level, Health) is { } found && ground.WayTo(found, here) is { } way)
@@ -369,7 +477,7 @@ internal sealed partial class SimulatedPlayer(SimulatedPlayers all, long account
         }
 
         TimeSpan idle = SimulatedPlayers.Some(all.Pace.Idling);
-        if (_legs <= 0 && _dice.Next(4) == 0)
+        if (!CitizenProfile.Merchant(account) && _legs <= 0 && _dice.Next(4) == 0)
         {
             _destination = ground.Landmark(here, _dice);
             _legs = _destination.HasValue ? 16 : 0;

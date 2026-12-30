@@ -222,9 +222,10 @@ public sealed class SqliteNations : IWakfuNations
 
     public void Conquer(int protector, int nation) => Run("INSERT OR REPLACE INTO WakfuConquests VALUES ($protector, $nation)", ("$protector", protector), ("$nation", nation));
 
-    private const string CountOfVoters = """
+    /// <summary>The simulated ones have no opinion, so they do not count as if they had none against whoever governs.</summary>
+    private static readonly string CountOfVoters = $"""
         SELECT COUNT(*), COALESCE(SUM(o.Opinion > 0), 0), COALESCE(SUM(o.Opinion < 0), 0) FROM WakfuGovernors g
-            JOIN WakfuBallots b ON b.Nation = g.Nation AND b.Election = g.Since
+            JOIN WakfuBallots b ON b.Nation = g.Nation AND b.Election = g.Since AND b.Account < {Bots.SimulatedAccounts.First}
             LEFT JOIN WakfuOpinions o ON o.Nation = b.Nation AND o.Character = b.Account
             WHERE g.Nation = $n
         """;

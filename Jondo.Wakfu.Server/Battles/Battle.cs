@@ -21,6 +21,7 @@ internal sealed class BattlePlayer(long id, int side, int nation)
     public int Side { get; } = side;
     public int Nation { get; } = nation;
     public int Score { get; set; }
+    public bool IsSimulated { get; init; }
 
     /// <summary>The one it really has, whatever the battle lowers it to.</summary>
     public int Level { get; init; } = 1;
@@ -76,6 +77,17 @@ internal sealed class Battle(int id, Protector protector, BattleTerritory territ
 
     /// <summary>Something has changed that those inside have not been told of.</summary>
     public bool Stale { get; set; }
+
+    /// <summary>
+    /// The attackers take the territory with more points, for the nation that made most of them. Ours: the simulated ones help, but it only
+    /// changes hands for the people who attack it.
+    /// </summary>
+    public static (bool Taken, int Winner) Outcome(IReadOnlyList<int> scores, IReadOnlyCollection<BattlePlayer> players, int owner)
+    {
+        BattlePlayer[] people = [.. players.Where(player => player is { Side: Attackers, IsSimulated: false })];
+        bool taken = scores[Attackers] > scores[Defenders] && (people.Length > 0 || !players.Any(player => player.IsSimulated));
+        return (taken, taken ? people.GroupBy(player => player.Nation).MaxBy(nation => nation.Sum(player => player.Score))?.Key ?? owner : owner);
+    }
 
     public BattleSide SideOf(int side, Func<int, bool> isDefender, Func<int, int> members) =>
         new([.. BattleHandler.Nations.Where(nation => isDefender(nation) == (side == Defenders))], Scores[side], members(side));

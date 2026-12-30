@@ -35,7 +35,7 @@ public sealed partial class NationHandler
             log($"character {character.Id} cannot change the laws of nation {nation}");
             if (!same && ScoreOf(character) < price)
                 await StaffCommands.SayAsync(client, Texts.NoPointsForLaws(client.Language, price));
-            await client.SendAsync(NationsNow);          // its window goes back to those there are
+            await client.SendAsync(NationsFor(client.Language));          // its window goes back to those there are
             return;
         }
 
@@ -43,8 +43,7 @@ public sealed partial class NationHandler
             await ScoreAsync(client, nation, -price);
         store.SetLaws(nation, [.. laws.Select(each => (long)each.Id)], governor.Since);
         log($"character {character.Id} changes the laws of nation {nation} for {price}");
-        foreach (WakfuConnection other in population.Everybody())
-            await Population.TellAsync([(other, NationsNow)]);
+        await TellNationsAsync();
     }
 
     /// <summary>Somebody does in the land of a nation what its laws may forbid, whichever its own nation is.</summary>

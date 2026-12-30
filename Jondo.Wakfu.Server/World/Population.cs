@@ -150,6 +150,7 @@ public sealed class Population
         List<(WakfuConnection To, IToClient What)> news = [];
         lock (_gate)
         {
+            client.Visit++;
             if (!_members.Remove(client, out Member? gone))
                 return;
             foreach (Member other in gone.Seen.ToList())

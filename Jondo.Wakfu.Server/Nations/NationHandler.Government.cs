@@ -24,9 +24,9 @@ public sealed partial class NationHandler
     private Task RankedAsync(long character) =>
         population.Everybody().FirstOrDefault(each => each.Character?.Id == character) is { } client ? Joined(client) : Task.CompletedTask;
 
-    private GovernmentNow GovernmentOf(int nation) => new(nation,
+    private GovernmentNow GovernmentOf(int nation, string language) => new(nation,
     [
-        .. SheetOf(nation).Governor is { } governor ? [governor] : Array.Empty<Minister>(),
+        .. SheetOf(nation, language).Governor is { } governor ? [governor] : Array.Empty<Minister>(),
         .. store.Ministers(nation).Select(each => CitizenOf(each.Value, nation) is { } who ? new Minister(who, each.Key, nation, Speech: store.SpeechOf(nation, each.Key)) : null).OfType<Minister>(),
     ]);
 
@@ -34,9 +34,9 @@ public sealed partial class NationHandler
     private async Task ShowAsync(WakfuConnection client)
     {
         if (_protectors.Count > 0)
-            await client.SendAsync(NationsNow);
+            await client.SendAsync(NationsFor(client.Language));
         if (client.Character is { Nation: not 0 and var nation })
-            await client.SendAsync(GovernmentOf(nation));
+            await client.SendAsync(GovernmentOf(nation, client.Language));
     }
 
     /// <summary>
@@ -53,7 +53,7 @@ public sealed partial class NationHandler
         else if (rank is Minister.Marshal or Minister.General)
         {
             store.Say(nation, rank, speech);
-            await TellAsync(nation, GovernmentOf(nation));
+            await TellAsync(nation, language => GovernmentOf(nation, language));
         }
     }
 
@@ -96,7 +96,7 @@ public sealed partial class NationHandler
         store.Appoint(asked.Nation, rank, character.Id);
         log($"character {character.Id} is of rank {rank} in nation {asked.Nation}");
         await TellAsync(asked.Nation, new MinisterNamed(character.Name, rank));
-        await TellAsync(asked.Nation, GovernmentOf(asked.Nation));
+        await TellAsync(asked.Nation, language => GovernmentOf(asked.Nation, language));
         await RankedAsync(character.Id);
     }
 
@@ -108,7 +108,7 @@ public sealed partial class NationHandler
             return;
         store.Appoint(nation, rank, null);
         await TellAsync(nation, new MinisterGone(minister, characters.Find(minister)?.Name ?? "", rank));
-        await TellAsync(nation, GovernmentOf(nation));
+        await TellAsync(nation, language => GovernmentOf(nation, language));
         await RankedAsync(minister);
     }
 
@@ -126,7 +126,7 @@ public sealed partial class NationHandler
         if (!store.Review(nation, account.Id, opinion, clock.GetUtcNow()))
         {
             await RankedAsync(character.Id);              // its own client only knows of its opinion by this
-            await client.SendAsync(GovernmentOf(nation));
+            await client.SendAsync(GovernmentOf(nation, client.Language));
             await TellAsync(nation, store.Survey(nation));
             return;
         }
@@ -136,7 +136,7 @@ public sealed partial class NationHandler
             _asked.TryRemove(invitation.Key, out _);
         _begun[nation] = 0;
         await TellAsync(nation, new VoteBegins(ElectionAt(nation), _voting));
-        await TellAsync(nation, GovernmentOf(nation));
+        await TellAsync(nation, language => GovernmentOf(nation, language));
         foreach (long member in ministers.Append(governor.CharacterId))
             await RankedAsync(member);
         if (population.Everybody().FirstOrDefault(each => each.Character?.Id == governor.CharacterId) is { } former)
@@ -176,7 +176,6 @@ public sealed partial class NationHandler
             log($"nations {nation} and {other} are allies no more");
         }
 
-        foreach (WakfuConnection each in population.Everybody())
-            await each.SendAsync(NationsNow);
+        await TellNationsAsync();
     }
 }

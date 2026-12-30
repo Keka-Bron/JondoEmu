@@ -57,6 +57,14 @@ internal sealed partial class SimulatedPlayers(
     private long _toldAt, _brokeAt;
     private int _told = -1, _fights, _wins;
 
+    internal Battles.BattleHandler? Battles { get; init; }
+    private static readonly int[] Reserve = [5, 10, 15, 20, 24, 25, 29, 30];
+    private long _nextCall;
+    internal Nations.PrisonHandler? Prisons { get; init; }
+    internal Crafts.CraftHandler? Crafts { get; init; }
+    internal Nations.NationHandler? Council { get; init; }
+    internal Trade.MarketHandler? Market { get; init; }
+
     public BotPace Pace { get; set; } = new();
 
     /// <summary>Tells whose doings are those of the task that calls it, from then on.</summary>
@@ -87,10 +95,19 @@ internal sealed partial class SimulatedPlayers(
     public required Travels Travels { get; init; }
     public Place StartPlace => settings.Start;
 
+    /// <summary>What the operator lets them do, as it is now.</summary>
+    internal WakfuRules Rules => settings.Rules();
+
     // Party reserves have their own account range, outside the 200 ambient slots.
     public static bool IsAdventurer(long account) => account - SimulatedAccounts.First is > 0 and <= 200
         && (account - SimulatedAccounts.First) % 5 is 0 or 4;
 
+    public required Looks.LooksHandler Looks { get; init; }
+    internal IReadOnlyList<Protocol.Messages.WornPiece> Seen(Characters.WakfuCharacter who) => items.Seen(who);
+    private WorldCrowd? _crowd;
+    private WorldCrowd? _available;
+    public int Walking => _crowd?.Walking ?? 0;
+    public long Walks => _crowd?.Walks ?? 0;
     public Population Population => population;
     public FightHandler Fights => fights;
     public WakfuStorage Storage => storage;
@@ -113,25 +130,67 @@ internal sealed partial class SimulatedPlayers(
     {
         Maker = new BotMaker(folder, storage, items, abilities, fights);
         Ground = new BotGround(maps, territories, elements, population);
+        _available = new WorldCrowd(this, maps, territories, elements);
     }
 
-    public void Start() => _living = LiveAsync(_stop.Token);
+    public void Start() => _living = Task.Run(() => LiveAsync(_stop.Token));
 
     public static TimeSpan Some((TimeSpan Least, TimeSpan Most) time) => time.Least + (time.Most - time.Least) * Random.Shared.NextDouble();
 
     private async Task LiveAsync(CancellationToken stop)
     {
         int wanted = 0;
+        long nextLogin = 0, report = 0;
         while (!stop.IsCancellationRequested)
         {
             try
             {
                 WakfuRules rules = settings.Rules();
-                int most = rules.SimulatedPlayers && Ground is not null ? Math.Max(0, rules.SimulatedPlayersMax) : 0;
+                int total = rules.SimulatedPlayers && Ground is not null ? Math.Clamp(rules.SimulatedPlayersMax, 0, 10000) : 0;
                 foreach (var (number, gone) in _here.Where(each => each.Value.Playing.IsCompleted))
+                {
+                    _crowd?.Return(number);
                     _here.TryRemove(number, out _);
-                wanted = most == 0 ? 0 : wanted == 0 ? _dice.Next((most + 1) / 2, most + 1)
+                }
+                if (total > 200 && _available is { } crowd)
+                {
+                    _crowd = crowd;
+                    foreach (var (number, active) in _here)
+                        if (number >= WorldCrowd.First + total - WorldCrowd.Regular)
+                            active.Player.LeaveNow();
+                    crowd.Grow(total - WorldCrowd.Regular, stop);
+                    crowd.Tick();
+                    if (Environment.TickCount64 >= report)
+                    {
+                        report = Environment.TickCount64 + (long)Between.TotalMilliseconds;
+                        log($"PlayerBots: {Walking + Count} total, {Walking} roaming, {Count} sessions, {Walks} walks, {_wins}/{_fights} wins");
+                    }
+                    if (Environment.TickCount64 < nextLogin)
+                    {
+                        await Task.Delay(45, stop);
+                        continue;
+                    }
+                    nextLogin = Environment.TickCount64 + 550;
+                }
+                else if (_crowd is { } previous)
+                {
+                    foreach (var (number, active) in _here)
+                        if (number >= WorldCrowd.First)
+                            active.Player.LeaveNow();
+                    previous.Clear();
+                    _crowd = null;
+                }
+                int most = _crowd is null ? total : WorldCrowd.Regular + WorldCrowd.Rotating;
+                wanted = _crowd is not null ? most : most == 0 ? 0 : wanted == 0 ? _dice.Next((most + 1) / 2, most + 1)
                     : Math.Clamp(wanted + (_dice.Next(Drift) == 0 ? _dice.Next(-Step, Step + 1) : 0), (most + 1) / 2, most);
+                if (most >= 10 && rules.SimulatedBattles && Battles != null && Environment.TickCount64 >= _nextCall)
+                {
+                    _nextCall = Environment.TickCount64 + 7500;
+                    foreach (var (seat, slot) in Reserve.Index())
+                        if (_here.TryGetValue(slot, out var active) && !active.Player.Reserved && active.Player.Duty == null &&
+                            Battles.Volunteer(seat) != null)
+                            active.Player.LeaveSoon();
+                }
                 if (most == 0)
                     _queue.Clear();
                 if (_here.Count > most)
@@ -145,7 +204,12 @@ internal sealed partial class SimulatedPlayers(
                     else if (_here.Count < wanted)
                         Bring(most, stop);
                 }
-                Tell();
+                if (_crowd is null)
+                    Tell();
+            }
+            catch (OperationCanceledException) when (stop.IsCancellationRequested)
+            {
+                break;
             }
             catch (Exception e)
             {
@@ -154,7 +218,7 @@ internal sealed partial class SimulatedPlayers(
 
             try
             {
-                await Task.Delay(Some(Pace.Coming), stop);
+                await Task.Delay(_crowd is null ? Some(Pace.Coming) : TimeSpan.FromMilliseconds(45), stop);
             }
             catch (OperationCanceledException)
             {
@@ -164,11 +228,22 @@ internal sealed partial class SimulatedPlayers(
 
     private void Bring(int most, CancellationToken stop)
     {
-        int[] free = [.. Enumerable.Range(1, most).Where(number => !_here.ContainsKey(number))];
-        if (free.Length == 0)
+        int normal = _crowd is null ? most : WorldCrowd.Regular;
+        int[] free = [.. Enumerable.Range(1, normal).Where(number => !_here.ContainsKey(number))];
+        int number;
+        if (_crowd is not null && _here.Keys.Count(key => key < WorldCrowd.First) >= normal)
+        {
+            if (_crowd.Promote() is not { } slot)
+                return;
+            number = slot;
+        }
+        else if (free.Length > 0)
+            number = _here.IsEmpty && most >= 5 ? 5 : free[_dice.Next(free.Length)];
+        else
             return;
-        int number = _here.IsEmpty && most >= 5 ? 5 : free[_dice.Next(free.Length)];
-        var player = new SimulatedPlayer(this, SimulatedAccounts.First + number);
+        WakfuRules rules = settings.Rules();
+        var duty = normal >= 10 && rules.SimulatedBattles ? Battles?.Volunteer(Array.IndexOf(Reserve, number)) : null;
+        var player = new SimulatedPlayer(this, duty?.Account ?? CitizenProfile.Identity(number, normal, rules)) { Duty = duty };
         _here[number] = (player, Task.Run(() => player.RunAsync(stop), CancellationToken.None));
     }
 

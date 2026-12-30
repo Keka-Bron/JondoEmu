@@ -38,7 +38,11 @@ internal sealed class WakfuRulesView(Language language, GameSettings<WakfuRules>
         yield return ("Events", () => Card("EventsCard",
             Choice("Calendar", "CalendarHint", Dates, r.Calendar, v => Edited = Edited with { Calendar = v })));
         yield return ("Bots", () => Bots("BotsWakfuHint", r.SimulatedPlayers, r.SimulatedPlayersMax,
-            v => Edited = Edited with { SimulatedPlayers = v }, v => Edited = Edited with { SimulatedPlayersMax = v }));
+            v => Edited = Edited with { SimulatedPlayers = v }, v => Edited = Edited with { SimulatedPlayersMax = v }, maximum: 10000,
+            Toggle("BotsTrade", "BotsTradeHint", r.SimulatedTrade, v => Edited = Edited with { SimulatedTrade = v }),
+            Toggle("BotsPolitics", "BotsPoliticsHint", r.SimulatedPolitics, v => Edited = Edited with { SimulatedPolitics = v }),
+            Toggle("BotsPatrols", "BotsPatrolsHint", r.SimulatedPatrols, v => Edited = Edited with { SimulatedPatrols = v }),
+            Toggle("BotsBattles", "BotsBattlesHint", r.SimulatedBattles, v => Edited = Edited with { SimulatedBattles = v })));
         yield return ("Welcome", () => Welcome(r.WelcomeMessage, v => Edited = Edited with { WelcomeMessage = v.Trim() }));
     }
 }

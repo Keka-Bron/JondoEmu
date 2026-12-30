@@ -2,6 +2,25 @@
 
 Enable `SimulatedPlayers` and set `SimulatedPlayersMax` in the Wakfu rules. The client data directory must be available to the server. The existing ceiling covers both ambient players and party recruits. Disabling the setting disconnects both.
 
+## What else they do
+
+Each of these changes the world of the people who play, so each is off until its switch is turned on in the settings of Wakfu (or in `config/wakfu_settings.json`). A change counts at once.
+
+| Setting | Effect |
+| --- | --- |
+| `SimulatedTrade` | Up to eight merchants sell common materials at the market boards. Each begins with 900 kamas and three piles of goods, once. An order for goods that nobody sells is paid by the merchant, at most one in ten minutes. They buy from a player only what has been for sale for over a day, five units at most. |
+| `SimulatedPolitics` | From six on. Up to three delegates per nation stand, vote, make a speech, name a deputy and change laws and alliances. They only fill a post that nobody wants: a player who stands wins whatever the votes, a player who governs is not replaced by them, and their votes do not count in what the citizens think of a governor. Turned off, a simulated governor leaves at once. |
+| `SimulatedPatrols` | From 36 on. Four workers plant and cut by the wishes of the territory, never what a player has planted, and four rangers arrest simulated outlaws. |
+| `SimulatedBattles` | From ten on. Two volunteers at most on each side of a battle. They attack each other only and leave places free. A territory changes hands only when a player has attacked it. |
+
+A fight with simulated players gives no merit and no spoils of pacts.
+
+## Large populations
+
+`SimulatedPlayersMax` goes up to 10,000. Above 200 the server simulates a crowd on walkable cells and runs 36 regular sessions plus 12 rotating sessions. A promoted walker uses the same saved character, equipment, appearance and position. While walking in lightweight mode it does not accept interactions, start fights or claim quest rewards. Its next full session can use the normal game handlers.
+
+The public world sends at most 64 nearby walkers per viewer, with preference for those already in sight. No lightweight walkers appear inside party copies. New equipment favors matching set pieces and some characters leave the costume off to show their gear. The population grows in batches after startup. Check the PlayerBots lines in the service log for movement and session counts.
+
 ## Recruiting for a dungeon
 
 Stand within six cells of a public dungeon entrance. Use vicinity chat as the party leader, or start solo.

@@ -96,12 +96,14 @@ internal abstract class GameRulesView<TRules> : SettingsForm where TRules : clas
     private protected Control Whole(string label, string? hint, long value, long least, long most, int step, Action<long> set) =>
         Number(label, hint, value, least, most, step, "", v => set((long)v));
 
-    /// <summary>The players that the server plays: whether there are any, and how many.</summary>
-    private protected Border Bots(string hint, bool on, int most, Action<bool> set, Action<int> setMost)
+    /// <summary>The players that the server plays: whether there are any, how many, and what else they do.</summary>
+    private protected Border Bots(string hint, bool on, int most, Action<bool> set, Action<int> setMost, int maximum = 200, params Control[] deeds)
     {
-        var many = Whole("BotsMax", "BotsMaxHint", most, 1, 200, 5, v => setMost((int)v));
-        many.IsEnabled = on;
-        return Card("Bots", Toggle("BotsOn", hint, on, v => { set(v); many.IsEnabled = v; }), many);
+        var many = Whole("BotsMax", "BotsMaxHint", most, 1, maximum, 5, v => setMost((int)v));
+        Control[] rest = [many, .. deeds];
+        void Allow(bool some) => Array.ForEach(rest, each => each.IsEnabled = some);
+        Allow(on);
+        return Card("Bots", [Toggle("BotsOn", hint, on, v => { set(v); Allow(v); }), .. rest]);
     }
 
     private protected Border Welcome(string words, Action<string> set) =>

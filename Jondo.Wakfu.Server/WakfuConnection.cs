@@ -132,6 +132,9 @@ public sealed class WakfuConnection(TcpClient client, ProtocolProfile profile)
 
     public string Language { get; set; } = "en";
 
+    /// <summary>Another one each time it leaves a world: what was seen in the one before is seen no more.</summary>
+    internal int Visit { get; set; }
+
     /// <summary>True once the account came in with a world ticket, not only through the login.</summary>
     public bool InWorld { get; set; }
     internal bool AwaitingWorldLoad { get; set; }

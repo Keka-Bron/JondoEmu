@@ -342,7 +342,7 @@ public sealed partial class BattleHandler(
             return;
         }
 
-        BattlePlayer player = battle.Players.GetOrAdd(character.Id, _ => new BattlePlayer(character.Id, SideOf(battle, character), character.Nation) { Level = Experience.LevelAt(character.Experience) });
+        BattlePlayer player = battle.Players.GetOrAdd(character.Id, _ => new BattlePlayer(character.Id, SideOf(battle, character), character.Nation) { Level = Experience.LevelAt(character.Experience), IsSimulated = client.IsSimulated });
         battle.Inside[client] = player;
         log($"character {character.Id} comes to battle {battle.Id} on side {player.Side}");
         await client.SendAsync(new BattleJoined(SheetOf(battle)));
@@ -455,8 +455,7 @@ public sealed partial class BattleHandler(
     {
         battle.Stage = BattleStage.Over;
         battle.Ends = clock.GetUtcNow();
-        bool taken = battle.Scores[0] > battle.Scores[1];
-        battle.Winner = taken ? battle.Players.Values.Where(player => player.Side == Battle.Attackers).GroupBy(player => player.Nation).MaxBy(nation => nation.Sum(player => player.Score))?.Key ?? battle.Owner : battle.Owner;
+        (bool taken, battle.Winner) = Battle.Outcome(battle.Scores, [.. battle.Players.Values], battle.Owner);
         log($"battle {battle.Id} ends {battle.Scores[0]} to {battle.Scores[1]}, won by nation {battle.Winner}");
         await TellScoreAsync(battle);
         if (battle.Winner != battle.Owner)

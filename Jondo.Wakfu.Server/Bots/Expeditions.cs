@@ -73,9 +73,10 @@ internal sealed partial class SimulatedPlayers
             }
             if (_here.Values.Any(each => each.Player.Joining(trip)))
                 continue;
-            if (_here.Count >= most)
+            if (_here.Count >= most || _crowd is not null && _here.Keys.Count(key => key < WorldCrowd.First) >= WorldCrowd.Regular)
             {
-                _here.Values.FirstOrDefault(each => !each.Player.Reserved).Player?.LeaveSoon();
+                _here.Where(each => each.Key < WorldCrowd.First && !each.Value.Player.Reserved)
+                    .OrderBy(each => each.Value.Player.Adventurer).FirstOrDefault().Value.Player?.LeaveSoon();
                 return true;
             }
             int slot = Enumerable.Range(1000 + trip.Level * 10, 10).FirstOrDefault(number => !_here.ContainsKey(number));
