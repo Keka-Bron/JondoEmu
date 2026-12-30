@@ -16,7 +16,7 @@ public sealed class PhaseEncounterTests
 {
     private static readonly SpellEffect Call = Does(EffectAction.Summon, EffectTargets.InArea, 23);
 
-    private static async Task<TcpClient> ConnectAsync(TcpClient peer)
+    internal static async Task<TcpClient> ConnectAsync(TcpClient peer)
     {
         using var listener = new TcpListener(IPAddress.Loopback, 0);
         listener.Start();

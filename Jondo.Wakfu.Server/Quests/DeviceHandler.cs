@@ -273,7 +273,7 @@ public sealed class DeviceHandler(QuestHandler quests, ItemHandler items, Travel
         switch (step.Effect)
         {
             case ActivableEffect.Script:
-                if (step.Id is 1535 or 1539 or 1540 or 1541 or 1547 or 1549 or 1550 or 1553 or 1554 or 1555 or 1557 or 1558 or 1559 or 1561 or 1562 or 1565 or 1566 or 1567 or 1570 or 1571 or 1572 or 1576 or 1580)
+                if (step.Id is 342 or 1535 or 1539 or 1540 or 1541 or 1547 or 1549 or 1550 or 1553 or 1554 or 1555 or 1557 or 1558 or 1559 or 1561 or 1562 or 1565 or 1566 or 1567 or 1570 or 1571 or 1572 or 1576 or 1580)
                     await client.SendAsync(new ElementScript(elementId, step.Id, client.Character!.Id));
                 if (IsPage(step.Id) || IsLackOfKey(step.Id))
                     await client.SendAsync(new ElementScript(elementId, step.Id, client.Character!.Id));

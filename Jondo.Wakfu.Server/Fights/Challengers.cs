@@ -167,6 +167,11 @@ public sealed class Challengers(
 
     /// <param name="builds">What it is played with; without them, only what every one of its breed has.</param>
     public Challenger Playing(WakfuCharacter character, WakfuConnection client, Puzzle game) =>
+        game.IsCitron && spells.Bonus(92064, 1) is { } citron ? Of(character, client) with
+        {
+            Spells = [], Weapons = [], Initiative = 1000, ActionPoints = 6, MovementPoints = 3, Health = 1,
+            Passives = [citron]
+        } :
         game.IsDance && spells.Bonus(94724, 1) is { } deck ? Of(character, client) with
         {
             Spells = [], Weapons = [], Initiative = 1000, ActionPoints = 4, MovementPoints = 10, Health = 300,

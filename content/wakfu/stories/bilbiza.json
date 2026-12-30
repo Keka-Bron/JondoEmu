@@ -1,6 +1,121 @@
 {
   "about": "Ours: Bilbiza: the call of the new shores and the Jellix Show.",
+  "npcs": [
+    {
+      "name": "Gelax Show host 1", "kind": 2528, "world": 554, "x": -12, "y": 0, "altitude": 6, "direction": 3, "dialog": 0,
+      "when": "IsAchievementRunning(1270)"
+    },
+    {
+      "name": "Gelax Show host 2", "kind": 2528, "world": 554, "x": 42, "y": 0, "altitude": 6, "direction": 3, "dialog": 0,
+      "when": "IsAchievementRunning(1271)"
+    },
+    {
+      "name": "Gelax Show host 3", "kind": 2528, "world": 554, "x": 96, "y": 0, "altitude": 6, "direction": 3, "dialog": 0,
+      "when": "IsAchievementRunning(1272)"
+    },
+    {
+      "name": "Lemon Jelly", "kind": 2508, "world": 554, "x": -7, "y": 4, "altitude": 1, "direction": 7, "dialog": 0,
+      "when": "IsAchievementRunning(1270)",
+      "acts": {
+        "337": {
+          "when": "GetAchievementVariable(\"bilbyPlatine\") == 0", "scene": [1575, 12349], "cast": [2508], "notes": {"bilbyPlatine": 1},
+          "instead": {
+            "notes": {"bilbyPlatine": 0}, "scene": [1575, 12352], "cast": [2508], "sceneDurationMs": 500,
+            "then": {"scene": [1575, 12355]}
+          }
+        }
+      }
+    },
+    {
+      "name": "Mint Jelly", "kind": 2513, "world": 554, "x": -5, "y": 4, "altitude": 1, "direction": 7, "dialog": 0,
+      "when": "IsAchievementRunning(1270)",
+      "acts": {
+        "340": {
+          "when": "GetAchievementVariable(\"bilbyPlatine\") == 1", "scene": [1575, 12350], "cast": [2513], "notes": {"bilbyPlatine": 2},
+          "instead": {
+            "notes": {"bilbyPlatine": 0}, "scene": [1575, 12353], "cast": [2513], "sceneDurationMs": 500,
+            "then": {"scene": [1575, 12355]}
+          }
+        }
+      }
+    },
+    {
+      "name": "Strawberry Jelly", "kind": 2514, "world": 554, "x": -3, "y": 4, "altitude": 1, "direction": 7, "dialog": 0,
+      "when": "IsAchievementRunning(1270)",
+      "acts": {
+        "341": {
+          "when": "GetAchievementVariable(\"bilbyPlatine\") == 2", "scene": [1575, 12351], "cast": [2528, 2514],
+          "then": {
+            "goals": [2400], "travel": [554, 47, 0, 1], "scene": [1575, 12402], "cast": [2528],
+            "then": {
+              "fight": 2519, "with": [2520, 2521, 2648],
+              "won": {
+                "scene": [1575, 12425], "cast": [2528],
+                "then": {
+                  "goals": [2401], "travel": [554, 101, 0, 1], "scene": [1575, 12427], "cast": [2528],
+                  "then": {
+                    "fight": 2535,
+                    "won": {"scene": [1575, 12586], "cast": [2528], "then": {"goals": [2402], "travel": [553, 15, -43, -20]}},
+                    "lost": {"travel": [553, 15, -43, -20], "scene": [1575, 12765]}
+                  }
+                }
+              },
+              "lost": {"travel": [553, 15, -43, -20], "scene": [1575, 12765]}
+            }
+          },
+          "instead": {
+            "notes": {"bilbyPlatine": 0}, "scene": [1575, 12354], "cast": [2514], "sceneDurationMs": 500,
+            "then": {"scene": [1575, 12355]}
+          }
+        }
+      }
+    }
+  ],
+  "deeds": {
+    "5214": {"when": "IsAchievementRunning(1268) and not IsAchievementObjectiveComplete(2398)", "travel": [479,0,0,0]}
+  },
   "welcomes": [
+    {
+      "world": 554, "until": 2400,
+      "deed": {"when": "IsAchievementRunning(1270)", "notes": {"bilbyPlatine": 0}, "scene": [1575, 12347], "cast": [2528]}
+    },
+    {
+      "world": 554, "until": 2401,
+      "deed": {
+        "when": "IsAchievementRunning(1271)", "travel": [554, 47, 0, 1], "scene": [1575, 12402], "cast": [2528],
+        "then": {
+          "fight": 2519, "with": [2520, 2521, 2648],
+          "won": {
+            "scene": [1575, 12425], "cast": [2528],
+            "then": {
+              "goals": [2401], "travel": [554, 101, 0, 1], "scene": [1575, 12427], "cast": [2528],
+              "then": {
+                "fight": 2535,
+                "won": {"scene": [1575, 12586], "cast": [2528], "then": {"goals": [2402], "travel": [553, 15, -43, -20]}},
+                "lost": {"travel": [553, 15, -43, -20], "scene": [1575, 12765]}
+              }
+            }
+          },
+          "lost": {"travel": [553, 15, -43, -20], "scene": [1575, 12765]}
+        }
+      }
+    },
+    {
+      "world": 554, "until": 2402,
+      "deed": {
+        "when": "IsAchievementRunning(1272)", "travel": [554, 101, 0, 1], "scene": [1575, 12427], "cast": [2528],
+        "then": {
+          "fight": 2535, "won": {"scene": [1575, 12586], "cast": [2528], "then": {"goals": [2402], "travel": [553, 15, -43, -20]}},
+          "lost": {"travel": [553, 15, -43, -20], "scene": [1575, 12765]}
+        }
+      }
+    },
+    {"world": 479, "until": 2398, "deed": {
+      "when": "IsAchievementRunning(1268)",
+      "puzzle": {"start": [0,0,0], "crate": 2534, "crates": [[-6,-4,0],[4,4,0]]},
+      "won": {"goals": [2717,2398], "travel": [458,58,-107,30]},
+      "lost": {"travel": [458,58,-107,30]}
+    }},
     {"world": 527, "until": 0, "deed": {"quests": [1512]}},
     {"world": 527, "until": 0, "deed": {"quests": [1510]}},
     {"world": 458, "until": 0, "deed": {"quests": [1260]}}
@@ -11,6 +126,7 @@
     "5044": 2115,
     "4894": 2165,
     "4898": 2172,
+    "5214": 0,
     "5215": 0,
     "4895": 2173
   },
@@ -29,7 +145,6 @@
     {"name": "Full Jellix Party, dance floor", "world": 560, "x": -11, "y": -9, "radius": 4, "groups": 1, "maxLevel": 104, "monsters": [2466, 2467, 2468], "together": true}
   ],
   "snares": [
-    {"world": 557, "x": -17, "y": -17, "reach": 4, "alongPath": true, "when": "IsAchievementRunning(1264) and not IsAchievementObjectiveComplete(2393)", "deed": {"puzzle": {"start": [-17,-17,3], "crate": 2502, "crates": [[-21,-17,3]]}, "won": {"goals": [2393]}}},
-    {"world": 553, "x": 15, "y": -43, "reach": 6, "when": "IsAchievementRunning(1272) and not IsAchievementObjectiveComplete(2402)", "deed": {"fight": 2535, "won": {"goals": [2402]}}}
+    {"world": 557, "x": -17, "y": -17, "reach": 4, "alongPath": true, "when": "IsAchievementRunning(1264) and not IsAchievementObjectiveComplete(2393)", "deed": {"puzzle": {"start": [-17,-17,3], "crate": 2502, "crates": [[-21,-17,3]]}, "won": {"goals": [2393]}}}
   ]
 }

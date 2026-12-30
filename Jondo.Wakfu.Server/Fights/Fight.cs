@@ -947,8 +947,10 @@ public sealed partial class Fight
         LayWhatWasThere();
         foreach (Fighter fighter in _fighters.ToList())
             foreach (FightSpell passive in fighter.Who.Passives)
-                if (fighter.Present && _puzzle is not { IsDance: true })
+                if (fighter.Present && _puzzle is not { IsDance: true } and not { IsCitron: true })
                     new SpellRun(this, passive).Stand(fighter);
+        if (_puzzle is { IsCitron: true })
+            OpenCitron();
         if (_puzzle is { Mark: > 0 } && _fighters[0].Who.Passives is [.., var game] && game.AreaOf(_puzzle.Mark) is { } mark)
             foreach (IReadOnlyList<int> cell in _puzzle.Targets.Concat(_puzzle.Fetch))
                 Leave(new SpellRun(this, game), Puzzle.Marking, mark, _fighters[0], Puzzle.At(cell), 1, 0, null, null);
@@ -1017,6 +1019,8 @@ public sealed partial class Fight
     internal void NewRound()
     {
         _round++;
+        if (_citron != null && !_citron.Frightened(_round))
+            ChangeJellies(false);
         Tell(new FightRound(Id, NextNumber(), _round, Timeline(NobodyYet)), outside: true);
         AgeOfTheFallen();
         Tell(new FightActionsEnd(Id));
@@ -1221,7 +1225,9 @@ public sealed partial class Fight
                 return;
             }
 
-            if (_puzzle is { Kitchen: > 0 })
+            if (_citron != null)
+                MoveJelly(fighter);
+            else if (_puzzle is { Kitchen: > 0 })
                 CrossKitchen(fighter, tender);
             else if (IsCrateCarrier(fighter))
                 AdvanceCrate(fighter);
@@ -1264,6 +1270,12 @@ public sealed partial class Fight
         if (_phase == FightPhase.Going && _puzzle is { } game)
         {
             Fighter player = _fighters[0];
+            if (game.IsCitron)
+            {
+                if (player.Present && _citron is { Won: false, Bitten: false }) return false;
+                End(player.Present && _citron is { Won: true } ? 0 : 1);
+                return true;
+            }
             if (game.IsDance)
                 return DanceFinished(player, roundEnded);
             if (game.Bworkball > 0)
