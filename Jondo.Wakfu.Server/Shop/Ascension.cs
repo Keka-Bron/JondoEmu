@@ -19,6 +19,10 @@ public sealed partial class ShopWallet
         (WornAt.FirstWeapon,32475), (WornAt.SecondWeapon,32497)
     ];
 
+    /// <summary>Whether what is written says yes, in any of the languages of the client.</summary>
+    internal static bool IsConfirmed(string said) => said.Split(' ', StringSplitOptions.RemoveEmptyEntries) is [_, var word]
+        && word.ToLowerInvariant() is "confirm" or "confirmar" or "confirmer";
+
     internal static bool ConsumeSeed(SqliteConnection db, SqliteTransaction tx, long account, long id, long before)
     {
         using var cmd = db.CreateCommand();
@@ -116,13 +120,11 @@ public sealed partial class ShopWallet
             return false;
         var (seeds, ogrines) = Stock(account.Id);
         if (remind && (!Ascension || seeds == 0)) return true;
-        string message = $"Solde partagé du compte : {ogrines} ogrines.";
+        string message = Texts.Ogrines(client.Language, ogrines);
         if (Ascension && seeds > 0)
         {
             int pending = PendingSeeds(client).Count;
-            message += $" Graine(s) d’ascension : {seeds}.";
-            if (pending > 0) message += $" À récupérer dans Récompenses : {pending} (Graine de Wakfuli).";
-            if (seeds > pending) message += " Inventaire > Objets du compte : Graine de Wakfuli. Tapez .ascension sur le personnage choisi.";
+            message += " " + Texts.SeedsLeft(client.Language, seeds, pending);
         }
         await StaffCommands.SayAsync(client, message);
         return true;
@@ -142,16 +144,16 @@ public sealed partial class ShopWallet
 
         long stock = Stock(account.Id).Seeds;
         if (stock == 0)
-            return await Reply("Aucune graine d’ascension disponible sur ce compte.");
+            return await Reply(Texts.NoSeed(client.Language));
         if (PendingSeeds(client).Count == stock)
-            return await Reply("Récupérez votre graine d’ascension dans les récompenses (icône Graine de Wakfuli), puis tapez .ascension.");
+            return await Reply(Texts.SeedInRewards(client.Language));
         int level = WakfuRules.MostLevel;
-        if (!said.Trim().Equals(".ascension confirmer", StringComparison.OrdinalIgnoreCase))
-            return await Reply($"{stock} graine(s). Passage définitif de {hero.Name} au niveau {level}, remplacement du deck et de l’équipement actif. Tapez .ascension confirmer pour accepter.");
+        if (!IsConfirmed(said))
+            return await Reply(Texts.SeedAsks(client.Language, stock, hero.Name, level));
         if (busy || items.IsBusy(client) || client.Changes || gear.Current.Level > 0 || gear.Current.IsFixed || !client.InWorld)
-            return await Reply("Revenez hors combat et hors échange, sur votre build de niveau réel.");
+            return await Reply(Texts.SeedNotNow(client.Language));
         if (hero.Experience >= Experience.Of(level))
-            return await Reply("Ce personnage a déjà atteint le niveau maximum.");
+            return await Reply(Texts.SeedAtTop(client.Language));
 
         var current = gear.Current;
         var worn = current.Worn.ToDictionary();
@@ -163,7 +165,7 @@ public sealed partial class ShopWallet
             .SelectMany(b => Enumerable.Range(0, book.Bags[b.Kind].Size).Except(bags.In(b.Uid).Select(x => x.Place))
                 .Select(p => (Bag:b.Uid, Place:p))).ToArray();
         if (slots.Length < previous.Length + 3)
-            return await Reply($"Libérez {previous.Length + 3} places dans vos sacs pour vos objets et vos récompenses.");
+            return await Reply(Texts.SeedNeedsRoom(client.Language, previous.Length + 3));
 
         var lineage = builds.LineagesOf(hero);
         var known = spells.Of(hero.Breed, level, lineage).Where(s => !s.IsPassive).ToArray();
@@ -184,7 +186,7 @@ public sealed partial class ShopWallet
             made.Add(part);
         }
         if (items.Wearable(hero.Id, uid => made.FirstOrDefault(x => x.Uid == uid) ?? bags.Find(uid), worn, level).Count != worn.Count)
-            return await Reply("Équipement incompatible. La graine est conservée.");
+            return await Reply(Texts.SeedDoesNotFit(client.Language));
 
         var signs = PreviewCatalog.Categories.Single(c => c.Name == "Compagnons").Keys.Select(k => PreviewCatalog.Find(k)!.Item).Where(i => i > 0).ToArray();
         var missing = signs.Where(id => book.Items[id].Actions.Any(a => a.Kind == ItemUses.Use.Companion &&
@@ -225,7 +227,7 @@ public sealed partial class ShopWallet
             }
         }
         if (!saved)
-            return await Reply("Inventaire ou progression modifiés. Vérifiez votre personnage avant de réessayer.");
+            return await Reply(Texts.SeedChanged(client.Language));
         client.Character = next;
         client.Belongings = items.Of(next);
         await client.SendAsync(new AccountItemChanged(new AccountItemChange(SeedIcon, -1)));
@@ -241,6 +243,6 @@ public sealed partial class ShopWallet
         await client.SendAsync(new DeckNow(hero.Id, SpellDeck.Of(spells, hero.Breed, level, updated, lineage)));
         await builds.TellAgainAsync(client);
         await quests.HealAsync(client);
-        return await Reply($"{hero.Name} a atteint le niveau {level}. Vos points restent à répartir.");
+        return await Reply(Texts.SeedDone(client.Language, hero.Name, level));
     }
 }

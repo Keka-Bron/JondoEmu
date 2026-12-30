@@ -229,8 +229,8 @@ public sealed class GaugeFlowTests
         var rift = new Rift(1, 1, 30, 1, [17]) { Ultimate = true };
         var pair = factory.Wave(rift, 2, 1, 30, start, () => -1);
         Assert.Equal(2, pair.Count);
-        Assert.All(pair, enemy => Assert.Equal(220_000_000, enemy.Health));
-        Assert.All(factory.Wave(rift, 100, 1, 30, start, () => -1), enemy => Assert.Equal(int.MaxValue, enemy.Health));
+        // What a wave adds is in its state, within the fight: RiftBalanceTests has the limit of that.
+        Assert.All(pair, enemy => Assert.Equal(200_000_000, enemy.Health));
     }
 
     [Theory]

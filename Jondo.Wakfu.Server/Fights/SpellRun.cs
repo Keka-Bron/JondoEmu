@@ -939,8 +939,9 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
                 fight.Stay(new Lasting(fight.NextNumber(), effect, caster, target, turns)
                 {
                     Value = amount, Source = scene.State, From = scene.From, EndsWithTurn = effect.EndsWithTurn, Level = scene.Level,
-                    // A mark of a state is told even without a picture: the sheet of a fighter lists its states by what is active of them.
-                    Shown = (effect.Action == EffectAction.Nothing && (effect.Script > 0 || effect.ParentKind == "STATE" && scene.State is not null)
+                    // A mark of a state is told even without a picture, in a group too: the sheet of a fighter lists its states by what is active of them.
+                    // What has a picture is told for it: it is the row that draws the ring under who is stabilized, and not its state.
+                    Shown = (effect.IsPictured || effect.Action == EffectAction.Nothing && (effect.Script > 0 || scene.State is not null)
                         || effect.Action == EffectAction.Property && (FightProperty.IsForWalking(amount) || FightProperty.IsForSeeing(amount))) && !scene.IsOwn && target.Who.Kind != ActorKind.Ground,
                 });
                 return 0;

@@ -832,7 +832,9 @@ public sealed partial class FightHandler(
         // Minigames award progress through their own callback, without combat drops or kill credit.
         bool scenario = fight.Game is { IsDance: true } or { Kitchen: > 0 } or { Bworkball: > 0 };
         var beaten = rewards.Beaten(id => Challengers?.KindOf(id));
-        bool won = rift ? beaten.Count > 0 : group is not null && players.Any(fighter => fighter.Team == winner); // out of a rift with all that was beaten in it
+        // Ours, and players like it better: out of a rift with all that was beaten in it, however it ends. In the game a party that falls
+        // before the fortieth turn gets no loot and little experience.
+        bool won = rift ? beaten.Count > 0 : group is not null && players.Any(fighter => fighter.Team == winner);
         if (won && winner == 0 && fight.Ogrest is { Suffered: > 0 } boss
             && (result.Rounds >= 20 || !boss.Alive))
         {

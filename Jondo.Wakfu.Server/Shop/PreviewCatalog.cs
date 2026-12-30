@@ -33,13 +33,13 @@ public static partial class PreviewCatalog
         public int Stones => Key switch { "og5" => 5, "og6" => 1, _ => 0 };
         public int Vault => Key switch { "storage0" or "packs10" => 1, "packs4" => 3, _ => 0 };
         public int Slots => Key == "services4" ? 1 : 0;
-        public string DisplayName => Reload == 0 ? Name : $"{Name} · {Euros:0.##} € (simulation)";
+        public string DisplayName => Reload == 0 ? Name : $"{Name} · 0 €";
         public string Description => string.Join(" · ", Details());
         private IEnumerable<string> Details()
         {
             if (Key == SeedKey)
                 yield return "Niveau 245, équipement, monture, familier et compagnon. Récupérez la graine dans Récompenses (Graine de Wakfuli), puis retrouvez-la dans les objets du compte. Tapez .ascension sur le personnage choisi.";
-            if (Reload > 0) yield return "Simulation sans paiement réel";
+            if (Reload > 0) yield return "Gratuit : aucun paiement réel";
             if (Bonus > 0) yield return $"{Bonus} ogrines";
             if (Days > 0) yield return $"Booster {Days} jours";
             if (Stones > 0) yield return $"{Stones} × 3 000 ogrines à échanger contre des kamas";

@@ -29,6 +29,9 @@ public sealed class MachineHandler(ItemHandler items, QuestHandler quests, Trave
     /// <summary>By their entrances.</summary>
     public IReadOnlyDictionary<int, Rift> Rifts { get; private set; } = new Dictionary<int, Rift>();
 
+    /// <summary>Whether somebody may go into a rift; who may not has been told why.</summary>
+    public Func<WakfuConnection, Rift, Task<bool>> MayEnter { get; set; } = (_, _) => Task.FromResult(true);
+
     public void UseClient(string folder) => (_machines, _chests, Rifts) = (ExchangeMachine.All(folder), LootChest.All(folder), Rift.All(folder));
 
     public void AddTo(Dictionary<string, WakfuHandler> handlers)
@@ -147,7 +150,8 @@ public sealed class MachineHandler(ItemHandler items, QuestHandler quests, Trave
                 await ChangeAsync(client.Character!.Place, element, StateOf(element, client.Character.Place) == On ? Off : On);
                 return true;
             case ElementKind.RiftEntrance when action == enters && int.TryParse(element.Parameter, out int id) && Rifts.GetValueOrDefault(id) is { } rift:
-                await travels.ThroughAsync(client, rift.Teleporter);
+                if (await MayEnter(client, rift))
+                    await travels.ThroughAsync(client, rift.Teleporter);
                 return true;
             case ElementKind.LootChest when action == opens:
                 await OpenAsync(client, element);

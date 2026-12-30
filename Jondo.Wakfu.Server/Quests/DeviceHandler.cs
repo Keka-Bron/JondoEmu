@@ -91,14 +91,26 @@ public sealed class DeviceHandler(QuestHandler quests, ItemHandler items, Travel
     }
 
     /// <summary>
-    /// Which action of something is asked for, by its number in the table. The client says only its place among them, with its words for "activate" (fpW and
-    /// QY.bkr of the client): 0 for the first one, and 31 and on for the second and the rest.
+    /// Which action of something is asked for, by its number in the table. The client says the number of the group it has drawn of it, counting
+    /// those of all the actions one after another (bDL.dUl, bcM.a and cXu.eYe of the client): "Consult", the second thing to do with the altar of a
+    /// rift, is 1. Its words for "activate" (QY.bkr), 31 and on for the second action and the rest, are taken too.
     /// </summary>
     internal int ActionOf(WorldElement element, int asked)
     {
         const int second = 31;
-        int place = asked == 0 ? 0 : asked - second + 1;
-        return element.Kind == ElementKind.Activable && ActionsOf(element) is { } actions && place >= 0 && place < actions.Count ? actions[place].Id : asked;
+        if (element.Kind != ElementKind.Activable || ActionsOf(element) is not { } actions || asked < 0)
+            return asked;
+        if (asked >= second)
+            return asked - second + 1 < actions.Count ? actions[asked - second + 1].Id : asked;
+        int group = asked;
+        foreach (ActivableAction action in actions)
+        {
+            if (group < action.Groups.Count)
+                return action.Id;
+            group -= action.Groups.Count;
+        }
+
+        return asked;
     }
 
     private IReadOnlyList<ActivableAction>? ActionsOf(WorldElement element) =>
@@ -240,6 +252,17 @@ public sealed class DeviceHandler(QuestHandler quests, ItemHandler items, Travel
     /// <summary>The script that opens the window of the orchestrion of the haven bags.</summary>
     private const int Orchestrion = 3241;
 
+    /// <summary>
+    /// What only opens a page to read, by a script of the client that waits for the server to ask for it (genericIEActions, UI.displayBackground):
+    /// the rules of each rift, which "Consult" shows on its altar, and the boards and books of the world.
+    /// </summary>
+    internal static bool IsPage(int step) => step is 3294 or 3302 or 3303 or 3304 or 3314 or 3315 or 3347 or 3297 or 3300 or 3346
+        or 105 or 267 or 287 or 288 or 297 or (>= 321 and <= 324) or 394 or 401 or 410 or 411
+        or 3307 or 3334 or 3336 or 3337 or 3338 or 3340 or 3343 or 3379 or 3405 or 3411 or 3440 or 3515 or 3660;
+
+    /// <summary>The bubble of who has no key for one of the hard rifts.</summary>
+    internal static bool IsLackOfKey(int step) => step is 3295 or 3298 or 3344;
+
     private static int Number(ActivableStep step, int at) =>
         at < step.Parameters.Count && double.TryParse(step.Parameters[at], CultureInfo.InvariantCulture, out double number) ? (int)number : 0;
 
@@ -251,6 +274,8 @@ public sealed class DeviceHandler(QuestHandler quests, ItemHandler items, Travel
         {
             case ActivableEffect.Script:
                 if (step.Id is 1535 or 1539 or 1540 or 1541 or 1547 or 1549 or 1550 or 1553 or 1554 or 1555 or 1557 or 1558 or 1559 or 1561 or 1562 or 1565 or 1566 or 1567 or 1570 or 1571 or 1572 or 1576 or 1580)
+                    await client.SendAsync(new ElementScript(elementId, step.Id, client.Character!.Id));
+                if (IsPage(step.Id) || IsLackOfKey(step.Id))
                     await client.SendAsync(new ElementScript(elementId, step.Id, client.Character!.Id));
                 if (step.Id == Orchestrion)
                     await client.SendAsync(new ElementScript(elementId, step.Id));

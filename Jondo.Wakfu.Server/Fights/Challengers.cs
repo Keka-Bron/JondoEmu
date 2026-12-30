@@ -89,38 +89,14 @@ public sealed class Challengers(
 
     public Monster? KindOf(int kind) => monsters.GetValueOrDefault(kind);
 
-    /// <summary>Ours: how much stronger each wave of a rift is than the one before, in hundredths.</summary>
-    private const int HealthPerWave = 10, DamagePerWave = 5;
+    /// <summary>What puts a state on whoever has it.</summary>
+    internal FightSpell BeingIn(int state, int level) => spells.Being(state, level);
 
-    // Only the published checkpoints for normal rifts are known. Keep the
-    // last measured values between checkpoints, without extrapolating them.
-    internal static Challenger AtWave(Challenger monster, int wave, bool ultimate)
-    {
-        if (ultimate || wave < 15)
-            return monster;
-        var (ap, mp, range, resistance) = wave switch
-        {
-            >= 95 => (3, 3, 3, 260),
-            >= 85 => (3, 3, 2, 220),
-            >= 61 => (3, 3, 2, 180),
-            >= 47 => (2, 3, 2, 150),
-            >= 30 => (2, 2, 2, 120),
-            _ => (0, 0, 1, 50)
-        };
-        return monster with
-        {
-            ActionPoints = monster.ActionPoints + ap,
-            MovementPoints = monster.MovementPoints + mp,
-            Stat = stat => monster.Stat(stat) + (stat switch
-            {
-                FighterStat.ElementalResistance => resistance,
-                FighterStat.Range => range,
-                _ => 0
-            })
-        };
-    }
-
-    /// <summary>Those who come in a wave of a rift: always as many, and at least as good as the players. A small party has the client's own state for it.</summary>
+    /// <summary>
+    /// Those who come in a wave of a rift: always as many. How much stronger each wave is than the one before is in the state of the client for
+    /// it, which its sheet shows: health, blows, resistance, range and all. Ours: they are at least of the level of the players, and the waves
+    /// begin by the first; in the game a party above the level of the rift begins by a later one instead.
+    /// </summary>
     /// <param name="next">Gives out numbers for them.</param>
     public IReadOnlyList<Challenger> Wave(Rift rift, int wave, int players, int level, Place place, Func<long> next)
     {
@@ -131,9 +107,8 @@ public sealed class Challengers(
             .. Enumerable.Range(0, all.Length == 0 ? 0 : many).Select(_ => spells.Of(all[Random.Shared.Next(all.Length)], Math.Max(level, rift.Level), next(), place)).Select(each => each with
             {
                 FromWave = true,
-                Health = Math.Max(1, Blow.TruncatedPercent(each.Health, 100 + HealthPerWave * (wave - 1))),
-                Strength = 100 + DamagePerWave * (wave - 1),
-            }).Select(each => AtWave(each, wave, rift.Ultimate)).Select(Hardened),
+                Passives = [.. each.Passives, spells.Being(Rift.WaveState, wave)],
+            }).Select(Hardened),
         ];
     }
 

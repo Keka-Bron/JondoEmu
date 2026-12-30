@@ -224,6 +224,9 @@ public sealed record SpellEffect(int Id, int Action, int Parent)
     /// <summary>What the client plays when it is told of it, such as somebody coming into sight again; 0 is nothing.</summary>
     public int Script { get; init; }
 
+    /// <summary>Whether its row has something for the client to draw while it lasts or when it happens: the ring under who is stabilized, for one.</summary>
+    public bool IsPictured { get; init; }
+
     public bool Has(EffectMark mark) => Marks.Contains((int)mark);
 
     public bool IsAt(int level) => level >= MinLevel && level <= MaxLevel;
@@ -271,7 +274,7 @@ public sealed record SpellEffect(int Id, int Action, int Parent)
         var times = new PerLevel(row.Short(), row.Float());
         int mostTargets = row.Byte();
         row.Bool();
-        row.Text();                                      // what the client shows
+        bool pictured = row.Text().Length > 0;           // what the client shows
         int minLevel = row.Int(), maxLevel = row.Int();
         string criterion = row.Text(), kind = row.Text();
         row.Text();
@@ -313,6 +316,7 @@ public sealed record SpellEffect(int Id, int Action, int Parent)
             Criterion = criterion,
             Marks = marks,
             Script = script,
+            IsPictured = pictured,
         };
     }
 }

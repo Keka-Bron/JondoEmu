@@ -109,6 +109,8 @@ public sealed class GamesPageTests : IDisposable
             ("Xp", 110), ("JobXp", 120), ("Drop", 130), ("Kamas", 140), ("CharacterSlots", 7), ("StartingLevel", 60), ("StartingKamas", 5000), ("ChestTabs", 24), ("RareResources", 5), ("RareFish", 30),
         }) Find<NumericUpDown>(page, name).Value = value;
         Find<ToggleSwitch>(page, "Hardcore").IsChecked = Find<ToggleSwitch>(page, "BotsOn").IsChecked = true;
+        Assert.False(Find<ToggleSwitch>(page, "WakfuShop").IsChecked == true || Find<ToggleSwitch>(page, "AscensionSeed").IsChecked == true);
+        Find<ToggleSwitch>(page, "WakfuShop").IsChecked = Find<ToggleSwitch>(page, "AscensionSeed").IsChecked = true;
         Find<NumericUpDown>(page, "BotsMax").Value = 45;
         Find<ComboBox>(page, "Calendar").SelectedIndex = (int)WakfuCalendar.Season3;
         Find<TextBox>(page, "WelcomeMessage").Text = "Hello";
@@ -117,7 +119,7 @@ public sealed class GamesPageTests : IDisposable
         {
             ExperienceBonusPercent = 110, CraftExperienceBonusPercent = 120, DropBonusPercent = 130, KamasBonusPercent = 140, CharactersPerAccount = 7,
             StartingLevel = 60, StartingKamas = 5000, Hardcore = true, Calendar = WakfuCalendar.Season3, SimulatedPlayers = true, SimulatedPlayersMax = 45,
-            WelcomeMessage = "Hello", ChestTabs = 24, RareResourcePercent = 5, RareFishPercent = 30,
+            WelcomeMessage = "Hello", ChestTabs = 24, RareResourcePercent = 5, RareFishPercent = 30, Shop = true, AscensionSeed = true,
         }, _wakfu.Load());
 
         // A file from before there was a number for the fish says how much oftener than usual both came.

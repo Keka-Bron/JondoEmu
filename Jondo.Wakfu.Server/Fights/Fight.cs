@@ -944,6 +944,7 @@ public sealed partial class Fight
         OpenHideout();
         OpenQuarantine();
         OfferChallenges();
+        OfferArtifacts(0);
         foreach (IToClient said in Watch?.Opens ?? [])
             Tell(said);
         Broadcast(FightEvent.FightStart);

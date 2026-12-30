@@ -15,6 +15,9 @@ public sealed partial class Fight
     private readonly Dictionary<int, List<int>> _bonusesLeft = [];
     private long _turnBegan;
 
+    /// <summary>The bonus that is being carried out, while it is: the client lists by it what the bonus puts on, with its picture (type 21 of feg.G).</summary>
+    private int _takenBonus;
+
     /// <summary>The bonuses the players choose from, and each one as something that is cast at a level.</summary>
     public IReadOnlyList<int> Bonuses { get; init; } = [];
     public Func<int, int, FightSpell?> BonusOf { get; init; } = (_, _) => null;
@@ -59,11 +62,29 @@ public sealed partial class Fight
             return;
         BonusesLeft(fighter.Team).Remove(bonus);
         _setOff = 0;
-        new SpellRun(this, taken).Go(fighter, fighter.Cell);
+        CarryOut(fighter, bonus, taken);
         Tell(new FightActionsEnd(Id));
         if (!Finish() && Current is { Alive: false })
             EndTurn();
     });
+
+    /// <summary>Somebody gets what a bonus gives.</summary>
+    internal void CarryOut(Fighter fighter, int bonus, FightSpell gives)
+    {
+        _takenBonus = bonus;
+        HashSet<Lasting> before = [.. fighter.Lasting];
+        try
+        {
+            new SpellRun(this, gives).Go(fighter, fighter.Cell);
+        }
+        finally
+        {
+            _takenBonus = 0;
+        }
+
+        // One of them only waits, for the end of the turn to stabilize: the sheet lists a bonus by what is active of it.
+        RevealOne([.. fighter.Lasting.Where(each => each.Bonus == bonus && !before.Contains(each))]);
+    }
 
     private SpeedGauge Speed()
     {

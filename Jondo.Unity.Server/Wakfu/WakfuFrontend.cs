@@ -38,6 +38,9 @@ public static class WakfuFrontend
                 ContentFolder = Path.Combine(Paths.ContentDir, "wakfu"),
             };
             BringPlayers();
+            // The purses are there from the start, so that the shop can be opened and shut from the settings with the server going.
+            // Its Ogrines are not worth anything: the packs of them are given and nothing is ever paid for.
+            settings = settings with { Store = new Jondo.Wakfu.Server.Shop.ShopWallet(Paths.WakfuConnectionString, simulateReloads: true) { SellsSeeds = () => Rules.Current.AscensionSeed } };
             _server = new WakfuServer(settings, new WakfuAccounts(), WakfuStorage.In(Paths.WakfuConnectionString), Log);
             _server.Start();
             Log($"Wakfu {settings.ClientVersion} server ready on port {_server.Port}");

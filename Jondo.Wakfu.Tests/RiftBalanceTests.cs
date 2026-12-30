@@ -7,6 +7,19 @@ namespace Jondo.Wakfu.Tests;
 
 public sealed class RiftBalanceTests
 {
+    private static readonly Place Here = new(1, 0, 0, 0);
+
+    /// <summary>A fight against one, who is in a state of the client from the beginning, as the ones of a rift are.</summary>
+    private static (Fighter Who, List<Fighter> All) Standing(string folder, int state, int level, bool ofPlayers, int health = 500)
+    {
+        var spells = new FightSpells(new SpellBook(folder));
+        Challenger Who(int id) => new(id, id > 0 ? ActorKind.Player : ActorKind.Monster, 8, 40, Here) { Health = health, ActionPoints = 7, MovementPoints = 3, Stat = _ => 5 };
+        var fight = new Fight(7, new Arena(Here, null), [Who(1)], [Who(-1)], new HandClock(), _ => Task.CompletedTask);
+        Fighter who = fight.Fighters.First(each => each.Team == (ofPlayers ? 0 : 1));
+        new SpellRun(fight, spells.Being(state, level)).Stand(who);
+        return (who, [.. fight.Fighters]);
+    }
+
     [Theory]
     [InlineData(4, false, 0, 0)]
     [InlineData(3, false, 1, 2)]
@@ -16,18 +29,19 @@ public sealed class RiftBalanceTests
     [InlineData(1, true, 4, 6)]
     public void The_missing_fighters_help_only_their_own_rift(int size, bool ultimate, int stacks, int movement)
     {
-        var before = new Challenger(1, ActorKind.Player, 8, 40, new Place(1, 0, 0, 0))
-            { Health = 500, ActionPoints = 7, MovementPoints = 3, Stat = _ => 5 };
-        var after = FightHandler.RiftBonus(before, size, ultimate);
-        Assert.Equal(500 + 240 * stacks, after.Health);
-        Assert.Equal(7 + 3 * stacks, after.ActionPoints);
-        Assert.Equal(3 + movement, after.MovementPoints);
+        Assert.Equal(stacks, FightHandler.HelpInRift(size, ultimate));
+        if (stacks == 0 || MapTests.Client is not { } folder)
+            return;
+        Fighter after = Standing(folder, Rift.PartyState, stacks, ofPlayers: true).Who;
+        Assert.Equal(500 + 240 * stacks, after.MostHealth);
+        Assert.Equal(after.MostHealth, after.Health);
+        Assert.Equal(7 + 3 * stacks, after.MostActionPoints);
+        Assert.Equal(3 + movement, after.MostMovementPoints);
         Assert.Equal(5 + 90 * stacks, after.Stat(FighterStat.ElementalResistance));
         Assert.Equal(5 + 30 * stacks, after.Stat(FighterStat.HealsPerformed));
         Assert.Equal(5 + 30 * stacks, after.Stat(FighterStat.DamageInflicted));
         Assert.Equal(5, after.Stat(FighterStat.Initiative));
-        Assert.Equal(500, before.Health);
-        Assert.Equal(5, before.Stat(FighterStat.ElementalResistance));
+        Assert.True(after.InState(Rift.PartyState) is { Shown: true });    // the sheet of each lists it
     }
 
     [Theory]
@@ -40,24 +54,48 @@ public sealed class RiftBalanceTests
         Assert.Equal(rate, Fight.RiftGain(wave, ultimate));
 
     [Theory]
-    [InlineData(1, 0, 0, 0, 0)]
-    [InlineData(15, 0, 0, 1, 50)]
-    [InlineData(38, 2, 2, 2, 120)]
-    [InlineData(47, 2, 3, 2, 150)]
-    [InlineData(71, 3, 3, 2, 180)]
-    [InlineData(85, 3, 3, 2, 220)]
-    [InlineData(100, 3, 3, 3, 260)]
-    public void Monster_checkpoints_preserve_the_base_build(int wave, int ap, int mp, int range, int resistance)
+    [InlineData(1, 100, 0, 0, 0, 0)]
+    [InlineData(15, 198, 0, 0, 1, 50)]
+    [InlineData(38, 608, 2, 2, 2, 120)]
+    [InlineData(47, 943, 2, 3, 2, 150)]
+    [InlineData(71, 3020, 3, 3, 2, 180)]
+    [InlineData(85, 5857, 3, 3, 2, 220)]
+    [InlineData(100, 11595, 4, 4, 3, 260)]
+    public void The_state_of_the_wave_makes_its_monsters_stronger(int wave, int health, int ap, int mp, int range, int resistance)
     {
-        var before = new Challenger(-1, ActorKind.Monster, 8, 40, new Place(1, 0, 0, 0))
-            { ActionPoints = 7, MovementPoints = 3, Stat = _ => 2 };
-        var after = Challengers.AtWave(before, wave, false);
-        Assert.Equal(7 + ap, after.ActionPoints);
-        Assert.Equal(3 + mp, after.MovementPoints);
-        Assert.Equal(2 + range, after.Stat(FighterStat.Range));
-        Assert.Equal(2 + resistance, after.Stat(FighterStat.ElementalResistance));
-        Assert.Equal(2, after.Stat(FighterStat.Initiative));
-        Assert.Same(before, Challengers.AtWave(before, wave, true));
+        if (MapTests.Client is not { } folder)
+            return;
+        Fighter after = Standing(folder, Rift.WaveState, wave, ofPlayers: false).Who;
+        Assert.InRange(after.MostHealth, 5 * health - 60, 5 * health + 60);
+        Assert.Equal(7 + ap, after.MostActionPoints);
+        Assert.Equal(3 + mp, after.MostMovementPoints);
+        Assert.Equal(5 + range, after.Stat(FighterStat.Range));
+        Assert.Equal(5 + resistance, after.Stat(FighterStat.ElementalResistance));
+        Assert.Equal(5, after.Stat(FighterStat.Initiative));
+        Assert.True(after.InState(Rift.WaveState) is { Shown: true, Level: var level } && level == wave);
+    }
+
+    [Fact]
+    public void A_monster_of_a_late_wave_keeps_positive_health_at_the_upper_limit()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        Fighter after = Standing(folder, Rift.WaveState, 100, ofPlayers: false, health: 200_000_000).Who;
+        Assert.Equal((int.MaxValue, int.MaxValue), (after.MostHealth, after.Health));
+    }
+
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(15, false)]
+    [InlineData(15, true)]
+    public void What_the_state_of_the_loot_says_is_what_is_given(int wave, bool ultimate)
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        const FighterStat experience = (FighterStat)115, loot = (FighterStat)116;
+        Fighter player = Standing(folder, new Rift(1, 1, 21, 0, []) { Ultimate = ultimate }.LootState, wave, ofPlayers: true).Who;
+        Assert.Equal(5 + Fight.RiftGain(wave, ultimate) - 100, player.Stat(loot));
+        Assert.Equal(5 + Fight.RiftGain(wave, ultimate) - 100, player.Stat(experience));
     }
 
     [Fact]

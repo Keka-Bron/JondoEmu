@@ -13,7 +13,11 @@ public sealed partial class ShopWallet
 
     private readonly string _connection;
     private readonly bool _simulateReloads;
-    internal bool Ascension { get; }
+    private readonly bool _ascension;
+
+    /// <summary>Whether the seed of ascension is on sale and can be used, as it stands each time it is asked for.</summary>
+    public Func<bool>? SellsSeeds { get; init; }
+    internal bool Ascension => SellsSeeds?.Invoke() ?? _ascension;
     private readonly ConcurrentDictionary<string, Session> _sessions = new();
     private sealed record Session(WakfuConnection Client, long Account, long Visit, long Until)
     {
@@ -24,7 +28,7 @@ public sealed partial class ShopWallet
 
     public ShopWallet(string connection, bool simulateReloads = false, bool ascension = false)
     {
-        Ascension = ascension;
+        _ascension = ascension;
         _connection = connection;
         _simulateReloads = simulateReloads;
         using var db = Open();

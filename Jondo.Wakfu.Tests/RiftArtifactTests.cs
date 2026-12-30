@@ -39,8 +39,6 @@ public sealed class RiftArtifactTests
             return;
         var fight = Encounter(folder, ultimate, a => a.Area.Id is >= 1561 and <= 1571);
         fight.OfferArtifacts(0);
-        Assert.Empty(fight.Zones);
-        fight.OfferArtifacts(1);
         int count = ultimate ? 4 : 2;
         Assert.Equal(count, fight.Zones.Count);
         var pickup = fight.Zones[0];

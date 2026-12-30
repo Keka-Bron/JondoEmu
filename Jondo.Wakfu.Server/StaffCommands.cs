@@ -9,7 +9,7 @@ namespace Jondo.Wakfu.Server;
 /// <summary>What the staff writes in the chat with a dot before: <c>.goto WORLD [X Y]</c>,
 /// <c>.item ID [N]</c>, <c>.kamas N</c>, <c>.strength N</c>, <c>.battle [KIND]</c>, <c>.moderation</c>,
 /// <c>.present ID N NAME</c>, <c>.staff on|off</c>, <c>.lion [on|off]</c>, <c>.ogrines [N [NAME]]</c>.</summary>
-public sealed class StaffCommands(WorldEntry worlds, WalkHandler walks, ItemHandler items, Action<string> log, Population population, Looks.LooksHandler looks, Shop.ShopWallet? shop = null)
+public sealed class StaffCommands(WorldEntry worlds, WalkHandler walks, ItemHandler items, Action<string> log, Population population, Looks.LooksHandler looks, Func<Shop.ShopWallet?> shopNow)
 {
     /// <summary>Begins a battle for the territory where somebody is.</summary>
     public Func<WakfuConnection, BattleKind?, bool> Battle { get; set; } = (_, _) => false;
@@ -121,6 +121,7 @@ public sealed class StaffCommands(WorldEntry worlds, WalkHandler walks, ItemHand
         {
             var recipient = words.Length == 3 ? population.Named(words[2]) : client;
             int amount = 0;
+            Shop.ShopWallet? shop = shopNow();
             if (shop is null || words.Length > 3 || recipient?.Account is not { IsSimulated: false } owner || recipient.Character is not { } hero
                 || (words.Length > 1 && (!int.TryParse(words[1], NumberStyles.None, CultureInfo.InvariantCulture, out amount) || amount <= 0)))
             {
