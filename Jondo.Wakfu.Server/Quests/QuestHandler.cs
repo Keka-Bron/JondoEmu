@@ -176,6 +176,8 @@ public sealed partial class QuestHandler(
                 MonstersHere = kinds => MonstersIn(client.Character?.Place.World ?? 0, kinds),
                 IsInRanch = () => IsInRanch(client), CanBridge = bridge => CanBridge(client, bridge),
                 NationScore = nation => NationScoresOf(who.Character.Id).GetValueOrDefault(nation),
+                HasGuildBonus = bonus => HasGuildBonus(client, bonus), CompanyRank = () => CompanyRankOf(account.Id), MeritRank = () => MeritRankOf(who.Character.Id),
+                HasCosmetic = cosmetic => looks.KnowsCosmetic(client, cosmetic),
             } : null;
 
     /// <summary>What the operator of the server has changed, as it stands now.</summary>
@@ -191,6 +193,11 @@ public sealed partial class QuestHandler(
     public Func<WakfuConnection, bool> IsInRanch { get; set; } = _ => false;
 
     public Func<WakfuConnection, int, bool> CanBridge { get; set; } = (_, _) => false;
+
+    /// <summary>Whether the guild of somebody has a bonus, and which ranks an account has as a troupe and a character among those who fight each other.</summary>
+    public Func<WakfuConnection, int, bool> HasGuildBonus { get; set; } = (_, _) => false;
+    public Func<long, int> CompanyRankOf { get; set; } = _ => 0;
+    public Func<long, int> MeritRankOf { get; set; } = _ => 0;
 
     /// <summary>What somebody has done for each nation.</summary>
     public Func<long, IReadOnlyDictionary<int, int>> NationScoresOf { get; set; } = _ => new Dictionary<int, int>();

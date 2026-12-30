@@ -125,7 +125,13 @@ public sealed partial class HeroTests
     [InlineData(4)]
     public Task What_a_hero_has_goes_into_what_its_leader_makes_all_at_once(int times) => MakesAsync(times);
 
-    private async Task MakesAsync(int times)
+    [Fact]
+    public Task Whoever_is_quick_at_it_makes_things_in_half_the_time() => MakesAsync(1, quick: true);
+
+    /// <summary>A state that makes one twice as fast at everything that has to do with the crafts.</summary>
+    internal const int ExceptionalCraftsman = 4564;
+
+    private async Task MakesAsync(int times, bool quick = false)
     {
         if (MapTests.Client is not { } folder)
             return;
@@ -141,8 +147,11 @@ public sealed partial class HeroTests
             Give(_first, part.Item, part.Quantity * times);
         _store.Save(_store.Find(_first)! with { Place = new Place(527, tap.X, tap.Y, tap.Altitude) });
         using FakeClient client = await EnterWithHeroAsync();
+        if (quick)
+            _server.Parts.Population.Everybody().Single().States[ExceptionalCraftsman] = new WorldState(ExceptionalCraftsman, 1, [], []);
         await client.SayAsync("MakeRequest", WorldChannel, new WireWriter().Long(tap.Id).Int(recipe.Id).Int(times).ToArray());
-        await client.WaitForAsync("MakingBegins");
+        WireReader begins = await client.WaitForAsync("MakingBegins");
+        Assert.Equal((tap.Id, recipe.Id, 0, recipe.Milliseconds / (quick ? 2 : 1)), (begins.Long(), begins.Int(), (int)begins.Byte(), begins.Long()));
         client.Heard.Clear();
         await Task.Delay(TimeSpan.FromMilliseconds(recipe.Milliseconds));
         await client.SayAsync("OccupationEndRequest", WorldChannel, new WireWriter().Byte(OccupationEndRequest.Done).Short(Occupation.Making).ToArray());

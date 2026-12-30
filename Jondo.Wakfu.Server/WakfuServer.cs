@@ -247,6 +247,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         world.HavenBagOf = character => HavenBagHandler.SheetOf(storage.HavenBags.Of(character.Id), character, _guilds.Of(character.Id)?.Id ?? 0);
         world.Back = character => _ranches.Back(character) ?? bags.Back(character);
         _furniture = new FurnitureHandler(storage.Furniture, bags, _ranches, looks, _items, _population, log);
+        _furniture.GuildOf = character => _guilds.Of(character)?.Id ?? 0;
         _furniture.AddTo(_handlers);
         _ranches.Furniture = _furniture.InRanch;
         _havens = new HavenWorldHandler(storage.HavenWorlds, _guilds, world, _items, _population, _travels, clock ?? TimeProvider.System, log);
@@ -291,6 +292,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         nations.GuildOf = character => _guilds.Of(character) is { } guild ? (guild.Id, guild.Name) : (0, "");
         world.ScoresOf = _population.ScoresOf = storage.Nations.ScoresOf;
         _quests.NationScoresOf = storage.Nations.ScoresOf;
+        (_quests.HasGuildBonus, _quests.CompanyRankOf, _quests.MeritRankOf) = ((client, bonus) => _guilds.Of(client)?.Active(bonus) == true, companions.RankOf, character => _pacts!.RankOf(character));
         _challenges.Served = nations.ServeAsync;
         _guilds.RankOf = world.RankOf = nations.RankOf;
         _guilds.BallotOf = world.BallotOf = nations.BallotOf;
@@ -594,6 +596,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _nations.UseClient(folder);
         _prisons.UseClient(Prison.All(_scenery.Elements, _walks.Maps));
         _machines.UseClient(folder);
+        _companions.Ranks = CompanyRank.All(folder);
         _steles.UseClient(folder);
         _fights.Rifts = _machines.Rifts.Values.ToLookup(rift => rift.World).ToDictionary(same => same.Key, same => same.First());
         _fights.WorldLoots = WorldLoot.All(folder);

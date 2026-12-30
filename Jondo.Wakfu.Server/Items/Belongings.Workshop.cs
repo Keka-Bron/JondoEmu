@@ -85,8 +85,8 @@ public sealed partial class Belongings
                 continue;
             }
             int left = count;
-            // What is locked can be used up as well, by the client's own words, after the rest.
-            foreach (var item in preview.Carried.Where(i => i.Kind == kind).OrderBy(i => i.Locked).ThenBy(i => i.Quantity).ToArray())
+            // What is locked can be used up as well, by the client's own words, after the rest; and ours: what has been enchanted after what has not.
+            foreach (var item in preview.Carried.Where(i => i.Kind == kind).OrderBy(i => i.Locked).ThenBy(i => i.Care).ThenBy(i => i.Quantity).ToArray())
             {
                 int amount = Math.Min(left, item.Quantity);
                 news.AddRange(preview.Remove(item.Uid, amount));

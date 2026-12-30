@@ -67,12 +67,19 @@ public sealed class CompanionHandler(IWakfuCompanions store, IWakfuCharacters ch
         if (client.Character is not { } character)
             return Task.CompletedTask;
         var owned = characters.Of(character.AccountId).ToDictionary(each => each.Id, each => Experience.LevelAt(each.Experience));
-        int levels = owned.Values.Sum() + store.Of(character.AccountId).Sum(each => Experience.LevelAt(each.Experience));
-        return client.SendAsync(new Company(character.AccountId, character.Id, levels)
+        return client.SendAsync(new Company(character.AccountId, character.Id, PointsOf(character.AccountId))
         {
             CharacterLevels = owned.ToDictionary(each => each.Key, each => LevelBracket.Told(each.Value)), Nation = character.Nation, GuildId = client.Guild.Id, GuildName = client.Guild.Name,
         });
     }
+
+    /// <summary>The ranks there are for what an account has altogether.</summary>
+    public IReadOnlyList<CompanyRank> Ranks { get; set; } = [];
+
+    public int RankOf(long account) => CompanyRank.Of(Ranks, PointsOf(account));
+
+    private int PointsOf(long account) => CompanyRank.OfCharacter * characters.Of(account).Sum(each => Experience.LevelAt(each.Experience))
+        + CompanyRank.OfCompanion * store.Of(account).Sum(each => Experience.LevelAt(each.Experience));
 
     /// <summary>Whether a player could have a companion: of a kind that is one, and not there yet.</summary>
     public bool HasRoomFor(WakfuConnection client, int kind) =>

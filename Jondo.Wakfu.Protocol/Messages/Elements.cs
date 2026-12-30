@@ -27,6 +27,9 @@ public sealed record ElementState(long Id, short State)
     /// <summary>For the board of a building of a haven world, which one it is of.</summary>
     public long? Building { get; init; }
 
+    /// <summary>For a dummy or a bookcase, what is on it.</summary>
+    public ElementContents? Contents { get; init; }
+
     /// <summary>For a haven bag in the street, whose it is and how it looks.</summary>
     public HavenBagSpot? Bag { get; init; }
 
@@ -37,6 +40,8 @@ public sealed record ElementState(long Id, short State)
             parts.Add((spot.IsPlain ? OwnPart : PlacePart, spot.Pack()));
         if (Building is { } building)
             parts.Add((OwnPart, new WireWriter().Long(building).ToArray()));
+        if (Contents is { } contents)
+            parts.Add((OwnPart, contents.Pack()));
         if (Bag is { } bag)
             parts.Add((OwnPart, bag.Pack()));
         if (Sitter is { } sitter)
@@ -54,6 +59,57 @@ public sealed record ElementState(long Id, short State)
         .Byte(Direction)
         .Int(0)                                           // belongs to a challenge, or to the almanac
         .ToArray());
+}
+
+/// <summary>What somebody has put on a piece of furniture, for everybody to see.</summary>
+public abstract record ElementContents
+{
+    public abstract byte[] Pack();
+}
+
+/// <summary>What a dummy has on, if anything.</summary>
+public sealed record DummyContents(ItemSheet? Item) : ElementContents
+{
+    private const int Nothing = -1;
+
+    public override byte[] Pack()
+    {
+        WireWriter writer = new WireWriter().Int(Item?.Kind ?? Nothing);
+        (Item ?? new ItemSheet(0, 0, 0)).Write(writer);
+        return writer.ToArray();
+    }
+}
+
+/// <summary>The books of a bookcase, by their items, with 0 for each place that is free: as many as it has places, or its client takes none.</summary>
+public sealed record BookcaseContents(IReadOnlyList<int> Books) : ElementContents
+{
+    public override byte[] Pack()
+    {
+        WireWriter writer = new WireWriter().Short(Books.Count);
+        foreach (int book in Books)
+            writer.Int(book);
+        return writer.ToArray();
+    }
+}
+
+/// <summary>What the owner of a bookcase or a dummy changes in it: a book put or taken, one that goes to another place, or what a dummy has on.</summary>
+/// <param name="Item">Which one of the bags; below zero, nothing any more.</param>
+public readonly record struct FurnitureContentRequest(long Element, FurnitureContentRequest.What Kind, long Item, int Place, int To)
+{
+    public enum What : short { PutsBook = 1, Dresses = 2, TakesBook = 3, MovesBook = 4 }
+
+    public static FurnitureContentRequest Read(WireReader body)
+    {
+        (long element, var kind) = (body.Long(), (What)body.Short());
+        return kind switch
+        {
+            What.PutsBook => new(element, kind, body.Long(), body.Byte(), 0),
+            What.Dresses => new(element, kind, body.Long(), 0, 0),
+            What.TakesBook => new(element, kind, 0, body.Byte(), 0),
+            What.MovesBook => new(element, kind, 0, body.Byte(), body.Byte()),
+            _ => new(element, kind, 0, 0, 0),
+        };
+    }
 }
 
 /// <summary>Where a piece of furniture has been put, and whose it is.</summary>

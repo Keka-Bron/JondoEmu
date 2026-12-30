@@ -486,6 +486,7 @@
     "TeleporterUseRequest": { "opcode": 12949, "class": "csE" },
     "FurniturePutRequest": { "opcode": 13604, "class": "cuH" },
     "FurnitureMoveRequest": { "opcode": 13999, "class": "csC" },
+    "FurnitureContentRequest": { "opcode": 13513, "class": "csD" },
     "RanchFurnishRequest": { "opcode": 13838, "class": "cvi" },
     "AddIgnoredRequest": { "opcode": 615, "class": "NN" },
     "RemoveIgnoredRequest": { "opcode": 657, "class": "NS" },

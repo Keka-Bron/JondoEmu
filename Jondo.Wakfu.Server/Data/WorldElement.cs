@@ -62,6 +62,8 @@ public enum ElementKind : short
     PactAltar = 82,
 
     /// <summary>The board of each building of a haven world, its way out, what turns items into resources and the ways in that other worlds have.</summary>
+    Dummy = 65,
+    Bookcase = 66,
     HavenBoard = 67,
     HavenExit = 72,
     HavenCollector = 73,

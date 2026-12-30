@@ -48,10 +48,17 @@ public sealed class MachineHandler(ItemHandler items, QuestHandler quests, Trave
         };
     }
 
+    /// <summary>The rewards of the ranks of a troupe, whose machine stands nowhere: its client asks for them in its own window, and gives no element (daP.b).</summary>
+    private const int RankRewards = 150, Nowhere = -1;
+
+    /// <summary>The machine somebody asks for, if it is at one like that.</summary>
+    private int? MachineOf(WakfuConnection client, MachineExchangeRequest asked) => asked is { ElementId: Nowhere, Machine: RankRewards } ? RankRewards
+        : travels.AtHand(client, asked.ElementId) is { Kind: ElementKind.ExchangeMachine } element && int.TryParse(element.Parameter, out int id) && id == asked.Machine ? id : null;
+
     private async Task ExchangeAsync(WakfuConnection client, MachineExchangeRequest asked)
     {
         if (client is not { Character: { } character, Account: { } account } || asked.Times is < 1 or > MostTimes || items.IsBusy(client)
-            || travels.AtHand(client, asked.ElementId) is not { Kind: ElementKind.ExchangeMachine } element || !int.TryParse(element.Parameter, out int id) || asked.Machine != id
+            || MachineOf(client, asked) is not { } id
             || _machines.GetValueOrDefault(id)?.Exchanges.GetValueOrDefault(asked.Exchange) is not { } exchange
             || items.BagsOf(client, asked.CharacterId) is not { } belongings || !Qualifies())
         {

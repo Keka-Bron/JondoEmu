@@ -167,6 +167,7 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
         int duration = collect.Craft != 0 && resource.Kind.Kind is (ResourceKind.Tree or ResourceKind.Crop or ResourceKind.Plant)
             && collect.Next is not (0 or Resource.Taken) && resource.Kind.Steps.ContainsKey(collect.Next)
             ? SeedTime(LevelOf(client, collect.Craft), collect.Level) : collect.Milliseconds;
+        duration = Faster(client, duration, EffectAction.GathersFaster, collect.Craft);
         _works.AddOrUpdate(client, new Work { Resource = resource, Collect = collect, Over = clock.GetUtcNow().AddMilliseconds(duration - Hurry) });
         var begins = new CollectStarts(character.Id, asked.X, asked.Y, collect.Craft, collect.Id, duration);
         await client.SendAsync(begins);
@@ -272,9 +273,10 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
 
     private Task BeginAsync(WakfuConnection client, Work work)
     {
-        work.Over = clock.GetUtcNow().AddMilliseconds(work.Recipe!.Milliseconds - Hurry);
+        int duration = Faster(client, (int)work.Recipe!.Milliseconds, EffectAction.MakesFaster, work.Recipe.Craft);
+        work.Over = clock.GetUtcNow().AddMilliseconds(duration - Hurry);
         _works.AddOrUpdate(client, work);
-        return client.SendAsync(new MakingBegins(work.Table, work.Recipe.Id, work.Recipe.Milliseconds));
+        return client.SendAsync(new MakingBegins(work.Table, work.Recipe.Id, duration));
     }
 
     private async Task EndAsync(WakfuConnection client, OccupationEndRequest ended)
@@ -378,7 +380,7 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
         }
 
         await LeaveAsync(client);
-        int duration = SeedTime(LevelOf(client, seed.Craft), seed.Level);
+        int duration = Faster(client, SeedTime(LevelOf(client, seed.Craft), seed.Level), EffectAction.PlantsFaster, seed.Craft);
         _works.AddOrUpdate(client, new Work { Seed = seed, Cell = floor, Over = clock.GetUtcNow().AddMilliseconds(duration - Hurry) });
         await TellAsync(client, new PlantStarts(character.Id, x, y, seed.Craft, seed.Gesture, duration));
     }
@@ -392,7 +394,7 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
             return;
         }
 
-        if (PlantRoll() >= Fields.ChanceAt(seed.Kind, cell))
+        if (PlantRoll() >= Fields.ChanceAt(seed.Kind, cell) * (100 + Bonus(client, EffectAction.PlantsBetter, seed.Craft)) / 100d)
         {
             await client.SendAsync(new PlantEnds(seed.Item, Planted: false));
             await client.SendAsync(new InventoryChanges(bags.Remove(seed.Item, 1), Announced: false));
@@ -410,7 +412,7 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
         await client.SendAsync(new InventoryChanges(bags.Remove(seed.Item, 1), Announced: false));
         await population.TellAroundAsync(client, new PlantStarts(character.Id, cell.X, cell.Y, seed.Craft, seed.Gesture, 0) { State = Occupation.Ends });
         float ratio = planted.Kind.Steps.Values.SelectMany(step => step).Where(collect => collect.Craft == seed.Craft).Select(collect => collect.Ratio).DefaultIfEmpty(1).First();
-        await LearnAsync(client, seed.Craft, local.Experience(CraftExperience.Gain(LevelOf(client, seed.Craft), seed.Level, ratio)));
+        await LearnAsync(client, seed.Craft, local.Experience(CraftExperience.Gain(LevelOf(client, seed.Craft), seed.Level, ratio)), EffectAction.MoreLearntPlanting);
         if (local.Effect(planting: true) is { } law)
             await Citizenship(client, local.Nation, law);
         await quests.PlantedAsync(client, seed.Kind);
@@ -477,7 +479,7 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
         long before = store.Of(client.Account!.Id).GetValueOrDefault(recipe.Craft), learnt = 0;
         for (int made = 0; made < good; made++)          // each teaches what it does at the level that the last one has left
             learnt += CraftExperience.Gain(CraftExperience.LevelAt(before + learnt), recipe.Level, recipe.Experience / (float)CraftExperience.Each);
-        await LearnAsync(client, recipe.Craft, learnt, making: true);
+        await LearnAsync(client, recipe.Craft, learnt, EffectAction.MoreLearntMaking);
         await client.SendAsync(new MakingAnswer(MakingAnswer.Fine, recipe.Craft, wanted));
         await quests.MadeAsync(client, recipe, level, good);
     }
@@ -495,11 +497,14 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
         return (int)all + (Random.Shared.NextDouble() < all - Math.Floor(all) ? 1 : 0);
     }
 
-    private async Task LearnAsync(WakfuConnection client, int craft, long gained, bool making = false)
+    /// <summary>How long something takes with what makes one faster at it, as its client reckons it (eXV.e, eXO.av).</summary>
+    private int Faster(WakfuConnection client, int milliseconds, int action, int craft) => (int)Math.Round(milliseconds / (1 + Math.Max(0, Bonus(client, action, craft)) / 100d));
+
+    private async Task LearnAsync(WakfuConnection client, int craft, long gained, int by = EffectAction.MoreLearntGathering)
     {
         if (craft == 0 || gained <= 0)
             return;
-        gained += gained * Math.Max(0, Bonus(client, making ? EffectAction.MoreLearntMaking : EffectAction.MoreLearntGathering, craft)) / 100;
+        gained += gained * Math.Max(0, Bonus(client, by, craft) + Bonus(client, EffectAction.MoreLearnt, craft)) / 100;
         gained = WakfuRules.More(gained, Rules().CraftExperienceBonusPercent);
         int before = LevelOf(client, craft);
         store.Add(client.Account!.Id, craft, gained);

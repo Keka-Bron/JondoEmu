@@ -412,6 +412,9 @@ public sealed class PactHandler(IWakfuPacts store, ItemHandler items, Scenery sc
     private static int PlaceOf(IReadOnlyList<MeritRecord> ladder, long character) =>
         ladder.Index().Where(each => each.Item.Character == character).Select(each => each.Index).DefaultIfEmpty(-1).First();
 
+    /// <summary>The rank of a character among all those who have fought others.</summary>
+    public int RankOf(long character) => In(store.Ladder(), character).Rank;
+
     private static (int Merit, int Place, byte Rank) In(IReadOnlyList<MeritRecord> ladder, long character) =>
         PlaceOf(ladder, character) is var place and >= 0 ? (ladder[place].Merit, place, Merit.RankOf(ladder[place].Merit, place)) : (0, -1, (byte)0);
 
