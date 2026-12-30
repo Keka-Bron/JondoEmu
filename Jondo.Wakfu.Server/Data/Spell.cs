@@ -28,7 +28,6 @@ public sealed record CastRules
 
     public bool NeedsSight { get; init; }
     public bool InLineOnly { get; init; }
-    public bool DiagonallyOnly { get; init; }
     public bool RangeCanGrow { get; init; }
     public bool OnFreeCellOnly { get; init; }
     public bool OnItself { get; init; }
@@ -81,7 +80,8 @@ public sealed record Spell(int Id, int MaxLevel, int Breed)
         PerLevel perTurn = PerLevel.Read(row);
         int cooldown = row.Short();
         bool sight = row.Bool(), line = row.Bool();
-        bool onlyDiagonally = row.Bool(), diagonally = row.Bool(), freeCell = row.Bool();
+        row.Bool();                                      // how the way to the target is looked for (fgy.a of the client); only the Charge of the Iop has it
+        bool diagonally = row.Bool(), freeCell = row.Bool();
         row.Bool();                                      // not on the border of the board
         row.Bool();                                      // the way to the target has to be free
         row.Int();                                       // sort of target
@@ -137,7 +137,7 @@ public sealed record Spell(int Id, int MaxLevel, int Breed)
             {
                 Costs = costs, MinRange = near, MaxRange = far, PerTurn = perTurn, PerTarget = perTarget,
                 Cooldown = cooldown, NeedsSight = sight, InLineOnly = line, RangeCanGrow = grows,
-                OnFreeCellOnly = freeCell, OnItself = itself, Diagonally = diagonally, DiagonallyOnly = onlyDiagonally,
+                OnFreeCellOnly = freeCell, OnItself = itself, Diagonally = diagonally,
             },
         };
     }
@@ -153,7 +153,7 @@ public sealed record Spell(int Id, int MaxLevel, int Breed)
             costs[of] = cost;
         PerLevel near = PerLevel.Read(row), far = PerLevel.Read(row);
         bool sight = row.Bool(), line = row.Bool();
-        row.Bool();                                      // in diagonal only
+        row.Bool();                                      // how the way to the target is looked for
         bool grows = row.Bool();
         float cooldown = row.Float(), perTarget = row.Float();
         PerLevel perTurn = PerLevel.Read(row);

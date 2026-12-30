@@ -143,6 +143,12 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
             Run(effect, new Scene(zone.Caster, at ?? (zone.ActsWhereItIs ? zone.Cell : fighter.Cell), fighter, zone.Level, From: zone), Deepest);
     }
 
+    /// <summary>
+    /// The globes that a boss of an ultimate rift leaves around it: life for the one that is too big to leave it where it stands, armor and health. Their rows have a
+    /// chance of 40, but players write that the three of them come each time (https://methodwakfu.com, on the rifts), and it goes by them.
+    /// </summary>
+    private static readonly HashSet<int> AlwaysLeft = [315772, 315774, 315776];
+
     private Outcome Run(SpellEffect effect, Scene scene, int deep, bool certain = false, bool screened = false, bool due = false)
     {
         if (fight.Over || deep == 0 || !effect.IsAt(scene.Level))
@@ -153,7 +159,7 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
             return new Outcome(true);
         }
 
-        if (!certain && !effect.Waits && !fight.Luck(effect.Chance.At(scene.Level))) // what waits tries its luck when it is set off
+        if (!certain && !effect.Waits && !AlwaysLeft.Contains(effect.Id) && !fight.Luck(effect.Chance.At(scene.Level))) // what waits tries its luck when it is set off
             return default;
         // What clears the ground with no mark for whom, and by the kind of area alone, is for all of that kind wherever they lie. Ours, from the lesson on sight of the
         // Celestial Island, the only one that has it so: "each time you hit it, the obstacles change position". They piled up instead, unseen by the client.
@@ -739,7 +745,7 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
     {
         if (amount == TheSame)
             amount = scene.Cause?.Value ?? 0;
-        if (fight.Arena.Outdoor && scene.From?.Row is { Id: 46, Kind: "BATTLEGROUND_BORDER" })
+        if ((fight.Arena.Outdoor || fight.RiftBattle is not null) && scene.From?.Row is { Id: 46, Kind: "BATTLEGROUND_BORDER" })
             return Math.Max(0, amount);
         int difference = caster == target || effect.Has(EffectMark.IgnoresWillpower)
             ? 0 : caster.Stat(FighterStat.Willpower) - target.Stat(FighterStat.Willpower);

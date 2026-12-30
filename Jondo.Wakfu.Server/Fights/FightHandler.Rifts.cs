@@ -1,5 +1,7 @@
+using Jondo.Wakfu.Protocol.Messages;
 using Jondo.Wakfu.Server.Characters;
 using Jondo.Wakfu.Server.Data;
+using Jondo.Wakfu.Server.World;
 
 namespace Jondo.Wakfu.Server.Fights;
 
@@ -17,6 +19,18 @@ public sealed partial class FightHandler
 
     /// <summary>The rifts, by the worlds they are in.</summary>
     public IReadOnlyDictionary<long, Rift> Rifts { get; set; } = new Dictionary<long, Rift>();
+
+    /// <summary>The cells of their grounds, by the worlds they are in; without them the ground is the whole room.</summary>
+    internal IReadOnlyDictionary<long, Placement> RiftGrounds { get; set; } = new Dictionary<long, Placement>();
+
+    /// <summary>The ground of the fight of a rift, wherever in the room it is begun, and where each side starts when that is known.</summary>
+    internal (Arena Arena, Placement? Placement) RiftGround(Place from, Func<Cell, bool>? taken = null)
+    {
+        if (RiftGrounds.GetValueOrDefault(from.World) is { Players.Count: > 0 } told && walks.Maps?.Nearest(from.World, told.Players[0].X, told.Players[0].Y) is { } start
+            && told with { Start = start with { Copy = from.Copy } } is var placement && Arena.Of(placement, walks.Maps, taken: taken) is var arena && arena.Count >= LeastGround)
+            return (arena, placement);
+        return (Arena.Fullest(from, walks.Maps, taken), null);
+    }
 
     /// <summary>
     /// Whether somebody may go into a rift. Its entrance says both things in red, and lets the server say no: all that somebody plays
@@ -49,7 +63,7 @@ public sealed partial class FightHandler
         foreach (WakfuConnection each in PartyOf(client).OrderByDescending(each => each == client))
             if (!IsFighting(each) && !IsDead(each) && each.Character is { } who && who.Place.IsWith(character.Place) && side.Count < MostInRift)
                 side.AddRange(new[] { challengers.Of(who, each, each.Builds) }.Concat(FollowersOf(each)).Take(MostInRift - side.Count));
-        var arena = Arena.Fullest(character.Place, walks.Maps, walks.TakenUp(client, character.Place));
+        var (arena, placement) = RiftGround(character.Place, walks.TakenUp(client, character.Place));
         arena.Rooms = walks.Rooms;
         if (side.Count == 0 || arena.Count < LeastGround)
             return false;
@@ -60,7 +74,7 @@ public sealed partial class FightHandler
         if (first.Count == 0 || !await pay())
             return false;
         log($"character {character.Id} begins the rift {rift.Id} with {side.Count - 1} more");
-        await BeginAsync(new Fight(Interlocked.Increment(ref _lastId), arena, team, first, clock, EndAsync) { Log = log, Elsewhere = Ask, Bonuses = challengers.SpeedBonuses, BonusOf = challengers.SpeedBonus, NextWave = Next, RiftBattle = rift, Artifacts = challengers.Artifacts, LootOfWave = wave => challengers.BeingIn(rift.LootState, wave) });
+        await BeginAsync(new Fight(Interlocked.Increment(ref _lastId), arena, team, first, clock, EndAsync, placement: placement) { Log = log, Border = challengers.EdgeOf(placement), Elsewhere = Ask, Bonuses = challengers.SpeedBonuses, BonusOf = challengers.SpeedBonus, NextWave = Next, RiftBattle = rift, Artifacts = challengers.Artifacts, LootOfWave = wave => challengers.BeingIn(rift.LootState, wave) });
         return true;
     }
 }

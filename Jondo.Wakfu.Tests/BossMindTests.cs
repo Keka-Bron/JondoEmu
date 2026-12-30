@@ -38,9 +38,12 @@ public sealed class BossMindTests
 
     [Theory]
     [InlineData(44, 49, true)]
-    [InlineData(44, 50, false)]
+    [InlineData(44, 50, true)]
+    [InlineData(44, 51, false)]
     [InlineData(4086, 40, true)]
     [InlineData(4086, 100, false)]
+    [InlineData(5791, 50, true)]
+    [InlineData(5791, 100, false)]
     public void Royal_gobballs_charge_before_walking_and_save_protection_for_low_health(int breed, int hp, bool shield)
     {
         if (MapTests.Client is not { } folder) return;
@@ -50,7 +53,8 @@ public sealed class BossMindTests
         var foe = new Challenger(1, ActorKind.Player, 1, 20, here) { Health = 1000 };
         var ally = deck.Of(Monster.All(folder)[41], 10, -2, here);
         var fight = new Fight(1, new Arena(here, null), [boss, ally], [foe],
-            new HandClock(), _ => Task.CompletedTask);
+            new HandClock(), _ => Task.CompletedTask)
+            { Against = new MonsterGroup(-3, new MonsterArea(1, 0, 0, 1, 1, [breed]) { Boss = breed }, []) };
         Fighter ram = fight.Fighters[0];
         ram.Cell = new Cell(0, 0, 0);
         ram.Rise(hp);

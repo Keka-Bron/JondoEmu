@@ -23,7 +23,7 @@ public sealed partial class Fight
     /// <summary>Has the clients play what an effect is only there to show, on somebody or on a cell.</summary>
     internal void Play(Fighter caster, Fighter? target, SpellEffect effect, Cell cell, IReadOnlyList<(int Field, long Value)>? detail = null)
     {
-        if (effect.Script > 0)
+        if (effect.Script > 0 || effect.PlaysOnce)
             Tell(new EffectExecution(Id, NextNumber(), effect.Action, effect.Id, caster.Id, target is null || target.Who.Kind == ActorKind.Ground ? EffectExecution.Nobody : target.Id, 0) { At = cell, Detail = detail ?? [] });
     }
 
@@ -95,8 +95,10 @@ public sealed partial class Fight
         if (taken > 0 && DefendingMilo && target.Alive && target.Who.Breed == 4152
             && target.Castable.FirstOrDefault(s => s.Id == 5828) is { } work)
             new SpellRun(this, work).TakeState(target, 4489, 1);
+        // The client writes the whole blow over whoever falls, and takes no more health away than there was (fbI.a and fju.of of its classes). A heal it does cut
+        // to what there was room for (fbH.fSe), and so does Heal. Whoever something keeps alive loses only what is told.
         if (taken > 0)
-            Show(caster, target, effect, taken);
+            Show(caster, target, effect, target.Alive ? taken : amount);
         if (!target.Alive && _patient != null && _zones.Find(z => z.Row.Id == 630 && z.Body == target) is { } barrel)
             BreakBarrel(barrel);
         else if (!target.Alive && target.Who.Kind == ActorKind.Ground)
@@ -617,6 +619,25 @@ public sealed partial class Fight
             Clear(zone, told: true);
         if (what is { Shown: true, Source: { } state } && holder.Lasting.Contains(state))
             Reveal(state);                               // it may have been all that the client had of it
+    }
+
+    /// <summary>
+    /// What a fight has put on the players ends with it. The client forgets most of it by itself, but not the states that are also for the world, such as the
+    /// bonus to the loot of a rift, which stayed for good. Those that they brought from the world go on there.
+    /// </summary>
+    private void LeaveBehind()
+    {
+        bool any = false;
+        foreach (Fighter fighter in _fighters.Where(each => !each.Gone && (each.Who.Kind == ActorKind.Player || each.Who.Hero is not null)))
+            foreach (Lasting state in fighter.Lasting.Where(each => each is { Shown: true, State.OutlivesFights: true } && fighter.Who.Client?.States.ContainsKey(each.State.Id) != true).ToList())
+                foreach (Lasting each in Holders.SelectMany(holder => holder.Lasting).Where(each => each.Source == state && each.Shown).Append(state).ToList())
+                {
+                    Tell(new EffectRemoval(Of(each)));
+                    any = true;
+                }
+
+        if (any)
+            Tell(new FightActionsEnd(Id));
     }
 
     /// <summary>

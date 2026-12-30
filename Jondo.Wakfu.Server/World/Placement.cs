@@ -18,12 +18,45 @@ public sealed record Placement(long World, int Room, bool Exact, IReadOnlyList<(
     /// <summary>Where the ground of the fight is taken from: one of the cells, the nearest to the middle of them all.</summary>
     public Place Start { get; init; }
 
-    /// <summary>The middle of the cells of both sides.</summary>
-    public (int X, int Y) Middle => MiddleOf([.. Players, .. Monsters]);
+    /// <summary>All the cells of the ground, where they are told one by one; null where it is what can be reached.</summary>
+    public IReadOnlySet<(int X, int Y)>? Ground { get; init; }
+
+    /// <summary>Those of the edge, where the ground is told: some can be in the middle of it.</summary>
+    public IReadOnlySet<(int X, int Y)> Edge { get; init; } = new HashSet<(int X, int Y)>();
+
+    /// <summary>What goes along the edge, by the numbers of the client's areas, where the ground is told.</summary>
+    public int EdgeArea { get; init; }
+
+    /// <summary>The middle of the ground, or of the cells of both sides when that is all that is known.</summary>
+    public (int X, int Y) Middle => MiddleOf(Ground is { } ground ? [.. ground] : [.. Players, .. Monsters]);
 
     /// <summary>The middle of some cells: the one between the farthest each way, so that all of them are as near as they can be.</summary>
     public static (int X, int Y) MiddleOf(IReadOnlyList<(int X, int Y)> cells) =>
         ((cells.Min(cell => cell.X) + cells.Max(cell => cell.X)) / 2, (cells.Min(cell => cell.Y) + cells.Max(cell => cell.Y)) / 2);
+
+    /// <summary>The grounds of the rifts, by the worlds they are in.</summary>
+    public static IReadOnlyDictionary<long, Placement> OfRifts(string? contentFolder)
+    {
+        Dictionary<long, Placement> all = [];
+        if (contentFolder is null || Path.Combine(contentFolder, "placements.json") is var file && !File.Exists(file))
+            return all;
+        using JsonDocument document = JsonDocument.Parse(File.ReadAllText(file), new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true });
+        if (!document.RootElement.TryGetProperty("rifts", out JsonElement rifts))
+            return all;
+        foreach (JsonElement each in rifts.EnumerateArray())
+        {
+            JsonElement corner = each.GetProperty("corner");
+            var cells = each.GetProperty("ground").EnumerateArray().SelectMany((row, y) => row.GetString()!.Select((what, x) =>
+                (What: what, Cell: (X: corner[0].GetInt32() + x, Y: corner[1].GetInt32() + y)))).Where(cell => cell.What != '.').ToLookup(cell => cell.What, cell => cell.Cell);
+            long world = each.GetProperty("world").GetInt64();
+            all[world] = new Placement(world, 0, each.GetProperty("exact").GetBoolean(), [.. cells['P']], [.. cells['M']])
+            {
+                Ground = cells.SelectMany(same => same).ToHashSet(), Edge = cells['o'].ToHashSet(), EdgeArea = each.GetProperty("edge").GetInt32(),
+            };
+        }
+
+        return all;
+    }
 
     /// <summary>All of them, by world, in the order of the file: that in which the groups of a room are met.</summary>
     public static ILookup<long, Placement> Load(string? contentFolder)

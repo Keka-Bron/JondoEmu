@@ -297,7 +297,7 @@ public sealed class MonsterMindTests
     [Fact]
     public void It_can_step_off_the_direct_path_to_line_up_a_diagonal_spell()
     {
-        var (fight, me, near, _) = Met(Shot with { DiagonallyOnly = true }, (2, 0), (8, 0));
+        var (fight, me, near, _) = Met(Shot with { Diagonally = true }, (2, 0), (8, 0));
         MonsterMind.Play(fight, me);
         Assert.Equal(1, me.MovementPoints);
         Assert.True(near.Health < 100);

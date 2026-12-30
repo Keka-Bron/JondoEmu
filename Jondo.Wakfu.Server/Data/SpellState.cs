@@ -33,6 +33,9 @@ public sealed record SpellState(int Id, int MaxLevel)
     /// <summary>Whether it is among those that the client shows on whoever is in it.</summary>
     public bool IsSeen { get; init; }
 
+    /// <summary>Whether the client keeps it on somebody who comes out of a fight; it forgets the others by itself (cxz of its states).</summary>
+    public bool OutlivesFights { get; init; }
+
     public IReadOnlyList<int> Effects { get; init; } = [];
 
     /// <summary>The states that whoever is in this one cannot get.</summary>
@@ -47,8 +50,7 @@ public sealed record SpellState(int Id, int MaxLevel)
         int[] more = row.Ints();                         // what each level adds to the turns, and to the seconds
         bool endsWithTurn = row.Bool();
         row.Bool();
-        bool replaceable = row.Bool();
-        row.Bool();
+        bool replaceable = row.Bool(), outlives = row.Bool();
         row.Text();
         row.Text();
         bool cumulative = row.Bool(), countsCasterTurns = row.Bool();
@@ -69,6 +71,7 @@ public sealed record SpellState(int Id, int MaxLevel)
             Seconds = new PerLevel(turns.ElementAtOrDefault(1), more.ElementAtOrDefault(1)),
             EndsWithTurn = endsWithTurn,
             Replaceable = replaceable,
+            OutlivesFights = outlives,
             RenewedAtMost = renewed,
             IsSeen = seen,
             Cumulative = cumulative,

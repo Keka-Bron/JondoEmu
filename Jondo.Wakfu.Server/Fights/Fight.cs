@@ -1342,6 +1342,7 @@ public sealed partial class Fight
         _phase = FightPhase.Over;
         _step++;
         SettleChallenges(won: winner == 0);
+        LeaveBehind();
         ILookup<bool, Fighter> sides = _fighters.Where(fighter => fighter.Summoner is null).ToLookup(fighter => fighter.Team == winner && !fighter.Gone);
         Tell(new FightEnd(Id, NextNumber(), [.. sides[true].Select(each => each.Id)], [.. sides[false].Select(each => each.Id)]), outside: true);
         Tell(new FightActionsEnd(Id));

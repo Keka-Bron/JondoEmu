@@ -105,6 +105,8 @@ public sealed partial class Arena
 
     private HashSet<(int, int)> Edge()
     {
+        if (_told is not null)
+            return [.. _told];
         HashSet<(int, int)> outside = [(_x - 1, _y - 1)], edge = [];
         Queue<(int X, int Y)> left = new(outside);
         while (left.TryDequeue(out var from))

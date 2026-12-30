@@ -49,7 +49,6 @@ public sealed record FightSpell(long Uid, int Id, int Level, int Cost, int MinRa
 
     public bool InLineOnly { get; init; }
     public bool OnFreeCellOnly { get; init; }
-    public bool DiagonallyOnly { get; init; }
 
     /// <summary>On the diagonal: besides in line, for those that go in line, and in no other way for the rest (fgy.a of the client).</summary>
     public bool Diagonally { get; init; }
@@ -58,7 +57,7 @@ public sealed record FightSpell(long Uid, int Id, int Level, int Cost, int MinRa
     public bool IsAligned(Cell from, Cell target)
     {
         bool line = from.X == target.X || from.Y == target.Y, diagonal = Math.Abs(from.X - target.X) == Math.Abs(from.Y - target.Y);
-        return (!DiagonallyOnly || diagonal) && (InLineOnly ? line || Diagonally && diagonal : !Diagonally || diagonal);
+        return InLineOnly ? line || Diagonally && diagonal : !Diagonally || diagonal;
     }
 
     /// <summary>Its caster has to see where it goes.</summary>
@@ -666,7 +665,7 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
     }
 
     /// <summary>How many rounds more it can lie there and still be raised, once knocked out; null, for ever.</summary>
-    internal int? RoundsDown { get; set; } = who.Stat(FighterStat.KnockOutTurns) is > 0 and var rounds ? rounds : 3;
+    internal int? RoundsDown { get; set; } = who.Stat(FighterStat.KnockOutTurns) is > 0 and var rounds ? rounds : who.Kind == ActorKind.Monster ? 0 : 3;
 
     /// <summary>What was told of it when it was called, if it was.</summary>
     internal SummonSheet? Called { get; set; }

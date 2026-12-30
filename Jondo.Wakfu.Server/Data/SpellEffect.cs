@@ -227,6 +227,12 @@ public sealed record SpellEffect(int Id, int Action, int Parent)
     /// <summary>Whether its row has something for the client to draw while it lasts or when it happens: the ring under who is stabilized, for one.</summary>
     public bool IsPictured { get; init; }
 
+    /// <summary>Whether what its row has to draw is played once and ends by itself: the animation of many a spell, such as the Revitalization of the Eniripsa.</summary>
+    public bool PlaysOnce { get; init; }
+
+    /// <summary>The client's number for a drawing that ends by itself; the others last until the effect goes (bey.a of the client).</summary>
+    private const string EndsByItself = "|end|10|";
+
     public bool Has(EffectMark mark) => Marks.Contains((int)mark);
 
     public bool IsAt(int level) => level >= MinLevel && level <= MaxLevel;
@@ -274,7 +280,7 @@ public sealed record SpellEffect(int Id, int Action, int Parent)
         var times = new PerLevel(row.Short(), row.Float());
         int mostTargets = row.Byte();
         row.Bool();
-        bool pictured = row.Text().Length > 0;           // what the client shows
+        string picture = row.Text();                     // what the client shows
         int minLevel = row.Int(), maxLevel = row.Int();
         string criterion = row.Text(), kind = row.Text();
         row.Text();
@@ -316,7 +322,8 @@ public sealed record SpellEffect(int Id, int Action, int Parent)
             Criterion = criterion,
             Marks = marks,
             Script = script,
-            IsPictured = pictured,
+            IsPictured = picture.Length > 0,
+            PlaysOnce = picture.Length > 0 && picture.Split('~').All(each => each.Contains(EndsByItself, StringComparison.Ordinal)),
         };
     }
 }

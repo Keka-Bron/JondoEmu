@@ -12,14 +12,18 @@ public sealed partial class Arena
     // At doorways the walkable perimeter can touch the authored deployment tiles.
     private HashSet<(int, int)>? _deployment;
 
+    /// <summary>The cells of the edge, where the game's own are known.</summary>
+    private IReadOnlySet<(int X, int Y)>? _told;
+
     /// <summary>The ground of a fight whose cells are those the game has.</summary>
     public static Arena Of(Placement placement, WorldMaps? maps, Func<int, int, bool>? shut = null, Func<Cell, bool>? taken = null) =>
         new(placement.Start, maps, centre: placement.Middle,
             // The western spectator gallery is walkable outside combat, and the passage behind the altar's ground too.
-            shut: (x, y) => placement is { World: 1087, Room: 1 } && x < 33 || y < placement.FirstRow || shut?.Invoke(x, y) == true,
+            shut: (x, y) => placement is { World: 1087, Room: 1 } && x < 33 || y < placement.FirstRow || placement.Ground?.Contains((x, y)) == false || shut?.Invoke(x, y) == true,
             taken: taken)
         {
-            _deployment = [.. placement.Players, .. placement.Monsters]
+            _deployment = [.. placement.Players, .. placement.Monsters],
+            _told = placement.Ground is null ? null : placement.Edge,
         };
 
     /// <summary>Gives each side the cells the game has for it.</summary>

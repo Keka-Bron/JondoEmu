@@ -31,6 +31,9 @@ public sealed partial class Fight
     {
         const int gone = 0;
         owner ??= caster;
+        // What somebody else gets on the ground from a death outlives the states of the dead, which go at once: the globes of the rifts.
+        if (state is { Holder: var dead } && dead != caster && IsFalling(dead))
+            state = null;
         var zone = new Zone(ZoneIds | (uint)NextNumber(), row, cell, owner, level, facing ?? owner.Direction, run) { Carrier = carrier, Faces = facing };
         _zones.Add(zone);
         if (turns != gone)

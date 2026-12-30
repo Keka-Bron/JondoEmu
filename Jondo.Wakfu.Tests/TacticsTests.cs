@@ -44,7 +44,7 @@ public sealed class TacticsTests
     [Fact]
     public void A_diagonal_shot_can_be_prepared_from_outside_melee()
     {
-        var (fight, me, _, enemy) = Party(Hit with { MinRange = 6, MaxRange = 7, DiagonallyOnly = true });
+        var (fight, me, _, enemy) = Party(Hit with { MinRange = 6, MaxRange = 7, Diagonally = true });
         enemy.Cell = new Cell(1, 1, 0);
         me.MovementPoints = 2;
         MonsterMind.Play(fight, me);

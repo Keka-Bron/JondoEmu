@@ -48,6 +48,9 @@ public sealed class Challengers(
     /// <summary>What goes along the edge of the fights in a room of a dungeon; null in the rest.</summary>
     internal FightSpell? BorderOf(MonsterGroup group, int outdoor = 0) => outdoor != 0 ? spells.Ground(outdoor) : group.Area.Border == 0 ? null : spells.Ground(group.Area.Border);
 
+    /// <summary>What goes along the edge of a ground that is told cell by cell; null where it is not.</summary>
+    internal FightSpell? EdgeOf(World.Placement? placement) => placement is { EdgeArea: > 0 } ? spells.Ground(placement.EdgeArea) : null;
+
     /// <summary>What lies on the ground of a room from the first turn on; nothing in nearly all.</summary>
     internal IReadOnlyList<(FightSpell Area, int X, int Y)> LaidIn(MonsterGroup group) =>
         [.. group.Area.Laid.Select(thing => (Area: spells.Ground(thing.Area)!, thing.X, thing.Y)).Where(thing => thing.Area is not null)];

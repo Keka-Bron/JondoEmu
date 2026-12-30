@@ -121,7 +121,7 @@ public sealed class FightSpells(SpellBook book, IReadOnlyDictionary<int, Monster
         Breeze = rules.Cost(FighterStat.QuadramentalBreeze, spell.Level),
         MinRange = rules.MinRange.Whole(spell.Level), MaxRange = rules.MaxRange.Whole(spell.Level),
         PerTurn = rules.PerTurn.Whole(spell.Level), PerTarget = rules.PerTarget, Cooldown = rules.Cooldown,
-        NeedsSight = rules.NeedsSight, DiagonallyOnly = rules.DiagonallyOnly, Diagonally = rules.Diagonally, InLineOnly = rules.InLineOnly, OnFreeCellOnly = rules.OnFreeCellOnly, OnItself = rules.OnItself, RangeCanGrow = rules.RangeCanGrow,
+        NeedsSight = rules.NeedsSight, Diagonally = rules.Diagonally, InLineOnly = rules.InLineOnly, OnFreeCellOnly = rules.OnFreeCellOnly, OnItself = rules.OnItself, RangeCanGrow = rules.RangeCanGrow,
     };
 
     /// <summary>The blows an enemy next to the caster takes from an effect and from those inside it.</summary>

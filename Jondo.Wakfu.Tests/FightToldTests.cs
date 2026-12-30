@@ -42,6 +42,105 @@ public sealed class FightToldTests
         Assert.Contains(told.OfType<EffectApplication>(), each => each.Effect.TargetId == Assert.Single(fight.Zones).Body.Id && each.Effect.Kind == EffectAction.State);
     }
 
+    /// <summary>The last blow says all the harm it did, and not only the health that was left.</summary>
+    [Theory]
+    [InlineData(30, 0, 100, 100, 30)]
+    [InlineData(30, 20, 100, 100, 50)]                       // with armor, which goes first
+    [InlineData(100, 0, 100, 100, 100)]
+    [InlineData(100, 0, 40, 40, 40)]
+    [InlineData(100, 50, 40, 40, 40)]
+    public void A_blow_says_the_harm_it_does_and_not_the_health_there_was(int health, int armor, int harm, int told, int suffered)
+    {
+        var (fight, me, _, foe, all) = Heard();
+        foe.Hurt(100 - health);
+        long before = foe.Suffered;
+        foe.SetArmor(armor);
+        SpellEffect blow = Does(EffectKind.FireDamage, Enemy, harm) with { Id = 77 };
+        int done = 0;
+        fight.CarriedOut = (_, _, value) => done = value;
+        new SpellRun(fight, Spell(blow)).Go(me, foe.Cell);
+        Assert.Equal(told, all.OfType<EffectExecution>().Single(each => each.EffectUid == 77).Value);
+        Assert.Equal((suffered, suffered - Math.Min(armor, suffered)), (done, (int)(foe.Suffered - before)));
+        Assert.Equal(health + armor > harm, foe.Alive);
+    }
+
+    /// <summary>A heal says what it gave: the client cuts it to the health that was missing in its own reckoning too.</summary>
+    [Fact]
+    public void A_heal_says_the_health_it_gave_back()
+    {
+        var (fight, me, _, _, all) = Heard();
+        me.Hurt(10);
+        new SpellRun(fight, Spell(Does(EffectKind.NeutralHeal, EffectTargets.Caster, 50) with { Id = 77 })).Go(me, me.Cell);
+        Assert.Equal((10, 100), (all.OfType<EffectExecution>().Single(each => each.EffectUid == 77).Value, me.Health));
+    }
+
+    /// <summary>
+    /// The animation of some spells is the picture of a row that does nothing else, on a cell or on somebody, and has no script by its number: nobody saw the
+    /// Revitalization of the Eniripsa, with 24 more spells of the classes that have a row like it.
+    /// </summary>
+    [Theory]
+    [InlineData(780, 402, 367693, 0)]
+    [InlineData(7212, 304, 416760, 1)]
+    public void What_a_spell_has_only_to_be_seen_is_told(int spell, int action, int row, long on)
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        var book = new SpellBook(folder);
+        FightSpell cast = new FightSpells(book).Of(book.Spell(spell)!, 100) with { Cost = 0, WakfuCost = 0 };
+        var (fight, me, _, _, told) = Heard(cast);
+        var aimed = new Cell(1, 0, 0);
+        Assert.True(fight.Cast(me, cast, aimed));
+        EffectExecution seen = told.OfType<EffectExecution>().First(each => each.EffectUid == row);
+        Assert.Equal((action, on), (seen.Kind, seen.TargetId));
+        if (on == EffectExecution.Nobody)
+            Assert.Equal(aimed, seen.At);
+    }
+
+    /// <summary>What is drawn until an effect goes is not for one that only happens: it would never go.</summary>
+    [Theory]
+    [InlineData(true, false, 1)]
+    [InlineData(false, true, 0)]
+    public void A_picture_is_told_when_it_ends_by_itself(bool once, bool pictured, int times)
+    {
+        SpellEffect shows = Does(EffectAction.Nothing, EffectTargets.Caster) with { Id = 77, PlaysOnce = once, IsPictured = once || pictured };
+        var (fight, me, _, _, told) = Heard();
+        new SpellRun(fight, Spell(shows)).Go(me, me.Cell);
+        Assert.Equal(times, told.OfType<EffectExecution>().Count(each => each.EffectUid == 77));
+    }
+
+    /// <summary>
+    /// The client forgets by itself what a fight has put on somebody, but not the states that are for the world too: the bonus to the loot of a rift stayed
+    /// at the top of the window for good.
+    /// </summary>
+    [Theory]
+    [InlineData(6820)]
+    [InlineData(6843)]
+    public void What_a_fight_has_put_on_somebody_and_the_client_would_keep_ends_with_it(int state)
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        const int party = 6808;                              // this one is only for fights, and nothing has to be said
+        var spells = new FightSpells(new SpellBook(folder));
+        var (fight, me, friend, foe, told) = Heard();
+        foreach (Fighter each in new[] { me, friend })
+            new SpellRun(fight, spells.Being(state, 3)).Go(each, each.Cell);
+        new SpellRun(fight, spells.Being(party, 1)).Go(me, me.Cell);
+        var before = told.OfType<EffectApplication>().Select(each => each.Effect).ToList();
+        long[] Uids(Func<EffectExecution, bool> of) => [.. before.Where(of).Select(each => each.Uid).Order()];
+        long[] states = Uids(each => each.Kind == EffectAction.State && each.State >> 16 == state);
+        Assert.Equal(2, states.Length);
+        int at = told.Count;
+        fight.Cast(me, Spell(Does(EffectKind.FireDamage, Enemy, 1000)), foe.Cell);
+        typeof(Fight).GetMethod("End", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.Invoke(fight, [0]);
+        int end = told.FindIndex(each => each is FightEnd);
+        Assert.True(end > at);
+        long[] ended = [.. told[at..end].OfType<EffectRemoval>().Select(each => each.Effect.Uid).Order()];
+        Assert.Subset(ended.ToHashSet(), states.ToHashSet());
+        Assert.Subset(ended.ToHashSet(), Uids(each => each.Origin is { } of && of.Kind == EffectOrigin.State && of.Id >> 16 == state).ToHashSet());
+        Assert.DoesNotContain(ended, uid => before.Any(each => each.Uid == uid && each.State >> 16 == party));
+        Assert.IsType<FightActionsEnd>(told[..end].Last(each => each is EffectRemoval or FightActionsEnd));
+    }
+
     /// <summary>Two against two on flat ground, with all that is told from then on.</summary>
     private static (Fight Fight, Fighter Me, Fighter Friend, Fighter Foe, List<IToClient> Told) Heard(params FightSpell[] spells)
     {

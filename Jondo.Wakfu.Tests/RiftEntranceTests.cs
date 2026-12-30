@@ -110,6 +110,52 @@ public sealed class RiftEntranceTests : IAsyncLifetime
         Assert.True(whole.Holds(by));
     }
 
+    /// <summary>The ground of Tainela's rift as three pictures of the game show it, whoever begins it and from wherever.</summary>
+    [Fact]
+    public void The_ground_of_Tainela_is_that_of_the_game()
+    {
+        if (MapTests.Client is null)
+            return;
+        const int world = 1314;
+        string[] told =
+        [
+            "..ooooooooooooooo..", ".o----M----------o.", "o--------P----P---o", "o-----------P-----o", "o---M-oo---..---P-o", "o-----------------o", "o--------M--P--P--o",
+            "o----M------------o", "o-----..---oo-----o", "o---------------P-o", "o--------M---M----o", ".o---M-----------o.", "..ooooooooooooooo..",
+        ];
+        const int left = -14, top = 4;
+        foreach (Place from in new Place[] { new(world, -1, 2, 0), new(world, -10, 14, 0) })
+        {
+            (Arena arena, Placement? placement) = _server.Parts.Fights.RiftGround(from);
+            Assert.NotNull(arena.Share(placement!));
+            Assert.Equal(told, Enumerable.Range(top, told.Length).Select(y => string.Concat(Enumerable.Range(left, told[0].Length).Select(x =>
+                arena.At(x, y) is not { } cell ? '.' : arena.SideOf(cell) is { } side ? "PM"[side] : arena.IsEdge(cell) ? 'o' : '-'))));
+            Assert.Equal(told.Sum(row => row.Count(what => what != '.')), arena.Count);
+            Assert.Equal(46, placement!.EdgeArea);
+        }
+    }
+
+    /// <summary>What is told of a ground has to be all there: one cell that the client's map does not have, and the fight would lack it in silence.</summary>
+    [Theory]
+    [MemberData(nameof(All))]
+    public void The_ground_told_of_a_rift_is_in_the_map_of_the_client(int id)
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        Rift rift = Rift.All(folder)[id];
+        WorldElement altar = new WorldElements(folder).Of(rift.World).Values.Single(element => element.Kind == ElementKind.Activable);
+        Place by = new WorldMaps(folder).Nearest(rift.World, altar.X, altar.Y)!.Value;
+        (Arena arena, Placement? placement) = _server.Parts.Fights.RiftGround(by);
+        Assert.NotNull(placement);
+        Assert.Equal(placement.Ground!.Order(), arena.All.Select(cell => (cell.X, cell.Y)).Order());
+        Assert.NotNull(arena.Share(placement));
+        Assert.Equal((7, 7), (arena.All.Count(cell => arena.SideOf(cell) == 0), arena.All.Count(cell => arena.SideOf(cell) == 1)));
+        Assert.DoesNotContain(arena.All, cell => arena.IsEdge(cell) && arena.SideOf(cell) is not null);
+        // Every cell beside one that is out is of the edge, but those round a hole.
+        Assert.Subset(arena.All.Where(arena.IsEdge).ToHashSet(), arena.All.Where(cell => !placement.Ground!.Any(other => other.X < cell.X && other.Y == cell.Y)
+            || !placement.Ground!.Any(other => other.X > cell.X && other.Y == cell.Y) || !placement.Ground!.Any(other => other.Y < cell.Y && other.X == cell.X)
+            || !placement.Ground!.Any(other => other.Y > cell.Y && other.X == cell.X)).ToHashSet());
+    }
+
     [Theory]
     [MemberData(nameof(All))]
     public async Task To_consult_the_altar_opens_the_rules_of_its_rift(int id)

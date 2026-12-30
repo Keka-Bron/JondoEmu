@@ -106,8 +106,8 @@ public static class MonsterMind
         }
         // Last Stand targets the caster but grants a team state. Reserve its AP
         // before selecting attacks, and let Cast enforce the four-turn cooldown.
-        if (self.Who is { Kind: ActorKind.Monster, Breed: 44 or 4086 } && self.Summoner is null
-            && 2L * self.Health < self.MostHealth && self.Castable.FirstOrDefault(s => s.Id == 5781) is { } shield)
+        if (self.Who.Kind == ActorKind.Monster && self.Summoner is null && !IsTooSoon(self, LastRampart)
+            && self.Castable.FirstOrDefault(s => s.Id == LastRampart) is { } shield)
             fight.Cast(self, shield, self.Cell);
         if (fight.DefendingMilo && self.Team == 0 && self.Who.Breed == 4152)
         {
@@ -355,6 +355,14 @@ public static class MonsterMind
         return null;
     }
 
+    private const int LastRampart = 5781;
+
+    /// <summary>
+    /// Whether a spell is still kept for later. The Last Rampart comes with the fury of the royal Gobballs, which the client gives them at half of their health or
+    /// less (state 4404); without this they opened the fight with it, as with anything else they only have now and then.
+    /// </summary>
+    private static bool IsTooSoon(Fighter self, int spell) => spell == LastRampart && 2L * self.Health > self.MostHealth;
+
     /// <summary>How many turns a spell takes to be ready again for a boss to have it for the moments of its fight, and not for every turn.</summary>
     private const int Long = 3;
 
@@ -366,7 +374,7 @@ public static class MonsterMind
     {
         if (self.Summoner is not null || self.Who.Breed <= 0 || fight.Against?.Area.Boss != self.Who.Breed)
             return null;
-        foreach (FightSpell known in self.Castable.Where(spell => !spell.Hurts && (spell.Cooldown >= Long || spell.Cooldown == -1) && self.HasLeft(spell, self.Cell) && !Slays(spell)))
+        foreach (FightSpell known in self.Castable.Where(spell => !spell.Hurts && (spell.Cooldown >= Long || spell.Cooldown == -1) && self.HasLeft(spell, self.Cell) && !Slays(spell) && !IsTooSoon(self, spell.Id)))
         {
             IEnumerable<Cell> aims = known.OnFreeCellOnly ? fight.Arena.Nearest(enemies[0].Cell).Where(fight.IsFree) : enemies.Select(enemy => fight.NearestOf(enemy, self.Cell)).Prepend(self.Cell);
             foreach (Cell aim in aims)

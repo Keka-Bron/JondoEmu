@@ -643,6 +643,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _machines.UseClient(folder);
         _companions.Ranks = CompanyRank.All(folder);
         _steles.UseClient(folder);
+        _fights.RiftGrounds = Placement.OfRifts(_content);
         _fights.Rifts = _machines.Rifts.Values.ToLookup(rift => rift.World).ToDictionary(same => same.Key, same => same.First());
         _fights.WorldLoots = WorldLoot.All(folder);
         IReadOnlyDictionary<int, Monster> kinds = Monster.All(folder);
