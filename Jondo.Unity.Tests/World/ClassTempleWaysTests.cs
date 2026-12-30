@@ -42,6 +42,10 @@ namespace Jondo.Unity.Tests.World
             for (int cell = 0; cell < 560; cell++)
                 if (TeleportManager.TryGetCellTrigger(map, cell, out var floor) && seen.Add(floor.DestinationMapId))
                     yield return floor.DestinationMapId;
+            // The Feca hall has no door of its own: it is left by its edges.
+            foreach (string way in new[] { "left", "right", "up", "down" })
+                foreach (var edge in BorderPassages.All().GetValueOrDefault((map, way)) ?? [])
+                    if (seen.Add(edge.ToMap)) yield return edge.ToMap;
         }
 
         private static bool IsTemple(long map) => MapManager.GetMapInfo(map)?.Name?.EndsWith(" Temple") == true;
@@ -109,16 +113,16 @@ namespace Jondo.Unity.Tests.World
         }
 
         [Fact]
-        public void The_Feca_entrance_door_opens_on_the_Dopeuls_room()
+        public void The_Feca_entrance_door_opens_on_the_hall_and_the_statue_room_on_both()
         {
             if (!Loaded()) return;
             Assert.True(TeleportManager.TryGet(183764992, 511715, out var door));
-            Assert.Equal((183764994L, 482), (door!.DestinationMapId, door.DestinationCellId));
+            Assert.Equal((183764996L, 86), (door!.DestinationMapId, door.DestinationCellId));
             // The statue room's two arrows are two ways: back to the Dopeul, and out to the hall.
             Assert.True(TeleportManager.TryGet(183764998, 511617, out var back));
             Assert.Equal(183764994L, back!.DestinationMapId);
             Assert.True(TeleportManager.TryGet(183764998, 511618, out var hall));
-            Assert.Equal((183764992L, 268), (hall!.DestinationMapId, hall.DestinationCellId));
+            Assert.Equal((183764996L, 86), (hall!.DestinationMapId, hall.DestinationCellId));
         }
     }
 }

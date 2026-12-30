@@ -167,6 +167,13 @@ namespace Jondo.Unity.Server.Managers
                     // A quest item may only work on a particular cell of its map.
                     "PC" => S.CellId,
 
+                    // The skeleton his look on the map stands on (the client's BonesCriterion): 195 and the other
+                    // cats of «PU=195|PU=225|…», the door of Kerub's shop to the Discocat, for whoever is one.
+                    "PU" => CharacterLookBuilder.SemanticMapLook(SessionContext.Current, new DbCharacter
+                    {
+                        Id = S.CharacterId, Breed = S.Breed, Sex = S.Sex, Level = S.CharacterLevel,
+                    }).Bones,
+
                     _ => OsatopiaSeason.ItemSeason(op) ?? Character.Scalar(op),
                 };
             }
@@ -188,6 +195,11 @@ namespace Jondo.Unity.Server.Managers
                 "OH" => key is > 0 and <= int.MaxValue
                     && HavenBagAccess.OwnsTheme(SessionContext.Current.AccountId, (int)key) ? 1 : 0,
 
+                // The state of an element of the map, «MI=464015,1»: the grille of the crypt's door, open. In the
+                // client's own graph such a door hangs behind the element it names, on its cell or beside it.
+                // One no lever of ours moves is unanswered.
+                "MI" => InteractiveTriggers.StateOf((int)key),
+
                 // An item worn: «POE15990,1», the rikiki wand in hand.
                 "POE" => Equipment.HowManyWorn(SessionContext.Current, (int)key),
 
@@ -206,6 +218,16 @@ namespace Jondo.Unity.Server.Managers
                     // game masters wear the old John's hat out of its week.
                     case "PX" when value == "A":
                         return comparison == '!' ? !IsAdministrator() : IsAdministrator();
+
+                    // «RV=10,n3_success,1»: the goal of a raid's floor met, which here opens the next one. The
+                    // graph hangs it on the ways down from floors -3 and -4. The other variables («shortcut»,
+                    // «monsterKilled») are the raid's own scripts', which nobody here writes: unanswered.
+                    case "RV":
+                        var asked = value.Split(',');
+                        if (asked.Length != 3 || !long.TryParse(asked[2], out long goal)
+                            || !System.Text.RegularExpressions.Regex.IsMatch(asked[1], "^n[1-5]_success$")) return null;
+                        bool open = GuildRaidManager.RaidOf(S.CharacterId)?.IsOpen(asked[1][1] - '0' + 1) == true;
+                        return comparison switch { '=' => (open ? 1 : 0) == goal, '!' => (open ? 1 : 0) != goal, _ => null };
 
                     // «PN~Silaisie»: the character's name, case aside.
                     case "PN":

@@ -141,13 +141,6 @@
       "why": "Forgelance temple's statue room: its way back; the room has no element at all. teleports.json lands element 529160 on 464, so that cell leads back, onto 192, the walkable cell next to it (164). INFERRED."
     },
     {
-      "map": 183764994,
-      "cell": 482,
-      "toMap": 183764992,
-      "toCell": 206,
-      "why": "Feca temple, Juhdo Peule's room: its way back out, onto 206, the walkable cell next to the entrance's door 511715 (192). The room has no element at all to hang a passage off. INFERRED: 482 is where teleports.json lands the door, the bottom of the room's floor where its doorway narrows."
-    },
-    {
       "map": 183765002,
       "cell": 478,
       "toMap": 183765004,

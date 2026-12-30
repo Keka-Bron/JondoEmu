@@ -509,6 +509,9 @@ namespace Jondo.Unity.World.Quests
                     return highest.HasValue ? highest.Value > minimum : null;
                 }
 
+                // A raid's variable, «RV=10,n3_success,1»: its namespace, its name and the value, read whole.
+                if (op == "RV") return _facts.Text(op, comparison, string.Join(',', values));
+
                 // A word for a value -- «PX=A», «PN~Silaisie» -- is the facts' to read as it is.
                 if (!long.TryParse(values[0], out long first))
                     return values.Count == 1 ? _facts.Text(op, comparison, values[0]) : null;

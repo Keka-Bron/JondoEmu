@@ -722,7 +722,7 @@
     {"quest": 260, "objective": 2762, "kind": "beat", "monster": 1121, "map": 165155844, "afterObjectives": [2761], "why": "DPLN À l'endroit, à l'envers, JOL (five attackers), native spells on 1119/1121. INFERRED cells and composition, 165155844 at [-6,-31] replaces obsolete 134431. Reply 62943 starts the second patrol. 47425 pays only after refusing Ekusoyk in person."},
     {"quest": 259, "objective": 1054, "kind": "enter", "map": 139462660, "why": "DPLN Plaine de chats, objectives 1054/2904, Hersa 49018–49021. INFERRED bandit cell, grade, marker for the paid route and passage landing cells."},
     {"quest": 259, "objective": 2904, "kind": "beat", "monster": 1119, "map": 139462660, "afterObjectives": [1054], "why": "DPLN Plaine de chats, objectives 1054/2904, Hersa 49018–49021. INFERRED bandit cell, grade, marker for the paid route and passage landing cells."},
-    {"quest": 259, "objective": 2754, "kind": "click", "elements": [{"map": 164889088, "element": 503076}], "stayOnMap": true, "afterObjectives": [2753], "why": "DPLN Plaine de chats, objectives 1054/2904, Hersa 49018–49021. INFERRED bandit cell, grade, marker for the paid route and passage landing cells."},
+    {"quest": 259, "objective": 2754, "kind": "click", "elements": [{"map": 164889088, "element": 503076}, {"map": 164889088, "element": 541961}], "stayOnMap": true, "afterObjectives": [2753], "why": "In 3.8 the same thing is element 541961 (the two clients' maps). DPLN Plaine de chats, objectives 1054/2904, Hersa 49018–49021. INFERRED bandit cell, grade, marker for the paid route and passage landing cells."},
     {"quest": 63, "objective": 9609, "kind": "click", "afterObjectives": [9608], "elements": [{"map": 212862210, "element": 523698}], "why": "DPLN Première visite à Brâkmar. Talk to Brank, find Fulsura on the next map, talk to the diverted guard, examine the lever, report to Amayiro. INFERRED lever element from the only non-placeholder on the gate map."},
     {"quest": 91, "objective": 1537, "kind": "reply", "replies": [65192], "afterObjectives": [1536], "requires": [{"item": 2354, "count": 1}, {"item": 16376, "count": 3}], "spends": true, "why": "DPLN Leçon de cuisine, lines 48912 and 48913. The turtle brain lasts five minutes. All four ingredients must reach Rei together."},
     {"quest": 92, "objective": 1538, "kind": "beat", "monster": 406, "map": 212730880, "why": "DPLN Ras le bol de Lenglad. Three opponents, party allowed, William's own drop awards the evidence. INFERRED allies from the level 98 alignment roster."},
@@ -3146,10 +3146,10 @@
   {
    "objective": 4561,
    "quest": 704,
-   "elements": [{"map": 191104002, "element": 514003}],
+   "elements": [{"map": 191104002, "element": 514003}, {"map": 191104002, "element": 542900}],
    "requires": [{"item": 12123, "count": 1}],
    "spends": true,
-   "why": "«Esconde el hada artificial fumígena para provocar el desconcierto»: the barrel behind the guard, by the bank's door on [4,-18] (element 514003, cell 347)."
+   "why": "In 3.8 the same thing is element 542900 (the two clients' maps). «Esconde el hada artificial fumígena para provocar el desconcierto»: the barrel behind the guard, by the bank's door on [4,-18] (element 514003, cell 347)."
   },
   {
    "objective": 4563,
@@ -11526,9 +11526,9 @@
    "objective": 13762,
    "quest": 1945,
    "kind": "click",
-   "elements": [{"map": 186646534, "element": 512002}],
+   "elements": [{"map": 186646534, "element": 512004}],
    "afterObjectives": [13761],
-   "why": "«Toma el pasadizo subterráneo»: the passage of the grotto (element 512002) ends at Bethel's Tower (187433986) (Dofus pour les noobs, «Toucher le fond»)."
+   "why": "«Toma el pasadizo subterráneo»: the passage of the grotto (element 512004, which the client's own world graph (3.6.10.11) opens for this very objective) ends at Bethel's Tower (187433986) (Dofus pour les noobs, «Toucher le fond»)."
   },
   {
    "objective": 13763,
@@ -11536,7 +11536,7 @@
    "kind": "click",
    "elements": [{"map": 187433986, "element": 512003}],
    "afterObjectives": [13762],
-   "why": "«Busca una salida»: the tower's stairs (element 512003) bring the character back to Zrid's map [-47,-80] (Dofus pour les noobs, «Toucher le fond»)."
+   "why": "«Busca una salida»: the tower's stairs (element 512003) bring the character out to [-47,-84] by the client's own world graph (3.6.10.11), some maps north of Zrid (Dofus pour les noobs, «Toucher le fond»)."
   },
   {"objective": 13161, "quest": 1914, "kind": "reply", "replies": [62921], "afterObjectives": [13160], "why": "«Habla con el bibliotecario de Brakmar» (732679): the librarian's last line about Hyrkul (62921). (1914 «El Guerrero Negro», Dofus pour les noobs «Le guerrier noir»)"},
   {"objective": 13162, "quest": 1914, "kind": "read", "item": 7879, "afterObjectives": [13161], "why": "«Lee el libro sobre la llegada de Hyrkul» (732680): item 7879 «La Llegada de Hyrkul», 10 kamas at the librarian. (1914 «El Guerrero Negro», Dofus pour les noobs «Le guerrier noir»)"},
@@ -11987,7 +11987,7 @@
   {"objective": 13546, "quest": 1946, "kind": "reply", "replies": [35744], "afterObjectives": [13545], "why": "«Absorbe el alma de un fantasma» (740902): Zhana. Dofus pour les noobs («La mort de ma vie»)."},
   {"objective": 13547, "quest": 1946, "kind": "reply", "replies": [35737], "afterObjectives": [13546], "why": "«Absorbe el alma de un fantasma» (740903): Hakun Hamatata. Dofus pour les noobs («La mort de ma vie»)."},
   {"objective": 13548, "quest": 1946, "kind": "reply", "replies": [35739], "afterObjectives": [13547], "why": "«Absorbe el alma de un fantasma» (740904): Civori. Dofus pour les noobs («La mort de ma vie»)."},
-  {"objective": 13550, "quest": 1946, "kind": "click", "elements": [{"map": 186646534, "element": 512004}], "afterObjectives": [13549], "gives": [{"item": 19427, "count": 1}], "why": "«Recoge un oseoiris» (740905): the giant fish skeleton on the left of the grotto reached by the vortex (Dofus pour les noobs). INFERRED: element 512004 (cell 199, left side). Dofus pour les noobs («La mort de ma vie»)."},
+  {"objective": 13550, "quest": 1946, "kind": "click", "elements": [{"map": 186646534, "element": 512004}], "stayOnMap": true, "afterObjectives": [13549], "gives": [{"item": 19427, "count": 1}], "why": "«Recoge un oseoiris» (740905): the giant fish skeleton on the left of the grotto reached by the vortex (Dofus pour les noobs). INFERRED: element 512004 (cell 199, left side). Dofus pour les noobs («La mort de ma vie»)."},
   {"objective": 13556, "quest": 1946, "kind": "beat", "monster": 5168, "afterObjectives": [13555], "why": "«Vence a Clarisa» (740906): the ghosts' assault fight. Dofus pour les noobs («La mort de ma vie»)."},
   {"objective": 13536, "quest": 1946, "kind": "enter", "map": 186386944, "why": "«Busca a Clarisa, se la han llevado al norte» (744177): arriving at Pring's wreck [-46,-82], north of Talmon (Dofus pour les noobs, «La mort de ma vie»). INFERRED: the map, the objective names none."},
   {
@@ -17298,9 +17298,9 @@
   {"quest": 1881, "objective": 12677, "kind": "order", "why": "Native 3.6.10.11 quest/NPC catalogue and guides https://www.dofuspourlesnoobs.com/retour-aux-sources.html and https://www.dofuspourlesnoobs.com/hurlements-de-rire.html. Dialogue links and NPC cells inferred; not official packet captures.", "afterObjectives": [12676]},
   {"quest": 1881, "objective": 12678, "kind": "order", "why": "Native 3.6.10.11 quest/NPC catalogue and guides https://www.dofuspourlesnoobs.com/retour-aux-sources.html and https://www.dofuspourlesnoobs.com/hurlements-de-rire.html. Dialogue links and NPC cells inferred; not official packet captures.", "afterObjectives": [12677]},
   {"quest": 1881, "objective": 12679, "kind": "order", "why": "Native 3.6.10.11 quest/NPC catalogue and guides https://www.dofuspourlesnoobs.com/retour-aux-sources.html and https://www.dofuspourlesnoobs.com/hurlements-de-rire.html. Dialogue links and NPC cells inferred; not official packet captures.", "afterObjectives": [12678]},
-  {"quest": 1865, "objective": 12438, "kind": "click", "elements": [{"map": 181404672, "element": 510498}], "afterObjectives": [12437], "clickOutcomes": [{"monster": 1155, "grade": 1}, {"item": 7041}, {"toMap": 104071684, "toCell": 314}], "why": "1865 native catalogue and Dofus pour les noobs: https://www.dofuspourlesnoobs.com/passe-le-fungus-autour-de-toi.html. Ritual odds, ambush composition and Trool landing map/cell inferred from current catalogue; not measured on official server."},
-  {"quest": 1865, "objective": 12439, "kind": "click", "elements": [{"map": 181404672, "element": 510498}], "afterObjectives": [12438], "clickOutcomes": [{"monster": 1155, "grade": 1}, {"item": 7041}, {"toMap": 104071684, "toCell": 314}], "why": "1865 native catalogue and Dofus pour les noobs: https://www.dofuspourlesnoobs.com/passe-le-fungus-autour-de-toi.html. Ritual odds, ambush composition and Trool landing map/cell inferred from current catalogue; not measured on official server."},
-  {"quest": 1865, "objective": 12440, "kind": "click", "elements": [{"map": 181404672, "element": 510498}], "afterObjectives": [12439], "clickOutcomes": [{"monster": 1155, "grade": 1}, {"item": 7041}, {"toMap": 104071684, "toCell": 314}], "why": "1865 native catalogue and Dofus pour les noobs: https://www.dofuspourlesnoobs.com/passe-le-fungus-autour-de-toi.html. Ritual odds, ambush composition and Trool landing map/cell inferred from current catalogue; not measured on official server."},
+  {"quest": 1865, "objective": 12438, "kind": "click", "elements": [{"map": 181404672, "element": 510498}], "afterObjectives": [12437], "clickOutcomes": [{"monster": 1155, "grade": 1}, {"item": 7041}, {"toMap": 104863233, "toCell": 384}, {"toMap": 178785282, "toCell": 384}], "why": "1865 native catalogue and Dofus pour les noobs: https://www.dofuspourlesnoobs.com/passe-le-fungus-autour-de-toi.html. The two teleports are the client's own world graph's (3.6.10.11): SR=3 to the Bwork village, SR=4 to the Canem cave, the third and fourth of the four outcomes. INFERRED: even odds, ambush composition, landing cells; not measured on official server."},
+  {"quest": 1865, "objective": 12439, "kind": "click", "elements": [{"map": 181404672, "element": 510498}], "afterObjectives": [12438], "clickOutcomes": [{"monster": 1155, "grade": 1}, {"item": 7041}, {"toMap": 104863233, "toCell": 384}, {"toMap": 178785282, "toCell": 384}], "why": "1865 native catalogue and Dofus pour les noobs: https://www.dofuspourlesnoobs.com/passe-le-fungus-autour-de-toi.html. The two teleports are the client's own world graph's (3.6.10.11): SR=3 to the Bwork village, SR=4 to the Canem cave, the third and fourth of the four outcomes. INFERRED: even odds, ambush composition, landing cells; not measured on official server."},
+  {"quest": 1865, "objective": 12440, "kind": "click", "elements": [{"map": 181404672, "element": 510498}], "afterObjectives": [12439], "clickOutcomes": [{"monster": 1155, "grade": 1}, {"item": 7041}, {"toMap": 104863233, "toCell": 384}, {"toMap": 178785282, "toCell": 384}], "why": "1865 native catalogue and Dofus pour les noobs: https://www.dofuspourlesnoobs.com/passe-le-fungus-autour-de-toi.html. The two teleports are the client's own world graph's (3.6.10.11): SR=3 to the Bwork village, SR=4 to the Canem cave, the third and fourth of the four outcomes. INFERRED: even odds, ambush composition, landing cells; not measured on official server."},
   {"quest": 1865, "objective": 12441, "kind": "order", "afterObjectives": [12440], "gives": [{"item": 18905, "count": 1}], "why": "1865 native catalogue and Dofus pour les noobs: https://www.dofuspourlesnoobs.com/passe-le-fungus-autour-de-toi.html. Ritual odds, ambush composition and Trool landing map/cell inferred from current catalogue; not measured on official server."},
   {"quest": 1865, "objective": 12442, "kind": "order", "afterObjectives": [12441], "why": "1865 native catalogue and Dofus pour les noobs: https://www.dofuspourlesnoobs.com/passe-le-fungus-autour-de-toi.html. Ritual odds, ambush composition and Trool landing map/cell inferred from current catalogue; not measured on official server."},
   {"quest": 1865, "objective": 12443, "kind": "order", "afterObjectives": [12442], "requires": [{"item": 18853, "count": 1}], "spends": true, "why": "1865 native catalogue and Dofus pour les noobs: https://www.dofuspourlesnoobs.com/passe-le-fungus-autour-de-toi.html. Ritual odds, ambush composition and Trool landing map/cell inferred from current catalogue; not measured on official server."},
@@ -33204,7 +33204,7 @@
     ],
     "elements": [
       {
-        "element": 480617,
+        "element": 458771,
         "map": 54171475
       }
     ],
@@ -33219,7 +33219,7 @@
     ],
     "spends": true,
     "stayOnMap": true,
-    "why": "À qui profite le boufmouth (595). Client 3.6 step 1281, objective 4320 (FREE TEXT): Faire sauter la grille. Client map 54171475 contains element 480617 on cell 211."
+    "why": "À qui profite le boufmouth (595). Client 3.6 step 1281, objective 4320 (FREE TEXT): Faire sauter la grille. The grate is element 458771 on cell 541: the client's own world graph (3.6.10.11) opens the hole behind it, 538480, with MI=458771,1."
   },
   {
     "afterObjectives": [
@@ -39996,7 +39996,7 @@
     {"quest": 2566, "objective": 19678, "kind": "reply", "npc": 8083, "replies": [83937], "map": 190841348, "why": "2566 objective 19678 «Encuentra a Skay en el cementerio de Astrub»: the greeting «te envía Kanino» (83937)."},
     {"quest": 2566, "objective": 19679, "kind": "click", "elements": [{"map": 190841348, "element": 542731}], "criterion": "BL=9", "afterObjectives": [19678], "showsNpc": 8085, "why": "2566 objective 19679 «Elige el linaje de Grugalorasalar y establece comunicación con Rocky»: Rocky's tomb (542731, gfx 62895) with Grugalorasalar's lineage (9) shows his ghost (DPN: click the tombstone)."},
     {"quest": 2566, "objective": 19680, "kind": "reply", "npc": 8083, "replies": [83938], "map": 190841348, "afterObjectives": [19679], "why": "2566 objective 19680 «Asiste al reencuentro»: Skay's reply 83938 once Rocky's ghost has appeared."},
-    {"quest": 2566, "objective": 19682, "kind": "click", "elements": [{"map": 192939018, "element": 542725}], "criterion": "BL=4", "gives": [{"item": 34871, "count": 1}], "afterObjectives": [19681], "why": "2566 objective 19682 «Elige el linaje de Aerafal y róbale un filete a Saketsú en sus narices»: the meat on the second table (542725, gfx 18182) with Aerafal's lineage (4) gives the Carne suprema 34871 (DPN: click the meat)."},
+    {"quest": 2566, "objective": 19682, "stayOnMap": true, "kind": "click", "elements": [{"map": 192939018, "element": 542725}], "criterion": "BL=4", "gives": [{"item": 34871, "count": 1}], "afterObjectives": [19681], "why": "2566 objective 19682 «Elige el linaje de Aerafal y róbale un filete a Saketsú en sus narices»: the meat on the second table (542725, gfx 18182) with Aerafal's lineage (4) gives the Carne suprema 34871 (DPN: click the meat)."},
     {"quest": 2566, "objective": 19685, "kind": "use", "item": 34871, "afterObjectives": [19684], "why": "2566 objective 19685 «Elige el linaje de Ignemikhal para caramelizar la carne y presentársela a Rocky»: using the Carne suprema (34871, criterion Qo=19685&BL=5&PO!6827) caramelizes it: its effect 209 gives 6827."},
     {"quest": 2570, "objective": 19707, "kind": "enter", "map": 243269632, "overridesMap": true, "why": "2570 objective 19707 «Entra en la zona ocre»: the ochre door 542833 of [23,61] lands in the ochre zone (DPN 2.5 step 1)."},
     {"quest": 2570, "objective": 19744, "kind": "enter", "map": 243270407, "overridesMap": true, "afterObjectives": [19707], "why": "2570 objective 19744 (type 4 «Pasaje hacia los Archivos»): reaching the Jardín Ocre [23,57], where the roots block the way to the Archives (DPN 2.5 step 1)."},
