@@ -80,7 +80,11 @@ public sealed class QuestBook
     public IReadOnlyList<int> Counted { get; }
 
     /// <summary>What comes after another without saying so in its condition: the tour of Astrub speaks of what is won at the end of the arrival there.</summary>
-    internal static IReadOnlyDictionary<int, int> Follows { get; } = new Dictionary<int, int> { [5569] = 5568, [2711] = 2710, [2715] = 2714, [2771] = 2770, [2927] = 2771, [1617] = 1616, [1618] = 1617, [1631] = 1618, [1632] = 1631, [1620] = 1632, [1621] = 1620, [1622] = 1621, [1623] = 1622, [1677] = 1623, [1678] = 1677, [1679] = 1678 };
+    internal static IReadOnlyDictionary<int, int> Follows { get; } = new Dictionary<int, int> { [5569] = 5568, [2711] = 2710, [2715] = 2714, [2771] = 2770, [2927] = 2771, [1617] = 1616, [1618] = 1617, [1631] = 1618, [1632] = 1631, [1620] = 1632, [1621] = 1620, [1622] = 1621, [1623] = 1622, [1677] = 1623, [1678] = 1677, [1679] = 1678,
+        // Bilbiza has only a level condition in the client. The show follows the trials on the island.
+        [1261] = 1260, [1262] = 1261, [1263] = 1262, [1264] = 1263, [1266] = 1264,
+        [1267] = 1266, [1268] = 1267, [1269] = 1268, [1270] = 1269, [1271] = 1270, [1272] = 1271
+    };
 
     /// <summary>
     /// What comes with something that another gives: the quest of the mount only asks for the Petsmount Permit, from the end of that tour.
