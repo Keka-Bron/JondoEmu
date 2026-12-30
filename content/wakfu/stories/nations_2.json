@@ -17,8 +17,7 @@
     {"name": "Amelia, at the dig", "kind": 3830, "world": 1003, "x": -5, "y": -3, "altitude": -15, "direction": 3, "dialog": 3270, "when": "IsAchievementRunning(2701) or IsAchievementRunning(2702) or IsAchievementRunning(2703) or IsAchievementRunning(2704)"},
     {"name": "Eminerell Lebbocq, at the big dig site", "kind": 4041, "world": 1135, "x": -45, "y": 80, "altitude": -60, "direction": 3, "dialog": 0, "says": [{"dialog": 3293, "when": "IsAchievementRunning(2703)"}]},
     {"name": "Laura Craft, at the big dig site", "kind": 3814, "world": 1135, "x": -37, "y": 81, "altitude": -60, "direction": 3, "dialog": 3271, "says": [{"dialog": 3272, "when": "IsAchievementRunning(2704)"}]},
-    {"name": "Magnum Bairefute, at the hunters' camp", "kind": 3819, "world": 1134, "x": 16, "y": 8, "altitude": 0, "direction": 3, "dialog": 3225},
-    {"name": "Jenry Hones Sr., at the Temple of Scriptures", "kind": 2805, "world": 527, "x": -146, "y": 122, "altitude": -3, "direction": 3, "dialog": 2315}
+    {"name": "Magnum Bairefute, at the hunters' camp", "kind": 3819, "world": 1134, "x": 16, "y": 8, "altitude": 0, "direction": 3, "dialog": 3225}
   ],
   "replies": {
     "8011": 3228,

@@ -165,22 +165,15 @@ public sealed class HavenBagHandler(IWakfuHavenBags store, WorldEntry worlds, It
     /// <summary>Somebody leaves the game: its bag stays only if it has said so.</summary>
     public Task QuitAsync(WakfuConnection client) => Around(client) is { Stays: false } ? PartAsync(client) : Task.CompletedTask;
 
-    /// <summary>
-    /// Somebody has come into a world: out of its bag when it had left that open, or into it, where the client takes what locks it for shut.
-    /// The client forgets the song as it clears the world it leaves (aHC.bH) and plays the one of a bag only when it is told of it (brn.dFx).
-    /// </summary>
+    /// <summary>Somebody has come into a world: out of its bag when it had left that open, or into it, where the client takes what locks it for shut.</summary>
     public async Task ArriveAsync(WakfuConnection client)
     {
         if (client.Character is not { } character)
             return;
         if (!IsAtHome(client))
             await PutAwayAsync(character.Id);
-        if (Around(client) is not { } bag)
-            return;
-        if (LockOf(bag) is { } state)
+        if (Around(client) is { } bag && LockOf(bag) is { } state)
             await client.SendAsync(state);
-        if (bag.Tune is { } tune)
-            await client.SendAsync(new HavenBagTune(tune));
     }
 
     private ElementChanges? LockOf(HavenBag bag) => scenery.Elements?.Of(HavenBag.World).Values.FirstOrDefault(each => each.Kind == ElementKind.HavenLock) is { } element
@@ -243,6 +236,14 @@ public sealed class HavenBagHandler(IWakfuHavenBags store, WorldEntry worlds, It
             .Select(each => (each, (IToClient)new HavenBagNow(SheetOf(bag, character, client.Guild.Id)))));
         await ShowAsync(character.Id);
     }
+
+    /// <summary>
+    /// The song of a bag, for whoever has come into it. The client forgets it as it clears the world it leaves (aHC.bH) and plays it only when it
+    /// is told of it (brn.dFx), and its own music of the place starts after the bag has been entered: that is why this goes last.
+    /// </summary>
+    internal Task RestoreTuneAsync(WakfuConnection client) =>
+        Around(client)?.Tune is { } tune && Tunes.Has(tune.List, tune.Id)
+            ? client.SendAsync(new HavenBagTune(tune)) : Task.CompletedTask;
 
     /// <summary>The owner of a bag has its orchestrion play something, or nothing of its own (-1), for whoever is in it.</summary>
     private async Task PlayAsync(WakfuConnection client, HavenTune asked)

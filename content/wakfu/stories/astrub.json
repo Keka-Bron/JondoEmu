@@ -1,6 +1,9 @@
 {
   "about": "Ours: Astrub: the craftsmen's taxes, the nations' guards, the Astrub Knight and the prologue's goals.",
   "npcs": [
+    {"name": "Bettie Phoenix", "kind": 4056, "world": 527, "x": -97, "y": -56, "altitude": 4, "direction": 3, "dialog": 3629},
+    {"name": "Cresus", "kind": 4058, "world": 527, "x": 5, "y": -109, "altitude": 24, "direction": 3, "dialog": 3633},
+    {"name": "Hermie", "kind": 4059, "world": 527, "x": -71, "y": 57, "altitude": 4, "direction": 3, "dialog": 3625},
     {"name": "Père Lachaise", "kind": 4067, "world": 527, "x": 40, "y": 86, "altitude": 4, "direction": 3, "dialog": 3617},
     {"name": "Ancestor Maui", "kind": 4057, "world": 527, "x": -144, "y": 9, "altitude": 3, "direction": 3, "dialog": 3637},
     {"name": "E.Z. Yeast", "kind": 2775, "world": 527, "x": 25, "y": -34, "altitude": 4, "direction": 3, "dialog": 2297},
