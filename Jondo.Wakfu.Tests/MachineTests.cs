@@ -135,7 +135,7 @@ public sealed class MachineTests : IAsyncLifetime
         _store.Storage.Guilds.Save(new Guild(1, "The Loose Cogs", 7)
         {
             Ranks = [new GuildRankSheet(1_001, "Best", 0, 0), new GuildRankSheet(1_002, "Worst", 0, 1)], Members = [new GuildMemberSheet(id, account, "Selmaris", 1_001, 0, 0, 8, false)],
-            Bonuses = [new GuildBonusSheet(standards, 1, 1), new GuildBonusSheet(notLearnt, 1, 0)],
+            Bonuses = [new GuildBonusSheet(standards, 1, 1), new GuildBonusSheet(notLearnt, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), 0)],
         });
         _store.Storage.Pacts.Save(new MeritRecord(id) { Merit = second, Name = "Selmaris" });
         _store.Storage.Looks.Learn(account, Lesson.Cosmetic + (int)CosmeticKind.Finisher, finisher);
