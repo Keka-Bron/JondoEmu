@@ -371,9 +371,25 @@ public sealed partial class FightHandler(
         Place At(Place place, int which) => starts is not null && which < starts.Count ? place with { X = starts[which][0], Y = starts[which][1] } : place;
         Func<int, int, bool>? shut = Shut(client, character.Place);
         Func<Cell, bool> taken = walks.TakenUp(client, character.Place);
-        Arena arena = starts is not null ? new Arena(At(character.Place, 0), walks.Maps, shut: shut, taken: taken,
+        bool outdoor = starts is null && group is { After: null, Area: { Dungeon: 0, Placement: null, Staged: false, Ally: 0, When: "" } }
+            && character.Place.Copy == 0 && client.Run is null && monsters.Dungeons?.Of(character.Place.World) is null;
+        Arena? arena = starts is not null ? new Arena(At(character.Place, 0), walks.Maps, shut: shut, taken: taken,
                 centre: group.Ordeal.Ground is [var x, var y, _] ? (x, y) : null, reach: group.Ordeal.Ground is [_, _, var reach] ? reach : null)
-            : new Arena[] { Arena.Between(character.Place, attacked.Place, walks.Maps, shut, taken), Arena.Between(attacked.Place, character.Place, walks.Maps, shut, taken) }.MaxBy(each => each.Count)!;
+            : new Arena[] { Arena.Between(character.Place, attacked.Place, walks.Maps, shut, taken), Arena.Between(attacked.Place, character.Place, walks.Maps, shut, taken) }
+                .Where(each => !outdoor || each.ShapeOutdoor(character.Place, attacked.Place, group.Monsters.Count))
+                .MaxBy(each => each.Count);
+        if (arena is null)
+        {
+            log($"character {character.Id} attacks {target} without connected ground");
+            return;
+        }
+        if (outdoor)
+        {
+            // Tainela, as identified by the client's worlds.lib.
+            if (monsters.Territories?.At(attacked.Place)?.Zone == 76101)
+                arena.Border = 46;
+            log($"fight outdoor {arena.Count} cells, border {arena.Border}");
+        }
         arena.Rooms = walks.Rooms;
         // Nobody is attacked through a door that is shut.
         if (walks.Barriers(client, character.Place.World) is not null && !(arena.Holds(character.Place) && arena.Holds(attacked.Place)))
@@ -457,7 +473,7 @@ public sealed partial class FightHandler(
             clock, EndAsync, startsInPlace: starts is not null, placement: placement)
             { Log = log, Elsewhere = Ask, Bonuses = challengers.SpeedBonuses, BonusOf = challengers.SpeedBonus,
                 NestLesson = group.Area is { World: 728, Staged: true } && attacked.Kind.Id == Fight.NannyLarva ? challengers.NestLesson : null,
-                Against = group, StartedBy = group.After is null ? client : null, Border = challengers.BorderOf(group), Laid = challengers.LaidIn(group), DungeonRun = run, Challenges = challengers.Challenges, Watch = WatchOf(group) });
+                Against = group, StartedBy = group.After is null ? client : null, Border = challengers.BorderOf(group, arena.Border), Laid = challengers.LaidIn(group), DungeonRun = run, Challenges = challengers.Challenges, Watch = WatchOf(group) });
     }
 
     /// <summary>A player fights somebody that was not about, and that goes again afterwards.</summary>
@@ -732,7 +748,7 @@ public sealed partial class FightHandler(
         IEnumerable<(int Item, int Quantity)> ofThePlace = WorldLoots.Where(each => beaten.Any(monster => each.IsFor(world, monster.Level)) && Random.Shared.NextDouble() < each.Chance * better / 100)
             .SelectMany(each => each.List.Draw(Random.Shared));
         foreach (var (item, rolled) in Loot.Of(beaten.Select(monster => monster.Kind), winner.Stat(FighterStat.Prospecting) + fight.Met.Prospecting + (stele?.Bonus ?? 0), Random.Shared,
-                     (run is null ? fight.RewardPercent : Stasis.Gain(run.Level, run.Competitive)) * better / 100, run, boss, fight.NextWave is not null, shared, fight.Score, item => quests.MayFall(client, winner.Id, item)).Concat(ofThePlace))
+                     FightRewards.LootRate(winner, run, fight.RewardPercent) * better / 100, run, boss, fight.NextWave is not null, shared, fight.Score, item => quests.MayFall(client, winner.Id, item)).Concat(ofThePlace))
         {
             int quantity = quests.LimitDrop(client, winner.Id, item, rolled);
             if (quantity <= 0)
@@ -852,7 +868,7 @@ public sealed partial class FightHandler(
 
             var run = rewards.RunOf(client.Run);
             int wisdom = fighter.Stat(FighterStat.Wisdom) + fight.Met.Wisdom + (result.DungeonBoss != 0 ? run?.Stele?.Bonus ?? 0 : 0);
-            long baseXp = WakfuRules.More(FightRewards.Earned(share, run, fighter.Alive, rift), Math.Max(0, fighter.Stat(FighterStat.MoreExperience)));
+            long baseXp = WakfuRules.More(FightRewards.Earned(share, run, fighter.Alive, rift, fighter.Stat(FighterStat.FightExperienceBonus)), Math.Max(0, fighter.Stat(FighterStat.MoreExperience)));
             long earned = WakfuRules.More(WakfuRules.More(baseXp, Math.Clamp(wisdom, 0, 200)), Rules().ExperienceBonusPercent);
             if (fighter.Who.Hero is { } hero)
             {

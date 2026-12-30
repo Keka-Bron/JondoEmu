@@ -61,6 +61,26 @@ internal sealed partial class SimulatedPlayers(
 
     /// <summary>Tells whose doings are those of the task that calls it, from then on.</summary>
     public required Action<WakfuConnection> Minding { get; init; }
+    internal Companions.CompanionHandler? Companions { get; init; }
+
+    internal long Escort(WakfuConnection bot, Random random)
+    {
+        if (bot is not { IsSimulated: true, Character: { } hero } || Companions?.Challengers is not { } roster)
+            return 0;
+        var store = storage.Companions;
+        var companion = store.Of(hero.AccountId).FirstOrDefault(c => roster.IsCompanion(c.Kind));
+        if (companion is null && items.Book is { } book)
+        {
+            var kinds = Shop.PreviewCatalog.Categories.Single(c => c.Name == "Compagnons").Keys
+                .SelectMany(key => book.Items[Shop.PreviewCatalog.Find(key)!.Item].Actions)
+                .Where(a => a.Kind == ItemUses.Use.Companion).Select(a => ItemUses.NumbersOf(a).FirstOrDefault())
+                .Where(roster.IsCompanion).Distinct().ToArray();
+            if (kinds.Length > 0)
+                companion = store.Add(hero.AccountId, kinds[random.Next(kinds.Length)], hero.Experience, "");
+        }
+        return companion?.Uid ?? 0;
+    }
+
     public required PartyHandler Parties { get; init; }
     public required Residents Residents { get; init; }
     public required QuestHandler Quests { get; init; }

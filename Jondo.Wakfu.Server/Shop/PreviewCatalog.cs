@@ -13,11 +13,13 @@ public sealed record ShopReply(bool Success, int Amount, string? Payload = null)
 
 public static partial class PreviewCatalog
 {
+    internal const string SeedKey = "ascension";
+    internal static readonly Offer Seed = new(SeedKey, "Graine d’ascension", 10000, null);
     internal sealed record Category(string Id, string Name, string[] Keys);
     internal sealed record Offer(string Key, string Name, int? ListedPrice, decimal? Euros, int Item = 0, int Quantity = 1)
     {
         // Shopi exposes a numeric string for completion events, separate from the catalog key.
-        public string Id => (FirstArticle + Array.IndexOf(Offers, this)).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        public string Id => Key == SeedKey ? "29551" : (FirstArticle + Index.ByKey[Key].Position).ToString(System.Globalization.CultureInfo.InvariantCulture);
         // Reloads go through the client's checkout for free things, and only where the wallet simulates them.
         public int Reload => Key switch { "og0" => 1000, "og1" => 6000, "og2" => 13000, "og3" => 28000, "og4" => 47000, _ => 0 };
         public int? Ogrines => Reload > 0 ? 0 : ListedPrice;
@@ -35,6 +37,8 @@ public static partial class PreviewCatalog
         public string Description => string.Join(" · ", Details());
         private IEnumerable<string> Details()
         {
+            if (Key == SeedKey)
+                yield return "Niveau 245, équipement, monture, familier et compagnon. Graine liée au compte. Sur le personnage choisi, tapez .ascension puis .ascension confirmer hors combat.";
             if (Reload > 0) yield return "Simulation sans paiement réel";
             if (Bonus > 0) yield return $"{Bonus} ogrines";
             if (Days > 0) yield return $"Booster {Days} jours";
@@ -73,11 +77,20 @@ public static partial class PreviewCatalog
     }
 
     private const int FirstArticle = 100000;
-    internal static Offer? ById(string? id) =>
+    internal static Offer? ById(string? id) => id == Seed.Id ? Seed :
         int.TryParse(id, out int number) && number >= FirstArticle && number - FirstArticle < Offers.Length &&
         Offers[number - FirstArticle].Id == id ? Offers[number - FirstArticle] : null;
 
-    internal static Offer? Find(string? key) => Offers.FirstOrDefault(x => x.Key == key);
+    // Build after the partial class has initialized all storefront rows.
+    private static class Index
+    {
+        internal static readonly Dictionary<string, (Offer Offer, int Position)> ByKey =
+            Offers.Select((offer, position) => (Offer: offer, Position: position))
+                .ToDictionary(row => row.Offer.Key, StringComparer.Ordinal);
+    }
+
+    internal static Offer? Find(string? key) => key == SeedKey ? Seed :
+        key != null && Index.ByKey.TryGetValue(key, out var row) ? row.Offer : null;
 
     private static object Reference(Offer offer, int item, string? address)
     {
@@ -139,7 +152,7 @@ public static partial class PreviewCatalog
         };
     }
 
-    public static string? Read(string resource, JsonElement request, string? address = null)
+    public static string? Read(string resource, JsonElement request, string? address = null, bool ascension = false)
     {
         string? Value(string key) => request.ValueKind == JsonValueKind.Object && request.TryGetProperty(key, out var v)
             && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
@@ -166,12 +179,13 @@ public static partial class PreviewCatalog
             return JsonSerializer.Serialize(new { id = "pts", promote_sections = sections });
         }
         if (resource == "articles:get-by-key")
-            return Find(Value("key") switch { "CONVERSION_STONE" => "og6", "CONVERSION_STONE_MULTI" => "og5", var k => k }) is { } one ? JsonSerializer.Serialize(Article(one, address, lookupKey: Value("key"))) : null;
+            return Find(Value("key") switch { "CONVERSION_STONE" => "og6", "CONVERSION_STONE_MULTI" => "og5", var k => k }) is { } one && (one != Seed || ascension) ? JsonSerializer.Serialize(Article(one, address, lookupKey: Value("key"))) : null;
         if (resource is not ("articles:search" or "catalog-pages:get"))
             return null;
         string? id = Value("category_id");
         IEnumerable<Offer> source = string.IsNullOrEmpty(id) ? Offers :
             Categories.FirstOrDefault(c => c.Id == id)?.Keys.Select(k => Find(k)!) ?? [];
+        if (ascension && (string.IsNullOrEmpty(id) || id == "3")) source = source.Append(Seed);
         string filter = Value("text") ?? "";
         var found = source.Where(o => o.Name.Contains(filter, StringComparison.OrdinalIgnoreCase)).ToArray();
         int limit = Math.Clamp(Integer("limit", 20), 1, 100);

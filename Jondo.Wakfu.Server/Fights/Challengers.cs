@@ -46,7 +46,7 @@ public sealed class Challengers(
     internal FightSpell NestLesson => spells.Being(3134, 1);
 
     /// <summary>What goes along the edge of the fights in a room of a dungeon; null in the rest.</summary>
-    internal FightSpell? BorderOf(MonsterGroup group) => group.Area.Border == 0 ? null : spells.Ground(group.Area.Border);
+    internal FightSpell? BorderOf(MonsterGroup group, int outdoor = 0) => outdoor != 0 ? spells.Ground(outdoor) : group.Area.Border == 0 ? null : spells.Ground(group.Area.Border);
 
     /// <summary>What lies on the ground of a room from the first turn on; nothing in nearly all.</summary>
     internal IReadOnlyList<(FightSpell Area, int X, int Y)> LaidIn(MonsterGroup group) =>

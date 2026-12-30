@@ -111,6 +111,11 @@ internal sealed partial class SimulatedPlayer(SimulatedPlayers all, long account
                     await Task.Delay(100, _going.Token);
                 if (!all.Parties.With(_me).Contains(trip.Leader))
                     return;
+                // Keep seats for all requested recruits before inviting sidekicks.
+                long escort = all.Escort(_me, _dice);
+                int pending = Math.Max(0, trip.Wanted - all.Parties.With(trip.Leader).Count(p => p.IsSimulated));
+                if (escort != 0 && all.Parties.Seats(trip.Leader) > pending)
+                    await SayAsync("CompanionFollowRequest", new WireWriter().Long(escort));
             }
             await LiveAsync(ground);
         }

@@ -382,6 +382,11 @@ public sealed class LooksHandler(IWakfuLooks store, Population population, Actio
             news.Add(new OutfitSeen(character.Id, client.Outfit));
         if (kinds.Any(Covers.ContainsValue))
             news.Add(new WornSeen(character.Id, client.Builds?.Seen ?? []));
+        if (kinds.Any(k => k is CosmeticKind.Pet or CosmeticKind.Mount))
+        {
+            var visible = Pets.PetHandler.Visible(client.Builds);
+            news.Add(new PetsSeen(character.Id, visible.Pet, visible.Mount));
+        }
         foreach (IToClient each in news)
         {
             await client.SendAsync(each);

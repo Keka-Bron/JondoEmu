@@ -68,7 +68,7 @@ public sealed class SqliteItems : IWakfuItems
             items.Add(Enchanted(new OwnedItem(row.GetInt64(0), characterId, row.GetInt32(1))
             {
                 Quantity = row.GetInt32(2), Bag = row.GetInt64(3), Place = row.GetInt32(4),
-                Damage = row.GetInt32(5), Resistance = row.GetInt32(6), Locked = row.GetBoolean(8),
+                Damage = row.GetInt32(5), Resistance = row.GetInt32(6), Locked = row.GetInt32(8) != 0, AccountBound = row.GetInt32(8) == 2,
                 Pet = row.IsDBNull(9) ? null : JsonSerializer.Deserialize<PetSheet>(row.GetString(9)),
                 Companion = row.IsDBNull(10) ? null : row.GetInt64(10),
             }, row.GetString(7)));
@@ -92,7 +92,7 @@ public sealed class SqliteItems : IWakfuItems
                 "INSERT OR REPLACE INTO WakfuItems VALUES ($uid, $owner, $kind, $quantity, $bag, $place, $damage, $resistance, $sockets, $locked, $pet, $companion)",
                 ("$uid", item.Uid), ("$owner", item.Owner), ("$kind", item.Kind), ("$quantity", item.Quantity), ("$bag", item.Bag),
                 ("$place", item.Place), ("$damage", item.Damage), ("$resistance", item.Resistance),
-                ("$sockets", TextOf(item)), ("$locked", item.Locked),
+                ("$sockets", TextOf(item)), ("$locked", item.LockCode),
                 ("$pet", item.Pet is null ? DBNull.Value : JsonSerializer.Serialize(item.Pet)), ("$companion", item.Companion is { } experience ? experience : DBNull.Value));
     }
 
@@ -144,7 +144,7 @@ public sealed class SqliteItems : IWakfuItems
                     AND Damage = $damage AND Resistance = $resistance AND Sockets = $sockets
                     AND Pet IS $pet AND Companion IS $companion
                 """, ("$uid", old.Uid), ("$owner", old.Owner), ("$kind", old.Kind), ("$quantity", old.Quantity),
-                ("$bag", old.Bag), ("$place", old.Place), ("$locked", old.Locked), ("$damage", old.Damage),
+                ("$bag", old.Bag), ("$place", old.Place), ("$locked", old.LockCode), ("$damage", old.Damage),
                 ("$resistance", old.Resistance), ("$sockets", TextOf(old)),
                 ("$pet", old.Pet is null ? DBNull.Value : JsonSerializer.Serialize(old.Pet)),
                 ("$companion", old.Companion is { } xp ? xp : DBNull.Value)) != 1)

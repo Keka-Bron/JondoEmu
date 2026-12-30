@@ -111,7 +111,7 @@ public sealed partial class Arena
     /// <summary>Cuts the ground in two halves, one towards each, and gives to each side the nearest cells of its own.</summary>
     public void Share(Cell first, Cell second, int cells)
     {
-        List<Cell> all = [.. Nearest(first).OrderBy(cell => Distance(cell, first) - Distance(cell, second))];
+        List<Cell> all = [.. Nearest(first).Where(cell => !Outdoor || Interior(cell)).OrderBy(cell => Distance(cell, first) - Distance(cell, second))];
         int half = all.Count / 2;
         foreach (Cell cell in all.Take(half).OrderBy(cell => Distance(cell, first)).Take(cells))
             _sides[cell] = 0;

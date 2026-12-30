@@ -517,7 +517,7 @@ public sealed partial class Belongings
     public void Lock(IEnumerable<long> uids, bool locked)
     {
         foreach (OwnedItem item in uids.Select(Find).OfType<OwnedItem>().ToList())
-            Put(item with { Locked = locked });
+            Put(item with { Locked = item.AccountBound || locked });
         Keep();
     }
 

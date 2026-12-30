@@ -532,7 +532,11 @@ public sealed partial class CraftHandler(IWakfuCrafts store, ItemHandler items, 
         await client.SendAsync(new CraftExperienceGain(craft, gained));
         if (LevelOf(client, craft) is var now && now > before)
         {
+        {
             log($"account {client.Account.Id} is of level {now} in craft {craft}");
+            if (before < 50 && now >= 50 || before < 155 && now >= 155)
+                await quests.HarvestAsync(client);
+        }
             await MeetCraftsmanAsync(client);            // those in its bag see what more it can make
         }
     }

@@ -178,7 +178,6 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
             }
         }
         CharacterSheet sheet = Complete(character, client.Belongings, builds) with { Outfit = client.Outfit, Quests = quests.Open(client, character.Id), Scores = ScoresOf(character.Id), Rank = RankOf(character), Ballot = BallotOf(character), CameFrom = client.CameFrom };
-        sheet = sheet with { Pet = PetHandler.Of(client).Pet?.Pet, Mount = PetHandler.Of(client).Mount?.Pet };
         await client.SendAsync(ClockOf(Rules().Calendar));
         await client.SendAsync(new AccountKamas(items.Kamas(character.AccountId)));
         await Before(client);
@@ -197,16 +196,17 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
         CharacterSheet sheet = SheetOf(character) with { WakfuGauge = GaugeOf(character.Id), MapMarks = quests.MapMarksOf(character.Id), Bags = belongings?.Sheets ?? [], QuestItems = belongings?.QuestItems ?? new Dictionary<int, int>(), Worn = builds.Seen, Outfit = OutfitOf(character), HavenBag = HavenBagOf(character), Gobgob = GobgobOf(character)?.Sheet, Phoenix = PhoenixOf(character.Id), Shortcuts = ShortcutsOf(character.Id), LearnsFaster = LearnsFaster(character.Id), DungeonRecords = RecordsOf(character.Id), Lineage = LineageOf(character, builds, quests.LogOf(character.Id)) };
         if (Challengers is { } challengers)
             sheet = sheet with { Health = challengers.HealthOf(character, builds) };
+        sheet = PetHandler.WithPets(sheet, builds);
         return Spells is { } book ? sheet with { Spells = SpellDeck.Of(book, character.Breed, LevelOf(character), builds.All, PlayerQuestions.LineagesOf(quests.LogOf(character.Id))) } : sheet;
     }
 
     /// <summary>What the others see of a character that is not the one its player leads.</summary>
-    public CharacterSheet LookOf(WakfuCharacter character, CharacterBuilds builds) => SheetOf(character) with
+    public CharacterSheet LookOf(WakfuCharacter character, CharacterBuilds builds) => PetHandler.WithPets(SheetOf(character) with
     {
         WakfuGauge = GaugeOf(character.Id),
         Worn = builds.Seen, Outfit = OutfitOf(character), LoweredLevel = builds.Current.Level is int level && level > 0 && level < LevelOf(character) ? level : 0,
-        Pet = PetHandler.Of(builds).Pet?.Pet, Mount = PetHandler.Of(builds).Mount?.Pet, Lineage = LineageOf(character, builds),
-    };
+        Lineage = LineageOf(character, builds),
+    }, builds);
 
     /// <summary>The dragons of a Bellaphone, for its player; the others only need the one it follows.</summary>
     internal static LineageSheet? LineageOf(WakfuCharacter character, CharacterBuilds? builds, QuestLog? log = null) => character.Breed != Data.Lineage.Breed ? null
@@ -225,7 +225,6 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
         OpenBuilds(hero, builds, belongings);
         await items.SendOutfitsAsync(client, [hero]);
         CharacterSheet sheet = Complete(hero with { Place = client.Character!.Place }, belongings, builds) with { Quests = quests.SheetOf(hero.Id, LevelOf(hero)), Scores = ScoresOf(hero.Id) };
-        sheet = sheet with { Pet = PetHandler.Of(builds).Pet?.Pet, Mount = PetHandler.Of(builds).Mount?.Pet };
         await client.SendAsync(new HeroInformation(InformationOf(sheet, builds)));
     }
 

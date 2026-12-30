@@ -43,7 +43,9 @@ public sealed record OwnedItem(long Uid, long Owner, int Kind)
     public int Look { get; init; }
 
     /// <summary>Whether its player keeps it from being sold or thrown away.</summary>
-    public bool Locked { get; init; }
+    public bool Locked { get => AccountBound || field; init; }
+    public bool AccountBound { get; init; }
+    internal int LockCode => AccountBound ? 2 : Locked ? 1 : 0;
 
     /// <summary>How much work somebody has put in it: what is used up to make something else is what has least.</summary>
     internal int Care => Sublimation != 0 || SpecialSublimation != 0 ? 1_000 + Sockets.Sum(socket => socket.Shards) : Sockets.Sum(socket => 10 + socket.Shards);
@@ -51,7 +53,7 @@ public sealed record OwnedItem(long Uid, long Owner, int Kind)
     public ItemSheet Sheet => new(Uid, Kind, Quantity) { Companion = Companion, Damage = Damage, Resistance = Resistance, Sockets = Sockets, Sublimation = Sublimation, SpecialSublimation = SpecialSublimation, Charges = Charges, Pet = Pet, Look = Look };
 
     /// <summary>Whether both could be together in one place.</summary>
-    public bool Is(OwnedItem other) => Pet is null && other.Pet is null && Companion is null && other.Companion is null && (Kind, Damage, Resistance, Look) == (other.Kind, other.Damage, other.Resistance, other.Look) && !Sheet.IsEnchanted && !other.Sheet.IsEnchanted;
+    public bool Is(OwnedItem other) => AccountBound == other.AccountBound && Pet is null && other.Pet is null && Companion is null && other.Companion is null && (Kind, Damage, Resistance, Look) == (other.Kind, other.Damage, other.Resistance, other.Look) && !Sheet.IsEnchanted && !other.Sheet.IsEnchanted;
 }
 
 /// <summary>Where the items and the money are kept.</summary>

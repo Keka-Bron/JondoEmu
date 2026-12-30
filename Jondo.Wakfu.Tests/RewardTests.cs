@@ -10,6 +10,39 @@ public sealed class RewardTests
     private static readonly Dungeon Dungeon = new(7, 30, 0, 1, 3, [17, 18]) { HasStasis = true };
     private static readonly DungeonRun Run = new(Dungeon, 4, Competitive: true) { Turns = 9 };
 
+    [Fact]
+    public void Potion_rates_are_per_fighter_and_add_to_competitive_stasis()
+    {
+        var (fight, me, ally, _) = TacticsTests.Party();
+        var run = Run with { Level = 10 };
+        var passive = SpellRunTests.Spell(
+            SpellRunTests.Does(EffectAction.AnyGain, EffectTargets.Caster, 50, 0, 118) with { Id = 295732, Turns = new PerLevel(-1, 0) },
+            SpellRunTests.Does(EffectAction.AnyGain, EffectTargets.Caster, 50, 0, 119) with { Id = 295735, Turns = new PerLevel(-1, 0) }) with { IsPassive = true };
+        new SpellRun(fight, passive).Stand(me);
+        Assert.Equal(150, FightRewards.LootRate(me, null, 100));
+        Assert.Equal(760, FightRewards.LootRate(me, run, 100));
+        Assert.Equal(710, FightRewards.LootRate(ally, run, 100));
+        int bonus = me.Stat(FighterStat.FightExperienceBonus);
+        Assert.Equal(150, FightRewards.Earned(100, null, true, false, bonus));
+        Assert.Equal(760, FightRewards.Earned(100, run, true, false, bonus));
+        Assert.Equal(0, FightRewards.Earned(100, run, false, false, bonus));
+    }
+
+    [Fact]
+    public void Shop_potion_states_from_the_client_reach_battle_rewards()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        var spells = new FightSpells(new SpellBook(folder));
+        var (fight, me, ally, _) = TacticsTests.Party();
+        new SpellRun(fight, spells.Being(6254, 1)).Stand(me);
+        new SpellRun(fight, spells.Being(6255, 1)).Stand(ally);
+        Assert.Equal(50, me.Stat(FighterStat.FightExperienceBonus));
+        Assert.Equal(100, FightRewards.LootRate(me, null, 100));
+        Assert.Equal(0, ally.Stat(FighterStat.FightExperienceBonus));
+        Assert.Equal(150, FightRewards.LootRate(ally, null, 100));
+    }
+
     [Theory]
     [InlineData(1, 10)]
     [InlineData(79, 10)]

@@ -260,6 +260,36 @@ public sealed partial class QuestHandler(
     }
 
     /// <summary>Something has been made.</summary>
+    // Client category 940. The seal is a character reward for the six master achievements.
+    internal static readonly (int Craft, int Apprentice, int Master, int Seal)[] HarvestGoals =
+    [
+        (64, 741, 744, 763), (72, 747, 750, 764), (71, 753, 757, 765),
+        (73, 756, 758, 766), (74, 759, 760, 767), (75, 761, 762, 768)
+    ];
+
+    internal Func<long, IReadOnlyDictionary<int, long>>? HarvestExperience { get; set; }
+
+    internal async Task HarvestAsync(WakfuConnection client)
+    {
+        if (client.SkipsStories || client.Character == null || Book is not { } book) return;
+        var xp = HarvestExperience?.Invoke(client.Account!.Id);
+        var levels = HarvestGoals.ToDictionary(row => row.Craft, row => xp is null
+            ? CraftLevelOf(client, row.Craft) : Crafts.CraftExperience.LevelAt(xp.GetValueOrDefault(row.Craft)));
+        foreach (var who in DoersOf(client))
+        {
+            foreach (var row in HarvestGoals)
+            {
+                if (levels[row.Craft] >= 50 && !who.Quests.Goals.Contains(row.Apprentice))
+                    await DoAsync(who, _ => [(row.Apprentice, 1)]);
+                if (levels[row.Craft] >= 155 && !who.Quests.Goals.Contains(row.Master))
+                    await DoAsync(who, _ => [(row.Master, 1)]);
+                if (!who.Quests.Goals.Contains(row.Seal) && book.OfGoal.TryGetValue(row.Master, out var master)
+                    && who.Quests.Finished.ContainsKey(master.Id))
+                    await DoAsync(who, _ => [(row.Seal, 1)]);
+            }
+        }
+    }
+
     public async Task MadeAsync(WakfuConnection client, Recipe recipe, int? profession = null, int times = 1)
     {
         await DoAsync(client, book => recipe.Products.SelectMany(product => book.ByMake[product.Item].Select(goal => (goal, product.Quantity * times))));
@@ -434,6 +464,7 @@ public sealed partial class QuestHandler(
     {
         if (client.SkipsStories)
             return;
+        await HarvestAsync(client);
         foreach (Doer who in DoersOf(client))
             await ArrivedAsync(who);
     }

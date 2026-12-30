@@ -173,6 +173,9 @@ public static class MonsterMind
     {
         if (self.Has(FightProperty.CannotCast))
             return null;
+        bool tactical = self.Who.Client?.IsSimulated == true;
+        if (tactical && Rescue(fight, self) is { } rescue)
+            return rescue;
         if (Prepare(fight, self, enemies) is { } first)
             return first;
         (Cell, FightSpell)? best = null;
@@ -233,9 +236,18 @@ public static class MonsterMind
                 if (hits <= 0 || !fight.MeetsCondition(self, spell, cell))
                     continue;
                 double value = hits * (double)(spell.Power + burst) / (spell.Cost + 1.0);
+                if (tactical)
+                {
+                    if (area && blows.Any(hit => new SpellRun(fight, spell).ProjectedTargets(self, cell, hit)
+                        .Any(victim => victim.Team == self.Team))) continue;
+                    var victim = enemies.FirstOrDefault(e => Aim(e) == cell);
+                    int left = self.ActionPoints - spell.Cost;
+                    bool strands = left > 0 && !self.Castable.Any(s => s.Hurts && s.Cost > 0 && s.Cost <= left);
+                    value = TacticalValue(value, spell, victim, strands);
+                }
                 if (value > score)
                     (best, score) = ((cell, spell), value);
-                if (bursts.Length == 0 && (!area || hits == enemies.Length && known.Others.Count == 0))
+                if (!tactical && bursts.Length == 0 && (!area || hits == enemies.Length && known.Others.Count == 0))
                     break;
             }
         }
@@ -266,6 +278,38 @@ public static class MonsterMind
                 }
         }
         return best ?? Assist(fight, self, enemies, options);
+    }
+
+    internal static double TacticalValue(double value, FightSpell spell, Fighter? victim, bool strands)
+    {
+        if (victim != null)
+        {
+            long remaining = (long)victim.Health + victim.Armor;
+            value *= 1 + 0.6 * (1 - Math.Min(1, (double)remaining / Math.Max(1, victim.MostHealth)));
+            if (remaining <= spell.Power) value *= 3;
+        }
+        return value * (strands ? 0.78 : 1) / (1 + 0.12 * spell.WakfuCost);
+    }
+
+    private static (Cell, FightSpell)? Rescue(Fight fight, Fighter self)
+    {
+        foreach (var ally in fight.Fighters.Where(f => f.Team == self.Team && f.Present && f.CarriedBy == null
+            && (long)f.Health * 3 < f.MostHealth).OrderBy(f => (double)f.Health / f.MostHealth))
+        {
+            foreach (var spell in self.Castable.Where(s => !s.Hurts && s.Cost > 0)
+                .OrderByDescending(s => s.Effects.Any(e => EffectAction.HealElement(e.Action) != null)))
+            {
+                if (spell.Effects is not [var effect] || effect.Waits || effect.Critical || !effect.IsAt(spell.Level)
+                    || effect.Area != AreaShape.Point || effect.Values.Count == 0 || effect.Values[0].Rounded(spell.Level) <= 0
+                    || EffectAction.HealElement(effect.Action) == null && (effect.Action is not (EffectAction.ArmorGain or EffectAction.ArmorGift) || ally.Armor > 0))
+                    continue;
+                var run = new SpellRun(fight, spell);
+                if (fight.CanCast(self, spell, self.Cell, ally.Cell) && run.NeedsSupport(self, ally, effect)
+                    && run.ProjectedTargets(self, ally.Cell, effect).SequenceEqual([ally]))
+                    return (ally.Cell, spell);
+            }
+        }
+        return null;
     }
 
     /// <summary>How many turns a spell takes to be ready again for a boss to have it for the moments of its fight, and not for every turn.</summary>

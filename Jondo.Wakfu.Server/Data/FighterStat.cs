@@ -74,6 +74,8 @@ public enum FighterStat
     /// <summary>What the potions of experience and of loot add, in hundredths, to what is won in a fight.</summary>
     MoreExperience = 118,
     MoreLoot = 119,
+    FightExperienceBonus = 118,
+    FightLootBonus = 119,
     ArmorGiven = 120,
     ArmorReceived = 121,
 

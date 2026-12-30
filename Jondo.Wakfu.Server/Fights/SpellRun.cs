@@ -726,6 +726,8 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
     {
         if (amount == TheSame)
             amount = scene.Cause?.Value ?? 0;
+        if (fight.Arena.Outdoor && scene.From?.Row is { Id: 46, Kind: "BATTLEGROUND_BORDER" })
+            return Math.Max(0, amount);
         int difference = caster == target || effect.Has(EffectMark.IgnoresWillpower)
             ? 0 : caster.Stat(FighterStat.Willpower) - target.Stat(FighterStat.Willpower);
         float loss = amount * 0.5f * (1 + difference / 100f);

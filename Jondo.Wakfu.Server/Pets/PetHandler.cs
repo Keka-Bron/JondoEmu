@@ -42,7 +42,24 @@ public sealed class PetHandler(ItemHandler items, LooksHandler looks, Population
         };
     }
 
-    /// <summary>The pet and the mount somebody has with it.</summary>
+    // Apply the active cosmetic preset to the wire image only, never to the pet saved in inventory.
+    internal static CharacterSheet WithPets(CharacterSheet sheet, Builds.CharacterBuilds? builds)
+    {
+        var visible = Visible(builds, sheet.Worn);
+        return sheet with { Pet = visible.Pet, Mount = visible.Mount };
+    }
+
+    public static (PetSheet? Pet, PetSheet? Mount) Visible(Builds.CharacterBuilds? builds, IReadOnlyList<WornPiece>? worn = null)
+    {
+        var (pet, mount) = Of(builds);
+        if (pet is null && mount is null) return default;
+        var pieces = worn ?? builds?.Seen;
+        PetSheet? Dress(OwnedItem? item, WornAt slot) =>
+            item?.Pet is { } sheet && pieces?.FirstOrDefault(p => p.Position == (int)slot).Look is > 0 and var look
+                ? sheet with { Worn = look } : item?.Pet;
+        return (Dress(pet, WornAt.Pet), Dress(mount, WornAt.Mount));
+    }
+
     public static (OwnedItem? Pet, OwnedItem? Mount) Of(WakfuConnection client) => Of(client.Builds);
 
     public static (OwnedItem? Pet, OwnedItem? Mount) Of(Builds.CharacterBuilds? builds)
@@ -65,7 +82,8 @@ public sealed class PetHandler(ItemHandler items, LooksHandler looks, Population
         (OwnedItem? pet, OwnedItem? mount) = Of(client);
         if (client.Rides && (mount is null || !PetCare.IsFit(mount.Pet!)))
             await GetOffAsync(client);
-        var seen = new PetsSeen(character.Id, pet?.Pet, mount?.Pet);
+        var visible = Visible(client.Builds);
+        var seen = new PetsSeen(character.Id, visible.Pet, visible.Mount);
         await client.SendAsync(seen);
         await population.TellAroundAsync(client, seen);
     }
