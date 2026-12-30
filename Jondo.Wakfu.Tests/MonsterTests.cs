@@ -106,6 +106,35 @@ public sealed class MonsterTests
     }
 
     [Fact]
+    public void Every_stasis_level_matches_the_dungeons_own_client_tooltip()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        using var jar = System.IO.Compression.ZipFile.OpenRead(Path.Combine(folder, "contents", "i18n", "i18n_fr.jar"));
+        using var reader = new StreamReader(jar.GetEntry("texts_fr.properties")!.Open());
+        var tables = new Dictionary<string, int[]>();
+        while (reader.ReadLine() is { } line)
+            if (line.StartsWith("stasis.dungeon.tooltip.bonus.type.", StringComparison.Ordinal))
+                tables[line[..line.IndexOf('=')]] = System.Text.RegularExpressions.Regex.Matches(line, @">(\d+):")
+                    .Select(match => int.Parse(match.Groups[1].Value)).ToArray();
+
+        var dungeons = Dungeon.All(folder);
+        Assert.Equal((0, 1), (dungeons[203].Rooms, dungeons[203].StasisProfile));
+        foreach (var dungeon in dungeons.Values.Where(d => d.HasStasis))
+        {
+            var values = tables[dungeon.StasisTooltip];
+            Assert.Equal(40, values.Length);
+            for (int i = 0; i < Stasis.Highest; i++)
+            {
+                Assert.Equal(values[i], Stasis.Health(dungeon.StasisProfile, i + 1));
+                Assert.Equal(values[i + 10], Stasis.Damage(dungeon.StasisProfile, i + 1));
+                Assert.Equal(values[i + 20], Stasis.Gain(i + 1, competitive: true));
+                Assert.Equal(values[i + 30], Stasis.Gain(i + 1, competitive: false));
+            }
+        }
+    }
+
+    [Fact]
     public void A_harder_dungeon_has_stronger_monsters_and_leaves_more()
     {
         Dungeon three = new(1, 36, 0, 5, 3, []) { HasStasis = true }, alone = three with { Rooms = 0 };

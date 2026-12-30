@@ -73,8 +73,8 @@ public sealed class Challengers(
     [
         .. group.Monsters.Select(Of).Select(each => group.Health > 0 ? each with { Health = group.Health } : each).Select(each => run is null ? each : each with
         {
-            Health = Math.Max(1, Blow.TruncatedPercent(each.Health, Stasis.Health(run.Dungeon.Rooms, run.Level))),
-            Strength = Stasis.Damage(run.Dungeon.Rooms, run.Level),
+            Health = Math.Max(1, Blow.TruncatedPercent(each.Health, Stasis.Health(run.Dungeon.StasisProfile, run.Level))),
+            Strength = Stasis.Damage(run.Dungeon.StasisProfile, run.Level),
             Passives = each.Breed == group.Area.Boss && run.Stele is { } stele ? [.. each.Passives, .. stele.Trials.Select(trial => spells.Being(trial.State, 1))] : each.Passives,
         }).Select(Hardened),
     ];
