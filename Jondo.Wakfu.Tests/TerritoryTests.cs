@@ -224,6 +224,29 @@ public sealed class TerritoryTests : IAsyncLifetime
             answer = await governor.WaitForAsync("SpeciesAnswer");
             Assert.Equal((id, true, (byte)SpeciesAction.ProtectMonsters, care.Family), (answer.Int(), answer.Bool(), answer.Byte(), answer.Int()));
             await citizen.WaitForAsync("ProtectorList");
+
+            // What the government has taken and spent, for any citizen to read. The client adds up the funds by the territories, which it forgets with this.
+            const byte economy = 8, all = 17;
+            await _server.Parts.Nations.TellEconomyAsync();
+            async Task<(byte Parts, WireReader Sheet)> NextAsync()
+            {
+                WireReader told = await citizen.WaitForAsync("NationsNow");
+                (_, _) = (told.Int(), told.Int());
+                return (told.Byte(), told);
+            }
+
+            // The server tells it by itself from time to time: there may be an earlier one with less in it.
+            (byte parts, WireReader report) = await NextAsync();
+            while (parts != economy || (report.Int(), report.Short()) != (protector.Nation, 2))
+                (parts, report) = await NextAsync();
+            Assert.Equal((1, price, 2, care.Protection), (report.Byte(), report.Int(), report.Byte(), report.Int()));
+            Assert.Equal((1, 1, 100, false, 0), (report.Short(), report.Byte(), report.Int(), report.Bool(), report.Left));
+            Assert.Equal(all, (await NextAsync()).Parts);
+
+            // The page itself only has the nations again: with the report the client would write that there are no funds.
+            citizen.Heard.Clear();
+            await citizen.SayAsync("EconomyRequest", WorldChannel, []);
+            Assert.Equal(all, (await NextAsync()).Parts);
         }
 
         await _server.DisposeAsync();
@@ -236,6 +259,20 @@ public sealed class TerritoryTests : IAsyncLifetime
         await again.SayAsync("SpeciesRequest", WorldChannel, Of().Byte((byte)SpeciesAction.ForgetMonsters).Int(care.Family).ToArray());
         await again.WaitForAsync("SpeciesAnswer");
         Assert.Empty(_store.Storage.Lands.Find(id)!.Monsters);
+    }
+
+    /// <summary>The land of a capital wants no monsters, and is run by its nation like the rest: its market has a tax to set.</summary>
+    [Fact]
+    public void The_capitals_have_somebody_to_speak_to_about_their_land()
+    {
+        if (MapTests.Client is null)
+            return;
+        foreach (var (world, market) in new[] { (1134, new Place(1134, 28, -12, 2)), (1135, new Place(1135, -12, 28, -57)), (1136, new Place(1136, -1, -11, -47)), (1137, new Place(1137, -21, -91, 3)) })
+        {
+            Protector keeper = _territories.KeeperAt(market)!;
+            ProtectorSheet sheet = Assert.Single(_server.Parts.Residents.ProtectorsIn(world), each => each.Id == keeper.Id);
+            Assert.NotEqual(0, sheet.Nation);
+        }
     }
 
     [Fact]

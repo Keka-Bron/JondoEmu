@@ -80,12 +80,13 @@ public sealed record ProtectorTaken(int Protector, int Nation) : IToClient
 }
 
 /// <summary>A battle is over, and what the player gets for what it has done in it.</summary>
-public sealed record BattleOver(long CharacterId, BattleSheet Battle, Prize Prize) : IToClient
+/// <param name="Score">What the player has made: the client marks it from D to A by it.</param>
+public sealed record BattleOver(long Score, BattleSheet Battle, Prize Prize) : IToClient
 {
     public void Write(WireWriter writer)
     {
-        byte[] sheet = Battle.Pack().ToArray(), prize = new ProtoWriter().Number(1, CharacterId).Message(2, Prize.Pack()).ToArray();
-        writer.Long(CharacterId).Block(sheet).Block(prize);
+        byte[] sheet = Battle.Pack().ToArray(), prize = new ProtoWriter().Number(1, Prize.CharacterId).Message(2, Prize.Pack()).ToArray();
+        writer.Long(Score).Block(sheet).Block(prize);
     }
 }
 
@@ -113,8 +114,11 @@ public sealed record Prize(long Id, long CharacterId, PrizeOrigin Origin, int Fr
 {
     public long Kamas { get; init; }
 
-    /// <summary>Which is also what the client marks a battle by.</summary>
     public long Experience { get; init; }
+    public long Merit { get; init; }
+    public long Orbs { get; init; }
+
+    public bool IsEmpty => Items.Count == 0 && Kamas <= 0 && Experience <= 0 && Merit <= 0 && Orbs <= 0;
 
     /// <summary>How the client calls it, and each thing in it, when it asks for them.</summary>
     public string Name => $"{Id}";
@@ -131,6 +135,10 @@ public sealed record Prize(long Id, long CharacterId, PrizeOrigin Origin, int Fr
             prize.Message(5, Part(Items.Count, PrizeKind.Kamas, Kamas));
         if (Experience > 0)
             prize.Message(5, Part(Items.Count + 1, PrizeKind.Experience, Experience));
+        if (Merit > 0)
+            prize.Message(5, Part(Items.Count + 2, PrizeKind.Merit, Merit));
+        if (Orbs > 0)
+            prize.Message(5, Part(Items.Count + 3, PrizeKind.GloryOrbs, Orbs));
         return prize.Text(6, Name);
     }
 

@@ -67,6 +67,7 @@ public sealed partial class NationHandler : IAsyncDisposable
             async Task OneAsync()
             {
                 await SettleAsync();
+                await TellEconomyAsync();
                 foreach (int nation in All)
                 {
                     if (!VotingNow(nation))
@@ -223,6 +224,31 @@ public sealed partial class NationHandler : IAsyncDisposable
 
     public Protector? ProtectorOf(int id) => _protectors.FirstOrDefault(each => each.Id == id);
 
+    /// <summary>A nation has taken or spent something. Ours: the report is of the time since the last election, whoever governs.</summary>
+    public void Book(int nation, NationAccount what, long kamas)
+    {
+        if (nation == 0 || kamas <= 0)
+            return;
+        store.Book(nation, ElectionAt(nation), what, kamas);
+        _booked[nation] = 0;
+    }
+
+    /// <summary>The nations whose accounts have changed since their citizens were last told.</summary>
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<int, byte> _booked = new();
+
+    private NationEconomy EconomyOf(int nation) => new(nation, store.Accounts(nation, ElectionAt(nation)));
+
+    /// <summary>Tells the citizens what their nation has taken and spent, when it has changed.</summary>
+    internal async Task TellEconomyAsync()
+    {
+        foreach (int nation in _booked.Keys)
+            if (_booked.TryRemove(nation, out _))
+            {
+                await TellAsync(nation, EconomyOf(nation));
+                await TellAsync(nation, NationsNow);     // with the funds of each territory, which it has forgotten
+            }
+    }
+
     /// <summary>What there is around somebody of the nation it has just joined.</summary>
     public Func<WakfuConnection, Task> Joined { get; set; } = _ => Task.CompletedTask;
 
@@ -271,6 +297,8 @@ public sealed partial class NationHandler : IAsyncDisposable
         handlers["OpinionRequest"] = (client, body) => OpineAsync(client, (sbyte)body.Byte());
 
         // The pages of the window on politics: what they show goes with the nations.
+        // The report on the economy is no exception: a client that is given it with the window open writes the funds of the nation as nothing, and does not
+        // look at them again until it is opened anew. So it has it from before, and again when it changes.
         foreach (string page in new[] { "ElectionRequest", "NationLawsRequest", "TerritoriesRequest", "DiplomacyRequest", "EconomyRequest" })
             handlers[page] = (client, _) => ShowAsync(client);
         handlers["PopularityRequest"] = async (client, _) =>
@@ -342,8 +370,11 @@ public sealed partial class NationHandler : IAsyncDisposable
     /// <summary>Tells a player how the nations are.</summary>
     public async Task ArriveAsync(WakfuConnection client)
     {
-        if (_protectors.Count > 0)
-            await client.SendAsync(NationsNow);
+        if (_protectors.Count == 0)
+            return;
+        if (client.Character is { Nation: not 0 and var nation })
+            await client.SendAsync(EconomyOf(nation));
+        await client.SendAsync(NationsNow);
     }
 
     /// <summary>Tells who comes to play while its nation votes, once.</summary>

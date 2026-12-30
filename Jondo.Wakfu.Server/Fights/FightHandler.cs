@@ -33,7 +33,7 @@ public sealed partial class FightHandler(
     private readonly ConcurrentDictionary<long, Fight> _byFighter = new();
 
     /// <summary>Who waits for the answer of whom: to a duel, or to come to its fight beside somebody.</summary>
-    private readonly ConcurrentDictionary<(WakfuConnection Asked, long From), (WakfuConnection From, (int FightId, long Beside)? Join)> _questions = new();
+    private readonly ConcurrentDictionary<(WakfuConnection Asked, long From), (WakfuConnection From, (int FightId, long Beside)? Join, bool Locks)> _questions = new();
     private readonly ConcurrentDictionary<WakfuConnection, IReadOnlyList<(WakfuCharacter Character, long Earned)>> _gains = new();
 
     /// <summary>Whose client has the help on the cooking spells open, to be closed once it is out of the fight.</summary>
@@ -51,8 +51,18 @@ public sealed partial class FightHandler(
 
     public void AddTo(Dictionary<string, WakfuHandler> handlers)
     {
-        handlers["FightAttackRequest"] = (client, body) => AttackAsync(client, FightAttackRequest.Read(body).TargetId);
-        handlers["FightWithActorRequest"] = (client, body) => AttackAsync(client, body.Long());
+        handlers["FightAttackRequest"] = async (client, body) =>
+        {
+            FightAttackRequest asked = FightAttackRequest.Read(body);
+            await AttackAsync(client, asked.TargetId);
+            await LockOwnAsync(client, asked.Locks);
+        };
+        handlers["FightWithActorRequest"] = async (client, body) =>
+        {
+            (long target, bool locks) = (body.Long(), body.Left > 0 && body.Bool());
+            await AttackAsync(client, target);
+            await LockOwnAsync(client, locks);
+        };
         handlers["FightPlacementRequest"] = (client, body) =>
         {
             FightPlacementRequest wanted = FightPlacementRequest.Read(body);
@@ -616,7 +626,7 @@ public sealed partial class FightHandler(
 
         if (error == FightJoinError.Locked && await fight.LeaderAsync(beside) is { } leader)
         {
-            _questions[(leader, character.Id)] = (client, (fight.Id, beside));
+            _questions[(leader, character.Id)] = (client, (fight.Id, beside), false);
             await leader.SendAsync(new FightJoinQuestion(character.Id));
         }
         else if (error != 0)
@@ -633,13 +643,17 @@ public sealed partial class FightHandler(
             return;
         }
 
-        if (target.StaffMode || IsFighting(target))
+        if (target.StaffMode || IsFighting(target) || IsDead(target))
         {
-            await client.SendAsync(new DuelAnswer(DuelAnswer.NotAvailable));
+            await client.SendAsync(new DuelAnswer(DuelAnswer.NotFound));
             return;
         }
 
-        _questions[(target, character.Id)] = (client, null);
+        // As the client says it: whoever asks somebody else takes back what it had asked before.
+        foreach (var before in _questions.Where(each => each.Value is { Join: null } && each.Value.From == client && each.Key.Asked != target).ToList())
+            if (_questions.TryRemove(before))
+                await Population.TellAsync([(client, new DuelAnswer(DuelAnswer.AskedAgain)), (before.Key.Asked, new DuelAnswer(DuelAnswer.Withdrawn))]);
+        _questions[(target, character.Id)] = (client, null, asked.Locks);
         await target.SendAsync(new DuelInvitation(character.Id, asked.Kind));
         await Acts(client, LawKind.ProposeDuel);
     }
@@ -661,7 +675,18 @@ public sealed partial class FightHandler(
         else if (question.From.Character is { } one && client.Character is { } other && !IsNear(one.Place, other.Place))
             await Population.TellAsync([(client, new DuelAnswer(DuelAnswer.NotAvailable)), (question.From, new DuelAnswer(DuelAnswer.NotFound))]);
         else
+        {
             await DuelAsync(question.From, client);
+            await LockOwnAsync(question.From, question.Locks);
+            await LockOwnAsync(client, answer.Locks);
+        }
+    }
+
+    /// <summary>Somebody has its fights locked by themselves: only its group may come to its side of the one it has just begun. In that of others it changes nothing.</summary>
+    private async Task LockOwnAsync(WakfuConnection client, bool wanted)
+    {
+        if (wanted && client.Character is { } character && _fights.TryGetValue(client, out Fight? fight) && await fight.LeaderAsync(character.Id) == client)
+            await fight.LockAsync(client, locked: true, byItself: true);
     }
 
     /// <summary>Ours: how far apart two can be when a duel begins; nobody is brought from the other side of the world for it.</summary>

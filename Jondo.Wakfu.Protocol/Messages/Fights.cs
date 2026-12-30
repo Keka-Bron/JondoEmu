@@ -300,12 +300,13 @@ public sealed record FightJoinQuestion(long CharacterId) : IToClient
 }
 
 /// <summary>One side of a fight takes nobody else, or does again.</summary>
-public sealed record FightLock(int FightId, bool Locked, long ById, int Team) : FightNotice(FightId)
+/// <param name="ByItself">By the option of whoever began it: the client says so instead of who has done it.</param>
+public sealed record FightLock(int FightId, bool Locked, long ById, int Team, bool ByItself = false) : FightNotice(FightId)
 {
     public override void Write(WireWriter writer)
     {
         base.Write(writer);
-        writer.Bool(Locked).Long(ById).Byte(Team);
+        writer.Byte(!Locked ? 0 : ByItself ? 2 : 1).Long(ById).Byte(Team);
     }
 }
 
@@ -337,12 +338,14 @@ public sealed record DuelInvitation(long FromId, byte Kind) : IToClient
 /// <summary>Why a duel that was asked for is not to be.</summary>
 public sealed record DuelAnswer(byte Reason) : IToClient
 {
-    public const byte Refused = 1, NotFound = 2, AskedAgain = 3, NoneNow = 5, NotAvailable = 6, NoGround = 7;
+    /// <summary><see cref="NotAvailable"/> speaks of whoever has asked: only the other one is told so.</summary>
+    public const byte Refused = 1, NotFound = 2, AskedAgain = 3, Withdrawn = 4, NoneNow = 5, NotAvailable = 6, NoGround = 7;
 
     public void Write(WireWriter writer) => writer.Byte(Reason);
 }
 
-public sealed record DuelRequest(long TargetId, byte Kind)
+/// <param name="Locks">Whether its own side is locked from the start.</param>
+public sealed record DuelRequest(long TargetId, byte Kind, bool Locks = false)
 {
     /// <summary>A friendly one, and one in an arena; whoever is asked is told which. To attack somebody there is <see cref="FightAttackRequest"/>.</summary>
     public const byte Friendly = 1, InArena = 2;
@@ -351,15 +354,16 @@ public sealed record DuelRequest(long TargetId, byte Kind)
     {
         long target = body.Long();
         Cell.Read(body);                                 // where it was seen
-        body.Bool();                                     // whether nobody else may come
-        return new(target, body.Byte());
+        bool locks = body.Bool();
+        return new(target, body.Byte(), locks);
     }
 }
 
 /// <summary>What the player says to somebody who wants a duel, or to come to its fight.</summary>
-public sealed record FightRequestAnswer(long FromId, bool Accepted)
+/// <param name="Locks">Whether its own side of the duel is locked from the start.</param>
+public sealed record FightRequestAnswer(long FromId, bool Accepted, bool Locks = false)
 {
-    public static FightRequestAnswer Read(WireReader body) => new(body.Long(), body.Bool());
+    public static FightRequestAnswer Read(WireReader body) => new(body.Long(), body.Bool(), body.Left > 0 && body.Bool());
 }
 
 public sealed record FightPlacementStart(int FightId, int Milliseconds) : FightNotice(FightId)

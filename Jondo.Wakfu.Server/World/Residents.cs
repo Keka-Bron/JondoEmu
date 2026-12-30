@@ -316,7 +316,7 @@ public sealed partial class Residents(NpcContent content, QuestHandler quests, A
         List<Npc> all = [.. content.Npcs];
         List<(long World, ProtectorSheet Sheet)> protectors = [];
         HashSet<int> taken = [];
-        foreach (var (world, protector) in territories.All)
+        foreach (var (world, protector) in territories.Keepers)
         {
             int? own = kinds?.TryGetValue(protector.Id, out int kind) == true ? kind : null;
             int index = all.FindIndex(npc => npc.World == world && (npc.Kind == own && npc.When.Length == 0 || npc.Kind is >= 4790 and <= 4835) && Math.Abs(npc.X - protector.X) <= Beside && Math.Abs(npc.Y - protector.Y) <= Beside);

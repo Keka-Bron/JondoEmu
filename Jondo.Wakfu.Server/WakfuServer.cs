@@ -341,7 +341,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
             GuildOf = nations.GuildOf, PartyOf = client => _parties.With(client), IsFighting = _fights.IsFighting,
         };
         _pacts.AddTo(_handlers);
-        var prizes = new PrizeHandler(storage.Prizes, _items, log) { EarnAsync = (client, amount) => _quests.EarnAsync(client, amount) };
+        var prizes = new PrizeHandler(storage.Prizes, _items, log) { EarnAsync = (client, amount) => _quests.EarnAsync(client, amount), HonourAsync = _pacts.HonourAsync };
         ladders.SettleAsync = (client, month) => client.Character is { } character && !client.IsSimulated && _seasons.Settle(character.Id, month) ? prizes.TellAsync(client) : Task.CompletedTask;
         ladders.ChestsAsync = client => ChestsAsync(client, prizes, (clock ?? TimeProvider.System).GetUtcNow());
         prizes.AddTo(_handlers);
@@ -351,7 +351,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         {
             if (_items.Book?.Items.ContainsKey(kind) != true || to.Character is not { } character)
                 return false;
-            prizes.Add(character.Id, Protocol.Messages.PrizeOrigin.Staff, 0, [(kind, quantity)]);
+            prizes.Add(new Protocol.Messages.Prize(0, character.Id, Protocol.Messages.PrizeOrigin.Staff, 0, [(kind, quantity)]));
             await prizes.TellAsync(to);
             return true;
         }

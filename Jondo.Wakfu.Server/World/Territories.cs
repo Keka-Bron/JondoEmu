@@ -42,6 +42,9 @@ public sealed class Territories
     /// <summary>All the protectors that stand in some world.</summary>
     public IEnumerable<(long World, Protector Protector)> All => _byWorld.SelectMany(world => world.Select(each => (world.Key, each.Protector)));
 
+    /// <summary>The same with those of the capitals, whose land wants no monsters.</summary>
+    public IEnumerable<(long World, Protector Protector)> Keepers => _held.SelectMany(world => world.Select(each => (world.Key, each.Protector)));
+
     /// <summary>The territories of a world: their protectors, and what of its ground is theirs and players can walk to.</summary>
     public IReadOnlyList<(Protector Protector, IReadOnlyList<Place> Ground)> Of(long world) =>
         [.. _byWorld[world].Select(each => (each.Protector, (IReadOnlyList<Place>)[.. _maps.BlocksOf(world).Values.Where(block => each.Land.Squares.Contains((SquareOf(block.X), SquareOf(block.Y)))).SelectMany(block => Cells(world, block)).Where(_maps.IsReached)]))];

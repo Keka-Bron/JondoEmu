@@ -371,6 +371,22 @@ public sealed class PactHandler(IWakfuPacts store, ItemHandler items, Scenery sc
             await Population.TellAsync([(client, new MeritReport(fight, changes))]);
     }
 
+    /// <summary>A player is worth more for what it has done in a battle.</summary>
+    public Task HonourAsync(WakfuConnection client, long merit)
+    {
+        if (client.Character is { } character)
+        {
+            MeritRecord before = store.Ladder().FirstOrDefault(each => each.Character == character.Id) ?? new MeritRecord(character.Id);
+            int now = (int)Math.Min(int.MaxValue, before.Merit + merit);
+            store.Save(before with
+            {
+                Merit = now, Best = Math.Max(before.Best, now), Last = clock.GetUtcNow(), Name = character.Name, Breed = character.Breed, Sex = character.Sex, Nation = character.Nation, Level = LevelOf(character),
+            });
+        }
+
+        return Task.CompletedTask;
+    }
+
     /// <summary>Who leaves its nation loses the merit and the orbs that it has won with it.</summary>
     public async Task ForgetAsync(WakfuConnection client)
     {

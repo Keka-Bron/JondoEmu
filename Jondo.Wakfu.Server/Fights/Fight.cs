@@ -395,12 +395,13 @@ public sealed partial class Fight
         return leader;
     }
 
-    public Task LockAsync(WakfuConnection client, bool locked) => DoAsync(() =>
+    /// <param name="byItself">By an option of the player, and not by its hand.</param>
+    public Task LockAsync(WakfuConnection client, bool locked, bool byItself = false) => DoAsync(() =>
     {
         if (FighterOf(client) is not { } fighter || !CanPlace(client) || _locked[fighter.Team] == locked)
             return;
         _locked[fighter.Team] = locked;
-        Tell(new FightLock(Id, locked, fighter.Id, NumberOf(fighter.Team)), outside: true);
+        Tell(new FightLock(Id, locked, fighter.Id, NumberOf(fighter.Team), byItself), outside: true);
     });
 
     /// <summary>Marks a cell for those of the side of a player, or takes the mark away.</summary>

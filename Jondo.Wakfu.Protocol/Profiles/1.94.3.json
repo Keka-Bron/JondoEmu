@@ -239,6 +239,7 @@
     "SentenceEnds": { "opcode": 12463, "class": "cBn" },
     "NationsNow": { "opcode": 14503, "class": "cBm" },
     "NationSurvey": { "opcode": 14503, "class": "cBm" },
+    "NationEconomy": { "opcode": 14503, "class": "cBm" },
     "ElementScript": { "opcode": 12437, "class": "czd" },
     "ElementChanges": { "opcode": 13231, "class": "czH" },
     "SitsDown": { "opcode": 13882, "class": "cwd" },

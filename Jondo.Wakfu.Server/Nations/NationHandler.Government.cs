@@ -33,7 +33,8 @@ public sealed partial class NationHandler
     /// <summary>Shows a player how the nations are, with the government of its own.</summary>
     private async Task ShowAsync(WakfuConnection client)
     {
-        await ArriveAsync(client);
+        if (_protectors.Count > 0)
+            await client.SendAsync(NationsNow);
         if (client.Character is { Nation: not 0 and var nation })
             await client.SendAsync(GovernmentOf(nation));
     }
