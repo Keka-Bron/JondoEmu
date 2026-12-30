@@ -3,12 +3,23 @@
   "welcomes": [
     {"world": 527, "until": 0, "deed": {"quests": [1512]}},
     {"world": 527, "until": 0, "deed": {"quests": [1510]}},
-    {"world": 458, "until": 0, "deed": {"quests": [1272]}}
+    {"world": 458, "until": 0, "deed": {"quests": [1260]}}
   ],
+  "replies": {
+    "5043": 2114,
+    "5044": 2115
+  },
+  "ends": {
+    "5045": 2391
+  },
   "goals": {
     "2826": {"world": 458},
     "2830": {"world": 458}
   },
+  "areas": [
+    {"name": "Full Jellix Party, beach", "world": 560, "x": -4, "y": -3, "radius": 4, "groups": 1, "monsters": [2465, 2467], "together": true},
+    {"name": "Full Jellix Party, dance floor", "world": 560, "x": -11, "y": -9, "radius": 4, "groups": 1, "monsters": [2466, 2467, 2468], "together": true}
+  ],
   "snares": [
     {"world": 553, "x": 15, "y": -43, "reach": 6, "when": "IsAchievementRunning(1272) and not IsAchievementObjectiveComplete(2402)", "deed": {"fight": 2535, "won": {"goals": [2402]}}}
   ]
