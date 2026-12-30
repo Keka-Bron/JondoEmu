@@ -15,10 +15,15 @@ namespace Jondo.Unity.Tests.World
         public void The_saved_zaap_is_the_save_point_and_the_starting_one_until_then()
         {
             if (MapManager.GetMapInfo(CharacterCreationHandler.StartingMap) == null) MapManager.Initialize();
+            if (Interactives.AreaOfSubArea(450) <= 0) Interactives.Initialize();
             SavedPositions.Forget(Character);
             try
             {
                 Assert.Equal(CharacterCreationHandler.StartingMap, FightHandler.SavePointOf(Character).Map);
+
+                // A beginner beaten outside the Celestial Temple stays in Incarnam, by its village's zaap.
+                Assert.Equal((154010371L, FightHandler.ZaapArrivalCell(154010371)), FightHandler.SavePointOf(Character, 154010883));
+                Assert.Equal(CharacterCreationHandler.StartingMap, FightHandler.SavePointOf(Character, 73400320).Map);
 
                 // The Pueblo de los ganaderos' zaap, the capture's saved one.
                 SavedPositions.Save(Character, 73400320);

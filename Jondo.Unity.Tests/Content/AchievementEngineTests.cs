@@ -43,7 +43,7 @@ namespace Jondo.Unity.Tests.Content
             public long? Count(string op, long key, string flag) => op switch
             {
                 "PO" => Bag.TryGetValue((int)key, out int n) ? n : 0,
-                "EM" or "Ef" or "EH" or AchievementCatalogue.ExploreKey
+                "EM" or "Ef" or "EH" or "Sc" or AchievementCatalogue.ExploreKey
                     => Tallies.TryGetValue((flag == "d" ? op + "d" : op, key), out long t) ? t : 0,
                 AchievementCatalogue.JobKey => JobLevels.Values.Count(l => l >= key),
                 _ => null,
@@ -221,6 +221,33 @@ namespace Jondo.Unity.Tests.Content
         }
 
         [Fact]
+        public void The_closest_achievements_of_a_beginner_are_not_those_of_a_season_that_is_off()
+        {
+            if (!Available) return;
+
+            // «BI=1» holds for everybody, so the Temporis achievements («Sc=4012») came out as one quarter done
+            // and filled the six places; the client draws no reward for them and left the page blank.
+            var player = new Player { Level = 10 };
+            player.Tallies[("Ef", 3567)] = 1;
+            var close = new AchievementLog(Book, player).AlmostFinished(int.MaxValue);
+            Assert.Contains(1045, close);
+            Assert.DoesNotContain(close, id => Book.Of(id)!.Objectives.Any(o => o.Criterion.Contains("Sc=4012") || o.Criterion.Contains("Sc=4013")));
+
+            // While the season is on they count again.
+            player.Tallies[("Sc", 4012)] = 1;
+            Assert.Contains(2676, new AchievementLog(Book, player).AlmostFinished(int.MaxValue));
+        }
+
+        [Theory]
+        [InlineData(4012)]
+        [InlineData(4013)]
+        public void The_waves_of_Temporis_are_off_in_a_world_without_its_season(int wave)
+        {
+            if (Jondo.Unity.Server.Managers.OsatopiaSeason.Enabled) return;
+            Assert.Equal(0, new Jondo.Unity.Server.Managers.Achievements.CharacterFacts().Count("Sc", wave, ""));
+        }
+
+        [Fact]
         public void A_dungeon_boss_counts_only_in_its_dungeon()
         {
             if (!Available) return;
@@ -356,7 +383,7 @@ namespace Jondo.Unity.Tests.Content
             if (!Available) return;
 
             // 8520 gives item 10207 on condition "PO!10207".
-            var player = new Player { Level = 2 };
+            var player = new Player { Level = 10 };
             var log = new AchievementLog(Book, player);
             log.Restore(8520, claimed: false);
 

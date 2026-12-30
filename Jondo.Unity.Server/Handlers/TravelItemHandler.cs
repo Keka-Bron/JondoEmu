@@ -140,7 +140,7 @@ namespace Jondo.Unity.Server.Handlers
             {
                 case RecallEffect:
                 {
-                    var (map, cell) = FightHandler.SavePointOf(me.CharacterId);
+                    var (map, cell) = FightHandler.SavePointOf(me.CharacterId, session.MapId);
                     await GoAsync(session, item.Uid, map, cell);
                     break;
                 }

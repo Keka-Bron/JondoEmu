@@ -15176,7 +15176,7 @@ namespace Jondo.Unity.Server.Handlers
             // before the kub, which shows the energy and life.
             // And a win in the same fights keeps the life it ended with (1 for a fallen winner);
             // the fights that cost nothing to lose -- challenge, koliseo, dream -- give it back whole.
-            var defeat = !gane && DefeatCostsIn(fight) ? ApplyDefeat() : null;
+            var defeat = !gane && DefeatCostsIn(fight) ? ApplyDefeat(fight.RoleplayMapId) : null;
             if (gane && DefeatCostsIn(fight)) ApplyVictory(fight);
             else if (defeat == null) Managers.RestingLife.Clear(GameState.CharacterId);
 

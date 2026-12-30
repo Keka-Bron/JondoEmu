@@ -953,7 +953,9 @@ namespace Jondo.Unity.Server.Managers
 
                 // A content switch, on, or a yearly event while it runs (SeasonalEvents): «Sc=967», Halouine.
                 "Tw" => OsatopiaSeason.Enabled ? Tally("Tw", key) : 0,
-                "Sc" when OsatopiaSeason.Enabled && key is 4012 or 4013 => TemporisWaves.Current >= key - 4010 ? 1 : 0,
+                // 4012 and 4013 are waves of Temporis, never on in a world without its season: taken for on, its
+                // achievements stood as almost finished for every beginner.
+                "Sc" when key is 4012 or 4013 => OsatopiaSeason.Enabled && TemporisWaves.Current >= key - 4010 ? 1 : 0,
                 "Sc" => SeasonalEvents.IsOn((int)key, Almanax.Clock()) ? 1 : 0,
 
                 // The days since an item held was received (its 805): «DD>7,31582».

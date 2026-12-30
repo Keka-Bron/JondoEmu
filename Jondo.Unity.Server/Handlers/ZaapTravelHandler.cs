@@ -119,7 +119,7 @@ namespace Jondo.Unity.Server.Handlers
             var destinations = vestige ? AnomalyDestinations(here) : Destinations(here);
 
             // f2 is the character's saved zaap, the same wherever the window is opened (eight captures).
-            long saved = FightHandler.SavePointOf(session.CharacterId).Map;
+            long saved = FightHandler.SavePointOf(session.CharacterId, here).Map;
             await TravelWindow.ShowAsync(session, 0, saved == 0 ? null : saved, destinations, zaap, skillId);
 
             Console.WriteLine($"[{(vestige ? "Vestige" : "Zaap")}] Opened on map {here}: " +

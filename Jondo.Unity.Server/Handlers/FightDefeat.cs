@@ -36,8 +36,8 @@ namespace Jondo.Unity.Server.Handlers
     /// <para>
     /// How a position is saved is in no capture -- the zaaps of 3.6.10 offer skill 114 only, never 44
     /// "Guardar la posición" --: it is the zaap window's «Guardar» button, hip, read in the client
-    /// (SavedPositions). Until a character presses it his save point is the zaap he starts next to,
-    /// <see cref="CharacterCreationHandler.StartingMap"/>. The order of the zaap's neighbours past
+    /// (SavedPositions). Until a character presses it his save point is Astrub's zaap,
+    /// <see cref="CharacterCreationHandler.StartingMap"/>, or Incarnam's while he is still there. The order of the zaap's neighbours past
     /// the first two is inferred.
     /// </para>
     /// <para>
@@ -64,7 +64,8 @@ namespace Jondo.Unity.Server.Handlers
         /// The defeat, applied to the character of the session being served: the energy spent
         /// and stored, half his life missing from now on, and where he goes back to.
         /// </summary>
-        internal static DefeatOutcome ApplyDefeat()
+        /// <param name="lostOn">The map of the world he lost on, never the fight's board.</param>
+        internal static DefeatOutcome ApplyDefeat(long lostOn = 0)
         {
             long character = GameState.CharacterId;
             int energy = Energy.Of(character);
@@ -74,7 +75,7 @@ namespace Jondo.Unity.Server.Handlers
             int missing = DefeatPenalty.MissingLifeAfter(SessionContext.Current.Combat.GetPlayerMaxHp());
             RestingLife.Set(character, missing, DateTime.UtcNow);
 
-            var (map, cell) = SavePointOf(character);
+            var (map, cell) = SavePointOf(character, lostOn);
             Program.LogDebug($"[Fight] {character} lost: -{lost} energy ({energy - lost} left), " +
                              $"{missing} life missing.");
             return new DefeatOutcome(lost, energy - lost, missing, map, cell);
@@ -116,14 +117,28 @@ namespace Jondo.Unity.Server.Handlers
 
         /// <summary>
         /// Where a character's position is saved: the zaap he saved it at from its window
-        /// (SavedPositions), or the one every character starts beside until he does.
+        /// (SavedPositions), or the zaap a character without one goes to until he does: Astrub's, or
+        /// Incarnam's for a beginner who has not left it yet (<paramref name="here"/>, the map he is on).
         /// </summary>
-        internal static (long Map, int Cell) SavePointOf(long characterId)
+        /// <remarks>
+        /// INFERRED: no capture shows a defeat in Incarnam. Sent to Astrub, a beginner beaten in his first
+        /// fight was out of the celestial island with none of its quests done.
+        /// </remarks>
+        internal static (long Map, int Cell) SavePointOf(long characterId, long here = 0)
         {
             long map = Managers.SavedPositions.Of(characterId);
-            if (map <= 0 || MapManager.GetMapInfo(map) == null) map = CharacterCreationHandler.StartingMap;
+            if (map <= 0 || MapManager.GetMapInfo(map) == null)
+                map = IsInIncarnam(here) && MapManager.GetMapInfo(IncarnamZaap) != null ? IncarnamZaap : CharacterCreationHandler.StartingMap;
             return (map, ZaapArrivalCell(map));
         }
+
+        /// <summary>The zaap of Incarnam's village (waypoint 49), a map away from the Celestial Temple's door.</summary>
+        internal const long IncarnamZaap = 154010371;
+
+        private static bool IsInIncarnam(long map)
+            => MapManager.GetMapInfo(map) is { } here && MapManager.GetMapInfo(IncarnamZaap) is { } zaap
+               && Managers.Interactives.AreaOfSubArea(here.SubAreaId) is > 0 and var area
+               && area == Managers.Interactives.AreaOfSubArea(zaap.SubAreaId);
 
         /// <summary>
         /// The cell beside a map's zaap one lands on: the first walkable of its neighbours in the

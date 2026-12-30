@@ -328,6 +328,8 @@ public sealed class BakExchangeTests : IDisposable
         Assert.Equal(otherServer.Id,
             Assert.Single(_store.AccountBids(Seller, "ACTIVE", World + 1)).Id);
         Assert.Empty(_store.AccountBids(Intruder, "ACTIVE", World));
+        // The word the 3.8.2.5 client asks with when its exchange opens.
+        Assert.Equal(oldActive.Id, Assert.Single(_store.AccountBids(Seller, "OPEN", World)).Id);
         Assert.Equal(200, _store.AccountBids(Seller, "ALL", World).Count);
         Fails("invalid_offer_status", () => _store.AccountBids(Seller, "nonsense", World));
 

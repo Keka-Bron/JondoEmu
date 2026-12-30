@@ -442,6 +442,7 @@ namespace Jondo.Unity.World.Achievements
             foreach (var achievement in _book.All())
             {
                 if (Has(achievement.Id) || achievement.Objectives.Count == 0) continue;
+                if (achievement.Objectives.Any(objective => OutOfSeason(objective, facts))) continue;
 
                 double sum = 0;
                 bool started = false;
@@ -467,6 +468,14 @@ namespace Jondo.Unity.World.Achievements
 
             return ids;
         }
+
+        /// <summary>
+        /// Whether an objective waits for a season, an event or a kind of server that is not on («Sc=4012»,
+        /// Temporis). Nothing the player does brings it closer, and the client has no reward to draw for such
+        /// an achievement: put among the closest ones it leaves the window's summary page blank.
+        /// </summary>
+        private bool OutOfSeason(AchievementObjective objective, IQuestFacts facts)
+            => objective.Terms.Any(term => term.Op == "Sc") && !Holds(objective, facts);
 
         /// <summary>The achievements built on this one that have become earnable with it.</summary>
         private List<int> Cascade(int justEarned)
