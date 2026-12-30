@@ -56,7 +56,45 @@ public sealed class ShopOfficialCatalogTests
                 Assert.Contains((30000 + types[item.Gid]).ToString(CultureInfo.InvariantCulture), article.CategoryIds);
                 continue;
             }
-            if (article.CategoryIds.Contains("1900000000"))
+            if (article.Key?.StartsWith("jondo_style_", StringComparison.Ordinal) == true)
+            {
+                Assert.True(article.Enabled);
+                Assert.Null(article.OfficialEuroPrice);
+                Assert.Null(article.OfficialUrl);
+                Assert.NotEmpty(article.ImageUrl);
+                var items = article.Deliveries;
+                Assert.Equal(items.Length, items.Select(i => i.Gid).Distinct().Count());
+                Assert.All(items, item =>
+                {
+                    Assert.Equal("item", item.Kind);
+                    Assert.Equal(1, item.Quantity);
+                    Assert.Contains("https://api.dofusdb.fr/items/" + item.Gid, article.SourceUrls);
+                    Assert.True(types.ContainsKey(item.Gid));
+                });
+                Assert.Equal("jondo_style_" + items[0].Gid, article.Key);
+                long price;
+                if (article.CategoryIds.Contains("30400"))
+                {
+                    Assert.Equal(new[] { 246, 247, 248, 249, 324, 324, 324, 173 }, items.Select(i => types[i.Gid]));
+                    price = 10000;
+                }
+                else
+                {
+                    int gid = Assert.Single(items).Gid;
+                    Assert.Contains((30000 + types[gid]).ToString(CultureInfo.InvariantCulture), article.CategoryIds);
+                    price = types[gid] switch
+                    {
+                        324 => 3000, 299 => 2000, 300 => 4000,
+                        173 => gid switch { 13626 => 4000, 12250 or 16132 or 17063 => 5000, _ => 4500 },
+                        _ => throw new InvalidDataException("Unexpected appearance type")
+                    };
+                }
+                var line = new[] { new ShopLine(article.Id, 1) };
+                Assert.Equal(price, catalog.Total(line, ShopCurrency.Ogrines, DateTimeOffset.UtcNow));
+                Assert.Equal(price / 10 - 1, catalog.Total(line, ShopCurrency.JondoCoins, DateTimeOffset.UtcNow));
+                continue;
+            }
+            if (article.CategoryIds.Contains("30401"))
             {
                 Assert.StartsWith("official_archive_", article.Key);
                 Assert.StartsWith("https://www.dofus.com/fr/mmorpg/actualites/news/", article.OfficialUrl);
