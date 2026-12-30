@@ -256,12 +256,20 @@ public sealed class AccountChest
         return now;
     }
 
-    /// <summary>Two tabs change places.</summary>
-    public IReadOnlyList<ChestTab> Swap(string one, string other)
+    /// <summary>A tab takes the place of another, and those between the two move by one: the order of every tab that has changed.</summary>
+    public IReadOnlyList<ChestTab> MoveTab(string tab, string onto)
     {
-        if (one == other || !_tabs.TryGetValue(one, out ChestTab? first) || !_tabs.TryGetValue(other, out ChestTab? second))
+        List<ChestTab> all = [.. _tabs.Values.OrderBy(each => each.Order)];
+        int from = all.FindIndex(each => each.Id == tab), to = all.FindIndex(each => each.Id == onto);
+        if (from < 0 || to < 0 || from == to)
             return [];
-        ChestTab[] now = [_tabs[one] = first with { Order = second.Order }, _tabs[other] = second with { Order = first.Order }];
+        int[] places = [.. all.Select(each => each.Order)];
+        ChestTab moved = all[from];
+        all.RemoveAt(from);
+        all.Insert(to, moved);
+        ChestTab[] now = [.. all.Select((each, at) => each with { Order = places[at] }).Where(each => each != _tabs[each.Id])];
+        foreach (ChestTab each in now)
+            _tabs[each.Id] = each;
         _tabStore.Save(_account, now);
         return now;
     }

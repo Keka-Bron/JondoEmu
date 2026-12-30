@@ -336,6 +336,17 @@ public sealed partial class WakfuServer : IAsyncDisposable
         ladders.SettleAsync = (client, month) => client.Character is { } character && !client.IsSimulated && _seasons.Settle(character.Id, month) ? prizes.TellAsync(client) : Task.CompletedTask;
         ladders.ChestsAsync = client => ChestsAsync(client, prizes, (clock ?? TimeProvider.System).GetUtcNow());
         prizes.AddTo(_handlers);
+        if (!settings.PreviewShop)
+            world.Arrivals.Add(prizes.TellKeyAsync);
+        async Task<bool> GivePresentAsync(WakfuConnection to, int kind, int quantity)
+        {
+            if (_items.Book?.Items.ContainsKey(kind) != true || to.Character is not { } character)
+                return false;
+            prizes.Add(character.Id, Protocol.Messages.PrizeOrigin.Staff, 0, [(kind, quantity)]);
+            await prizes.TellAsync(to);
+            return true;
+        }
+
         _crafts.Bonus = (client, action, craft) => _states!.ForWork(client, action, craft) + (_items.Effects?.ForWork(client.Builds?.Worn.Select(each => each.Item) ?? [], action, craft) ?? 0);
 
         if (settings.PreviewShop && settings.Store is { } shop)
@@ -535,7 +546,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         {
             Minding = client => _minding.Value = client, Parties = _parties, Residents = _residents, Quests = _quests, Travels = _travels,
         };
-        var staff = new StaffCommands(world, _walks, _items, log, _population, looks, settings.PreviewShop ? settings.Store : null) { Battle = battles.Begin, Fighting = _fights.IsFighting };
+        var staff = new StaffCommands(world, _walks, _items, log, _population, looks, settings.PreviewShop ? settings.Store : null) { PresentAsync = GivePresentAsync, Battle = battles.Begin, Fighting = _fights.IsFighting };
         new ChatHandler(_population, staff)
         {
             SideOf = battles.SideOf, Recruit = _bots.RecruitAsync, Command = HeroCommandAsync,
@@ -662,6 +673,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _builds.Spells = _decks.Spells = spells;
         _fights.Learning = _quests.Learning = new Learning { Spells = spells, Risen = _builds.RiseAsync };
         _quests.UseClient(folder);
+        _almanax = new AlmanaxPage(folder);
         _devices.UseClient(folder);
         _uses.UseClient(folder);
         _looks.UseClient(folder);
@@ -686,6 +698,8 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _accepting = AcceptAsync();
         _bots.Start();
     }
+
+    private AlmanaxPage? _almanax;
 
     private async Task AcceptAsync()
     {
@@ -715,6 +729,12 @@ public sealed partial class WakfuServer : IAsyncDisposable
     {
         using (socket)
         {
+            if (_almanax is { } almanax && await IsForPageAsync(socket))
+            {
+                await QuietlyAsync(() => almanax.ServeAsync(socket.GetStream(), _stop.Token));
+                return;
+            }
+
             var client = new WakfuConnection(socket, _profile);
             (_open[client], _minding.Value) = (0, client);
             try
@@ -743,6 +763,25 @@ public sealed partial class WakfuServer : IAsyncDisposable
                 _open.TryRemove(client, out _);
                 await LeaveAsync(client);
             }
+        }
+    }
+
+    private async Task<bool> IsForPageAsync(TcpClient socket)
+    {
+        bool page = false;
+        await QuietlyAsync(async () => page = await AlmanaxPage.IsAskedAsync(socket.Client, _stop.Token));
+        return page;
+    }
+
+    /// <summary>Does something with a connection that may be lost meanwhile, which is no matter.</summary>
+    private static async Task QuietlyAsync(Func<Task> what)
+    {
+        try
+        {
+            await what();
+        }
+        catch (Exception e) when (e is IOException or SocketException or OperationCanceledException or ObjectDisposedException)
+        {
         }
     }
 

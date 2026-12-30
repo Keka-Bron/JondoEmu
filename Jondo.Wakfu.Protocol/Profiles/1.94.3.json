@@ -551,7 +551,7 @@
     "MarketHistoryRequest": { "opcode": 12055, "class": "cua" },
     "ChestPutRequest": { "opcode": 12017, "class": "csZ" },
     "ChestPlanRequest": { "opcode": 12968, "class": "cta" },
-    "ChestSwapRequest": { "opcode": 12875, "class": "ctb" },
+    "ChestTabMoveRequest": { "opcode": 12875, "class": "ctb" },
     "ChestMoveRequest": { "opcode": 12705, "class": "ctc" },
     "ChestTakeRequest": { "opcode": 13995, "class": "ctd" },
     "ChestKeepRequest": { "opcode": 12225, "class": "cte" },

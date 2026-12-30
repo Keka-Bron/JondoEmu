@@ -8,13 +8,16 @@ namespace Jondo.Wakfu.Server;
 
 /// <summary>What the staff writes in the chat with a dot before: <c>.goto WORLD [X Y]</c>,
 /// <c>.item ID [N]</c>, <c>.kamas N</c>, <c>.strength N</c>, <c>.battle [KIND]</c>, <c>.moderation</c>,
-/// <c>.staff on|off</c>, <c>.lion [on|off]</c>, <c>.ogrines [N [NAME]]</c>.</summary>
+/// <c>.present ID N NAME</c>, <c>.staff on|off</c>, <c>.lion [on|off]</c>, <c>.ogrines [N [NAME]]</c>.</summary>
 public sealed class StaffCommands(WorldEntry worlds, WalkHandler walks, ItemHandler items, Action<string> log, Population population, Looks.LooksHandler looks, Shop.ShopWallet? shop = null)
 {
     /// <summary>Begins a battle for the territory where somebody is.</summary>
     public Func<WakfuConnection, BattleKind?, bool> Battle { get; set; } = (_, _) => false;
 
     internal Func<WakfuConnection, bool> Fighting { get; init; } = _ => false;
+
+    /// <summary>Leaves something among the rewards of a player, for it to take when it likes; false when there is no such thing.</summary>
+    internal Func<WakfuConnection, int, int, Task<bool>> PresentAsync { get; init; } = (_, _, _) => Task.FromResult(false);
 
     /// <summary>The accounts that will have the client's own tools for the staff the next time they come in.</summary>
     private readonly System.Collections.Concurrent.ConcurrentDictionary<long, byte> _moderating = new();
@@ -128,6 +131,17 @@ public sealed class StaffCommands(WorldEntry worlds, WalkHandler walks, ItemHand
             int balance = shop.Credit(owner.Id, amount);
             log($"staff: {character.Id} ogrines target={owner.Id} requested={amount} balance={balance}");
             await SayAsync(client, balance < 0 ? Texts.TooManyOgrines(client.Language, Shop.ShopWallet.Most) : $"{hero.Name}: {balance} Ogrines");
+            return true;
+        }
+
+        if (words is [".present", ..])
+        {
+            WakfuConnection? to = words.Length == 4 ? population.Named(words[3]) : null;
+            bool given = to is { IsSimulated: false } && int.TryParse(words[1], NumberStyles.None, CultureInfo.InvariantCulture, out int kind)
+                && short.TryParse(words[2], NumberStyles.None, CultureInfo.InvariantCulture, out short many) && many > 0 && await PresentAsync(to, kind, many);
+            if (given)
+                log($"staff: {character.Id} gives {words[2]} of {words[1]} to {to!.Character?.Id}");
+            await SayAsync(client, given ? Texts.PresentGiven(client.Language) : Texts.PresentUsage(client.Language));
             return true;
         }
 

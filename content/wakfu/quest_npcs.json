@@ -4,6 +4,7 @@
     {"name": "Root, in the Thicket of Yurbut", "kind": 1273, "world": 1211, "x": 7497, "y": 7496, "altitude": 0, "direction": 1, "dialog": 0, "dialogs": [4599]},
     {"name": "Remington Smisse, in front of the Bistrogue Dungeon", "kind": 5031, "world": 1208, "x": -102, "y": 45, "altitude": 1, "direction": 3, "dialog": 0, "dialogs": [4630]},
     {"name": "Sebsokk", "kind": 5662, "world": 337, "x": 52, "y": -126, "altitude": 0, "direction": 3, "dialog": 0, "dialogs": [6265, 6263]},
+    {"name": "Almanax Altar, in the Temple of Scriptures", "kind": 2028, "world": 436, "x": 4, "y": 0, "altitude": 0, "direction": 3, "dialog": 0},
     {"name": "Max Arturo", "kind": 5210, "world": 436, "x": -6, "y": -3, "altitude": 0, "direction": 3, "dialog": 0},
     {"name": "Bilby King", "kind": 2470, "world": 458, "x": -1, "y": -109, "altitude": 34, "direction": 3, "dialog": 0},
     {"name": "Bring Comedead", "kind": 2472, "world": 458, "x": 59, "y": -106, "altitude": 30, "direction": 3, "dialog": 0},

@@ -122,15 +122,15 @@ public sealed class CommunityTests
             Assert.True(player.Quests.Finished.ContainsKey(3874));
             Assert.Equal(89, store.Storage.Items.Of(id).Where(item => item.Kind == 24029).Sum(item => item.Quantity));
             player.Run = null;
-            await quests.UsedAsync(player, 26910);
-            await quests.UsedAsync(player, 26910);
+            await quests.PrayAsync(player);
+            await quests.PrayAsync(player);
             Assert.Equal(1, player.Quests.Progress[8764]);
             Assert.Equal(1, store.Storage.Items.Of(id).Where(item => item.Kind == 14168).Sum(item => item.Quantity));
             clock.Today = clock.Today.AddHours(13.5);       // another day in Paris, but not for the client: it counts them from a date, as all the others
-            await quests.UsedAsync(player, 26910);
+            await quests.PrayAsync(player);
             Assert.Equal(1, player.Quests.Progress[8764]);
             clock.Today = clock.Today.AddDays(1);
-            await quests.UsedAsync(player, 26910);
+            await quests.PrayAsync(player);
             await client.SayAsync("NpcActionRequest", 3, talk);
             Assert.Equal(4105, (await client.WaitForAsync("DialogOpen")).Int());
             clock.Today = new DateTimeOffset(2027, 1, 1, 0, 0, 0, TimeSpan.Zero);

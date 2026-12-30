@@ -785,6 +785,12 @@ public sealed partial class Residents(NpcContent content, QuestHandler quests, A
             .Select(reply => reply.Id).FirstOrDefault();
     }
 
+    /// <summary>For the client the altar is one more of the people, and praying the only thing to do with it.</summary>
+    internal const int AlmanaxAltar = 2028;
+
+    /// <summary>What the clients know the first of a sort by.</summary>
+    internal long IdOf(int kind) => FirstId - _npcs.Select((npc, at) => (npc, at)).First(each => each.npc.Kind == kind).at;
+
     private async Task TalkAsync(WakfuConnection client, WireReader body)
     {
         client.ModuleOffer = null;
@@ -805,6 +811,12 @@ public sealed partial class Residents(NpcContent content, QuestHandler quests, A
         if (npc.Acts.TryGetValue(action, out Deed? act))
         {
             await DoAsync(client, act);
+            return;
+        }
+
+        if (npc.Kind == AlmanaxAltar)
+        {
+            await quests.PrayAsync(client);
             return;
         }
 

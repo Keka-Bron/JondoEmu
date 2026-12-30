@@ -25,6 +25,9 @@ public interface IWakfuPrizes
     IReadOnlyList<Prize> GrantChests(long feat, long account, IReadOnlyList<Prize> won);
 
     void Remove(long id);
+
+    /// <summary>Leaves of a prize what has not been taken yet.</summary>
+    void Leave(Prize rest);
 }
 
 public sealed class SqlitePrizes : IWakfuPrizes
@@ -109,6 +112,9 @@ public sealed class SqlitePrizes : IWakfuPrizes
 
     public void Remove(long id) => Run("DELETE FROM WakfuPrizes WHERE Id = $0", id);
 
+    public void Leave(Prize rest) => Run("UPDATE WakfuPrizes SET Kamas = $1, Items = $2, Experience = $3 WHERE Id = $0",
+        rest.Id, rest.Kamas, JsonSerializer.Serialize(rest.Items.Select(each => new[] { each.Item, each.Quantity })), rest.Experience);
+
     private SqliteConnection Open()
     {
         var db = new SqliteConnection(_connection);
@@ -139,16 +145,20 @@ public sealed class PrizeHandler(IWakfuPrizes store, ItemHandler items, Action<s
     /// <summary>Gives a player experience.</summary>
     public Func<WakfuConnection, long, Task> EarnAsync { get; set; } = (_, _) => Task.CompletedTask;
 
+    /// <summary>Tells who comes to play, and has something waiting, the key that shows it: the client only has a button for it when it has that of the shop.</summary>
+    public Task TellKeyAsync(WakfuConnection client) =>
+        client is { Greeted: false, IsSimulated: false, Character: { } character } && store.Of(character.Id).Count > 0
+            ? StaffCommands.SayAsync(client, Texts.RewardsKey(client.Language)) : Task.CompletedTask;
+
     public void AddTo(Dictionary<string, WakfuHandler> handlers)
     {
         handlers["CharacterRewardsRequest"] = (client, _) => TellAsync(client);
-        handlers["PrizeRequest"] = (client, body) => PrizeRequest.Read(body) is var asked ? TakeAsync(client, each => asked.Prize.Length == 0 || each.Name == asked.Prize) : Task.CompletedTask;
+        handlers["PrizeRequest"] = (client, body) => PrizeRequest.Read(body) is var asked ? TakeAsync(client, (prize, _, name) => (asked.Prize.Length == 0 || prize.Name == asked.Prize) && (asked.Part.Length == 0 || name == asked.Part)) : Task.CompletedTask;
         handlers["PrizesRequest"] = (client, body) =>
         {
             body.Long();
             HashSet<int> kinds = [.. Enumerable.Range(0, body.Int()).Select(_ => body.Int()).ToList()], origins = [.. Enumerable.Range(0, body.Int()).Select(_ => body.Int()).ToList()];
-            return TakeAsync(client, each => (origins.Count == 0 || origins.Contains((int)each.Origin)) && (kinds.Count == 0 || (kinds.Contains((int)PrizeKind.Item) && each.Items.Count > 0)
-                || (kinds.Contains((int)PrizeKind.Kamas) && each.Kamas > 0)));
+            return TakeAsync(client, (prize, kind, _) => (origins.Count == 0 || origins.Contains((int)prize.Origin)) && (kinds.Count == 0 || kinds.Contains((int)kind)));
         };
     }
 
@@ -168,20 +178,30 @@ public sealed class PrizeHandler(IWakfuPrizes store, ItemHandler items, Action<s
 
     public Task TellAsync(WakfuConnection client) => client.Character is { } character ? client.SendAsync(new PrizesWaiting(store.Of(character.Id))) : Task.CompletedTask;
 
-    private async Task TakeAsync(WakfuConnection client, Func<Prize, bool> which)
+    /// <param name="which">Of a prize, whether that of its parts is wanted: what it is and how it is called.</param>
+    private async Task TakeAsync(WakfuConnection client, Func<Prize, PrizeKind, string, bool> which)
     {
         if (client.Character is not { } character)
             return;
-        foreach (Prize prize in store.Of(character.Id).Where(which))
+        foreach (Prize prize in store.Of(character.Id))
         {
-            store.Remove(prize.Id);
+            var things = prize.Items.Select((each, at) => (each, Wanted: which(prize, PrizeKind.Item, prize.NameOf(at)))).ToLookup(each => each.Wanted, each => each.each);
+            long kamas = prize.Kamas > 0 && which(prize, PrizeKind.Kamas, prize.NameOf(prize.Items.Count)) ? prize.Kamas : 0;
+            long experience = prize.Experience > 0 && which(prize, PrizeKind.Experience, prize.NameOf(prize.Items.Count + 1)) ? prize.Experience : 0;
+            if (!things[true].Any() && kamas == 0 && experience == 0)
+                continue;
+            Prize rest = prize with { Items = [.. things[false]], Kamas = prize.Kamas - kamas, Experience = prize.Experience - experience };
+            if (rest is { Items.Count: 0, Kamas: 0, Experience: 0 })
+                store.Remove(prize.Id);
+            else
+                store.Leave(rest);
             log($"character {character.Id} takes prize {prize.Id}");
-            foreach (var (item, quantity) in prize.Items)
+            foreach (var (item, quantity) in things[true])
                 await items.GiveAsync(client, item, quantity);
-            if (prize.Kamas > 0)
-                await items.PayAsync(client, prize.Kamas);
-            if (prize.Experience > 0)
-                await EarnAsync(client, prize.Experience);
+            if (kamas > 0)
+                await items.PayAsync(client, kamas);
+            if (experience > 0)
+                await EarnAsync(client, experience);
         }
 
         await TellAsync(client);

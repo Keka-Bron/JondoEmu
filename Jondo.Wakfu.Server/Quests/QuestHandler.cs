@@ -266,33 +266,37 @@ public sealed partial class QuestHandler(
         DoAsync(DoersOf(client, whose), (_, _) => goals.Select(goal => (goal, 1)));
 
     /// <summary>Something of the world has been used, which may be all a goal wants.</summary>
-    public async Task UsedAsync(WakfuConnection client, long element)
+    public Task UsedAsync(WakfuConnection client, long element) =>
+        DoAsync(client, book => book.ByUse[element].Where(goal => goal is not (Prayer or Prayers)).Select(goal => (goal, 1)));
+
+    /// <summary>The quest that the Almanax gives everybody each day, from level 10 on.</summary>
+    internal const int Almanax = 5259;
+
+    /// <summary>To pray, for that quest and for the achievement of fifty days. Their marker is on the boat to the temple, but it is the altar that counts.</summary>
+    private const int Prayer = 10934, Prayers = 8764;
+
+    /// <summary>Somebody has prayed at the altar of the Almanax.</summary>
+    public async Task PrayAsync(WakfuConnection client)
     {
-        if (element != 26910)
-        {
-            await DoAsync(client, book => book.ByUse[element].Select(goal => (goal, 1)));
-            return;
-        }
         foreach (Doer who in DoersOf(client))
-            await PrayAsync(who, element);
+            await PrayAsync(who);
     }
 
     /// <summary>The daily Almaton and the fifty-day achievement share the same prayer.</summary>
-    private async Task PrayAsync(Doer client, long element)
+    private async Task PrayAsync(Doer client)
     {
         await RenewAsync(client);
         QuestLog journal = client.Quests;
-        if (!journal.Started.ContainsKey(5259))
-            await StartAsync(client, 5259);
-        if (QuestionsOf(client)?.IsRunning(5259) == true)
+        if (!journal.Started.ContainsKey(Almanax))
+            await StartAsync(client, Almanax);
+        if (QuestionsOf(client)?.IsRunning(Almanax) == true)
         {
             if (!journal.Started.ContainsKey(4249))
                 await StartAsync(client, 4249);
-            await DoAsync(client, _ => [(10934, 1)]);
-            if (journal.Finished.ContainsKey(5259))
-                await DoAsync(client, _ => [(8764, 1)]);
+            await DoAsync(client, _ => [(Prayer, 1)]);
+            if (journal.Finished.ContainsKey(Almanax))
+                await DoAsync(client, _ => [(Prayers, 1)]);
         }
-        await DoAsync(client, book => book.ByUse[element].Where(id => id is not (8764 or 10934)).Select(goal => (goal, 1)));
     }
 
     /// <summary>Somebody has been talked to.</summary>
@@ -404,6 +408,8 @@ public sealed partial class QuestHandler(
         Place place = client.Character.Place;
         await RenewAsync(client);
         int level = client.Level;
+        if (!client.Client.IsSimulated && level >= Book?.Quests.GetValueOrDefault(Almanax)?.Level && !client.Quests.Started.ContainsKey(Almanax))
+            await StartAsync(client, Almanax);
         if (client.Character.Nation != 0)
             await DoAsync(client, _ => [(Allegiance, 1)]);
         await OfferUlluAsync(client);
@@ -524,13 +530,15 @@ public sealed partial class QuestHandler(
             quests.GuildAtStart[quest] = client.Client.Guild.Id;
         }
         quests.Started[quest] = Now;
-        IReadOnlyList<int> gone = what.Kind != 0 ? quests.Follow(quest) ?? [] : [];
+        // What comes by itself every day does not push out what the player has at the side of the screen.
+        bool follows = what.Kind != 0 && (quest != Almanax || quests.Followed.Count < QuestLog.MostFollowed);
+        IReadOnlyList<int> gone = follows ? quests.Follow(quest) ?? [] : [];
         store.Save(character.Id, quests);
         log($"character {character.Id} starts quest {quest}");
         await client.SendAsync(new QuestStarted(character.Id, quest));
         foreach (int old in gone)
             await client.SendAsync(new QuestFollowed(character.Id, old, Followed: false));
-        if (what.Kind != 0)
+        if (follows)
             await client.SendAsync(new QuestFollowed(character.Id, quest, Followed: true));
         if (!client.IsHero && content.Supplies.TryGetValue(quest, out var supplies))
             foreach (var (item, quantity) in supplies)
