@@ -30,6 +30,8 @@ Each quest counts once when a test character finishes it in the game client. Rep
 | Wild Estate | `█████████░` **91.7%** | 22/24 |
 | **All quests** | **9.1%** | **134/1465** |
 
+**Wild Estate · Quest 1684 in progress.** All three test characters collected the four gems in the [Bwork temple](https://github.com/MaelHan/JondoEmu/blob/4a14b722/docs/qa/wakfu-bwork-temple-fr.md). The quest stays out of the completed total until the party finishes the escape. [PR #514](https://github.com/Keka-Bron/JondoEmu/pull/514)
+
 <details>
 <summary>Show the 160 remaining areas and categories with no recorded completion</summary>
 
