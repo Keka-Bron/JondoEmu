@@ -112,6 +112,14 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
 
+            if (session.State.Kamas < route.Fare)
+            {
+                await session.SendAsync(new Game.TextInformationEvent(
+                    Game.TextInformationType.TextInformationError, InfoMessages.NotEnoughKamas, []));
+                await RefuseAsync(session, elementId, skillId, route.SourceCellId, route.InteractiveType);
+                return;
+            }
+
             await session.SendAsync(InteractiveUseMessages.Started(session, elementId, skillId));
             // A gate's element is put back as it stands -- open --, not as an element at rest.
             await InteractiveUseMessages.ReleaseAsync(session, elementId, skillId, route.SourceCellId, route.InteractiveType,
@@ -124,6 +132,14 @@ namespace Jondo.Unity.Server.Handlers
             bool allowBorderLanding = route.AllowBorderLanding && toMap == route.DestinationMapId
                 && toCell == route.DestinationCellId;
             int landed = await ToMapAsync(session, toMap, toCell, admitted: null, allowBorderLanding: allowBorderLanding);
+            if (landed >= 0 && route.Fare > 0)
+            {
+                session.State.Kamas -= route.Fare;
+                DatabaseManager.SaveCharacter(session.State);
+                await session.SendAsync(new Game.KamasUpdateEvent(session.State.Kamas));
+                await session.SendAsync(InfoMessages.Message(InfoMessages.KamasLost,
+                    route.Fare.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+            }
             // Sotsiah's single-use workshop key is spent only after admission.
             if (landed >= 0 && sourceMapId == 212864003 && elementId == 523697 && toMap == 214436872)
                 await Managers.Equipment.TakeAsync(session, 10067, 1);

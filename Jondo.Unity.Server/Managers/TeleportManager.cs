@@ -51,6 +51,9 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>The refusal's message type: 0 information, 1 error (449 of the holes).</summary>
         public int RefusalType { get; init; }
 
+        /// <summary>The kamas the crossing costs, taken on arrival; zero for free.</summary>
+        public int Fare { get; init; }
+
         /// <summary>
         /// The next floor passage on the same cell, tried when this one's <see cref="Criterion"/>
         /// does not hold; null for none. One cell can lead to a different map for each quest that
@@ -645,6 +648,7 @@ namespace Jondo.Unity.Server.Managers
                 InsteadWhen = passage.InsteadWhen ?? "",
                 Refusal = passage.Refusal,
                 RefusalType = passage.RefusalType,
+                Fare = passage.Fare,
                 SourceVersion = "Jondo Studio",
                 Confidence = "authored",
             };

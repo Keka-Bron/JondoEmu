@@ -296,6 +296,9 @@ namespace Jondo.Unity.Server.Handlers
                 route = route.Otherwise;
             if (route == null)
                 return;
+            // Nobody pays a crossing for walking by: a passage with a fare is taken by using it, not by its cell.
+            if (route.Fare > 0)
+                return;
             // A client retaining an old open drawing cannot walk through a closed
             // linked-circuit face. The existing local-gate behaviour is unchanged.
             if (!Managers.LinkedPlateCircuits.MayPass(mapId, route.ElementId)
