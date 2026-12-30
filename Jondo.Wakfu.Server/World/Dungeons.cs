@@ -99,14 +99,18 @@ public sealed class Dungeons
     /// <summary>The rooms of a dungeon and what closes them; null for a world that is none.</summary>
     public DungeonPlan? PlanOf(long world)
     {
-        // Scenario 2045 has mapped gates but no competitive dungeon row. Keep it out of Of/All and stasis runs.
-        Dungeon? dungeon = Of(world) ?? (world == Bovis.World ? Bovis : null);
+        // Story maps have gates but no competitive dungeon row. Keep them out of Of/All and stasis runs.
+        Dungeon? dungeon = Of(world) ?? Story(world);
         return dungeon is not null && _maps.Exists(world) ? _plans.GetOrAdd(world, _ => new Lazy<DungeonPlan>(() => Plan(dungeon))).Value : null;
     }
 
     private static readonly Dungeon Bovis = new(2045, 23, 1134, 1002, 4, [3847, 3838, 3839, 3848, 3840, 3841, 3842, 3845]);
 
-    internal bool IsStoryMap(long world) => world == Bovis.World && Of(world) is null;
+    private static readonly Dungeon Excavation = new(1666, 50, 711, 717, 3, [2802]);
+
+    private static Dungeon? Story(long world) => world == Bovis.World ? Bovis : world == Excavation.World ? Excavation : null;
+
+    internal bool IsStoryMap(long world) => Story(world) is not null && Of(world) is null;
 
     internal static MonsterArea BovisGroup(MonsterArea area) => area with
     {
@@ -155,7 +159,7 @@ public sealed class Dungeons
             for (int at = 0; at < room.Groups; at++)
             {
                 bool last = room.Id == plan.Last && at == room.Groups - 1;
-                if (!last && others.Length == 0)
+                if (!last && others.Length == 0 && dungeon != Excavation)
                     continue;
                 Place spot = last ? spots[^1] : spots[at % spots.Count];
                 // Where the game's cells are known, the group stands among those of the monsters.
@@ -177,6 +181,11 @@ public sealed class Dungeons
             }
         }
 
+        if (dungeon == Excavation)
+            return [.. areas.Select((area, index) => area with
+            {
+                Together = true, Boss = 0, Monsters = [.. Enumerable.Repeat(2802, 4 + index)]
+            })];
         if (dungeon == Bovis)
             return [.. areas.Select(BovisGroup)];
         return [.. areas.OrderBy(area => area.Boss != 0)];

@@ -35,6 +35,23 @@ public sealed class QuestTests : IAsyncLifetime
     private static QuestBook Book(string client) => new(Quest.All(client), Quest.Variables(client), QuestContent.Load(new WakfuSettings().ContentFolder));
 
     [Fact]
+    public void Bwork_temple_exit_requires_the_artefact_and_the_death_corridor()
+    {
+        if (MapTests.Client is not { } client)
+            return;
+        QuestBook book = Book(client);
+        Assert.DoesNotContain(3166, book.ByLeaving);
+        Assert.DoesNotContain(3166, book.ByUse[20568]);
+        Assert.DoesNotContain(3166, book.ByUse[20686]);
+        Assert.Contains(3166, book.ByUse[20685]);
+        Assert.Equal(3164, book.Content.Goals[3165].RequiresGoal);
+        Assert.Equal(3165, book.Content.Goals[3166].RequiresGoal);
+        var exit = new WorldElements(client).Of(718)[20685];
+        var place = Assert.Single(book.Goals[3166].Places);
+        Assert.Equal((place.X, place.Y), ((int)exit.X, (int)exit.Y));
+    }
+
+    [Fact]
     public void Our_content_only_speaks_of_what_the_client_has()
     {
         if (MapTests.Client is not { } client)
