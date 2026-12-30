@@ -176,7 +176,7 @@ public sealed partial class QuestHandler(
                 MonstersHere = kinds => MonstersIn(client.Character?.Place.World ?? 0, kinds),
                 IsInRanch = () => IsInRanch(client), CanBridge = bridge => CanBridge(client, bridge),
                 NationScore = nation => NationScoresOf(who.Character.Id).GetValueOrDefault(nation),
-                HasGuildBonus = bonus => HasGuildBonus(client, bonus), CompanyRank = () => CompanyRankOf(account.Id), MeritRank = () => MeritRankOf(who.Character.Id),
+                HasGuildBonus = bonus => HasGuildBonus(client, bonus), CompanyRank = () => CompanyRankOf(account.Id), MeritRank = () => MeritRankOf(who.Character.Id), Gauge = () => GaugeOf(who.Character.Id),
                 HasCosmetic = cosmetic => looks.KnowsCosmetic(client, cosmetic),
                 Territory = () => TerritoryAt(client.Character!.Place), Mood = MoodOf, HasCompanion = kind => HasCompanion(account.Id, kind), IsHavenWorld = Homes.HavenWorld.IsOne, IsBattleground = IsBattleground,
                 Unknown = Report,
@@ -207,6 +207,7 @@ public sealed partial class QuestHandler(
     public Func<WakfuConnection, int, bool> HasGuildBonus { get; set; } = (_, _) => false;
     public Func<long, int> CompanyRankOf { get; set; } = _ => 0;
     public Func<long, int> MeritRankOf { get; set; } = _ => 0;
+    public Func<long, int> GaugeOf { get; set; } = _ => 0;
 
     /// <summary>Who looks after the territory of a place, and how it finds it; the companions of an account, and the worlds of the battles.</summary>
     public Func<World.Place, Protector?> TerritoryAt { get; set; } = _ => null;

@@ -145,10 +145,9 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _population.IsFightingWithout = _fights.IsFightingWithout;
         _population.AreFighting = _fights.AreTogether;
         (_builds.IsTakingPlace, _builds.RearmAsync) = (_fights.IsTakingPlace, _fights.RearmAsync);
-        _travels = new Travels(world, _walks, _scenery, log);
+        _travels = new Travels(world, _walks, _scenery, log) { Items = _items };
         _travels.AddTo(_handlers);
         _travels.UsedAsync = _quests.UsedAsync;
-        (_travels.PayAsync, _travels.TakeAsync) = ((client, kamas) => _items.PayAsync(client, -kamas), _items.TakeAsync);
         _devices = new DeviceHandler(_quests, _items, _travels, world, log);
         _devices.AddTo(_handlers);
         _crafts = new CraftHandler(storage.Crafts, _items, _quests, _travels, _population, looks, clock ?? TimeProvider.System, log);
@@ -307,11 +306,12 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _devices.Browsed[ElementKind.NationBoard] = (client, _) => nations.ReadAsync(client);
         NpcContent people = NpcContent.Load(settings.ContentFolder);
         _quests.GivenByPeople = people.Quests;
-        _residents = new Residents(people, _quests, log) { TeachAsync = _crafts.TeachAsync, NationChanged = _guilds.ShowNationAsync };
+        _residents = new Residents(people, _quests, log) { TeachAsync = _crafts.TeachAsync };
         _travels.IsHeld = _residents.IsPlaying;
         _travels.StoryExitAsync = _residents.TryExitAsync;
         _travels.JumpedAsync = _residents.JumpedAsync;
         (_travels.HasStoryReturn, _travels.HasStoryIn) = (_residents.HasStoryReturn, _residents.HasStoryIn);
+        _travels.Meets = (client, condition) => condition.Length == 0 || _quests.QuestionsOf(client)?.Holds(condition) != false;
         _travels.MayTakeExit = (client, condition) => _quests.QuestionsOf(client)?.AllowsStoryExit(condition) ?? false;
         world.Parting = _residents.PartAsync;
         _devices.Story = _residents.TouchAsync;
@@ -412,6 +412,9 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _items.FromLands = lands.BonusOf;
         _crafts.Conditions = lands.Conditions;
         _crafts.Citizenship = nations.BreakAsync;
+        _crafts.Weighs = (client, change) => world.WeighAsync(client, change, []);
+        nations.GaugeOf = character => WakfuGauge.Of(world.GaugeOf(character));
+        _quests.GaugeOf = character => (int)(WakfuGauge.Of(world.GaugeOf(character)) * 100);
         _exchanges.Traded = nations.TradeAsync;
         (_market.RuledTax, _market.Taxed) = (lands.TaxOn, lands.Collect);
         (_challenges.Bought, _fights.Hunts) = (lands.ComingUp, lands.HuntAsync);
@@ -432,7 +435,9 @@ public sealed partial class WakfuServer : IAsyncDisposable
         };
         nations.GiveTerritoryAsync = battles.Conquered;
         PrisonHandler prisons = _prisons = new PrisonHandler(storage.Nations, nations, storage.Traits, _items, world, _travels, _states, clock ?? TimeProvider.System, log) { NationAt = lands.NationAt };
-        _residents.GiveUpAsync = prisons.GiveUpAsync;
+        (_residents.GiveUpAsync, _residents.NationLeft) = (prisons.GiveUpAsync, nations.LeftAsync);
+        _uses.LeaveNation = nations.LeaveAsync;
+        nations.Lost = client => _pacts!.ForgetAsync(client);
         (nations.CellOf, deaths.CellOf, world.Keeps, machines.Broke) = (prisons.CellOf, prisons.PlaceOf, prisons.Keeps, prisons.BrokeAsync);
         world.Freed = (client, character) => prisons.PlaceOf(character) ?? _travels.WayIn(client, character.Place) ?? deaths.PlaceOf(character);
         // An outlaw cannot open its bag, nor go into those of others, in the land of who wants it.
@@ -654,6 +659,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _fights.GuildVictory = _guilds.VictoryAsync;
         _fights.Won = async (client, beaten, group) =>
         {
+            await _world.WeighAsync(client, beaten.Count * WakfuGauge.Destroys, _heroes.With(client));
             await _battles.WonAsync(client, beaten, group);
             // A goal that is done by beating them can open a way out, with no deed of a story that would tell of it.
             if (group?.Area.Staged == true)

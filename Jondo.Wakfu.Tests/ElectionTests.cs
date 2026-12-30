@@ -45,6 +45,7 @@ public sealed class ElectionTests : IAsyncLifetime
         long id = _store.Add(new WakfuCharacter(0, staff, "Belnador", 8, [], new Place(527, 8, 53, 0)) { IsNew = false, Nation = Bonta })!.Id;
         _store.Storage.Nations.AddScore(id, Bonta, Enough);
         _store.Storage.Items.Pay(staff, 10_000);
+        _store.Storage.Traits.Set(id, Trait.Gauge, -500);
         (FakeClient client, _) = await FakeClient.ArriveAsync(_server.Port, FakeAccounts.Staff);
         using (client)
         {
@@ -59,6 +60,10 @@ public sealed class ElectionTests : IAsyncLifetime
             await client.SayAsync("CandidateListRequest", WorldChannel, new WireWriter().Int(0).ToArray());
             WireReader list = await client.WaitForAsync("CandidateList");
             Assert.Equal((1, 1, id), (list.Int(), list.Int(), list.Long()));
+            Assert.Equal(("Belnador".Length, "Peace".Length), (list.Raw(list.Short()).Length, list.Raw(list.Short()).Length));
+            (_, _, _, _, _) = (list.Short(), list.Short(), list.Byte(), list.Bool(), list.Long());
+            list.Raw(list.Short());
+            Assert.Equal((Enough, -0.5f), (list.Int(), list.Float()));               // voters see whether it makes life or destroys it
 
             // Counted while it is there: it is a first governor, not one that goes on, and has its rights at once.
             await client.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());

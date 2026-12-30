@@ -79,6 +79,12 @@ public sealed record ActorWalk(long ActorId, WalkPath Path) : IToClient
     }
 }
 
+/// <summary>The gauge of somebody between wakfu and stasis is another: its client moves it and lights it up.</summary>
+public sealed record WakfuGaugeNow(long CharacterId, int Value) : IToClient
+{
+    public void Write(WireWriter writer) => writer.Long(CharacterId).Int(Value);
+}
+
 /// <summary>The player leaves the world it is in: its client forgets everything of it, and waits for the next one.</summary>
 public sealed record WorldLeft : IToClient
 {

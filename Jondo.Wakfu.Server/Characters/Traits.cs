@@ -26,6 +26,9 @@ public static class Trait
 
     /// <summary>The world it was in before the one it is in, for the doors that lead back to it.</summary>
     public const string CameFrom = "came from";
+
+    /// <summary>What it has made and destroyed; see <see cref="WakfuGauge"/>.</summary>
+    public const string Gauge = "wakfu gauge";
 }
 
 public sealed class SqliteTraits : IWakfuTraits

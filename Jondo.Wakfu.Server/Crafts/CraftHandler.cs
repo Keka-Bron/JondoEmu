@@ -2,6 +2,7 @@ using System.Runtime.CompilerServices;
 using Jondo.Wakfu.Protocol;
 using Jondo.Wakfu.Protocol.Messages;
 using Jondo.Wakfu.Protocol.Wire;
+using Jondo.Wakfu.Server.Characters;
 using Jondo.Wakfu.Server.Data;
 using Jondo.Wakfu.Server.Items;
 using Jondo.Wakfu.Server.Looks;
@@ -44,6 +45,9 @@ public sealed partial class CraftHandler(IWakfuCrafts store, ItemHandler items, 
 
     internal Func<Place, ResourceKind, HarvestConditions> Conditions { get; set; } = (_, _) => default;
     internal Func<WakfuConnection, int, LawKind, Task> Citizenship { get; set; } = (_, _, _) => Task.CompletedTask;
+
+    /// <summary>Told of what is planted and of what is cut, for the gauge of who does it.</summary>
+    internal Func<WakfuConnection, int, Task> Weighs { get; set; } = (_, _) => Task.CompletedTask;
     internal Func<int> PlantRoll { get; set; } = () => Random.Shared.Next(100);
     internal static int SeedTime(int level, int required) => 3000 - 50 * Math.Clamp(level - required, 0, 30);
 
@@ -429,6 +433,7 @@ public sealed partial class CraftHandler(IWakfuCrafts store, ItemHandler items, 
         await LearnAsync(client, seed.Craft, local.Experience(CraftExperience.Gain(LevelOf(client, seed.Craft), seed.Level, ratio)), EffectAction.MoreLearntPlanting);
         if (local.Effect(planting: true) is { } law)
             await Citizenship(client, local.Nation, law);
+        await Weighs(client, WakfuGauge.Creates);
         await quests.PlantedAsync(client, seed.Kind);
     }
 
@@ -456,6 +461,8 @@ public sealed partial class CraftHandler(IWakfuCrafts store, ItemHandler items, 
         await LearnAsync(client, collect.Craft, local.Experience(CraftExperience.Gain(LevelOf(client, collect.Craft), collect.Level, collect.Ratio)));
         if (cut && local.Effect(planting: false) is { } law)
             await Citizenship(client, local.Nation, law);
+        if (cut)
+            await Weighs(client, WakfuGauge.Destroys);
         await quests.CollectedAsync(client, resource.Kind);
         await quests.GatheredAsync(client, collect.Id, resource.Place);
         await Collected(client, resource);

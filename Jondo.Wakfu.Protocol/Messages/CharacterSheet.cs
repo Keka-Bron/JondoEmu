@@ -77,6 +77,9 @@ public sealed record CharacterSheet(long Id, long OwnerId, string Name, int Bree
     /// <summary>Whether it wants to learn faster for there being others of its account that know more.</summary>
     public bool LearnsFaster { get; init; } = true;
 
+    /// <summary>What it has made of life, less what it has destroyed.</summary>
+    public int WakfuGauge { get; init; }
+
     /// <summary>The statue it comes back to life at; -1 is none.</summary>
     public int Phoenix { get; init; } = -1;
 
@@ -140,7 +143,7 @@ public sealed record CharacterSheet(long Id, long OwnerId, string Name, int Bree
             writer.Raw(new byte[NoBagSize]);
         writer.Bool(false).Bool(false).Short(0);         // challenges: going on, offered and past
         writer.Long(Experience);
-        writer.Int(0).Bool(LearnsFaster);                // wakfu gauge
+        writer.Int(WakfuGauge).Bool(LearnsFaster);
         writer.Int(Nation);
         CitizenScore.Pack(writer, Scores);
         writer.Bool(false);                              // passport
@@ -189,7 +192,7 @@ public sealed record CharacterSheet(long Id, long OwnerId, string Name, int Bree
         writer.Bool(false).Bool(Rides);                  // path being walked
         writer.Bool(false);                              // occupation
         writer.Long(Experience);
-        writer.Int(0).Bool(true);                        // wakfu gauge, and whether it may be rolled again
+        writer.Int(WakfuGauge).Bool(true);               // and whether it may be rolled again
         writer.Int(Nation);
         CitizenScore.Pack(writer, Scores);
         writer.Long(Guild.Id).Long(Guild.Blazon).Short(Guild.Level).Text(Guild.Name);

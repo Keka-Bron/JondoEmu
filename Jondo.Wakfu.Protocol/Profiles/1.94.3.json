@@ -83,6 +83,7 @@
     "AveragePrices": { "opcode": 14064, "class": "cGo" },
     "HavenBagNow": { "opcode": 12406, "class": "cBT" },
     "HavenBagTune": { "opcode": 13813, "class": "cAM" },
+    "WakfuGaugeNow": { "opcode": 13273, "class": "cwa" },
     "WorldLeft": { "opcode": 13182, "class": "cwx" },
     "ElementsAppear": { "opcode": 12503, "class": "czF" },
     "ElementsPut": { "opcode": 13380, "class": "czC" },

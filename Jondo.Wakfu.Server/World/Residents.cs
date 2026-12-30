@@ -280,8 +280,8 @@ public sealed partial class Residents(NpcContent content, QuestHandler quests, A
     /// <summary>What the client asks of a kind of person from wherever the player sees it, as the testimony of a suspect in a court.</summary>
     internal IReadOnlySet<(int Kind, long Action)> FromAfar { get; set; } = new HashSet<(int, long)>();
 
-    /// <summary>Refresh the character after a confirmed change of nation.</summary>
-    internal Func<WakfuConnection, Task> NationChanged { get; set; } = _ => Task.CompletedTask;
+    /// <summary>Somebody has paid to be of no nation any more, and this is the one it was of.</summary>
+    internal Func<WakfuConnection, int, Task> NationLeft { get; set; } = (_, _) => Task.CompletedTask;
 
     /// <summary>Somebody learns a craft from its master.</summary>
     public Func<WakfuConnection, int, Task> TeachAsync { get; set; } = (_, _) => Task.CompletedTask;
@@ -930,7 +930,12 @@ public sealed partial class Residents(NpcContent content, QuestHandler quests, A
                     case 10310: await quests.StartAsync(client, 1323, id => id == citizen.Id); break;
                     case 10312:
                         if (await quests.RenounceAsync(client))
-                            await NationChanged(client);
+                        {
+                            await NationLeft(client, citizen.Nation);
+                            await client.SendAsync(new DialogStep(4130));
+                            return;
+                        }
+
                         break;
                 }
                 if (page != DialogStep.End)

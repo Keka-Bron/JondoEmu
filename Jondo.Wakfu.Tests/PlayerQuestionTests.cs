@@ -17,8 +17,6 @@ public sealed class PlayerQuestionTests : IAsyncLifetime
     /// <summary>The questions that are left without an answer, each with why.</summary>
     private static readonly Dictionary<string, string> _left = new()
     {
-        ["getwakfugauge"] = "the balance of wakfu and stasis of a character (message 13273), of which the client does not say what moves it",
-        ["getstasisgauge"] = "the same",
         ["hasanothersameequipment"] = "asked by the client of what one puts on",
         ["getcharac"] = "asked by the client of what one puts on",
         ["getcharacmax"] = "asked by the client of what one puts on",

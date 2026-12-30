@@ -32,6 +32,9 @@ public sealed class PlayerQuestions(WakfuConnection client, QuestBook book, Ques
     public Func<int, bool> HasGuildBonus { get; init; } = _ => false;
     public Func<int> CompanyRank { get; init; } = () => 0;
     public Func<int> MeritRank { get; init; } = () => 0;
+
+    /// <summary>How full of wakfu it is, in hundredths; less than none is stasis (eQb and ePB).</summary>
+    public Func<int> Gauge { get; init; } = () => 0;
     public Func<int, bool> HasCosmetic { get; init; } = _ => false;
 
     /// <summary>The territory it is in, if it is in one, and how whoever looks after it finds it.</summary>
@@ -137,6 +140,8 @@ public sealed class PlayerQuestions(WakfuConnection client, QuestBook book, Ques
             "getguildlevel" => client.Guild.Level,
             "hasguildbonus" => Yes(HasGuildBonus(first)),
             "getcompanyrank" => CompanyRank(),
+            "getwakfugauge" => Gauge(),
+            "getstasisgauge" => -Gauge(),
             "haspvprank" => Yes(MeritRank() >= first),   // or a better one (eQM)
             "hascosmeticid" => Yes(HasCosmetic(first)),
             "getcrimescore" => NationScore(given.Count > 0 ? first : character.Nation),
