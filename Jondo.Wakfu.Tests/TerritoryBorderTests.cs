@@ -98,6 +98,8 @@ public sealed class TerritoryBorderTests : IAsyncLifetime
                 if (turn > 0)
                     cells.Reverse();
                 int over = turn % 2 == 0 ? length - border : border;
+                await client.SayAsync("ServerPingRequest", 3, new WireWriter().Byte(1).Int(1).Long(0).ToArray());
+                await client.WaitForAsync("PingResult");             // what a round had still to say of the time before is heard by now
                 long began = Stopwatch.GetTimestamp();
                 await client.SayAsync("WalkRequest", 3, Walk(cells));
                 if (lands.At(cells[^1]) is { } protector)
