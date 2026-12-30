@@ -41,6 +41,20 @@ public sealed class OutdoorTests
         Assert.Equal(4, ally.MovementPoints);
     }
 
+    [Fact]
+    public void Walking_in_Astrub_keeps_the_street_visible()
+    {
+        if (MapTests.Client is not { } folder) return;
+        var rooms = new WorldRooms(folder);
+        var maps = new WorldMaps(folder);
+        var street = new Place(527, -5, 9, 0);
+        var other = new Place(527, -4, 8, 0);
+        var arena = Arena.Between(street, other, maps);
+        Assert.True(arena.ShapeOutdoor(street, other, 2, rooms));
+        Assert.Null(arena.At(-4, 1));
+        Assert.All(arena.All, a => Assert.All(arena.All, b => Assert.True(rooms.IsSeen(527, a, b))));
+    }
+
     [Theory]
     [InlineData(-5, 9, -4, 9)]
     [InlineData(68, -22, 65, -22)]
