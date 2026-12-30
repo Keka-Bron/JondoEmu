@@ -103,6 +103,18 @@ public static class MonsterMind
             RoyalTofu(fight, self);
             return;
         }
+        // Linked Soul counts down on the carrier's turns. Prefer a skeleton
+        // close to an opponent and never restart an existing countdown.
+        if (self.Who is { Kind: ActorKind.Monster, Breed: 3216 } && self.Summoner is null
+            && self.Castable.FirstOrDefault(s => s.Id == 4578) is { } link)
+        {
+            var enemiesInSight = fight.Fighters.Where(f => f.Team != self.Team && f.Present && f.Visible).ToArray();
+            if (enemiesInSight.Length > 0 && fight.Fighters
+                .Where(f => f != self && f.Team == self.Team && f.Present && f.CarriedBy is null
+                    && f.Who.Kind == ActorKind.Monster && f.InState(3122) is null && fight.CanCast(self, link, self.Cell, f.Cell))
+                .MinBy(f => enemiesInSight.Min(e => e.DistanceTo(f))) is { } carrier)
+                fight.Cast(self, link, carrier.Cell);
+        }
         // Edredon applies two states to other allies. Check its actual footprint
         // before spending the AP on a second Royal Peck or leaving the flock.
         if (self.Who is { Kind: ActorKind.Monster, Breed: 1187 } && self.Summoner is null

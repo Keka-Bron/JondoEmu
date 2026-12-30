@@ -9,6 +9,41 @@ namespace Jondo.Wakfu.Tests;
 public sealed class BossMindTests
 {
     [Theory]
+    [InlineData(1, 0)]
+    [InlineData(-1, 0)]
+    [InlineData(0, 1)]
+    [InlineData(0, -1)]
+    public void Morfor_links_a_skeleton_and_only_knocks_out_touching_enemies_on_its_third_turn(int x, int y)
+    {
+        if (MapTests.Client is not { } folder) return;
+        var here = new Place(1, 0, 0, 0);
+        var deck = new FightSpells(new SpellBook(folder));
+        var kinds = Monster.All(folder);
+        var boss = deck.Of(kinds[3216], 42, -1, here) with { MovementPoints = 0 };
+        var friend = deck.Of(kinds[3212], 30, -2, here);
+        var foe = new Challenger(1, ActorKind.Player, 1, 20, here) { Health = 1000 };
+        var fight = new Fight(1, new Arena(here, null), [boss, friend], [foe, foe with { Id = 2 }],
+            new HandClock(), _ => Task.CompletedTask);
+        Fighter morfor = fight.Fighters[0], guard = fight.Fighters[1];
+        morfor.Cell = new Cell(-4, 0, 0);
+        guard.Cell = new Cell(0, 0, 0);
+        fight.Fighters[2].Cell = new Cell(x, y, 0);
+        fight.Fighters[3].Cell = new Cell(1, 1, 0);
+        MonsterMind.Play(fight, morfor);
+        Assert.Equal(100, guard.Armor);
+        Assert.Equal(3, guard.InState(3122)?.Level);
+        for (int turn = 1; turn <= 3; turn++)
+        {
+            guard.StartTurn();
+            fight.Raise(FightEvent.TurnStart, guard);
+            Assert.Equal(3 - turn, guard.InState(3122)?.Level ?? 0);
+            Assert.Equal(turn < 3, fight.Fighters[2].Alive);
+            Assert.True(fight.Fighters[3].Alive);
+            Assert.True(guard.Alive);
+        }
+    }
+
+    [Theory]
     [InlineData(4, true)]
     [InlineData(5, false)]
     public void Royal_piwi_keeps_four_AP_for_nearby_allies(int distance, bool helps)
