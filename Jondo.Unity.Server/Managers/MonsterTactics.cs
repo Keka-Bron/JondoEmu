@@ -497,6 +497,40 @@ namespace Jondo.Unity.Server.Managers
             internal bool PartyBot { get; init; }
             internal bool DungeonBot { get; init; }
 
+            // Only automated party members opt in. Rebuild on every live decision so a
+            // disarmed Bonbombe or a removed glyph immediately frees its cells.
+            internal Func<int, int>? EndRisk { get; init; }
+
+            internal Board WithBossMechanics(IEnumerable<Glifo> glyphs)
+            {
+                var bombs = Fighters.Where(f => f.IsAlive && f.MonsterId == 3725
+                    && !f.Buffs.TieneEstado(198)).Select(f => MapGeometry.CellToPoint(f.CellId)).ToArray();
+                HashSet<int>? lethal = null, protection = null;
+                foreach (var g in glyphs)
+                {
+                    if (g.Gastado || g.QuitadaAvisada) continue;
+                    // Kimbo's two parities and both Korriandre triggers.
+                    if (g.Hechizo is 1077 or 1078 or 2700 or 2701)
+                        (lethal ??= new()).UnionWith(g.Casillas);
+                    else if (g.Hechizo == 3487 && Round >= 2)
+                        (protection ??= new()).UnionWith(g.Casillas);
+                }
+                if (bombs.Length == 0 && lethal == null && protection == null) return this;
+                int Risk(int cell)
+                {
+                    int risk = lethal?.Contains(cell) == true ? 100 : 0;
+                    if (protection != null && !protection.Contains(cell)) risk++;
+                    // Nova (4689) is a cross of radius ten, including chained red bombs.
+                    var (x, y) = MapGeometry.CellToPoint(cell);
+                    foreach (var b in bombs)
+                        if ((x == b.X && Math.Abs(y - b.Y) <= 10) ||
+                            (y == b.Y && Math.Abs(x - b.X) <= 10)) risk += 10;
+                    return risk;
+                }
+                return this with { EndRisk = Risk };
+            }
+
+
             public Func<int, bool> Walkable { get; init; } = _ => true;
             public Func<int, int, bool> Sees { get; init; } = (_, _) => true;
             public IReadOnlyList<Fighter> Fighters { get; init; } = Array.Empty<Fighter>();
@@ -1057,6 +1091,8 @@ namespace Jondo.Unity.Server.Managers
             // Where it can get to once the tackles of its way are paid: a monster held in melee
             // does not plan a retreat its MP will not cover.
             var reach = Reachable(board, monster);
+            if (!reach.ContainsKey(monster.CellId))
+                return reach.Values.OrderBy(path => path.Count).First();
             if (enemies.Count == 0 || reach.Count <= 1) return new List<int> { monster.CellId };
 
             int Nearest(int cell) => enemies.Min(e => MapGeometry.Distance(cell, e.CellId));
@@ -1252,6 +1288,14 @@ namespace Jondo.Unity.Server.Managers
                     routes[next] = candidate;
                     queue.Enqueue(next);
                 }
+            }
+            // Restrict destinations after pathfinding. A dangerous end cell can still
+            // be crossed, and a trapped fighter retains the least exposed choices.
+            if (board.EndRisk is { } risk)
+            {
+                int best = routes.Keys.Min(risk);
+                foreach (int cell in routes.Keys.Where(c => risk(c) > best).ToArray())
+                    routes.Remove(cell);
             }
             return routes;
         }

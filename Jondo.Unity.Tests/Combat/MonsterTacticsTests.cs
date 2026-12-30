@@ -32,6 +32,62 @@ namespace Jondo.Unity.Tests.Combat
             Assert.Same(expected == 3 ? ally : enemy, action.Target);
         }
 
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void Red_bombs_cover_both_axes_but_not_diagonals_or_blue_bombs(bool party)
+        {
+            var actor = Player(1, Centre);
+            var (x, y) = MapGeometry.CellToPoint(Centre);
+            var bomb = Monster();
+            bomb.MonsterId = 3725;
+            bomb.CellId = MapGeometry.PointToCell(x + 2, y);
+            var raw = Board(actor, bomb) with { PartyBot = party, DungeonBot = party };
+            var board = raw.WithBossMechanics([]);
+            Assert.True(board.EndRisk!(Centre) > 0);
+            Assert.True(board.EndRisk(MapGeometry.PointToCell(x + 2, y + 2)) > 0);
+            Assert.Equal(0, board.EndRisk(MapGeometry.PointToCell(x + 1, y + 1)));
+            var path = MonsterTactics.Reposition(board, actor, []);
+            Assert.True(path.Count > 1);
+            Assert.Equal(0, board.EndRisk(path.Last()));
+            Assert.DoesNotContain(Centre, MonsterTactics.Routes(board, actor).Keys);
+            bomb.Buffs.PonerEstado(198);
+            Assert.Same(raw, raw.WithBossMechanics([]));
+        }
+
+        [Theory]
+        [InlineData(1077)]
+        [InlineData(1078)]
+        [InlineData(2700)]
+        [InlineData(2701)]
+        public void A_lethal_glyph_can_be_crossed_even_when_only_one_exit_exists(int spell)
+        {
+            var actor = Player(1, Centre);
+            var mid = MapGeometry.GetNeighbors(Centre).First();
+            var exit = MapGeometry.GetNeighbors(mid).First(c => c != Centre);
+            var glyph = new Glifo(-1, [Centre, mid], spell, 1, 0, 3, "", Disparo.AlAcabarElTurno);
+            var raw = Board(actor) with { Walkable = c => c == mid || c == exit };
+            var board = raw.WithBossMechanics([glyph]);
+            Assert.Equal(new[] { Centre, mid, exit }, MonsterTactics.Reposition(board, actor, []));
+            actor.CurrentMP = 0;
+            Assert.Equal(Centre, Assert.Single(MonsterTactics.Reposition(board, actor, [])));
+            glyph.Gastado = true;
+            Assert.Same(raw, raw.WithBossMechanics([glyph]));
+        }
+
+        [Fact]
+        public void Klime_protection_is_wanted_from_the_second_turn()
+        {
+            var actor = Player(1, Centre);
+            var goal = MapGeometry.GetNeighbors(Centre).First();
+            var glyph = new Glifo(-1, [goal], 3487, 1, 0, 4, "", Disparo.AlAcabarElTurno);
+            var first = Board(actor) with { Round = 1 };
+            Assert.Same(first, first.WithBossMechanics([glyph]));
+            var second = (first with { Round = 2 }).WithBossMechanics([glyph]);
+            Assert.Equal(goal, MonsterTactics.Reposition(second, actor, []).Last());
+        }
+
+
         [Fact]
         public void Dark_hornbeam_replaces_only_an_enemy_summon()
         {

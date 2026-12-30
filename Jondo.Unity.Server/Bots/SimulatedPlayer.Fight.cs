@@ -128,6 +128,7 @@ namespace Jondo.Unity.Server.Bots
                         || !me.ControlledBy(_characterId)) return Task.CompletedTask;
                     var spells = SpellsOf(me);
                     var board = FightHandler.BoardOf(fight);
+                    if (party) board = board.WithBossMechanics(fight.Glifos);
                     if (party) board = board with { PartyBot = true, DungeonBot = dungeon };
                     bool Allowed(MonsterTactics.Spell s) => !refused.Contains(s.Id) && SpellCriteria.Allows(me, s.Id, s.Grade);
                     if (plan != null && next < plan.Count)
@@ -177,9 +178,10 @@ namespace Jondo.Unity.Server.Bots
                     && me.ControlledBy(_characterId))
                 {
                     var board = FightHandler.BoardOf(fight);
+                    if (party) board = board.WithBossMechanics(fight.Glifos);
                     var spells = SpellsOf(me);
                     // A link of the chain of waves stays where the others count on it.
-                    if (!CastsWaves(spells))
+                    if (!CastsWaves(spells) || board.EndRisk?.Invoke(me.CellId) > 0)
                         place = MonsterTactics.Reposition(party ? board with { PartyBot = true, DungeonBot = dungeon } : board, me, spells);
                 }
                 return Task.CompletedTask;

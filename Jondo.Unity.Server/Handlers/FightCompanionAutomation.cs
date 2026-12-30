@@ -224,7 +224,7 @@ public static partial class FightHandler
                 if (runner.Attempts >= CompanionAiMaxActions) { finish = true; return; }
 
                 var actor = fight.CurrentFighter;
-                var board = BoardOf(fight);
+                var board = BoardOf(fight).WithBossMechanics(fight.Glifos);
                 var spells = CompanionAiSpells(actor);
                 var permitted = spells.Select(spell => (spell.Id, spell.Grade)).ToHashSet();
                 bool Allowed(MonsterTactics.Spell spell)
@@ -268,7 +268,7 @@ public static partial class FightHandler
                 }
 
                 // Recheck the cast on the actual board after tackles, portals and ground effects.
-                action = MonsterTactics.Revalidate(BoardOf(fight), actor, action);
+                action = MonsterTactics.Revalidate(BoardOf(fight).WithBossMechanics(fight.Glifos), actor, action);
                 if (action == null || action.Path.Count > 1 || !Allowed(action.Spell))
                 {
                     plan = null;
@@ -297,7 +297,7 @@ public static partial class FightHandler
         {
             if (!CompanionAiMayAct(fight, controller, stamp)) return;
             var actor = fight.CurrentFighter;
-            var path = MonsterTactics.Reposition(BoardOf(fight), actor, CompanionAiSpells(actor));
+            var path = MonsterTactics.Reposition(BoardOf(fight).WithBossMechanics(fight.Glifos), actor, CompanionAiSpells(actor));
             if (!CompanionAiMayAct(fight, controller, stamp)) return;
             if (path.Count > 1)
             {
