@@ -39,7 +39,9 @@ public sealed class LadderTests : IAsyncLifetime
         _server.UseClient(folder);
         long id = _store.Add(new WakfuCharacter(0, 3, "Belnador", 8, [1, 2], new Place(527, 8, 53, 0)) { IsNew = false })!.Id;
         var member = new FeatMember(id, 3, 0, 8, 1, "Belnador");
-        _store.Storage.Feats.Add(new DungeonFeat(0, 90, 3, DateTimeOffset.UtcNow.AddMonths(-1), 7, 2, [member]));
+        // By the calendar of the game: a month before the night of the 30th of December is already the 1st of December in Paris.
+        var before = GameCalendar.StartOf(GameCalendar.Month(DateTimeOffset.UtcNow)).AddDays(-3);
+        _store.Storage.Feats.Add(new DungeonFeat(0, 90, 3, before, 7, 2, [member]));
         (FakeClient client, _) = await FakeClient.ArriveAsync(_server.Port, "one");
         using (client)
         {
