@@ -1,0 +1,381 @@
+{
+  "about": "Wild Estate, temple 718. The third correct passage leads to the last of the Infinite Rooms.",
+  "areas": [
+    {
+      "name": "Infinite Rooms",
+      "world": 718,
+      "x": -154,
+      "y": 4,
+      "radius": 1,
+      "groups": 1,
+      "staged": true,
+      "maxLevel": 50,
+      "together": true,
+      "monsters": [
+        2798,
+        2799
+      ],
+      "when": "IsAchievementRunning(1684) and not IsAchievementObjectiveComplete(3164) and GetAchievementVariable(\"BworkInfiniteRooms\") == 0"
+    },
+    {
+      "name": "Prison key",
+      "world": 718,
+      "x": 26,
+      "y": -18,
+      "radius": 1,
+      "groups": 1,
+      "staged": true,
+      "maxLevel": 50,
+      "together": true,
+      "monsters": [
+        2809
+      ],
+      "when": "IsAchievementRunning(1684) and not IsAchievementObjectiveComplete(3164) and GetAchievementVariable(\"BworkPrison\") == 0"
+    },
+    {
+      "name": "Prison guards",
+      "world": 718,
+      "x": 11,
+      "y": -31,
+      "radius": 1,
+      "groups": 1,
+      "staged": true,
+      "maxLevel": 50,
+      "together": true,
+      "monsters": [
+        2809,
+        2810
+      ],
+      "when": "IsAchievementRunning(1684) and not IsAchievementObjectiveComplete(3164) and GetAchievementVariable(\"BworkPrison\") == 2"
+    },
+    {
+      "name": "Totem guard",
+      "world": 718,
+      "x": -27,
+      "y": -15,
+      "radius": 1,
+      "groups": 1,
+      "staged": true,
+      "maxLevel": 50,
+      "together": true,
+      "monsters": [
+        2809
+      ],
+      "when": "IsAchievementRunning(1684) and not IsAchievementObjectiveComplete(3164) and GetAchievementVariable(\"BworkTotems\") == 1"
+    },
+    {
+      "name": "Second totem chamber",
+      "world": 718,
+      "x": -45,
+      "y": -15,
+      "radius": 1,
+      "groups": 1,
+      "staged": true,
+      "maxLevel": 50,
+      "together": true,
+      "monsters": [
+        2809,
+        2810,
+        2809
+      ],
+      "when": "IsAchievementRunning(1684) and not IsAchievementObjectiveComplete(3164) and GetAchievementVariable(\"BworkTotems\") == 2"
+    }
+  ],
+  "feats": [
+    {
+      "world": 718,
+      "what": "fight",
+      "monsters": [
+        2798,
+        2799
+      ],
+      "when": "IsAchievementRunning(1684) and not IsAchievementObjectiveComplete(3164) and GetAchievementVariable(\"BworkInfiniteRooms\") == 0",
+      "deed": {
+        "notes": {
+          "BworkInfiniteRooms": 1
+        }
+      }
+    },
+    {
+      "world": 718,
+      "what": "fight",
+      "monsters": [
+        2809
+      ],
+      "when": "IsAchievementRunning(1684) and not IsAchievementObjectiveComplete(3164) and GetAchievementVariable(\"BworkPrison\") == 0 and GetY() < 0 and GetX() >= 18",
+      "deed": {
+        "notes": {
+          "BworkPrison": 1
+        }
+      }
+    },
+    {
+      "world": 718,
+      "what": "fight",
+      "monsters": [
+        2809,
+        2810
+      ],
+      "when": "IsAchievementRunning(1684) and not IsAchievementObjectiveComplete(3164) and GetAchievementVariable(\"BworkPrison\") == 2 and GetY() < -20 and GetX() >= 0 and GetX() < 18",
+      "deed": {
+        "notes": {
+          "BworkPrison": 3
+        }
+      }
+    },
+    {
+      "world": 718,
+      "what": "fight",
+      "monsters": [
+        2809,
+        2810
+      ],
+      "when": "IsAchievementRunning(1684) and not IsAchievementObjectiveComplete(3164) and GetAchievementVariable(\"BworkTotems\") == 1 and GetX() < -19 and GetY() < 0",
+      "deed": {
+        "notes": {
+          "BworkTotems": 2
+        }
+      }
+    },
+    {
+      "world": 718,
+      "what": "fight",
+      "monsters": [
+        2809,
+        2810
+      ],
+      "when": "IsAchievementRunning(1684) and not IsAchievementObjectiveComplete(3164) and GetAchievementVariable(\"BworkTotems\") == 2 and GetX() < -38 and GetY() < 0",
+      "deed": {
+        "notes": {
+          "BworkTotems": 3
+        }
+      }
+    }
+  ],
+  "npcs": [
+    {
+      "name": "Amakna archaeologist in the Infinite Rooms",
+      "kind": 2814,
+      "world": 718,
+      "x": -157,
+      "y": 3,
+      "altitude": 0,
+      "direction": 3,
+      "dialog": 2348,
+      "when": "IsAchievementRunning(1684) and not IsAchievementObjectiveComplete(3164) and GetAchievementVariable(\"BworkInfiniteRooms\") == 1"
+    },
+    {
+      "name": "Sufokia archaeologist beyond the glyphs",
+      "kind": 2815,
+      "world": 718,
+      "x": 16,
+      "y": 12,
+      "altitude": 0,
+      "direction": 4,
+      "dialog": 2347,
+      "when": "IsAchievementRunning(1684) and not IsAchievementObjectiveComplete(3164)"
+    },
+    {
+      "name": "Bonta archaeologist in the prison",
+      "kind": 2813,
+      "world": 718,
+      "x": 12,
+      "y": -36,
+      "altitude": 0,
+      "direction": 4,
+      "dialog": 2345,
+      "when": "IsAchievementRunning(1684) and not IsAchievementObjectiveComplete(3164) and GetAchievementVariable(\"BworkPrison\") == 3"
+    },
+    {
+      "name": "Brakmar archaeologist behind the totems",
+      "kind": 2854,
+      "world": 718,
+      "x": -54,
+      "y": -14,
+      "altitude": 0,
+      "direction": 4,
+      "dialog": 2346,
+      "when": "IsAchievementRunning(1684) and not IsAchievementObjectiveComplete(3164) and GetAchievementVariable(\"BworkTotems\") == 3"
+    }
+  ],
+  "replies": {
+    "5701": 2354,
+    "5702": 2361,
+    "5703": 2378,
+    "5704": 2349,
+    "5706": 0,
+    "5708": 2351,
+    "5709": 2350,
+    "5712": 0,
+    "5713": 2357,
+    "5715": 0,
+    "5716": 2353,
+    "5721": 2355,
+    "5722": 2348,
+    "5724": 2348,
+    "5727": 0,
+    "5728": 2360,
+    "5790": 2379,
+    "5791": 0
+  },
+  "deeds": {
+    "5701": {
+      "when": "IsAchievementRunning(1684) and not IsAchievementObjectiveComplete(3164) and GetAchievementVariable(\"BworkPrison\") == 3",
+      "onlyMissing": true,
+      "gives": {
+        "17856": 1,
+        "17858": 1
+      }
+    },
+    "5702": {
+      "when": "IsAchievementRunning(1684) and not IsAchievementObjectiveComplete(3164) and GetAchievementVariable(\"BworkTotems\") == 3",
+      "onlyMissing": true,
+      "gives": {
+        "17857": 1
+      }
+    },
+    "5703": {
+      "when": "IsAchievementRunning(1684) and not IsAchievementObjectiveComplete(3164)",
+      "onlyMissing": true,
+      "gives": {
+        "17859": 1
+      }
+    },
+    "5704": {
+      "when": "IsAchievementRunning(1684) and not IsAchievementObjectiveComplete(3164) and GetAchievementVariable(\"BworkInfiniteRooms\") == 1",
+      "onlyMissing": true,
+      "gives": {
+        "17860": 1
+      }
+    }
+  },
+  "snares": [
+    {
+      "world": 718,
+      "zone": 20619,
+      "alongPath": true,
+      "when": "IsAchievementRunning(1684) and not IsAchievementObjectiveComplete(3164)",
+      "deed": {
+        "fight": 2809,
+        "with": [
+          2810
+        ]
+      }
+    }
+  ],
+  "reveals": [
+    {
+      "world": 718,
+      "element": 20672,
+      "when": "IsAchievementRunning(1684) and not IsAchievementObjectiveComplete(3164) and GetAchievementVariable(\"BworkPrison\") == 1 and GetItemQuantity(17855) == 0"
+    },
+    {
+      "world": 718,
+      "element": 20662,
+      "when": "IsAchievementRunning(1684) and not IsAchievementObjectiveComplete(3164) and GetAchievementVariable(\"BworkPrison\") < 2",
+      "barrier": true
+    },
+    {
+      "world": 718,
+      "element": 20664,
+      "when": "IsAchievementRunning(1684) and not IsAchievementObjectiveComplete(3164) and GetAchievementVariable(\"BworkTotems\") == 0",
+      "barrier": true
+    },
+    {
+      "world": 718,
+      "element": 20698,
+      "when": "IsAchievementRunning(1684) and not IsAchievementObjectiveComplete(3164) and GetAchievementVariable(\"BworkTotems\") == 0",
+      "barrier": true
+    },
+    {
+      "world": 718,
+      "element": 20699,
+      "when": "IsAchievementRunning(1684) and not IsAchievementObjectiveComplete(3164) and GetAchievementVariable(\"BworkTotems\") == 0",
+      "barrier": true
+    },
+    {
+      "world": 718,
+      "element": 20700,
+      "when": "IsAchievementRunning(1684) and not IsAchievementObjectiveComplete(3164) and GetAchievementVariable(\"BworkTotems\") == 0",
+      "barrier": true
+    },
+    {
+      "world": 718,
+      "element": 20682,
+      "barrier": true,
+      "when": "IsAchievementRunning(1684) and not IsAchievementObjectiveComplete(3164) and GetAchievementVariable(\"BworkTotems\") < 2"
+    }
+  ],
+  "touches": [
+    {
+      "world": 718,
+      "element": 20672,
+      "when": "IsAchievementRunning(1684) and not IsAchievementObjectiveComplete(3164) and GetAchievementVariable(\"BworkPrison\") == 1 and GetItemQuantity(17855) == 0",
+      "deed": {
+        "when": "IsAchievementRunning(1684) and not IsAchievementObjectiveComplete(3164) and GetAchievementVariable(\"BworkPrison\") == 1",
+        "onlyMissing": true,
+        "gives": {
+          "17855": 1
+        }
+      }
+    },
+    {
+      "world": 718,
+      "element": 20662,
+      "when": "IsAchievementRunning(1684) and not IsAchievementObjectiveComplete(3164) and GetAchievementVariable(\"BworkPrison\") == 1 and GetItemQuantity(17855) >= 1",
+      "deed": {
+        "takes": {
+          "17855": 1
+        },
+        "notes": {
+          "BworkPrison": 2
+        },
+        "shareHandIn": true
+      }
+    },
+    {
+      "world": 718,
+      "element": 20664,
+      "when": "IsAchievementRunning(1684) and not IsAchievementObjectiveComplete(3164) and GetAchievementVariable(\"BworkTotems\") == 0",
+      "deed": {
+        "when": "GetItemQuantity(17856) >= 1",
+        "notes": {
+          "BworkTotems": 1
+        }
+      }
+    },
+    {
+      "world": 718,
+      "element": 20698,
+      "when": "IsAchievementRunning(1684) and not IsAchievementObjectiveComplete(3164) and GetAchievementVariable(\"BworkTotems\") == 0",
+      "deed": {
+        "when": "GetItemQuantity(17856) >= 1",
+        "notes": {
+          "BworkTotems": 1
+        }
+      }
+    },
+    {
+      "world": 718,
+      "element": 20699,
+      "when": "IsAchievementRunning(1684) and not IsAchievementObjectiveComplete(3164) and GetAchievementVariable(\"BworkTotems\") == 0",
+      "deed": {
+        "when": "GetItemQuantity(17856) >= 1",
+        "notes": {
+          "BworkTotems": 1
+        }
+      }
+    },
+    {
+      "world": 718,
+      "element": 20700,
+      "when": "IsAchievementRunning(1684) and not IsAchievementObjectiveComplete(3164) and GetAchievementVariable(\"BworkTotems\") == 0",
+      "deed": {
+        "when": "GetItemQuantity(17856) >= 1",
+        "notes": {
+          "BworkTotems": 1
+        }
+      }
+    }
+  ]
+}

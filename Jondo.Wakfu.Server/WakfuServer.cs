@@ -559,6 +559,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _walks.Rooms = new WorldRooms(folder);
         _travels.UseClient(folder);
         _scenery.Elements = new WorldElements(folder);
+        _residents.Elements = _scenery.Elements;
         _residents.UseClient(folder);
         _pacts.UseClient();
         _nations.UseClient(folder);

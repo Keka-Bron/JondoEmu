@@ -598,6 +598,20 @@ public sealed partial class QuestHandler(
     public void Note(WakfuConnection client, string name, long value) =>
         Note(client, new Dictionary<string, long> { [name] = value }, "");
 
+    // The leader already paid through Residents.TakeAsync. Check each hero before consuming its key.
+    internal async Task NoteHandInAsync(WakfuConnection client, World.Deed deed, string criterion)
+    {
+        foreach (Doer who in DoersOf(client))
+        {
+            if (who.IsHero && (criterion.Length == 0 || QuestionsOf(who)?.Holds(criterion) != true
+                || !await HandOverAsync(who, deed.Takes)))
+                continue;
+            foreach (var (name, value) in deed.Notes)
+                who.Quests.Variables[name] = value;
+            store.Save(who.Character.Id, who.Quests);
+        }
+    }
+
     internal void Note(WakfuConnection client, IReadOnlyDictionary<string, long> notes, string criterion)
     {
         foreach (Doer who in DoersOf(client))
