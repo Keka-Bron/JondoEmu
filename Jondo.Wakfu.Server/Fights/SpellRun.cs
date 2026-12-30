@@ -746,6 +746,8 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
                     foreach (Lasting quiet in target.Lasting.Where(each => each.Effect.Action == EffectAction.QuietTurn).ToList())
                         fight.TakeAway(quiet);           // it does not go on later: its turn ends as any other
                 return 0;
+            case EffectAction.Property when amount == FightProperty.SkipsTurn && scene.State is null && turns <= 1 && !effect.NotThisTurn && fight.CutShort(target):
+                return 0;
             case EffectAction.QuietTurn:
                 // The end comes before the turn more is there, and the start after it; each goes once it has been of use.
                 if (!target.Lasting.Exists(each => each.Effect.Action == effect.Action && each.Value == amount) && (amount == Fight.QuietEnd || fight.PlaysAgain(target)))
@@ -882,7 +884,7 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
                     Value = amount, Source = scene.State, From = scene.From, EndsWithTurn = effect.EndsWithTurn, Level = scene.Level,
                     // A mark of a state is told even without a picture: the sheet of a fighter lists its states by what is active of them.
                     Shown = (effect.Action == EffectAction.Nothing && (effect.Script > 0 || effect.ParentKind == "STATE" && scene.State is not null)
-                        || effect.Action == EffectAction.Property && FightProperty.IsForWalking(amount)) && !scene.IsOwn && target.Who.Kind != ActorKind.Ground,
+                        || effect.Action == EffectAction.Property && (FightProperty.IsForWalking(amount) || FightProperty.IsForSeeing(amount))) && !scene.IsOwn && target.Who.Kind != ActorKind.Ground,
                 });
                 return 0;
         }

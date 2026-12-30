@@ -502,7 +502,7 @@ public sealed partial class Fight
             && fighter.Castable.FirstOrDefault(spell => spell.Uid == spellUid) is { } spell
             && Arena.At(target.X, target.Y) is { } cell && Cast(fighter, spell, cell))
         {
-            if (Current is { Alive: false })             // some give themselves up for others
+            if (Current is { Alive: false } || IsCutShort)   // some give themselves up for others
                 EndTurn();
             return;
         }
@@ -515,7 +515,7 @@ public sealed partial class Fight
         if (Mine(client) is { } fighter && fighter.Who.Weapons.FirstOrDefault(weapon => weapon.Uid == uid) is { } weapon
             && Arena.At(target.X, target.Y) is { } cell && Cast(fighter, weapon, cell))
         {
-            if (Current is { Alive: false })
+            if (Current is { Alive: false } || IsCutShort)
                 EndTurn();
             return;
         }
@@ -720,7 +720,7 @@ public sealed partial class Fight
         fighter is null ? "it is not its turn"
         : fighter.Castable.FirstOrDefault(each => each.Uid == spellUid) is not { } spell ? "not one of its spells"
         : !LegalPlay(fighter, spell.Id, target) ? "ineligible Bworkball target or possession"
-        : !Reaches(fighter, spell, fighter.Cell, target) ? $"out of reach{(Sees(fighter.Cell, target) ? "" : " or of sight")}"
+        : !Reaches(fighter, spell = ResolveCast(fighter, spell, target), fighter.Cell, target) ? $"out of reach{(Sees(fighter.Cell, target) ? "" : " or of sight")}"
         : spell.OnFreeCellOnly && !IsFree(target) ? "the cell is taken"
         : !fighter.HasLeft(spell, target, StandingAt(target)) ? "cast enough already"
         : spell.Criterion.Length > 0 && !Holds(fighter, spell, target) ? "its condition does not hold"
@@ -939,6 +939,17 @@ public sealed partial class Fight
         return true;
     }
 
+    /// <summary>The one who plays has cast something that ends its turn at once.</summary>
+    internal bool IsCutShort => _cutShort && !Over;
+    private bool _cutShort;
+
+    /// <summary>
+    /// A turn to skip that is over before its next one, for who is in the middle of one: it can only be this one that ends, as when the
+    /// Sram lets its Double play before it goes on.
+    /// </summary>
+    internal bool CutShort(Fighter fighter) =>
+        !_between && Casting is not null && Current == fighter && PlayerOf(fighter) is not null && (_cutShort = true);
+
     internal void NewRound()
     {
         _round++;
@@ -1026,6 +1037,7 @@ public sealed partial class Fight
     private void CloseTurn(Fighter fighter)
     {
         _setOff = 0;
+        _cutShort = false;
         KeepTime(fighter);
         Lasting? goesOn = Quiet(fighter, atStart: false);
         if (fighter.Present && goesOn is null)

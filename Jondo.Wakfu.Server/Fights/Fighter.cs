@@ -171,6 +171,12 @@ public static class FightProperty
     /// <summary>For stopping those who go away, and for being seen.</summary>
     public const int Invisible = 5, Revealed = 6, CannotLock = 15, WellHidden = 18, SeenThrough = 54, CannotBeLocked = 69;
 
+    /// <summary>
+    /// Those by which the client draws somebody half through for its own side and not at all for the other (bke.a and cZk.n): the state that
+    /// brings them does not do it by itself.
+    /// </summary>
+    internal static bool IsForSeeing(int property) => property is Invisible or Revealed or WellHidden;
+
     /// <summary>It never has a turn: what it does is set off by others.</summary>
     public const int HasNoTurns = 114;
 }
@@ -452,13 +458,13 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
     private readonly Dictionary<long, int> _lastCast = [];
     private readonly Dictionary<long, int> _spellOf = [];
     // A cast on a fighter follows it when it moves. Empty ground is still counted by cell.
-    private readonly List<(long Spell, Cell Cell, Fighter? Target)> _casts = [];
+    private readonly List<(long Spell, Cell Cell, Fighter? Target, bool InTurn, bool OnTarget)> _casts = [];
     private int _turns;
 
     /// <summary>Whether a spell has not gone as many times as it may.</summary>
     public bool HasLeft(FightSpell spell, Cell cell, Fighter? target = null) =>
-        (spell.PerTurn == 0 || _casts.Count(cast => cast.Spell == spell.Uid) < spell.PerTurn)
-        && (spell.PerTarget == 0 || _casts.Count(cast => cast.Spell == spell.Uid && cast.Target == target
+        (spell.PerTurn == 0 || _casts.Count(cast => cast.InTurn && cast.Spell == spell.Uid) < spell.PerTurn)
+        && (spell.PerTarget == 0 || _casts.Count(cast => cast.OnTarget && cast.Spell == spell.Uid && cast.Target == target
             && (target is not null || cast.Cell == cell)) < spell.PerTarget)
         && (spell.Cooldown == 0 || !_lastCast.TryGetValue(spell.Uid, out int last)
             || (spell.Cooldown > 0 && _turns - last >= spell.Cooldown));
@@ -475,14 +481,19 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
             SetStat(FighterStat.QuadramentalBreeze, Math.Clamp(Stat(FighterStat.QuadramentalBreeze) + BreezeOf(spell), 0, MostOf(FighterStat.QuadramentalBreeze)));
     }
 
-    /// <summary>Pays for a spell and remembers that it went.</summary>
+    /// <summary>
+    /// Pays for a spell and remembers that it went. As in the client (fDi.a), it only counts against the limits it has as it is cast: the
+    /// Double is called without any, and taken over once a turn, which can be in the very turn it comes.
+    /// </summary>
     public void Spend(FightSpell spell, Cell cell, Fighter? target = null)
     {
         Pay(spell);
-        _lastCast[spell.Uid] = _turns;
+        if (spell.Cooldown != 0)
+            _lastCast[spell.Uid] = _turns;
         if (!spell.IsItem)
             _spellOf[spell.Uid] = spell.Id;
-        _casts.Add((spell.Uid, cell, target));
+        if (spell.PerTurn > 0 || spell.PerTarget > 0)
+            _casts.Add((spell.Uid, cell, target, spell.PerTurn > 0, spell.PerTarget > 0));
     }
 
     public void SpendStasis(int amount)
@@ -494,7 +505,7 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
     /// <summary>What it has cast, by the number of each spell: in which round it went last, and how many times in this turn.</summary>
     public (IReadOnlyDictionary<int, int> LastRound, IReadOnlyDictionary<int, int> ThisTurn) CastsBy(int round) =>
         (_lastCast.Where(each => _spellOf.ContainsKey(each.Key)).GroupBy(each => _spellOf[each.Key]).ToDictionary(same => same.Key, same => round - (_turns - same.Max(each => each.Value))),
-            _casts.Where(each => _spellOf.ContainsKey(each.Spell)).GroupBy(each => _spellOf[each.Spell]).ToDictionary(same => same.Key, same => same.Count()));
+            _casts.Where(each => each.InTurn && _spellOf.ContainsKey(each.Spell)).GroupBy(each => _spellOf[each.Spell]).ToDictionary(same => same.Key, same => same.Count()));
 
     public void StartTurn()
     {

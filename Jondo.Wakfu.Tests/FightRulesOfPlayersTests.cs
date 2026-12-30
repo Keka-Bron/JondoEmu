@@ -303,7 +303,7 @@ public sealed class FightRulesOfPlayersTests : IAsyncLifetime
     public async Task Each_cast_is_told_twice_to_be_drawn_and_to_be_counted_and_whoever_comes_back_is_told_them_all()
     {
         SpellEffect blow = SpellRunTests.Does(EffectKind.FireDamage, SpellRunTests.Enemy, 5);
-        FightSpell hit = SpellRunTests.Spell(blow) with { PerTurn = 1 }, item = hit with { Uid = 77, IsItem = true };
+        FightSpell hit = SpellRunTests.Spell(blow) with { PerTurn = 1, Cooldown = 1 }, item = hit with { Uid = 77, IsItem = true };   // only what has a limit is kept
         Fight fight = Against(Me() with { Spells = [hit], Weapons = [item] }, Bag());
         await fight.StartAsync();
         await fight.ReadyAsync(_player, true);

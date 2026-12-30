@@ -88,7 +88,7 @@ public static class MonsterMind
         }
         bool moved = false;
         int left = MostCasts;
-        while (left > 0 && !fight.Over && self.Alive && !self.Gone)
+        while (left > 0 && !fight.Over && self.Alive && !self.Gone && !fight.IsCutShort)
         {
             // A blow can remove a target, swap teams or replace the caster's entire deck.
             Fighter[] enemies = [.. fight.Fighters.Where(other => other.Team != self.Team && other.Alive && !other.Gone
