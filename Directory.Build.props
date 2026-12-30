@@ -12,6 +12,9 @@
     <Authors>Jondo contributors</Authors>
     <Copyright>Copyright (c) Jondo contributors</Copyright>
     <NeutralLanguage>en</NeutralLanguage>
+    <!-- .NET marks its executables for the processor's shadow stack since version 9, and Windows 10 21H2 without its
+         later updates cannot start one marked so: the setup and the launcher crashed there on opening. -->
+    <CETCompat>false</CETCompat>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(JondoProtocolTarget)' == '3.8.1.2' or '$(JondoProtocolTarget)' == '3.8.2.5'">
