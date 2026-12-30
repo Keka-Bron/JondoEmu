@@ -95,11 +95,14 @@
     "7827": {"when": "IsAchievementRunning(2559)", "fight": 4540, "with": [4540, 4540], "won": {"goals": [5077]}}
   },
   "snares": [
+    {"world": 953, "x": -6, "y": 1, "reach": 3, "alongPath": true, "when": "IsAchievementRunning(2553)",
+      "deed": {"fight": 3604, "with": [3604, 3604, 3602], "starts": [[-3, 0], [-7, 0], [-7, -2], [-7, 3], [-10, 0]], "won": {"goals": [5052]}}},
     {"world": 953, "x": 0, "y": 0, "reach": 0, "arriving": true, "when": "IsAchievementRunning(2552)", "deed": {"goals": [5051]}},
     {"world": 949, "x": 0, "y": 0, "reach": 0, "arriving": true, "when": "IsAchievementRunning(2544)", "deed": {"goals": [5043]}},
     {"world": 952, "x": 0, "y": 0, "reach": 0, "arriving": true, "when": "IsAchievementRunning(2547)", "deed": {"goals": [5046]}},
     {"world": 952, "x": 0, "y": 0, "reach": 0, "arriving": true, "when": "IsAchievementRunning(2548)", "deed": {"goals": [5047]}},
-    {"world": 943, "x": -144, "y": -64, "reach": 5, "when": "IsAchievementRunning(2556) and not IsAchievementObjectiveComplete(5055)", "deed": {"fight": 3603, "won": {"goals": [5055]}}},
+    {"world": 954, "x": 0, "y": 0, "reach": 0, "arriving": true, "when": "IsAchievementRunning(2555)", "deed": {"goals": [5054]}},
+    {"world": 954, "x": -15, "y": 0, "reach": 3, "alongPath": true, "when": "IsAchievementRunning(2556) and not IsAchievementObjectiveComplete(5055)", "deed": {"fight": 3603, "starts": [[-12, 0], [-17, 0]], "won": {"goals": [5055]}}},
     {"world": 943, "x": -176, "y": -71, "reach": 3, "when": "IsAchievementRunning(2567) and not IsAchievementObjectiveComplete(5214)", "deed": {"fight": 3720, "with": [3719, 3719, 3719], "won": {"goals": [5214]}}},
     {"world": 946, "x": 0, "y": 0, "reach": 0, "walkBack": true, "when": "", "deed": {"travel": [943, -10, 0, -50]}},
     {"world": 947, "x": -8, "y": -4, "reach": 0, "walkBack": true, "when": "", "deed": {"travel": [943, -10, 0, -50]}},

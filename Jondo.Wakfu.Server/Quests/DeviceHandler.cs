@@ -206,13 +206,15 @@ public sealed class DeviceHandler(QuestHandler quests, ItemHandler items, Travel
     /// <summary>The goals that are done by winning the fight of a step. The nest and the rat cache name the quest but omit its objective.</summary>
     internal static IEnumerable<int> GuardedGoals(ActivableStep step) => !IsGuarded(step) ? [] : step.Id switch { 1458 => [4682], 1459 => [4275], 1569 => [4235], _ => step.Goals };
 
-    private static bool IsGuarded(ActivableStep step) => step is { Effect: ActivableEffect.Script, Id: 1459 }
+    private static bool IsGuarded(ActivableStep step) => step is { Effect: ActivableEffect.Script, Id: 1459 or 2793 }
         || step.Effect == ActivableEffect.Scenario && Guards(step).Count > 0;
 
     // The scenario identifies the fight. Compositions are based on the
     // corresponding Astrub overworld and sewer contract families.
     private static IReadOnlyList<int> Guards(ActivableStep step) => step.Parameters switch
     {
+        // Wild Beach cave, abandoned shell. The client script names the goal but not the three guards.
+        [] when step.Id == 2793 => [4237, 4238, 4239],
         // The equipment crate in the Mercenaries' Reserve runs a script instead of a scenario.
         [] when step.Id == 1459 => [2601, 2601],
         // The southern Kelba shipment is guarded by immature Raskaws.
