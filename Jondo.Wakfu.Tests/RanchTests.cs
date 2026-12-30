@@ -245,7 +245,8 @@ public sealed class RanchTests : IAsyncLifetime
             // It says how it takes a call too.
             RanchCare call = sort.Cares.First(care => care.Label == 459);
             Creature called = _store.Storage.Ranches.Of(account).Creatures.Single();
-            await Task.Delay(brush.Milliseconds > 3000 ? 500 : 200);
+            for (int tries = 0; tries < 1000 && _server.Ranches.IsBusy(creature.Uid); tries++)
+                await Task.Delay(20);
             await client.SayAsync("CreatureCareRequest", WorldChannel, new WireWriter().Long(creature.Uid).Int(call.Id).ToArray());
             reacts = await client.WaitForAsync("CreatureReacts");
             Assert.Equal((1440L, creature.Uid, "", true, WellBeing.ToCall(called)), (reacts.Long(), reacts.Long(), reacts.Text(), reacts.Bool(), (Reaction)reacts.Int()));
