@@ -19,7 +19,11 @@ public sealed class ResidentPlaceTests
         server.UseClient(folder);
         IReadOnlyList<Npc> all = server.Residents.Everybody;
         Assert.True(all.Count > 440, $"{all.Count}");       // those of ours and the keepers of the territories
-        string[] shared = [.. all.GroupBy(npc => (npc.World, npc.X, npc.Y)).Where(cell => cell.Count() > 1)
+        // Two of a story may take turns on a cell, each at a step of its own of the same count.
+        var step = new System.Text.RegularExpressions.Regex("""GetAchievementVariable\("(\w+)"\) == (\d+)""");
+        bool TakeTurns(IEnumerable<Npc> cell) => cell.Select(npc => step.Match(npc.When)).ToList() is var steps && steps.TrueForAll(each => each.Success)
+            && steps.Select(each => each.Groups[1].Value).Distinct().Count() == 1 && steps.Select(each => each.Groups[2].Value).Distinct().Count() == steps.Count;
+        string[] shared = [.. all.GroupBy(npc => (npc.World, npc.X, npc.Y)).Where(cell => cell.Count() > 1 && !TakeTurns(cell))
             .Select(cell => $"{cell.Key}: {string.Join(", ", cell.Select(npc => $"{npc.Kind} {npc.Name}"))}")];
         Assert.True(shared.Length == 0, string.Join("\n", shared));
 
