@@ -97,9 +97,9 @@ internal abstract class GameRulesView<TRules> : SettingsForm where TRules : clas
         Number(label, hint, value, least, most, step, "", v => set((long)v));
 
     /// <summary>The players that the server plays: whether there are any, and how many.</summary>
-    private protected Border Bots(string hint, bool on, int most, Action<bool> set, Action<int> setMost)
+    private protected Border Bots(string hint, bool on, int most, Action<bool> set, Action<int> setMost, int maximum = 200)
     {
-        var many = Whole("BotsMax", "BotsMaxHint", most, 1, 200, 5, v => setMost((int)v));
+        var many = Whole("BotsMax", "BotsMaxHint", most, 1, maximum, 5, v => setMost((int)v));
         many.IsEnabled = on;
         return Card("Bots", Toggle("BotsOn", hint, on, v => { set(v); many.IsEnabled = v; }), many);
     }
