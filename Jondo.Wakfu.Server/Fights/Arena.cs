@@ -98,6 +98,8 @@ public sealed partial class Arena
                 else if (outside.Add(next))
                     left.Enqueue(next);
             }
+        if (_deployment is not null)
+            edge.ExceptWith(_deployment);
         return edge;
     }
 

@@ -9,9 +9,15 @@ namespace Jondo.Wakfu.Server.Fights;
 /// </summary>
 public sealed partial class Arena
 {
+    // At doorways the walkable perimeter can touch the authored deployment tiles.
+    private HashSet<(int, int)>? _deployment;
+
     /// <summary>The ground of a fight whose cells are those the game has.</summary>
     public static Arena Of(Placement placement, WorldMaps? maps, Func<int, int, bool>? shut = null, Func<Cell, bool>? taken = null) =>
-        new(placement.Start, maps, centre: placement.Middle, shut: shut, taken: taken);
+        new(placement.Start, maps, centre: placement.Middle, shut: shut, taken: taken)
+        {
+            _deployment = placement.World == 1087 ? [.. placement.Players, .. placement.Monsters] : null
+        };
 
     /// <summary>Gives each side the cells the game has for it.</summary>
     /// <returns>The middles of the two sides; null when this ground has not them, and then nothing is given.</returns>

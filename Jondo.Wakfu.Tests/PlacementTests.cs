@@ -14,6 +14,24 @@ public sealed class PlacementTests
     private static Dungeons Load(string folder) => new(folder, new WorldMaps(folder), Monster.All(folder), new WakfuSettings().ContentFolder);
 
     [Fact]
+    public void Tofuhouse_mud_does_not_cover_authored_deployment_tiles()
+    {
+        if (MapTests.Client is not { } folder) return;
+        var maps = new WorldMaps(folder);
+        var dungeons = Load(folder);
+        var plan = dungeons.PlanOf(1087)!;
+        var placements = dungeons.AreasOf(1087).Select(area => area.Placement).OfType<Placement>().ToArray();
+        Assert.Equal(3, placements.Length);
+        foreach (var placement in placements)
+        {
+            var arena = Arena.Of(placement, maps, (x, y) => plan.GatesAt(x, y).Any());
+            Assert.NotNull(arena.Share(placement));
+            Assert.Contains(arena.All, arena.IsEdge);
+            Assert.DoesNotContain(arena.All, cell => arena.SideOf(cell) is not null && arena.IsEdge(cell));
+        }
+    }
+
+    [Fact]
     public void The_Tofu_altar_reverses_the_sides_and_places_Claud_Sharpe_below_the_nest()
     {
         if (MapTests.Client is not { } folder) return;
