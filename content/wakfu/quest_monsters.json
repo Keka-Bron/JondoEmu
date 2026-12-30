@@ -3,7 +3,7 @@
   "areas": [
     {"name": "Croc-Mimi: Find and defeat the Boowerewolf Beanie-Baba", "world": 327, "x": 65, "y": 16, "radius": 6, "groups": 1, "biggest": 1, "maxLevel": 76, "monsters": [3736]},
     {"name": "Bilbiza Gladiators: Defeat the Bilbiboyz", "world": 553, "x": -1, "y": -9, "radius": 6, "groups": 2, "biggest": 3, "maxLevel": 104, "monsters": [2496, 2497, 2465, 2468, 2466, 2519, 2520, 2495, 2467, 2648, 2494, 2518, 2521]},
-    {"name": "Second Choice Mission: Defeat the Rats", "world": 610, "x": -9, "y": 0, "radius": 6, "groups": 2, "biggest": 3, "maxLevel": 74, "monsters": [1790, 1787, 1789]},
+    {"name": "Second Choice Mission: Defeat the Rats", "world": 610, "x": -9, "y": 0, "radius": 6, "groups": 2, "biggest": 3, "maxLevel": 3, "monsters": [1710]},
     {"name": "Old sheepfold: Magnum Bairefute mission", "world": 1005, "x": -2, "y": -5, "radius": 2, "groups": 1, "maxLevel": 23, "together": true, "monsters": [3813, 3813, 3835, 3835], "when": "IsAchievementRunning(2708) and not IsAchievementObjectiveComplete(5343)"},
     {"name": "Rescuing the Astrub Knight: Fight the Grambo Breaker", "world": 747, "x": 0, "y": -3, "radius": 1, "groups": 1, "maxLevel": 15, "together": true, "monsters": [3249], "when": "IsAchievementObjectiveComplete(4286)"},
     {"name": "Dark Rooms: Find and defeat Shreddie", "world": 887, "staged": true, "x": 0, "y": -57, "radius": 1, "groups": 1, "maxLevel": 12, "together": true, "monsters": [3234, 3235, 3236, 3237], "when": "IsAchievementRunning(2170) and GetAchievementVariable(\"cultTemple\") == 10 and GetAchievementVariable(\"metSchredderche\") == 1"},
