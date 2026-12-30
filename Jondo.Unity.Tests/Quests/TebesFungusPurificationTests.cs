@@ -52,11 +52,13 @@ public sealed class TebesFungusPurificationTests
             Assert.Equal(QuestBindingKind.Click,b.Kind);
             Assert.Equal(new[]{(181404672L,510498)},b.Elements);
             Assert.Equal(new[]{o-1},b.AfterObjectives);
-            Assert.Equal(3,b.ClickOutcomes.Count);
+            Assert.Equal(4,b.ClickOutcomes.Count);
             Assert.All(b.ClickOutcomes,c=>Assert.True(c.Valid));
             Assert.Equal(1155,QuestClickOutcome.Pick(b.ClickOutcomes,n=>0)!.Monster);
             Assert.Equal(7041,QuestClickOutcome.Pick(b.ClickOutcomes,n=>1)!.Item);
-            Assert.Equal(104071684L,QuestClickOutcome.Pick(b.ClickOutcomes,n=>2)!.ToMap);
+            // The two trips are those of the client's own world graph.
+            Assert.Equal(104863233L,QuestClickOutcome.Pick(b.ClickOutcomes,n=>2)!.ToMap);
+            Assert.Equal(178785282L,QuestClickOutcome.Pick(b.ClickOutcomes,n=>3)!.ToMap);
         }
         Assert.False(new QuestClickOutcome(7041,1155,1,0,0).Valid);
         Assert.False(new QuestClickOutcome(0,0,1,104071684,560).Valid);
