@@ -12,21 +12,25 @@ public readonly record struct ArtisansRequest(int Craft, short Level, int Recipe
 }
 
 /// <summary>One who works for others.</summary>
-public sealed record Artisan(string Name, SpokenLanguages Spoken, int Level, bool SameGuild, bool ItsMe);
+public sealed record Artisan(string Name, SpokenLanguages Spoken, int Level, bool SameGuild, bool ItsMe)
+{
+    /// <summary>What it asks for its work.</summary>
+    public CraftFees Fees { get; init; } = CraftFees.None;
+}
 
 /// <summary>A page of the book of the artisans.</summary>
 public sealed record Artisans(int From, int Pages, IReadOnlyList<Artisan> Listed) : IToClient
 {
-    /// <summary>What it asks for its work: nothing.</summary>
-    private static readonly byte[] _free = new ProtoWriter().Number(3, 1).ToArray();
-
     public void Write(WireWriter writer)
     {
         writer.Int(From).Int(Listed.Count).Int(Pages).Int(Listed.Count);
         foreach (Artisan one in Listed)
+        {
+            byte[] fees = one.Fees.Pack();
             writer.Text(one.Name).Int(one.Spoken.Community).Byte(one.Spoken.Languages).Short(one.Level)
-                .Short(_free.Length).Raw(_free)
+                .Short(fees.Length).Raw(fees)
                 .Bool(one.SameGuild).Bool(one.ItsMe);
+        }
     }
 }
 

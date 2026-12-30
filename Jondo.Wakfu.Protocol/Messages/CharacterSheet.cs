@@ -17,6 +17,12 @@ public sealed record CharacterSheet(long Id, long OwnerId, string Name, int Bree
     /// <summary>What it has done for each nation.</summary>
     public IReadOnlyDictionary<int, int> Scores { get; init; } = new Dictionary<int, int>();
     public long World { get; init; }
+
+    /// <summary>The pictures it can mark the map with, besides the one that everybody has.</summary>
+    public IReadOnlyList<int> MapMarks { get; init; } = [];
+
+    /// <summary>The world it was in before this one; null when it has been in no other.</summary>
+    public long? CameFrom { get; init; }
     public int X { get; init; }
     public int Y { get; init; }
     public short Altitude { get; init; }
@@ -110,7 +116,9 @@ public sealed record CharacterSheet(long Id, long OwnerId, string Name, int Bree
         Position(writer);
         Look(writer);
         Shortcut.WriteAll(writer, Shortcuts);
-        writer.Short(0);                                 // landmarks
+        writer.Short(MapMarks.Count);
+        foreach (int mark in MapMarks)
+            writer.Byte(mark);
         writer.Int(Phoenix);
         Spells.WriteAll(writer);
         writer.Short(QuestItems.Count);
@@ -225,7 +233,7 @@ public sealed record CharacterSheet(long Id, long OwnerId, string Name, int Bree
     {
         writer.Int(X).Int(Y).Short(Altitude).Long(World).Byte(Direction);
         writer.Bool(false);                              // where it left its own bag
-        writer.Int(X).Int(Y).Short(Altitude).Long(World); // where it was before
+        writer.Int(X).Int(Y).Short(Altitude).Long(CameFrom ?? World); // where it was before: some doors lead back there
     }
 
     private void Creation(WireWriter writer)

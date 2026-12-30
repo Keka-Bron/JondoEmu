@@ -18,7 +18,7 @@ namespace Jondo.Wakfu.Server.Crafts;
 public sealed record Seed(long Item, int Craft, int Level, int Kind, int Gesture);
 
 /// <summary>Getting what the ground gives, making things with it, and what one learns with that.</summary>
-public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHandler quests, Travels travels, Population population, LooksHandler looks, TimeProvider clock, Action<string> log)
+public sealed partial class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHandler quests, Travels travels, Population population, LooksHandler looks, TimeProvider clock, Action<string> log)
 {
     /// <summary>How much sooner than it should a client may say that something is over.</summary>
     private const int Hurry = 300;
@@ -56,6 +56,10 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
         public GrowingResource? Resource { get; init; }
         public Collect? Collect { get; init; }
         public Recipe? Recipe { get; init; }
+
+        /// <summary>Who makes it, when it is at the table of somebody else, and what each costs there.</summary>
+        public WakfuConnection? Craftsman { get; init; }
+        public int Fee { get; init; }
         public MonsterGroup? Group { get; init; }
         public WorldMonster? Monster { get; init; }
         public MonsterCollect Trap { get; init; }
@@ -94,6 +98,7 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
         handlers["MonsterCollectRequest"] = (client, body) => TrapAsync(client, MonsterCollectRequest.Read(body));
         handlers["MakeRequest"] = (client, body) => MakeAsync(client, MakeRequest.Read(body));
         handlers["FreeMakeRequest"] = MixAsync;
+        AddForOthers(handlers);
         handlers["OccupationEndRequest"] = (client, body) =>
         {
             OccupationEndRequest ended = OccupationEndRequest.Read(body);
@@ -116,13 +121,18 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
     public Func<WakfuConnection, bool, Task> GetUp { get; set; } = (_, _) => Task.CompletedTask;
 
     /// <summary>The crafts of whoever has just come in, for its client.</summary>
-    public Task ArriveAsync(WakfuConnection client) =>
-        Fields is not null && client.Account is { } account ? client.SendAsync(
+    public async Task ArriveAsync(WakfuConnection client)
+    {
+        if (Fields is null || client.Account is not { } account)
+            return;
+        await client.SendAsync(
             new KnownCrafts(store.Of(account.Id), looks.RecipesOf(account.Id).Where(_recipes.ContainsKey).ToLookup(id => _recipes[id].Craft))
             {
                 WorksForOthers = store.RulesOf(account.Id).GetValueOrDefault(ArtisanHandler.Itself).Works,
-                Rules = store.RulesOf(account.Id).Where(rule => rule.Key != ArtisanHandler.Itself).ToDictionary(),
-            }) : Task.CompletedTask;
+                Rules = store.RulesOf(account.Id).Where(rule => rule.Key != ArtisanHandler.Itself).ToDictionary(), Fees = store.FeesOf(account.Id),
+            });
+        await MeetCraftsmanAsync(client);
+    }
 
     /// <summary>What there is of the ground in some squares of a world.</summary>
     public IEnumerable<IToClient> In(Place around, Func<Place, bool> where) =>
@@ -212,17 +222,20 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
         await quests.GatheredAsync(client, trap.Id);
     }
 
-    private async Task MakeAsync(WakfuConnection client, MakeRequest asked)
+    private async Task MakeAsync(WakfuConnection client, MakeRequest asked, long? fee = null)
     {
         await LeaveAsync(client);
         if (client.Account is null || _recipes.GetValueOrDefault(asked.Recipe) is not { } recipe)
             return;
-        int level = LevelOf(client, recipe.Craft);
+        int times = Math.Clamp(asked.Times, 1, MostTimes);
+        byte? refusal = Refusal(client, recipe, fee, times, out WakfuConnection? craftsman);
+        int level = LevelOf(craftsman ?? client, recipe.Craft);
         byte answer =
             travels.AtHand(client, asked.TableId) is not { Kind: ElementKind.CraftTable } element || !int.TryParse(element.Parameter, out int id)
                 || _tables.GetValueOrDefault(id) is not { } table ? MakingAnswer.TooFar
             : table.Craft != recipe.Craft || (table.Recipes.Count > 0 && !table.Recipes.Contains(recipe.Id)) || level < recipe.Level ? MakingAnswer.NotOnThisTable
-            : quests.QuestionsOf(client)?.Holds(recipe.When) == false ? MakingAnswer.UnknownRecipe
+            : refusal is { } why ? why
+            : quests.QuestionsOf(craftsman ?? client)?.Holds(recipe.When) == false ? MakingAnswer.UnknownRecipe
             : HasAll(client, recipe) ? MakingAnswer.Fine : MakingAnswer.BadIngredients;
         if (answer != MakingAnswer.Fine)
         {
@@ -231,7 +244,7 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
             return;
         }
 
-        await BeginAsync(client, new Work { Recipe = recipe, Table = asked.TableId, Left = Math.Clamp(asked.Times, 1, MostTimes) });
+        await BeginAsync(client, new Work { Recipe = recipe, Table = asked.TableId, Left = times, Craftsman = craftsman, Fee = (int)(fee ?? 0) });
     }
 
     /// <summary>The player puts things on a table without a recipe: if they are those of one, that is what it makes.</summary>
@@ -273,7 +286,7 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
 
     private Task BeginAsync(WakfuConnection client, Work work)
     {
-        int duration = Faster(client, (int)work.Recipe!.Milliseconds, EffectAction.MakesFaster, work.Recipe.Craft);
+        int duration = Faster(work.Craftsman ?? client, (int)work.Recipe!.Milliseconds, EffectAction.MakesFaster, work.Recipe.Craft);
         work.Over = clock.GetUtcNow().AddMilliseconds(duration - Hurry);
         _works.AddOrUpdate(client, work);
         return client.SendAsync(new MakingBegins(work.Table, work.Recipe.Id, duration));
@@ -291,7 +304,8 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
                 || Fields?.At(held.Place) != held || !held.Kind.Steps[held.Step].Contains(work.Collect!)
                 || quests.QuestionsOf(client)?.Holds(work.Collect!.When) == false))
             || (work.Recipe is { } current && (travels.AtHand(client, work.Table) is not { Kind: ElementKind.CraftTable }
-                || LevelOf(client, current.Craft) < current.Level || quests.QuestionsOf(client)?.Holds(current.When) == false)))
+                || (work.Craftsman is { } host && HostOf(client).Craftsman != host)
+                || LevelOf(work.Craftsman ?? client, current.Craft) < current.Level || quests.QuestionsOf(work.Craftsman ?? client)?.Holds(current.When) == false)))
         {
             await LeaveAsync(client);
             return;
@@ -307,7 +321,7 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
         else if (work is { Group: { } group, Monster: { } monster })
             await TrappedAsync(client, group, monster, work.Trap);
         else if (work.Recipe is { } recipe)
-            await MadeAsync(client, recipe, work.Left);
+            await MadeAsync(client, recipe, work);
     }
 
     /// <summary>Stops whatever somebody was doing, for nothing.</summary>
@@ -451,19 +465,25 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
     /// All the ones that were asked for come out together. Its client takes how many the answer speaks of from those it wanted: while some
     /// are left it asks for them again by itself, and only when none is does it let another recipe be chosen.
     /// </summary>
-    private async Task MadeAsync(WakfuConnection client, Recipe recipe, int wanted)
+    private async Task MadeAsync(WakfuConnection client, Recipe recipe, Work work)
     {
+        (int wanted, WakfuConnection maker) = (work.Left, work.Craftsman ?? client);
         if (client.Belongings is not { } bags || Ingredients(recipe) is not { } each)
             return;
         int times = Math.Min(wanted, each.Count == 0 ? 1 : each.Min(part => (int)Math.Min(int.MaxValue / 2, items.AllOf(client).Sum(all => (long)all.Count(part.Key)) / part.Value)));
         var parts = times > 0 ? items.Among(client, each.ToDictionary(part => part.Key, part => part.Value * times)) : null;
         var own = parts?.Where(part => part.Bags.Owner == bags.Owner).ToDictionary(part => part.Kind, part => part.Quantity);
-        int level = LevelOf(client, recipe.Craft), good = Enumerable.Range(0, Math.Max(0, times)).Count(_ => Random.Shared.Next(100) < recipe.Luck);
-        if (own is null || !bags.Manufacture(own, good > 0 ? [.. recipe.Products.Select(product => (product.Item, product.Quantity * good))] : [], out var news, out var pending))
+        int level = LevelOf(maker, recipe.Craft), good = Enumerable.Range(0, Math.Max(0, times)).Count(_ => Random.Shared.Next(100) < recipe.Luck);
+        long cost = (long)work.Fee * good;               // ours: what does not come out is not paid for
+        if (own is null || !bags.Manufacture(own, good > 0 ? [.. recipe.Products.Select(product => (product.Item, product.Quantity * good))] : [], out var news, out var pending, client.Account!.Id, cost))
         {
             await client.SendAsync(new MakingAnswer(MakingAnswer.BadIngredients, recipe.Craft, 0));
             return;
         }
+        if (cost > 0)
+            await client.SendAsync(new PurseChanged(items.Kamas(client.Account!.Id)));
+        if (work.Craftsman is not null)
+            await ServedAsync(maker, client, recipe, times, good, cost);
         foreach (var (lent, kind, quantity) in parts!.Where(each => each.Bags.Owner != bags.Owner))
             news.AddRange(lent.Take(kind, quantity) ?? []);
         if (news.Count > 0)
@@ -476,12 +496,12 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
             return;
         }
 
-        long before = store.Of(client.Account!.Id).GetValueOrDefault(recipe.Craft), learnt = 0;
+        long before = store.Of(maker.Account!.Id).GetValueOrDefault(recipe.Craft), learnt = 0;
         for (int made = 0; made < good; made++)          // each teaches what it does at the level that the last one has left
             learnt += CraftExperience.Gain(CraftExperience.LevelAt(before + learnt), recipe.Level, recipe.Experience / (float)CraftExperience.Each);
-        await LearnAsync(client, recipe.Craft, learnt, EffectAction.MoreLearntMaking);
+        await LearnAsync(maker, recipe.Craft, learnt, EffectAction.MoreLearntMaking);
         await client.SendAsync(new MakingAnswer(MakingAnswer.Fine, recipe.Craft, wanted));
-        await quests.MadeAsync(client, recipe, level, good);
+        await quests.MadeAsync(maker, recipe, level, good);
     }
 
     /// <summary>What the operator of the server has changed, as it stands now.</summary>
@@ -510,6 +530,9 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
         store.Add(client.Account!.Id, craft, gained);
         await client.SendAsync(new CraftExperienceGain(craft, gained));
         if (LevelOf(client, craft) is var now && now > before)
+        {
             log($"account {client.Account.Id} is of level {now} in craft {craft}");
+            await MeetCraftsmanAsync(client);            // those in its bag see what more it can make
+        }
     }
 }

@@ -50,7 +50,7 @@ public sealed class ArtisanHandler(IWakfuCrafts store, Population population, Ac
             ArtisanRule rule = rules.GetValueOrDefault(asked.Craft, new ArtisanRule(false, 0));
             int level = CraftExperience.LevelAt(store.Of(account.Id).GetValueOrDefault(asked.Craft));
             if (rule.Works && asked.Level >= rule.FromLevel && level >= asked.Level)
-                all.Add(new Artisan(character.Name, other.Spoken, level, client.Guild.Id != 0 && other.Guild.Id == client.Guild.Id, other == client));
+                all.Add(new Artisan(character.Name, other.Spoken, level, client.Guild.Id != 0 && other.Guild.Id == client.Guild.Id, other == client) { Fees = store.FeesOf(account.Id) });
         }
 
         int from = Math.Clamp(asked.From, 0, Math.Max(0, (all.Count - 1) / OnePage * OnePage));

@@ -16,6 +16,10 @@ public interface IWakfuCrafts
     IReadOnlyDictionary<int, ArtisanRule> RulesOf(long accountId);
 
     void SetRule(long accountId, int craft, ArtisanRule rule);
+
+    /// <summary>What the account asks of those who have things made at its tables.</summary>
+    CraftFees FeesOf(long accountId);
+    void SetFees(long accountId, CraftFees fees);
 }
 
 public sealed class SqliteCrafts : IWakfuCrafts
@@ -28,7 +32,8 @@ public sealed class SqliteCrafts : IWakfuCrafts
         using SqliteConnection db = Open();
         using SqliteCommand command = db.CreateCommand();
         command.CommandText = "CREATE TABLE IF NOT EXISTS WakfuCrafts (Account INTEGER NOT NULL, Craft INTEGER NOT NULL, Experience INTEGER NOT NULL, PRIMARY KEY (Account, Craft));"
-            + "CREATE TABLE IF NOT EXISTS WakfuArtisans (Account INTEGER NOT NULL, Craft INTEGER NOT NULL, Works INTEGER NOT NULL, FromLevel INTEGER NOT NULL, PRIMARY KEY (Account, Craft))";
+            + "CREATE TABLE IF NOT EXISTS WakfuArtisans (Account INTEGER NOT NULL, Craft INTEGER NOT NULL, Works INTEGER NOT NULL, FromLevel INTEGER NOT NULL, PRIMARY KEY (Account, Craft));"
+            + "CREATE TABLE IF NOT EXISTS WakfuCraftFees (Account INTEGER PRIMARY KEY, Fees BLOB NOT NULL)";
         command.ExecuteNonQuery();
     }
 
@@ -81,6 +86,25 @@ public sealed class SqliteCrafts : IWakfuCrafts
         command.Parameters.AddWithValue("$craft", craft);
         command.Parameters.AddWithValue("$works", rule.Works);
         command.Parameters.AddWithValue("$level", rule.FromLevel);
+        command.ExecuteNonQuery();
+    }
+
+    public CraftFees FeesOf(long accountId)
+    {
+        using SqliteConnection db = Open();
+        using SqliteCommand command = db.CreateCommand();
+        command.CommandText = "SELECT Fees FROM WakfuCraftFees WHERE Account = $account";
+        command.Parameters.AddWithValue("$account", accountId);
+        return command.ExecuteScalar() is byte[] fees ? CraftFees.Read(fees) : CraftFees.None;
+    }
+
+    public void SetFees(long accountId, CraftFees fees)
+    {
+        using SqliteConnection db = Open();
+        using SqliteCommand command = db.CreateCommand();
+        command.CommandText = "INSERT OR REPLACE INTO WakfuCraftFees VALUES ($account, $fees)";
+        command.Parameters.AddWithValue("$account", accountId);
+        command.Parameters.AddWithValue("$fees", fees.Pack());
         command.ExecuteNonQuery();
     }
 
