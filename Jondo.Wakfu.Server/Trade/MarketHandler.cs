@@ -10,7 +10,7 @@ using Jondo.Wakfu.Server.World;
 namespace Jondo.Wakfu.Server.Trade;
 
 /// <summary>The market: things for sale, offers to buy, and what waits for each account when somebody has answered them.</summary>
-public sealed class MarketHandler
+public sealed partial class MarketHandler
 {
     /// <summary>How many of each an account may have at once.</summary>
     private const int MostEntries = 400, MostOffers = 400;

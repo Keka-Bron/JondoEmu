@@ -57,6 +57,8 @@ internal sealed partial class SimulatedPlayers(
     private long _toldAt, _brokeAt;
     private int _told = -1, _fights, _wins;
 
+    internal Trade.MarketHandler? Market { get; init; }
+
     public BotPace Pace { get; set; } = new();
 
     /// <summary>Tells whose doings are those of the task that calls it, from then on.</summary>
@@ -135,7 +137,7 @@ internal sealed partial class SimulatedPlayers(
             try
             {
                 WakfuRules rules = settings.Rules();
-                int total = rules.SimulatedPlayers && Ground is not null ? Math.Clamp(rules.SimulatedPlayersMax, 0, 5000) : 0;
+                int total = rules.SimulatedPlayers && Ground is not null ? Math.Clamp(rules.SimulatedPlayersMax, 0, 10000) : 0;
                 foreach (var (number, gone) in _here.Where(each => each.Value.Playing.IsCompleted))
                 {
                     _crowd?.Return(number);
@@ -222,7 +224,9 @@ internal sealed partial class SimulatedPlayers(
             number = _here.IsEmpty && most >= 5 ? 5 : free[_dice.Next(free.Length)];
         else
             return;
-        var player = new SimulatedPlayer(this, SimulatedAccounts.First + number);
+        // Persistent trading accounts do not reuse party, adventure or crowd slots.
+        int identity = number is 6 or 7 or 8 or 11 or 12 or 13 or 16 or 17 ? 6000 + number : number;
+        var player = new SimulatedPlayer(this, SimulatedAccounts.First + identity);
         _here[number] = (player, Task.Run(() => player.RunAsync(stop), CancellationToken.None));
     }
 

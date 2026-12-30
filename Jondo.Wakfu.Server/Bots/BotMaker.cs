@@ -92,6 +92,14 @@ internal sealed class BotMaker(string clientFolder, WakfuStorage storage, ItemHa
             {
                 Dress(made, level, dice);
                 Outfit(made, dice);
+                // One starter consignment per permanent shopkeeper at creation, never on login.
+                if (CitizenProfile.Merchant(account) && items.Of(made) is { } bag)
+                {
+                    storage.Items.Pay(account, 900);
+                    var staples = Trade.MarketHandler.Staples;
+                    for (int i = 0; i < 3; i++)
+                        bag.Add(staples[(int)((account + 3 * i) % staples.Length)].Kind, dice.Next(12, 31), out _);
+                }
                 return made;
             }
 

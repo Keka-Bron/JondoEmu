@@ -87,7 +87,7 @@ public sealed record WakfuRules
         ChestTabs = Math.Clamp(ChestTabs, 1, Items.AccountChest.MostTabs),
         StartingLevel = Math.Clamp(StartingLevel, 1, MostLevel),
         StartingKamas = Math.Clamp(StartingKamas, 0, 1_000_000_000),
-        SimulatedPlayersMax = Math.Clamp(SimulatedPlayersMax, 1, 5000),
+        SimulatedPlayersMax = Math.Clamp(SimulatedPlayersMax, 1, 10000),
         WelcomeMessage = (WelcomeMessage ?? "").Trim(),
         Calendar = Enum.IsDefined(Calendar) ? Calendar : WakfuCalendar.Auto,
     };

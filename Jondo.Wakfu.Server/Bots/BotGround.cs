@@ -48,6 +48,32 @@ internal sealed class BotGround(WorldMaps maps, Territories territories, WorldEl
     public Place? Somewhere(int level, int health, int towns, Random dice) =>
         dice.Next(100) < towns ? InTown(dice) : InTheWild(level, health, dice) ?? InTown(dice);
 
+    internal Place? TradingPost(long world, Random dice)
+    {
+        foreach (var board in elements.Of(world).Values.Where(e => e.Kind == ElementKind.MarketBoard).OrderBy(_ => dice.Next()))
+            if (maps.Nearest(world, board.X, board.Y, 3) is { } place)
+            {
+                var cells = Around(place, 4).Keys.Where(p => Far(place, p) >= 2 &&
+                    Math.Max(Math.Abs(p.X - board.X), Math.Abs(p.Y - board.Y)) <= 5).ToArray();
+                if (cells.Length != 0) return cells[dice.Next(cells.Length)];
+            }
+        return null;
+    }
+
+    internal WalkPath? ToMarket(Place here)
+    {
+        var boards = elements.Of(here.World).Values.Where(e => e.Kind == ElementKind.MarketBoard &&
+            Math.Abs(e.X - here.X) + Math.Abs(e.Y - here.Y) <= 38).ToArray();
+        if (boards.Length == 0) return null;
+        bool NearBoard(Place p) => boards.Any(e => Math.Max(Math.Abs(p.X - e.X), Math.Abs(p.Y - e.Y)) <= 5);
+        if (NearBoard(here)) return new WalkPath(here.X, here.Y, here.Altitude, []);
+        var route = Around(here, 32, NearBoard);
+        var end = route.Keys.Last();
+        if (!NearBoard(end)) return null;
+        var way = Way(route, here, end);
+        return way with { Steps = [.. way.Steps.Take(LongestStroll)] };
+    }
+
     public Place? InTown(Random dice)
     {
         long town = Towns[dice.Next(Towns.Length)];

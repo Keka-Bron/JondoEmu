@@ -10,7 +10,16 @@ namespace Jondo.Wakfu.Server.Bots;
 internal sealed class WorldCrowd(SimulatedPlayers all, WorldMaps maps, Territories lands, WorldElements elements)
 {
     internal const int First = 10000, Regular = 36, Rotating = 12;
-    private const int Visible = 48;
+    private const int Visible = 64;
+    private readonly Dictionary<(long World, Destination Kind), Place[]> _destinations = [];
+    private readonly Dictionary<long, HashSet<Walker>> _locals = [];
+
+    private HashSet<Walker> Locals(long world)
+    {
+        if (!_locals.TryGetValue(world, out var set))
+            _locals[world] = set = [];
+        return set;
+    }
     private static readonly long[] Cities = [527, 1134, 1135, 1136, 1137];
     private readonly long[] _worlds = lands.Worlds.Except(Cities).Where(world => world != 1385).Distinct().Order().ToArray();
     private readonly Dictionary<long, Place[]> _hubs = [];
@@ -29,6 +38,9 @@ internal sealed class WorldCrowd(SimulatedPlayers all, WorldMaps maps, Territori
         public WakfuCharacter Who = who;
         public CharacterSheet Sheet = sheet;
         public Place Home = who.Place;
+        public readonly CitizenProfile Profile = CitizenProfile.For(who.AccountId);
+        public Place? Goal;
+        public long Reconsider;
         public bool Online;
         public int Direction = who.Direction;
         public long Next;
@@ -54,14 +66,31 @@ internal sealed class WorldCrowd(SimulatedPlayers all, WorldMaps maps, Territori
             .Where(cell => maps.Steps(cell).Any()).Distinct()];
     }
 
+    private Place[] Stops(long world, Destination kind)
+    {
+        if (_destinations.TryGetValue((world, kind), out var known)) return known;
+        var points = kind == Destination.Fields
+            ? lands.All.Where(t => t.World == world).Select(t => (t.Protector.X, t.Protector.Y))
+            : elements.Of(world).Values.Where(e => kind switch
+            {
+                Destination.Market => e.Kind == ElementKind.MarketBoard,
+                Destination.Council => e.Kind == ElementKind.NationBoard,
+                _ => e.Kind is ElementKind.Zaap or ElementKind.Drago
+            }).Select(e => (e.X, e.Y));
+        return _destinations[(world, kind)] = [.. points.Distinct().Take(80)
+            .Select(p => maps.Nearest(world, p.X, p.Y, 5)).OfType<Place>().Distinct()];
+    }
+
     private Place? Start(int index)
     {
+        var profile = CitizenProfile.For(SimulatedAccounts.First + First + index);
         for (int attempt = 0; attempt < 18; attempt++)
         {
             long world = attempt >= 12 || _worlds.Length == 0 ? Cities[_random.Next(Cities.Length)]
-                : index % 20 == 0 ? 527 : index % 5 == 1 ? Cities[index / 5 % Cities.Length]
+                : index % 20 == 0 ? 527 : index % 5 == 1 || profile.Job is Vocation.Trader or Vocation.Artisan ? profile.Capital
                 : _worlds[(index + attempt) % _worlds.Length];
-            Place[] anchors = Hubs(world);
+            var anchors = Stops(world, profile.At(DateTimeOffset.UtcNow.Hour));
+            if (anchors.Length == 0) anchors = Hubs(world);
             if (anchors.Length == 0)
                 continue;
             Place anchor = anchors[_random.Next(anchors.Length)];
@@ -84,6 +113,7 @@ internal sealed class WorldCrowd(SimulatedPlayers all, WorldMaps maps, Territori
         _target = goal;
         while (_walkers.Count > goal && !_walkers[^1].Online)
         {
+            Locals(_walkers[^1].Who.Place.World).Remove(_walkers[^1]);
             _occupied.Remove(_walkers[^1].Who.Place);
             _walkers.RemoveAt(_walkers.Count - 1);
             Walking--;
@@ -98,8 +128,14 @@ internal sealed class WorldCrowd(SimulatedPlayers all, WorldMaps maps, Territori
                 who = all.Maker!.Of(account, place, _random);
             if (who is null)
                 break;
+            if (who.Nation == 0 && Experience.LevelAt(who.Experience) >= 15)
+            {
+                who = who with { Nation = CitizenProfile.For(account).Nation };
+                all.Storage.Characters.Save(who);
+            }
             _occupied.Add(who.Place);
             _walkers.Add(new Walker(who, Sheet(who)) { Next = Environment.TickCount64 + _random.Next(1000, 17000) });
+            Locals(who.Place.World).Add(_walkers[^1]);
             Walking++;
             if (Environment.TickCount64 >= until)
                 break;
@@ -130,7 +166,9 @@ internal sealed class WorldCrowd(SimulatedPlayers all, WorldMaps maps, Territori
             return;
         Walker walker = _walkers[index];
         var who = all.Storage.Characters.Of(walker.Who.AccountId).FirstOrDefault() ?? walker.Who;
+        Locals(walker.Who.Place.World).Remove(walker);
         _walkers[index] = new Walker(who, Sheet(who));
+        Locals(who.Place.World).Add(_walkers[index]);
         _occupied.Add(who.Place);
         Walking++;
     }
@@ -138,6 +176,14 @@ internal sealed class WorldCrowd(SimulatedPlayers all, WorldMaps maps, Territori
     private void Advance(Walker walker, long now)
     {
         Place here = walker.Who.Place, at = here;
+        if (now >= walker.Reconsider)
+        {
+            var purpose = walker.Profile.At(DateTimeOffset.UtcNow.Hour);
+            Place[] stops = purpose == Destination.Home ? [] : Stops(here.World, purpose);
+            walker.Goal = stops.Length == 0 ? walker.Home : stops.MinBy(p => BotGround.Far(here, p));
+            walker.Reconsider = now + _random.Next(60000, 180000);
+        }
+        var goal = walker.Goal ?? walker.Home;
         int length = _random.Next(3, 12);
         List<Step> path = new(length);
         for (int i = 0; i < length; i++)
@@ -150,7 +196,7 @@ internal sealed class WorldCrowd(SimulatedPlayers all, WorldMaps maps, Territori
                     continue;
                 int score = _random.Next(10) + (walker.Direction == next.Step.Direction ? 6 : 0)
                     - (Math.Abs(walker.Direction - next.Step.Direction) == 4 ? 18 : 0)
-                    - 4 * Math.Max(0, BotGround.Far(next.Place, walker.Home) - 40);
+                    - 6 * Math.Max(0, BotGround.Far(next.Place, goal) - 6);
                 if (score > best)
                     (chosen, best) = (next, score);
             }
@@ -161,6 +207,8 @@ internal sealed class WorldCrowd(SimulatedPlayers all, WorldMaps maps, Territori
             at = chosen.Place;
         }
         walker.Next = now + _random.Next(4500, 21000) + 300 * path.Count;
+        if (BotGround.Far(at, goal) <= 6)
+            walker.Next += _random.Next(8000, 36000);
         if (at == here)
             return;
         _occupied.Remove(here);
@@ -177,6 +225,7 @@ internal sealed class WorldCrowd(SimulatedPlayers all, WorldMaps maps, Territori
             if (client.Visit == view.Visit && client.InWorld && view.Seen.Count > 0)
                 await Population.TellAsync([(client, new ActorDespawn([.. view.Seen.Keys.Select(id => (ActorKind.Player, id))]))]);
         _views.Clear();
+        _locals.Clear();
         _walkers.Clear();
         _occupied.Clear();
         Walking = 0;
@@ -207,7 +256,7 @@ internal sealed class WorldCrowd(SimulatedPlayers all, WorldMaps maps, Territori
                 _views[client] = view = new View(client.Visit);
             if (all.Fights.IsFighting(client))
                 continue;
-            var near = _walkers.Where(walker => !walker.Online && Population.InSight(here, walker.Who.Place))
+            var near = Locals(here.World).Where(walker => !walker.Online && Population.InSight(here, walker.Who.Place))
                 .OrderBy(walker => BotGround.Far(here, walker.Who.Place) - (view.Seen.ContainsKey(walker.Who.Id) ? 8 : 0))
                 .Take(Visible).ToDictionary(walker => walker.Who.Id);
             List<(WakfuConnection, IToClient)> news = [];

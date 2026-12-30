@@ -152,7 +152,10 @@ internal sealed partial class SimulatedPlayer(SimulatedPlayers all, long account
             return maker.Of(account, all.StartPlace, _dice, 6);
         if (ground.InTown(_dice) is not { } town || maker.Of(account, town, _dice) is not { } character)
             return null;
-        character = character with { Place = ground.Somewhere(Experience.LevelAt(character.Experience), maker.HealthOf(character), all.Pace.Towns, _dice) ?? town, Direction = 2 * _dice.Next(4) + 1 };
+        var stall = CitizenProfile.Merchant(account) ? ground.TradingPost(CitizenProfile.For(account).Capital, _dice)
+            ?? ground.TradingPost(527, _dice) : null;
+        character = character with { Nation = character.Nation == 0 && Experience.LevelAt(character.Experience) >= 15 ? CitizenProfile.For(account).Nation : character.Nation,
+            Place = stall ?? ground.Somewhere(Experience.LevelAt(character.Experience), maker.HealthOf(character), all.Pace.Towns, _dice) ?? town, Direction = 2 * _dice.Next(4) + 1 };
         all.Storage.Characters.Save(character);
         return character;
     }
@@ -346,6 +349,8 @@ internal sealed partial class SimulatedPlayer(SimulatedPlayers all, long account
         return SimulatedPlayers.Some(all.Pace.Resting);
     }
 
+    private long _marketAt;
+
     private async Task<TimeSpan> WanderAsync(BotGround ground)
     {
         Place here = _me.Character!.Place;
@@ -362,7 +367,29 @@ internal sealed partial class SimulatedPlayer(SimulatedPlayers all, long account
             }
         }
 
-        if (IsTime(_fightAt))
+        if (!Adventurer && IsTime(_marketAt) && all.Market is { } market)
+        {
+            _marketAt = In(TimeSpan.FromSeconds(_dice.Next(50, 130)));
+            if (CitizenProfile.Merchant(account) && BotGround.Far(here, _home) > 5 && ground.Towards(here, _home, 2) is { } back)
+            {
+                var delay = await WalkAsync(back) + TimeSpan.FromSeconds(1);
+                _marketAt = In(delay);
+                return delay;
+            }
+            if (ground.ToMarket(here) is { } walk)
+            {
+                if (walk.Steps.Count != 0)
+                {
+                    var duration = await WalkAsync(walk) + TimeSpan.FromSeconds(1);
+                    _marketAt = In(duration);
+                    return duration;
+                }
+                if (await market.TradeAsync(_me, _dice))
+                    return TimeSpan.FromSeconds(_dice.Next(8, 24));
+            }
+        }
+
+        if (!CitizenProfile.Merchant(account) && IsTime(_fightAt))
         {
             _fightAt = In(SimulatedPlayers.Some(all.Pace.BetweenFights));
             if (ground.Prey(here, Level, Health) is { } found && ground.WayTo(found, here) is { } way)
@@ -373,7 +400,7 @@ internal sealed partial class SimulatedPlayer(SimulatedPlayers all, long account
         }
 
         TimeSpan idle = SimulatedPlayers.Some(all.Pace.Idling);
-        if (_legs <= 0 && _dice.Next(4) == 0)
+        if (!CitizenProfile.Merchant(account) && _legs <= 0 && _dice.Next(4) == 0)
         {
             _destination = ground.Landmark(here, _dice);
             _legs = _destination.HasValue ? 16 : 0;

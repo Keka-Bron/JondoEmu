@@ -9,6 +9,7 @@ using Jondo.Wakfu.Server.Characters;
 using Jondo.Wakfu.Server.Data;
 using Jondo.Wakfu.Server.Fights;
 using Jondo.Wakfu.Server.World;
+using Jondo.Wakfu.Server.Trade;
 using Xunit;
 
 namespace Jondo.Wakfu.Tests;
@@ -96,17 +97,66 @@ public sealed class SimulatedPlayerTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Five_thousand_players_share_a_bounded_pool_of_sessions()
+    public void Traders_react_to_sales_and_supply_with_price_guards()
     {
-        _rules = _rules with { SimulatedPlayersMax = 5000 };
+        Assert.Equal(11, MarketHandler.Quote(10, [], null, 0, 50));
+        Assert.Equal(8, MarketHandler.Quote(10, [], null, 10, 50));
+        Assert.Equal(13, MarketHandler.Quote(10, [13, long.MaxValue, 10], null, 1, 65));
+        Assert.InRange(MarketHandler.Quote(10, [long.MaxValue], long.MaxValue, 0, 99), 5, 30);
+        Assert.InRange(MarketHandler.Quote(10, [1], 1, 90, 0), 5, 30);
+    }
+
+    [Fact]
+    public async Task Traders_list_real_stock_once_and_do_not_trade_with_each_other()
+    {
+        if (MapTests.Client is null) return;
+        _rules = _rules with { SimulatedPlayersMax = 36 };
+        Start();
+        var store = _store.Storage;
+        await UntilAsync(() => store.Deals.All().OfType<Entry>().Any(), "a listing at a real board");
+        var entry = store.Deals.All().OfType<Entry>().First();
+        Assert.True(CitizenProfile.Merchant(entry.Account));
+        Assert.InRange(entry.Left, 3, 10);
+        Assert.InRange(store.Items.Kamas(entry.Account), 0, 900);
+        var trader = _store.Of(entry.Account).Single();
+        int remaining = store.Items.Of(trader.Id).Where(i => i.Kind == entry.Item.Kind).Sum(i => i.Quantity);
+        Assert.InRange(remaining + entry.Left, 12, 30);
+        _server.Bots.Maker!.Of(entry.Account, trader.Place, new Random(2));
+        Assert.Equal(remaining, store.Items.Of(trader.Id).Where(i => i.Kind == entry.Item.Kind).Sum(i => i.Quantity));
+        Assert.Empty(store.Deals.All().OfType<Purchase>());
+    }
+
+    [Fact]
+    public void Citizens_have_stable_schedules_and_all_four_capitals()
+    {
+        var accounts = Enumerable.Range(0, 10000).Select(i => SimulatedAccounts.First + WorldCrowd.First + i);
+        var profiles = accounts.Select(CitizenProfile.For).ToArray();
+        Assert.Equal(profiles, accounts.Select(CitizenProfile.For).ToArray());
+        Assert.Equal(6, profiles.Select(p => p.Job).Distinct().Count());
+        Assert.Equal(4, profiles.Select(p => p.Capital).Distinct().Count());
+        Assert.All(profiles, p =>
+        {
+            var day = Enumerable.Range(0, 24).Select(p.At).Distinct().ToList();
+            Assert.Contains(Destination.Market, day);
+            Assert.Contains(Destination.Home, day);
+            Assert.Contains(Destination.Transit, day);
+        });
+    }
+
+    [Theory]
+    [InlineData(5000)]
+    [InlineData(10000)]
+    public async Task Large_populations_share_a_bounded_pool_of_sessions(int total)
+    {
+        _rules = _rules with { SimulatedPlayersMax = total };
         _server.Bots.Pace = new BotPace();
         if (!Start())
             return;
         var bots = _server.Bots;
-        await UntilAsync(() => bots.Count == 48 && bots.Walking == 4952 && Bots.Length == 48, "5,000 players", 240);
+        await UntilAsync(() => bots.Count == 48 && bots.Walking == total - 48 && Bots.Length == 48, $"{total} players", 240);
         Assert.True(bots.Walks > 1000);
-        var all = Enumerable.Range(0, 4964).Select(index => _store.Of(SimulatedAccounts.First + WorldCrowd.First + index).Single()).ToArray();
-        Assert.Equal(4964, all.Select(each => each.Name).Distinct().Count());
+        var all = Enumerable.Range(0, total - WorldCrowd.Regular).Select(index => _store.Of(SimulatedAccounts.First + WorldCrowd.First + index).Single()).ToArray();
+        Assert.Equal(total - WorldCrowd.Regular, all.Select(each => each.Name).Distinct().Count());
         Assert.True(all.Select(each => each.Place.World).Distinct().Count() >= 20);
         Assert.True(all.Select(each => bots.Looks.OutfitOf(each.AccountId, each.Id).Costume).Distinct().Count() > 40);
         var clothes = all.Select(each => string.Join(",", bots.Seen(each).Select(piece => piece.Kind))).ToHashSet();
@@ -121,7 +171,9 @@ public sealed class SimulatedPlayerTests : IAsyncLifetime
             await client.WaitForAsync("EnterWorld");
             await client.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
             await client.WaitForAsync("ActorSpawnPhase");
-            for (int attempt = 0; attempt < 50; attempt++)
+            // Count elapsed time, not unrelated monster walks in a crowded area.
+            long until = Environment.TickCount64 + 30000;
+            while (Environment.TickCount64 < until)
             {
                 long moving = (await client.WaitForAsync("ActorWalk")).Long();
                 if (ids.Contains(moving) && client.HasHeard("ActorSpawn", moving))
