@@ -9,6 +9,31 @@ namespace Jondo.Wakfu.Tests;
 
 public sealed class BilbizaTests
 {
+    [Theory]
+    [InlineData(84, 527, 0, false)]
+    [InlineData(85, 527, 0, true)]
+    [InlineData(90, 458, 0, false)]
+    [InlineData(90, 554, 0, false)]
+    [InlineData(90, 527, 1510, false)]
+    [InlineData(90, 527, 1260, false)]
+    public void Bilbyza_invitation_only_precedes_the_first_arrival(int level, int world, int prior, bool expected)
+    {
+        if (MapTests.Client is not { } client) return;
+        var folder = new WakfuSettings().ContentFolder;
+        var book = new QuestBook(Quest.All(client), new Dictionary<string, int>(), QuestContent.Load(folder));
+        var invitation = book.Quests[1512];
+        Assert.Equal(expected, Criterion.Holds(invitation.When, (name, args) => name switch
+        {
+            "getreallevel" => level,
+            "getinstanceid" => world,
+            "isachievementactive" => args[0].Number == prior ? 1 : 0,
+            "isachievementrunning" => 0,
+            _ => throw new InvalidOperationException(name)
+        }));
+        Assert.Contains(2826, book.ByArriving[458]);
+        Assert.Contains(2830, book.ByArriving[458]);
+    }
+
     [Fact]
     public void GelaxShowNeedsTheRightSequenceAndTwoVictoriesEvenAfterReentry()
     {
