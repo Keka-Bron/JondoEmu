@@ -58,6 +58,15 @@ namespace Jondo.Unity.Launcher.Setup
             _ => ("1G", "2G"),
         };
 
+        /// <summary>
+        /// How the client clears its memory; Ankama's launcher (zaap.yml) offers both ways. The usual one stops the game for 85 to 230 ms every
+        /// minute after a while. The other never for more than a frame, but it keeps more than 3 GB, and Windows has it since its version 1803.
+        /// </summary>
+        internal static string[] Collector(long machineBytes, bool able) => able && machineBytes >= 15.5 * (1L << 30)
+            ? ["-XX:+UseZGC", "-XX:+ZGenerational"]
+            // Room kept for what is new, so that each stop is shorter.
+            : ["-XX:+UseG1GC", "-XX:G1NewSizePercent=20", "-XX:G1ReservePercent=20"];
+
         /// <summary>The client made ready to start, with the launch the server gave for the account.</summary>
         public static ProcessStartInfo StartInfo(string clientRoot, string host, string language, int instanceId, string hash,
                                                  string? into = null)
@@ -83,10 +92,12 @@ namespace Jondo.Unity.Launcher.Setup
             start.Environment["ZAAP_LOGS_PATH"] = folder;
             start.Environment.Remove("_JAVA_OPTIONS");
 
-            var (from, upTo) = Memory(GC.GetGCMemoryInfo().TotalAvailableMemoryBytes);
-            foreach (string argument in new[]
-            {
-                "-Xms" + from, "-Xmx" + upTo, "-XX:+UnlockExperimentalVMOptions", "-XX:+UseG1GC",
+            long machine = GC.GetGCMemoryInfo().TotalAvailableMemoryBytes;
+            var (from, upTo) = Memory(machine);
+            string[] arguments =
+            [
+                "-Xms" + from, "-Xmx" + upTo, "-XX:+UnlockExperimentalVMOptions",
+                .. Collector(machine, !OperatingSystem.IsWindows() || OperatingSystem.IsWindowsVersionAtLeast(10, 0, 17134)),
                 "-Djava.net.preferIPv4Stack=true", "-Dsun.awt.noerasebackground=true", "-Dsun.java2d.noddraw=true",
                 "-Djogl.disable.openglarbcontext", "-Dsun.java2d.d3d=false", "-Dsun.java2d.opengl=true",
                 // The game sizes its interface by itself; scaled by Java too it does not fit the window.
@@ -95,7 +106,8 @@ namespace Jondo.Unity.Launcher.Setup
                 "-Dsentry.dsn=noop://localhost",
                 "--add-opens=java.desktop/sun.awt=ALL-UNNAMED", "-Djava.library.path=natives", "@classpath", MainClass,
                 "--install-folder", ".", "--config-file-path", settings,
-            }) start.ArgumentList.Add(argument);
+            ];
+            foreach (string argument in arguments) start.ArgumentList.Add(argument);
             return start;
         }
     }

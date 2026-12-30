@@ -93,6 +93,7 @@ public sealed class WakfuVersionTests : IDisposable
                                                         start.Environment["ZAAP_HASH"], start.Environment["ZAAP_GAME"]));
         Assert.StartsWith(own, start.Environment["WAKFU_PREF_FILE_DIRECTORY"]);
         Assert.Contains("-Dsentry.dsn=noop://localhost", start.ArgumentList);
+        Assert.Single(start.ArgumentList, argument => argument is "-XX:+UseG1GC" or "-XX:+UseZGC");
         Assert.Equal(Path.Combine(own, "config.properties"), start.ArgumentList[^1]);
     }
 
@@ -127,4 +128,11 @@ public sealed class WakfuVersionTests : IDisposable
     [InlineData(4, "1G", "2G")]
     public void It_takes_the_memory_the_machine_can_give(int gigabytes, string from, string upTo)
         => Assert.Equal((from, upTo), WakfuClient.Memory(gigabytes * (1L << 30)));
+
+    [Theory]
+    [InlineData(32, true, "-XX:+UseZGC")]
+    [InlineData(32, false, "-XX:+UseG1GC")]
+    [InlineData(8, true, "-XX:+UseG1GC")]
+    public void It_clears_its_memory_without_stops_where_there_is_room_for_it(int gigabytes, bool able, string how)
+        => Assert.Contains(how, WakfuClient.Collector(gigabytes * (1L << 30), able));
 }

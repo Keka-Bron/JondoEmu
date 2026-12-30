@@ -66,6 +66,56 @@ public sealed class SocialTests : IAsyncLifetime
         return (id, members);
     }
 
+    /// <summary>All the people of a world were told to whoever came to it, and its client complains of each one that is too far.</summary>
+    [Fact]
+    public async Task Only_the_people_around_are_told()
+    {
+        if (MapTests.Client is null)
+            return;
+        (FakeClient client, long id) = await EnterAsync("one", 3, "Belnador");
+        using (client)
+        {
+            Place place = _server.Parts.Population.Everybody().Single(each => each.Character?.Id == id).Character!.Place;
+            const long first = -1_000_001;
+            var here = _server.Residents.Everybody.Index().Where(each => each.Item.World == place.World && each.Item.When.Length == 0).ToList();
+            bool Near(Npc npc) => Population.InSight(place, place with { X = npc.X, Y = npc.Y });
+            Assert.Contains(here, each => Near(each.Item));
+            Assert.Contains(here, each => !Near(each.Item));
+            Assert.All(here, each => Assert.Equal(Near(each.Item), client.HasHeard("ActorSpawn", first - each.Index)));
+        }
+    }
+
+    /// <summary>A party that stands still was told where it was every two seconds, whoever plays alone with heroes too.</summary>
+    [Fact]
+    public async Task A_party_is_told_where_it_is_when_that_changes()
+    {
+        (FakeClient first, long firstId) = await EnterAsync("one", 3, "Belnador");
+        (FakeClient second, _) = await EnterAsync("other", 5, "Selmaris");
+        using (first)
+        using (second)
+        {
+            await first.SayAsync("PartyInviteRequest", WorldChannel, new WireWriter().Byte(1).Long(0).Long(0).Byte(0).ShortText("selmaris").ToArray());
+            await second.WaitForAsync("PartyInvitation");
+            await second.SayAsync("PartyAnswerRequest", WorldChannel, new WireWriter().Byte(1).Bool(true).ShortText("Belnador").ShortText("Selmaris").Long(firstId).ToArray());
+            await PartyAsync(first);
+            await first.WaitForAsync("PartyUpdate");                                // where they are, once
+            async Task<int> NewsAsync()
+            {
+                int before = first.Heard.Count(each => each.Name == "PartyUpdate");
+                await Task.Delay(TimeSpan.FromSeconds(7));
+                await first.SayAsync("PlayedTimeRequest", WorldChannel, []);
+                await first.WaitForAsync("PlayedTime");
+                return first.Heard.Count(each => each.Name == "PartyUpdate") - before;
+            }
+
+            Assert.Equal(0, await NewsAsync());
+            var walk = new WireWriter().Int(1);
+            new WalkPath(8, 53, 0, [new Step(2, 0)]).Write(walk);
+            await second.SayAsync("WalkRequest", WorldChannel, walk.ToArray());
+            Assert.Equal(1, await NewsAsync());
+        }
+    }
+
     [Fact]
     public async Task Two_go_together_talk_and_part()
     {

@@ -296,20 +296,22 @@ public sealed partial class Residents(NpcContent content, QuestHandler quests, A
     public void Give(int protector, int nation) =>
         _protectors = _protectors.SelectMany(world => world.Select(sheet => (world.Key, Sheet: sheet.Id == protector ? sheet with { Nation = nation } : sheet))).ToLookup(each => each.Key, each => each.Sheet);
 
-    /// <summary>Ours: who looks after a territory when the client's quests put nobody there, by its nation.</summary>
+    /// <summary>Ours: who looks after the few territories whose protector has no body in the client's tables, by its nation.</summary>
     private static readonly Dictionary<int, int> _keepers = new() { [30] = 4862, [31] = 4863, [32] = 4864, [33] = 4865 };
 
     private const int KeeperOfNobody = 4862, Beside = 12;
 
     /// <summary>Puts in its place whoever looks after each territory, when nobody of ours is there.</summary>
-    public void UseTerritories(Territories territories, WorldMaps maps)
+    /// <param name="kinds">Who each protector is.</param>
+    public void UseTerritories(Territories territories, WorldMaps maps, IReadOnlyDictionary<int, int>? kinds = null)
     {
         List<Npc> all = [.. content.Npcs];
         List<(long World, ProtectorSheet Sheet)> protectors = [];
         HashSet<int> taken = [];
         foreach (var (world, protector) in territories.All)
         {
-            int index = all.FindIndex(npc => npc.World == world && npc.Kind is >= 4790 and <= 4835 && Math.Abs(npc.X - protector.X) <= Beside && Math.Abs(npc.Y - protector.Y) <= Beside);
+            int? own = kinds?.TryGetValue(protector.Id, out int kind) == true ? kind : null;
+            int index = all.FindIndex(npc => npc.World == world && (npc.Kind == own && npc.When.Length == 0 || npc.Kind is >= 4790 and <= 4835) && Math.Abs(npc.X - protector.X) <= Beside && Math.Abs(npc.Y - protector.Y) <= Beside);
             if (index < 0 || taken.Contains(index))      // whoever stands right there is the one, such as Convolvula in her pool
                 index = all.FindIndex(npc => npc.World == world && npc.X == protector.X && npc.Y == protector.Y && npc.When.Length == 0);
             if (index < 0 || !taken.Add(index))
@@ -317,7 +319,7 @@ public sealed partial class Residents(NpcContent content, QuestHandler quests, A
                 if (maps.Nearest(world, protector.X, protector.Y, Beside, cell => !all.Any(npc => npc.IsOn(cell))) is not { } place)
                     continue;
                 index = all.Count;
-                all.Add(new Npc("", _keepers.GetValueOrDefault(protector.Nation, KeeperOfNobody), world, place.X, place.Y, place.Altitude, 3, 0));
+                all.Add(new Npc("", own ?? _keepers.GetValueOrDefault(protector.Nation, KeeperOfNobody), world, place.X, place.Y, place.Altitude, 3, 0));
             }
 
             protectors.Add((world, new ProtectorSheet(protector.Id, protector.Nation, protector.Zone, FirstId - index)));
@@ -351,20 +353,38 @@ public sealed partial class Residents(NpcContent content, QuestHandler quests, A
     private bool Visible(WakfuConnection client, Npc npc) =>
         npc.When.Length == 0 || quests.QuestionsOf(client)?.Holds(npc.When) == true;
 
-    private readonly ConditionalWeakTable<WakfuConnection, HashSet<int>> _conditional = [];
+    /// <summary>Whom each client has been told of in its world.</summary>
+    private readonly ConditionalWeakTable<WakfuConnection, HashSet<int>> _told = [];
+
+    /// <summary>
+    /// Those that somebody has to see where it is now. The client takes any actor beyond 54 cells for a fault and says so in its logs, one line
+    /// for each (aTP.a), so it is not told of the whole of its world.
+    /// </summary>
+    private HashSet<int> SeenBy(WakfuConnection client, HashSet<int> already)
+    {
+        HashSet<int> seen = [];
+        if (client.Character is not { Place: var place })
+            return seen;
+        for (int index = 0; index < _npcs.Count; index++)
+            if (_npcs[index] is var npc && npc.World == place.World && Population.InSight(place, place with { X = npc.X, Y = npc.Y }, already.Contains(index)) && Visible(client, npc))
+                seen.Add(index);
+        return seen;
+    }
+
+    /// <summary>Somebody has moved: it hears of the people it now sees and no longer sees.</summary>
+    internal Task LookAsync(WakfuConnection client) => RefreshResidentsAsync(client);
 
     // A quest can reveal or retire residents without a map change, notably on returning from combat.
     private async Task RefreshResidentsAsync(WakfuConnection client)
     {
-        if (_dialogs.Count == 0 || !_conditional.TryGetValue(client, out var previous))
+        if (_dialogs.Count == 0 || !_told.TryGetValue(client, out var previous))
             return;
 
-        HashSet<int> current = [.. _npcs.Index().Where(n => n.Item.World == client.Character?.Place.World
-            && n.Item.When.Length > 0 && Visible(client, n.Item)).Select(n => n.Index)];
+        HashSet<int> current = SeenBy(client, previous);
         if (previous.SetEquals(current))
             return;
 
-        _conditional.AddOrUpdate(client, current);
+        _told.AddOrUpdate(client, current);
         List<(int, long)> gone = [.. previous.Except(current).Select(i => (ActorKind.Npc, FirstId - i))];
         if (gone.Count > 0)
             await client.SendAsync(new ActorDespawn(gone));
@@ -375,9 +395,9 @@ public sealed partial class Residents(NpcContent content, QuestHandler quests, A
 
     public async Task ArriveAsync(WakfuConnection client)
     {
-        var visible = _npcs.Index().Where(n => n.Item.World == client.Character?.Place.World && Visible(client, n.Item)).ToArray();
-        _conditional.AddOrUpdate(client, [.. visible.Where(n => n.Item.When.Length > 0).Select(n => n.Index)]);
-        List<SpawnedActor> here = [.. visible.Select(Spawn)];
+        HashSet<int> visible = SeenBy(client, []);
+        _told.AddOrUpdate(client, visible);
+        List<SpawnedActor> here = [.. visible.Select(index => Spawn((index, _npcs[index])))];
         if (_dialogs.Count > 0 && here.Count > 0)
             await client.SendAsync(new ActorSpawn(here));
         await WelcomeAsync(client);
@@ -731,8 +751,8 @@ public sealed partial class Residents(NpcContent content, QuestHandler quests, A
     /// <summary>Somebody goes to another world: its client has to be told that nobody of this one is there.</summary>
     public async Task PartAsync(WakfuConnection client)
     {
-        _conditional.Remove(client);
-        List<(int, long)> here = [.. _npcs.Index().Where(npc => npc.Item.World == client.Character?.Place.World).Select(npc => (ActorKind.Npc, FirstId - npc.Index))];
+        List<(int, long)> here = _told.TryGetValue(client, out var told) ? [.. told.Select(index => (ActorKind.Npc, FirstId - index))] : [];
+        _told.Remove(client);
         if (_dialogs.Count > 0 && here.Count > 0)
             await client.SendAsync(new ActorDespawn(here));
     }

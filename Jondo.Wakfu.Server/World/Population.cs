@@ -11,8 +11,14 @@ namespace Jondo.Wakfu.Server.World;
 /// </summary>
 public sealed class Population
 {
-    /// <summary>How many cells away somebody is still seen: more than fits on the widest screen.</summary>
-    public const int Sight = 4 * MapBlock.Side;
+    /// <summary>
+    /// How many cells away somebody comes into sight. The client always fits 768 of its points in the height of its window (afi.bC): that
+    /// is up to 17 cells away, or 20 on the widest usual screen. Twice as many leave nobody out at either end of a walk across it.
+    /// </summary>
+    public const int Sight = 2 * MapBlock.Side;
+
+    /// <summary>And how many until it is out of it: farther, so that whoever is at the edge does not come and go.</summary>
+    public const int LostSight = Sight + MapBlock.Side / 2;
 
     private sealed class Member(WakfuConnection client)
     {
@@ -66,7 +72,7 @@ public sealed class Population
             {
                 if (other == mover)
                     continue;
-                bool near = InSight(mover.Place, other.Place), known = mover.Seen.Contains(other);
+                bool known = mover.Seen.Contains(other), near = InSight(mover.Place, other.Place, known);
                 if (near && known && how is ActorTeleport && IsFightingWithout(other.Client, mover.Id))
                     news.AddRange([(other.Client, new ActorDespawn([(ActorKind.Player, mover.Id)])), (other.Client, Spawn(mover))]);
                 else if (near && known && how is not null)
@@ -162,8 +168,9 @@ public sealed class Population
         news.Add((other.Client, new ActorDespawn([(ActorKind.Player, one.Id)])));
     }
 
-    internal static bool InSight(Place one, Place other) =>
-        one.IsWith(other) && Math.Abs(one.X - other.X) <= Sight && Math.Abs(one.Y - other.Y) <= Sight;
+    /// <param name="known">Whether the one already sees the other.</param>
+    internal static bool InSight(Place one, Place other, bool known = false) =>
+        one.IsWith(other) && Math.Max(Math.Abs(one.X - other.X), Math.Abs(one.Y - other.Y)) <= (known ? LostSight : Sight);
 
     /// <summary>What a character has done for each nation, for the others to see who is an outlaw.</summary>
     public Func<long, IReadOnlyDictionary<int, int>> ScoresOf { get; set; } = _ => new Dictionary<int, int>();

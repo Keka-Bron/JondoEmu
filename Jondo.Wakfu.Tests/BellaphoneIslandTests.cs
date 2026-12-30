@@ -36,6 +36,28 @@ public sealed class BellaphoneIslandTests : IAsyncLifetime
 
     private static NpcContent Content => NpcContent.Load(new WakfuSettings().ContentFolder);
 
+    /// <summary>
+    /// The doors of the temple's hall have the egg of a dragon above each, in the order of the lineages. Whoever goes through one finds its
+    /// spirit in the chamber behind, and nobody was there: the lineages could only be begun in the monuments of other lands.
+    /// </summary>
+    [Fact]
+    public void Behind_each_door_of_the_hall_is_the_spirit_of_its_dragon()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        const int hall = 1495;
+        var maps = new WorldMaps(folder);
+        (int Kind, int Dialog, int X, int Y)[] chambers =
+            [(5981, 7552, 44, -24), (5982, 7553, 10, -25), (5983, 7554, -25, -24), (5984, 7555, -61, -26), (5985, 7556, -50, 11), (5986, 7557, -50, 47)];
+        foreach (var (kind, dialog, x, y) in chambers)
+        {
+            Npc spirit = Assert.Single(Content.Npcs, npc => npc.World == hall && npc.Kind == kind);
+            Assert.Contains(dialog, spirit.Dialogs);
+            Assert.InRange(Math.Max(Math.Abs(spirit.X - x), Math.Abs(spirit.Y - y)), 1, 13);
+            Assert.True(maps.CanStand(new Place(hall, spirit.X, spirit.Y, spirit.Altitude)));
+        }
+    }
+
     /// <summary>The number of somebody of ours, as the client is told.</summary>
     private static long Actor(int kind, long world) => FirstNpc - Content.Npcs.Index().First(npc => npc.Item.Kind == kind && npc.Item.World == world).Index;
 

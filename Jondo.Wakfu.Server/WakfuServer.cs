@@ -216,7 +216,6 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _travels.Leads = _parties.Leads;
         _travels.Fighting = _fights.IsFighting;
         world.Copies.IsKept = (each, copy) => _population.Monsters?.IsKept(each, copy) == true;
-        _population.Looked = _fights.LookAsync;
         _friends = new FriendHandler(storage.Contacts, characters, _population);
         _friends.AddTo(_handlers);
         _manners = new MannersHandler(characters, _population, clock ?? TimeProvider.System);
@@ -314,6 +313,11 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _scenery.FallAsync = (client, fall) => _residents.DoAsync(client, fall);
         _scenery.Holds = (client, condition) => _quests.QuestionsOf(client)?.Holds(condition) == true;
         _residents.RefreshAsync = _scenery.RefreshAsync;
+        _population.Looked = async client =>
+        {
+            await _fights.LookAsync(client);
+            await _residents.LookAsync(client);
+        };
         _fights.Found = _residents.FindAsync;
         (_residents.TakeAsync, _residents.GiveAsync) = (async (client, wanted, kamas) => await _quests.HandOverAsync(client, wanted, kamas), (client, item, quantity) => _items.GiveAsync(client, item, quantity));
         looks.Emoted = async (client, emote) =>
@@ -586,7 +590,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _residents.FromAfar = kinds.Values.SelectMany(kind => kind.Actions.Where(action => !action.Near).Select(action => (kind.Id, (long)action.Id))).ToHashSet();
         var dungeons = new Dungeons(folder, _walks.Maps, kinds, _content);
         var territories = new Territories(folder, _walks.Maps, kinds, dungeons);
-        _population.Monsters = new MonsterGroups(_walks.Maps, kinds, MonsterArea.Load(_content)) { Holds = _scenery.Holds, Dungeons = dungeons, Territories = territories, LivingStore = _living,
+        _population.Monsters = new MonsterGroups(_walks.Maps, kinds, MonsterArea.Load(_content)) { Holds = _scenery.Holds, IsFighting = _fights.IsFighting, Dungeons = dungeons, Territories = territories, LivingStore = _living,
             Beaten = async group =>
             {
                 await _doors.BeatenAsync(group);
@@ -598,8 +602,8 @@ public sealed partial class WakfuServer : IAsyncDisposable
                 _callings.Forget(world, copy);
             },
         };
-        var fields = new ResourceFields(folder, _walks.Maps, _scenery.Elements!, territories, _population) { OfQuests = NpcContent.Load(_content).Growths, Hatched = _population.Monsters.HatchAsync, TemperatureAt = _weather.TemperatureAt, RainAt = _weather.RainAt, Rules = _settings.Rules };
-        _residents.UseTerritories(territories, _walks.Maps);
+        var fields = new ResourceFields(folder, _walks.Maps, _scenery.Elements!, territories, _population) { OfQuests = NpcContent.Load(_content).Growths, Hatched = _population.Monsters.HatchAsync, TemperatureAt = _weather.TemperatureAt, RainAt = _weather.RainAt, Rules = _settings.Rules, HasSquareOf = _scenery.HasSquareOf };
+        _residents.UseTerritories(territories, _walks.Maps, Keepers.Of(folder, [.. territories.All.Select(each => each.Protector.Id)], kinds));
         _world.ProtectorsIn = _lands.SheetsIn;
         _crafts.UseClient(folder, fields);
         // Also those that are gathered: whoever saw them fall still has them in the way (bQX.bcg), and they grow back.

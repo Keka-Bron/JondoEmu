@@ -572,9 +572,15 @@ public sealed class ResourceFields : IAsyncDisposable
         }
     }
 
+    /// <summary>
+    /// Whether the client of somebody has the square of a cell. It keeps no resource of the others, so there is nothing for it to change
+    /// in them: they are told of, as they are by then, when it comes to them.
+    /// </summary>
+    internal Func<WakfuConnection, Place, bool> HasSquareOf { get; set; } = (client, cell) => client.Character is { } character && Scenery.IsAround(character.Place, cell);
+
     private Task TellAsync(IReadOnlyList<GrowingResource> changed, bool isNew = false) => changed.Count == 0 ? Task.CompletedTask
         : Population.TellAsync(_population.Everybody().SelectMany(client =>
-            VisibleTo(client, changed)
+            VisibleTo(client, changed).Where(each => HasSquareOf(client, each.Place))
                 .SelectMany(each => client.Character is { } character ? each.News(character.Place, isNew) : [])
                 .Select(news => (client, news))));
 

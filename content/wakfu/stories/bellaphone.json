@@ -1,5 +1,5 @@
 {
-  "about": "Bellaphone Island. The scenes and what follows each are the client's own (scripts 2799, 2801, 2802, 2806 and 2808), and so are the things that let one climb, swim and fly there. Ours: where the Krala waits, and the beach where one wakes up. The dragons' spirits wait in their monuments and each lineage's hidden teleporter is found; the tests themselves are left out.",
+  "about": "Bellaphone Island. The scenes and what follows each are the client's own (scripts 2799, 2801, 2802, 2806 and 2808), and so are the things that let one climb, swim and fly there. Ours: where the Krala waits, and the beach where one wakes up. The six doors of the temple's hall bear the egg of a dragon each and lead to a chamber of its colour: its spirit waits there, as well as in the monuments, and sends whoever is of its lineage to a hidden teleporter and to the test behind it. Ours: the cell of each spirit in its chamber.",
   "npcs": [
     {"name": "Ignemikhal, by the Crimson Dofus", "kind": 5916, "world": 1488, "x": -26, "y": -133, "altitude": 0, "direction": 3, "dialog": 7399},
     {"name": "Aerafal, in the Emerald Monument", "kind": 5981, "world": 1472, "x": -20, "y": 4, "altitude": 0, "direction": 3, "dialog": 0, "dialogs": [7552]},
@@ -14,7 +14,13 @@
     {"name": "The Krala, in its cave", "kind": 5980, "world": 1499, "x": 6, "y": 2, "altitude": -3, "direction": 3, "dialog": 7533},
     {"name": "The Krala, by the shore", "kind": 5980, "world": 1478, "x": 6, "y": -158, "altitude": -21, "direction": 3, "when": "IsAchievementObjectiveComplete(11779)", "dialog": 7550},
     {"name": "Hellebore, who looks after the heights", "kind": 5938, "world": 1478, "x": -35, "y": -51, "altitude": 0, "direction": 3, "dialog": 7502},
-    {"name": "Terrakourial, by the ochre teleporter", "kind": 5984, "world": 1384, "x": -58, "y": -234, "altitude": -3, "direction": 3, "dialog": 0, "dialogs": [7555]}
+    {"name": "Terrakourial, by the ochre teleporter", "kind": 5984, "world": 1384, "x": -58, "y": -234, "altitude": -3, "direction": 3, "dialog": 0, "dialogs": [7555]},
+    {"name": "Aerafal, behind the emerald door", "kind": 5981, "world": 1495, "x": 43, "y": -34, "altitude": -1, "direction": 3, "dialog": 0, "dialogs": [7552]},
+    {"name": "Aguabrial, behind the turquoise door", "kind": 5982, "world": 1495, "x": 9, "y": -35, "altitude": -1, "direction": 3, "dialog": 0, "dialogs": [7553]},
+    {"name": "Ignemikhal, behind the crimson door", "kind": 5983, "world": 1495, "x": -26, "y": -34, "altitude": -1, "direction": 3, "dialog": 0, "dialogs": [7554]},
+    {"name": "Terrakourial, behind the ochre door", "kind": 5984, "world": 1495, "x": -62, "y": -36, "altitude": -1, "direction": 3, "dialog": 0, "dialogs": [7555]},
+    {"name": "Dardondakal, behind the ivory door", "kind": 5985, "world": 1495, "x": -62, "y": 10, "altitude": -1, "direction": 1, "dialog": 0, "dialogs": [7556]},
+    {"name": "Grougalorasalar, behind the ebony door", "kind": 5986, "world": 1495, "x": -62, "y": 46, "altitude": -1, "direction": 1, "dialog": 0, "dialogs": [7557]}
   ],
   "replies": {
     "15844": 7544,

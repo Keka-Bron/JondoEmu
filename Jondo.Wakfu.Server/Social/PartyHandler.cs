@@ -1,5 +1,6 @@
 using Jondo.Wakfu.Protocol;
 using Jondo.Wakfu.Protocol.Messages;
+using Jondo.Wakfu.Protocol.Wire;
 using Jondo.Wakfu.Server.Characters;
 using Jondo.Wakfu.Server.Data;
 using Jondo.Wakfu.Server.World;
@@ -17,6 +18,10 @@ public sealed class Party(long id, WakfuConnection leader)
     public List<(WakfuConnection Owner, long Id, byte[] Sheet)> Followers { get; } = [];
 
     public int Count => Members.Count + Followers.Count;
+
+    /// <summary>What they were last told of each other, and when.</summary>
+    internal byte[] Told { get; set; } = [];
+    internal DateTimeOffset ToldAt { get; set; }
 }
 
 /// <summary>The parties: who asks whom, who leads and where each one is.</summary>
@@ -28,6 +33,9 @@ public sealed class PartyHandler : IAsyncDisposable
     public Func<WakfuRules> Rules { get; init; } = () => new WakfuRules();
 
     private static readonly TimeSpan BetweenNews = TimeSpan.FromSeconds(2);
+
+    /// <summary>What has not changed is only said again so often, for a client that was not ready for it.</summary>
+    private static readonly TimeSpan Again = TimeSpan.FromSeconds(30);
 
     private readonly Lock _gate = new();
     private readonly Population _population;
@@ -379,7 +387,16 @@ public sealed class PartyHandler : IAsyncDisposable
                         List<WakfuConnection> members = [.. party.Members.Where(member => member.Character is not null)];
                         var update = new PartyUpdate(party.Id, 0, [.. members.Select(member => (member.Character!.Id, SheetOf(member).PackNews())),
                             .. party.Followers.Where(each => each.Id > 0 && members.Contains(each.Owner)).Select(each => (each.Id, SheetOf(each.Owner).PackPlace()))]);
-                        news.AddRange(members.Select(member => (member, (IToClient)update)));
+                        var said = new WireWriter();
+                        update.Write(said);
+                        byte[] bytes = said.ToArray();
+                        DateTimeOffset now = clock.GetUtcNow();
+                        if (now - party.ToldAt >= Again || !bytes.AsSpan().SequenceEqual(party.Told))
+                        {
+                            (party.Told, party.ToldAt) = (bytes, now);
+                            news.AddRange(members.Select(member => (member, (IToClient)update)));
+                        }
+
                         news.AddRange(DungeonNews(party, members));
                     }
 
