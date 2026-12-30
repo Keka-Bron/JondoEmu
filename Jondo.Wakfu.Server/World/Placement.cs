@@ -12,6 +12,9 @@ public sealed record Placement(long World, int Room, bool Exact, IReadOnlyList<(
     /// <summary>Breed assigned to the first monster cell, when the room has a fixed start.</summary>
     public int FirstMonster { get; init; }
 
+    /// <summary>The lowest Y of the ground, where the picture shows it to end before the room does.</summary>
+    public int? FirstRow { get; init; }
+
     /// <summary>Where the ground of the fight is taken from: one of the cells, the nearest to the middle of them all.</summary>
     public Place Start { get; init; }
 

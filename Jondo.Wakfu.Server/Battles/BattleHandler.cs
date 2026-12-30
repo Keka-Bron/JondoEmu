@@ -468,7 +468,7 @@ public sealed partial class BattleHandler(
         BattleSheet sheet = SheetOf(battle);
         foreach (BattlePlayer player in battle.Players.Values)
         {
-            Prize prize = BattlePrizes.For(battle.Level, battle.Territory.Id, player);
+            Prize prize = BattlePrizes.For(battle.Level, battle.Territory.Id, player, won: player.Side == (taken ? Battle.Attackers : Battle.Defenders));
             if (!prize.IsEmpty)
                 prize = prizes.Add(prize);
             foreach (WakfuConnection client in battle.Inside.Where(each => each.Value == player).Select(each => each.Key))

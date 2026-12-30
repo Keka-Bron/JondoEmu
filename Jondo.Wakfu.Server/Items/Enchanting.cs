@@ -78,25 +78,32 @@ public static class Enchanting
     }
 
     /// <summary>What an item gets when another one like it is given up.</summary>
-    public static OwnedItem? Improved(OwnedItem item, Item kind, SacrificeRequest asked, Random dice) => asked.For switch
+    /// <param name="sublimationOf">What each sublimation asks for: with one, only the sockets it needs keep their colour.</param>
+    public static OwnedItem? Improved(OwnedItem item, Item kind, SacrificeRequest asked, Random dice, Func<int, Sublimation?> sublimationOf) => asked.For switch
     {
         _ when item.Sockets.Count == 0 => null,
         SacrificeFor.Charges when item.Charges == 0 => item with { Charges = ChargesEach },
         SacrificeFor.Socket when item.Sockets.Count < kind.MostSockets => WithSockets(item, item.Sockets.Count + 1, dice),
         SacrificeFor.Colour when asked.Socket < item.Sockets.Count && asked.Colour is >= SocketRolls.Red and <= SocketRolls.Blue && item.Sockets[asked.Socket] is { Shards: 0 } socket
-            && socket.Colour != asked.Colour && socket.Colour != SocketRolls.White && item.Sublimation == 0 =>
+            && socket.Colour != asked.Colour && socket.Colour != SocketRolls.White && !Holds(item, asked.Socket, item.Sublimation == 0 ? null : sublimationOf(item.Sublimation)) =>
             item with { Sockets = [.. item.Sockets.Select((each, at) => at == asked.Socket ? new Socket(asked.Colour) : each)] },
         _ => null,
     };
+
+    /// <summary>Whether a sublimation would not go with its item any more without the colour of one of the sockets.</summary>
+    private static bool Holds(OwnedItem item, int socket, Sublimation? sublimation) =>
+        sublimation is not null && !FitsColours(sublimation, [.. item.Sockets.Select((each, at) => at == socket ? 0 : each.Colour)]);
 
     /// <summary>Whether a sublimation can go with an item.</summary>
     public static bool Suits(Sublimation sublimation, OwnedItem item, Item kind) => sublimation switch
     {
         { Epic: true } => kind.Rarity == Item.Epic,
         { Relic: true } => kind.Rarity == Item.Relic,
-        _ => item.Sockets.Count > 0 && Enumerable.Range(0, Math.Max(0, item.Sockets.Count - sublimation.Colours.Count + 1)).Any(from =>
-            sublimation.Colours.Select((colour, at) => colour == 0 || item.Sockets[from + at].Colour is var has && (has == SocketRolls.White || has == colour)).All(fits => fits)),
+        _ => item.Sockets.Count > 0 && FitsColours(sublimation, [.. item.Sockets.Select(socket => socket.Colour)]),
     };
+
+    private static bool FitsColours(Sublimation sublimation, int[] colours) => Enumerable.Range(0, Math.Max(0, colours.Length - sublimation.Colours.Count + 1)).Any(from =>
+        sublimation.Colours.Select((colour, at) => colour == 0 || colours[from + at] is var has && (has == SocketRolls.White || has == colour)).All(fits => fits));
 
     public static OwnedItem? Sublimated(OwnedItem item, Item kind, Item with) =>
         with.Sublimation is not { } sublimation || !Suits(sublimation, item, kind) || with.Id == (sublimation.IsSpecial ? item.SpecialSublimation : item.Sublimation) ? null

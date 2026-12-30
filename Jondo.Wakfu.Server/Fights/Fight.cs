@@ -892,6 +892,13 @@ public sealed partial class Fight
                 if (!fighter.Alive || fighter.Gone || Over)
                     return false;
             }
+            // Its client does nothing by itself with an effect that casts (fdo, whose method eKt.a is empty there): without being told of the
+            // cast it only shows the blows, and whoever gives them stands still. INFERRED for the players' own, which stay as they were.
+            if (fighter.Who.Kind == ActorKind.Monster)
+            {
+                Tell(new SpellCast(Id, NextNumber(), fighter.Id, Casting.Uid, Casting.Id, Casting.Level, cell));
+                Tell(new SpellCastNotice(Id, NextNumber(), fighter.Id, Casting.Uid, Casting.Id, Casting.Level, cell));
+            }
             new SpellRun(this, Casting).Go(fighter, cell);
             return true;
         }

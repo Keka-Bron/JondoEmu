@@ -117,6 +117,9 @@ public sealed class GamesPageTests : IDisposable
             Assert.False(deed.IsChecked);                                                   // a server that had them on goes on as it was
             deed.IsChecked = true;
         }
+
+        Assert.True(Find<ToggleSwitch>(page, "EnvironmentalQuests").IsChecked);
+        Find<ToggleSwitch>(page, "EnvironmentalQuests").IsChecked = false;
         Find<NumericUpDown>(page, "BotsMax").Value = 45;
         Find<ComboBox>(page, "Calendar").SelectedIndex = (int)WakfuCalendar.Season3;
         Find<TextBox>(page, "WelcomeMessage").Text = "Hello";
@@ -126,7 +129,7 @@ public sealed class GamesPageTests : IDisposable
             ExperienceBonusPercent = 110, CraftExperienceBonusPercent = 120, DropBonusPercent = 130, KamasBonusPercent = 140, CharactersPerAccount = 7,
             StartingLevel = 60, StartingKamas = 5000, Hardcore = true, Calendar = WakfuCalendar.Season3, SimulatedPlayers = true, SimulatedPlayersMax = 45,
             SimulatedTrade = true, SimulatedPolitics = true, SimulatedPatrols = true, SimulatedBattles = true,
-            WelcomeMessage = "Hello", ChestTabs = 24, RareResourcePercent = 5, RareFishPercent = 30, Shop = true, AscensionSeed = true,
+            WelcomeMessage = "Hello", ChestTabs = 24, RareResourcePercent = 5, RareFishPercent = 30, Shop = true, AscensionSeed = true, EnvironmentalQuests = false,
         }, _wakfu.Load());
 
         // A file from before there was a number for the fish says how much oftener than usual both came.

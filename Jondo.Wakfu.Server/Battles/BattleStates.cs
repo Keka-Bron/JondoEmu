@@ -52,13 +52,30 @@ internal static class BattlePrizes
 
     private static readonly Dictionary<int, int> First = new() { [80] = 24369, [110] = 24741, [140] = 24746, [170] = 24750, [200] = 24754, [230] = 27988, [245] = 32327 };
 
-    /// <summary>Ours: how much each mark gives, for the client only says that it is more with a better one. The experience is in hundredths of the level somebody really has.</summary>
-    private const int MeritEach = 100, OrbsEach = 25, ExperienceEach = 5;
+    /// <summary>
+    /// What the game has been seen to give, the same in brackets 81-110, 111-140, 201-230 and 231-245: 2 chests, always; with an A, 2,800 merit
+    /// and 2,240 orbs for a victory; with a B, 2,000 and 1,680 for a victory, 1,000 and 720 for a defeat. INFERRED: the marks and results nobody
+    /// has shown (C, D and a defeat with an A) follow the straight line that goes through those: so many orbs a stage, and half the merit for a defeat.
+    /// </summary>
+    private const int Chests = 2, OrbsOfVictory = 560, OrbsOfDefeat = 240, FirstMerit = 200, MeritEach = 400;
 
-    public static Prize For(int level, int territory, BattlePlayer player)
+    /// <summary>
+    /// Ours: the hundredths of the level somebody really has that a stage gives. Of the experience only two figures are known, without the level
+    /// of who got the lower one: 61,503,043 with a B in a defeat, and the most an int holds with an A in a victory at level 245. So it stops
+    /// there as well, and a defeat gives of it what it gives of the orbs.
+    /// </summary>
+    private const int ExperienceEach = 5;
+
+    public static Prize For(int level, int territory, BattlePlayer player, bool won)
     {
         int stage = From.Count(each => player.Score >= each);
-        var prize = new Prize(0, player.Id, PrizeOrigin.Battle, territory, stage > 0 && First.TryGetValue(level, out int chest) ? [(chest + stage - 1, 1)] : []);
-        return prize with { Merit = stage * MeritEach, Orbs = stage * OrbsEach, Experience = (Data.Experience.Of(player.Level + 1) - Data.Experience.Of(player.Level)) * stage * ExperienceEach / 100 };
+        if (stage == 0)
+            return new Prize(0, player.Id, PrizeOrigin.Battle, territory, []);
+        long experience = (Data.Experience.Of(player.Level + 1) - Data.Experience.Of(player.Level)) * stage * ExperienceEach / 100;
+        return new Prize(0, player.Id, PrizeOrigin.Battle, territory, First.TryGetValue(level, out int chest) ? [(chest + stage - 1, Chests)] : [])
+        {
+            Merit = (FirstMerit + (stage - 1) * MeritEach) * (won ? 2 : 1), Orbs = stage * (won ? OrbsOfVictory : OrbsOfDefeat),
+            Experience = Math.Min(int.MaxValue, won ? experience : experience * OrbsOfDefeat / OrbsOfVictory),
+        };
     }
 }

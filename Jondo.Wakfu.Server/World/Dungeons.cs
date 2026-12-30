@@ -234,7 +234,7 @@ public sealed class Dungeons
         var placement = new Placement(area.World, plan.Last, true,
             [(34, -13), (34, -12), (34, -11), (35, -13), (35, -12), (35, -11)],
             [(41, -11), (37, -16), (39, -17), (38, -12), (40, -14), (38, -9), (43, -14), (40, -9)])
-            { FirstMonster = area.Leader };
+            { FirstMonster = area.Leader, FirstRow = -20 };
         if (CellNear(plan.Rooms[plan.Last], placement.Middle) is not { } start)
             return area;
         return area with

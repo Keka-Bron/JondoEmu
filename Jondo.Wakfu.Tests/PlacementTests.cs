@@ -31,6 +31,7 @@ public sealed class PlacementTests
         Assert.NotNull(arena.Share(placement));
         Assert.Equal(6, arena.All.Count(c => arena.SideOf(c) == 0));
         Assert.Equal(8, arena.All.Count(c => arena.SideOf(c) == 1));
+        Assert.Equal(-20, arena.All.Min(c => c.Y));                  // and it does not go on into the passage
         Assert.All(placement.Players, c => Assert.Equal(-8, arena.At(c.X, c.Y)!.Value.Altitude));
         var player = new Challenger(1, ActorKind.Player, 1, 20, placement.Start);
         Challenger[] enemies = [.. area.Monsters.Select((id, i) =>

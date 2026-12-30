@@ -11,7 +11,7 @@ public sealed partial class Arena
 {
     /// <summary>The ground of a fight whose cells are those the game has.</summary>
     public static Arena Of(Placement placement, WorldMaps? maps, Func<int, int, bool>? shut = null, Func<Cell, bool>? taken = null) =>
-        new(placement.Start, maps, centre: placement.Middle, shut: shut, taken: taken);
+        new(placement.Start, maps, centre: placement.Middle, shut: placement.FirstRow is { } first ? (x, y) => y < first || shut?.Invoke(x, y) == true : shut, taken: taken);
 
     /// <summary>Gives each side the cells the game has for it.</summary>
     /// <returns>The middles of the two sides; null when this ground has not them, and then nothing is given.</returns>

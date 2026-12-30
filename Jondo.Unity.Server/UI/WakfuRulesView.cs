@@ -36,7 +36,8 @@ internal sealed class WakfuRulesView(Language language, GameSettings<WakfuRules>
             Toggle("WakfuShop", "WakfuShopHint", r.Shop, v => Edited = Edited with { Shop = v }),
             Toggle("AscensionSeed", "AscensionSeedHint", r.AscensionSeed, v => Edited = Edited with { AscensionSeed = v })));
         yield return ("Events", () => Card("EventsCard",
-            Choice("Calendar", "CalendarHint", Dates, r.Calendar, v => Edited = Edited with { Calendar = v })));
+            Choice("Calendar", "CalendarHint", Dates, r.Calendar, v => Edited = Edited with { Calendar = v }),
+            Toggle("EnvironmentalQuests", "EnvironmentalQuestsHint", r.EnvironmentalQuests, v => Edited = Edited with { EnvironmentalQuests = v })));
         yield return ("Bots", () => Bots("BotsWakfuHint", r.SimulatedPlayers, r.SimulatedPlayersMax,
             v => Edited = Edited with { SimulatedPlayers = v }, v => Edited = Edited with { SimulatedPlayersMax = v }, maximum: 10000,
             Toggle("BotsTrade", "BotsTradeHint", r.SimulatedTrade, v => Edited = Edited with { SimulatedTrade = v }),

@@ -66,9 +66,11 @@ public sealed class EnchantingHandler(ItemHandler items, Scenery scenery, Action
             await WaitingItems.KeepAsync(client, own.Apart(Enchanting.Shards, left));
     }
 
+    /// <summary>Its client offers whatever is of the same kind and in a bag, bound to somebody or with a lock on it as well, unless it has a sublimation (bsJ.a, bss.dHs).</summary>
     private Task SacrificeAsync(WakfuConnection client, SacrificeRequest asked) => DoAsync(client, asked.Item, atTable: true, (item, kind, news) =>
     {
-        if (items.With(client, asked.Other) is not { } belongings || belongings.Find(asked.Other) is not { Bag: > 0, Locked: false } other || other.Uid == item.Uid || other.Kind != item.Kind || Enchanting.Improved(item, kind, asked, Random.Shared) is not { } after)
+        if (items.With(client, asked.Other) is not { } belongings || belongings.Find(asked.Other) is not { Bag: > 0, Sublimation: 0, SpecialSublimation: 0 } other || other.Uid == item.Uid || other.Kind != item.Kind
+            || Enchanting.Improved(item, kind, asked, Random.Shared, id => items.Book?.Items.GetValueOrDefault(id)?.Sublimation) is not { } after)
             return null;
         news.AddRange(belongings.Remove(other.Uid, 1));
         return after;

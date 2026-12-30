@@ -60,6 +60,12 @@ public sealed record WakfuRules
     /// <summary>Whether that shop sells the seed that takes a character to the highest level at once.</summary>
     public bool AscensionSeed { get; init; }
 
+    /// <summary>
+    /// Whether the environmental quests of the territories come by themselves to whoever is about, as in the game. Without it only those
+    /// come that a quest somebody has been given asks for, and those a governor has paid for.
+    /// </summary>
+    public bool EnvironmentalQuests { get; init; } = true;
+
     /// <summary>Which part of the year the world is in.</summary>
     public WakfuCalendar Calendar { get; init; }
 

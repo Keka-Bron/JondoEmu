@@ -57,7 +57,8 @@ public static class MonsterMind
     private static void RoyalTofu(Fight fight, Fighter self)
     {
         bool Enemy(Fighter f) => f.Team != self.Team && f.Present && f.Visible && f.CarriedBy is null;
-        if (fight.Fighters.Count(f => Enemy(f) && f.Who.Kind == ActorKind.Player && self.DistanceTo(f) <= 2) >= 2
+        // In the state they come with (4414 of the client) the cry has been given already, as the turn began, and does not count as its one use.
+        if (self.InState(4414) is null && fight.Fighters.Count(f => Enemy(f) && f.Who.Kind == ActorKind.Player && self.DistanceTo(f) <= 2) >= 2
             && self.Castable.FirstOrDefault(s => s.Id == 1155) is { } cry)
             fight.Cast(self, cry, self.Cell);
 

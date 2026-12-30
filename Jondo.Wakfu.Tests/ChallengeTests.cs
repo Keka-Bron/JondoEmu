@@ -2,10 +2,12 @@ using System.Net;
 using System.Net.Sockets;
 using Jondo.Wakfu.Protocol;
 using Jondo.Wakfu.Protocol.Messages;
+using Jondo.Wakfu.Protocol.Wire;
 using Jondo.Wakfu.Server.Crafts;
 using Jondo.Wakfu.Server;
 using Jondo.Wakfu.Server.Characters;
 using Jondo.Wakfu.Server.Data;
+using Jondo.Wakfu.Server.Quests;
 using Jondo.Wakfu.Server.World;
 
 namespace Jondo.Wakfu.Tests;
@@ -34,6 +36,85 @@ public sealed class ChallengeTests
         IReadOnlyDictionary<int, IReadOnlyList<(int Challenge, string When)>> lists = Challenge.Lists(folder);
         Assert.All(lists.Values.SelectMany(list => list), each => Assert.True(all.ContainsKey(each.Challenge)));
         Assert.True(Protector.All(folder).Count(each => lists.ContainsKey(each.Challenges)) > 90);
+    }
+
+    /// <summary>
+    /// The environmental quests come by themselves, as the client and its news of 1.90 and 1.92 have them, unless who runs the server does
+    /// not want it: then only what a quest somebody has been given asks for does.
+    /// </summary>
+    [Fact]
+    public async Task Without_the_setting_only_what_a_quest_waits_for_comes_up()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        Assert.True(new WakfuRules().EnvironmentalQuests);
+        var rules = new WakfuRules { EnvironmentalQuests = false };
+        var clock = new LaterClock();
+        using var store = new CharacterStore();
+        var said = new System.Collections.Concurrent.ConcurrentQueue<string>();
+        await using var server = new WakfuServer(new WakfuSettings { Port = 0, Rules = () => rules }, new FakeAccounts(), store.Storage, said.Enqueue, clock);
+        server.UseClient(folder);
+        IReadOnlyDictionary<int, Challenge> all = Challenge.All(folder);
+        var lists = Challenge.Lists(folder);
+        QuestBook book = server.Parts.Quests.Book!;
+        // A land, one that can come up there, and the quest that asks for it.
+        Territories lands = server.Parts.Population.Monsters!.Territories!;
+        (Protector land, Place place, int goal, int challenge) = (
+            from world in lands.All.Where(each => lists.GetValueOrDefault(each.Protector.Challenges)?.Any(entry => book.ByChallenge.Contains(entry.Challenge)) == true).Select(each => each.World).Distinct()
+            from each in lands.Of(world)
+            where each.Ground.Count > 0 && lists.ContainsKey(each.Protector.Challenges)
+            from entry in lists[each.Protector.Challenges]
+            where entry.When.Trim().Length == 0 && all[entry.Challenge].Kind is not (ChallengeKind.Archmonster or ChallengeKind.Hordes) && all[entry.Challenge].Of("ressourceRefId") > 0 && lands.At(each.Ground[0])?.Id == each.Protector.Id
+            from wanted in book.ByChallenge[entry.Challenge]
+            orderby each.Protector.Id, entry.Challenge
+            select (each.Protector, each.Ground[0], wanted, entry.Challenge)).First();
+        long id = store.Add(new WakfuCharacter(0, 3, "Belnador", 8, [1, 2], place) { IsNew = false, Experience = Experience.Of(Math.Max(1, all[challenge].MinLevel)) })!.Id;
+        server.Start();
+        (FakeClient client, _) = await FakeClient.ArriveAsync(server.Port, "one");
+        using FakeClient closes = client;
+        await client.SayAsync("CharacterSelectionRequest", 2, new WireWriter().Long(id).LongText("Belnador").ToArray());
+        await client.WaitForAsync("EnterWorld");
+        await client.SayAsync("PlayerLanguage", 3, "en"u8.ToArray());
+        await client.WaitForAsync("ActorSpawnPhase");
+        // Whoever says nothing for long is taken for gone.
+        async Task LaterAsync(double minutes)
+        {
+            clock.Later += TimeSpan.FromMinutes(minutes);
+            await client.SayAsync("PlayedTimeRequest", 3, []);
+            await client.WaitForAsync("PlayedTime");
+            await server.Challenges.StepAsync();
+            Assert.Single(server.Parts.Population.Everybody());
+        }
+
+        async Task<bool> ComesAsync()
+        {
+            for (int turn = 0; turn < 12; turn++)
+            {
+                await LaterAsync(1.1);
+                if (server.Challenges.IsRunning(land.Id))
+                    return true;
+            }
+
+            return false;
+        }
+
+        Assert.False(await ComesAsync());
+        WakfuConnection side = server.Parts.Population.Everybody().Single();
+        QuestLog log = side.Quests!;
+        log.Started[book.OfGoal[goal].Id] = clock.GetUtcNow().ToUnixTimeMilliseconds();
+        Assert.True(server.Parts.Quests.WantsChallenge(side, challenge));
+        Assert.Equal(land.Id, lands.At(side.Character!.Place)?.Id);
+        Assert.True(await ComesAsync(), $"challenge {challenge} of {land.Id} at {place}, level {all[challenge].MinLevel}: {string.Join(" | ", said.TakeLast(6))}");
+
+        // It is over, the quest too, and with the setting back they come as always.
+        log.Goals.UnionWith(book.OfGoal[goal].Goals.Select(each => each.Id));
+        log.Finished[book.OfGoal[goal].Id] = 1;
+        while (server.Challenges.IsRunning(land.Id))
+            await LaterAsync(1.1);
+
+        Assert.False(await ComesAsync());
+        rules = rules with { EnvironmentalQuests = true };
+        Assert.True(await ComesAsync());
     }
 
     [Fact]

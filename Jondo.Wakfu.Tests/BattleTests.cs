@@ -138,6 +138,27 @@ public sealed class BattleTests : IAsyncLifetime
         Assert.Empty(_store.Storage.Prizes.Of(id));              // a stage below the first chest
     }
 
+    /// <summary>What players have been shown by the game at the end of a battle; the brackets change only which chest it is.</summary>
+    [Theory]
+    [InlineData(230, 1300, true, 27991, 2_800, 2_240)]
+    [InlineData(140, 1300, true, 24749, 2_800, 2_240)]
+    [InlineData(245, 700, true, 32329, 2_000, 1_680)]
+    [InlineData(110, 700, false, 24743, 1_000, 720)]
+    public void The_prizes_are_those_the_game_gives(int bracket, int score, bool won, int chest, int merit, int orbs)
+    {
+        Prize prize = BattlePrizes.For(bracket, 7, new BattlePlayer(5, 0, 30) { Score = score, Level = 245 }, won);
+        Assert.Equal((chest, 2), Assert.Single(prize.Items));
+        Assert.Equal((merit, orbs), (prize.Merit, prize.Orbs));
+        if (score == 1300)
+            Assert.Equal(int.MaxValue, prize.Experience);                    // the client cannot tell more
+        foreach (int less in new[] { 50, 300 })                              // each mark is worth less than the one above, and a defeat less than a victory
+        {
+            Prize low = BattlePrizes.For(bracket, 7, new BattlePlayer(5, 0, 30) { Score = less, Level = 245 }, won), lost = BattlePrizes.For(bracket, 7, new BattlePlayer(5, 0, 30) { Score = less, Level = 245 }, false);
+            Assert.True(low.Merit < prize.Merit && low.Orbs < prize.Orbs && low.Experience <= prize.Experience);
+            Assert.True(lost.Merit > 0 && lost.Merit <= low.Merit && lost.Orbs <= low.Orbs && lost.Experience <= low.Experience);
+        }
+    }
+
     [Theory]
     [InlineData(49, 0, 0)]
     [InlineData(50, 24369, 1)]
@@ -146,13 +167,13 @@ public sealed class BattleTests : IAsyncLifetime
     {
         const int level = 90, orb = 24268;
         long id = _store.Add(new WakfuCharacter(0, FakeAccounts.Staff.Length, "Belnador", 8, [1, 2], new Place(527, 8, 53, 0)) { IsNew = false, Nation = 30, Experience = Experience.Of(level) })!.Id;
-        Prize prize = BattlePrizes.For(80, 7, new BattlePlayer(id, 0, 30) { Score = score, Level = level });
-        Assert.Equal(times > 0 ? [(chest, 1)] : [], prize.Items);
+        Prize prize = BattlePrizes.For(80, 7, new BattlePlayer(id, 0, 30) { Score = score, Level = level }, won: true);
+        Assert.Equal(times > 0 ? [(chest, 2)] : [], prize.Items);
         Assert.Equal(times == 0, prize.IsEmpty);
         if (times == 0)
             return;
-        Prize one = BattlePrizes.For(80, 7, new BattlePlayer(id, 0, 30) { Score = 50, Level = level });
-        Assert.Equal((one.Merit * times, one.Orbs * times), (prize.Merit, prize.Orbs));
+        Prize one = BattlePrizes.For(80, 7, new BattlePlayer(id, 0, 30) { Score = 50, Level = level }, won: true);
+        Assert.Equal(one.Orbs * times, prize.Orbs);
         Assert.True(prize.Merit > 0 && prize.Orbs > 0 && prize.Experience > 0);
 
         // It waits as it is, and all of it comes with the button that takes everything.

@@ -267,6 +267,9 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
                                where challenge is not null && challenge.Kind != ChallengeKind.Archmonster
                                    && MayOffer(challenge, entry.When.Trim(), Current) && CanBe(challenge)
                                select challenge];
+        // Whoever runs the server may not want them to come by themselves: then only what a quest of somebody there waits for does, and what has been bought.
+        if (!quests.Rules().EnvironmentalQuests)
+            usual = [.. usual.Where(each => zone.Inside.Any(client => quests.WantsChallenge(client, each.Id)))];
         Challenge[] suited = zone.Inside.Count == 0 ? usual : [.. usual.Where(each => zone.Inside.Any(client => Suits(each, client)))];
         return One([.. suited.Where(each => each.Id != zone.Last)]) ?? One(suited) ?? One(bought);
     }

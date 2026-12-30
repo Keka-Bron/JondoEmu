@@ -760,6 +760,71 @@ public sealed partial class HeroTests
         Assert.All(new[] { _first, _hero }, id => Assert.Contains(goal, _store.Storage.Quests.Of(id).Goals));
     }
 
+    /// <summary>
+    /// The other thing Airyna offers, "Fight a Mr. Punchy": one that lasts a million, whose state gives each player at first her own
+    /// one (9235) and with it the six spells of the fourth bar. Nothing is won there and giving up costs nothing.
+    /// </summary>
+    [Fact]
+    public async Task A_player_trains_with_the_doll_of_a_million_health_and_the_spells_that_go_with_it()
+    {
+        if (MapTests.Client is null)
+            return;
+        const int airyna = 5460, train = 1252, doll = 2335, isDoll = 4455, enchantment = 9235, bar = 3, sturdier = 9250;
+        const int teleports = 8553, hurts = 8554, heals = 8555, armours = 8556, resists = 8557, calls = 8558;
+        _store.Save(Kept(_first) with { Place = new Place(1388, 0, -17, 0) });
+        using FakeClient client = await EnterWithHeroAsync();
+        WakfuConnection me = Of(Player);
+        long experience = me.Character!.Experience;
+        await client.SayAsync("NpcActionRequest", WorldChannel, new WireWriter().Long(_server.Parts.Residents.Find(1388, airyna)!.Value.Id).Long(train).ToArray());
+        await client.WaitForAsync("FightCreationEnd");
+        Fight fight = _server.Parts.Fights.Of(me)!;
+        Fighter bag = Assert.Single(fight.Fighters, each => each.Team == 1);
+        Assert.Equal((doll, 1_000_000), (bag.Who.Breed, bag.Health));
+        await client.SayAsync("FightReadyRequest", WorldChannel, new WireWriter().Bool(true).ToArray());
+        await client.WaitForAsync("FighterTurnStart");
+
+        Assert.NotNull(bag.InState(isDoll));
+        Assert.Null(bag.InState(enchantment));
+        Fighter[] ours = [.. fight.Fighters.Where(each => each.Team == 0)];
+        Assert.Equal(2, ours.Length);                                                // it is no lesson: the heroes come too
+        foreach (Fighter one in ours)
+        {
+            Assert.NotNull(one.InState(enchantment));
+            Assert.Equal([teleports, hurts, heals, armours, resists, calls], one.Lasting.Where(each => each.Lends is not null && each.Detail.Contains((19, bar))).Select(each => each.Lends!.Id));
+        }
+
+        Fighter mine = ours.Single(each => each.Id == _first);
+        FightSpell Lent(int id) => mine.Castable.Single(each => each.Id == id);
+        fight.Cast(mine, Lent(hurts), bag.Cell);
+        Assert.Equal(500_000, bag.Health);
+        fight.Cast(mine, Lent(heals), bag.Cell);
+        Assert.Equal(1_000_000, bag.Health);
+        fight.Cast(mine, Lent(armours), bag.Cell);
+        Assert.True(bag.Armor > 0);
+        fight.Cast(mine, Lent(resists), bag.Cell);
+        Assert.Equal(1, bag.InState(sturdier)?.Level);
+        var free = new Cell(3, -13, bag.Cell.Altitude);
+        fight.Cast(mine, Lent(calls), free);
+        Fighter another = Assert.Single(fight.Fighters, each => each.Who.Breed == doll && each != bag);
+        Assert.Equal(free, another.Cell);
+        Assert.NotNull(another.InState(isDoll));
+        int side = another.Team;
+        fight.Cast(mine, Lent(calls), free);
+        Assert.Equal(1 - side, another.Team);
+        var there = new Cell(-3, -13, bag.Cell.Altitude);
+        fight.Cast(mine, Lent(teleports), there);
+        Assert.Equal(there, mine.Cell);
+
+        client.Heard.Clear();
+        await client.SayAsync("FightGiveUpRequest", WorldChannel, []);
+        await client.WaitForAsync("FightReport");
+        await SettleAsync(client);
+        Assert.Equal(experience, me.Character!.Experience);
+        Assert.DoesNotContain(client.Heard, each => each.Name == "InventoryChanges");
+        Assert.Equal(new Place(1388, there.X, there.Y, 0), me.Character.Place);      // where it stood, and on its feet
+        Assert.False(client.HasHeard("CharacterDeath", _first));
+    }
+
     /// <summary>The players that have come into sight.</summary>
     private static IEnumerable<long> Spawned(FakeClient client) => client.Heard.Where(each => each.Name == "ActorSpawn").SelectMany(each =>
     {

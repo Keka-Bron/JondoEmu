@@ -259,6 +259,11 @@ public sealed partial class QuestHandler(
         await CountAsync(team, how => how.AnyChallenge ? 1 : 0);
     }
 
+    /// <summary>Whether a quest that somebody has been given, or one of those with it, still waits for that challenge or for any of them.</summary>
+    public bool WantsChallenge(WakfuConnection client, int challenge) => Book is { } book && DoersOf(client).Any(who =>
+        book.ByChallenge[challenge].Concat(content.Counters.Where(counter => counter.Value.AnyChallenge).SelectMany(counter => book.ByCount[counter.Key]))
+            .Any(goal => !who.Quests.Goals.Contains(goal) && book.OfGoal.TryGetValue(goal, out Quest? quest) && who.Quests.Started.ContainsKey(quest.Id) && QuestionsOf(who)?.IsRunning(quest.Id) == true));
+
     /// <summary>Something has been made.</summary>
     // Client category 940. The seal is a character reward for the six master achievements.
     internal static readonly (int Craft, int Apprentice, int Master, int Seal)[] HarvestGoals =
