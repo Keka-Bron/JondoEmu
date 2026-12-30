@@ -12,7 +12,7 @@ public static class BundledClientMods
     private static readonly string[] LegacyDllNames = ["Cazacabezas.dll", "Heroes.dll"];
 
     // Ours, by name: somebody may have copied the usual client's into another one by hand.
-    private static readonly string[] OwnDllNames = ["Cazacabezas.dll", "Heroes.dll", "Headhunters.dll", "NpcPortraits.dll", "JondoOpenWorld.dll"];
+    private static readonly string[] OwnDllNames = ["Cazacabezas.dll", "Heroes.dll", "Headhunters.dll", "NpcPortraits.dll", "JondoOpenWorld.dll", "StuffHelper.dll"];
 
     public static IReadOnlyDictionary<string, string> Discover(string root)
     {

@@ -23,7 +23,8 @@ internal sealed class WakfuAccounts : IWakfuAccounts
     }
 
     private static LoginAnswer Admit(DatabaseManager.DbAccount account)
-        => Sanctions.IsBanned(account.Id)
+        // The client's text for a banned account is the nearest known to one that is not active.
+        => Sanctions.IsBanned(account.Id) || !DatabaseManager.IsAccountActive(account.Id)
             ? new LoginAnswer(LoginCode.Banned, null)
             : new LoginAnswer(LoginCode.Accepted, new WakfuAccount(account.Id, account.Login, NicknameOf(account))
             {

@@ -577,6 +577,7 @@ namespace Jondo.Unity.Server.Network
             GameEntryService entryService, CharacteristicsHandler? characteristics = null)
         {
             if (frame?.Content is not Game.GameRequest gameRequest || frame.Uid is null) return GameEntryResult.Unhandled;
+            if (Managers.EpicMode.Refuses(session, gameRequest)) return GameEntryResult.Handled;
             if (await WorkshopDispatch.TryHandleAsync(session, gameRequest, frame.Uid.Value)) return GameEntryResult.Handled;
             if (await BreedingDispatch.TryHandleAsync(session, gameRequest, frame.Uid.Value)) return GameEntryResult.Handled;
             if (await AppearanceDispatch.TryHandleAsync(session, gameRequest, frame.Uid.Value)) return GameEntryResult.Handled;
@@ -607,6 +608,10 @@ namespace Jondo.Unity.Server.Network
                     or Game.MapInformationRequest or Game.FightPingsRequest or Game.PingRequest
                     or Game.ChatChannelSubscriptionRequest or Game.ReloginRequest:
                     return await entryService.HandleAsync(frame);
+#if !JONDO_MODERN_PROTOCOL
+                case Game.CharacterReplayRequest or Game.CharacterReplayWithRemodelRequest:
+                    return await entryService.HandleAsync(frame);
+#endif
                 case Game.CharacterCreationRequest create:
                     if (session.IsAuthenticated) await CharacterCreationHandler.CreateAsync(session, create);
                     break;

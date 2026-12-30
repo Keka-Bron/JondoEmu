@@ -1,0 +1,22 @@
+{
+  "id": "stuffhelper",
+  "description": {
+    "es": "Añade una ventana (Ctrl+F6) para preparar el equipamiento de un personaje: búscalo entre los de Huz, impórtalo de Dofusbook o móntalo casilla a casilla. Muestra lo que llevas, lo que tienes guardado y dónde, los bonus, y los recursos que faltan para fabricar el resto.",
+    "en": "Adds a window (Ctrl+F6) to plan a character's equipment: search Huz's sets, import one from Dofusbook, or build it slot by slot. It shows what you wear, what you have stored and where, the bonuses, and the resources missing to craft the rest.",
+    "fr": "Ajoute une fenêtre (Ctrl+F6) pour préparer l'équipement d'un personnage : cherche parmi les stuffs de Huz, importe depuis Dofusbook ou compose case par case. Elle montre ce que tu portes, ce que tu as en stock et où, les bonus, et les ressources qui manquent pour fabriquer le reste.",
+    "pt": "Adiciona uma janela (Ctrl+F6) para preparar o equipamento de um personagem: procure entre os do Huz, importe do Dofusbook ou monte espaço por espaço. Mostra o que você usa, o que tem guardado e onde, os bônus, e os recursos que faltam para fabricar o resto."
+  },
+  "version": "1.0.0",
+  "serverApiVersion": 2,
+  "serverAssembly": "StuffHelper.Server.dll",
+  "clientAsset": "StuffHelper.dll",
+  "settings": {
+    "name": "StuffHelper",
+    "title": {
+      "es": "StuffHelper",
+      "en": "StuffHelper",
+      "fr": "StuffHelper",
+      "pt": "StuffHelper"
+    }
+  }
+}

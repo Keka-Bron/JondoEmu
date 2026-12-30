@@ -67,7 +67,8 @@ internal static partial class Dofus2Game
     private static async Task TicketAsync(Dofus2Connection connection, AuthenticationTicketMessage message)
     {
         var ticket = Dofus2Auth.RedeemTicket(message.Ticket);
-        if (ticket is null)
+        // Or the account was banned or deactivated since the ticket was given.
+        if (ticket is null || ShutOut(ticket.AccountId))
         {
             await connection.SendAsync(new AuthenticationTicketRefusedMessage());
             connection.Close();
@@ -97,6 +98,8 @@ internal static partial class Dofus2Game
             new TrustStatusMessage { Trusted = true });
         await DropOthersAsync(connection);
     }
+
+    private static bool ShutOut(long account) => Managers.Sanctions.IsBanned(account) || !DatabaseManager.IsAccountActive(account);
 
     /// <summary>The last one played first: after creating a character the client enters with the first of the list.</summary>
     internal static List<DbCharacter> Characters(Dofus2Connection connection) =>
@@ -206,6 +209,12 @@ internal static partial class Dofus2Game
 
     private static async Task SelectAsync(Dofus2Connection connection, long characterId)
     {
+        // Banned or deactivated at the character list, where nothing else puts him out (Dofus2World.Online).
+        if (ShutOut(connection.AccountId))
+        {
+            connection.Close();
+            return;
+        }
         var character = Characters(connection).FirstOrDefault(c => c.Id == characterId);
         if (character is null)
         {

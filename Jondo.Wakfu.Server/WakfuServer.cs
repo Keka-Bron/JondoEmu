@@ -755,6 +755,12 @@ public sealed partial class WakfuServer : IAsyncDisposable
     /// <summary>Whether somebody is here with that account, choosing a character or playing.</summary>
     public bool IsHere(long account) => _open.Keys.Any(client => client.Account?.Id == account);
 
+    /// <summary>Cuts off whoever is here with that account.</summary>
+    public void Disconnect(long account)
+    {
+        foreach (var client in _open.Keys.Where(client => client.Account?.Id == account).ToList()) client.HangUp();
+    }
+
     private async Task ServeAsync(TcpClient socket)
     {
         using (socket)

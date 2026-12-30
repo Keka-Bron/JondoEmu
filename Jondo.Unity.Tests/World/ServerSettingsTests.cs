@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using System.Threading.Tasks;
+using Jondo.Unity.Launcher;
 using Jondo.Unity.Protocol;
 using Game = Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server;
@@ -52,6 +53,49 @@ namespace Jondo.Unity.Tests.World
             finally
             {
                 ServerSettings.UseForTests(new ServerSettings());
+            }
+        }
+
+        /// <summary>Files saved before there was an Epic mode have the usual number written: turned on later, the client's Epic screens need theirs.</summary>
+        [Theory]
+        [InlineData("{\"ServerId\":290}", true)]
+        [InlineData("{}", true)]
+        [InlineData("{\"ServerId\":291}", false)]
+        public void The_usual_server_number_is_no_choice_when_a_server_turns_epic(string file, bool follows)
+        {
+            var settings = ServerSettings.Read(file);
+            int before = settings.ServerId;
+            settings.EpicServer = new EpicSettings { Enabled = true };
+            Assert.Equal(follows ? new ServerSettings { EpicServer = new EpicSettings { Enabled = true } }.ServerId : before, settings.ServerId);
+        }
+
+        /// <summary>Whoever signs up gets an account that can be used at once, unless the owner of the server says otherwise.</summary>
+        [Theory]
+        [InlineData("{}", true)]
+        [InlineData("{\"NewAccountsActive\":true}", true)]
+        [InlineData("{\"NewAccountsActive\":false}", false)]
+        public void The_settings_say_whether_a_new_account_is_active(string file, bool active)
+        {
+            if (!System.IO.File.Exists(Paths.WorldDb)) return;
+            string login = "new" + Guid.NewGuid().ToString("N")[..12];
+            try
+            {
+                ServerSettings.UseForTests(ServerSettings.Read(file));
+                string body = System.Text.Json.JsonSerializer.Serialize(new { usuario = login, clave = "a-password-1", apodo = login });
+                var answer = System.Text.Json.JsonDocument.Parse(ControlApi.Responder(ControlApi.Prefijo + "crear-cuenta", "POST", body)!.Value.Json).RootElement;
+                Assert.True(answer.GetProperty("bien").GetBoolean(), answer.ToString());
+                Assert.Equal(active, answer.GetProperty("activo").GetBoolean());
+                Assert.Equal(active, DatabaseManager.IsAccountActive(DatabaseManager.AccountIdOf(login)));
+            }
+            finally
+            {
+                ServerSettings.UseForTests(new ServerSettings());
+                using var db = new Microsoft.Data.Sqlite.SqliteConnection(Paths.AuthConnectionString);
+                db.Open();
+                using var clean = db.CreateCommand();
+                clean.CommandText = "DELETE FROM Accounts WHERE Login = $login;";
+                clean.Parameters.AddWithValue("$login", login);
+                clean.ExecuteNonQuery();
             }
         }
 

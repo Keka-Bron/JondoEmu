@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Jondo.Unity.Launcher;
 using Jondo.Unity.Server.Managers;
 
 namespace Jondo.Unity.Server.Network;
@@ -25,6 +26,8 @@ internal static partial class WebApi
                     return Ok(new
                     {
                         account = DetailsOf(account), id, role = DatabaseManager.GetAccountRole(id),
+                        active = DatabaseManager.IsAccountActive(id),
+                        ban = Sanctions.Of(id) is { } ban ? new { until = ban.UntilUtc } : null,
                         characters = DatabaseManager.GetCharactersByAccountId(id).Select(Summary),
                     });
                 case ["password"]:
@@ -44,10 +47,52 @@ internal static partial class WebApi
                     int ended = WebSessionStore.Current.CloseAll(id);
                     ActivityJournal.Current.Write("admin.web.logout", admin, details: new { account = id });
                     return Ok(new { closed = ended });
+                case ["activate"]:
+                    Only("POST", request);
+                    DatabaseManager.SetAccountActive(id, true);
+                    ActivityJournal.Current.Write("admin.web.activate", admin, details: new { account = id });
+                    return Ok(new { ok = true });
+                case ["deactivate"]:
+                    Only("POST", request);
+                    NotAnAdministrator(id);
+                    DatabaseManager.SetAccountActive(id, false);
+                    PutOut(id);
+                    ActivityJournal.Current.Write("admin.web.deactivate", admin, details: new { account = id });
+                    return Ok(new { ok = true });
+                case ["ban"]:
+                    Only("POST", request);
+                    NotAnAdministrator(id);
+                    // Under the nickname, for the game's ".unban", and never the login.
+                    Sanctions.Add(id, account.Nickname, null, admin);
+                    PutOut(id);
+                    ActivityJournal.Current.Write("admin.banned", admin, details: new { account = id, name = account.Nickname, source = "web" });
+                    return Ok(new { ok = true });
+                case ["unban"]:
+                    Only("POST", request);
+                    if (Sanctions.Lift(id)) ActivityJournal.Current.Write("admin.unbanned", admin, details: new { account = id, source = "web" });
+                    return Ok(new { ok = true });
                 default: throw new Refusal(404, "route");
             }
         }
         catch (ShopException refused) { throw new Refusal(refused.StatusCode, refused.Code); }
+    }
+
+    /// <summary>As the game's ".ban": neither oneself nor another administrator is shut out.</summary>
+    private static void NotAnAdministrator(long id)
+    {
+        if (Roles.AlMenos(DatabaseManager.GetAccountRole(id), Roles.Administrador)) throw new Refusal(409, "protected-account");
+    }
+
+    /// <summary>Ends what an account has open: the site, the launcher and every game.</summary>
+    private static void PutOut(long id)
+    {
+        WebSessionStore.Current.CloseAll(id);
+        ClientLaunchRegistry.EndLaunches(id);
+        ClientLaunchRegistry.ForgetTokens(id);
+        foreach (var session in SessionRegistry.All().Where(s => s.AccountId == id))
+            try { session.Stream?.Dispose(); } catch { /* already gone */ }
+        foreach (var player in Dofus2.Dofus2World.Online.Where(p => p.Connection.AccountId == id).ToList()) player.Connection.Close();
+        Wakfu.WakfuFrontend.Disconnect(id);
     }
 
     /// <summary>The first hundred by login, or those whose login, nickname or character's name holds <c>search</c>.</summary>
@@ -70,6 +115,7 @@ internal static partial class WebApi
                 return new
                 {
                     id = a.Account.Id, login = a.Account.Login, nickname = a.Nickname, role = a.Account.Role, characters = characters.Count,
+                    active = a.Account.Active, banned = Sanctions.IsBanned(a.Account.Id),
                     online = characters.Any(c => SessionRegistry.FindByCharacter(c.Id) is { IsInWorld: true }),
                 };
             }),

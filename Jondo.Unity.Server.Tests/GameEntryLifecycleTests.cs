@@ -345,6 +345,20 @@ public sealed class GameEntryLifecycleTests
         Assert.Same(unrelated.Session, SessionContext.Actual);
     }
 
+#if !JONDO_MODERN_PROTOCOL
+    [Fact]
+    public async Task A_dead_epic_character_is_only_started_by_the_replay_request()
+    {
+        var h = new Harness();
+        h.Backend.Dead.Add(h.Character.Id);
+        Assert.Equal(GameEntryResult.Handled, await h.Send(new CharacterSelectionRequest(h.Character.Id)));
+        Assert.IsType<CharacterSelectionEventCaseError>(Codec.Decode(Assert.Single(h.Packets)).Content);
+        Assert.False(h.Session.IsInWorld);
+        Assert.Equal(GameEntryResult.Handled, await h.Send(new CharacterReplayRequest(h.Character.Id)));
+        Assert.True(h.Session.IsInWorld);
+    }
+#endif
+
     private sealed class Harness
     {
         public GameSession Session { get; }
@@ -410,6 +424,8 @@ public sealed class GameEntryLifecycleTests
             return Characters.Where(c => c.AccountId == session.AccountId && c.ServerId == session.ServerId).ToArray();
         }
 
+        public HashSet<long> Dead { get; } = [];
+        public bool MustReplay(GameSession session, long characterId) => Dead.Contains(characterId);
         public bool CanResumeFight(long characterId) => Resumable.Contains(characterId);
         public bool SelectCharacter(GameSession session, long characterId)
         {

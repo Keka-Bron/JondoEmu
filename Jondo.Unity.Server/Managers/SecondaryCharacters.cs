@@ -37,7 +37,13 @@ namespace Jondo.Unity.Server.Managers
         public static int Multiplier(int level, IEnumerable<int> others)
             => Math.Min(HighestMultiplier, 1 + others.Count(other => other > level));
 
-        public static int Multiplier(SessionState state) => Multiplier(state.CharacterLevel, state.AccountLevels.Values);
+        /// <summary>
+        /// The whole of it for somebody: one more per higher character of his account, and on an Epic
+        /// server -- where the first is off unless its settings say otherwise -- what catching up after a death adds to that (<see cref="EpicMode.CatchUpExtra"/>).
+        /// </summary>
+        public static int Multiplier(SessionState state)
+            => (EpicMode.SecondaryBonus ? Multiplier(state.CharacterLevel, state.AccountLevels.Values) : 1)
+            + EpicMode.CatchUpExtra(state.CharacterId, state.CharacterLevel);
 
         /// <summary>The multiplier of somebody in the world; 1 for who is not.</summary>
         public static int MultiplierOf(long characterId)
