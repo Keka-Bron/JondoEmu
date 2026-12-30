@@ -764,12 +764,7 @@ namespace Jondo.Unity.World.Fights
 
             // The one playing right now keeps playing: the list is rebuilt but whose turn it is
             // is kept, otherwise the turn goes to the next one in the middle of an action.
-            var jugando = OnTheOrder;
-            TurnOrder = BuildAlternatingTurnOrder();
-            if (jugando != null && TurnOrder.Contains(jugando))
-            {
-                CurrentTurnIndex = TurnOrder.IndexOf(jugando);
-            }
+            RebuildTurnOrderKeepingCurrent();
         }
 
         /// <summary>
@@ -784,6 +779,23 @@ namespace Jondo.Unity.World.Fights
             Azul.Remove(fighter);
             Rojo.Remove(fighter);
             RebuildTurnOrderKeepingCurrent();
+        }
+
+        // A summon can shift the timeline during start-of-turn effects, after the
+        // client already confirmed. Move only the matching turn's bookkeeping.
+        // During an additional turn the anchor and the acting fighter differ.
+        private void RelocateTurn(Fighter anchor)
+        {
+            lock (_candadoDelTurno)
+            {
+                long actor = PlayingAdditional?.Fighter.Id ?? anchor.Id;
+                var before = (RoundNumber, TurnSlot, actor);
+                CurrentTurnIndex = TurnOrder.IndexOf(anchor);
+                if (_turnoAtendido == before)
+                    _turnoAtendido = (RoundNumber, TurnSlot, actor);
+                if (_turnoConfirmandose == before)
+                    _turnoConfirmandose = (RoundNumber, TurnSlot, actor);
+            }
         }
 
         public void UpdateTurnOrder()
@@ -809,7 +821,7 @@ namespace Jondo.Unity.World.Fights
 
             if (jugando != null && TurnOrder.Contains(jugando))
             {
-                CurrentTurnIndex = TurnOrder.IndexOf(jugando);
+                RelocateTurn(jugando);
             }
             else if (CurrentTurnIndex >= TurnOrder.Count)
             {
@@ -2219,7 +2231,7 @@ namespace Jondo.Unity.World.Fights
             TurnOrder = BuildAlternatingTurnOrder();
             if (currentFighter != null && TurnOrder.Contains(currentFighter))
             {
-                CurrentTurnIndex = TurnOrder.IndexOf(currentFighter);
+                RelocateTurn(currentFighter);
             }
             else if (TurnOrder.Count > 0)
             {
