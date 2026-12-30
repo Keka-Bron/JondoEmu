@@ -13,6 +13,25 @@ public sealed class PlacementTests
 
     private static Dungeons Load(string folder) => new(folder, new WorldMaps(folder), Monster.All(folder), new WakfuSettings().ContentFolder);
 
+    [Fact]
+    public void Piou_rooms_fit_a_full_party_without_spilling_through_an_open_gate()
+    {
+        if (MapTests.Client is not { } folder) return;
+        var dungeons = Load(folder);
+        var plan = dungeons.PlanOf(311)!;
+        var rooms = dungeons.AreasOf(311);
+        Assert.Equal(3, rooms.Count);
+        foreach (var area in rooms.Reverse())
+        {
+            var placement = Assert.IsType<Placement>(area.Placement);
+            var field = Assert.IsType<Arena>(dungeons.FieldOf(area, (_, _) => false));
+            Assert.NotNull(field.Share(placement));
+            Assert.DoesNotContain(field.All, c => plan.GatesAt(c.X, c.Y).Any());
+            Assert.All(field.All, c => Assert.Equal(placement.Room, plan.RoomOf(new Place(311, c.X, c.Y, c.Altitude))));
+            Assert.True(field.All.Count(c => field.SideOf(c) == 0 && !field.IsEdge(c)) >= 6);
+        }
+    }
+
     [Theory]
     [InlineData(1087)]
     [InlineData(1086)]
