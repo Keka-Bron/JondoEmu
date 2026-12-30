@@ -65,6 +65,11 @@ namespace Jondo.Unity.Server.Handlers
             var item = Equipment.ByUid(session, uid);
             if (item == null || item.Quantity <= 0) return;
 
+            if (item.Template == Jondo.Ascension.AscensionText.Gid)
+            {
+                await Mods.AscensionMod.Consume(session, item);
+                return;
+            }
             if (await OsatopiaDeck.Use(session, item)) return;
             if (item.Template is >= 34445 and <= 34459)
             {

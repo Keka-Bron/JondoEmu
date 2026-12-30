@@ -163,4 +163,8 @@
     <Error Condition="'$(FullOutDir)' == '$(FullRootDir)' Or '$(FullOutDir)' == '$(FullRootDir)\'" Text="[Build Error] Do not build directly into the emulator root directory." />
   </Target>
 
+  <ItemGroup>
+    <Compile Include="../JondoFix/AscensionText.cs" Link="Mods/AscensionText.cs" />
+    <EmbeddedResource Include="../JondoFix/AscensionSeed.png" LogicalName="Jondo.Ascension.png" />
+  </ItemGroup>
 </Project>

@@ -81,7 +81,7 @@ internal static class ShopHttpApi
             }
 
             var route = ParseRoute(path);
-            catalog ??= ShopCatalog.Live;
+            catalog ??= ShopCatalog.Localized(path.Substring(Prefix.Length, 2));
             using var document = ParseBody(body);
             var input = document.RootElement;
             var now = DateTimeOffset.UtcNow;
