@@ -430,6 +430,9 @@ namespace JondoFix
             ContributorStatues.Load(LoggerInstance, DataFile(Path.Combine("content", "world", "contributor_statues.json")));
             UseLocalRedirect = IsEmulatorActive();
             BellauraRefresh.Install();
+#if !JONDO_CLIENT_DECEMBER
+            if (UseLocalRedirect) FightDisplayCleanup.Install();
+#endif
             IsJondoAdministrator = UseLocalRedirect &&
                 int.TryParse(Environment.GetEnvironmentVariable("JONDO_ACCOUNT_ROLE"), out int role) &&
                 role >= RolAdministrador;
