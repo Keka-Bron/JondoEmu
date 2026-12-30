@@ -201,7 +201,10 @@ public sealed class PrizeHandler(IWakfuPrizes store, ItemHandler items, Action<s
             foreach (var seed in wallet.PendingSeeds(client).Where(p => which(p, PrizeKind.Item, p.NameOf(0))))
                 if (wallet.ClaimSeed(account.Id, seed.Id)) claimed++;
             if (claimed > 0)
-                await StaffCommands.SayAsync(client, $"Graine(s) d’ascension récupérée(s) : {claimed}. Tapez .ascension sur le personnage à faire progresser.");
+            {
+                await client.SendAsync(new AccountItemChanged(new AccountItemChange(Shop.ShopWallet.SeedIcon, claimed)));
+                await StaffCommands.SayAsync(client, $"Graine(s) d’ascension récupérée(s) : {claimed}. Inventaire > Objets du compte (Graine de Wakfuli). Tapez .ascension sur le personnage à faire progresser.");
+            }
         }
         foreach (Prize prize in store.Of(character.Id))
         {
