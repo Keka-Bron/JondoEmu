@@ -110,6 +110,86 @@ public sealed class SteleTests : IAsyncLifetime
         }
     }
 
+    /// <summary>
+    /// The window has the fixed ones in one column and those to choose in the other, and it only sends what is chosen in the second: by its class (zH and dfO)
+    /// the first list of a level is that of the fixed ones. Two are fixed and four to choose, and only these can be asked for.
+    /// </summary>
+    [Fact]
+    public void The_fixed_winnings_of_a_stele_go_in_their_column_and_the_others_can_be_chosen()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        Stele stele = SteleHandler.Monthly(Stele.All(folder)[Stone], DateTimeOffset.UnixEpoch);
+        var body = new WireWriter();
+        SteleHandler.SheetOf(stele, null).Write(body);
+        ProtoReader[] tiers = [.. new ProtoReader(body.ToArray()).Messages(2)];
+        Assert.Equal(stele.Tiers.Count, tiers.Length);
+        foreach (var (tier, sheet) in stele.Tiers.Zip(tiers))
+        {
+            int[] Ids(int field) => [.. sheet.Messages(field).Select(each => (int)each.Number(1)!)];
+            Assert.Equal((2, 4), (Ids(2).Length, Ids(3).Length));
+            Assert.Equal(tier.Always.Select(each => each.Id), Ids(2));
+            Assert.All(tier.Always, each => Assert.True(each.Fixed));
+        }
+
+        int[] trials = [.. stele.Trials.Select(each => each.Id)];
+        int[] Picked(int field) => [.. tiers.Select(each => (int)each.Messages(field).First().Number(1)!)];
+        Assert.NotNull(SteleHandler.Select(stele, new(Stone, trials, Picked(3))));
+        Assert.Null(SteleHandler.Select(stele, new(Stone, trials, Picked(2))));
+    }
+
+    /// <summary>What there is to choose is dealt again at the start of each month, and is the same all that month: each stele has a pool of just as many as its levels show.</summary>
+    [Fact]
+    public void What_a_stele_has_to_choose_changes_with_the_month()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        var all = Stele.All(folder);
+        Stele[] real = [.. all.Values.Where(stele => stele.Pool.Count >= 12)];
+        Assert.Equal(35, real.Length);
+        static int[][] Of(Stele stele, DateTimeOffset when) => [.. SteleHandler.Monthly(stele, when).Tiers.Select(tier => tier.Choose.Select(each => each.Id).ToArray())];
+        var first = new DateTimeOffset(2027, 1, 1, 12, 0, 0, TimeSpan.Zero);
+        int changed = 0;
+        foreach (Stele stele in real)
+        {
+            int[][] january = Of(stele, first);
+            Assert.All(january, tier => Assert.InRange(tier.Length, 3, 4));
+            Assert.Equal(stele.Pool.Select(each => each.Id).Order(), january.SelectMany(tier => tier).Order());
+            for (int day = 1; day < 31; day++)
+                Assert.Equal(january, Of(stele, first.AddDays(day)));
+            changed += january.SelectMany(tier => tier).SequenceEqual(Of(stele, first.AddMonths(1)).SelectMany(tier => tier)) ? 0 : 1;
+        }
+
+        Assert.Equal(real.Length, changed);
+    }
+
+    /// <summary>Until an account has a character of level 50 its client has no box for the competition, and whoever asks for it all the same goes in as usual.</summary>
+    [Theory]
+    [InlineData(49, 0, false)]
+    [InlineData(50, 0, true)]
+    [InlineData(20, 50, true)]
+    public async Task The_competition_waits_for_a_character_of_level_50(int level, int other, bool competes)
+    {
+        if (MapTests.Client is null)
+            return;
+        WakfuCharacter One(string name, int at) => _store.Add(new WakfuCharacter(0, FakeAccounts.Staff.Length, name, 8, [1, 2], new Place(Outside, -71, 97, 20)) { IsNew = false, Experience = Experience.Of(at) })!;
+        long id = One("Belnador", level).Id;
+        if (other > 0)
+            One("Selmaris", other);
+        (FakeClient client, _) = await FakeClient.ArriveAsync(_server.Port, FakeAccounts.Staff);
+        using (client)
+        {
+            await client.SayAsync("CharacterSelectionRequest", Channel, new WireWriter().Long(id).LongText("Belnador").ToArray());
+            await client.WaitForAsync("EnterWorld");
+            await client.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+            await client.WaitForAsync("ActorSpawnPhase");
+            WakfuConnection side = _server.Parts.Population.Everybody().Single();
+            await client.SayAsync("TeleporterUseRequest", WorldChannel, new WireWriter().Long(Door).Int(Exit).Bool(true).Int(Normal).ToArray());
+            await client.WaitForAsync("EnterWorld");
+            Assert.Equal((806, competes), (side.Character!.Place.World, side.Run!.Competitive));
+        }
+    }
+
     /// <summary>The one stele with nothing asked for in its row wakes for anybody, and not only for who is at the level of the dungeon.</summary>
     [Fact]
     public async Task A_stele_asks_only_for_what_its_own_row_says()
@@ -118,7 +198,7 @@ public sealed class SteleTests : IAsyncLifetime
             return;
         const int world = 1435, free = 40;
         WorldElement stone = new WorldElements(folder).Of(world).Values.Single(element => element.Kind == ElementKind.Stele);
-        Stele stele = Stele.All(folder)[free];
+        Stele stele = SteleHandler.Monthly(Stele.All(folder)[free], DateTimeOffset.UtcNow);
         Assert.False(stele.OnlyCompetitive);
         long id = _store.Add(new WakfuCharacter(0, FakeAccounts.Staff.Length, "Belnador", 8, [1, 2], new Place(Outside, -71, 97, 20)) { IsNew = false, Experience = Experience.Of(245) })!.Id;
         (FakeClient client, _) = await FakeClient.ArriveAsync(_server.Port, FakeAccounts.Staff);
@@ -135,7 +215,7 @@ public sealed class SteleTests : IAsyncLifetime
             await client.WaitForItemAsync();
             WakfuConnection side = _server.Parts.Population.Everybody().Single();
             Assert.False(side.Run!.Competitive);
-            await client.SayAsync("SteleRequest", WorldChannel, new WireWriter().Long(free).Short(1).Int(stele.Trials[0].Id).Short(0).ToArray());
+            await client.SayAsync("SteleRequest", WorldChannel, new WireWriter().Long(free).Short(1).Int(stele.Trials[0].Id).Short(1).Int(stele.Tiers[0].Choose[0].Id).ToArray());
             Assert.Equal((free, true), Active(await client.WaitForAsync("SteleSheet")));
             Assert.Equal((free, 0), (side.Run!.Stele!.Id, side.Belongings!.Count(item)));
         }

@@ -171,6 +171,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         CompanionHandler companions = _companions = new CompanionHandler(storage.Companions, characters, storage.Items, _items, _parties, log);
         companions.AddTo(_handlers);
         _builds.Unlocked = companions.TellCompanyAsync;
+        _travels.Competes = _builds.IsOpen;
         _gobgobs = new GobgobHandler(storage.Gobgobs, characters, log);
         _gobgobs.AddTo(_handlers);
         world.GobgobOf = _gobgobs.Of;
@@ -519,6 +520,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
             await machines.StandAsync(client);
         };
         world.Kept = _fights.TakeBackAsync;
+        world.Jumped = _ecosystems.ArriveAsync;
         world.Arrivals.AddRange([_fights.ReturnAsync, _quests.TellRewardsAsync, _builds.ArriveAsync, companions.ArriveAsync, client => RejoinAsync(client, storage.Traits, companions), _pacts.ArriveAsync, ladders.ArriveAsync, _travels.ArriveAsync, _items.ArriveAsync, _crafts.ArriveAsync, _scenery.ArriveAsync, bags.ArriveAsync, prisons.ArriveAsync, battles.ArriveAsync, _havens.ArriveAsync, callings.ArriveAsync, _residents.ArriveAsync, _quests.ArrivedAsync, _states.ArriveAsync, _states.RelicsAgainAsync, _quests.RestoreHuntsAsync, _ecosystems.ArriveAsync, _market.ArriveAsync, _chests.ArriveAsync, pets.ArriveAsync, _guilds.ArriveAsync, _friends.ArriveAsync, _manners.ArriveAsync]);
         _walks.Walked = async client =>
         {
@@ -537,7 +539,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
             }
             await _quests.ArrivedAsync(client);
             await _residents.WalkedAsync(client);
-            await _ecosystems.LookAsync(client);
+            await _ecosystems.WalkedAsync(client);
             await _battles.WalkedAsync(client);
             await _battles.SteppedAsync(client);
         };

@@ -10,7 +10,13 @@ public sealed class EcosystemHandler(Population population, TimeProvider clock) 
 {
     private static readonly TimeSpan Between = TimeSpan.FromSeconds(10);
 
+    /// <summary>Ours: how long after the time its walk says a client is given to step over a border.</summary>
+    internal static readonly TimeSpan Slack = TimeSpan.FromMilliseconds(500);
+
     private readonly ConditionalWeakTable<WakfuConnection, string> _known = [];
+
+    /// <summary>Those on their way to a border, with the walk that takes them there.</summary>
+    private readonly ConditionalWeakTable<WakfuConnection, object> _crossing = [];
     private readonly CancellationTokenSource _stop = new();
     private Task _watching = Task.CompletedTask;
     private Territories? _territories;
@@ -28,8 +34,46 @@ public sealed class EcosystemHandler(Population population, TimeProvider clock) 
     /// <summary>Somebody has come into a world, whose client knows nothing of it.</summary>
     public Task ArriveAsync(WakfuConnection client)
     {
+        _crossing.Remove(client);
         _known.Remove(client);
         return LookAsync(client);
+    }
+
+    /// <summary>
+    /// Somebody walks. Its client is in another territory once the one it draws steps over the border, and then it forgets
+    /// what it had been told and shuts the window of what lives there until it is told again: telling it as soon as it
+    /// starts to walk leaves it without.
+    /// </summary>
+    public Task WalkedAsync(WakfuConnection client)
+    {
+        IReadOnlyList<Place> cells = client.Walk;
+        int border = cells.Count - 1;
+        while (border > 0 && _territories?.At(cells[border])?.Id == _territories?.At(cells[border - 1])?.Id)
+            border--;
+        _crossing.Remove(client);
+        if (border <= 0)
+            return LookAsync(client);
+        _known.Remove(client);
+        object walk = new();
+        _crossing.AddOrUpdate(client, walk);
+        _ = CrossAsync(client, walk, client.WalkPace * border + Slack);
+        return Task.CompletedTask;
+    }
+
+    private async Task CrossAsync(WakfuConnection client, object walk, TimeSpan after)
+    {
+        try
+        {
+            await Task.Delay(after, clock, _stop.Token);
+            if (!_crossing.TryGetValue(client, out object? last) || last != walk)
+                return;                                  // it has gone another way
+            _crossing.Remove(client);
+            await LookAsync(client);
+            _known.Remove(client);                       // for a client that was slower than this, the next round tells it again
+        }
+        catch (Exception e) when (e is IOException or ObjectDisposedException or OperationCanceledException)
+        {
+        }
     }
 
     /// <summary>Tells a player what it does not know yet of the territory it is in.</summary>
@@ -39,7 +83,11 @@ public sealed class EcosystemHandler(Population population, TimeProvider clock) 
         Ecosystem? now = protector is null ? null : Of(protector);
         await Looked(client, protector, now);
         if (now is null)
+        {
+            _known.Remove(client);                       // its client has thrown it away
             return;
+        }
+
         string all = $"{now.Territory}|{string.Join(',', now.Monsters)}|{string.Join(',', now.Resources)}";
         if (_known.TryGetValue(client, out string? known) && known == all)
             return;
@@ -58,7 +106,7 @@ public sealed class EcosystemHandler(Population population, TimeProvider clock) 
 
     internal async Task RefreshAsync()
     {
-        foreach (WakfuConnection client in population.Everybody())
+        foreach (WakfuConnection client in population.Everybody().Where(client => !_crossing.TryGetValue(client, out _)))
         {
             try
             {

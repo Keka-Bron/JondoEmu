@@ -8,7 +8,8 @@ public sealed record SteleTrial(int Id, int Weight, int State);
 /// <param name="Fixed">Part of the fixed tier bonus.</param>
 public sealed record SteleReward(int Id, int Item, int Quantity, bool Fixed);
 
-/// <summary>The winnings there are from some difficulty on, and how many of those to choose from.</summary>
+/// <summary>The winnings there are from some difficulty on.</summary>
+/// <param name="Choices">How many of those to choose from it shows.</param>
 public sealed record SteleTier(int Id, int Weight, int Choices, IReadOnlyList<SteleReward> Choose, IReadOnlyList<SteleReward> Always);
 
 /// <summary>A stone in the room of a boss that makes it harder, for more.</summary>
@@ -17,6 +18,9 @@ public sealed record Stele(int Id, string When, IReadOnlyList<(int Item, int Qua
 {
     /// <summary>Whether what there is to choose changes from time to time.</summary>
     public bool Rotates { get; init; }
+
+    /// <summary>All that there is to choose in a stele that changes, whatever the difficulty.</summary>
+    public IReadOnlyList<SteleReward> Pool { get; init; } = [];
 
     /// <summary>Whether it only wakes for those who are there at the level of the dungeon.</summary>
     public bool OnlyCompetitive => When.Contains("GetInstanceLevelMax");
@@ -32,15 +36,15 @@ public sealed record Stele(int Id, string When, IReadOnlyList<(int Item, int Qua
         string when = row.Text();
         (int, int)[] first = Costs(row), second = Costs(row);
         SteleTrial[] trials = row.Many(() => new SteleTrial(row.Int(), row.Int(), row.Int()));
-        Rewards(row);                                    // all of them again
+        SteleReward[] pool = Rewards(row);
         return new Stele(id, when, [.. first, .. second], trials, row.Many(() =>
         {
             int tier = row.Int(), weight = row.Int();
-            row.Int();                                   // where it goes in the window
+            row.Int();                                   // how many of them are free: one in all that stand somewhere
             int limit = row.Short();
             var fixedBonus = Rewards(row);
             return new SteleTier(tier, weight, limit, Rewards(row), fixedBonus);
-        })) { Rotates = rotates };
+        })) { Rotates = rotates, Pool = pool };
     }
 
     private static (int, int)[] Costs(RowReader row) => row.Many(() =>

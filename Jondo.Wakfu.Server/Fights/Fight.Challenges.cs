@@ -119,9 +119,14 @@ public sealed partial class Fight
     /// <summary>Hears of each effect once it has been carried out on somebody, and how much it came to: those that nobody is told of too.</summary>
     internal Action<SpellEffect, Fighter, int>? CarriedOut { get; init; }
 
-    /// <summary>An effect is carried out: there are some that only say that a challenge is met, or that it is not.</summary>
+    /// <summary>
+    /// An effect is carried out: there are some that only say that a challenge is met, or that it is not. A challenge that has none for one of the two has -1 there,
+    /// and so have for a row those effects that are in no table, such as what a collision takes: they say nothing.
+    /// </summary>
     internal void Hears(SpellEffect effect)
     {
+        if (effect.Id <= 0)
+            return;
         foreach (Running each in _challenges)
             if (each.What.Failed == effect.Id)
                 Settle(each, FightChallengeStage.Failed);

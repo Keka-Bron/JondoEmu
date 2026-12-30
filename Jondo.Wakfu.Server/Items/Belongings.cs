@@ -388,12 +388,13 @@ public sealed partial class Belongings
         return new ItemGone(uid);
     }
 
-    /// <summary>Something new that is worn from the start, without ever being in the bags.</summary>
-    public OwnedItem WearNew(int kind)
+    /// <summary>Something of the equipment that is no more, before its client has been told of it.</summary>
+    public void Forget(long uid)
     {
-        OwnedItem item = Put(new OwnedItem(_store.NextUid(), Owner, kind) { Bag = OwnedItem.Worn });
+        if (Find(uid) is not { Bag: OwnedItem.Worn } item)
+            return;
+        Drop(item);
         Keep();
-        return item;
     }
 
     /// <summary>Puts back in the bags something of the equipment; null when there is no room for it.</summary>

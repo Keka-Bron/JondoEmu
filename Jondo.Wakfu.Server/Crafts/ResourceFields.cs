@@ -483,11 +483,16 @@ public sealed class ResourceFields : IAsyncDisposable
         }
     }
 
-    /// <summary>How many resources of each sort there are in a territory.</summary>
+    /// <summary>How many resources of each sort there are in a territory; none, of a sort of its own that has all been taken: its client shuts the window of whoever has no sort at all.</summary>
     public IReadOnlyDictionary<int, int> Count(Territory land)
     {
+        Dictionary<int, int> all;
         lock (_gate)
-            return Of(new Place(land.World, 0, 0, 0)).Values.Where(each => each.Step != Resource.Taken && land.Has(each.Place)).GroupBy(each => (int)each.Kind.Kind).ToDictionary(same => same.Key, same => same.Count());
+            all = Of(new Place(land.World, 0, 0, 0)).Values.Where(each => each.Step != Resource.Taken && land.Has(each.Place)).GroupBy(each => (int)each.Kind.Kind).ToDictionary(same => same.Key, same => same.Count());
+        foreach (int own in land.Resources)
+            if (_all.TryGetValue(own, out Resource? kind))
+                all.TryAdd((int)kind.Kind, 0);
+        return all;
     }
 
     private async Task GrowAsync()

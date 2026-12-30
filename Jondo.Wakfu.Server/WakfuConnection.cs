@@ -100,6 +100,9 @@ public sealed class WakfuConnection(TcpClient client, ProtocolProfile profile)
     /// <summary>The cells of its last walk, which it may still be on.</summary>
     public IReadOnlyList<World.Place> Walk { get; set; } = [];
 
+    /// <summary>How long each cell of that walk takes it.</summary>
+    public TimeSpan WalkPace { get; set; }
+
     /// <summary>What its character has been given without room for it in its bags.</summary>
     public List<Items.OwnedItem> Waiting => _waiting.GetOrAdd(Character?.Id ?? 0, _ => []);
 

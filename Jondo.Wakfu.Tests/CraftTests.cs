@@ -182,6 +182,21 @@ public sealed class CraftTests : IAsyncLifetime
         Assert.Equal(210, _store.Storage.Crafts.Of(3)[Farmer]);
     }
 
+    /// <summary>Trees that have all been taken are still a sort of their territory: its client shuts the window of a clan member who has no sort at all.</summary>
+    [Fact]
+    public async Task A_territory_keeps_its_sorts_of_resource_when_there_are_none_left()
+    {
+        if (MapTests.Client is not { } client)
+            return;
+        const int plains = 75601, trees = (int)ResourceKind.Tree;
+        var maps = new WorldMaps(client);
+        IReadOnlyDictionary<int, Monster> kinds = Monster.All(client);
+        await using var fields = new ResourceFields(client, maps, new WorldElements(client), new Territories(client, maps, kinds, new Dungeons(client, maps, kinds)), new Population());
+        Territory land = Territory.All(client).First(each => each.Id == plains);
+        Assert.True(fields.Count(land)[trees] > 0);
+        Assert.Equal(0, fields.Count(land with { Squares = new HashSet<(int, int)>() })[trees]);
+    }
+
     /// <summary>The client looks for where to stand in a straight line: up to three steps from a shoal, and beside everything else.</summary>
     [Fact]
     public async Task A_line_is_cast_from_as_far_as_the_client_does_and_all_else_is_got_from_beside()

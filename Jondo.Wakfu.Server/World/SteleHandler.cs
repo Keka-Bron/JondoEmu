@@ -47,7 +47,8 @@ public sealed class SteleHandler(ItemHandler items, Travels travels, Population 
     {
         if (!stele.Rotates || stele.Tiers.Count < 2)
             return stele;
-        var pool = stele.Tiers.SelectMany(tier => tier.Choose).DistinctBy(reward => reward.Id).OrderBy(reward => reward.Id).ToArray();
+        // The pool of a stele has just as many as all its tiers show together: it is dealt among them.
+        var pool = stele.Pool.DistinctBy(reward => reward.Id).OrderBy(reward => reward.Id).ToArray();
         if (pool.Length < stele.Tiers.Count)
             return stele;
         var month = GameCalendar.Day(date);
@@ -56,14 +57,14 @@ public sealed class SteleHandler(ItemHandler items, Travels travels, Population 
         var tiers = stele.Tiers.OrderBy(tier => tier.Weight).ToArray();
         return stele with { Tiers = tiers.Select((tier, index) => tier with
         {
-            Choose = pool.Where((_, at) => at % tiers.Length == index).ToArray(),
+            Choose = pool.Where((_, at) => at % tiers.Length == index).Take(tier.Choices).ToArray(),
         }).ToArray() };
     }
 
-    private static SteleSheet SheetOf(Stele stele, AwakeStele? awake)
+    internal static SteleSheet SheetOf(Stele stele, AwakeStele? awake)
     {
         SteleRewardSheet Sheet(SteleReward reward) => new(reward.Id, reward.Item, reward.Quantity, awake?.Rewards.Any(each => each.Id == reward.Id) == true);
-        return new(stele.Id, [.. stele.Tiers.Select(tier => new SteleTierSheet(tier.Id, tier.Weight, [.. tier.Choose.Select(Sheet)], [.. tier.Always.Select(Sheet)]))],
+        return new(stele.Id, [.. stele.Tiers.Select(tier => new SteleTierSheet(tier.Id, tier.Weight, Always: [.. tier.Always.Select(Sheet)], Choose: [.. tier.Choose.Select(Sheet)]))],
             [.. (awake?.Trials ?? []).Select(trial => trial.Id)], awake is not null);
     }
 

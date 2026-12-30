@@ -386,6 +386,45 @@ public sealed class CombatReportTests
         Assert.Equal([], settled);
     }
 
+    /// <summary>
+    /// What a collision takes is no row of the client's tables, and neither is the effect of a challenge that has none to say that it is met: the first is not the
+    /// second. Every challenge of the client with every push there is: a player or a monster into another one or into the edge of the field.
+    /// </summary>
+    [Fact]
+    public void A_collision_settles_no_challenge()
+    {
+        if (Client.Value is not { } client)
+            return;
+        List<string> settled = [];
+        int tried = 0;
+        FightSpell push = Anywhere(Spell(Does(EffectAction.Push, EffectTargets.InArea, 3, 1))) with { Cost = 0 };
+        foreach (FightChallenge each in FightChallenge.All(MapTests.Client!))
+            foreach (var (pushed, struck) in new (int, int?)[] { (1, 2), (2, 1), (1, null), (2, null), (2, 3) })
+            {
+                FightChallenge only = each with { When = "", IsCommon = true };
+                Fight fight = Begun([Fighter(1), Fighter(2)], new FightChallenges([only], new Dictionary<int, MonsterChallenges>(), client.Spells), monsters: 2);
+                if (fight.ChallengesNow is not [(_, FightChallengeStage.Running)])
+                    continue;                            // where they all begin already loses it
+                (Fighter me, Fighter who) = (fight.Fighters[0], fight.Fighters[pushed]);
+                int at = struck is null ? 8 : 2;
+                Cell[] apart = [new(0, 0, 0), new(-5, 5, 0), new(-5, -5, 0), new(-5, 7, 0)];
+                for (int one = 0; one < apart.Length; one++)
+                    fight.Fighters[one].Cell = apart[one];
+                (me.Cell, who.Cell) = (new Cell(at - 1, 0, 0), new Cell(at, 0, 0));
+                if (struck is { } other)
+                    fight.Fighters[other].Cell = new Cell(at + 2, 0, 0);
+                who.ActionPoints = 6;
+                Assert.True(fight.Cast(me, push, who.Cell));
+                Assert.Equal(new Cell(at + 1, 0, 0), who.Cell);
+                tried++;
+                if (fight.ChallengesNow[0].Stage != FightChallengeStage.Running)
+                    settled.Add($"{each.Id}, {pushed} into {struck}: {fight.ChallengesNow[0].Stage}");
+            }
+
+        Assert.True(tried > 100, $"only {tried} pushes");
+        Assert.Equal([], settled);
+    }
+
     [Fact]
     public void The_challenges_of_a_fight_are_told_as_the_client_reads_them()
     {
