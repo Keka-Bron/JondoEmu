@@ -192,6 +192,11 @@ public sealed class Challengers(
 
     /// <param name="builds">What it is played with; without them, only what every one of its breed has.</param>
     public Challenger Playing(WakfuCharacter character, WakfuConnection client, Puzzle game) =>
+        game.IsDance && spells.Bonus(94724, 1) is { } deck ? Of(character, client) with
+        {
+            Spells = [], Weapons = [], Initiative = 1000, ActionPoints = 4, MovementPoints = 10, Health = 300,
+            Passives = [deck, .. Fight.DanceSequence(Random.Shared).Select((state, index) => spells.Being(state, index + 1))]
+        } :
         Of(character, client) with { Spells = [], Passives = [.. game.States.Select(state => spells.Being(state[0], state[1]))] };
 
     /// <summary>Somebody that is in some states of the client as well, each with its level.</summary>
