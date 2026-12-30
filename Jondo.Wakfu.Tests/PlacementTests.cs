@@ -13,19 +13,22 @@ public sealed class PlacementTests
 
     private static Dungeons Load(string folder) => new(folder, new WorldMaps(folder), Monster.All(folder), new WakfuSettings().ContentFolder);
 
-    [Fact]
-    public void Tofuhouse_mud_does_not_cover_authored_deployment_tiles()
+    [Theory]
+    [InlineData(1087)]
+    [InlineData(1086)]
+    [InlineData(311)]
+    [InlineData(1091)]
+    [InlineData(901)]
+    public void Early_dungeon_borders_do_not_cover_authored_deployment_tiles(long world)
     {
         if (MapTests.Client is not { } folder) return;
-        var maps = new WorldMaps(folder);
         var dungeons = Load(folder);
-        var plan = dungeons.PlanOf(1087)!;
-        var placements = dungeons.AreasOf(1087).Select(area => area.Placement).OfType<Placement>().ToArray();
+        var placements = dungeons.AreasOf(world).Select(area => area.Placement).OfType<Placement>().ToArray();
         Assert.Equal(3, placements.Length);
         foreach (var placement in placements)
         {
-            var arena = dungeons.FieldOf(dungeons.AreasOf(1087).Single(area => area.Placement == placement))!;
-            if (placement.Room == 1)
+            var arena = dungeons.FieldOf(dungeons.AreasOf(world).Single(area => area.Placement == placement))!;
+            if (world == 1087 && placement.Room == 1)
             {
                 Assert.All(arena.All, cell => Assert.True(cell.X >= 33));
                 Assert.All(placement.Players.Concat(placement.Monsters), pos => Assert.NotNull(arena.At(pos.X, pos.Y)));
