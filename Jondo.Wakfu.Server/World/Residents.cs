@@ -78,6 +78,9 @@ public sealed record Deed
     /// <summary>For scenes that run on a fixed timeline without a client completion event.</summary>
     public int SceneDurationMs { get; init; }
     public bool OnlyMissing { get; init; }
+
+    /// <summary>Each eligible hero must surrender its own quest items to receive the story notes.</summary>
+    public bool ShareHandIn { get; init; }
     public int AttackGroup { get; init; }
     public bool CheckArrival { get; init; }
 
@@ -152,6 +155,12 @@ public sealed record Snare(long World, int X, int Y, int Reach, string When, Dee
     public bool Arriving { get; init; }
     public long Door { get; init; }
     public bool AlongPath { get; init; }
+    public long Zone { get; init; }
+
+    internal bool Covers(Place cell, WorldElements? elements) => Zone == 0
+        ? Math.Max(Math.Abs(X - cell.X), Math.Abs(Y - cell.Y)) <= Reach
+        : elements?.Of(World).GetValueOrDefault(Zone) is { Kind: ElementKind.ZoneTrigger } trigger
+            && trigger.Cells.Contains((cell.X, cell.Y, cell.Altitude));
 }
 
 /// <summary>What somebody finds on the monsters it beats while a quest wants it.</summary>
@@ -480,6 +489,8 @@ public sealed partial class Residents(NpcContent content, QuestHandler quests, A
     }
 
     /// <summary>A player has walked: something may be waiting there.</summary>
+    internal WorldElements? Elements { get; set; }
+
     public Task WalkedAsync(WakfuConnection client) => WalkedAsync(client, arriving: false);
 
     /// <summary>A door has taken somebody to another place of the same world: what waits there for who arrives.</summary>
@@ -528,12 +539,11 @@ public sealed partial class Residents(NpcContent content, QuestHandler quests, A
     {
         if (client.SkipsStories || client.Character is not { Place: var place } || _dialogs.Count == 0 || IsPlaying(client))
             return false;
-        static bool Near(Snare snare, Place cell) =>
-            Math.Max(Math.Abs(snare.X - cell.X), Math.Abs(snare.Y - cell.Y)) <= snare.Reach;
+        bool Near(Snare snare, Place cell) => snare.Covers(cell, Elements);
         foreach (Snare snare in content.Snares)
             if (snare.Emote == 0 && (snare.Arriving || !arriving) && snare.World == place.World
                 && (door.HasValue ? snare.Door != 0 && snare.Door == door : Near(snare, place)
-                    || (!arriving && snare.AlongPath && client.Walk.Any(cell => cell.IsWith(place) && Near(snare, cell))))
+                    || (!arriving && snare.AlongPath && client.Walk.Skip(snare.Zone == 0 ? 0 : 1).Any(cell => cell.IsWith(place) && Near(snare, cell))))
                 && quests.QuestionsOf(client)?.Holds(snare.When) == true)
             {
                 await DoAsync(client, snare.Deed, noteCriterion: snare.When);
@@ -620,7 +630,9 @@ public sealed partial class Residents(NpcContent content, QuestHandler quests, A
             if (deed.OneOf != 0)
                 await quests.StartOneAsync(client, deed.OneOf);
         }
-        if (deed.Notes.Count > 0)
+        if (deed.ShareHandIn)
+            await quests.NoteHandInAsync(client, deed, noteCriterion);
+        else if (deed.Notes.Count > 0)
             quests.Note(client, deed.Notes, noteCriterion);
         if (deed.GivesUp)
             await GiveUpAsync(client);
