@@ -1,6 +1,6 @@
 # Wakfu quests played in the client
 
-**161 of 1,465 quests completed (11%)** across 182 areas and journal categories in Wakfu 1.94.3.
+**164 of 1,465 quests completed (11.2%)** across 182 areas and journal categories in Wakfu 1.94.3.
 
 Each quest counts once when a test character finishes it in the game client. Replays and additional heroes do not increase the count. Some runs use saved checkpoints or adjusted levels.
 
@@ -17,7 +17,7 @@ Each quest counts once when a test character finishes it in the game client. Rep
 | Boss Hunt [021-035] | `██████████` **100%** | 3/3 |
 | Celestial Island of Rii | `██████████` **100%** | 9/9 |
 | Extra | `█████░░░░░` **50%** | 3/6 |
-| Kelba - Chapter 1 | `████░░░░░░` **43.8%** | 7/16 |
+| Kelba - Chapter 1 | `██████░░░░` **62.5%** | 10/16 |
 | Level Group [006-020] | `█░░░░░░░░░` **14.3%** | 1/7 |
 | Level Group [021-035] | `█░░░░░░░░░` **14.3%** | 1/7 |
 | Mentorship | `██████████` **100%** | 1/1 |
@@ -30,7 +30,7 @@ Each quest counts once when a test character finishes it in the game client. Rep
 | Nations - Chapter 5 | `█████████░` **85.7%** | 6/7 |
 | Otomai's Disciples | `██░░░░░░░░` **20%** | 2/10 |
 | Wild Estate | `██████████` **95.8%** | 23/24 |
-| **All quests** | **11%** | **161/1465** |
+| **All quests** | **11.2%** | **164/1465** |
 
 **Wild Estate · Quest 1684 in progress.** All three test characters collected the four gems in the [Bwork temple](https://github.com/MaelHan/JondoEmu/blob/4a14b722/docs/qa/wakfu-bwork-temple-fr.md). The quest stays out of the completed total until the party finishes the escape. [PR #514](https://github.com/Keka-Bron/JondoEmu/pull/514)
 
@@ -220,7 +220,7 @@ Group [Quest.All](../Jondo.Wakfu.Server/Data/Quest.cs) entries with `Visible` se
 | Boss Hunt [021-035] | 4144, 4145, 4146 |
 | Celestial Island of Rii | 5143, 5144, 5145, 5146, 5155, 5156, 5160, 5161, 5163 |
 | Extra | 1323, 1647, 2798 |
-| Kelba - Chapter 1 | 2534, 2535, 2536, 2537, 2538, 2570, 2573 |
+| Kelba - Chapter 1 | 2534, 2535, 2536, 2537, 2538, 2539, 2570, 2571, 2572, 2573 |
 | Level Group [006-020] | 3766 |
 | Level Group [021-035] | 3765 |
 | Mentorship | 2966 |

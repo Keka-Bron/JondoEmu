@@ -1,6 +1,6 @@
 # Royal Skale and the Kelba convoy
 
-The eight quest IDs below each count once. Alizane, Belliane and Liorane played together on an isolated, muted 1.94.3 client. The runs used saved copies, travel assistance and inventory space cleared on the test copy. The party was raised to level 65 on a copy for Kelba, a prerequisite of the next Mount Zinit step. No quest completion was inserted.
+The eleven quest IDs below each count once. Alizane, Belliane and Liorane played together on an isolated, muted 1.94.3 client. The runs used saved copies, travel assistance and inventory space cleared on the test copy. The party was raised to level 65 on a copy for Kelba, a prerequisite of the next Mount Zinit step. No quest completion was inserted.
 
 ## Mount Zinit
 
@@ -15,6 +15,7 @@ The eight quest IDs below each count once. Alizane, Belliane and Liorane played 
 - 2537, QA306, frames 3–52. Selected each carrier in succession. Two mercenaries joined each battle. Defeating the six Riktus in two rounds left the quest active. Defeating the six Kroapules in three rounds brought the party back to Kelba. All three completion records appeared together.
 - QA307, frames 3–54. After restricting carrier immunity to this encounter, replayed from the second carrier and passed turns. Defeat in round four returned the trio to the port with no quest completion. Using the elevator again brought back the second carrier. The win route was tested before this scope change.
 - 2538, QA306, frames 61–71. Entered the shop, spoke to Kabrok, reported the incident and continued through the briefing. All three started 2571. The chat showed 86,535 XP and 2,500 kamas.
+- 2571, 2572 and 2539, QA308, frames 3–12. Left Kabrok's shop on foot. Used travel assistance between the three wrecks and interacted with crates 25178, 25177 and 25124 in client order. Each click awarded 173,070 XP per character. The third opened 2540.
 
 ## References and limits
 
