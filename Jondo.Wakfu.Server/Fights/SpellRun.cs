@@ -544,7 +544,7 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
     private bool Eligible(SpellEffect effect, Fighter target) => !target.Gone
         && (target.Alive || EffectAction.Gathers(effect.Action) || effect.Action is EffectAction.Raise or EffectAction.Capture)
         && (target.Who.Kind != ActorKind.Ground || EffectAction.IsForAreas(effect.Action)
-            || effect.DamageElement != null && fight.Zones.Any(z => z.Row.Id == 630 && z.Body == target));
+            || effect.DamageElement != null && fight.Zones.Any(z => (z.Row.Id == 630 || fight.Arena.World == 948 && z.Row.Id is 903 or 905 or 907) && z.Body == target));
 
     /// <summary>The first of the steps of <see cref="OnTarget"/>: what comes before an effect is worked out, and how much it is. Nothing when it is not for that target.</summary>
     private Happening? WorkedOut(SpellEffect effect, Scene scene, Fighter target)
