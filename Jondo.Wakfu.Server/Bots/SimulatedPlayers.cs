@@ -57,6 +57,9 @@ internal sealed partial class SimulatedPlayers(
     private long _toldAt, _brokeAt;
     private int _told = -1, _fights, _wins;
 
+    internal Battles.BattleHandler? Battles { get; init; }
+    private static readonly int[] Reserve = [5, 10, 15, 20, 24, 25, 29, 30];
+    private long _nextCall;
     internal Nations.PrisonHandler? Prisons { get; init; }
     internal Crafts.CraftHandler? Crafts { get; init; }
     internal Nations.NationHandler? Council { get; init; }
@@ -177,6 +180,14 @@ internal sealed partial class SimulatedPlayers(
                 int most = _crowd is null ? total : WorldCrowd.Regular + WorldCrowd.Rotating;
                 wanted = _crowd is not null ? most : most == 0 ? 0 : wanted == 0 ? _dice.Next((most + 1) / 2, most + 1)
                     : Math.Clamp(wanted + (_dice.Next(Drift) == 0 ? _dice.Next(-Step, Step + 1) : 0), (most + 1) / 2, most);
+                if (most >= 10 && Battles != null && Environment.TickCount64 >= _nextCall)
+                {
+                    _nextCall = Environment.TickCount64 + 7500;
+                    foreach (var (seat, slot) in Reserve.Index())
+                        if (_here.TryGetValue(slot, out var active) && !active.Player.Reserved && active.Player.Duty == null &&
+                            Battles.Volunteer(seat) != null)
+                            active.Player.LeaveSoon();
+                }
                 if (most == 0)
                     _queue.Clear();
                 if (_here.Count > most)
@@ -227,7 +238,8 @@ internal sealed partial class SimulatedPlayers(
             number = _here.IsEmpty && most >= 5 ? 5 : free[_dice.Next(free.Length)];
         else
             return;
-        var player = new SimulatedPlayer(this, CitizenProfile.Identity(number, normal));
+        var duty = normal >= 10 ? Battles?.Volunteer(Array.IndexOf(Reserve, number)) : null;
+        var player = new SimulatedPlayer(this, duty?.Account ?? CitizenProfile.Identity(number, normal)) { Duty = duty };
         _here[number] = (player, Task.Run(() => player.RunAsync(stop), CancellationToken.None));
     }
 

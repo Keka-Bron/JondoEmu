@@ -21,6 +21,47 @@ public sealed partial class MarketHandler
         return Math.Clamp(price, Math.Max(1, anchor / 2), anchor * 3L);
     }
 
+    // One small delivery per merchant every ten minutes. The cost and listing
+    // are committed together, with no free goods, sales records or extra kamas.
+    internal static bool CanOrder(long now, long account, int kind, IEnumerable<Entry> entries)
+    {
+        int listed = 0;
+        foreach (var e in entries)
+        {
+            if (e.Account == account && e.OrderedAt != 0 && now - e.OrderedAt < 600_000) return false;
+            if (!e.Open || e.Left == 0 || e.Expires <= now) continue;
+            if (e.Item.Kind == kind || (e.Account == account && ++listed >= 4)) return false;
+        }
+        return true;
+    }
+
+    internal async Task<bool> OrderAsync(WakfuConnection bot, int kind, long quote)
+    {
+        if (bot is not { IsSimulated: true, InWorld: true, Changes: false, Account: { Id: var account },
+            Character: { } seller, Belongings: { } bag } || !CitizenProfile.Merchant(account) || !IsAtBoard(bot)
+            || Staples.FirstOrDefault(e => e.Kind == kind).Anchor is not (> 0 and var anchor)
+            || bag.KindOf(new OwnedItem(0, 0, kind)) is not { CanBeTraded: true }) return false;
+        const int quantity = 6;
+        const MarketTime term = MarketTime.SevenDays;
+        long cost = Math.Max(1, anchor / 2);
+        long price = Math.Clamp(quote, cost + 1, 3 * anchor);
+        long tax = TaxOf(bot, price, quantity, term);
+        List<ItemChange> news;
+        lock (_gate)
+        {
+            long now = Now;
+            if (!CanOrder(now, account, kind, _deals.Values.OfType<Entry>()) ||
+                _items.Kamas(account) < 20 + cost * quantity + tax) return false;
+            long uid = ++_last;
+            var lot = new Entry(uid, account, seller.Name, new OwnedItem(uid, 0, kind) { Quantity = quantity },
+                quantity, price, term, EndOf(term)) { OrderedAt = now };
+            if (!Settle(bot, -cost * quantity - tax, [lot], [], null, out news)) return false;
+        }
+        Taxed(seller.Place, tax);
+        await NotifyAsync(bot, news, true);
+        return true;
+    }
+
     internal async Task<bool> TradeAsync(WakfuConnection bot, Random dice)
     {
         if (bot is not { IsSimulated: true, InWorld: true, Changes: false, Account: { Id: var account }, Belongings: { } bag }
@@ -39,6 +80,7 @@ public sealed partial class MarketHandler
         // Keep a reserve, never cross another bot, and buy only goods missing from inventory.
         var budget = Math.Min(120, purse / 10);
         var stock = bag.Bags.SelectMany(b => bag.In(b.Uid)).Where(i => !i.Locked && bag.KindOf(i) is { CanBeTraded: true }).ToLookup(i => i.Kind);
+        (int Kind, long Price)? missing = null;
         MarketBuyRequest? buy = null;
         MarketSellRequest? sell = null;
         int listings = OfThe<Entry>(bot).Count();
@@ -50,6 +92,7 @@ public sealed partial class MarketHandler
             long price = Quote(anchor, sales[kind].OrderByDescending(s => s.At).Take(31).Select(s => s.Price),
                 cheapest?.Price, offers.Count(), profile.Caution);
             var held = stock[kind].MaxBy(i => i.Quantity);
+            if (!offers.Any() && held is not { Quantity: > 1 }) missing ??= (kind, price);
             if (sell is null && listings < 4 && held is { Quantity: > 1 } && offers.Count(e => e.Account >= SimulatedAccounts.First) < 3)
                 sell = new(held.Uid, Math.Min(held.Quantity - 1, dice.Next(3, 11)), price, MarketTime.SevenDays);
             if (held is null && cheapest is { Price: > 0 } && cheapest.Price <= Math.Min(price, budget)
@@ -61,6 +104,7 @@ public sealed partial class MarketHandler
             await BuyAsync(bot, buy);
             return true;
         }
-        return sell != null && await SellAsync(bot, sell) == MarketAnswer.Done;
+        if (sell != null) return await SellAsync(bot, sell) == MarketAnswer.Done;
+        return missing is { } gap && listings < 4 && await OrderAsync(bot, gap.Kind, gap.Price);
     }
 }

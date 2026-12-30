@@ -100,7 +100,7 @@ internal sealed partial class SimulatedPlayer(SimulatedPlayers all, long account
             _me = all.Population.Everybody().First(each => each.Character?.Id == character.Id);
             all.Minding(_me);
             _home = _me.Character!.Place;
-            var stay = Reserved ? TimeSpan.FromHours(2) : account - SimulatedAccounts.First >= WorldCrowd.First
+            var stay = Reserved || Duty != null ? TimeSpan.FromHours(2) : account - SimulatedAccounts.First >= WorldCrowd.First
                 ? TimeSpan.FromMinutes(_dice.Next(2, 6)) : SimulatedPlayers.Some(all.Pace.Staying);
             Volatile.Write(ref _leaveAt, In(stay));
             _fightAt = In(SimulatedPlayers.Some(all.Pace.BetweenFights) / 2);
@@ -145,6 +145,13 @@ internal sealed partial class SimulatedPlayer(SimulatedPlayers all, long account
             recruit = recruit with { Place = trip.Start };
             all.Storage.Characters.Save(recruit);
             return recruit;
+        }
+        if (Duty is { } duty)
+        {
+            if (maker.Of(account, duty.Start, _dice, duty.Level) is not { } volunteer) return null;
+            volunteer = volunteer with { Nation = duty.Nation, Place = duty.Start };
+            all.Storage.Characters.Save(volunteer);
+            return volunteer;
         }
         if (account - SimulatedAccounts.First >= 10000)
             return all.Storage.Characters.Of(account).FirstOrDefault();
@@ -278,8 +285,25 @@ internal sealed partial class SimulatedPlayer(SimulatedPlayers all, long account
                 pause = await FightAsync(fight);
             else if (await RestAsync() is { } rest)
                 pause = rest;
-            else if (Prison.IsOne(_me.Character!.Place.World) && all.Prisons is { } prisons && await prisons.ServeAsync(_me))
-                pause = TimeSpan.FromSeconds(10);
+            else if (_me.Character is { Place: var cell } && Prison.IsOne(cell.World) && all.Prisons is { } prisons && CitizenProfile.FieldWorker(account))
+            {
+                pause = TimeSpan.FromSeconds(8);
+                if (prisons.IsPrisoner(_me))
+                {
+                    if (await prisons.ReleaseDoorAsync(_me) is { } door)
+                    {
+                        var at = cell with { X = door.X, Y = door.Y };
+                        if (BotGround.Far(cell, at) > 1 && ground.Towards(cell, at, 1) is { } path)
+                            pause = await WalkAsync(path) + TimeSpan.FromSeconds(1);
+                        else
+                            await SayAsync("ElementActionRequest", new WireWriter().Long(door.Id).Short(0));
+                    }
+                }
+                else if (await ThroughAsync(ground, cell, CitizenProfile.For(account).Capital) is { } exit)
+                    pause = exit;
+            }
+            else if (Duty is { } duty)
+                pause = await CampaignAsync(ground, duty);
             else if (expedition is { } trip)
             {
                 if (await FollowAsync(ground, trip) is not { } delay)

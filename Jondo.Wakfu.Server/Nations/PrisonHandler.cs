@@ -205,16 +205,15 @@ public sealed class PrisonHandler(
         await ShutAsync(client, prison);
     }
 
-    internal async Task<bool> ServeAsync(WakfuConnection client)
+    // Only the simulated client needs a server-side clock. Reuse the normal
+    // sentence calculation and make the actor use the same exit as a player.
+    internal async Task<WorldElement?> ReleaseDoorAsync(WakfuConnection client)
     {
-        if (!client.IsSimulated || client.Character is not { } character || PrisonOf(character.Id) is not { } prison)
-            return false;
-        if (character.Place.World == prison.World && Settle(character.Id, prison.Nation) == 0)
-        {
-            await PlayedAsync(client, ClockIsOver);
-            await TryDoorAsync(client, prison, serves: true);
-        }
-        return true;
+        if (!client.IsSimulated || client.Character is not { } character || PrisonOf(character.Id) is not { } prison ||
+            character.Place.World != prison.World || Settle(character.Id, prison.Nation) != 0)
+            return null;
+        await PlayedAsync(client, ClockIsOver);
+        return prison.Door;
     }
 
     /// <summary>The door lets out who has served its time, and whoever is there without owing any.</summary>

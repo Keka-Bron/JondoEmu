@@ -196,6 +196,57 @@ public sealed class SimulatedPlayerTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Merchants_restock_a_missing_staple_once_and_pay_for_it()
+    {
+        if (MapTests.Client is null) return;
+        _rules = _rules with { SimulatedPlayersMax = 36 };
+        _server.Bots.Pace = Hurried with { Idling = Within(15, 20) };
+        Start();
+        var store = _store.Storage;
+        await UntilAsync(() => store.Deals.All().OfType<Entry>().Any(), "a trader at a board");
+        var first = store.Deals.All().OfType<Entry>().First();
+        var bot = Bots.Single(b => b.Account?.Id == first.Account);
+        var market = _server.Bots.Market!;
+        var missing = MarketHandler.Staples.First(s => !store.Deals.All().OfType<Entry>().Any(e => e.Item.Kind == s.Kind));
+        long before = store.Items.Kamas(first.Account);
+        var attempts = await Task.WhenAll(Enumerable.Range(0, 3).Select(_ => Task.Run(() => market.OrderAsync(bot, missing.Kind, missing.Anchor))));
+        Assert.Equal(1, attempts.Count(x => x));
+        var order = Assert.Single(store.Deals.All().OfType<Entry>(), e => e.OrderedAt > 0 && e.Account == first.Account);
+        Assert.Equal(6, order.Left);
+        Assert.True(before - store.Items.Kamas(first.Account) >= 6 * (missing.Anchor / 2));
+        Assert.False(await market.OrderAsync(bot, -1, 1));
+        var sold = order with { Left = 0, Open = false };
+        Assert.False(MarketHandler.CanOrder(order.OrderedAt + 599999, first.Account, missing.Kind, [sold]));
+        Assert.True(MarketHandler.CanOrder(order.OrderedAt + 600000, first.Account, missing.Kind, [sold]));
+        Assert.False(MarketHandler.CanOrder(order.OrderedAt + 600000, first.Account + 1, missing.Kind, [order]));
+        Assert.Empty(store.Deals.All().OfType<Sale>());
+    }
+
+    [Fact]
+    public async Task Volunteers_enter_both_camps_through_the_active_nation_gates()
+    {
+        if (MapTests.Client is null) return;
+        var saturday = new DateTimeOffset(2027, 1, 2, 9, 59, 54, TimeSpan.Zero);
+        _clock.Later = saturday - DateTimeOffset.UtcNow;
+        _rules = _rules with { SimulatedPlayersMax = 201 };
+        Start();
+        var battles = _server.Bots.Battles!;
+        Assert.Null(battles.Volunteer(-1));
+        _clock.Later += TimeSpan.FromMinutes(1);
+        await UntilAsync(() => battles.Volunteer(0) != null, "Saturday battle opens");
+        var defenders = battles.Volunteer(0)!;
+        var attackers = battles.Volunteer(1)!;
+        Assert.Equal(defenders.BattleId, attackers.BattleId);
+        Assert.NotEqual(defenders.Nation, attackers.Nation);
+        Assert.NotEqual(defenders.Account, attackers.Account);
+        Assert.Null(battles.Volunteer(8));
+        bool Inside(long account) => Bots.Any(b => b.Account?.Id == account && battles.IsIn(b));
+        await UntilAsync(() => Inside(defenders.Account) && Inside(attackers.Account), "both sides enter", 60);
+        await UntilAsync(() => Bots.Any(b => b.Account?.Id == defenders.Account && battles.Objective(b, defenders) is { Door: 0, Leave: false }),
+            "walk out of the defenders' camp", 40);
+    }
+
+    [Fact]
     public async Task Traders_list_real_stock_once_and_do_not_trade_with_each_other()
     {
         if (MapTests.Client is null) return;

@@ -16,6 +16,8 @@ public abstract record Deal(long Uid, long Account)
 /// <summary>Things that are for sale.</summary>
 public sealed record Entry(long Uid, long Account, string Seller, OwnedItem Item, int AtFirst, long Price, MarketTime Time, long Expires) : Deal(Uid, Account)
 {
+    // Persist the wholesale cooldown even after the last unit is bought.
+    public long OrderedAt { get; init; }
     public int Left { get; init; } = AtFirst;
 }
 
