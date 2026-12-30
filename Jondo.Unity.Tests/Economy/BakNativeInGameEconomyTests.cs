@@ -32,6 +32,7 @@ public sealed class BakNativeInGameEconomyTests : IDisposable
         // Deleting a character deliberately preserves account balances and trade history.
         // Remove only this fixture's rows, including replay receipts and linked lots.
         _ = BakExchangeStore.Live.Rates(_server);
+        Bank.EnsureTables();   // in a world nobody has started yet its table has no server
         using var db = new SqliteConnection(DatabaseManager.WorldConnectionString);
         db.Open();
         using var tx = db.BeginTransaction();

@@ -41,9 +41,12 @@ public sealed class TutorialPathChoiceTests
         var spawn = Assert.Single(Npcs.OnMap(Pen), n => n.NpcId == 7581);
         await NpcHandler.InteractAsync(pipe.Session, new Game.NpcGenericActionRequest(Npcs.Talk, Pen, (int)spawn.ContextualId));
         Assert.Contains((long)reply, pipe.Session.State.LastNpcReplies);
+        var said = NpcDialogues.For(7581, Pen)!.Line(pipe.Session.State.LastNpcQuestion)?.Choices.Single(choice => choice.Reply == reply);
+        string before = $"blocked by «{(said == null ? "its line is not there" : NpcHandler.Blocker(pipe.Session, said, 7581))}», starts {said?.StartsQuest}, may take it: {Server.Managers.Quests.MayTake(1629)}";
         await NpcHandler.ReplyAsync(pipe.Session, new(reply));
 
-        Assert.NotNull(log.Run(1629));
+        // Once, in a whole run on 3.8, it was not started, and never again: say why if it comes back.
+        Assert.True(log.Run(1629) != null, $"{before}; the log is the same: {ReferenceEquals(log, Server.Managers.Quests.Log)}");
         Assert.Contains(106, MapStagings.OnArrival(Pen));   // the path to the next island stands
         Forget(me);
     }
