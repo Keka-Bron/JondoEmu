@@ -61,6 +61,15 @@ public sealed partial class Fight
             Raise(paid, moment);
     }
 
+    /// <summary>The same for what the lock of an enemy takes, of each kind of points by itself.</summary>
+    private void RaiseLockCost(Fighter who, int action, int movement)
+    {
+        foreach (Happening cost in new[] { (action, 0), (0, movement) }.Where(each => each.Item1 + each.Item2 > 0).Select(each => FightEvent.LockCost(who, each.Item1, each.Item2)))
+            foreach (Moment moment in new[] { Moment.BeforeWorkingOut, Moment.BeforeDoing, Moment.AfterDoing, Moment.AfterAll })
+                if (who.Present)
+                    Raise(cost, moment);
+    }
+
     /// <summary>
     /// Sets off all that was waiting for something, and takes away what lasted only until then. The order is that of the client
     /// (feg.L and fen): first what whoever does it has on for what it does, then what whoever it is done to has on, and then what

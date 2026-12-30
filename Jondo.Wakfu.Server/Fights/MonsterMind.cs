@@ -173,6 +173,8 @@ public static class MonsterMind
     {
         if (self.Has(FightProperty.CannotCast))
             return null;
+        if (Prepare(fight, self, enemies) is { } first)
+            return first;
         (Cell, FightSpell)? best = null;
         double score = 0;
         Cell Aim(Fighter other) => fight.NearestOf(other, self.Cell);
@@ -188,6 +190,8 @@ public static class MonsterMind
             // Only project direct, unconditional hits. For scripted attacks, keep the nearest legal target.
             SpellEffect[] blows = [.. known.Effects.Where(e => e.DamageElement is not null && e.Targets.HasFlag(EffectTargets.InArea)
                 && !e.Waits && e.Criterion.Length == 0 && e.IsAt(known.Level))];
+            if (blows.Length == 0)
+                blows = [.. known.Effects.Where(effect => StrikesAround(known, effect))];
             bool area = blows.Any(e => e.Area != AreaShape.Point);
             bool deterministic = Predictable(known);
             bool ground = area && deterministic && (known.OnFreeCellOnly || known.Criterion.Contains("IsTargetCellFree", StringComparison.OrdinalIgnoreCase));
@@ -262,6 +266,31 @@ public static class MonsterMind
                 }
         }
         return best ?? Assist(fight, self, enemies, options);
+    }
+
+    /// <summary>How many turns a spell takes to be ready again for a boss to have it for the moments of its fight, and not for every turn.</summary>
+    private const int Long = 3;
+
+    /// <summary>
+    /// Ours: a boss begins with what it only has now and then and is no blow, when it has whom or where to do it. Going by the harm alone, Vampyro spent all he had in his
+    /// two dearest blows of each turn, and never blinded anybody, called his ghouls or took somebody to his platform, which is what players tell of his first turn.
+    /// </summary>
+    private static (Cell, FightSpell)? Prepare(Fight fight, Fighter self, Fighter[] enemies)
+    {
+        if (self.Summoner is not null || self.Who.Breed <= 0 || fight.Against?.Area.Boss != self.Who.Breed)
+            return null;
+        foreach (FightSpell known in self.Castable.Where(spell => !spell.Hurts && (spell.Cooldown >= Long || spell.Cooldown == -1) && self.HasLeft(spell, self.Cell)))
+        {
+            IEnumerable<Cell> aims = known.OnFreeCellOnly ? fight.Arena.Nearest(enemies[0].Cell).Where(fight.IsFree) : enemies.Select(enemy => fight.NearestOf(enemy, self.Cell)).Prepend(self.Cell);
+            foreach (Cell aim in aims)
+            {
+                FightSpell spell = fight.ResolveCast(self, known, aim);
+                if (fight.CanCast(self, spell, self.Cell, aim) && new SpellRun(fight, spell).FindsSomebody(self, aim))
+                    return (aim, spell);
+            }
+        }
+
+        return null;
     }
 
     // Reserve fallback actions for explicit single effects. Composite spells may
@@ -365,6 +394,16 @@ public static class MonsterMind
         return null;
     }
 
+    /// <summary>
+    /// Whether an effect of a spell that goes on oneself alone gathers a blow for all those around: it has the area, and the blow inside has none. The Ancestral Crackler
+    /// only has its Monolith Hit so, and as nobody else can be aimed at with it, it did nothing but walk.
+    /// </summary>
+    private static bool StrikesAround(FightSpell spell, SpellEffect effect) =>
+        spell is { MinRange: 0, MaxRange: 0, RangeCanGrow: false } && effect.Area is not (AreaShape.Point or AreaShape.Nothing)
+        && (EffectAction.Gathers(effect.Action) || effect.Action == EffectAction.OneAfterAnother) && effect.Targets.HasFlag(EffectTargets.InArea)
+        && !effect.Waits && !effect.Critical && effect.Criterion.Length == 0 && effect.IsAt(spell.Level)
+        && spell.Inside(effect).Any(blow => blow.DamageElement is not null && !blow.Waits && blow.Criterion.Length == 0 && blow.IsAt(spell.Level));
+
     private static IEnumerable<SpellEffect> CasterBlows(FightSpell spell)
     {
         foreach (var group in spell.Effects)
@@ -392,7 +431,7 @@ public static class MonsterMind
     // unconditional blows that cannot hit the caster at its old position.
     private static bool SelfBurst(FightSpell spell) =>
         spell is { MinRange: 0, MaxRange: 0, RangeCanGrow: false, Others.Count: 0, Criterion.Length: 0 }
-        && spell.Hurts && Limited(spell) && spell.Effects is [var hit] && hit.DamageElement is not null
+        && spell.Hurts && Limited(spell) && spell.Effects is [var hit] && (hit.DamageElement is not null || StrikesAround(spell, hit))
         && hit.IsAt(spell.Level) && !hit.Waits && !hit.Critical && hit.Criterion.Length == 0 && hit.Chance.At(spell.Level) >= 100
         && hit.Targets.HasFlag(EffectTargets.InArea) && (hit.Targets & (EffectTargets.Enemies | EffectTargets.NotCaster)) != 0
         && hit.Area is not (AreaShape.Point or AreaShape.Nothing);

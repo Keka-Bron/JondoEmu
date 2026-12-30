@@ -56,12 +56,11 @@ public sealed class BrokenThingsTests
     {
         if (MapTests.Client is not { } folder || Tables() is not var (_, spells))
             return;
-        var laid = new Dungeons(folder, new WorldMaps(folder), Monster.All(folder), new WakfuSettings().ContentFolder).AreasOf(world)[^1].Laid;
-        Assert.NotNull(laid);
+        var laid = new Dungeons(folder, new WorldMaps(folder), Monster.All(folder), new WakfuSettings().ContentFolder).AreasOf(world)[^1].Laid.Single();
         var (_, me, ally, boss) = Party();
-        var fight = new Fight(1, new Arena(new Place(1, laid.Value.X, laid.Value.Y, 0), null), [me.Who with { Place = new Place(1, laid.Value.X, laid.Value.Y, 0) }],
-            [boss.Who with { Breed = vampyro, Kind = ActorKind.Monster, Place = new Place(1, laid.Value.X, laid.Value.Y, 0) }], new HandClock(), _ => Task.CompletedTask)
-            { Laid = (spells.Ground(laid.Value.Area)!, laid.Value.X, laid.Value.Y) };
+        var fight = new Fight(1, new Arena(new Place(1, laid.X, laid.Y, 0), null), [me.Who with { Place = new Place(1, laid.X, laid.Y, 0) }],
+            [boss.Who with { Breed = vampyro, Kind = ActorKind.Monster, Place = new Place(1, laid.X, laid.Y, 0) }], new HandClock(), _ => Task.CompletedTask)
+            { Laid = [(spells.Ground(laid.Area)!, laid.X, laid.Y)] };
         fight.LayWhatWasThere();
         Zone slab = Assert.Single(fight.Zones);
         var (taken, he) = (fight.Fighters[0], fight.Fighters[1]);

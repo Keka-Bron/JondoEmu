@@ -46,7 +46,7 @@ public sealed class Dungeons
         _companies = (told.Groups ?? []).Concat(told.Drawn ?? []).ToDictionary(company => company.World);
         _placements = Placement.Load(contentFolder);
         _vows = (told.AllAlive ?? []).ToDictionary(vow => vow.World);
-        _laid = (told.Laid ?? []).ToDictionary(thing => thing.World);
+        _laid = (told.Laid ?? []).ToLookup(thing => thing.World);
         _edges = (told.Borders ?? []).ToDictionary(edge => edge.World);
         (_maps, _elements, _teleporters, _kinds) = (maps, new WorldElements(clientFolder), Teleporter.All(clientFolder), kinds);
         _byWorld = Dungeon.All(clientFolder).Values.Concat(told.Unlisted ?? []).Where(dungeon => dungeon.World != 0 && dungeon.Monsters.Count > 0)
@@ -76,7 +76,7 @@ public sealed class Dungeons
     }
 
     private readonly IReadOnlyDictionary<long, Edge> _edges;
-    private readonly IReadOnlyDictionary<long, Thing> _laid;
+    private readonly ILookup<long, Thing> _laid;
 
     /// <summary>
     /// The rooms before that of the boss that only let go on whoever keeps everybody alive in them, with the moments of the client's scene that say so, that
@@ -205,7 +205,7 @@ public sealed class Dungeons
                 {
                     Field = FieldIn(plan, room, placement?.Start ?? spot, placement?.Middle),
                     Name = $"Dungeon {dungeon.Id}, {areas.Count + 1}", Dungeon = dungeon.Id, Boss = last ? boss : 0, Border = _edges.GetValueOrDefault(world)?.In(areas.Count(area => area.Boss == 0), last) ?? 0, Room = room.Id, Order = at, Placement = placement,
-                    Laid = last && _laid.GetValueOrDefault(world) is { } thing ? (thing.Area, thing.X, thing.Y) : null,
+                    Laid = last ? [.. _laid[world].Select(thing => (thing.Area, thing.X, thing.Y))] : [],
                     Ground = GroundAround(plan, room, spot), Within = cell => plan.RoomOf(cell) == room.Id,
                     Smallest = last ? Math.Min(WithBoss, others.Length + 1) : FewestTogether,
                     Biggest = last ? Math.Min(WithBoss, others.Length + 1) : MostTogether,

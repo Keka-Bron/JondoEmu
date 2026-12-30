@@ -48,9 +48,9 @@ public sealed class Challengers(
     /// <summary>What goes along the edge of the fights in a room of a dungeon; null in the rest.</summary>
     internal FightSpell? BorderOf(MonsterGroup group) => group.Area.Border == 0 ? null : spells.Ground(group.Area.Border);
 
-    /// <summary>What lies on the ground of a room from the first turn on; null in nearly all.</summary>
-    internal (FightSpell Area, int X, int Y)? LaidIn(MonsterGroup group) =>
-        group.Area.Laid is var (area, x, y) && spells.Ground(area) is { } row ? (row, x, y) : null;
+    /// <summary>What lies on the ground of a room from the first turn on; nothing in nearly all.</summary>
+    internal IReadOnlyList<(FightSpell Area, int X, int Y)> LaidIn(MonsterGroup group) =>
+        [.. group.Area.Laid.Select(thing => (Area: spells.Ground(thing.Area)!, thing.X, thing.Y)).Where(thing => thing.Area is not null)];
 
     public FightSpell? SpeedBonus(int effect, int level) => spells.Bonus(effect, level);
 

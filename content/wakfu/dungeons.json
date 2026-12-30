@@ -27,7 +27,15 @@
   // https://wakfu.guide). One number is for all the rooms; otherwise they go in order, that of the boss last. The Neo dungeons have those of the old one, which is ours.
   // What lies on the ground in the fight with a boss from the first turn on. Vampyro's spell Vampyrmortis and his states look for the "Lowered Platform" (area 314), which
   // no spell lays; the client's maps have one raised slab in each of the two rooms, with a trigger of the map on it, and that is where it goes.
+  // The Soft Oak's spell 6666 brings the Polters out of the cells where there is an area 1391, that no spell lays either: one turn a "Rift" (1392) shows where, and
+  // the next one the Polter is there. The client says nothing of where they are, so these cells are ours: about ten steps from the trunk, on its open side.
   "laid": [
+    { "world": 202, "area": 1391, "x": 0, "y": -45 },
+    { "world": 202, "area": 1391, "x": 0, "y": -41 },
+    { "world": 202, "area": 1391, "x": -3, "y": -39 },
+    { "world": 202, "area": 1391, "x": -6, "y": -37 },
+    { "world": 202, "area": 1391, "x": -9, "y": -35 },
+    { "world": 202, "area": 1391, "x": -12, "y": -36 },
     { "world": 330, "area": 314, "x": 0, "y": -123 },
     { "world": 1452, "area": 314, "x": 11, "y": -114 }
   ],
