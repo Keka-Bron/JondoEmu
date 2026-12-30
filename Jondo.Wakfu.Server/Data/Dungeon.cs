@@ -8,6 +8,23 @@ public sealed record Dungeon(int Id, int Level, long Entry, long World, int Room
     /// <summary>Whether whoever goes in chooses how hard it is.</summary>
     public bool HasStasis { get; init; }
 
+    // The layout and the scaling profile can differ, e.g. Nox is a standalone fight with short dungeon scaling.
+    public string StasisTooltip { get; init; } = "";
+
+    public int StasisProfile
+    {
+        get
+        {
+            const string prefix = "stasis.dungeon.tooltip.bonus.type.";
+            if (!StasisTooltip.StartsWith(prefix, StringComparison.Ordinal))
+                return Rooms;
+            var type = StasisTooltip.AsSpan(prefix.Length);
+            int separator = type.IndexOf('.');
+            return int.TryParse(separator < 0 ? type : type[..separator], out int profile) && profile is >= 0 and <= 4
+                ? profile : Rooms;
+        }
+    }
+
     /// <summary>The highest level a player may have to go in for the competition: dungeons go by groups of levels.</summary>
     public int HighestLevel => LevelBracket.Holding(Level)?.Level ?? WakfuRules.MostLevel;
 
@@ -25,9 +42,9 @@ public sealed record Dungeon(int Id, int Level, long Entry, long World, int Room
         row.Bool();
         row.Ints();
         row.Int();
-        row.Text();                                      // what its harder ways give
+        string tooltip = row.Text();
         int rooms = row.Short();
         row.Int();
-        return new Dungeon(id, level, entry, worlds.Length > 0 ? worlds[0] : 0, rooms, row.Ints()) { HasStasis = stasis };
+        return new Dungeon(id, level, entry, worlds.Length > 0 ? worlds[0] : 0, rooms, row.Ints()) { HasStasis = stasis, StasisTooltip = tooltip };
     }
 }

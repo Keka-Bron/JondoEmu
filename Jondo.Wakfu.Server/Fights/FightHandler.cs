@@ -378,7 +378,13 @@ public sealed partial class FightHandler(
         bool outdoor = starts is null && group is { After: null, Area: { Dungeon: 0, Placement: null, Staged: false, Ally: 0, When: "" } }
             && character.Place.Copy == 0 && client.Run is null && monsters.Dungeons?.Of(character.Place.World) is null;
         Arena[] Grounds() => [Arena.Between(character.Place, attacked.Place, walks.Maps, shut, taken), Arena.Between(attacked.Place, character.Place, walks.Maps, shut, taken)];
-        Arena? shaped = outdoor ? Grounds().Where(each => each.ShapeOutdoor(character.Place, attacked.Place, group.Monsters.Count)).MaxBy(each => each.Count) : null;
+        Arena? shaped = outdoor ? Grounds().Where(each => each.ShapeOutdoor(character.Place, attacked.Place, group.Monsters.Count, walks.Rooms)).MaxBy(each => each.Count) : null;
+        // Do not reintroduce a hidden room through the unfiltered fallback.
+        if (outdoor && character.Place.World == 527 && shaped is null)
+        {
+            log($"character {character.Id} attacks {target} without connected visible ground");
+            return;
+        }
         // Where the way between the two is too narrow to be shaped, on a ledge or a bridge, it is fought on the ground that there is.
         Arena arena = starts is not null ? new Arena(At(character.Place, 0), walks.Maps, shut: shut, taken: taken,
                 centre: group.Ordeal.Ground is [var x, var y, _] ? (x, y) : null, reach: group.Ordeal.Ground is [_, _, var reach] ? reach : null)

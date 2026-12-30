@@ -17,10 +17,10 @@ public static class Stasis
 
     public static int Clamp(int level) => Math.Clamp(level, Easy, Highest);
 
-    /// <param name="rooms">How many the dungeon has; a boss on its own has none.</param>
-    public static int Health(int rooms, int level) => (rooms == 0 ? BossHealth : rooms is 3 or 4 ? LongHealth : ShortHealth)[Clamp(level) - 1];
+    /// <param name="profile">The client scaling profile, falling back to the room type.</param>
+    public static int Health(int profile, int level) => (profile == 0 ? BossHealth : profile is 3 or 4 ? LongHealth : ShortHealth)[Clamp(level) - 1];
 
-    public static int Damage(int rooms, int level) => (rooms == 0 ? BossDamage : rooms is 3 or 4 ? LongDamage : ShortDamage)[Clamp(level) - 1];
+    public static int Damage(int profile, int level) => (profile == 0 ? BossDamage : profile is 3 or 4 ? LongDamage : ShortDamage)[Clamp(level) - 1];
 
     /// <summary>The experience and the luck with what the monsters leave.</summary>
     public static int Gain(int level, bool competitive) => (competitive ? CompetitiveWinnings : Winnings)[Clamp(level) - 1];

@@ -13,11 +13,31 @@ public sealed partial class Arena
 
     // Keep the walk between the two participants, including bends around obstacles.
     // Grow from that path in layers. The size budget is a server tuning parameter.
-    internal bool ShapeOutdoor(Place first, Place second, int opponents)
+    internal bool ShapeOutdoor(Place first, Place second, int opponents, WorldRooms? rooms = null)
     {
         Cell a = new(first.X, first.Y, first.Altitude), b = new(second.X, second.Y, second.Altitude);
         if (At(a.X, a.Y) != a || At(b.X, b.Y) != b)
             return false;
+        // Astrub streets and rooms share a world and can even share an altitude.
+        // On this map the low topology bit changes across the building thresholds.
+        const long astrub = 527;
+        if (World == astrub && rooms?.GroupsOf(World, a) is not null)
+        {
+            // Restrict movement as well as deployment before tracing the path.
+            var visible = rooms.Together(World, All.ToArray(), a, b).ToHashSet();
+            if (!visible.Contains(a) || !visible.Contains(b))
+                return false;
+            foreach (var cell in All.Except(visible).ToArray())
+                _ground.Remove((cell.X, cell.Y));
+        }
+        else if (World == astrub && _maps is not null && Floor(a) is { } origin)
+        {
+            bool OtherSide(Cell cell) => Floor(cell) is { } ground && ((ground.Properties ^ origin.Properties) & 1) != 0;
+            if (OtherSide(b))
+                return false;
+            foreach (var cell in All.Where(OtherSide).ToArray())
+                _ground.Remove((cell.X, cell.Y));
+        }
         Dictionary<Cell, Cell> previous = new() { [a] = a };
         Queue<Cell> pending = new([a]);
         while (!previous.ContainsKey(b) && pending.TryDequeue(out var here))

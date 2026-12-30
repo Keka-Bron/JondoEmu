@@ -14,6 +14,29 @@ public sealed class PlacementTests
     private static Dungeons Load(string folder) => new(folder, new WorldMaps(folder), Monster.All(folder), new WakfuSettings().ContentFolder);
 
     [Fact]
+    public void Tofuhouse_mud_does_not_cover_authored_deployment_tiles()
+    {
+        if (MapTests.Client is not { } folder) return;
+        var maps = new WorldMaps(folder);
+        var dungeons = Load(folder);
+        var plan = dungeons.PlanOf(1087)!;
+        var placements = dungeons.AreasOf(1087).Select(area => area.Placement).OfType<Placement>().ToArray();
+        Assert.Equal(3, placements.Length);
+        foreach (var placement in placements)
+        {
+            var arena = dungeons.FieldOf(dungeons.AreasOf(1087).Single(area => area.Placement == placement))!;
+            if (placement.Room == 1)
+            {
+                Assert.All(arena.All, cell => Assert.True(cell.X >= 33));
+                Assert.All(placement.Players.Concat(placement.Monsters), pos => Assert.NotNull(arena.At(pos.X, pos.Y)));
+            }
+            Assert.NotNull(arena.Share(placement));
+            Assert.Contains(arena.All, arena.IsEdge);
+            Assert.DoesNotContain(arena.All, cell => arena.SideOf(cell) is not null && arena.IsEdge(cell));
+        }
+    }
+
+    [Fact]
     public void The_Tofu_altar_reverses_the_sides_and_places_Claud_Sharpe_below_the_nest()
     {
         if (MapTests.Client is not { } folder) return;
@@ -42,6 +65,26 @@ public sealed class PlacementTests
         Assert.Equal(1259, dungeons.AreasOf(1087).Single(a => a.Boss != 0).Placement!.FirstMonster);
         var outdoor = source with { World = 527 };
         Assert.Same(outdoor, Dungeons.AltarGroup(plan, outdoor));
+    }
+
+    [Theory]
+    [InlineData(1087, 5, 6, 6)]
+    [InlineData(1091, 5, 6, 7)]
+    [InlineData(311, 5, 6, 7)]
+    [InlineData(901, 6, 6, 6)]
+    public void Early_dungeon_companies_fit_their_authored_starts(long world, int first, int second, int last)
+    {
+        if (MapTests.Client is not { } folder) return;
+        var areas = Load(folder).AreasOf(world);
+        Assert.Equal(new[] { first, second, last }, areas.Select(a => a.Monsters.Count));
+        Assert.All(areas, a =>
+        {
+            Assert.True(a.Together);
+            Assert.True(Assert.IsType<Placement>(a.Placement).Monsters.Distinct().Count() >= a.Monsters.Count);
+        });
+        Assert.NotEqual(0, areas[^1].Boss);
+        Assert.Equal(areas[^1].Boss, areas[^1].Monsters[0]);
+        Assert.Single(areas.SelectMany(a => a.Monsters), id => id == areas[^1].Boss);
     }
 
     [Fact]

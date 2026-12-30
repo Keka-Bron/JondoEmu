@@ -42,6 +42,38 @@ public sealed class OutdoorTests
     }
 
     [Fact]
+    public void Walking_in_Astrub_keeps_the_street_visible()
+    {
+        if (MapTests.Client is not { } folder) return;
+        var rooms = new WorldRooms(folder);
+        var maps = new WorldMaps(folder);
+        var street = new Place(527, -5, 9, 0);
+        var other = new Place(527, -4, 8, 0);
+        var arena = Arena.Between(street, other, maps);
+        Assert.True(arena.ShapeOutdoor(street, other, 2, rooms));
+        Assert.Null(arena.At(-4, 1));
+        Assert.All(arena.All, a => Assert.All(arena.All, b => Assert.True(rooms.IsSeen(527, a, b))));
+    }
+
+    [Theory]
+    [InlineData(-5, 9, -4, 9)]
+    [InlineData(68, -22, 65, -22)]
+    public void Astrub_street_fights_stop_at_building_thresholds(int x, int y, int tx, int ty)
+    {
+        if (MapTests.Client is not { } folder) return;
+        var maps = new WorldMaps(folder);
+        var street = new Place(527, x, y, 0);
+        var other = new Place(527, tx, ty, 0);
+        var arena = Arena.Between(street, other, maps);
+        Assert.True(arena.ShapeOutdoor(street, other, 3));
+        Assert.NotNull(arena.At(x, y));
+        Assert.NotNull(arena.At(tx, ty));
+        Assert.All(arena.All, cell =>
+            Assert.DoesNotContain(maps.At(527, cell.X, cell.Y), g =>
+                g.Walkable && g.Altitude == cell.Altitude && (g.Properties & 1) != 0));
+    }
+
+    [Fact]
     public void KeepsTheBridgeAndNeverPlacesOnItsEdges()
     {
         Arena arena = new(Left, null, shut: (x, y) => x == 0 && y != 0);

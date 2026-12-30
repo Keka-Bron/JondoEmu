@@ -9,9 +9,18 @@ namespace Jondo.Wakfu.Server.Fights;
 /// </summary>
 public sealed partial class Arena
 {
+    // At doorways the walkable perimeter can touch the authored deployment tiles.
+    private HashSet<(int, int)>? _deployment;
+
     /// <summary>The ground of a fight whose cells are those the game has.</summary>
     public static Arena Of(Placement placement, WorldMaps? maps, Func<int, int, bool>? shut = null, Func<Cell, bool>? taken = null) =>
-        new(placement.Start, maps, centre: placement.Middle, shut: placement.FirstRow is { } first ? (x, y) => y < first || shut?.Invoke(x, y) == true : shut, taken: taken);
+        new(placement.Start, maps, centre: placement.Middle,
+            // The western spectator gallery is walkable outside combat, and the passage behind the altar's ground too.
+            shut: (x, y) => placement is { World: 1087, Room: 1 } && x < 33 || y < placement.FirstRow || shut?.Invoke(x, y) == true,
+            taken: taken)
+        {
+            _deployment = [.. placement.Players, .. placement.Monsters]
+        };
 
     /// <summary>Gives each side the cells the game has for it.</summary>
     /// <returns>The middles of the two sides; null when this ground has not them, and then nothing is given.</returns>
