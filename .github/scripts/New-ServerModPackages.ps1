@@ -20,6 +20,8 @@ try {
         Heroes = 'heroes'
         Playerbots = 'playerbots'
     }
+    # Its client side is only made for the usual client.
+    if (-not $ClientVersion) { $modules['StuffHelper'] = 'stuffhelper' }
     foreach ($module in $modules.Keys) {
         $id = $modules[$module]
         $project = Join-Path $root "ModSources/$module.Server/$module.Server.csproj"
@@ -27,7 +29,7 @@ try {
         dotnet build $project --configuration $Configuration --nologo -m:1 -nr:false -p:StageServerMod=true "-p:${module}PackageDirectory=$package" @clientOf
         if ($LASTEXITCODE -ne 0) { throw "Building $id failed." }
 
-        if ($BundledModsDirectory -and $id -in 'headhunters', 'heroes', 'playerbots') {
+        if ($BundledModsDirectory -and $id -in 'headhunters', 'heroes', 'playerbots', 'stuffhelper') {
             Copy-Item -LiteralPath $package -Destination (Join-Path $BundledModsDirectory $id) -Recurse
         }
         if (-not $SkipArchives) {

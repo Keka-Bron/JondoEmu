@@ -222,7 +222,7 @@ bases/                        writable databases and backups
 docs/                         technical documentation
 launcher_assets/              launcher artwork and music
 JondoFix/                     source for the MelonLoader redirect mod
-ModSources/                   source for the optional mods (Heroes, Headhunters, DynamicEconomy, Playerbots)
+ModSources/                   source for the optional mods (Heroes, Headhunters, DynamicEconomy, Playerbots, StuffHelper)
 Jondo.Unity.*/                source code
 ```
 
@@ -1125,6 +1125,7 @@ Client integration and optional packages:
 * **`JondoFix`** — core MelonLoader client integration.
 * **`Headhunters`** and **`Headhunters.Server`** — optional head hunters client and server code.
 * **`Heroes`** and **`Heroes.Server`** — optional hero mode client and server code.
+* **`StuffHelper`** and **`StuffHelper.Server`** — optional window to plan a character's equipment (Huz's sets, Dofusbook import or slot by slot), with what is owned, the bonuses and the resources to craft the rest; [how it works](docs/stuff-helper.md).
 * **`Playerbots.Server`** — optional persistent population, quests, economy and dungeon recruitment; [configuration and limits](docs/playerbots.md).
 
 Documentation index in `docs/README.md`.

@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <!-- The client mod that goes in the package. Only the usual client has one. -->
+    <ClientModDll>$(MSBuildProjectDirectory)/../StuffHelper/StuffHelper.dll</ClientModDll>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Remove="Tests/**/*.cs" />
+    <InternalsVisibleTo Include="Jondo.Unity.Module.Tests" />
+    <ProjectReference Include="..\..\Jondo.Unity.Contract\Jondo.Unity.Contract.csproj" Private="false" />
+  </ItemGroup>
+
+  <Target Name="StageServerMod" AfterTargets="Build" Condition="'$(StageServerMod)' == 'true'">
+    <Copy SourceFiles="$(TargetPath);$(MSBuildProjectDirectory)/manifest.json;$(ClientModDll)"
+          DestinationFolder="$(StuffHelperPackageDirectory)" SkipUnchangedFiles="true" />
+  </Target>
+
+  <PropertyGroup>
+    <StuffHelperPackageDirectory Condition="'$(StuffHelperPackageDirectory)' == ''">$(MSBuildProjectDirectory)/../../mods/stuffhelper</StuffHelperPackageDirectory>
+  </PropertyGroup>
+</Project>

@@ -1,0 +1,40 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net6.0</TargetFramework>
+    <JondoClientMod>true</JondoClientMod>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+    <!-- Where the Dofus client is: -p:DofusClientDir="D:\whatever\Dofus", or the DOFUS_CLIENT_DIR environment
+         variable, else the known names next to the repository. -->
+    <DofusClientDir Condition="'$(DofusClientDir)' == '' And '$(DOFUS_CLIENT_DIR)' != ''">$(DOFUS_CLIENT_DIR)</DofusClientDir>
+    <DofusClientDir Condition="'$(DofusClientDir)' == '' And Exists('$(MSBuildProjectDirectory)\..\..\..\Cliente 3.6.10.11')">$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)\..\..\..\Cliente 3.6.10.11'))</DofusClientDir>
+    <DofusClientDir Condition="'$(DofusClientDir)' == '' And Exists('$(MSBuildProjectDirectory)\..\..\..\Cliente 3.6.10.10')">$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)\..\..\..\Cliente 3.6.10.10'))</DofusClientDir>
+    <DofusClientDir Condition="'$(DofusClientDir)' == '' And Exists('$(MSBuildProjectDirectory)\..\..\..\DofusClient-3.6.10.10')">$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)\..\..\..\DofusClient-3.6.10.10'))</DofusClientDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\..\Jondo.Unity.Core\ClientPorts.cs" Link="ClientPorts.cs" />
+    <Compile Include="..\..\Jondo.Unity.Core\LaunchPorts.cs" Link="LaunchPorts.cs" />
+    <!-- Reference all assemblies in MelonLoader net6 folder for 3.6.10.10 -->
+    <Reference Include="$(DofusClientDir)\MelonLoader\net6\*.dll">
+      <Private>false</Private>
+    </Reference>
+    <!-- Reference all compiled Il2Cpp assemblies for 3.6.10.10 -->
+    <Reference Include="$(DofusClientDir)\MelonLoader\Il2CppAssemblies\*.dll">
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+  <!-- The server module stages this DLL with its package. -->
+  <Target Name="StageClientDll" AfterTargets="Build">
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(StagedDllDir)" OverwriteReadOnlyFiles="true" />
+  </Target>
+
+  <!-- Copied into a client's Mods folder only when asked (-p:DeployMod=true): the launcher hands it out
+       while the server has the package on. -->
+  <Target Name="DeployClientMod" AfterTargets="Build"
+          Condition="'$(DeployMod)' == 'true' And '$(SkipModDeploy)' != 'true' And Exists('$(DofusClientDir)\Mods')">
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(DofusClientDir)\Mods" OverwriteReadOnlyFiles="true" />
+  </Target>
+</Project>

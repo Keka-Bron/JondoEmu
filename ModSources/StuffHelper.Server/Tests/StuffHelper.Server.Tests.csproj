@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="../../../Jondo.Unity.Tests/ModuleTests.props" />
+  <PropertyGroup>
+    <ModuleId>stuffhelper</ModuleId>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The part of the client mod that needs no client. -->
+    <Compile Include="../../StuffHelper/Core/*.cs" LinkBase="Core" />
+    <ProjectReference Include="../StuffHelper.Server.csproj" OutputItemType="ModuleAssembly" />
+    <ModuleClientAsset Include="../../StuffHelper/StuffHelper.dll" />
+  </ItemGroup>
+</Project>

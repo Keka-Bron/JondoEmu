@@ -1,5 +1,5 @@
 name: Build client mods
-description: Generate the client references on Windows and build the six Jondo client mods.
+description: Generate the client references on Windows and build the seven Jondo client mods.
 inputs:
   client:
     description: A client besides the usual one. JondoFix, the mod loader, Heroes and Headhunters are built for it.
@@ -36,6 +36,7 @@ runs:
           ModSources/Heroes/Heroes.dll
           ModSources/Headhunters/Headhunters.dll
           ModSources/NpcPortraits/NpcPortraits.dll
+          ModSources/StuffHelper/StuffHelper.dll
         if-no-files-found: error
     - if: inputs.client != ''
       uses: actions/upload-artifact@v6
