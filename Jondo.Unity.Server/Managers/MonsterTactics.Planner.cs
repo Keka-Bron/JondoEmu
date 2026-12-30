@@ -825,6 +825,11 @@ namespace Jondo.Unity.Server.Managers
                 // Aimed at a portal, it goes through the network: cast from the way out, landing
                 // beyond it, grown by the network's bonus, the masks' «R» told so.
                 var through = step.Spell.HasRows ? ThroughPortals(Board, step.Spell, bot, step.From, step.TargetCell) : null;
+                if (through is { Landing: < 0 })
+                {
+                    rows = Array.Empty<SpellEffect>();
+                    through = null;
+                }
                 if (through != null)
                 {
                     _boost = (100 + through.Value.Bonus) / 100.0;

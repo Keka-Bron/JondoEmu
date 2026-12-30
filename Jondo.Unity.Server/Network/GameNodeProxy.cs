@@ -867,7 +867,7 @@ namespace Jondo.Unity.Server.Network
                     break;
                 case Game.InventorySourceSelectionRequest inventory when UsesLegacyRouting ||
                     (inventory.Context == Game.InventorySourceContext.Craft && session.State.Workshop != null):
-                    if (GameEntryDispatch.IsAllowed(session, inventory)) await WorkshopHandler.InventoryAsync(session);
+                    if (GameEntryDispatch.IsAllowed(session, inventory)) await WorkshopHandler.SourcesAsync(session, inventory);
                     break;
                 case Game.JobCrafterDirectoryListRequest directory:
                     if (GameEntryDispatch.IsAllowed(session, directory)) await ArtisanHandler.ListAsync(session, directory.JobId);

@@ -6065,6 +6065,14 @@ namespace Jondo.Unity.Server.Handlers
             {
                 Program.LogDebug($"[Portal] {caster.Id} casts {spell} at the portal on {cell}: through " +
                                  $"{string.Join(", ", alOtroLado.Chain.Select(p => p.Id))}, it lands on {alOtroLado.Cell}.");
+                bool seeing = needsSight && !Managers.SpellModifiers.Holds(caster, spell,
+                    Jondo.Unity.World.Fights.SpellAspect.LineOfSightOff, fight.RoundNumber);
+                if (RefusedBeyondThePortals(fight, alOtroLado.Chain, alOtroLado.Cell, seeing) is { } beyond)
+                {
+                    Program.LogDebug($"[Fight] Spell {spell}: beyond the portals, cell {alOtroLado.Cell} takes no cast.");
+                    await refused(beyond);
+                    return;
+                }
                 cell = alOtroLado.Cell;
             }
 
@@ -6270,9 +6278,8 @@ namespace Jondo.Unity.Server.Handlers
             // grow with the network it crossed.
             int castFrom = caster.CellId;
             bool unseenBefore = Managers.MonsterTactics.IsInvisible(caster);
-            fight.CastThroughPortal = proyeccion != null;
-            fight.PortalBonusPercent = proyeccion is { } porElPortal ? Jondo.Unity.World.Fights.PortalNetwork.BonusPercent(porElPortal.Chain) : 0;
-            fight.ProjectedFrom = proyeccion is { } throughThePortals ? throughThePortals.Chain[throughThePortals.Chain.Count - 1].Cell : -1;
+            if (proyeccion is { } throughThePortals) fight.Project(caster.Id, throughThePortals.Chain, cell);
+            else fight.EndProjection();
             fight.CastLanded = spell != 0 ? new FightInstance.CastSnapshot(caster.Id, spell, CellsOfEverybody(fight)) : null;
             try
             {
@@ -6316,9 +6323,7 @@ namespace Jondo.Unity.Server.Handlers
             }
             finally
             {
-                fight.CastThroughPortal = false;
-                fight.PortalBonusPercent = 0;
-                fight.ProjectedFrom = -1;
+                fight.EndProjection();
                 fight.CastLanded = null;
             }
 
@@ -8085,7 +8090,7 @@ namespace Jondo.Unity.Server.Handlers
         {
             if (row.TamanoMinimo <= 0 || !Jondo.Unity.World.Maps.Zone.IsKnown(row.Forma)) return aimed;
             int centre = aimed >= 0 ? aimed : summoner.CellId;
-            int cell = PrimeraDelAnillo(Jondo.Unity.World.Maps.Zone.Casillas(row.Forma, row.Tamano, summoner.CellId, centre, row.TamanoMinimo),
+            int cell = PrimeraDelAnillo(Jondo.Unity.World.Maps.Zone.Casillas(row.Forma, row.Tamano, fight.AreaOrigin(summoner, centre), centre, row.TamanoMinimo),
                                         centre, c => !Occupied(fight, c) && PisableEnCombate(fight, c), UpAndToTheRight);
             return cell >= 0 ? cell : aimed;
         }
@@ -13006,6 +13011,7 @@ namespace Jondo.Unity.Server.Handlers
                     await AurasQueCaenAsync(stream, fight, suyos);
                     Program.LogDebug($"[Fight] The {suyos.Count} glyph(s) of {muerto.Id} go with him.");
                 }
+                await PortalsOfTheDeadAsync(fight, muerto);
             }
 
             if (muerto != null) await DispararLosDeUnaMuerteAsync(stream, fight, muerto);
@@ -14099,6 +14105,9 @@ namespace Jondo.Unity.Server.Handlers
             {
                 Program.LogDebug($"[Portal] {monster.Id} casts {spell} at the portal on {aim}: through " +
                                  $"{string.Join(", ", alOtroLado.Chain.Select(p => p.Id))}, it lands on {alOtroLado.Cell}.");
+                bool seeing = (LimitesDeGrado(spell, monsterGrade).Flags & Managers.SpellLevelFlags.CastTestLos) != 0
+                    && !Managers.SpellModifiers.Holds(monster, spell, SpellAspect.LineOfSightOff, fight.RoundNumber);
+                if (RefusedBeyondThePortals(fight, alOtroLado.Chain, alOtroLado.Cell, seeing) != null) return false;
                 aim = alOtroLado.Cell;
             }
 
@@ -14143,9 +14152,8 @@ namespace Jondo.Unity.Server.Handlers
                 fight.CarriedAtCast = (monster.Id, monster.Carrying);
                 var statesBefore = fight.StatesAtCast;
                 fight.StatesAtCast = StatesOfEverybody(fight, monster, spell, monsterGrade, Managers.EffectEngine.AlLanzar);
-                fight.CastThroughPortal = proyeccion != null;
-                fight.PortalBonusPercent = proyeccion is { } porElPortal ? PortalNetwork.BonusPercent(porElPortal.Chain) : 0;
-                fight.ProjectedFrom = proyeccion is { } throughThePortals ? throughThePortals.Chain[throughThePortals.Chain.Count - 1].Cell : -1;
+                if (proyeccion is { } throughThePortals) fight.Project(monster.Id, throughThePortals.Chain, aim);
+                else fight.EndProjection();
                 try
                 {
                     if (Managers.ForgelanceCombat.Is(monster))
@@ -14174,9 +14182,7 @@ namespace Jondo.Unity.Server.Handlers
                 }
                 finally
                 {
-                    fight.CastThroughPortal = false;
-                    fight.PortalBonusPercent = 0;
-                    fight.ProjectedFrom = -1;
+                    fight.EndProjection();
                     fight.CarriedAtCast = carriedBefore;
                     fight.StatesAtCast = statesBefore;
                 }

@@ -112,6 +112,24 @@ namespace Jondo.Unity.Server.Handlers
             if (any) await RefreshPortalsAsync(fight);
         }
 
+        /// <summary>
+        /// Somebody has fallen: his portals leave the board with him, each told gone -- «Les portails
+        /// d'un Eliotrope disparaissent lorsqu'il meurt», the client's own sheet of the portals. In
+        /// the sequence the death is told in, as his glyphs (MarksGoneAsync).
+        /// </summary>
+        internal static async Task PortalsOfTheDeadAsync(FightInstance fight, Fighter dead)
+        {
+            var his = fight.Portales.All.Where(p => p.Owner == dead.Id).ToList();
+            if (his.Count == 0) return;
+            foreach (var portal in his) fight.Portales.Remove(portal);
+            await DentroDeUnaSecuenciaAsync(fight, dead, async () =>
+            {
+                foreach (var portal in his) await ATodosAsync(fight, CombatActions.GlyphGone(portal.Owner, portal.Id));
+                await RefreshPortalsAsync(fight);
+            });
+            Program.LogDebug($"[Portal] The {his.Count} portal(s) of {dead.Id} go with him.");
+        }
+
         /// <summary>A 1183: the portals of its cells off until the caster's next turn begins.</summary>
         internal static async Task SwitchPortalsOffAsync(FightInstance fight, Fighter caster, IEnumerable<int> cells)
         {
@@ -301,8 +319,7 @@ namespace Jondo.Unity.Server.Handlers
 
         /// <summary>
         /// Where a spell aimed at a portal comes out, and through which portals: null when it is
-        /// not projected -- no portal on the cell, the portal off, a caster the portals keep out,
-        /// a level flagged <see cref="SpellLevelFlags.PortalProjectionForbidden"/>, or a spell that
+        /// not projected -- no portal on the cell, the portal off, a level flagged <see cref="SpellLevelFlags.PortalProjectionForbidden"/>, or a spell that
         /// switches portals off (Neutral aimed at one switches it off: "usar neutral", frames 2,
         /// 14, 72 and 85, four portals out of four).
         /// </summary>
@@ -311,6 +328,13 @@ namespace Jondo.Unity.Server.Handlers
         /// so when a Portal is aimed at a portal, and its level carries no
         /// PortalProjectionForbidden; it was kept out with Neutral, as "a spell about portals",
         /// and laid nothing -- the aimed cell already held one. No capture casts it so.
+        /// <para>
+        /// "Teleportal Imposible" (678, on the Selatrop's enemies for the first turn) keeps its
+        /// bearer from crossing, not his spells: the client asks no state of the caster before it
+        /// projects (flc.bgga, 3.6.10.11), and drew beyond the portals a spell that here fell on
+        /// the portal itself.
+        /// </para>
+        /// The cell is -1 when the aim leads off the board.
         /// </remarks>
         internal static (List<Portal> Chain, int Cell)? Projection(FightInstance fight, Fighter caster, int cell,
                                                                      IEnumerable<SpellEffect> effects, int flags = 0)
@@ -318,14 +342,27 @@ namespace Jondo.Unity.Server.Handlers
             if (fight.Portales.Count == 0 || caster == null || GuildRaidReina.InJailPhase(fight)) return null;
             if ((flags & SpellLevelFlags.PortalProjectionForbidden) != 0) return null;
             var entry = fight.Portales.At(cell);
-            if (entry == null || !entry.Active || !CanUsePortals(caster)) return null;
+            if (entry == null || !entry.Active || !caster.IsAlive) return null;
             if (effects != null && effects.Any(e => e.EffectId == EffectEngine.DesactivaUnPortal)) return null;
 
             var chain = fight.Portales.Chain(entry, fight.OccupantOf);
             if (chain.Count < 2) return null;
-            int lands = PortalNetwork.Projection(caster.CellId, entry.Cell, chain[chain.Count - 1].Cell);
-            if (!MapGeometry.IsValid(lands)) return null;
-            return (chain, lands);
+            return (chain, PortalNetwork.Projection(caster.CellId, entry.Cell, chain[chain.Count - 1].Cell));
+        }
+
+        /// <summary>
+        /// Whether a projected spell may land where it does: on ground of the board and, when it
+        /// needs sight, on a cell seen from the way out. The client offers the portal only then
+        /// (flc.bgge and bggi), and says so: «Les restrictions de lignes de vue sur les sorts
+        /// s'appliquent même s'ils sont lancés au travers du réseau et que la cellule d'arrivée
+        /// théorique se trouve derrière un obstacle».
+        /// </summary>
+        internal static Game.TextInformationEvent RefusedBeyondThePortals(FightInstance fight, IReadOnlyList<Portal> chain,
+                                                                          int lands, bool needsSight)
+        {
+            if (!MapGeometry.IsValid(lands) || !PisableEnCombate(fight, lands)) return CastRefusal.CellNotValid;
+            int exit = chain[chain.Count - 1].Cell;
+            return needsSight && lands != exit && !BoardOf(fight).Sees(exit, lands) ? CastRefusal.OutOfSight : null;
         }
 
         // ─── Following ────────────────────────────────────────────────────────────────────────

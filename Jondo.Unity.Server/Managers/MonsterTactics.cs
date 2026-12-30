@@ -1320,7 +1320,7 @@ namespace Jondo.Unity.Server.Managers
         {
             var mirrored = new HashSet<(int From, int Entry)>();
             var network = board.Portals?.Invoke();
-            if (network == null || portalCells.Count < 2 || !CanUsePortals(monster)) return mirrored;
+            if (network == null || portalCells.Count < 2) return mirrored;
             long Occupant(int cell)
                 => board.Fighters.FirstOrDefault(f => f.IsAlive && !f.EstaCargado && f != monster && f.CellId == cell)?.Id ?? 0;
             foreach (int entryCell in portalCells)
@@ -2824,7 +2824,8 @@ namespace Jondo.Unity.Server.Managers
         /// (FightHandler.Projection): the portal on, a network behind it to go through, the caster
         /// one the portals let in; the vector from the caster to the portal laid from the way out,
         /// and «+#3% daños, +#1% de daños por casilla que separe entre 2 portales». Null when the
-        /// spell would land on the portal itself.
+        /// spell would land on the portal itself. Landing is -1 when nothing may be cast through:
+        /// the aim leads off the board, off its ground, or out of sight of the way out.
         /// </summary>
         internal static Projection? ThroughPortals(Board board, Spell spell, Fighter caster, int from, int aim)
         {
@@ -2832,14 +2833,16 @@ namespace Jondo.Unity.Server.Managers
             var network = board.Portals();
             if (network == null || network.Count < 2) return null;
             var entry = network.At(aim);
-            if (entry == null || !entry.Active || !CanUsePortals(caster)) return null;
+            if (entry == null || !entry.Active || !caster.IsAlive) return null;
             long Occupant(int cell)
                 => board.Fighters.FirstOrDefault(f => f.IsAlive && !f.EstaCargado && (f == caster ? from : f.CellId) == cell)?.Id ?? 0;
             var chain = network.Chain(entry, Occupant);
             if (chain.Count < 2) return null;
             int exit = chain[chain.Count - 1].Cell;
             int lands = PortalNetwork.Projection(from, entry.Cell, exit);
-            if (!MapGeometry.IsValid(lands)) return null;
+            if (!MapGeometry.IsValid(lands) || !board.Walkable(lands)
+                || spell.NeedsLineOfSight && lands != exit && !board.Sees(exit, lands))
+                return new Projection(-1, exit, 0);
             return new Projection(lands, exit, PortalNetwork.BonusPercent(chain));
         }
 
@@ -2860,6 +2863,7 @@ namespace Jondo.Unity.Server.Managers
             if (!spell.HasRows) return Value(spell, monster, target, aim, from, enemies, allies, board);
             if (ThroughPortals(board, spell, monster, from, aim) is { } through)
             {
+                if (through.Landing < 0) return 0;
                 board.ThroughPortal?.Invoke(true);
                 try
                 {

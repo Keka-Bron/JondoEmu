@@ -84,8 +84,9 @@ namespace Jondo.Unity.World.Fights
     /// frames 187-212); Estela's portal under its caster goes off until he has jumped away.</item>
     /// <item>The chain: from the portal entered, the nearest usable portal of the network not yet
     /// in the chain, again and again; the last one is the way out. Nearest is the fight
-    /// distance, and between two as near the newest goes first -- 9 to 10 rather than to 8 in
-    /// "pegar", 11 to 12 rather than to 10 in "usar neutral", both three cells away.</item>
+    /// distance, and between several as near the client's own rule decides
+    /// (<see cref="FirstAmong"/>) -- 9 to 10 rather than to 8 in "pegar", 11 to 12 rather than
+    /// to 10 in "usar neutral", both three cells away.</item>
     /// <item>A spell cast at a portal lands where the vector from the caster to that portal
     /// leads from the way out: seven projections across three captures, cell for cell.</item>
     /// </list>
@@ -186,24 +187,71 @@ namespace Jondo.Unity.World.Fights
             var current = entry;
             while (true)
             {
-                Portal next = null;
+                var nearest = new List<Portal>();
                 int best = int.MaxValue;
                 foreach (var candidate in _portals)
                 {
                     if (!candidate.SameNetwork(entry) || chain.Contains(candidate)) continue;
                     if (!Usable(candidate, occupantOf)) continue;
                     int distance = MapGeometry.Distance(current.Cell, candidate.Cell);
-                    if (distance < best || (distance == best && next != null && candidate.Id > next.Id))
-                    {
-                        best = distance;
-                        next = candidate;
-                    }
+                    if (distance > best) continue;
+                    if (distance < best) nearest.Clear();
+                    best = distance;
+                    nearest.Add(candidate);
                 }
-                if (next == null) break;
-                chain.Add(next);
-                current = next;
+                if (nearest.Count == 0) break;
+                current = FirstAmong(current.Cell, nearest);
+                chain.Add(current);
             }
             return chain;
+        }
+
+        /// <summary>
+        /// Which of several portals equally near goes first, as the client decides it (its
+        /// fie::bfjx and bfjy, 3.6.10.11): sorted by their angle round the portal the chain is at,
+        /// it is the one the others follow on the same side -- the first after the widest gap, when
+        /// a gap of half a turn or more leaves them all to one side --, and otherwise the first of
+        /// the sort.
+        /// </summary>
+        /// <remarks>
+        /// It was the newest of them: the two ties the captures hold come out so, and so they do
+        /// here, but any other tie could end the chain on another portal than the one the client
+        /// had drawn, and the spell landed away from the target it was aimed at.
+        /// </remarks>
+        internal static Portal FirstAmong(int from, IReadOnlyList<Portal> nearest)
+        {
+            if (nearest.Count == 1) return nearest[0];
+            var (fx, fy) = MapGeometry.CellToPoint(from);
+            (int X, int Y) Towards(Portal portal)
+            {
+                var (x, y) = MapGeometry.CellToPoint(portal.Cell);
+                return (x - fx, y - fy);
+            }
+
+            // The angle from (0, 1), growing towards (-1, 0): the client's "nudge" is the
+            // portal's own point plus one in y.
+            double Angle(Portal portal)
+            {
+                var (x, y) = Towards(portal);
+                double angle = Math.Atan2(-x, y);
+                return angle < 0 ? angle + 2 * Math.PI : angle;
+            }
+            var sorted = nearest.OrderBy(Angle).ToList();
+
+            var before = sorted[sorted.Count - 1];
+            foreach (var portal in sorted)
+            {
+                var (ax, ay) = Towards(before);
+                var (bx, by) = Towards(portal);
+                int cross = ax * by - ay * bx;
+                // Straight across from one another: with only two there is no telling, and the
+                // first of the sort goes; with more, the one before.
+                bool opposite = cross == 0 && (ax < 0 != bx < 0 || ay < 0 != by < 0);
+                if (opposite) return sorted.Count == 2 ? sorted[0] : before;
+                if (cross < 0) return before;
+                before = portal;
+            }
+            return sorted[0];
         }
 
         /// <summary>
@@ -229,15 +277,16 @@ namespace Jondo.Unity.World.Fights
         }
 
         /// <summary>
-        /// The bonus, in percent, of what goes through a chain: the entry's "+#3%" and its "#1%
-        /// per cell between two portals". INFERRED from the effect's own text; no capture holds a
-        /// blow of known stats sent both ways.
+        /// The bonus, in percent, of what goes through a chain: "+#3%" and "#1% per cell between
+        /// two portals", each the greatest among the portals past the one aimed at -- as the
+        /// client's preview counts it (hah.bnbx, 3.6.10.11): two allies' portals of different
+        /// grades are one network.
         /// </summary>
         public static int BonusPercent(IReadOnlyList<Portal> chain)
         {
             if (chain == null || chain.Count < 2) return 0;
-            var entry = chain[0];
-            return Math.Max(0, entry.Value) + Math.Max(0, entry.DiceNum) * CellsBetween(chain);
+            var past = chain.Skip(1).ToList();
+            return Math.Max(0, past.Max(p => p.Value)) + Math.Max(0, past.Max(p => p.DiceNum)) * CellsBetween(chain);
         }
     }
 }

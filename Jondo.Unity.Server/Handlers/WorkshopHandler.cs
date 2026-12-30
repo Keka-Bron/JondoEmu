@@ -92,6 +92,12 @@ namespace Jondo.Unity.Server.Handlers
             /// <summary>The elements chosen in the draconic rune's window, for the rune on the table.</summary>
             public Forgemagic.DraconicChoice? Draconic { get; set; }
 
+            /// <summary>
+            /// The storages switched on in the window beside the bag (<see cref="WorkshopStock"/>): none
+            /// at the grinder, the book or on a commission's table.
+            /// </summary>
+            public IReadOnlyList<Game.ObjectStorage> Sources { get; set; } = [];
+
             /// <summary>What lies on a craft bench or the grinder: which stack and how many of it.</summary>
             public List<(long Uid, int Quantity)> Slots { get; } = new List<(long, int)>();
 
@@ -215,6 +221,64 @@ namespace Jondo.Unity.Server.Handlers
             await InventoryBoxHandler.RefreshAsync(session);
         }
 
+        /// <summary>
+        /// itr: the inventory again, with the bank's and the haven bag's items in it as the window has
+        /// them switched on. What lay on the bench out of a storage now off goes off it.
+        /// </summary>
+        public static async Task SourcesAsync(GameSession session, Game.InventorySourceSelectionRequest request)
+        {
+            using var context = SessionContext.Push(session);
+            var bench = session.State.Workshop;
+            if (bench == null || request.Context != Game.InventorySourceContext.Craft
+                || bench.Breaker || bench.Book || bench.Recycle != null || bench.Commission != null)
+            {
+                await InventoryAsync(session);
+                return;
+            }
+            bench.Sources = WorkshopStock.Allowed(session, request.AdditionalSources);
+            foreach (var slot in bench.Slots.Where(s => Laid(session, bench, s.Uid) == null).ToList())
+            {
+                bench.Slots.Remove(slot);
+                await session.SendAsync(WorkshopMessages.Removed(slot.Uid));
+            }
+            await StockAsync(session, bench);
+        }
+
+        /// <summary>The inventory as the window shows it: the bag, and the storages that are on.</summary>
+        private static async Task StockAsync(GameSession session, Bench bench)
+        {
+            if (bench.Sources.Count == 0)
+            {
+                await InventoryAsync(session);
+                return;
+            }
+            await session.SendAsync(WorkshopStock.Snapshot(session, bench.Sources));
+            await InventoryBoxHandler.RefreshAsync(session);
+        }
+
+        /// <summary>The stack that goes by a uid at this bench: the bag's, or the whole entry with the storages on.</summary>
+        private static Equipment.Item? Laid(GameSession session, Bench bench, long uid)
+            => bench.Sources.Count == 0 ? Equipment.ByUid(session, uid)
+             : WorkshopStock.Of(session, bench.Sources).Select(e => e.Whole).FirstOrDefault(i => i.Uid == uid)
+               ?? Equipment.ByUid(session, uid);
+
+        /// <summary>The stacks of a template this bench may use, the bag's first.</summary>
+        private static IEnumerable<Equipment.Item> StacksOf(GameSession session, Bench bench, int gid)
+            => bench.Sources.Count == 0 ? BagStacksOf(session, gid)
+             : WorkshopStock.Of(session, bench.Sources).Select(e => e.Whole).Where(i => i.Template == gid);
+
+        private static int StockCount(GameSession session, Bench bench, int gid)
+            => (int)Math.Min(int.MaxValue, StacksOf(session, bench, gid).Sum(i => (long)i.Quantity));
+
+        /// <summary>One unit of the item a uid goes by, in the bag: brought from a storage when only they hold it.</summary>
+        private static async Task<Equipment.Item?> InHandAsync(GameSession session, Bench bench, long uid)
+        {
+            if (Equipment.ByUid(session, uid) is { } own || bench.Sources.Count == 0) return Equipment.ByUid(session, uid);
+            var (moved, stack) = await WorkshopStock.BringAsync(session, bench.Sources, i => i.Uid == uid, 1);
+            if (moved > 0) await StockAsync(session, bench);
+            return stack;
+        }
+
         // ─── The craft bench ────────────────────────────────────────────────────────────────
 
         /// <summary>kew: a recipe picked in the list fills the bench with the stacks it needs.</summary>
@@ -234,7 +298,7 @@ namespace Jondo.Unity.Server.Handlers
             foreach (var ingredient in recipe.Ingredients)
             {
                 int left = ingredient.Quantity;
-                foreach (var stack in BagStacksOf(session, ingredient.ItemId))
+                foreach (var stack in StacksOf(session, bench, ingredient.ItemId))
                 {
                     if (left <= 0) break;
                     int take = Math.Min(left, stack.Quantity);
@@ -264,12 +328,13 @@ namespace Jondo.Unity.Server.Handlers
                 return true;
             }
 
-            var item = Equipment.ByUid(session, uid);
             if (bench.Magus)
             {
-                await MoveOnTableAsync(session, bench, item, uid, delta);
+                var onto = delta > 0 ? await InHandAsync(session, bench, uid) : Equipment.ByUid(session, uid);
+                await MoveOnTableAsync(session, bench, onto, onto?.Uid ?? uid, delta);
                 return true;
             }
+            var item = Laid(session, bench, uid);
 
             // The grinder only takes what gives runes; a craft bench takes anything.
             if (bench.Breaker && delta > 0 && (item == null || !Breaking.Breakable(item.Effects))) return true;
@@ -341,7 +406,7 @@ namespace Jondo.Unity.Server.Handlers
             bool signs = false;
             foreach (var (uid, quantity) in bench.Slots)
             {
-                var item = Equipment.ByUid(session, uid);
+                var item = Laid(session, bench, uid);
                 if (item == null || item.Position != Equipment.Bag) continue;
                 if (item.Template == Forgemagic.SignatureRune) { signs = true; continue; }
                 ingredients[item.Template] = ingredients.TryGetValue(item.Template, out int had) ? had + quantity : quantity;
@@ -353,7 +418,7 @@ namespace Jondo.Unity.Server.Handlers
             int count = bench.Count;
             if (recipe != null)
             {
-                foreach (var i in recipe.Ingredients) count = Math.Min(count, BagCount(session, i.ItemId) / i.Quantity);
+                foreach (var i in recipe.Ingredients) count = Math.Min(count, StockCount(session, bench, i.ItemId) / i.Quantity);
             }
 
             string? refusal = recipe == null ? "the ingredients make no recipe of this workshop"
@@ -379,8 +444,15 @@ namespace Jondo.Unity.Server.Handlers
                 int units = g.Sum(i => i.Quantity) * count;
                 return units - Managers.Almanax.ChancesMet(units, spared, Dice);
             });
-            int signatures = signs ? Math.Min(count, BagCount(session, Forgemagic.SignatureRune)) : 0;
+            int signatures = signs ? Math.Min(count, StockCount(session, bench, Forgemagic.SignatureRune)) : 0;
             if (signatures > 0) owed[Forgemagic.SignatureRune] = signatures;
+            if (!await FromTheStoragesAsync(session, bench, owed))
+            {
+                await session.SendAsync(WorkshopMessages.Impossible());
+                await SendPodsAsync(session);
+                Console.WriteLine($"[Workshop] Craft of {recipe.ResultId} refused: the storages no longer hold what it takes.");
+                return true;
+            }
             foreach (var (uid, _) in bench.Slots.ToList())
             {
                 // Off the bench first: once a stack is used up the client has dropped it, and a bench
@@ -409,6 +481,7 @@ namespace Jondo.Unity.Server.Handlers
             if (owed.Values.Any(unspent => unspent > 0))
             {
                 await session.SendAsync(WorkshopMessages.Impossible());
+                if (bench.Sources.Count > 0) await StockAsync(session, bench);
                 await SendPodsAsync(session);
                 Console.WriteLine($"[Workshop] Craft of {recipe.ResultId} stopped: some ingredients could not be spent.");
                 return true;
@@ -433,6 +506,8 @@ namespace Jondo.Unity.Server.Handlers
                 await GiveJobExperienceAsync(session, recipe.JobId, experience, bonus: false);
             }
 
+            // The bag's messages count the bag alone: with the storages on, the whole is told again.
+            if (bench.Sources.Count > 0) await StockAsync(session, bench);
             await SendPodsAsync(session);
 
             // "Fabricar 1 objeto": the tutorial earns it right here, after the ring.
@@ -461,6 +536,14 @@ namespace Jondo.Unity.Server.Handlers
         /// </summary>
         private static async Task WrapAsync(GameSession session, Bench bench)
         {
+            for (int i = 0; i < bench.Slots.Count; i++)
+            {
+                var (uid, quantity) = bench.Slots[i];
+                if (await InHandAsync(session, bench, uid) is not { } own || own.Uid == uid) continue;
+                await session.SendAsync(WorkshopMessages.Removed(uid));
+                bench.Slots[i] = (own.Uid, quantity);
+                await session.SendAsync(WorkshopMessages.Added(WorkshopMessages.Stack(own, quantity), solo: true));
+            }
             var laid = bench.Slots
                 .Select(s => (Item: Equipment.ByUid(session, s.Uid), s.Quantity))
                 .Where(s => s.Item != null && s.Item.Position == Equipment.Bag)
@@ -497,6 +580,7 @@ namespace Jondo.Unity.Server.Handlers
             if (created != null)
                 await session.SendAsync(new Game.ObjectsAddedEvent([InventoryMessages.FromCatalogue.InventoryItem(created)]));
             await session.SendAsync(WorkshopMessages.Crafted(present, effects, 1, created?.Uid ?? 0));
+            if (bench.Sources.Count > 0) await StockAsync(session, bench);
             await SendPodsAsync(session);
             if (created != null)
                 await Managers.Achievements.CountAsync(session, "EC", present);
@@ -612,13 +696,14 @@ namespace Jondo.Unity.Server.Handlers
             var bench = SessionContext.State.Workshop;
             if (bench == null || !bench.Magus) return;
 
-            var rune = Equipment.ByUid(session, objectUid);
+            var rune = await InHandAsync(session, bench, objectUid);
             if (rune == null || rune.Position != Equipment.Bag)
             {
                 Console.WriteLine("[Workshop] Rune refused: no such rune in the bag.");
                 return;
             }
             await ApplyAsync(session, bench, session, rune, requestUid);
+            if (bench.Sources.Count > 0) await StockAsync(session, bench);
         }
 
         /// <summary>
@@ -647,6 +732,27 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
             await ApplyAsync(session, bench, owner, rune, directRequestUid: null);
+            if (bench.Sources.Count > 0) await StockAsync(session, bench);
+        }
+
+        /// <summary>
+        /// What the bag is short of for a craft, brought into it from the storages that are on. The bench is
+        /// cleared first, its slots going by uids the items lose on the way, and the window told what
+        /// each place holds now.
+        /// </summary>
+        /// <returns>False when there is not enough: another character of the account was faster.</returns>
+        private static async Task<bool> FromTheStoragesAsync(GameSession session, Bench bench, IReadOnlyDictionary<int, int> owed)
+        {
+            if (bench.Sources.Count == 0) return true;
+            var shorts = owed.Select(o => (Gid: o.Key, Units: o.Value - BagCount(session, o.Key))).Where(o => o.Units > 0).ToList();
+            if (shorts.Count == 0) return true;
+
+            await EmptyBenchAsync(session, bench);
+            bool enough = true;
+            foreach (var (gid, units) in shorts)
+                enough &= (await WorkshopStock.BringAsync(session, bench.Sources, i => i.Template == gid, units)).Moved >= units;
+            await StockAsync(session, bench);
+            return enough;
         }
 
         /// <summary>

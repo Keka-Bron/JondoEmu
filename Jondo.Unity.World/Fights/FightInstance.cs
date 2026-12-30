@@ -1679,6 +1679,45 @@ namespace Jondo.Unity.World.Fights
         /// </summary>
         public int ProjectedFrom { get; set; } = -1;
 
+        /// <summary>Whose cast it is that came out at <see cref="ProjectedFrom"/>, and the cell it landed on; 0 and -1 outside one.</summary>
+        public long ProjectedBy { get; private set; }
+        public int ProjectedOnto { get; private set; } = -1;
+
+        /// <summary>A cast goes through the portals: whose it is, the chain it crosses and where it lands.</summary>
+        public void Project(long caster, IReadOnlyList<Portal> chain, int landing)
+        {
+            CastThroughPortal = true;
+            PortalBonusPercent = PortalNetwork.BonusPercent(chain);
+            ProjectedFrom = chain[chain.Count - 1].Cell;
+            ProjectedBy = caster;
+            ProjectedOnto = landing;
+        }
+
+        /// <summary>The cast that went through the portals is over, or this one goes through none.</summary>
+        public void EndProjection()
+        {
+            CastThroughPortal = false;
+            PortalBonusPercent = 0;
+            ProjectedFrom = -1;
+            ProjectedBy = 0;
+            ProjectedOnto = -1;
+        }
+
+        /// <summary>
+        /// The cell an area aimed at <paramref name="aimed"/> is turned from: where its caster
+        /// stands, or the way out of the portals for the cast that came through them.
+        /// </summary>
+        /// <remarks>
+        /// The client turns a projected zone by the way from the caster to the portal aimed at
+        /// (flj.bgic, 3.6.10.11), which is the way from the way out to where it lands, the two
+        /// being one vector; and a line from the caster starts at the way out
+        /// (SpellZoneShapeLineFromCasterBehavior.blif). Turned from the caster's own cell to the
+        /// landing one, Rayon de Wakfu's line ran any other way and missed who stood behind.
+        /// </remarks>
+        public int AreaOrigin(Fighter caster, int aimed)
+            => ProjectedFrom >= 0 && aimed >= 0 && aimed == ProjectedOnto && caster.Id == ProjectedBy
+                ? ProjectedFrom : caster.CellId;
+
         /// <summary>
         /// Where every fighter stood as a cast landed, before its blows: who caster, which spell,
         /// and each one's cell by id. Null outside a cast. See <see cref="CellsAtCast"/>.
