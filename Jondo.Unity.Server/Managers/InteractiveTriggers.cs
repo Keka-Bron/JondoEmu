@@ -142,6 +142,17 @@ internal static class InteractiveTriggers
         }
     }
 
+    /// <summary>The state an element stands in, null when nothing here moves it.</summary>
+    internal static int? StateOf(int element)
+    {
+        lock (Sync)
+        {
+            var engine = Current();
+            var target = engine.Definitions.Targets.FirstOrDefault(t => t.Element == element);
+            return target == null ? null : engine.State(target);
+        }
+    }
+
     internal static bool IsBlocked(long map, int cell)
     {
         lock (Sync) return Current().IsBlocked(map, cell);

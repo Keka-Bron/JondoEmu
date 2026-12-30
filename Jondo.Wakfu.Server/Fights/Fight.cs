@@ -132,6 +132,12 @@ public sealed partial class Fight
         && _fighters.Any(f => f.Team == 1 && f.Who is { Kind: ActorKind.Monster, Breed: 3511 });
     public FightKind Kind { get; init; } = FightKind.Monsters;
 
+    /// <summary>The player that has begun it of its own will; null when a story or a place has.</summary>
+    public WakfuConnection? StartedBy { get; init; }
+
+    /// <summary>The players that have killed another of their own side.</summary>
+    internal HashSet<WakfuConnection> Betrayers { get; } = [];
+
     /// <summary>What the players are taught for the fight against the Nanny Larva; null in any other.</summary>
     internal FightSpell? NestLesson { get; init; }
 
@@ -389,12 +395,13 @@ public sealed partial class Fight
         return leader;
     }
 
-    public Task LockAsync(WakfuConnection client, bool locked) => DoAsync(() =>
+    /// <param name="byItself">By an option of the player, and not by its hand.</param>
+    public Task LockAsync(WakfuConnection client, bool locked, bool byItself = false) => DoAsync(() =>
     {
         if (FighterOf(client) is not { } fighter || !CanPlace(client) || _locked[fighter.Team] == locked)
             return;
         _locked[fighter.Team] = locked;
-        Tell(new FightLock(Id, locked, fighter.Id, NumberOf(fighter.Team)), outside: true);
+        Tell(new FightLock(Id, locked, fighter.Id, NumberOf(fighter.Team), byItself), outside: true);
     });
 
     /// <summary>Marks a cell for those of the side of a player, or takes the mark away.</summary>
@@ -640,7 +647,7 @@ public sealed partial class Fight
         if (way.Count == 2 && way[1] != fighter.Cell && fighter.WakfuPoints >= DialCost && IsOnOwnHour(fighter, way[0]) && IsOnOwnHour(fighter, way[1]) && IsFree(way[1]))
             return GoByDial(fighter, way[1]) ? 1 : 0;
         List<Cell> done = [fighter.Cell];
-        List<Fighter> lockers = [];
+        List<Fighter> lockers = [], escaped = [];
         int lostAction = 0, lostMovement = 0, reach = rides ? fighter.MovementPoints : fighter.Reach;
         bool byGate = way.Count == 2 && !Arena.Around(fighter.Cell).Contains(way[1]) && fighter.MovementPoints > 0 && IsFree(way[1])
             && !fighter.Has(FightProperty.CannotUseGates) && GateAt(fighter.Cell) is { } gate && GateAt(way[1])?.Caster.Team == gate.Caster.Team;
@@ -662,8 +669,8 @@ public sealed partial class Fight
             if (!Arena.Around(done[^1]).Contains(next) || !HasRoom(fighter, next) || lostAction + action > fighter.ActionPoints || lostMovement + movement + Price(done.Count) > reach)
                 break;
             (lostAction, lostMovement) = (lostAction + action, lostMovement + movement);
-            if (action + movement > 0 && LockedBy(fighter, done[^1]).FirstOrDefault() is { } holds)
-                lockers.Add(holds);
+            if (LockedBy(fighter, done[^1]).FirstOrDefault() is { } holds)
+                (action + movement > 0 ? lockers : escaped).Add(holds);
             done.Add(next);
             if (i + 1 < way.Count && lostMovement + Price(done.Count) <= reach
                 && CrossesGround(fighter, done[^2], next) && Arena.Around(next).Contains(way[i + 1]) && HasRoom(fighter, way[i + 1]))
@@ -685,9 +692,16 @@ public sealed partial class Fight
         Tell(new FighterMove(Id, NextNumber(), fighter.Id, fighter.Direction, done) { Way = byGate ? FighterMove.ThroughGate : rides ? FighterMove.OnRails : FighterMove.Walking });
         Tell(EffectExecution.Spend(Id, NextNumber(), fighter.Id, lostAction, spent, 0));
         PutDown(fighter.CarriedBy);
+        if (!byGate)
+            Step(fighter, done);
         RaisePaid(fighter, 0, done.Count - 1, 0, null);
+        RaiseLockCost(fighter, lostAction, lostMovement);
         foreach (Fighter holds in lockers.Where(holds => holds.Present && fighter.Present))
             Raise(FightEvent.Locked, holds, fighter);
+        foreach (Fighter holds in escaped.Where(holds => holds.Present && fighter.Present))
+            Raise(FightEvent.Escapes, fighter, holds);
+        if (byGate && fighter.Present)
+            Raise(FightEvent.ThroughGate, fighter, fighter);
         // A displacement during payment has already resolved its own landing.
         if (fighter.Present && fighter.Cell == done[^1])
             Moved(fighter, before, stops: !crossing);
@@ -702,6 +716,21 @@ public sealed partial class Fight
         Tell(new FightActionsEnd(Id));
         Finish();
         return done.Count - 1;
+    }
+
+    /// <summary>What waits for each step is set off on each of the cells of a way, one after another.</summary>
+    private void Step(Fighter fighter, List<Cell> way)
+    {
+        var step = Happening.Of(FightEvent.Steps, fighter, fighter);
+        if (!Holders.Any(holder => holder.Lasting.Exists(each => each.Waits && Meets(each.Effect, (int)Moment.Event, step))))
+            return;
+        foreach (Cell cell in way.Skip(1))
+        {
+            fighter.Cell = cell;
+            Raise(step, Moment.Event);
+            if (!fighter.Present || fighter.Cell != cell)
+                return;
+        }
     }
 
     public bool CanCast(Fighter fighter, FightSpell spell, Cell from, Cell target) =>

@@ -15,9 +15,13 @@
     "Por descarte queda el 481520. Si al clicarlo no es el zaap naranja, cambia el numero de abajo",
     "por el del elemento bueno y ya esta: no hay nada mas que tocar.",
     "217055492 -> 540446: Bonta's guild hall zaap: the official server declares it type 16 with skill 114 and answered its use with the zaap destination list (packet capture, 2026-11-21); Jondo's guild-hall import had paired it (inferred) as a door to 212731652.",
-    "91889155 -> 540333: Sufokia's guild hall zaap: the official server declares it type 16 with skill 114 and answered its use with the zaap list (hgq), 2026-11-22; Jondo declared it type 328 with nothing to do."
+    "91889155 -> 540333: Sufokia's guild hall zaap: the official server declares it type 16 with skill 114 and answered its use with the zaap list (hgq), 2026-11-22; Jondo declared it type 328 with nothing to do.",
+    "83889162 -> 540316, 54526212 -> 540451, 207627266 -> 540458: the zaaps of Astrub's, Frigost's and Pandala's guild halls, drawn with the zaap's own graphics (301199, 37410) in the Function Room, like Bonta's and Sufokia's, and offering nothing. INFERRED from those two."
   ],
   "115083777": 481520,
   "217055492": 540446,
-  "91889155": 540333
+  "91889155": 540333,
+  "83889162": 540316,
+  "54526212": 540451,
+  "207627266": 540458
 }

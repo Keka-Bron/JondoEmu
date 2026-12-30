@@ -14,9 +14,10 @@ public sealed record CellShown(int FightId, Cell Cell, long ById) : FightNotice(
 }
 
 /// <summary>The player attacks somebody it sees.</summary>
-public sealed record FightAttackRequest(long TargetId, Cell Cell)
+/// <param name="Locks">Whether the player has its own fights locked by themselves, which is one of its options.</param>
+public sealed record FightAttackRequest(long TargetId, Cell Cell, bool Locks = false)
 {
-    public static FightAttackRequest Read(WireReader body) => new(body.Long(), Cell.Read(body));
+    public static FightAttackRequest Read(WireReader body) => new(body.Long(), Cell.Read(body), body.Left > 0 && body.Bool());
 }
 
 /// <summary>A fighter is wanted on another cell before the fight starts.</summary>

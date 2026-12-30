@@ -71,7 +71,7 @@ public sealed class WalkHandler(
         if (await scenery.FallsAsync(client, cells, request.PerCell))
             return;
 
-        client.Walk = cells;
+        (client.Walk, client.WalkPace) = (cells, request.PerCell);
         client.Character = character = character with { Place = cells[^1], Direction = path.Steps[^1].Direction };
         characters.Save(character);
         await population.MoveAsync(client, new ActorWalk(character.Id, path));

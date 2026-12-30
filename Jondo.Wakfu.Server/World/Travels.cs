@@ -1,6 +1,7 @@
 using Jondo.Wakfu.Protocol;
 using Jondo.Wakfu.Protocol.Messages;
 using Jondo.Wakfu.Protocol.Wire;
+using Jondo.Wakfu.Server.Characters;
 using Jondo.Wakfu.Server.Data;
 
 namespace Jondo.Wakfu.Server.World;
@@ -182,12 +183,12 @@ public sealed partial class Travels(WorldEntry worlds, WalkHandler walks, Scener
 
     /// <summary>
     /// Whether somebody can make a trip, as its client has it (bUa, bUd and bUf): there are only boats between those that a link joins, which
-    /// has its conditions; a zaap asks whoever comes to it, and a drago whoever leaves from it.
+    /// has its conditions; a zaap asks whoever comes to it, and a drago whoever leaves from it, and takes nobody with a pact.
     /// </summary>
     private bool MayTravel(WakfuConnection client, WorldElement from, Station? here, Station to) => from.Kind switch
     {
         ElementKind.Boat => _sailings.Any(link => link.Joins(from.Id, to.Id) && Meets(client, link.Criterion) && Meets(client, link.Shown)),
-        ElementKind.Drago => Meets(client, here?.Criterion ?? ""),
+        ElementKind.Drago => client.Pact == Pact.None && Meets(client, here?.Criterion ?? ""),
         _ => Meets(client, to.Criterion),
     };
 
@@ -197,6 +198,9 @@ public sealed partial class Travels(WorldEntry worlds, WalkHandler walks, Scener
     /// <summary>Takes somebody by a teleporter that is somewhere else.</summary>
     public Task ThroughAsync(WakfuConnection client, int teleporter) => _teleporters.GetValueOrDefault(teleporter)?.Exits.FirstOrDefault() is { } exit
         ? LandAsync(client, new Place(exit.World, exit.X, exit.Y, (short)exit.Altitude)) : Task.CompletedTask;
+
+    /// <summary>Whether the account of somebody can play dungeons in the competition yet.</summary>
+    public Func<WakfuCharacter, bool> Competes { get; set; } = _ => true;
 
     /// <summary>The tables are not always exact about the floor, so it is the nearest one to what they say.</summary>
     private async Task LandAsync(WakfuConnection client, Place place, TeleporterUseRequest? into = null)
@@ -215,7 +219,7 @@ public sealed partial class Travels(WorldEntry worlds, WalkHandler walks, Scener
         log($"character {client.Character!.Id} travels to {place}");
         Place? from = client.Character?.Place;
         await (into is null ? worlds.TravelAsync(client, place)
-            : worlds.TravelAsync(client, place, into.Stasis == 0 ? Stasis.Normal : into.Stasis, into.Competitive));
+            : worlds.TravelAsync(client, place, into.Stasis == 0 ? Stasis.Normal : into.Stasis, into.Competitive && Competes(client.Character!)));
         if (from?.IsWith(place) == true)                 // in the same world the client loads nothing, and does not say that it has come
             await JumpedAsync(client);
     }

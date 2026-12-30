@@ -347,6 +347,67 @@ public sealed class SocialTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Whoever_asks_somebody_else_for_a_duel_takes_back_the_first_one()
+    {
+        if (MapTests.Client is null)
+            return;
+        (FakeClient first, long firstId) = await EnterAsync("one", 3, "Belnador");
+        (FakeClient second, long secondId) = await EnterAsync("other", 5, "Selmaris");
+        (FakeClient third, long thirdId) = await EnterAsync("someone", 7, "Toralin");
+        using (first)
+        using (second)
+        using (third)
+        {
+            static byte[] Yes(long to) => new WireWriter().Long(to).Bool(true).Bool(false).ToArray();
+            await first.SayAsync("DuelRequest", WorldChannel, Duel(secondId));
+            await second.WaitForAsync("DuelInvitation");
+            await first.SayAsync("DuelRequest", WorldChannel, Duel(thirdId));
+            await third.WaitForAsync("DuelInvitation");
+            Assert.Equal(DuelAnswer.AskedAgain, (await first.WaitForAsync("DuelAnswer")).Byte());
+            Assert.Equal(DuelAnswer.Withdrawn, (await second.WaitForAsync("DuelAnswer")).Byte());
+            await second.SayAsync("FightRequestAnswer", WorldChannel, Yes(firstId));
+            Assert.Equal(DuelAnswer.NoneNow, (await second.WaitForAsync("DuelAnswer")).Byte());
+            await third.SayAsync("FightRequestAnswer", WorldChannel, Yes(firstId));
+            await first.WaitForAsync("FightCreationEnd");
+
+            // To whom asks for somebody that is fighting the client has no more to say than that it is not to be found.
+            await second.SayAsync("DuelRequest", WorldChannel, Duel(thirdId));
+            Assert.Equal(DuelAnswer.NotFound, (await second.WaitForAsync("DuelAnswer")).Byte());
+        }
+    }
+
+    /// <summary>What the options of the client promise: fights that lock themselves, but for the group.</summary>
+    [Fact]
+    public async Task A_duel_locks_the_side_of_whoever_has_that_option()
+    {
+        if (MapTests.Client is null)
+            return;
+        const byte byItself = 2;
+        (FakeClient first, long firstId) = await EnterAsync("one", 3, "Belnador");
+        (FakeClient second, long secondId) = await EnterAsync("other", 5, "Selmaris");
+        (FakeClient third, long thirdId) = await EnterAsync("someone", 7, "Toralin");
+        using (first)
+        using (second)
+        using (third)
+        {
+            await first.SayAsync("DuelRequest", WorldChannel, new WireWriter().Long(secondId).Int(8).Int(53).Short(0).Bool(true).Byte(1).ToArray());
+            await second.WaitForAsync("DuelInvitation");
+            await second.SayAsync("FightRequestAnswer", WorldChannel, new WireWriter().Long(firstId).Bool(true).Bool(true).ToArray());
+            await first.WaitForAsync("FightCreationEnd");
+            await second.WaitForAsync("FightCreationEnd");
+            foreach (var (who, side) in new[] { (firstId, (byte)0), (secondId, (byte)1) })
+            {
+                WireReader locked = await third.WaitForAsync("FightLock");
+                locked.Int();
+                Assert.Equal((byItself, who, side), (locked.Byte(), locked.Long(), locked.Byte()));
+            }
+
+            await third.SayAsync("FightWithActorRequest", WorldChannel, Beside(firstId));
+            Assert.Equal(thirdId, (await first.WaitForAsync("FightJoinQuestion")).Long());
+        }
+    }
+
+    [Fact]
     public async Task Those_around_a_fight_are_told_of_each_turn_of_the_table()
     {
         if (MapTests.Client is null)

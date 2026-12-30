@@ -5,6 +5,7 @@ using Jondo.Wakfu.Server.Builds;
 using Jondo.Wakfu.Server.Characters;
 using Jondo.Wakfu.Server.Data;
 using Jondo.Wakfu.Server.Fights;
+using Jondo.Wakfu.Server.Items;
 using Jondo.Wakfu.Server.World;
 using Microsoft.Data.Sqlite;
 
@@ -115,11 +116,8 @@ public sealed class LevelBuildTests : IAsyncLifetime
             CharacterBuilds builds = side.Builds!;
             Build[] brackets = [.. builds.All.Where(build => build.IsFixed)];
             Assert.Equal([20, 35, 50, 65, 80, 95, 110, 125, 140, 155, 170, 185, 200], brackets.Select(build => build.Level));
-            Assert.All(brackets, build =>
-            {
-                Assert.Equal(LevelBracket.Of(build.Level)!.Emblem, side.Belongings!.Find(build.Worn[Accessory])!.Kind);
-                Assert.Empty(build.Points);              // its own one has none either
-            });
+            Assert.All(brackets, build => Assert.Equal((0, 0), (build.Worn.Count, build.Points.Count)));     // its own one has none either
+            Assert.Empty(side.Belongings!.Equipment);
             Assert.Equal(brackets.Select(build => build.Level), _store.Storage.Builds.Of(side.Character!.Id).Builds.Where(build => build.IsFixed).Select(build => build.Level));
 
             int mine = builds.NextIndex, fifty = brackets.Single(build => build.Level == 50).Index;
@@ -226,27 +224,55 @@ public sealed class LevelBuildTests : IAsyncLifetime
         }
     }
 
+    /// <summary>
+    /// The builds of up to v1.1.9 wore an emblem when they could not wear what their character has. On coming in they get what a new one would; what a
+    /// player had put in one is left alone, and so is an emblem in a build of its own.
+    /// </summary>
     [Fact]
-    public async Task An_emblem_goes_with_no_other_equipment()
+    public async Task Level_builds_lose_the_emblem_they_had_by_themselves()
     {
         if (MapTests.Client is null)
             return;
-        (FakeClient client, WakfuConnection side) = await EnterAsync(200);
+        long id = _store.Add(new WakfuCharacter(0, FakeAccounts.Staff.Length, "Belnador", 8, [1, 2], new Place(527, 8, 53, 0)) { IsNew = false, Experience = Experience.Of(80) })!.Id;
+        var (items, saved) = (_store.Storage.Items, _store.Storage.Builds);
+        const int chest = (int)WornAt.Chest;
+        long Worn(int kind)
+        {
+            long uid = items.NextUid();
+            items.Save([new OwnedItem(uid, id, kind) { Bag = OwnedItem.Worn, Quantity = 1 }], []);
+            return uid;
+        }
+
+        long plate = Worn(Breastplate), other = Worn(Breastplate), ofTwenty = Worn(LevelBracket.Of(20)!.Emblem), ofFifty = Worn(LevelBracket.Of(50)!.Emblem), its = Worn(LevelBracket.Of(35)!.Emblem);
+        saved.Save(id, new Build(0, "Mine") { Worn = new Dictionary<int, long> { [chest] = plate } });
+        saved.Save(id, new Build(1, "") { Level = 20, IsFixed = true, Worn = new Dictionary<int, long> { [Accessory] = ofTwenty } });
+        saved.Save(id, new Build(2, "") { Level = 50, IsFixed = true, Worn = new Dictionary<int, long> { [Accessory] = ofFifty } });
+        saved.Save(id, new Build(3, "") { Level = 65, IsFixed = true, Worn = new Dictionary<int, long> { [chest] = other } });
+        saved.Save(id, new Build(4, "Own") { Level = 35, Worn = new Dictionary<int, long> { [Accessory] = its } });
+        (FakeClient client, _) = await FakeClient.ArriveAsync(_server.Port, FakeAccounts.Staff);
         using (client)
         {
+            await client.SayAsync("CharacterSelectionRequest", Channel, new WireWriter().Long(id).LongText("Belnador").ToArray());
+            await client.WaitForAsync("EnterWorld");
+            await LoadedAsync(client);
+            WakfuConnection side = _server.Parts.Population.Everybody().Single();
             CharacterBuilds builds = side.Builds!;
-            Build fifty = builds.All.Single(build => build is { IsFixed: true, Level: 50 });
-            long emblem = fifty.Worn[Accessory];
-            side.Belongings!.Add(Breastplate, 1, out _);
-            long plate = side.Belongings.In(side.Belongings.Bags.First().Uid).Single(item => item.Kind == Breastplate).Uid;
+            Dictionary<int, long[]> worn = builds.All.Where(build => build.IsFixed).ToDictionary(build => build.Level, build => build.Worn.Values.ToArray());
+            Assert.Equal([20, 35, 50, 65, 80], worn.Keys.Order());
+            Assert.Empty(worn[20]);
+            Assert.Empty(worn[35]);
+            Assert.Equal([plate], worn[50]);
+            Assert.Equal([other], worn[65]);
+            Assert.Equal([plate], worn[80]);
+            Assert.Equal((Accessory, its), builds.Find(4)!.Worn.Select(each => (each.Key, each.Value)).Single());
+            Assert.Equal([its], side.Belongings!.Equipment.Where(item => LevelBracket.IsEmblem(item.Kind)).Select(item => item.Uid));
 
-            Assert.Equal(BuildSaved.SomeItemsLeftOut, await SaveAsync(client, side, fifty.Index, 50, new() { [(int)WornAt.Chest] = plate, [Accessory] = emblem }));
-            Assert.Equal(plate, Assert.Single(builds.Find(fifty.Index)!.Worn).Value);
-            Assert.Equal(0, side.Belongings.Count(LevelBracket.Of(50)!.Emblem));       // it is not in the bags
-
-            Assert.Equal(BuildSaved.Ok, await SaveAsync(client, side, fifty.Index, 50, []));
-            Assert.Equal((Accessory, emblem), builds.Find(fifty.Index)!.Worn.Select(each => (each.Key, each.Value)).Single());
-            Assert.Equal(1, side.Belongings.Count(Breastplate));
+            // An emblem stands for everything, and goes with nothing else.
+            int mine = builds.NextIndex;
+            Assert.Equal(BuildSaved.SomeItemsLeftOut, await SaveAsync(client, side, mine, 50, new() { [chest] = plate, [Accessory] = its }));
+            Assert.Equal(plate, Assert.Single(builds.Find(mine)!.Worn).Value);
+            Assert.Equal(BuildSaved.Ok, await SaveAsync(client, side, builds.All.Single(build => build is { IsFixed: true, Level: 50 }).Index, 50, []));
+            Assert.Empty(builds.All.Single(build => build is { IsFixed: true, Level: 50 }).Worn);
         }
     }
 

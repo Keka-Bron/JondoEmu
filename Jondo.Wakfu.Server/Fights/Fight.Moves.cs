@@ -58,6 +58,7 @@ public sealed partial class Fight
         Tell(EffectExecution.Spend(Id, NextNumber(), fighter.Id, action, movement, DialCost));
         PutDown(fighter.CarriedBy);
         RaisePaid(fighter, 0, 0, DialCost, null);
+        RaiseLockCost(fighter, action, movement);
         Raise(FightEvent.ByDial, fighter);
         if (holds is { Present: true } && fighter.Present)
             Raise(FightEvent.Locked, holds, fighter);

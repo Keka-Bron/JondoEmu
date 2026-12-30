@@ -1,6 +1,7 @@
 using Jondo.Wakfu.Protocol.Messages;
 using Jondo.Wakfu.Protocol.Wire;
 using Jondo.Wakfu.Server;
+using Jondo.Wakfu.Server.Battles;
 using Jondo.Wakfu.Server.Characters;
 using Jondo.Wakfu.Server.Data;
 using Jondo.Wakfu.Server.Prizes;
@@ -107,6 +108,7 @@ public sealed class BattleTests : IAsyncLifetime
         (FakeClient client, _) = await FakeClient.ArriveAsync(_server.Port, FakeAccounts.Staff);
         using (client)
         {
+            int merit = _store.Storage.Nations.ScoresOf(id).GetValueOrDefault(30);
             Task Says(string text) => client.SayAsync("VicinityChatRequest", WorldChannel, new WireWriter().Text(text).ToArray());
             await client.SayAsync("CharacterSelectionRequest", Channel, new WireWriter().Long(id).LongText("Belnador").ToArray());
             await client.WaitForAsync("EnterWorld");
@@ -126,10 +128,50 @@ public sealed class BattleTests : IAsyncLifetime
             await client.WaitForAsync("ActorTeleport");
             await client.SayAsync("ElementActionRequest", WorldChannel, new WireWriter().Long(depot.Id).Short(0).ToArray());
             await Says(".battle 0");
-            await _clock.UntilAsync(client.WaitForAsync("BattleOver"), TimeSpan.FromSeconds(1));
+            Task<WireReader> over = client.WaitForAsync("BattleOver");
+            await _clock.UntilAsync(over, TimeSpan.FromSeconds(1));
+            Assert.Equal(40, (await over).Long());               // the points of the depot: its client gives the mark by them
+            Assert.Equal(merit + 200, _store.Storage.Nations.ScoresOf(id).GetValueOrDefault(30));      // the law of conquest (36), which is always in force
         }
 
         Assert.Equal(30, Assert.Single(_store.Storage.Nations.Conquests()).Value);
-        Assert.Equal(PrizeOrigin.Battle, Assert.Single(_store.Storage.Prizes.Of(id)).Origin);
+        Assert.Empty(_store.Storage.Prizes.Of(id));              // a stage below the first chest
+    }
+
+    [Theory]
+    [InlineData(49, 0, 0)]
+    [InlineData(50, 24369, 1)]
+    [InlineData(1300, 24372, 4)]
+    public async Task A_better_mark_gives_a_better_chest_and_more_of_all_that_the_client_promises(int score, int chest, int times)
+    {
+        const int level = 90, orb = 24268;
+        long id = _store.Add(new WakfuCharacter(0, FakeAccounts.Staff.Length, "Belnador", 8, [1, 2], new Place(527, 8, 53, 0)) { IsNew = false, Nation = 30, Experience = Experience.Of(level) })!.Id;
+        Prize prize = BattlePrizes.For(80, 7, new BattlePlayer(id, 0, 30) { Score = score, Level = level });
+        Assert.Equal(times > 0 ? [(chest, 1)] : [], prize.Items);
+        Assert.Equal(times == 0, prize.IsEmpty);
+        if (times == 0)
+            return;
+        Prize one = BattlePrizes.For(80, 7, new BattlePlayer(id, 0, 30) { Score = 50, Level = level });
+        Assert.Equal((one.Merit * times, one.Orbs * times), (prize.Merit, prize.Orbs));
+        Assert.True(prize.Merit > 0 && prize.Orbs > 0 && prize.Experience > 0);
+
+        // It waits as it is, and all of it comes with the button that takes everything.
+        _store.Storage.Prizes.Add(prize);
+        Assert.Equal((prize.Merit, prize.Orbs, prize.Experience), Assert.Single(_store.Storage.Prizes.Of(id)) is var kept ? (kept.Merit, kept.Orbs, kept.Experience) : default);
+        (FakeClient client, _) = await FakeClient.ArriveAsync(_server.Port, FakeAccounts.Staff);
+        using (client)
+        {
+            await client.SayAsync("CharacterSelectionRequest", Channel, new WireWriter().Long(id).LongText("Belnador").ToArray());
+            await client.WaitForAsync("EnterWorld");
+            await client.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+            await client.WaitForAsync("ActorSpawnPhase");
+            await client.SayAsync("PrizesRequest", WorldChannel, new WireWriter().Long(id).Int(0).Int(0).ToArray());
+            await client.WaitForAsync("PrizesWaiting");
+        }
+
+        Assert.Empty(_store.Storage.Prizes.Of(id));
+        Assert.Equal(prize.Orbs, _store.Storage.Items.Of(id).Single(item => item.Kind == orb).Quantity);
+        Assert.Equal(prize.Merit, _store.Storage.Pacts.Ladder().Single(each => each.Character == id).Merit);
+        Assert.Equal(Experience.Of(level) + prize.Experience, _store.Storage.Characters.Find(id)!.Experience);
     }
 }

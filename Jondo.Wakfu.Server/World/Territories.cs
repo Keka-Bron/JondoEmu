@@ -27,7 +27,11 @@ public sealed class Territories
         _bosses = [.. dungeons.All.Select(dungeons.BossOf)];
         _dungeons = dungeons.All.SelectMany(dungeon => dungeon.Monsters.Where(kinds.ContainsKey).Select(kind => (kinds[kind].Family, dungeon)))
             .Distinct().ToLookup(each => each.Family, each => each.dungeon);
-        Dictionary<int, Territory> lands = Territory.All(clientFolder).Where(land => land.Families.Count > 0 && maps.Exists(land.World)).DistinctBy(land => land.Id).ToDictionary(land => land.Id);
+        IReadOnlyList<Territory> whole = Territory.All(clientFolder);
+        Dictionary<int, Territory> named = whole.Where(land => land.Squares.Count > 0 && maps.Exists(land.World)).DistinctBy(land => land.Id).ToDictionary(land => land.Id);
+        _held = Protector.All(clientFolder).Where(each => named.ContainsKey(each.Zone)).GroupBy(each => each.Zone).Select(same => same.MaxBy(each => each.Id)!)
+            .ToLookup(each => named[each.Zone].World, each => (named[each.Zone], each));
+        Dictionary<int, Territory> lands = whole.Where(land => land.Families.Count > 0 && maps.Exists(land.World)).DistinctBy(land => land.Id).ToDictionary(land => land.Id);
         _byWorld = Protector.All(clientFolder).Where(each => each.Monsters.Count > 0 && lands.ContainsKey(each.Zone))
             .GroupBy(each => each.Zone).Select(same => same.MaxBy(each => each.Id)!)
             .ToLookup(each => lands[each.Zone].World, each => (lands[each.Zone], each));
@@ -37,6 +41,9 @@ public sealed class Territories
 
     /// <summary>All the protectors that stand in some world.</summary>
     public IEnumerable<(long World, Protector Protector)> All => _byWorld.SelectMany(world => world.Select(each => (world.Key, each.Protector)));
+
+    /// <summary>The same with those of the capitals, whose land wants no monsters.</summary>
+    public IEnumerable<(long World, Protector Protector)> Keepers => _held.SelectMany(world => world.Select(each => (world.Key, each.Protector)));
 
     /// <summary>The territories of a world: their protectors, and what of its ground is theirs and players can walk to.</summary>
     public IReadOnlyList<(Protector Protector, IReadOnlyList<Place> Ground)> Of(long world) =>
@@ -48,6 +55,13 @@ public sealed class Territories
     /// <summary>Whose the ground is that somebody stands on; null when it is nobody's.</summary>
     public Protector? At(Place place) => place.Copy != 0 ? null
         : _byWorld[place.World].FirstOrDefault(each => each.Land.Has(place)).Protector;
+
+    /// <summary>All the lands that somebody looks after, those of the capitals too: no monsters are wanted there, but they are of a nation, with its laws and taxes.</summary>
+    private readonly ILookup<long, (Territory Land, Protector Protector)> _held;
+
+    /// <summary>Who looks after the ground that somebody stands on, whether it wants monsters or not; null when nobody does.</summary>
+    public Protector? KeeperAt(Place place) => place.Copy != 0 ? null
+        : At(place) ?? _held[place.World].FirstOrDefault(each => each.Land.Has(place)).Protector;
 
     public IReadOnlyList<MonsterArea> AreasOf(long world) =>
     [

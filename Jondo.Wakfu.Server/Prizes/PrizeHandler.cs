@@ -38,17 +38,24 @@ public sealed class SqlitePrizes : IWakfuPrizes
     {
         _connection = connectionString;
         Run("CREATE TABLE IF NOT EXISTS WakfuPrizes (Id INTEGER PRIMARY KEY AUTOINCREMENT, Character INTEGER NOT NULL, Origin INTEGER NOT NULL, Source INTEGER NOT NULL, Kamas INTEGER NOT NULL, Experience INTEGER NOT NULL, Items TEXT NOT NULL)");
+        foreach (string part in new[] { "Merit", "Orbs" })
+        {
+            using SqliteConnection db = Open();
+            using SqliteCommand known = Command(db, "SELECT 1 FROM pragma_table_info('WakfuPrizes') WHERE name = $0", part);
+            if (known.ExecuteScalar() is null)
+                Run($"ALTER TABLE WakfuPrizes ADD COLUMN {part} INTEGER NOT NULL DEFAULT 0");
+        }
     }
 
     public IReadOnlyList<Prize> Of(long character)
     {
         using SqliteConnection db = Open();
-        using SqliteCommand command = Command(db, "SELECT Id, Origin, Source, Kamas, Items, Experience FROM WakfuPrizes WHERE Character = $0 ORDER BY Id", character);
+        using SqliteCommand command = Command(db, "SELECT Id, Origin, Source, Kamas, Items, Experience, Merit, Orbs FROM WakfuPrizes WHERE Character = $0 ORDER BY Id", character);
         using SqliteDataReader row = command.ExecuteReader();
         List<Prize> all = [];
         while (row.Read())
             all.Add(new Prize(row.GetInt64(0), character, (PrizeOrigin)row.GetInt32(1), row.GetInt32(2),
-                [.. (JsonSerializer.Deserialize<int[][]>(row.GetString(4)) ?? []).Select(each => (each[0], each[1]))]) { Kamas = row.GetInt64(3), Experience = row.GetInt64(5) });
+                [.. (JsonSerializer.Deserialize<int[][]>(row.GetString(4)) ?? []).Select(each => (each[0], each[1]))]) { Kamas = row.GetInt64(3), Experience = row.GetInt64(5), Merit = row.GetInt64(6), Orbs = row.GetInt64(7) });
         return all;
     }
 
@@ -60,8 +67,8 @@ public sealed class SqlitePrizes : IWakfuPrizes
     }
 
     private static SqliteCommand Inserting(SqliteConnection db, Prize prize) =>
-        Command(db, "INSERT INTO WakfuPrizes (Character, Origin, Source, Kamas, Items, Experience) VALUES ($0, $1, $2, $3, $4, $5) RETURNING Id",
-            prize.CharacterId, (int)prize.Origin, prize.From, prize.Kamas, JsonSerializer.Serialize(prize.Items.Select(each => new[] { each.Item, each.Quantity })), prize.Experience);
+        Command(db, "INSERT INTO WakfuPrizes (Character, Origin, Source, Kamas, Items, Experience, Merit, Orbs) VALUES ($0, $1, $2, $3, $4, $5, $6, $7) RETURNING Id",
+            prize.CharacterId, (int)prize.Origin, prize.From, prize.Kamas, JsonSerializer.Serialize(prize.Items.Select(each => new[] { each.Item, each.Quantity })), prize.Experience, prize.Merit, prize.Orbs);
 
     public bool HasSeason(long character, int dungeon, DateOnly month)
     {
@@ -112,8 +119,8 @@ public sealed class SqlitePrizes : IWakfuPrizes
 
     public void Remove(long id) => Run("DELETE FROM WakfuPrizes WHERE Id = $0", id);
 
-    public void Leave(Prize rest) => Run("UPDATE WakfuPrizes SET Kamas = $1, Items = $2, Experience = $3 WHERE Id = $0",
-        rest.Id, rest.Kamas, JsonSerializer.Serialize(rest.Items.Select(each => new[] { each.Item, each.Quantity })), rest.Experience);
+    public void Leave(Prize rest) => Run("UPDATE WakfuPrizes SET Kamas = $1, Items = $2, Experience = $3, Merit = $4, Orbs = $5 WHERE Id = $0",
+        rest.Id, rest.Kamas, JsonSerializer.Serialize(rest.Items.Select(each => new[] { each.Item, each.Quantity })), rest.Experience, rest.Merit, rest.Orbs);
 
     private SqliteConnection Open()
     {
@@ -145,6 +152,9 @@ public sealed class PrizeHandler(IWakfuPrizes store, ItemHandler items, Action<s
     /// <summary>Gives a player experience.</summary>
     public Func<WakfuConnection, long, Task> EarnAsync { get; set; } = (_, _) => Task.CompletedTask;
 
+    /// <summary>Makes a player worth more among those who fight others.</summary>
+    public Func<WakfuConnection, long, Task> HonourAsync { get; set; } = (_, _) => Task.CompletedTask;
+
     /// <summary>Tells who comes to play, and has something waiting, the key that shows it: the client only has a button for it when it has that of the shop.</summary>
     public Task TellKeyAsync(WakfuConnection client) =>
         client is { Greeted: false, IsSimulated: false, Character: { } character } && store.Of(character.Id).Count > 0
@@ -162,8 +172,7 @@ public sealed class PrizeHandler(IWakfuPrizes store, ItemHandler items, Action<s
         };
     }
 
-    public Prize Add(long character, PrizeOrigin origin, int from, IReadOnlyList<(int Item, int Quantity)> things, long experience = 0) =>
-        store.Add(new Prize(0, character, origin, from, things) { Experience = experience });
+    public Prize Add(Prize prize) => store.Add(prize);
 
     /// <summary>Puts prizes at once in the bags of the character of a player, or of the heroes with it.</summary>
     public async Task DeliverAsync(WakfuConnection client, IEnumerable<Prize> prizes)
@@ -188,10 +197,12 @@ public sealed class PrizeHandler(IWakfuPrizes store, ItemHandler items, Action<s
             var things = prize.Items.Select((each, at) => (each, Wanted: which(prize, PrizeKind.Item, prize.NameOf(at)))).ToLookup(each => each.Wanted, each => each.each);
             long kamas = prize.Kamas > 0 && which(prize, PrizeKind.Kamas, prize.NameOf(prize.Items.Count)) ? prize.Kamas : 0;
             long experience = prize.Experience > 0 && which(prize, PrizeKind.Experience, prize.NameOf(prize.Items.Count + 1)) ? prize.Experience : 0;
-            if (!things[true].Any() && kamas == 0 && experience == 0)
+            long merit = prize.Merit > 0 && which(prize, PrizeKind.Merit, prize.NameOf(prize.Items.Count + 2)) ? prize.Merit : 0;
+            long orbs = prize.Orbs > 0 && which(prize, PrizeKind.GloryOrbs, prize.NameOf(prize.Items.Count + 3)) ? prize.Orbs : 0;
+            if (!things[true].Any() && kamas == 0 && experience == 0 && merit == 0 && orbs == 0)
                 continue;
-            Prize rest = prize with { Items = [.. things[false]], Kamas = prize.Kamas - kamas, Experience = prize.Experience - experience };
-            if (rest is { Items.Count: 0, Kamas: 0, Experience: 0 })
+            Prize rest = prize with { Items = [.. things[false]], Kamas = prize.Kamas - kamas, Experience = prize.Experience - experience, Merit = prize.Merit - merit, Orbs = prize.Orbs - orbs };
+            if (rest.IsEmpty)
                 store.Remove(prize.Id);
             else
                 store.Leave(rest);
@@ -202,6 +213,10 @@ public sealed class PrizeHandler(IWakfuPrizes store, ItemHandler items, Action<s
                 await items.PayAsync(client, kamas);
             if (experience > 0)
                 await EarnAsync(client, experience);
+            if (merit > 0)
+                await HonourAsync(client, merit);
+            if (orbs > 0)
+                await items.GiveAsync(client, Pacts.Merit.Orb, (int)orbs);
         }
 
         await TellAsync(client);

@@ -31,6 +31,11 @@ public interface IWakfuNations
 
     InOffice? Governor(int nation);
 
+    /// <summary>What a minister has to say to the citizens; it goes with whoever leaves the post.</summary>
+    string SpeechOf(int nation, long rank);
+
+    void Say(int nation, long rank, string speech);
+
     void Govern(int nation, InOffice? governor);
 
     /// <summary>The laws of a nation; null when nobody has changed those it began with.</summary>
@@ -77,6 +82,11 @@ public interface IWakfuNations
     /// <param name="link">Null to forget it.</param>
     void Link(int nation, int other, bool wanted, int? link);
 
+    /// <summary>A nation has taken or spent some kamas since an election.</summary>
+    void Book(int nation, DateTimeOffset election, NationAccount what, long kamas);
+
+    IReadOnlyDictionary<NationAccount, long> Accounts(int nation, DateTimeOffset election);
+
     /// <summary>The territories that are no longer of the nation they began with, by the number of who looks after them.</summary>
     IReadOnlyDictionary<int, int> Conquests();
 
@@ -99,11 +109,14 @@ public sealed class SqliteNations : IWakfuNations
             CREATE TABLE IF NOT EXISTS WakfuMinisters (Nation INTEGER NOT NULL, Rank INTEGER NOT NULL, Character INTEGER NOT NULL, PRIMARY KEY (Nation, Rank));
             CREATE TABLE IF NOT EXISTS WakfuRecalls (Nation INTEGER, Character INTEGER, At INTEGER, PRIMARY KEY(Nation, Character));
             CREATE TABLE IF NOT EXISTS WakfuOpinions (Nation INTEGER NOT NULL, Character INTEGER NOT NULL, Opinion INTEGER NOT NULL, PRIMARY KEY (Nation, Character));
+            CREATE TABLE IF NOT EXISTS WakfuEconomy (Nation INTEGER NOT NULL, Election INTEGER NOT NULL, What INTEGER NOT NULL, Kamas INTEGER NOT NULL, PRIMARY KEY (Nation, Election, What));
             CREATE TABLE IF NOT EXISTS WakfuConquests (Protector INTEGER PRIMARY KEY, Nation INTEGER NOT NULL);
             CREATE TABLE IF NOT EXISTS WakfuNationLinks (Nation INTEGER NOT NULL, Other INTEGER NOT NULL, Wanted INTEGER NOT NULL, Link INTEGER NOT NULL, PRIMARY KEY (Nation, Other, Wanted))
             """);
         if (Read("SELECT 1 FROM pragma_table_info('WakfuLaws') WHERE name = 'Election'", row => row.GetInt32(0)).Count == 0)
             Run("ALTER TABLE WakfuLaws ADD COLUMN Election INTEGER NOT NULL DEFAULT 0");
+        if (Read("SELECT 1 FROM pragma_table_info('WakfuMinisters') WHERE name = 'Speech'", row => row.GetInt32(0)).Count == 0)
+            Run("ALTER TABLE WakfuMinisters ADD COLUMN Speech TEXT NOT NULL DEFAULT ''");
     }
 
     private SqliteConnection Open()
@@ -183,13 +196,27 @@ public sealed class SqliteNations : IWakfuNations
     public IReadOnlyDictionary<long, long> Ministers(int nation) =>
         Read("SELECT Rank, Character FROM WakfuMinisters WHERE Nation = $nation", row => (Rank: row.GetInt64(0), Character: row.GetInt64(1)), ("$nation", nation)).ToDictionary(each => each.Rank, each => each.Character);
 
+    public string SpeechOf(int nation, long rank) =>
+        Read("SELECT Speech FROM WakfuMinisters WHERE Nation = $nation AND Rank = $rank", row => row.GetString(0), ("$nation", nation), ("$rank", rank)).FirstOrDefault() ?? "";
+
+    public void Say(int nation, long rank, string speech) =>
+        Run("UPDATE WakfuMinisters SET Speech = $speech WHERE Nation = $nation AND Rank = $rank", ("$speech", speech), ("$nation", nation), ("$rank", rank));
+
     public void Appoint(int nation, long rank, long? characterId)
     {
         if (characterId is { } character)
-            Run("INSERT OR REPLACE INTO WakfuMinisters VALUES ($nation, $rank, $character)", ("$nation", nation), ("$rank", rank), ("$character", character));
+            Run("INSERT OR REPLACE INTO WakfuMinisters (Nation, Rank, Character) VALUES ($nation, $rank, $character)", ("$nation", nation), ("$rank", rank), ("$character", character));
         else
             Run("DELETE FROM WakfuMinisters WHERE Nation = $nation AND Rank = $rank", ("$nation", nation), ("$rank", rank));
     }
+
+    public void Book(int nation, DateTimeOffset election, NationAccount what, long kamas) => Run(
+        "INSERT INTO WakfuEconomy VALUES ($nation, $election, $what, $kamas) ON CONFLICT DO UPDATE SET Kamas = Kamas + $kamas",
+        ("$nation", nation), ("$election", election.ToUnixTimeSeconds()), ("$what", (int)what), ("$kamas", kamas));
+
+    public IReadOnlyDictionary<NationAccount, long> Accounts(int nation, DateTimeOffset election) =>
+        Read("SELECT What, Kamas FROM WakfuEconomy WHERE Nation = $nation AND Election = $election", row => (What: (NationAccount)row.GetInt32(0), Kamas: row.GetInt64(1)),
+            ("$nation", nation), ("$election", election.ToUnixTimeSeconds())).ToDictionary(each => each.What, each => each.Kamas);
 
     public IReadOnlyDictionary<int, int> Conquests() => Read("SELECT Protector, Nation FROM WakfuConquests", row => (row.GetInt32(0), row.GetInt32(1))).ToDictionary();
 

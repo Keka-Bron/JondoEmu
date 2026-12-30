@@ -27,15 +27,34 @@ public sealed partial class NationHandler
     private GovernmentNow GovernmentOf(int nation) => new(nation,
     [
         .. SheetOf(nation).Governor is { } governor ? [governor] : Array.Empty<Minister>(),
-        .. store.Ministers(nation).Select(each => CitizenOf(each.Value, nation) is { } who ? new Minister(who, each.Key, nation) : null).OfType<Minister>(),
+        .. store.Ministers(nation).Select(each => CitizenOf(each.Value, nation) is { } who ? new Minister(who, each.Key, nation, Speech: store.SpeechOf(nation, each.Key)) : null).OfType<Minister>(),
     ]);
 
     /// <summary>Shows a player how the nations are, with the government of its own.</summary>
     private async Task ShowAsync(WakfuConnection client)
     {
-        await ArriveAsync(client);
+        if (_protectors.Count > 0)
+            await client.SendAsync(NationsNow);
         if (client.Character is { Nation: not 0 and var nation })
             await client.SendAsync(GovernmentOf(nation));
+    }
+
+    /// <summary>
+    /// Whoever governs has something to say to its citizens, or the chief of the guards or the general: the window of the client has a page for
+    /// each of the three, and one request for them all.
+    /// </summary>
+    private async Task SpeakAsync(WakfuConnection client, string speech)
+    {
+        if (client.Character is not { Nation: not 0 and var nation } character || speech.Length > LongestText)
+            return;
+        long rank = RankOf(character);
+        if (rank == Minister.Governor)
+            await GovernAsync(client, (which, governor) => store.Govern(which, governor with { Speech = speech }));
+        else if (rank is Minister.Marshal or Minister.General)
+        {
+            store.Say(nation, rank, speech);
+            await TellAsync(nation, GovernmentOf(nation));
+        }
     }
 
     /// <summary>Whoever governs wants somebody in its government, who has to agree.</summary>

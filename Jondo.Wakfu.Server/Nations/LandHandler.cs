@@ -125,9 +125,9 @@ public sealed class LandHandler(IWakfuLands store, NationHandler nations, ItemHa
 
     /// <summary>Who looks after the territory a player is in, when it is the one it says and of its nation.</summary>
     private Protector? Here(WakfuConnection client, int id) =>
-        client.Character is { Nation: not 0 and var nation, Place: var place } && _territories?.At(place)?.Id == id && nations.ProtectorOf(id) is { } protector && protector.Nation == nation ? protector : null;
+        client.Character is { Nation: not 0 and var nation, Place: var place } && _territories?.KeeperAt(place)?.Id == id && nations.ProtectorOf(id) is { } protector && protector.Nation == nation ? protector : null;
 
-    private IEnumerable<WakfuConnection> In(int protector) => population.Everybody().Where(client => client.Character is { Place: var place } && _territories?.At(place)?.Id == protector);
+    private IEnumerable<WakfuConnection> In(int protector) => population.Everybody().Where(client => client.Character is { Place: var place } && _territories?.KeeperAt(place)?.Id == protector);
 
     /// <summary>What anybody may know of a territory.</summary>
     private ProtectorSheet Complete(ProtectorSheet sheet, Protector protector)
@@ -240,11 +240,20 @@ public sealed class LandHandler(IWakfuLands store, NationHandler nations, ItemHa
             new ClimateOffer(((long)protector.Id << 32) + ClimateUids + each.Id, each.Id, each.Price, LastsOf(each.Id), land.Climate?.Id == each.Id ? land.Climate.Since : null)),
     ];
 
-    private Task BuyAsync(WakfuConnection client, int id, long uid) => (int)uid >= ClimateUids ? RunAsync(client, id, Weather, land =>
-        nations.ProtectorOf(id) is { } protector && ClimatesOf(protector, land).FirstOrDefault(each => each.Uid == uid && each.Since is null) is { } offer && land.Spend(LandFund.Climate, offer.Price) is { } left
-            ? left with { Climate = new BoughtClimate(offer.Bonus, clock.GetUtcNow()) } : null) : RunAsync(client, id, Challenges, land =>
-        nations.ProtectorOf(id) is { } protector && OffersOf(protector, land).FirstOrDefault(each => each.Uid == uid && each.Since is null) is { } offer && land.Spend(LandFund.Challenges, offer.Price) is { } left
-            ? left with { Challenges = left.Challenges.Add(new BoughtChallenge(offer.Challenge, clock.GetUtcNow(), Chosen: true)) } : null);
+    private async Task BuyAsync(WakfuConnection client, int id, long uid)
+    {
+        if (nations.ProtectorOf(id) is not { } protector)
+            return;
+        bool weather = (int)uid >= ClimateUids;
+        long price = 0;
+        bool bought = weather
+            ? await RunAsync(client, id, Weather, land => ClimatesOf(protector, land).FirstOrDefault(each => each.Uid == uid && each.Since is null) is { } offer
+                && land.Spend(LandFund.Climate, price = offer.Price) is { } left ? left with { Climate = new BoughtClimate(offer.Bonus, clock.GetUtcNow()) } : null)
+            : await RunAsync(client, id, Challenges, land => OffersOf(protector, land).FirstOrDefault(each => each.Uid == uid && each.Since is null) is { } offer
+                && land.Spend(LandFund.Challenges, price = offer.Price) is { } left ? left with { Challenges = left.Challenges.Add(new BoughtChallenge(offer.Challenge, clock.GetUtcNow(), Chosen: true)) } : null);
+        if (bought)
+            nations.Book(protector.Nation, weather ? NationAccount.Climate : NationAccount.Challenges, price);
+    }
 
     /// <summary>The challenges a territory has bought that come up in it.</summary>
     public IReadOnlyList<int> ComingUp(int protector) => [.. Of(protector).Challenges.Where(each => each.Chosen).Select(each => each.Id)];
@@ -267,6 +276,13 @@ public sealed class LandHandler(IWakfuLands store, NationHandler nations, ItemHa
             _ => false,
         };
         log($"character {client.Character?.Id}, territory {id}: {action} {family}, {done}");
+        if (done)
+            nations.Book(protector.Nation, NationAccount.Species, action switch
+            {
+                SpeciesAction.ProtectMonsters or SpeciesAction.ProtectResources => care!.Protection,
+                SpeciesAction.BringMonstersBack or SpeciesAction.BringResourcesBack => care!.Return,
+                _ => 0,
+            });
         await client.SendAsync(new SpeciesAnswer(id, done, action, family));
         if (done && action is SpeciesAction.ProtectMonsters or SpeciesAction.ProtectResources)
             await TellAsync(In(id).Where(each => each != client), id);       // the others forget one when they come back: the client only adds them
@@ -303,7 +319,10 @@ public sealed class LandHandler(IWakfuLands store, NationHandler nations, ItemHa
     public void Collect(Place place, long tax)
     {
         if (tax > 0 && HolderAt(place) is { } protector)
+        {
             Change(protector.Id, land => land with { Kamas = Math.Min(Land.MostKamas, land.Kamas + tax) });
+            nations.Book(protector.Nation, NationAccount.Taxes, tax);
+        }
     }
 
     /// <summary>Who looks after a place for a nation; null when none has it.</summary>
@@ -318,7 +337,7 @@ public sealed class LandHandler(IWakfuLands store, NationHandler nations, ItemHa
     /// <summary>The nation that holds the land of a cell; 0 for none.</summary>
     public int NationAt(Place place) => HolderAt(place)?.Nation ?? 0;
 
-    private Protector? HolderAt(Place place) => _territories?.At(place) is { } here && nations.ProtectorOf(here.Id) is { Nation: not 0 } protector ? protector : null;
+    private Protector? HolderAt(Place place) => _territories?.KeeperAt(place) is { } here && nations.ProtectorOf(here.Id) is { Nation: not 0 } protector ? protector : null;
 
     /// <summary>Somebody goes against monsters: some may be of a family that is protected there.</summary>
     public async Task HuntAsync(WakfuConnection client, MonsterGroup group)

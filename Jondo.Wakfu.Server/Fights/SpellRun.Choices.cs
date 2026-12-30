@@ -1,3 +1,4 @@
+using Jondo.Wakfu.Protocol.Messages;
 using Jondo.Wakfu.Server.Data;
 
 namespace Jondo.Wakfu.Server.Fights;
@@ -15,6 +16,25 @@ internal sealed partial class SpellRun
         if (effect.Action is EffectAction.ArmorGain or EffectAction.ArmorGift && target.Armor > 0)
             return false;
         return Amount(effect, new Scene(caster, target.Cell, target, spell.Level), target, bonus: 0, preview: true) > 0;
+    }
+
+    /// <summary>Whether there is somebody, or somewhere, for some of what a spell does, by the conditions that hold now. A state that would change nothing does not count.</summary>
+    internal bool FindsSomebody(Fighter caster, Cell cell)
+    {
+        return spell.Effects.Any(effect => Finds(effect, new Scene(caster, cell, null, spell.Level), Deepest));
+
+        bool Finds(SpellEffect effect, Scene scene, int depth)
+        {
+            if (depth == 0 || effect.Critical || !effect.IsAt(scene.Level) || effect.Action is EffectAction.Nothing or EffectAction.NothingOnCell)
+                return false;
+            if (EffectAction.IsOnCells(effect) || TestsEachCell(effect))
+                return true;
+            return ProjectedTargets(effect, scene).Any(target =>
+                EffectAction.Gathers(effect.Action) || effect.Action == EffectAction.GroupOnTargets
+                    ? Within(effect, scene.Level).Any(child => Finds(child, scene with { Cell = target.Cell, Target = target }, depth - 1))
+                    : effect.Action != EffectAction.PutState || spell.StateOf(ValueOf(effect, 0, scene.Level) ?? 0) is { } state
+                        && (target.InState(state.Id) is not { } has || state.Cumulative && has.Level < state.MaxLevel));
+        }
     }
 
     // A boss may have no ordinary attack. Look for an immediate blow, a loss

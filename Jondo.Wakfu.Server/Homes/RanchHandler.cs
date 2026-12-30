@@ -741,7 +741,7 @@ public sealed partial class RanchHandler(IWakfuRanches store, WorldEntry worlds,
                 await client.SendAsync(what);
     }
 
-    private bool IsBusy(long creature) => _busy.TryGetValue(creature, out DateTimeOffset until) && until > clock.GetUtcNow();
+    internal bool IsBusy(long creature) => _busy.TryGetValue(creature, out DateTimeOffset until) && until > clock.GetUtcNow();
 
     /// <summary>Tells those in a ranch that a creature is in the middle of something, and later that it is not.</summary>
     private async Task BeBusyAsync(RanchKind kind, long account, long uid, TimeSpan time)

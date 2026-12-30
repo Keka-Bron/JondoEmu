@@ -14,8 +14,11 @@ public sealed partial class BuildHandler
     /// <summary>Tells the client of somebody the levels of its account, for it goes by them to show the builds.</summary>
     public Func<WakfuConnection, Task> Unlocked { get; set; } = _ => Task.CompletedTask;
 
-    /// <summary>Whether there are builds besides the first: it goes by the best of the account, as for its client.</summary>
-    private bool IsOpen(WakfuCharacter character) =>
+    /// <summary>
+    /// Whether there are builds besides the first, and with them the competition of the dungeons, which lowers to one of them: it goes by the best of the
+    /// account, as for its client, whose window of a dungeon has no box for the competition until then.
+    /// </summary>
+    public bool IsOpen(WakfuCharacter character) =>
         CharactersOf(character.AccountId).Append(character).Any(each => Experience.LevelAt(each.Experience) >= LevelBracket.From);
 
     /// <summary>Makes the builds that a character lacks of the brackets it has got to.</summary>
@@ -28,10 +31,11 @@ public sealed partial class BuildHandler
         if (builds.Find(0) is { Points.Count: > 0 } real && builds.CopiesForTheFirstTime())
             foreach (Build even in builds.All.Where(build => build.IsFixed && IsSame(build.Points, Spread(abilities, build.Level))))
                 builds.Save(even with { Points = abilities.Within(real.Points, even.Level) });
+        Unlink(builds, belongings);
         List<Build> made = [];
         foreach (LevelBracket bracket in LevelBracket.All.Where(each => each.Level <= level && builds.All.All(build => !build.IsFixed || build.Level != each.Level)).ToList())
         {
-            Build build = WithEmblem(belongings, Copy(builds.Find(0)!, bracket, builds.NextIndex, belongings, character, spells, abilities));
+            Build build = Copy(builds.Find(0)!, bracket, builds.NextIndex, belongings, character, spells, abilities);
             builds.Save(build);
             made.Add(build);
         }
@@ -42,20 +46,38 @@ public sealed partial class BuildHandler
     }
 
     /// <summary>
-    /// A build of a bracket begins as a copy of the one of the own level, without the spells and the points that are too much
-    /// for its level. Equipment that is too much for it goes out whole, and the emblem of anybody comes in its place.
+    /// A build of a bracket begins as a copy of the one of the own level, without the spells, the points and the equipment
+    /// that are too much for its level.
     /// </summary>
     private Build Copy(Build own, LevelBracket bracket, int index, Belongings belongings, WakfuCharacter character, SpellBook spells, AbilityBook abilities)
     {
         DeckSheet deck = SpellDeck.Of(spells, character.Breed, bracket.Level, own, LineagesOf(character));
-        IReadOnlyDictionary<int, long> worn = items.Wearable(belongings, own.Worn, bracket.Level);
         return new Build(index, "")                      // its client has a name for it
         {
             Level = bracket.Level, IsFixed = true, Icon = own.Icon,
-            Worn = worn.Count == own.Worn.Count ? worn : worn.Where(each => IsBesides(each.Key)).ToDictionary(),
+            Worn = Fitting(own, belongings, bracket.Level),
             Active = own.Active is null ? null : deck.Active, Passive = own.Passive is null ? null : deck.Passive, Mechanic = own.Mechanic,
             Points = abilities.Within(own.Points, bracket.Level),
         };
+    }
+
+    private IReadOnlyDictionary<int, long> Fitting(Build own, Belongings belongings, int level) =>
+        items.Wearable(belongings, own.Worn.Where(each => belongings.Find(each.Value) is not { } item || !LevelBracket.IsEmblem(item.Kind)).ToDictionary(), level);
+
+    /// <summary>
+    /// Up to v1.1.9 a build of a bracket whose equipment was too much for it, or that had none, wore the emblem of its level.
+    /// The game has no such thing any more: those wear what a new one would. What a player has put on is left alone, for an
+    /// emblem never went with other equipment.
+    /// </summary>
+    private void Unlink(CharacterBuilds builds, Belongings belongings)
+    {
+        List<Build> linked = [.. builds.All.Where(build => build.IsFixed && build.Worn.Values.Any(uid => belongings.Find(uid) is { } item && LevelBracket.IsEmblem(item.Kind)))];
+        foreach (Build build in linked)
+            builds.Save(build with { Worn = Fitting(builds.Find(0)!, belongings, build.Level) is var worn && worn.Keys.Any(position => !IsBesides(position))
+                ? worn : build.Worn.Where(each => IsBesides(each.Key)).ToDictionary() });
+        if (linked.Count > 0)
+            foreach (OwnedItem emblem in belongings.Equipment.Where(item => LevelBracket.IsEmblem(item.Kind) && builds.All.All(build => !build.Worn.Values.Contains(item.Uid))).ToList())
+                belongings.Forget(emblem.Uid);
     }
 
     private static bool IsSame(IReadOnlyDictionary<int, int> one, IReadOnlyDictionary<int, int> other) =>
@@ -87,9 +109,8 @@ public sealed partial class BuildHandler
     private static bool IsBesides(int position) => (WornAt)position is WornAt.Pet or WornAt.Mount or WornAt.Costume;
 
     /// <summary>
-    /// An emblem stands for the whole equipment, and so it goes with no other. A build of a bracket that has none wears
-    /// the emblem of its level; the others only if the player puts it on, for the client offers it. Those that nobody
-    /// wears stay with the equipment: without them there the client goes on counting what they gave.
+    /// An emblem stands for the whole equipment, and so it goes with no other. Only the builds where a player put one have it.
+    /// Those that nobody wears stay with the equipment: without them there the client goes on counting what they gave.
     /// </summary>
     private static Build WithEmblem(Belongings? belongings, Build build)
     {
@@ -97,14 +118,8 @@ public sealed partial class BuildHandler
             return build;
         List<OwnedItem> emblems = [.. build.Worn.Values.Select(belongings.Find).OfType<OwnedItem>().Where(item => LevelBracket.IsEmblem(item.Kind))];
         Dictionary<int, long> worn = build.Worn.Where(each => emblems.All(emblem => emblem.Uid != each.Value)).ToDictionary();
-        if (worn.Keys.All(IsBesides))
-        {
-            OwnedItem? emblem = build.IsFixed && LevelBracket.Of(build.Level) is { } bracket
-                ? belongings.Equipment.FirstOrDefault(each => each.Kind == bracket.Emblem) ?? belongings.WearNew(bracket.Emblem) : emblems.FirstOrDefault();
-            if (emblem is not null)
-                worn[(int)WornAt.Accessory] = emblem.Uid;
-        }
-
+        if (worn.Keys.All(IsBesides) && emblems.FirstOrDefault() is { } emblem)
+            worn[(int)WornAt.Accessory] = emblem.Uid;
         return build with { Worn = worn };
     }
 

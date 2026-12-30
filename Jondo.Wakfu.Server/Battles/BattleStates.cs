@@ -45,12 +45,20 @@ internal static class BattleScenes
     };
 }
 
-/// <summary>What somebody gets for its points: the client's own chests, by level and by how many points it takes.</summary>
+/// <summary>What somebody gets for its points: as the client says, a chest of its own for the level of the battle, experience, merit and orbs of glory, all by its mark.</summary>
 internal static class BattlePrizes
 {
     private static readonly int[] From = [50, 300, 700, 1300];
 
     private static readonly Dictionary<int, int> First = new() { [80] = 24369, [110] = 24741, [140] = 24746, [170] = 24750, [200] = 24754, [230] = 27988, [245] = 32327 };
 
-    public static int? For(int level, int score) => From.Count(each => score >= each) is > 0 and var stage && First.TryGetValue(level, out int chest) ? chest + stage - 1 : null;
+    /// <summary>Ours: how much each mark gives, for the client only says that it is more with a better one. The experience is in hundredths of the level somebody really has.</summary>
+    private const int MeritEach = 100, OrbsEach = 25, ExperienceEach = 5;
+
+    public static Prize For(int level, int territory, BattlePlayer player)
+    {
+        int stage = From.Count(each => player.Score >= each);
+        var prize = new Prize(0, player.Id, PrizeOrigin.Battle, territory, stage > 0 && First.TryGetValue(level, out int chest) ? [(chest + stage - 1, 1)] : []);
+        return prize with { Merit = stage * MeritEach, Orbs = stage * OrbsEach, Experience = (Data.Experience.Of(player.Level + 1) - Data.Experience.Of(player.Level)) * stage * ExperienceEach / 100 };
+    }
 }

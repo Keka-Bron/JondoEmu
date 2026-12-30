@@ -22,6 +22,9 @@ internal sealed class BattlePlayer(long id, int side, int nation)
     public int Nation { get; } = nation;
     public int Score { get; set; }
 
+    /// <summary>The one it really has, whatever the battle lowers it to.</summary>
+    public int Level { get; init; } = 1;
+
     /// <summary>How many of the marks of the mountain it has stepped on in their order.</summary>
     public int Marks { get; set; }
 }

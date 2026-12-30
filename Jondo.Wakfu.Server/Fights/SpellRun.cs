@@ -39,6 +39,9 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         /// <summary>The group with an area of its own that has found the target, or the cell, there is now.</summary>
         public SpellEffect? FoundBy { get; init; }
 
+        /// <summary>The marks of the group that has found the target there is now among all those of the fight, wherever they are; null when it looked in an area.</summary>
+        public EffectTargets? FoundAnywhere { get; init; }
+
         /// <summary>Whether a group has given the part of the caster to somebody else.</summary>
         public bool IsHanded { get; init; }
 
@@ -253,6 +256,10 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         // that has been found. Shiny Orbs and Moonbeam have it so in the rows of a hit, or of a critical one, and a single cell in the others.
         if (scene.Target is { Who.Kind: not ActorKind.Ground } found && Repeats(effect, scene) && Fits(effect.Targets, found, scene))
             return CanGo(found) ? [found] : [];
+        // The same for a group that has gone over everybody of a side: the client does each of its effects on the one it has come to
+        // (fcv.a hands it on, Qj.a looks for nobody else). Maelstrom of Imagorila hit each of six players six times.
+        if (scene is { Target: { Who.Kind: not ActorKind.Ground } one, FoundAnywhere: { } marks } && who == (marks & ~EffectTargets.EvenHidden) && Fits(effect.Targets, one, scene))
+            return CanGo(one) ? [one] : [];
         // Without a mark for the area it goes for whoever fits, wherever it is: such as the caster, or everybody who meets its condition.
         HashSet<(int, int)>? area = !who.HasFlag(EffectTargets.InArea) && (who != EffectTargets.Anybody || effect.Area == AreaShape.Nothing)
             ? null
@@ -288,9 +295,13 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         Cell = target.Cell,
         FoundBy = group.Area is not (AreaShape.Point or AreaShape.Nothing) && group.Targets.HasFlag(EffectTargets.InArea) ? group
             : scene.Target is null || scene.Target == target ? scene.FoundBy : null,
+        FoundAnywhere = !group.Targets.HasFlag(EffectTargets.InArea) && (group.Targets & Sides) != 0 ? group.Targets : null,
         IsTurnedTo = !group.Targets.HasFlag(EffectTargets.InArea)
             && (group.Targets & (EffectTargets.Summoner | EffectTargets.OriginalController | EffectTargets.AreaOwner)) != 0,
     };
+
+    /// <summary>The marks that several may have at once.</summary>
+    private const EffectTargets Sides = EffectTargets.Enemies | EffectTargets.Allies | EffectTargets.OtherAllies | EffectTargets.Players;
 
     private IEnumerable<(int X, int Y)> AreaOf(SpellEffect effect, Scene scene, int? areaFacing = null) => EffectArea.Cells(
         effect.Area, effect.AreaSize, scene.Cell,
@@ -413,6 +424,10 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
             case EffectAction.LeaveOnGround or EffectAction.LeaveThing or EffectAction.LeaveTrap or EffectAction.LeaveForController when spell.AreaOf(ValueOf(effect, 0, scene.Level) ?? 0) is { } row:
                 // With a third number of 1 it is not taken away when the effect that left it, or its state, is over (fdf of the client).
                 bool remains = ValueOf(effect, 2, scene.Level) == 1;
+                // Ours: what nobody can go through nor break is not put again where it stands already. Vampyro raises his platform at the start of every turn
+                // of the fight, as his state says, and there were dozens of them one over another.
+                if (effect.Action == EffectAction.LeaveThing && effect.Turns.Whole(scene.Level) == 0 && fight.Zones.FirstOrDefault(zone => zone.Row.Id == row.Id && zone.Cell == scene.Cell && zone is { Blocks: true, CanBeBroken: false }) is { } standing)
+                    return new Outcome(true, Created: standing.Body);
                 // The hours of a dial that is moved are of who called the dial (fdh of the client).
                 Fighter leaves = effect.Action == EffectAction.LeaveForController && scene.Caster.Summoner is { } summoner ? summoner : scene.Caster;
                 Zone placed = fight.Leave(this, effect, row, leaves, scene.Cell, ValueOf(effect, 1, scene.Level) ?? scene.Level,
@@ -1263,7 +1278,7 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         scene = scene with { ByCells = group.Action == EffectAction.Group && Says(2, 1) == 0 };
         (int most, bool onlyDone) = gathers ? (Says(0, 0), Says(1, 0) == 1) : (0, false);
         if (gathers && Says(5, 0) is 1 or 2 && scene.Target is { } turned)
-            scene = Says(5, 0) == 2 ? scene with { Caster = turned, Target = scene.Doer, Cell = scene.Doer.Cell, IsHanded = true, FoundBy = null } : scene with { Caster = turned, IsHanded = true };
+            scene = Says(5, 0) == 2 ? scene with { Caster = turned, Target = scene.Doer, Cell = scene.Doer.Cell, IsHanded = true, FoundBy = null, FoundAnywhere = null } : scene with { Caster = turned, IsHanded = true, FoundAnywhere = null };
         if (!own && !group.Has(EffectMark.HandsOnLevel))
             scene = scene with { Level = scene.Container };
         IEnumerable<SpellEffect> children = Within(group, scene.Level);

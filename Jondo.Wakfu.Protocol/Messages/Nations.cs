@@ -75,7 +75,7 @@ public sealed record Citizen(long Id, string Name, int Breed, byte Sex, byte[] A
 public sealed record Minister(Citizen Who, long Rank, int Nation, int? Title = null, string Speech = "")
 {
     /// <summary>The highest of the ranks there are in a government, and the one after it.</summary>
-    public const long Governor = 1 << 1, Deputy = 1 << 2, Last = 1 << 10;
+    public const long Governor = 1 << 1, Deputy = 1 << 2, Marshal = 1 << 3, General = 1 << 4, Last = 1 << 10;
 
     /// <summary>What a character is for its nation, as its own sheets have it: neither trades, nor candidacy, nor duel rank, which nobody has yet.</summary>
     internal static void WriteRank(WireWriter writer, long rank, Ballot ballot = default) =>
@@ -113,6 +113,40 @@ public sealed record NationSurvey(int Nation, int Voters, int Like, int Dislike)
         WireWriter sheet = new WireWriter().Byte(SurveyOnly).Int(Nation).Short(3)
             .Byte(-1).Int(Dislike).Byte(0).Int(Voters - Like - Dislike).Byte(1).Int(Like);
         writer.Int(Nation).Block(sheet.ToArray());
+    }
+}
+
+/// <summary>What the report on the economy of a nation counts, by the client's numbers; of the species it only has a line for the total.</summary>
+public enum NationAccount : byte
+{
+    Challenges = 1,
+    Species = 2,
+    Climate = 3,
+
+    /// <summary>Ours, to keep them with the rest: the client has them apart.</summary>
+    Taxes = 0,
+}
+
+/// <summary>
+/// What a government has taken and spent. Its client forgets with it what each territory of the nation has, which is what it adds up for
+/// the funds: <see cref="NationsNow"/> has to come after it.
+/// </summary>
+public sealed record NationEconomy(int Nation, IReadOnlyDictionary<NationAccount, long> Accounts) : IToClient
+{
+    /// <summary>The parts it goes with, by the client's number for them all together.</summary>
+    private const int EconomyOnly = 8;
+
+    /// <summary>The only tax the client knows: that of the market.</summary>
+    private const byte OfTheMarket = 1;
+
+    public void Write(WireWriter writer)
+    {
+        (NationAccount What, long Much)[] spent = [.. Accounts.Where(each => each.Key != NationAccount.Taxes).Select(each => (each.Key, each.Value))];
+        WireWriter sheet = new WireWriter().Byte(EconomyOnly).Int(Nation).Short(spent.Length);
+        foreach (var (what, much) in spent)
+            sheet.Byte((byte)what).Int((int)Math.Min(int.MaxValue, much));
+        sheet.Short(1).Byte(OfTheMarket).Int((int)Math.Min(int.MaxValue, Accounts.GetValueOrDefault(NationAccount.Taxes)));
+        writer.Int(Nation).Block(sheet.Bool(false).ToArray());
     }
 }
 

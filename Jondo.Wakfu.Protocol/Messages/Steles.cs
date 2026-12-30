@@ -5,6 +5,8 @@ namespace Jondo.Wakfu.Protocol.Messages;
 /// <summary>Something a stele gives; <paramref name="Enabled"/> when it will.</summary>
 public readonly record struct SteleRewardSheet(int Id, int Item, int Quantity, bool Enabled);
 
+/// <param name="Always">Those of the column of the fixed ones.</param>
+/// <param name="Choose">Those of the other column, the only ones that its client lets one click.</param>
 public sealed record SteleTierSheet(int Id, int Weight, IReadOnlyList<SteleRewardSheet> Always, IReadOnlyList<SteleRewardSheet> Choose);
 
 /// <summary>What a stele can do, for the window about it.</summary>

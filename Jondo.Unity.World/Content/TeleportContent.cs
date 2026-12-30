@@ -77,6 +77,9 @@ namespace Jondo.Unity.World.Content
         /// </summary>
         public int RefusalType { get; init; }
 
+        /// <summary>The kamas taken from whoever travels («fare»): a ship's crossing. Zero for free.</summary>
+        public int Fare { get; init; }
+
         /// <summary>
         /// Further rows on the same element, each with its own criterion, in the file's order: one
         /// element that leads to a different place at each step (Yova Etna's crystal ball, a vision
@@ -187,6 +190,7 @@ namespace Jondo.Unity.World.Content
                                       instead.ValueKind == JsonValueKind.String ? instead.GetString() ?? "" : "",
                         Refusal = (int)Long(entry, "refusal"),
                         RefusalType = (int)Long(entry, "refusalType"),
+                        Fare = (int)Long(entry, "fare"),
                     };
 
                     // A second row on an element, both with a criterion, is another way the same
@@ -380,6 +384,7 @@ namespace Jondo.Unity.World.Content
                     }
                     if (passage.Refusal != 0) writer.WriteNumber("refusal", passage.Refusal);
                     if (passage.RefusalType != 0) writer.WriteNumber("refusalType", passage.RefusalType);
+                    if (passage.Fare != 0) writer.WriteNumber("fare", passage.Fare);
                     WriteAdditionalFields(writer, originalRows, new PassageKey(passage.SourceMapId, passage.ElementId));
                     writer.WriteEndObject();
                 }
@@ -419,7 +424,7 @@ namespace Jondo.Unity.World.Content
         {
             "map", "element", "npc", "cell", "gfx", "type", "skill", "markerSkills",
             "toMap", "toCell", "allowBorderLanding", "criterion", "insteadToMap",
-            "insteadToCell", "insteadWhen", "refusal", "refusalType", "remove",
+            "insteadToCell", "insteadWhen", "refusal", "refusalType", "fare", "remove",
         };
 
         private static bool HasCriterion(JsonElement entry)
@@ -440,7 +445,7 @@ namespace Jondo.Unity.World.Content
                     "map" or "element" or "toMap" or "insteadToMap" =>
                         value.ValueKind == JsonValueKind.Number && value.TryGetInt64(out _),
                     "npc" or "cell" or "gfx" or "type" or "skill" or "toCell" or
-                    "insteadToCell" or "refusal" or "refusalType" =>
+                    "insteadToCell" or "refusal" or "refusalType" or "fare" =>
                         value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out _),
                     "remove" or "allowBorderLanding" => value.ValueKind is JsonValueKind.True or JsonValueKind.False,
                     "criterion" or "insteadWhen" => value.ValueKind == JsonValueKind.String,

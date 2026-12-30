@@ -224,6 +224,29 @@ public sealed class TerritoryTests : IAsyncLifetime
             answer = await governor.WaitForAsync("SpeciesAnswer");
             Assert.Equal((id, true, (byte)SpeciesAction.ProtectMonsters, care.Family), (answer.Int(), answer.Bool(), answer.Byte(), answer.Int()));
             await citizen.WaitForAsync("ProtectorList");
+
+            // What the government has taken and spent, for any citizen to read. The client adds up the funds by the territories, which it forgets with this.
+            const byte economy = 8, all = 17;
+            await _server.Parts.Nations.TellEconomyAsync();
+            async Task<(byte Parts, WireReader Sheet)> NextAsync()
+            {
+                WireReader told = await citizen.WaitForAsync("NationsNow");
+                (_, _) = (told.Int(), told.Int());
+                return (told.Byte(), told);
+            }
+
+            // The server tells it by itself from time to time: there may be an earlier one with less in it.
+            (byte parts, WireReader report) = await NextAsync();
+            while (parts != economy || (report.Int(), report.Short()) != (protector.Nation, 2))
+                (parts, report) = await NextAsync();
+            Assert.Equal((1, price, 2, care.Protection), (report.Byte(), report.Int(), report.Byte(), report.Int()));
+            Assert.Equal((1, 1, 100, false, 0), (report.Short(), report.Byte(), report.Int(), report.Bool(), report.Left));
+            Assert.Equal(all, (await NextAsync()).Parts);
+
+            // The page itself only has the nations again: with the report the client would write that there are no funds.
+            citizen.Heard.Clear();
+            await citizen.SayAsync("EconomyRequest", WorldChannel, []);
+            Assert.Equal(all, (await NextAsync()).Parts);
         }
 
         await _server.DisposeAsync();
@@ -236,6 +259,20 @@ public sealed class TerritoryTests : IAsyncLifetime
         await again.SayAsync("SpeciesRequest", WorldChannel, Of().Byte((byte)SpeciesAction.ForgetMonsters).Int(care.Family).ToArray());
         await again.WaitForAsync("SpeciesAnswer");
         Assert.Empty(_store.Storage.Lands.Find(id)!.Monsters);
+    }
+
+    /// <summary>The land of a capital wants no monsters, and is run by its nation like the rest: its market has a tax to set.</summary>
+    [Fact]
+    public void The_capitals_have_somebody_to_speak_to_about_their_land()
+    {
+        if (MapTests.Client is null)
+            return;
+        foreach (var (world, market) in new[] { (1134, new Place(1134, 28, -12, 2)), (1135, new Place(1135, -12, 28, -57)), (1136, new Place(1136, -1, -11, -47)), (1137, new Place(1137, -21, -91, 3)) })
+        {
+            Protector keeper = _territories.KeeperAt(market)!;
+            ProtectorSheet sheet = Assert.Single(_server.Parts.Residents.ProtectorsIn(world), each => each.Id == keeper.Id);
+            Assert.NotEqual(0, sheet.Nation);
+        }
     }
 
     [Fact]
@@ -402,6 +439,37 @@ public sealed class TerritoryTests : IAsyncLifetime
         Assert.InRange(first - clock.GetUtcNow(), TimeSpan.FromHours(4) - TimeSpan.FromSeconds(10), TimeSpan.FromHours(4));
         Assert.Equal(first, await VisitAsync(1, anew: false));
         Assert.Equal(first, await VisitAsync(2, anew: true));
+    }
+
+    [Fact]
+    public async Task A_challenge_says_when_it_begins_and_how_many_are_at_it()
+    {
+        if (MapTests.Client is null)
+            return;
+        await _server.DisposeAsync();
+        var clock = new LaterClock();
+        Begin(clock);
+        clock.Later -= Early;
+        var place = _territories.Of(527).Single(x => x.Protector.Id == 300).Ground.First();
+        long first = Add(FakeAccounts.Staff, "Quenaris", 0, place), second = Add("visitor", "Belnador", 0, place);
+        using FakeClient one = await EnterAsync(FakeAccounts.Staff, first, "Quenaris");
+        await one.WaitForAsync("TerritoryChallenge");
+        clock.Later += Early;
+        WireReader begins = null!;
+        // What comes first may be an archmonster, which is no challenge: the next one comes a minute later.
+        for (Task<WireReader> told = one.WaitForAsync("ChallengeBegins"); !told.IsCompleted; clock.Later += TimeSpan.FromSeconds(30))
+            if (await Task.WhenAny(told, Task.Delay(1500)) == told)
+            {
+                begins = await told;
+                break;
+            }
+        Assert.Equal((byte)ChallengeState.Running, begins.Byte());
+        Assert.NotEqual(TerritoryChallenge.None, begins.Int());
+        Assert.True(begins.Int() > 0);
+
+        using (await EnterAsync("visitor", second, "Belnador"))
+            Assert.Equal(2, (await one.WaitForAsync("ChallengePlayers")).Int());
+        Assert.Equal(1, (await one.WaitForAsync("ChallengePlayers")).Int());
     }
 
     [Fact]

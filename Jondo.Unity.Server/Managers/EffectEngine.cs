@@ -682,6 +682,7 @@ namespace Jondo.Unity.Server.Managers
             string disparador = AlLanzar, bool soloAlObjetivo = false)
         {
             var fuera = new List<(SpellEffect, int, Fighter, int)>();
+            var asItLanded = StatesAsItLanded(combate, quienLanza, hechizo, grado, disparador);
             bool delMonstruo = !PlayerSpells.Contains(hechizo);
             foreach (var efecto in efectos ?? EfectosSorteados(hechizo, grado, critico))
             {
@@ -709,7 +710,7 @@ namespace Jondo.Unity.Server.Managers
                     if (suyo != efecto.EffectId) fila = efecto.ComoEfecto(suyo);
                 }
                 int lineFrom = LineFromWhereHeStood(combate, quienLanza, hechizo, efecto);
-                foreach (var sobre in AQuien(combate, quienLanza, objetivo, efecto, celdaApuntada,
+                foreach (var sobre in AQuien(combate, quienLanza, objetivo, efecto, celdaApuntada, asItLanded,
                                              soloAlObjetivo: soloAlObjetivo, lineFrom: lineFrom))
                 {
                     if (sobre == null || !sobre.IsAlive) continue;
@@ -723,6 +724,65 @@ namespace Jondo.Unity.Server.Managers
             }
             return fuera;
         }
+
+        /// <summary>
+        /// The states a cast's masks are judged on when it is resolved in parts and its own earlier
+        /// rows have changed some: whoever lost one of them to a row of this cast still has it, and
+        /// whoever got one does not yet. Null when nobody's differ.
+        /// </summary>
+        /// <remarks>
+        /// The game picks whom every row reaches before the first has run; within one resolution so do
+        /// we, but the rows ahead of the blows (<see cref="BoostsBeforeTheBlows"/>) are resolved apart.
+        /// Strengthstorm opens with «406 13121» on every enemy but its target and then hits «A,E590» in
+        /// that same ring: read after the 406, nobody carried 590 and the first target was never hit
+        /// again. Flecha Voraz takes its 573, 574 and 662 off and then hits by them, and never grew;
+        /// the Dralas' marks do it with a 951. Only what the cast's OWN rows put or take off counts:
+        /// what its sub-casts do is there to be read (Ronce's marks). Nor is a state it puts hidden
+        /// when its rows only ever ask for it, as some are written to: only when others ask for the
+        /// lack of it, which makes them two casts' rows (Tierpanación's «e424» and «E424»).
+        /// </remarks>
+        private static Dictionary<Fighter, HashSet<int>> StatesAsItLanded(FightInstance fight, Fighter caster,
+                                                                          int spell, int grade, string trigger)
+        {
+            if (fight.StatesAtCast is not { } cast || caster == null || cast.Caster != caster.Id || cast.Spell != spell
+                || cast.Grade != grade || !string.Equals(cast.Trigger, trigger, StringComparison.OrdinalIgnoreCase)) return null;
+            var (puts, takesOff) = StatesOfItsOwnRows(spell, grade);
+            if (puts.Count == 0 && takesOff.Count == 0) return null;
+            Dictionary<Fighter, HashSet<int>> judged = null;
+            foreach (var fighter in Todos(fight))
+            {
+                if (fighter == null || !cast.States.TryGetValue(fighter.Id, out var landed)) continue;
+                var now = new HashSet<int>(fighter.Buffs.Estados);
+                int changes = 0;
+                foreach (int state in landed) if (takesOff.Contains(state) && now.Add(state)) changes++;
+                changes += now.RemoveWhere(state => puts.Contains(state) && !landed.Contains(state));
+                if (changes > 0) (judged ??= new Dictionary<Fighter, HashSet<int>>())[fighter] = now;
+            }
+            return judged;
+        }
+
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<(int, int), (HashSet<int> Puts, HashSet<int> TakesOff)>
+            _statesOfItsOwnRows = new();
+
+        /// <summary>
+        /// The states a spell grade's own rows put, but for those its rows ask for and never for the
+        /// lack of, and the ones they take off, by name (951) or with the rest of a spell's effects (406).
+        /// </summary>
+        private static (HashSet<int> Puts, HashSet<int> TakesOff) StatesOfItsOwnRows(int spell, int grade)
+            => _statesOfItsOwnRows.GetOrAdd((spell, grade), _ =>
+            {
+                var rows = SpellEffects.De(spell, grade).Concat(SpellEffects.Criticos(spell, grade)).ToList();
+                var puts = rows.Where(row => row.EffectId == PonerEstado).Select(row => row.Value).ToHashSet();
+                var masks = rows.SelectMany(row => (row.TargetMask ?? "").Split(',')).Select(part => part.Trim().TrimStart('*')).ToHashSet();
+                puts.RemoveWhere(state => masks.Contains("E" + state) && !masks.Contains("e" + state));
+                var takesOff = rows.Where(row => row.EffectId == QuitarEstado).Select(row => row.Value).ToHashSet();
+                foreach (int cleared in rows.Where(row => row.EffectId == QuitarEfectosDeHechizo)
+                                            .Select(row => row.Value != 0 ? row.Value : row.DiceNum).Where(id => id > 0).Distinct().ToList())
+                    for (int each = 1; SpellEffects.De(cleared, each) is { } its && (its.Count > 0 || each == 1); each++)
+                        takesOff.UnionWith(its.Concat(SpellEffects.Criticos(cleared, each))
+                                              .Where(row => row.EffectId == PonerEstado).Select(row => row.Value));
+                return (puts, takesOff);
+            });
 
         /// <summary>
         /// Where the line from the caster (zone 'l') of a cast's blows starts when a row before them
@@ -3467,6 +3527,10 @@ namespace Jondo.Unity.Server.Managers
                 if (combat.StatesBeforeTheSweep is { } beforeTheSweep && beforeTheSweep.Id == luchador.Id)
                     estadosAlEmpezar[luchador].UnionWith(beforeTheSweep.States);
             }
+
+            // What the parts of this cast already resolved did to them is not read yet.
+            if (depth == 0 && StatesAsItLanded(combat, caster, spell, grade, trigger) is { } asItLandedStates)
+                foreach (var (luchador, judged) in asItLandedStates) estadosAlEmpezar[luchador] = judged;
 
             // The effects that go by chance: they are drawn BEFORE walking anything, and the ones
             // that do not come out are left out of this resolution. A cast draws once for its

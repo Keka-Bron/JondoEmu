@@ -34,7 +34,11 @@ namespace Jondo.Unity.Server.Managers
         public const int WorldEvent = 250;
 
         public const long Entrance = 234623747, OfferingRoom = 237240320, GraogarmRoom = 237241344, Arena = 237241609;
-        public const int TempleDoorCell = 289, GrateCell = 290, StairsCell = 518;
+        public const int GrateCell = 290, StairsCell = 518;
+
+        /// <summary>The temple's door in Osabana. Client 3.8 redrew that map and moved it: 289 in 3.6, 356 there.</summary>
+        private const int TempleDoor = 539214;
+        public static int TempleDoorCell => Interactives.ByElementId(Entrance, TempleDoor) is { Id: not 0 } door ? door.Cell : 289;
 
         /// <summary>Where one lands: in the offering room from Osabana, by the grate from the stairs, in the titan's room, back outside.</summary>
         public const int OfferingRoomArrival = 481, ByTheGrate = 318, GraogarmArrival = 478, OutsideArrival = 303;

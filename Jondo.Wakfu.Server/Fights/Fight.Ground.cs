@@ -69,13 +69,14 @@ public sealed partial class Fight
     }
 
     /// <summary>What lies on the ground before anybody does anything, and where; the monsters' own.</summary>
-    internal (FightSpell Area, int X, int Y)? Laid { get; init; }
+    internal IReadOnlyList<(FightSpell Area, int X, int Y)> Laid { get; init; } = [];
 
     internal void LayWhatWasThere()
     {
-        if (Laid is var (spell, x, y) && spell.AreaOf((int)spell.Id) is { } row && _fighters.Find(each => NumberOf(each.Team) == 0) is { } owner
-            && Arena.All.Where(each => (each.X, each.Y) == (x, y)).ToList() is [var cell, ..])
-            Leave(new SpellRun(this, spell), Puzzle.Marking, row, owner, cell, 1, 0, null, null);
+        foreach (var (spell, x, y) in Laid)
+            if (spell.AreaOf((int)spell.Id) is { } row && _fighters.Find(each => NumberOf(each.Team) == 0) is { } owner
+                && Arena.All.Where(each => (each.X, each.Y) == (x, y)).ToList() is [var cell, ..])
+                Leave(new SpellRun(this, spell), Puzzle.Marking, row, owner, cell, 1, 0, null, null);
     }
 
     private static GroundLeft GroundOf(Zone zone) => new(zone.Uid, zone.Level) { Facing = zone.Faces ?? GroundLeft.AsItsCaster };
@@ -198,6 +199,7 @@ public sealed partial class Fight
     /// <summary>Somebody is no longer where it was.</summary>
     private void Moved(Fighter fighter, Cell? before, bool stops = true)
     {
+        TellLetGo();
         if (fighter.Cell == before)
             return;
         FollowBall(fighter);

@@ -172,6 +172,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         CompanionHandler companions = _companions = new CompanionHandler(storage.Companions, characters, storage.Items, _items, _parties, log);
         companions.AddTo(_handlers);
         _builds.Unlocked = companions.TellCompanyAsync;
+        _travels.Competes = _builds.IsOpen;
         _gobgobs = new GobgobHandler(storage.Gobgobs, characters, log);
         _gobgobs.AddTo(_handlers);
         world.GobgobOf = _gobgobs.Of;
@@ -345,7 +346,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
             GuildOf = nations.GuildOf, PartyOf = client => _parties.With(client), IsFighting = _fights.IsFighting,
         };
         _pacts.AddTo(_handlers);
-        var prizes = new PrizeHandler(storage.Prizes, _items, log) { EarnAsync = (client, amount) => _quests.EarnAsync(client, amount) };
+        var prizes = new PrizeHandler(storage.Prizes, _items, log) { EarnAsync = (client, amount) => _quests.EarnAsync(client, amount), HonourAsync = _pacts.HonourAsync };
         ladders.SettleAsync = (client, month) => client.Character is { } character && !client.IsSimulated && _seasons.Settle(character.Id, month) ? prizes.TellAsync(client) : Task.CompletedTask;
         ladders.ChestsAsync = client => ChestsAsync(client, prizes, (clock ?? TimeProvider.System).GetUtcNow());
         prizes.AddTo(_handlers);
@@ -355,7 +356,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         {
             if (_items.Book?.Items.ContainsKey(kind) != true || to.Character is not { } character)
                 return false;
-            prizes.Add(character.Id, Protocol.Messages.PrizeOrigin.Staff, 0, [(kind, quantity)]);
+            prizes.Add(new Protocol.Messages.Prize(0, character.Id, Protocol.Messages.PrizeOrigin.Staff, 0, [(kind, quantity)]));
             await prizes.TellAsync(to);
             return true;
         }
@@ -416,7 +417,9 @@ public sealed partial class WakfuServer : IAsyncDisposable
         nations.HoldingOf = lands.HoldingOf;
         _items.FromLands = lands.BonusOf;
         _crafts.Conditions = lands.Conditions;
-        _crafts.Citizenship = nations.BreakAsync;
+        nations.NationAt = lands.NationAt;
+        _fights.Acts = (client, kind) => client.Character is { Place: var where } ? nations.BreakAsync(client, lands.NationAt(where), kind) : Task.CompletedTask;
+        _crafts.Citizenship = (client, nation, kind) => nations.BreakAsync(client, nation, kind);
         _crafts.Weighs = (client, change) => world.WeighAsync(client, change, []);
         nations.GaugeOf = character => WakfuGauge.Of(world.GaugeOf(character));
         _quests.GaugeOf = character => (int)(WakfuGauge.Of(world.GaugeOf(character)) * 100);
@@ -431,6 +434,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         BattleHandler battles = _battles = new BattleHandler(storage.Nations, prizes, world, _population, _scenery, _states, clock ?? TimeProvider.System, log)
         {
             Home = settings.Start, IsFighting = _fights.IsFighting, MeetAsync = _fights.MeetAsync,
+            Won = (client, nation, side) => nations.BreakAsync(client, nation, LawKind.WinBattle, side),
             Conquered = async (protector, nation) =>
             {
                 _residents.Give(protector, nation);
@@ -521,6 +525,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
             await machines.StandAsync(client);
         };
         world.Kept = _fights.TakeBackAsync;
+        world.Jumped = _ecosystems.ArriveAsync;
         world.Arrivals.AddRange([_fights.ReturnAsync, _quests.TellRewardsAsync, _builds.ArriveAsync, companions.ArriveAsync, client => RejoinAsync(client, storage.Traits, companions), _pacts.ArriveAsync, ladders.ArriveAsync, _travels.ArriveAsync, _items.ArriveAsync, _crafts.ArriveAsync, _scenery.ArriveAsync, bags.ArriveAsync, prisons.ArriveAsync, battles.ArriveAsync, _havens.ArriveAsync, callings.ArriveAsync, _residents.ArriveAsync, _quests.ArrivedAsync, _states.ArriveAsync, _states.RelicsAgainAsync, _quests.RestoreHuntsAsync, _ecosystems.ArriveAsync, _market.ArriveAsync, _chests.ArriveAsync, pets.ArriveAsync, _guilds.ArriveAsync, _friends.ArriveAsync, _manners.ArriveAsync]);
         _walks.Walked = async client =>
         {
@@ -539,7 +544,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
             }
             await _quests.ArrivedAsync(client);
             await _residents.WalkedAsync(client);
-            await _ecosystems.LookAsync(client);
+            await _ecosystems.WalkedAsync(client);
             await _battles.WalkedAsync(client);
             await _battles.SteppedAsync(client);
         };

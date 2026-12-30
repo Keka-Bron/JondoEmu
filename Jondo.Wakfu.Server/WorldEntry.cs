@@ -125,6 +125,9 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
     /// <summary>Whoever has something to show to a player whose world has just loaded.</summary>
     public List<Func<WakfuConnection, Task>> Arrivals { get; } = [];
 
+    /// <summary>Somebody has gone at once to another place of its own world.</summary>
+    public Func<WakfuConnection, Task> Jumped { get; set; } = _ => Task.CompletedTask;
+
     public void AddTo(Dictionary<string, WakfuHandler> handlers)
     {
         handlers["PlayerLanguage"] = LoadedAsync;
@@ -279,6 +282,7 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
             await client.SendAsync(jump);
             await population.MoveAsync(client, jump);
             await scenery.JumpAsync(client);
+            await Jumped(client);
         }
         else
         {

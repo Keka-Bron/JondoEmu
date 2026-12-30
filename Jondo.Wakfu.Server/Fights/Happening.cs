@@ -105,6 +105,40 @@ public static class FightEvent
     /// <summary>Somebody pays points to get away from an enemy: that enemy is the one who does it to it.</summary>
     public const int Locked = 1032;
 
+    /// <summary>
+    /// Somebody gets away from an enemy that locks it without paying anything for it, and it is the one who does it. The client only has the number: those who wait for it are
+    /// what a Masqueraider has for its mobility (Coward Mask, Fancy Footwork), Fluctuation, that marks the enemy it was with, and the state of all the bosses that lets them lock
+    /// nobody else in that turn, which waits as well for <see cref="Locked"/>.
+    /// </summary>
+    public const int Escapes = 1042;
+
+    /// <summary>What the lock of an enemy costs, of each kind of points (the client's own words for its actions 1077 and 1078, whose fdO and fdP name these).</summary>
+    public const int LockTakesAction = 2241, LockTakesMovement = 2242;
+
+    /// <summary>
+    /// Somebody goes on foot from a cell to the next one. Only the number is in the client: a trail of mucus or of slime is left at the start of a turn, at its end and at this,
+    /// where there is none yet; and whoever is perched is no longer so.
+    /// </summary>
+    public const int Steps = 1029;
+
+    /// <summary>
+    /// Somebody that was carried is let go of. Only the number: at it whoever carries has no longer the state of carrying, and what goes by the distance to others is looked at
+    /// again for who was carried, as with a push or a teleport.
+    /// </summary>
+    public const int LetGo = 1031;
+
+    /// <summary>
+    /// Somebody goes through a portal. Only the number: it is with the push, the pull, the swap and the teleport in all the links that a movement that is not on foot breaks (K'mir,
+    /// Cavalcade, the Black Widow), and by itself in what an Eliotrope has for its portals (Transitory, Final Shield).
+    /// </summary>
+    public const int ThroughGate = 1045;
+
+    /// <summary>
+    /// Somebody that cannot be brought back falls. Only the number: those who wait for it count who is left of their side, and it goes with being out of play or knocked out in
+    /// the rows that are for players as well.
+    /// </summary>
+    public const int DiesForGood = 1041;
+
     /// <summary>Others come in the middle of a fight, as the waves of a rift do.</summary>
     public const int Reinforcements = 1048;
 
@@ -155,6 +189,13 @@ public static class FightEvent
         if (spell is { Breeze: not 0 })
             ids.Add(Breeze);
         return new Happening(ids, who, who) { Cost = (action, movement, wakfu), Spell = spell };
+    }
+
+    /// <summary>The points that the lock of an enemy has taken from who gets away: for the client they are spent too (fdO.baO and fdP.baO).</summary>
+    internal static Happening LockCost(Fighter who, int action, int movement)
+    {
+        const int spent = 76;
+        return new Happening(new HashSet<int> { spent, action > 0 ? 55 : 65, action > 0 ? LockTakesAction : LockTakesMovement }, who, who) { Cost = (action, movement, 0), Value = action + movement };
     }
 
     /// <summary>All that somebody may be waiting for of an effect.</summary>

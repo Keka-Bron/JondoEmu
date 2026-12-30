@@ -171,6 +171,8 @@ public sealed partial class Fight
         // Normal damage, instant kills, withdrawals and summons all remove a turn on the client.
         _someoneFell = true;
         _fallen.Add(dead);
+        if (killer != dead && killer.Team == dead.Team && dead.Who is { IsPlayer: true } && killer.Who is { IsPlayer: true, Client: { } betrayer })
+            Betrayers.Add(betrayer);
         bool canRise = CanBeRaised(dead);
         if (dead.RoundsDown is { } rounds)
             dead.RoundsDown = dead.Lasting.Exists(each => each.Effect.Action == EffectAction.FewestRoundsDown && each.Value > 0) ? null
@@ -183,7 +185,7 @@ public sealed partial class Fight
         if (!_pendingDeaths.Contains(dead))
             return;
         if (!quiet)
-            Raise(FightEvent.KnockedOut, killer, dead);
+            Raise(new Happening(new HashSet<int>(canRise ? [FightEvent.KnockedOut] : [FightEvent.KnockedOut, FightEvent.DiesForGood]), killer, dead), Moment.Event);
         if (!_pendingDeaths.Remove(dead) || dead.Alive)
             return;
         if (!canRise)
@@ -201,6 +203,7 @@ public sealed partial class Fight
             Moved(passenger, before);
         }
         PutDown(dead.CarriedBy);
+        TellLetGo();
         foreach (Lasting ground in dead.Lasting.Where(each => each.Zone is not null).ToList())
             TakeAway(ground);
         if (dead.Lasting.Find(each => each.Effect.Action == EffectAction.ChangeSide) is { } first)
@@ -261,10 +264,24 @@ public sealed partial class Fight
     }
 
     /// <summary>Whoever was taken up stands by itself again, on the same cell or wherever it is going.</summary>
-    private static void PutDown(Fighter? carrier)
+    private void PutDown(Fighter? carrier)
     {
-        if (carrier?.Carries is { } load)
-            (carrier.Carries, load.CarriedBy) = (null, null);
+        if (carrier?.Carries is not { } load)
+            return;
+        (carrier.Carries, load.CarriedBy) = (null, null);
+        _letGo.Add((carrier, load));
+    }
+
+    /// <summary>Those who have just been let go of, and by whom: it is heard once they are where they come to.</summary>
+    private readonly List<(Fighter Carrier, Fighter Load)> _letGo = [];
+
+    private void TellLetGo()
+    {
+        while (_letGo is [var (carrier, load), ..])
+        {
+            _letGo.RemoveAt(0);
+            Raise(FightEvent.LetGo, carrier, load);
+        }
     }
 
     /// <summary>Throws whoever is taken up to a cell, or to the first free one of the area there.</summary>

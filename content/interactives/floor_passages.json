@@ -141,13 +141,6 @@
       "why": "Forgelance temple's statue room: its way back; the room has no element at all. teleports.json lands element 529160 on 464, so that cell leads back, onto 192, the walkable cell next to it (164). INFERRED."
     },
     {
-      "map": 183764994,
-      "cell": 482,
-      "toMap": 183764992,
-      "toCell": 206,
-      "why": "Feca temple, Juhdo Peule's room: its way back out, onto 206, the walkable cell next to the entrance's door 511715 (192). The room has no element at all to hang a passage off. INFERRED: 482 is where teleports.json lands the door, the bottom of the room's floor where its doorway narrows."
-    },
-    {
       "map": 183765002,
       "cell": 478,
       "toMap": 183765004,
@@ -780,6 +773,30 @@
     {"map": 121634822, "cell": 459, "toMap": 121635846, "toCell": 169, "why": "The client's own world graph (world-graph.asset, 3.6.10.11 and 3.8.2.5) moves whoever steps on this cell. INFERRED: the landing, beside the way back."},
     {"map": 121634822, "cell": 461, "toMap": 121635846, "toCell": 169, "why": "The client's own world graph (world-graph.asset, 3.6.10.11 and 3.8.2.5) moves whoever steps on this cell. INFERRED: the landing, beside the way back."},
     {"map": 134351108, "cell": 501, "toMap": 134350082, "toCell": 143, "why": "The client's own world graph (world-graph.asset, 3.6.10.11 and 3.8.2.5) moves whoever steps on this cell. INFERRED: the landing, beside the way back."},
-    {"map": 204997377, "cell": 300, "toMap": 207619082, "toCell": 369, "why": "The client's own world graph (world-graph.asset, 3.6.10.11 and 3.8.2.5) moves whoever steps on this cell. INFERRED: the landing, beside the way back."}
+    {"map": 204997377, "cell": 300, "toMap": 207619082, "toCell": 369, "why": "The client's own world graph (world-graph.asset, 3.6.10.11 and 3.8.2.5) moves whoever steps on this cell. INFERRED: the landing, beside the way back."},
+    {"map": 59903488, "cell": 410, "toMap": 54174537, "toCell": 300, "why": "The 3.6 client's own world graph (world-graph.asset, 3.6.10.11): whoever steps on this cell is moved. INFERRED: the landing, in the middle of the map."},
+    {"map": 59903496, "cell": 386, "toMap": 59902472, "toCell": 312, "why": "The 3.6 client's own world graph (world-graph.asset, 3.6.10.11): whoever steps on this cell is moved. INFERRED: the landing, beside the way back."},
+    {"map": 59903496, "cell": 382, "toMap": 59904520, "toCell": 290, "why": "The 3.6 client's own world graph (world-graph.asset, 3.6.10.11): whoever steps on this cell is moved. INFERRED: the landing, beside the way back."},
+    {"map": 85465095, "cell": 367, "toMap": 85467141, "toCell": 232, "why": "The 3.6 client's own world graph (world-graph.asset, 3.6.10.11): whoever steps on this cell is moved. INFERRED: the landing, beside the way back."},
+    {"map": 85465089, "cell": 408, "toMap": 85466113, "toCell": 234, "why": "The 3.6 client's own world graph (world-graph.asset, 3.6.10.11): whoever steps on this cell is moved. INFERRED: the landing, beside the way back."},
+    {"map": 85467141, "cell": 367, "toMap": 85466119, "toCell": 234, "why": "The 3.6 client's own world graph (world-graph.asset, 3.6.10.11): whoever steps on this cell is moved. INFERRED: the landing, beside the way back."},
+    {"map": 85464065, "cell": 444, "toMap": 75629314, "toCell": 287, "why": "The 3.6 client's own world graph (world-graph.asset, 3.6.10.11): whoever steps on this cell is moved. INFERRED: the landing, in the middle of the map."},
+    {"map": 85464065, "cell": 396, "toMap": 85465089, "toCell": 219, "why": "The 3.6 client's own world graph (world-graph.asset, 3.6.10.11): whoever steps on this cell is moved. INFERRED: the landing, beside the way back."},
+    {"map": 59903494, "cell": 443, "toMap": 59903496, "toCell": 297, "why": "The 3.6 client's own world graph (world-graph.asset, 3.6.10.11): whoever steps on this cell is moved. INFERRED: the landing, beside the way back."},
+    {"map": 59903498, "cell": 386, "toMap": 59902474, "toCell": 257, "why": "The 3.6 client's own world graph (world-graph.asset, 3.6.10.11): whoever steps on this cell is moved. INFERRED: the landing, beside the step that leads back."},
+    {"map": 85466115, "cell": 430, "toMap": 85464065, "toCell": 241, "why": "The 3.6 client's own world graph (world-graph.asset, 3.6.10.11): whoever steps on this cell is moved. INFERRED: the landing, beside the way back."},
+    {"map": 59904513, "cell": 359, "toMap": 59903490, "toCell": 259, "why": "The 3.6 client's own world graph (world-graph.asset, 3.6.10.11): whoever steps on this cell is moved. INFERRED: the landing, beside the way back."},
+    {"map": 59903490, "cell": 423, "toMap": 59903492, "toCell": 317, "why": "The 3.6 client's own world graph (world-graph.asset, 3.6.10.11): whoever steps on this cell is moved. INFERRED: the landing, beside the way back."},
+    {"map": 59904518, "cell": 414, "toMap": 59903494, "toCell": 310, "why": "The 3.6 client's own world graph (world-graph.asset, 3.6.10.11): whoever steps on this cell is moved. INFERRED: the landing, beside the way back."},
+    {"map": 85464067, "cell": 410, "toMap": 85464065, "toCell": 261, "why": "The 3.6 client's own world graph (world-graph.asset, 3.6.10.11): whoever steps on this cell is moved. INFERRED: the landing, beside the way back."},
+    {"map": 85464071, "cell": 387, "toMap": 85467141, "toCell": 257, "why": "The 3.6 client's own world graph (world-graph.asset, 3.6.10.11): whoever steps on this cell is moved. INFERRED: the landing, beside the way back."},
+    {"map": 85467137, "cell": 415, "toMap": 85464065, "toCell": 241, "why": "The 3.6 client's own world graph (world-graph.asset, 3.6.10.11): whoever steps on this cell is moved. INFERRED: the landing, beside the door that leads to the same place."},
+    {"map": 85465093, "cell": 451, "toMap": 85467139, "toCell": 261, "why": "The 3.6 client's own world graph (world-graph.asset, 3.6.10.11): whoever steps on this cell is moved. INFERRED: the landing, beside the way back."},
+    {"map": 59902470, "cell": 439, "toMap": 59903494, "toCell": 345, "why": "The 3.6 client's own world graph (world-graph.asset, 3.6.10.11): whoever steps on this cell is moved. INFERRED: the landing, beside the way back."},
+    {"map": 59902474, "cell": 242, "toMap": 59903498, "toCell": 400, "why": "The 3.6 client's own world graph (world-graph.asset, 3.6.10.11): whoever steps on this cell is moved. INFERRED: the landing, beside the step that leads back."},
+    {"map": 59904515, "cell": 386, "toMap": 59903490, "toCell": 340, "why": "The 3.6 client's own world graph (world-graph.asset, 3.6.10.11): whoever steps on this cell is moved. INFERRED: the landing, beside the way back."},
+    {"map": 85466117, "cell": 369, "toMap": 85467137, "toCell": 289, "why": "The 3.6 client's own world graph (world-graph.asset, 3.6.10.11): whoever steps on this cell is moved. INFERRED: the landing, beside the way back."},
+    {"map": 85465091, "cell": 382, "toMap": 85464067, "toCell": 289, "why": "The 3.6 client's own world graph (world-graph.asset, 3.6.10.11): whoever steps on this cell is moved. INFERRED: the landing, beside the way back."},
+    {"map": 240910336, "cell": 533, "toMap": 134402, "toCell": 396, "why": "The 3.6 client's own world graph (world-graph.asset, 3.6.10.11): whoever steps on this cell is moved. INFERRED: the landing, clear of the scenery drawn over it, beside the way back."}
   ]
 }
