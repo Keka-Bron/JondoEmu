@@ -372,6 +372,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
             async Task ShowPurchases(WakfuConnection client)
             {
                 if (client.IsSimulated || client.Character is not { } hero) return;
+                if (shop.Ascension) await shop.ShowBalanceAsync(client, remind: true);
                 var pending = storage.Prizes.Of(hero.Id);
                 if (pending.Any(p => p.Origin == Protocol.Messages.PrizeOrigin.Staff) && client.Character?.Id == hero.Id)
                     await client.SendAsync(new Protocol.Messages.PrizesWaiting(pending));
@@ -574,6 +575,8 @@ public sealed partial class WakfuServer : IAsyncDisposable
         {
             SideOf = battles.SideOf, Recruit = _bots.RecruitAsync, Command = async (client, said) =>
                 await HeroCommandAsync(client, said) ||
+                said.Trim().Equals(".ogrines", StringComparison.OrdinalIgnoreCase) && settings is { PreviewShop: true, Store: { } storeWallet } &&
+                await storeWallet.ShowBalanceAsync(client, remind: false) ||
                 said.StartsWith(".ascension", StringComparison.OrdinalIgnoreCase) && settings is { PreviewShop: true, Store: { Ascension: true } wallet } &&
                 await wallet.AscendAsync(client, said, _items, _builds, _quests, _companions,
                     _fights.IsFighting(client) || _fights.IsWatching(client) || _fights.IsDead(client) || _exchanges.IsExchanging(client)),

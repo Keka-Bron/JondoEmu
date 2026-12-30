@@ -4,6 +4,6 @@ Enable the preview shop and pass `ascension: true` to ShopWallet. Use the same S
 
 The Services article 29551 costs 10,000 Ogrines. Checkout creates a single account entitlement per receipt, independent of the character currently leading. There is no physical seed in the gift interface. The standard client purchase dialog may still refer to gifts.
 
-On the intended character, type `.ascension` to see the balance and `.ascension confirmer` to consume one seed. Use a real-level build outside combat, spectator mode and exchanges. Leave room for three rewards and any displaced items that no other build uses.
+The account receives a private reminder on purchase and login while a seed remains unused. Type `.ogrines` to check the shared balance and available seeds. On the intended character, type `.ascension` to see the balance and `.ascension confirmer` to consume one seed. Use a real-level build outside combat, spectator mode and exchanges. Leave room for three rewards and any displaced items that no other build uses.
 
 The service sets XP to the start of level 245. The active build keeps its invested points and receives eleven equipment pieces and a class deck ranked by direct damage per AP and range. Other builds keep their equipment. The bag receives a Dragoturkey, Chacha and random companion item, preferring unowned companions. Rewards are bound. The seed, XP, inventory and active build are written in one transaction.
