@@ -758,6 +758,7 @@ namespace JondoFix
             // The test harness's pointer and keyboard, when the client was started for it.
             TestInput.Tick();
 #if !JONDO_CLIENT_DECEMBER
+            if (UseLocalRedirect) AscensionSeed.Tick();
             if (UseLocalRedirect) OsatopiaCatalogue.Tick();
 #endif
             NativeShop.Tick();

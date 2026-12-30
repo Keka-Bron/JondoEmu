@@ -18,7 +18,24 @@ internal sealed class ShopCatalog
     // closed if their catalogue fingerprint no longer matches.
     private static readonly Lazy<ShopCatalogReloader> Current = new(
         () => new(Paths.ContentFile("shop/catalogue.json")));
-    internal static ShopCatalog Live => Current.Value.Current;
+    internal static ShopCatalog Live => Localized("fr");
+    internal static ShopCatalog Localized(string language)
+        => Current.Value.Current.WithSeed(Mods.AscensionMod.Enabled, language);
+
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, ShopCatalog> _seedCatalogues = new();
+    internal ShopCatalog WithSeed(bool enabled, string language)
+    {
+        if (!enabled || !Categories.Any(c => c.Id == "967")) return this;
+        return _seedCatalogues.GetOrAdd(Jondo.Ascension.AscensionText.Locale(language), locale =>
+        {
+            var offer = Mods.AscensionMod.Offer(locale);
+            // Locale changes labels only. The checkout must see the same offer fingerprint.
+            return new ShopCatalog(new Document {
+                SchemaVersion = 1, Version = Version, CapturedAt = CapturedAt, Categories = Categories.ToArray(),
+                Articles = Articles.Prepend(offer).ToArray()
+            }, Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(Fingerprint + "|ascension:1:10000"))));
+        });
+    }
     internal string Version { get; }
     internal string Fingerprint { get; }
     internal DateTimeOffset CapturedAt { get; }

@@ -64,4 +64,7 @@
           OverwriteReadOnlyFiles="true" />
     <Message Text="[Deploy] JondoFix.dll en $(DofusClientDir)\Mods." Importance="high" />
   </Target>
+  <ItemGroup>
+    <EmbeddedResource Include="AscensionSeed.png" LogicalName="Jondo.Ascension.png" />
+  </ItemGroup>
 </Project>
