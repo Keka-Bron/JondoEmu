@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "capturedAt": "2026-12-13T21:35:26.259755Z",
-  "archiveCategoryId": "1900000000",
+  "archiveCategoryId": "30401",
   "policy": "Historical official prices are dated observations, not current official availability. Missing euro or ogrine prices stay null; only verified euro prices use 100 Jondo Coins per euro. Internal IDs are not presented as official article IDs.",
   "clientVersion": "3.6.10.11",
   "nativeEvidence": [

@@ -12,7 +12,7 @@ namespace Jondo.Unity.Tests.Economy;
 
 public sealed class ShopArchivedCatalogTests
 {
-    private const string ArchiveCategory = "1900000000";
+    private const string ArchiveCategory = "30401";
 
     // Independent observations from the dated official announcements, not from the generated catalogue.
     private static readonly Dictionary<string, (string Kind, int Gid, int Days, long? Coins, long? Ogrines, string Date, bool Internal)> Offers = new()

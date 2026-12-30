@@ -52,6 +52,24 @@ public sealed class ShopHttpApiTests
         Assert.NotSame(await Request(page, "POST", catalog: timed), await Request(page, "POST", catalog: timed));
     }
 
+    [Fact]
+    public async Task Native_menu_includes_all_categories_and_respects_explicit_limits()
+    {
+        var catalog = ShopCatalog.Load(Jondo.Unity.Launcher.Paths.ContentFile("shop/catalogue.json"));
+        using var menu = Read(await Request("categories", catalog: catalog));
+        var entries = menu.RootElement.GetProperty("values");
+        Assert.Equal(catalog.Categories.Count, entries.GetArrayLength());
+        Assert.All(catalog.Categories, c => Assert.True(short.TryParse(c.Id, out _)));
+        using var limited = Read(await Request("categories", catalog: catalog, query: new() { ["limit"] = "24" }));
+        Assert.Equal(24, limited.RootElement.GetProperty("values").GetArrayLength());
+        foreach (var (id, count) in new[] { (30173, 20), (30324, 99), (30300, 32), (30299, 93), (30400, 19), (30401, 9) })
+        {
+            using var page = Read(await Request("catalog-pages:get", "POST",
+                JsonSerializer.Serialize(new { category_id = id.ToString() }), catalog: catalog));
+            Assert.Equal(count, page.RootElement.GetProperty("articles").GetProperty("count").GetInt32());
+        }
+    }
+
     [Theory]
     [InlineData("categories", "GET")]
     [InlineData("articles", "GET")]
