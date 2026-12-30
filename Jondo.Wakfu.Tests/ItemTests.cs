@@ -366,6 +366,20 @@ public sealed class ItemTests : IDisposable
         Assert.Equal((barrier, 4), (Assert.Single(all.Passives).Id, all.Passives[0].Level));
     }
 
+    /// <summary>The client adds the share of health in whole numbers (fju.aYl): 110 and 8 % are 118, and the heart has to say the same in a fight.</summary>
+    [Fact]
+    public void The_share_of_health_is_cut_and_not_rounded()
+    {
+        if (_client is null)
+            return;
+        const int iop = 8, share = 1;
+        var character = new WakfuCharacter(Me, 1, "Somebody", iop, [], default) { Experience = Experience.Of(6) };
+        var builds = new CharacterBuilds(character, _store.Storage.Builds, Mine(out _));
+        builds.Save(new Build(0, "One") { Points = new Dictionary<int, int> { [share] = 2 } });
+        Challengers all = Challengers.From(_client);
+        Assert.Equal((110, 118), (all.HealthOf(character, null), all.HealthOf(character, builds)));
+    }
+
     [Fact]
     public void An_item_gives_mastery_in_its_own_elements()
     {

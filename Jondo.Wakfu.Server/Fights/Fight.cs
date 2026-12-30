@@ -1440,10 +1440,11 @@ public sealed partial class Fight
             await _ended(result);
     }
 
-    /// <summary>The way to look from a cell to another, as the client counts them; in a fight there are four.</summary>
+    /// <summary>The way to look from a cell to another, as the client counts them (aBO.bp); in a fight there are four. On an exact diagonal
+    /// it is x for the two where both go the same way and y for the other two: so what an area lays aside falls on the line itself.</summary>
     public static int Towards(Cell from, Cell to)
     {
         (int x, int y) = (to.X - from.X, to.Y - from.Y);
-        return Math.Abs(x) >= Math.Abs(y) ? (x >= 0 ? 1 : 5) : (y >= 0 ? 3 : 7);
+        return Math.Abs(x) >= Math.Abs(y) && (x != -y || x == 0) ? (x >= 0 ? 1 : 5) : (y >= 0 ? 3 : 7);
     }
 }

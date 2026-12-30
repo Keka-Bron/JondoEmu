@@ -164,6 +164,19 @@ public sealed class FightRulesOfPlayersTests : IAsyncLifetime
         Assert.False(bag.Alive);
     }
 
+    /// <summary>From an exact diagonal the client looks along x or y by the quarter (aBO.bp), and what is laid at -1,-1 of the target comes back on the line.</summary>
+    [Theory]
+    [InlineData(3, 3, 1)]
+    [InlineData(3, -3, 7)]
+    [InlineData(-3, -3, 5)]
+    [InlineData(-3, 3, 3)]
+    public void What_is_laid_behind_on_a_diagonal_falls_on_the_line(int x, int y, int looks)
+    {
+        Cell from = new(0, 0, 0), to = new(x, y, 0);
+        Assert.Equal(looks, Fight.Towards(from, to));
+        Assert.Equal((x - Math.Sign(x), y - Math.Sign(y)), Assert.Single(EffectArea.Cells(AreaShape.FreeCells, [-1, -1], to, Fight.Towards(from, to))));
+    }
+
     /// <summary>
     /// The lessons of the dojo as content/ sets them, on their own ground and each one played as its guide says. The spells and the
     /// points of the player are those that the client's own states give.
@@ -219,10 +232,7 @@ public sealed class FightRulesOfPlayersTests : IAsyncLifetime
                 case 13325:                              // from where it is seen, which changes with each blow; it heals when its turn comes
                     for (; !fight.Over && right < 8; before = bag.Health)
                     {
-                        // Open: after a blow from an exact diagonal the rock that should close the line is left beside it (FreeCells -1,-1). The rocks of the
-                        // blows before, which were never cleared, used to hide that here.
-                        if (Math.Abs(self.Cell.X - bag.Cell.X) != Math.Abs(self.Cell.Y - bag.Cell.Y))
-                            Assert.False(Reaches(self.Cell));
+                        Assert.False(Reaches(self.Cell));
                         self.Cell = fight.Arena.All.Where(fight.IsFree).First(Reaches);
                         Hit(mine[0], bag.Cell);
                     }

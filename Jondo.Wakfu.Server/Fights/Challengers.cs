@@ -129,7 +129,7 @@ public sealed class Challengers(
         {
             Kind = ActorKind.Companion, Companion = companion.Uid,
             Name = companion.Name,
-            Health = Math.Max(1, Blow.Percent(bare.Health + more[FighterStat.Health], 100 + more.MoreHealth)),
+            Health = Math.Max(1, WithShare(bare.Health + more[FighterStat.Health], more.MoreHealth)),
             ActionPoints = bare.ActionPoints + more[FighterStat.ActionPoints],
             MovementPoints = bare.MovementPoints + more[FighterStat.MovementPoints],
             WakfuPoints = bare.WakfuPoints + more[FighterStat.WakfuPoints],
@@ -163,7 +163,10 @@ public sealed class Challengers(
     }
 
     private static int HealthAt(Breed breed, int level, Bonuses more) =>
-        Math.Max(1, Blow.Percent(breed.At(FighterStat.Health, level) + more[FighterStat.Health], 100 + more.MoreHealth));
+        Math.Max(1, WithShare(breed.At(FighterStat.Health, level) + more[FighterStat.Health], more.MoreHealth));
+
+    /// <summary>The share is cut, not rounded, as the client does (fju.aYl): or the heart shows one more in a fight than outside it.</summary>
+    private static int WithShare(int health, int share) => Blow.TruncatedPercent(health, share, health);
 
     /// <param name="builds">What it is played with; without them, only what every one of its breed has.</param>
     public Challenger Playing(WakfuCharacter character, WakfuConnection client, Puzzle game) =>
