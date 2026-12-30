@@ -123,6 +123,62 @@ public sealed class MonsterTests
         Assert.Null(DungeonRun.Into(null, 2, false));
     }
 
+    [Theory]
+    [InlineData(0, 90000)]
+    [InlineData(10000, 892)]
+    public async Task Living_harvest_returns_with_the_growth_setting(int bonus, int milliseconds)
+    {
+        if (MapTests.Client is not { } client) return;
+        var clock = new HandClock();
+        var kinds = Monster.All(client);
+        var area = new MonsterArea(1076, 28, -8, 10, 1, [1790]) { Smallest = 1, Biggest = 1 };
+        await using var groups = new MonsterGroups(new WorldMaps(client), kinds, [area], clock, new Random(7));
+        var pack = groups.In(1076)[0];
+        var monster = Assert.Single(pack.Monsters);
+        int seed = monster.Kind.Collects.First(c => c.IsOf(false)).Id;
+        Assert.True(await groups.HarvestAsync(pack, monster, seed, bonus));
+        Assert.False(await groups.HarvestAsync(pack, monster, seed, bonus));
+        clock.Advance(TimeSpan.FromMilliseconds(milliseconds - 2));
+        Assert.True(groups.IsSpent(monster, seed));
+        clock.Advance(TimeSpan.FromMilliseconds(2));
+        for (int i = 0; i < 100 && groups.IsSpent(monster, seed); i++)
+            await Task.Delay(5);
+        Assert.False(groups.IsSpent(monster, seed));
+        Assert.True(await groups.HarvestAsync(pack, monster, seed, bonus));
+    }
+
+    [Fact]
+    public async Task Dungeon_bodies_last_and_are_claimed_individually()
+    {
+        if (MapTests.Client is not { } client) return;
+        var clock = new HandClock();
+        var kinds = Monster.All(client);
+        var area = new MonsterArea(1076, 28, -8, 10, 1, [1790]) { Dungeon = 90, Smallest = 2, Biggest = 2 };
+        await using var groups = new MonsterGroups(new WorldMaps(client), kinds, [], clock, new Random(7));
+        var group = Assert.Single(await groups.BringAsync(area, copy: 12));
+        Assert.True(groups.Take(group));
+        await groups.BeatenAsync(group);
+        long first = groups.NextId();
+        await groups.LeaveBodiesAsync(group);
+        long last = groups.NextId();
+        var bodies = Enumerable.Range(1, (int)(first - last - 1)).Select(i => groups.OfActor(first - i, true)).OfType<MonsterGroup>().ToArray();
+        Assert.Equal(2, bodies.Length);
+        clock.Advance(MonsterGroups.Lying + TimeSpan.FromMinutes(1));
+        await Task.Delay(30);
+        Assert.All(bodies, body => Assert.True(groups.IsAbout(body)));
+        var one = Assert.Single(bodies[0].Monsters);
+        var two = Assert.Single(bodies[1].Monsters);
+        int harvest = one.Kind.Collects.First(c => c.Dead).Id;
+        int seed = one.Kind.Collects.First(c => c.IsOf(true) && !c.Dead).Id;
+        var claims = await Task.WhenAll(Task.Run(() => groups.HarvestAsync(bodies[0], one, harvest, 0)),
+            Task.Run(() => groups.HarvestAsync(bodies[0], one, seed, 0)));
+        Assert.Single(claims, won => won);
+        Assert.Null(groups.OfActor(one.Id, true));
+        Assert.Same(bodies[1], groups.OfActor(two.Id, true));
+        Assert.True(await groups.HarvestAsync(bodies[1], two, seed, 0));
+        Assert.Null(groups.OfActor(two.Id, true));
+    }
+
     /// <summary>The bodies of those beaten stay for a while where they were, for trappers: nobody can fight them, and they are not of the living.</summary>
     [Fact]
     public async Task Bodies_stay_on_the_ground_for_a_while()

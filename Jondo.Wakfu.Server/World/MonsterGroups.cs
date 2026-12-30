@@ -123,21 +123,24 @@ public sealed class MonsterGroups : IAsyncDisposable
     public async Task LeaveBodiesAsync(MonsterGroup beaten)
     {
         List<(WakfuConnection, IToClient)> news = [];
-        MonsterGroup bodies;
         lock (_gate)
         {
-            List<WorldMonster> left = [.. beaten.Monsters.Where(monster => monster.Kind.LeavesBody && monster.Kind.Collects.Any(collect => collect.Dead))
-                .Select(monster => new WorldMonster(--_lastId, monster.Kind, monster.Level, monster.Place) { Fallen = true, Direction = monster.Direction })];
-            if (left.Count == 0)
-                return;
-            bodies = new MonsterGroup(--_lastId, beaten.Area, left) { BodiesOf = beaten };
-            _groups.Add(bodies);
-            foreach (WorldMonster monster in left)
-                _byActor[monster.Id] = bodies;
-            Show(bodies, news);
+            // Each corpse has its own lifetime, even when the fight involved a whole pack.
+            foreach (var monster in beaten.Monsters)
+            {
+                if (!monster.Kind.LeavesBody || !monster.Kind.Collects.Any(collect => collect.Dead))
+                    continue;
+                var body = new WorldMonster(--_lastId, monster.Kind, monster.Level, monster.Place)
+                    { Fallen = true, Direction = monster.Direction };
+                var bodies = new MonsterGroup(--_lastId, beaten.Area, [body]) { BodiesOf = beaten };
+                _groups.Add(bodies);
+                _byActor.Add(body.Id, bodies);
+                Show(bodies, news);
+                // Drop removes unclaimed bodies when the dungeon copy closes.
+                if (body.Place.Copy == 0 || (beaten.Area.Dungeon == 0 && Dungeons?.Of(body.Place.World) is null))
+                    _ = RotAsync(bodies);
+            }
         }
-
-        _ = RotAsync(bodies);
         await Population.TellAsync(news);
     }
 
@@ -257,24 +260,56 @@ public sealed class MonsterGroups : IAsyncDisposable
             await Beaten(group);
     }
 
-    /// <summary>Tells whoever sees a monster that there is nothing else to get of it.</summary>
-    public Task TellTrappedAsync(MonsterGroup group, WorldMonster monster)
+    internal bool IsSpent(WorldMonster monster, int collect)
+    {
+        lock (_gate)
+            return monster.Taken.Contains(collect);
+    }
+
+    // Claim and remove under the same lock as fighting, expiry and copy disposal.
+    internal async Task<bool> HarvestAsync(MonsterGroup group, WorldMonster monster, int collect, int growthBonus)
     {
         List<(WakfuConnection, IToClient)> news = [];
         lock (_gate)
-            foreach (WakfuConnection watcher in group.Watchers)
-                news.AddRange(Spent(monster).Select(each => (watcher, each)));
-        return Population.TellAsync(news);
+        {
+            if (group.Fighting || _byActor.GetValueOrDefault(monster.Id) != group || !monster.Taken.Add(collect))
+                return false;
+            if (monster.Fallen)
+            {
+                _byActor.Remove(monster.Id);
+                _groups.Remove(group);
+                Hide(group, news);
+            }
+            else
+                foreach (var watcher in group.Watchers)
+                    news.Add((watcher, new MonsterOffers(monster.Id, collect, Still: false)));
+        }
+        await Population.TellAsync(news);
+        if (!monster.Fallen)
+            _ = RegrowAsync(group, monster, collect, Crafts.ResourceFields.GrowthDelay(growthBonus));
+        return true;
+    }
+
+    private async Task RegrowAsync(MonsterGroup group, WorldMonster monster, int collect, TimeSpan delay)
+    {
+        try
+        {
+            await Task.Delay(delay, _clock, _stop.Token);
+        }
+        catch (OperationCanceledException) { return; }
+        List<(WakfuConnection, IToClient)> news = [];
+        lock (_gate)
+        {
+            if (_byActor.GetValueOrDefault(monster.Id) != group || !monster.Taken.Remove(collect))
+                return;
+            foreach (var watcher in group.Watchers)
+                news.Add((watcher, new MonsterOffers(monster.Id, collect, Still: true)));
+        }
+        await Population.TellAsync(news);
     }
 
     private static IEnumerable<IToClient> Spent(WorldMonster monster) =>
-        TakenOf(monster).Select(collect => new MonsterOffers(monster.Id, collect, Still: false));
-
-    private static int[] TakenOf(WorldMonster monster)
-    {
-        lock (monster)
-            return [.. monster.Taken];
-    }
+        monster.Taken.Select(collect => new MonsterOffers(monster.Id, collect, Still: false));
 
     /// <summary>How many monsters of some kinds there are in a world.</summary>
     public int Count(long world, IReadOnlyCollection<int> kinds)
