@@ -183,9 +183,18 @@ public sealed partial class QuestHandler(
                 MonstersHere = kinds => MonstersIn(client.Character?.Place.World ?? 0, kinds),
                 IsInRanch = () => IsInRanch(client), CanBridge = bridge => CanBridge(client, bridge),
                 NationScore = nation => NationScoresOf(who.Character.Id).GetValueOrDefault(nation),
-                HasGuildBonus = bonus => HasGuildBonus(client, bonus), CompanyRank = () => CompanyRankOf(account.Id), MeritRank = () => MeritRankOf(who.Character.Id),
+                HasGuildBonus = bonus => HasGuildBonus(client, bonus), CompanyRank = () => CompanyRankOf(account.Id), MeritRank = () => MeritRankOf(who.Character.Id), Gauge = () => GaugeOf(who.Character.Id),
                 HasCosmetic = cosmetic => looks.KnowsCosmetic(client, cosmetic),
+                Territory = () => TerritoryAt(client.Character!.Place), Mood = MoodOf, HasCompanion = kind => HasCompanion(account.Id, kind), IsHavenWorld = Homes.HavenWorld.IsOne, IsBattleground = IsBattleground,
+                Unknown = Report,
             } : null;
+
+    /// <summary>
+    /// The pictures for the marks of the map that the finished quests of a character have given it. The client only hears of them with all
+    /// the rest of its character (bXG, bkK), so that they are there the next time it comes in.
+    /// </summary>
+    public IReadOnlyList<int> MapMarksOf(long character) => Book is not { } book ? []
+        : [.. LogOf(character).Finished.Keys.SelectMany(quest => book.Quests.GetValueOrDefault(quest)?.Rewards ?? []).Where(reward => reward is { Kind: QuestReward.Landmark, Values.Count: > 0 }).Select(reward => reward.Values[0]).Distinct().Order()];
 
     /// <summary>What the operator of the server has changed, as it stands now.</summary>
     public Func<WakfuRules> Rules { get; set; } = () => new WakfuRules();
@@ -205,6 +214,22 @@ public sealed partial class QuestHandler(
     public Func<WakfuConnection, int, bool> HasGuildBonus { get; set; } = (_, _) => false;
     public Func<long, int> CompanyRankOf { get; set; } = _ => 0;
     public Func<long, int> MeritRankOf { get; set; } = _ => 0;
+    public Func<long, int> GaugeOf { get; set; } = _ => 0;
+
+    /// <summary>Who looks after the territory of a place, and how it finds it; the companions of an account, and the worlds of the battles.</summary>
+    public Func<World.Place, Protector?> TerritoryAt { get; set; } = _ => null;
+    public Func<Protector, Satisfaction> MoodOf { get; set; } = _ => Satisfaction.WantsNothing;
+    public Func<long, int, bool> HasCompanion { get; set; } = (_, _) => false;
+    public Func<long, bool> IsBattleground { get; set; } = _ => false;
+
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, byte> _notKnown = new();
+
+    /// <summary>Says once of each question of the client that nobody here can answer it.</summary>
+    private void Report(string question)
+    {
+        if (_notKnown.TryAdd(question, 0))
+            log($"no answer to {question}, which a condition of the client asks: it counts as no");
+    }
 
     /// <summary>What somebody has done for each nation.</summary>
     public Func<long, IReadOnlyDictionary<int, int>> NationScoresOf { get; set; } = _ => new Dictionary<int, int>();
@@ -816,6 +841,8 @@ public sealed partial class QuestHandler(
             case QuestReward.Emote:
                 await looks.LearnEmoteAsync(client, first);
                 break;
+            case QuestReward.Landmark:
+                break;                                   // it goes with the quest: see MapMarksOf
             case QuestReward.Recipe when reward.Values.Count > 1:
                 await looks.LearnRecipeAsync(client, first, reward.Values[1]);
                 break;

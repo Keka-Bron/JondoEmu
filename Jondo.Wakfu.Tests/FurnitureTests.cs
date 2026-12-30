@@ -208,7 +208,10 @@ public sealed class FurnitureTests : IAsyncLifetime
             await client.WaitForAsync("EnterWorld");
             await client.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
             await client.WaitForAsync("ActorSpawnPhase");
-            WakfuConnection side = _server.Parts.Population.Everybody().Single(each => each.Character?.Id == id);
+            WakfuConnection? Here() => _server.Parts.Population.Everybody().SingleOrDefault(each => each.Character?.Id == id);
+            for (int tries = 0; tries < 200 && Here() is null; tries++)
+                await Task.Delay(25);
+            WakfuConnection side = Here()!;
             async Task<(short State, bool Blocks)> DoAsync(long uid, short action)
             {
                 await client.SayAsync("ElementActionRequest", WorldChannel, new WireWriter().Long(uid).Short(action).ToArray());

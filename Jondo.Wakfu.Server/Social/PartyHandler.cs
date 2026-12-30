@@ -169,6 +169,9 @@ public sealed class PartyHandler : IAsyncDisposable
     private Party Open(WakfuConnection leader) =>
         _parties[leader] = new Party(((long)PartyUpdate.Party << 56) | (uint)Interlocked.Increment(ref _lastId), leader);
 
+    /// <summary>Told when a player takes one along or leaves one, and so not when it leaves the game, with those that are with it now.</summary>
+    public Action<WakfuConnection, IReadOnlyList<long>> Followed { get; set; } = (_, _) => { };
+
     /// <summary>The companions that go with somebody now.</summary>
     public IReadOnlyList<long> FollowersOf(WakfuConnection client)
     {
@@ -190,6 +193,7 @@ public sealed class PartyHandler : IAsyncDisposable
             CompositionChanged(party);
         }
 
+        Followed(client, FollowersOf(client));
         await TellAllAsync(party);
         return FollowerAnswer.Ok;
     }
@@ -210,6 +214,8 @@ public sealed class PartyHandler : IAsyncDisposable
                 CompositionChanged(party);
         }
 
+        if (id != follower)
+            Followed(client, FollowersOf(client));
         await TellAllAsync(party);
     }
 
@@ -217,10 +223,13 @@ public sealed class PartyHandler : IAsyncDisposable
     public async Task StayAsync(WakfuConnection client, long id)
     {
         List<(WakfuConnection, IToClient)> news = [];
+        WakfuConnection owner;
         lock (_gate)
         {
-            if (!_parties.TryGetValue(client, out Party? party) || party.Followers.RemoveAll(each => each.Id == id && (each.Owner == client || party.Leader == client)) == 0)
+            if (!_parties.TryGetValue(client, out Party? party) || party.Followers.FindIndex(each => each.Id == id && (each.Owner == client || party.Leader == client)) is not (>= 0 and var at))
                 return;
+            owner = party.Followers[at].Owner;
+            party.Followers.RemoveAt(at);
             CompositionChanged(party);
             news.AddRange(party.Members.Select(member => (member, (IToClient)new PartyMembersLeft(party.Id, [id]))));
             if (party.Count == 1)
@@ -230,6 +239,7 @@ public sealed class PartyHandler : IAsyncDisposable
             }
         }
 
+        Followed(owner, FollowersOf(owner));
         await Population.TellAsync(news);
     }
 
@@ -281,6 +291,7 @@ public sealed class PartyHandler : IAsyncDisposable
         else
         {
             await LeaveAsync(out_);
+            Followed(out_, []);
             await GoOutAsync(out_);
         }
     }

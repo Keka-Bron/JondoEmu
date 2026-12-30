@@ -17,6 +17,12 @@ public sealed record CharacterSheet(long Id, long OwnerId, string Name, int Bree
     /// <summary>What it has done for each nation.</summary>
     public IReadOnlyDictionary<int, int> Scores { get; init; } = new Dictionary<int, int>();
     public long World { get; init; }
+
+    /// <summary>The pictures it can mark the map with, besides the one that everybody has.</summary>
+    public IReadOnlyList<int> MapMarks { get; init; } = [];
+
+    /// <summary>The world it was in before this one; null when it has been in no other.</summary>
+    public long? CameFrom { get; init; }
     public int X { get; init; }
     public int Y { get; init; }
     public short Altitude { get; init; }
@@ -71,6 +77,9 @@ public sealed record CharacterSheet(long Id, long OwnerId, string Name, int Bree
     /// <summary>Whether it wants to learn faster for there being others of its account that know more.</summary>
     public bool LearnsFaster { get; init; } = true;
 
+    /// <summary>What it has made of life, less what it has destroyed.</summary>
+    public int WakfuGauge { get; init; }
+
     /// <summary>The statue it comes back to life at; -1 is none.</summary>
     public int Phoenix { get; init; } = -1;
 
@@ -110,7 +119,9 @@ public sealed record CharacterSheet(long Id, long OwnerId, string Name, int Bree
         Position(writer);
         Look(writer);
         Shortcut.WriteAll(writer, Shortcuts);
-        writer.Short(0);                                 // landmarks
+        writer.Short(MapMarks.Count);
+        foreach (int mark in MapMarks)
+            writer.Byte(mark);
         writer.Int(Phoenix);
         Spells.WriteAll(writer);
         writer.Short(QuestItems.Count);
@@ -132,7 +143,7 @@ public sealed record CharacterSheet(long Id, long OwnerId, string Name, int Bree
             writer.Raw(new byte[NoBagSize]);
         writer.Bool(false).Bool(false).Short(0);         // challenges: going on, offered and past
         writer.Long(Experience);
-        writer.Int(0).Bool(LearnsFaster);                // wakfu gauge
+        writer.Int(WakfuGauge).Bool(LearnsFaster);
         writer.Int(Nation);
         CitizenScore.Pack(writer, Scores);
         writer.Bool(false);                              // passport
@@ -181,7 +192,7 @@ public sealed record CharacterSheet(long Id, long OwnerId, string Name, int Bree
         writer.Bool(false).Bool(Rides);                  // path being walked
         writer.Bool(false);                              // occupation
         writer.Long(Experience);
-        writer.Int(0).Bool(true);                        // wakfu gauge, and whether it may be rolled again
+        writer.Int(WakfuGauge).Bool(true);               // and whether it may be rolled again
         writer.Int(Nation);
         CitizenScore.Pack(writer, Scores);
         writer.Long(Guild.Id).Long(Guild.Blazon).Short(Guild.Level).Text(Guild.Name);
@@ -225,7 +236,7 @@ public sealed record CharacterSheet(long Id, long OwnerId, string Name, int Bree
     {
         writer.Int(X).Int(Y).Short(Altitude).Long(World).Byte(Direction);
         writer.Bool(false);                              // where it left its own bag
-        writer.Int(X).Int(Y).Short(Altitude).Long(World); // where it was before
+        writer.Int(X).Int(Y).Short(Altitude).Long(CameFrom ?? World); // where it was before: some doors lead back there
     }
 
     private void Creation(WireWriter writer)

@@ -1,3 +1,4 @@
+using Jondo.Wakfu.Protocol;
 using Jondo.Wakfu.Protocol.Messages;
 using Jondo.Wakfu.Server.Data;
 
@@ -121,6 +122,23 @@ public sealed class DungeonDoors(Scenery scenery, Population population, Action<
         return (x, y) => plan.GatesAt(x, y).ToList() is { Count: > 0 } here && !here.Any(gate => gates.Contains(gate.Id));
     }
 
+    /// <summary>Tells a player something, once it is through with its fight.</summary>
+    public Func<WakfuConnection, IToClient, Task> TellAsync { get; set; } = (client, news) => client.SendAsync(news);
+
+    private async Task TellAllAsync(Place place, IToClient news)
+    {
+        foreach (WakfuConnection client in population.Everybody().Where(client => client.Character?.Place.IsWith(place) == true).ToList())
+            await TellAsync(client, news);
+    }
+
+    /// <summary>A fight begins in a room: whoever has to do more in it than to win is told so.</summary>
+    public async Task BegunAsync(MonsterGroup group)
+    {
+        if (group.Middle is { Copy: not 0 } place && group.Area is { Dungeon: > 0, Passing: false } area && Dungeons?.VowOf(area) is var (vow, at))
+            foreach (WakfuConnection client in population.Everybody().Where(client => client.Character?.Place.IsWith(place) == true).ToList())
+                await client.SendAsync(new SceneMoment(vow.Scene, vow.Asks[at]));
+    }
+
     /// <summary>A group of a dungeon has been beaten for good: what waited for it comes, or its room lets go on.</summary>
     public async Task BeatenAsync(MonsterGroup group)
     {
@@ -128,6 +146,18 @@ public sealed class DungeonDoors(Scenery scenery, Population population, Action<
         if (group.Area is not { Dungeon: > 0, Passing: false } area || place.Copy == 0 || population.Monsters is not { } monsters || Dungeons?.PlanOf(place.World) is not { } plan)
             return;
         IReadOnlyList<MonsterArea> rooms = Dungeons.AreasOf(place.World);
+        if (Dungeons.VowOf(area) is var (vow, at))
+        {
+            await TellAllAsync(place, new SceneMoment(vow.Scene, (group.SomebodyFell ? vow.Broken : vow.Kept)[at]));
+            if (group.SomebodyFell)
+            {
+                // "Challenge failed, retrace your steps": how one tries again the client does not say. Ours: those of the room come once more.
+                log($"room {area.Room} of dungeon {area.Dungeon} stays shut: somebody fell in it");
+                await monsters.BringAsync(area, place.Copy);
+                return;
+            }
+        }
+
         if (monsters.With(place, fighting: true).Any(other => other.Area is { Passing: false } here && here.Room == area.Room && here.Dungeon == area.Dungeon))
             return;
         if (rooms.FirstOrDefault(each => each.Room == area.Room && each.Order == area.Order + 1) is { } next)

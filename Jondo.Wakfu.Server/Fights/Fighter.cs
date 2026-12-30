@@ -157,6 +157,9 @@ public static class FightProperty
     public const int SkipsTurn = 1, Rooted = 3, KeepsMovement = 4, Stabilized = 11, CannotBeMoved = 56, UsesSummonerMastery = 81,
         DoesNotMove = 88, CannotTeleport = 57, CannotBeTurned = 51, CannotTurnItself = 112, CannotCast = 95, CannotBeCarried = 70, CannotBeRaised = 66, CannotUseGates = 105;
 
+    /// <summary>For whoever the server plays: it sees the traps, and it does not take the edge of the fight for something to keep off (fjt of the client).</summary>
+    public const int SeesTraps = 39, LovesBorder = 113;
+
     /// <summary>Walking costs it twice as much, or half as much.</summary>
     public const int Lame = 35, GreatStrides = 36;
 

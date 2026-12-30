@@ -8,6 +8,83 @@ namespace Jondo.Wakfu.Tests;
 
 public sealed class MonsterMindTests
 {
+    private static SpellEffect Order(int action, int kind) => Does(action, EffectTargets.Caster, kind) with { Turns = new PerLevel(-1, 0) };
+
+    /// <summary>Vines, barrels and ghosts are told to go to a cell: they do it before anything else, and as far as they can.</summary>
+    [Theory]
+    [InlineData(6, -4)]
+    [InlineData(2, -2)]
+    public void Who_is_told_to_go_to_a_cell_goes_to_it(int points, int gets)
+    {
+        var (fight, me, _, _) = TacticsTests.Party();
+        me.MovementPoints = points;
+        SpellEffect aims = Does(EffectAction.GroupOnCells, EffectTargets.InArea, 1, 0, 1) with { Id = 50 };
+        new SpellRun(fight, Spell(aims) with { Inside = each => each.Id == 50 ? [Order(EffectAction.OrderAboutCell, EffectAction.GoThere) with { Id = 51 }] : [] }).Go(me, new Cell(-4, 0, 0));
+        MonsterMind.Play(fight, me);
+        Assert.Equal(new Cell(gets, 0, 0), me.Cell);
+    }
+
+    /// <summary>The Badskins of Magik Hat and Ashdragon ask whether they fight in a dungeon: no player is behind the question.</summary>
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(138, true)]
+    public void A_monster_knows_whether_it_is_in_a_dungeon(int dungeon, bool goes)
+    {
+        var (_, me, _, enemy) = TacticsTests.Party();
+        var fight = new Fight(1, new Arena(me.Who.Place, null), [me.Who], [enemy.Who], new HandClock(), _ => Task.CompletedTask)
+            { Against = new MonsterGroup(-3, new MonsterArea(1, 0, 0, 1, 1, [17]) { Dungeon = dungeon }, []) };
+        new SpellRun(fight, Spell(Does(EffectKind.FireDamage, EffectTargets.InArea, 5) with { Criterion = "IsDungeon()" })).Go(fight.Fighters[0], fight.Fighters[1].Cell);
+        Assert.Equal(goes, fight.Fighters[1].Health < 100);
+    }
+
+    /// <summary>What the client says of an area for "the AI": 2, it avoids it; 3, it is not negative for the monsters; the edges are, but for those who love them.</summary>
+    [Theory]
+    [InlineData("GLYPH", 2, 0, false)]
+    [InlineData("GLYPH", 1, 0, false)]
+    [InlineData("GLYPH", 3, 0, true)]
+    [InlineData("BATTLEGROUND_BORDER", 1, 0, false)]
+    [InlineData("BATTLEGROUND_BORDER", 3, 0, true)]
+    [InlineData("BATTLEGROUND_BORDER", 1, FightProperty.LovesBorder, true)]
+    [InlineData("TRAP", 1, 0, true)]
+    [InlineData("TRAP", 1, FightProperty.SeesTraps, false)]
+    public void Monsters_go_around_what_is_bad_for_them(string kind, int says, int property, bool straight)
+    {
+        var (fight, enemy, ally, me) = TacticsTests.Party();      // the side that is not the first one is that of the monsters, for the client
+        (me.MovementPoints, me.Cell, enemy.Cell, ally.Cell) = (6, new Cell(0, 0, 0), new Cell(4, 0, 0), new Cell(4, 6, 0));
+        me.Who = me.Who with { Properties = [property] };
+        var row = new GroundArea(9, kind) { Shape = AreaShape.Point, Times = -1, Properties = [says], SetOffBy = [10001], Effects = [70] };
+        SpellEffect mark = Does(EffectAction.PutState, EffectTargets.InArea, 700, 1, -1) with { Id = 70 };
+        FightSpell leaves = Spell(Does(EffectAction.LeaveOnGround, EffectTargets.InArea, 9)) with { AreaOf = _ => row, EffectOf = _ => mark, StateOf = _ => new SpellState(700, 1) { Turns = new PerLevel(-1, 0) } };
+        new SpellRun(fight, leaves).Go(enemy, new Cell(2, 0, 0));
+        MonsterMind.Play(fight, me);
+        Assert.Equal(1, Arena.Distance(me.Cell, enemy.Cell));
+        Assert.Equal(straight, me.InState(700) is not null);
+    }
+
+    /// <summary>"The AI tries to end its turn on this area": the shadows and the crescents of the moon.</summary>
+    [Fact]
+    public void Monsters_end_their_turn_on_what_is_made_for_it()
+    {
+        var (fight, me, _, enemy) = TacticsTests.Party();
+        me.MovementPoints = 6;
+        var row = new GroundArea(9, "GLYPH") { Shape = AreaShape.Point, Times = -1, Properties = [3, 6] };
+        new SpellRun(fight, Spell(Does(EffectAction.LeaveOnGround, EffectTargets.InArea, 9)) with { AreaOf = _ => row }).Go(me, new Cell(2, 2, 0));
+        MonsterMind.Play(fight, me);
+        Assert.Equal(new Cell(2, 2, 0), me.Cell);
+    }
+
+    /// <summary>"Scared": it goes away from its enemies and not after them.</summary>
+    [Fact]
+    public void Who_is_told_to_keep_away_does()
+    {
+        var (fight, me, _, enemy) = TacticsTests.Party();
+        me.MovementPoints = 3;
+        int before = Arena.Distance(me.Cell, enemy.Cell);
+        new SpellRun(fight, Spell(Order(EffectAction.OrderAboutSomebody, EffectAction.KeepAway))).Go(me, me.Cell);
+        MonsterMind.Play(fight, me);
+        Assert.Equal(before + 3, Arena.Distance(me.Cell, enemy.Cell));
+    }
+
     private static readonly FightSpell Shot = Spell(Does(EffectKind.FireDamage, Enemy, 5)) with
     {
         Power = 5, MinRange = 1, MaxRange = 4, Cost = 3,

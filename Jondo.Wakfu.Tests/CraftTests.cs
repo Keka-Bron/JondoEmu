@@ -338,6 +338,8 @@ public sealed class CraftTests : IAsyncLifetime
             _clock.Ahead += TimeSpan.FromSeconds(3);
             await me.SayAsync("OccupationEndRequest", WorldChannel, new WireWriter().Byte(OccupationEndRequest.Done).Short(Occupation.Planting).ToArray());
             Assert.True(await EndsAsync());
+            WireReader gauge = await me.WaitForAsync("WakfuGaugeNow");       // creating life is wakfu
+            Assert.Equal((id, WakfuGauge.Creates), (gauge.Long(), gauge.Int()));
         }
     }
 }

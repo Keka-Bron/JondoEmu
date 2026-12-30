@@ -3,6 +3,7 @@ using Jondo.Wakfu.Protocol.Wire;
 using Jondo.Wakfu.Server;
 using Jondo.Wakfu.Server.Characters;
 using Jondo.Wakfu.Server.Data;
+using Jondo.Wakfu.Server.Nations;
 using Jondo.Wakfu.Server.World;
 
 namespace Jondo.Wakfu.Tests;
@@ -191,6 +192,95 @@ public sealed class PrisonTests : IAsyncLifetime
     /// <summary>What the content makes of the reply to the guards.</summary>
     private Task GiveUpAsync() =>
         _server.Parts.Residents.DoAsync(_server.Parts.Population.Everybody().Single(), NpcContent.Load(new WakfuSettings().ContentFolder).Deeds[IGiveUp]);
+
+    /// <summary>
+    /// Master Bossowl does the papers of whoever wants to be neutral, once every thirty days, and is paid by the level. All that it had done
+    /// for the nations goes, and its place in the government too; then it may choose again.
+    /// </summary>
+    [Fact]
+    public async Task Whoever_leaves_its_nation_pays_for_it_and_loses_what_it_had_won()
+    {
+        if (MapTests.Client is null)
+            return;
+        const int papers = 1323, wants = 10309, agrees = 10310, isReady = 10314, pays = 10312, price = 25_000, orbs = 24268, minister = 8, account = 3;
+        Place besideTheOwl = _server.World.Maps!.Nearest(527, 86, 6)!.Value;
+        long id = _store.Add(new WakfuCharacter(0, account, "Belnador", 8, [1, 2], besideTheOwl) { IsNew = false, Nation = Bonta, Experience = Experience.Of(60) })!.Id;
+        IWakfuNations nations = _store.Storage.Nations;
+        nations.AddScore(id, Bonta, 700);
+        nations.AddScore(id, 32, -80);
+        nations.Appoint(Bonta, minister, id);
+        _store.Storage.Pacts.Save(new Server.Pacts.MeritRecord(id) { Merit = 900, Nation = Bonta, Name = "Belnador" });
+        _store.Storage.Items.Pay(account, price + 1 - _store.Storage.Items.Kamas(account));
+        long bag = new Server.Items.Belongings(id, _store.Storage.Items, new ItemBook(MapTests.Client)).Bags.First().Uid;
+        _store.Storage.Items.Save([new Server.Items.OwnedItem(_store.Storage.Items.NextUid(), id, orbs) { Bag = bag, Quantity = 12 }], []);
+        using FakeClient client = await ComeAsync("one", id, "Belnador");
+
+        await TalkAsync();
+        Assert.Equal(4128, await SayAsync(2437, wants));
+        Assert.DoesNotContain(papers, _store.Storage.Quests.Of(id).Started.Keys);                  // only asking begins nothing
+        await SayAsync(4128, agrees);
+        Assert.Contains(papers, _store.Storage.Quests.Of(id).Started.Keys);
+        await TalkAsync();
+        Assert.Equal(4129, await SayAsync(2437, isReady));
+        client.Heard.Clear();
+        Assert.Equal(4130, await SayAsync(4129, pays));
+        await SettleAsync(client);
+        Assert.Equal((0, 1L), (_store.Find(id)!.Nation, _store.Storage.Items.Kamas(account)));
+        Assert.Empty(nations.ScoresOf(id));
+        Assert.Empty(nations.Ministers(Bonta));
+        Assert.Equal(0, Assert.Single(_store.Storage.Pacts.Ladder()).Merit);
+        Assert.Contains(papers, _store.Storage.Quests.Of(id).Finished.Keys);
+        Assert.Contains(client.Heard, each => each.Name == "CitizenScore");
+        Assert.Equal(0, _server.Parts.Population.Everybody().Single(each => each.Character?.Id == id).Belongings!.Count(orbs));
+
+        await client.SayAsync("NationJoinRequest", WorldChannel, new WireWriter().Int(33).Short(0).ToArray());
+        await SettleAsync(client);
+        Assert.Equal(33, _store.Find(id)!.Nation);
+        var asks = _server.Parts.Quests.QuestionsOf(_server.Parts.Population.Everybody().Single(each => each.Character?.Id == id))!;
+        Assert.False(asks.Holds($"CanResetAchievement({papers})"));
+
+        async Task TalkAsync()
+        {
+            long talk = Monster.All(MapTests.Client!)[1709].Actions.First(action => action.Kind == 4).Id;
+            await client.SayAsync("NpcActionRequest", WorldChannel, new WireWriter().Long(_server.Parts.Residents.IdOf(1709)).Long(talk).ToArray());
+            await SettleAsync(client);
+        }
+
+        async Task<int> SayAsync(int dialog, int reply)
+        {
+            await client.SayAsync("DialogReplyRequest", WorldChannel, new WireWriter().Int(dialog).Int(reply).ToArray());
+            int next = (await client.WaitForAsync("DialogStep")).Int();
+            await SettleAsync(client);
+            return next;
+        }
+    }
+
+    /// <summary>The scroll does it at once, and whoever governs governs no more: who had the most votes after it does.</summary>
+    [Fact]
+    public async Task A_scroll_makes_a_governor_neutral_and_the_next_one_governs()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        const int scroll = 16979, said = 19332;
+        Place here = _server.World.Maps!.Nearest(527, 0, 32)!.Value;
+        long id = _store.Add(new WakfuCharacter(0, 3, "Belnador", 8, [1, 2], here) { IsNew = false, Nation = Bonta })!.Id, next = _store.Add(new WakfuCharacter(0, 7, "Tilvena", 9, [1, 2], here) { IsNew = false, Nation = Bonta })!.Id;
+        IWakfuNations nations = _store.Storage.Nations;
+        DateTimeOffset election = DateTimeOffset.UtcNow;
+        nations.Govern(Bonta, new InOffice(id, election, "", InOffice.NoTitle));
+        nations.Appoint(Bonta, 4, next);
+        nations.Stand(Bonta, election, id, "Me");
+        nations.Stand(Bonta, election, next, "Me too");
+        long bag = new Server.Items.Belongings(id, _store.Storage.Items, new ItemBook(folder)).Bags.First().Uid, uid = _store.Storage.Items.NextUid();
+        _store.Storage.Items.Save([new Server.Items.OwnedItem(uid, id, scroll) { Bag = bag, Quantity = 1 }], []);
+        using FakeClient client = await ComeAsync("one", id, "Belnador");
+        await client.SayAsync("ItemUseRequest", WorldChannel, new WireWriter().Int(new ItemBook(folder).Items[scroll].Actions.Single().Id).Long(uid).Int(0).Int(0).ToArray());
+        Assert.Equal((2318, said), await HearMomentAsync(client));
+        await SettleAsync(client);
+        Assert.Equal(0, _store.Find(id)!.Nation);
+        Assert.Null(nations.Governor(Bonta));
+        Assert.Empty(nations.Ministers(Bonta));
+        Assert.Equal(next, Assert.Single(nations.Candidates(Bonta, election)).CharacterId);
+    }
 
     [Fact]
     public async Task The_clock_of_the_client_ends_the_sentence()

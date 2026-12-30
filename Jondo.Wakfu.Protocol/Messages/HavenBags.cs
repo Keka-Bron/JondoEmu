@@ -9,6 +9,76 @@ public sealed record HavenRoom(int Gem, long GemUid, int Second = 0, long Second
     public static readonly HavenRoom Closed = new(0, 0);
 }
 
+/// <summary>One of those that a bag has rights of its own for.</summary>
+public sealed record HavenGuest(long Character, string Name, byte Rooms);
+
+/// <summary>
+/// In which rooms of a haven bag the others may be, by what their gems make of them: a bit for each kind of gem. Its client looks first for
+/// somebody by its number, then for its guild and at last for everybody (fzH.a), and lets it walk nowhere else.
+/// </summary>
+public sealed record HavenRights(byte Everybody, byte? Guild, IReadOnlyList<HavenGuest> People)
+{
+    /// <summary>Ours: until its owner says something, whoever comes in may be in all of them. The client only knows of what has been said.</summary>
+    public static readonly HavenRights Open = new(byte.MaxValue, null, []);
+
+    private const byte All = 0, OfGuild = 1;
+
+    /// <param name="kind">The kind of the gem that makes the room.</param>
+    public bool Allow(long character, bool sameGuild, int kind)
+    {
+        byte rooms = People.FirstOrDefault(each => each.Character == character) is { } own ? own.Rooms : sameGuild && Guild is { } guild ? guild : Everybody;
+        return (rooms & (1 << kind)) != 0;
+    }
+
+    public void Write(WireWriter writer, bool locked)
+    {
+        writer.Bool(locked).Short(Guild is null ? 1 : 2).Byte(All).Byte(Everybody);
+        if (Guild is { } guild)
+            writer.Byte(OfGuild).Byte(guild);
+        writer.Short(People.Count);
+        foreach (HavenGuest each in People)
+            writer.Long(each.Character).Text(each.Name).Byte(each.Rooms);
+    }
+
+    public static HavenRights Read(WireReader body)
+    {
+        body.Bool();                                     // whether it is shut, which has a message of its own
+        byte everybody = 0;
+        byte? guild = null;
+        for (int left = body.Short(); left > 0; left--)
+        {
+            byte group = body.Byte(), rooms = body.Byte();
+            if (group == OfGuild)
+                guild = rooms;
+            else
+                everybody = rooms;
+        }
+
+        List<HavenGuest> people = [];
+        for (int left = body.Short(); left > 0; left--)
+            people.Add(new HavenGuest(body.Long(), body.Text(), body.Byte()));
+        return new HavenRights(everybody, guild, people);
+    }
+}
+
+/// <summary>The owner of a bag has shut the window of who may be in which rooms.</summary>
+public sealed record HavenRightsRequest(HavenRights Rights)
+{
+    public static HavenRightsRequest Read(WireReader body) => new(HavenRights.Read(new WireReader(body.Block())));
+}
+
+/// <summary>Who may be in the rooms of the bag that the player is in has changed.</summary>
+/// <param name="Owner">The character it is of (brn.Xi).</param>
+public sealed record HavenRightsNow(long Owner, HavenRights Rights, bool Locked) : IToClient
+{
+    public void Write(WireWriter writer)
+    {
+        var rights = new WireWriter();
+        Rights.Write(rights, Locked);
+        writer.Long(Owner).Block(rights.ToArray());
+    }
+}
+
 /// <summary>A haven bag, as its owner and whoever is in it have it.</summary>
 /// <param name="Rooms">All nine, in order.</param>
 public sealed record HavenBagSheet(long Account, long Owner, string Name, IReadOnlyList<HavenRoom> Rooms)
@@ -17,6 +87,9 @@ public sealed record HavenBagSheet(long Account, long Owner, string Name, IReadO
 
     /// <summary>Nobody else may come in.</summary>
     public bool Locked { get; init; }
+
+    /// <summary>In which rooms those who come in may be.</summary>
+    public HavenRights Rights { get; init; } = HavenRights.Open;
 
     /// <summary>It stays where it is when its owner leaves the game.</summary>
     public bool Stays { get; init; }
@@ -41,7 +114,7 @@ public sealed record HavenBagSheet(long Account, long Owner, string Name, IReadO
         }
 
         writer.Int(Look).Bool(false);                    // and no shop
-        writer.Bool(Locked).Short(0).Short(0);           // who may come in: no groups nor people of their own
+        Rights.Write(writer, Locked);
         writer.Bool(Stays);
 
         void Gem(int item, long uid) => writer.Int(item == 0 ? -1 : item).Long(item == 0 ? -1 : uid);

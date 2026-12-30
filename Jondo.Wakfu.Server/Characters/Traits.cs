@@ -20,6 +20,15 @@ public static class Trait
 
     /// <summary>The nation whose prison it is in.</summary>
     public const string Prison = "prison";
+
+    /// <summary>The beginning of the names of the heroes and companions that went with it when it was last played, by their places.</summary>
+    public const string With = "with ";
+
+    /// <summary>The world it was in before the one it is in, for the doors that lead back to it.</summary>
+    public const string CameFrom = "came from";
+
+    /// <summary>What it has made and destroyed; see <see cref="WakfuGauge"/>.</summary>
+    public const string Gauge = "wakfu gauge";
 }
 
 public sealed class SqliteTraits : IWakfuTraits

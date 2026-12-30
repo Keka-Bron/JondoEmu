@@ -125,6 +125,9 @@ public sealed partial class FightHandler(
     public Func<WakfuConnection, IReadOnlyList<WakfuConnection>> PartyOf { get; set; } = client => [client];
 
     /// <summary>Whether somebody may attack another without asking, and what comes of it for both sides.</summary>
+    /// <summary>A fight against a group begins.</summary>
+    public Func<MonsterGroup, Task> Begun { get; set; } = _ => Task.CompletedTask;
+
     public Func<WakfuConnection, MonsterGroup, bool> MayHunt { get; set; } = (_, _) => true;
 
     /// <summary>Somebody has gone against monsters that live there.</summary>
@@ -339,7 +342,12 @@ public sealed partial class FightHandler(
         }
 
         if (!MayHunt(client, group))
+        {
+            if (group.Area.Dungeon > 0)                  // the client has no words for it, and a click that does nothing tells nobody why
+                await StaffCommands.SayAsync(client, Texts.RoomNotDone(client.Language));
             return;
+        }
+
         WorldMonster attacked = group.Monsters.First(monster => monster.Id == target);
         if (!character.Place.IsWith(attacked.Place)
             || Math.Max(Math.Abs(character.Place.X - attacked.Place.X), Math.Abs(character.Place.Y - attacked.Place.Y)) > Reach)
@@ -439,7 +447,7 @@ public sealed partial class FightHandler(
             clock, EndAsync, startsInPlace: starts is not null, placement: placement)
             { Log = log, Elsewhere = Ask, Bonuses = challengers.SpeedBonuses, BonusOf = challengers.SpeedBonus,
                 NestLesson = group.Area is { World: 728, Staged: true } && attacked.Kind.Id == Fight.NannyLarva ? challengers.NestLesson : null,
-                Against = group, Border = challengers.BorderOf(group), DungeonRun = run, Challenges = challengers.Challenges, Watch = WatchOf(group) });
+                Against = group, Border = challengers.BorderOf(group), Laid = challengers.LaidIn(group), DungeonRun = run, Challenges = challengers.Challenges, Watch = WatchOf(group) });
     }
 
     /// <summary>A player fights somebody that was not about, and that goes again afterwards.</summary>
@@ -556,6 +564,8 @@ public sealed partial class FightHandler(
             await EnterFightAsync(client);
         List<WakfuConnection> around = [.. fight.Fighters.Select(fighter => fighter.Who.Client).OfType<WakfuConnection>().SelectMany(population.Around).Distinct()];
         await fight.StartAsync();
+        if (fight.Against is { } against)
+            await Begun(against);
         _going[fight.Id] = fight;
         foreach (WakfuConnection client in around)
             await LookAsync(client);
@@ -856,6 +866,7 @@ public sealed partial class FightHandler(
 
         if (group is not null)
         {
+            group.SomebodyFell = fight.Fighters.Any(fighter => fighter.Team == winner && fighter.Summoner is null && fighter.Who.Kind == ActorKind.Player && (!fighter.Alive || fighter.Raised));
             await (won || group.After is not null ? population.Monsters!.BeatenAsync(group) : population.Monsters!.FreeAsync(group));
             if (won)
                 await population.Monsters!.LeaveBodiesAsync(group);

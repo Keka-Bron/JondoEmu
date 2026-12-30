@@ -371,6 +371,17 @@ public sealed class PactHandler(IWakfuPacts store, ItemHandler items, Scenery sc
             await Population.TellAsync([(client, new MeritReport(fight, changes))]);
     }
 
+    /// <summary>Who leaves its nation loses the merit and the orbs that it has won with it.</summary>
+    public async Task ForgetAsync(WakfuConnection client)
+    {
+        if (client.Character is not { } character)
+            return;
+        if (store.Ladder().FirstOrDefault(each => each.Character == character.Id) is { } record)
+            store.Save(record with { Merit = 0, Streak = 0, Nation = 0 });
+        if (client.Belongings?.Count(Merit.Orb) is > 0 and var orbs)
+            await items.TakeAsync(client, Merit.Orb, orbs);
+    }
+
     private MeritRecord After(MeritRecord record, WakfuCharacter character, int change, int size, bool wins)
     {
         int merit = Math.Max(0, record.Merit + change);

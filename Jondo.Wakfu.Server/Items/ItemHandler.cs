@@ -253,6 +253,29 @@ public sealed partial class ItemHandler(IWakfuItems store, IWakfuBuilds builds, 
         return true;
     }
 
+    /// <summary>
+    /// What a way asks of all that a player leads, as its client counts it (fqj): an item for each of them, out of the bags of any; one of a
+    /// quest, each has to have its own; and one of the quests of the account, once.
+    /// </summary>
+    internal IReadOnlyList<(Belongings Bags, int Kind, int Quantity)>? ForAll(WakfuConnection client, int kind, int each)
+    {
+        Belongings[] all = [.. AllOf(client)];
+        if (client.Belongings is not { } own || Book?.Items.GetValueOrDefault(kind) is not { } item)
+            return null;
+        if (item.IsForAccountQuests)
+            return own.Count(kind) >= each ? [(own, kind, each)] : null;
+        if (item.IsForQuests)
+            return all.All(bags => bags.Count(kind) >= each) ? [.. all.Select(bags => (bags, kind, each))] : null;
+        return Among(client, new Dictionary<int, int> { [kind] = each * all.Length });
+    }
+
+    internal async Task TakeAsync(WakfuConnection client, IEnumerable<(Belongings Bags, int Kind, int Quantity)> from)
+    {
+        foreach (var (bags, kind, quantity) in from)
+            if (bags.Take(kind, quantity) is { } news)
+                await client.SendAsync(new InventoryChanges(news, Announced: true) { CharacterId = bags.Owner });
+    }
+
     /// <summary>Takes an item out of the bags of a player to keep it somewhere else.</summary>
     public async Task<OwnedItem?> TakeOutAsync(WakfuConnection client, long uid)
     {

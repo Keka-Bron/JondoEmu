@@ -2,6 +2,7 @@ using System.Reflection;
 using Jondo.Wakfu.Protocol.Messages;
 using Jondo.Wakfu.Protocol.Wire;
 using Jondo.Wakfu.Server;
+using Jondo.Wakfu.Server.Characters;
 using Jondo.Wakfu.Server.Builds;
 using Jondo.Wakfu.Server.Data;
 using Jondo.Wakfu.Server.Fights;
@@ -63,6 +64,37 @@ public sealed partial class HeroTests
         Assert.Empty(Pockets(_hero));
         Assert.Equal([(Balm, 12), (Sword, 1), (Hat, 1)], Pockets(_first).Select(item => (item.Kind, item.Quantity)).OrderByDescending(item => item));
         Assert.Equal(3, Of(Player).Belongings!.In(own).Count());
+    }
+
+    /// <summary>A door that costs asks it of each that goes in, as its client counts it, and an item may come out of the bags of any.</summary>
+    [Fact]
+    public async Task A_way_with_a_price_is_paid_for_each_that_goes()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        const long kama = 337;
+        const int gate = 744, price = 5;
+        WorldElement door = new WorldElements(folder).Of(kama).Values.Single(each => each.Kind == ElementKind.Teleporter && each.Parameter == $"{gate}");
+        TeleporterExit exit = Teleporter.All(folder)[gate].Exits.Single();
+        Assert.Equal(price, exit.Kamas);
+        _store.Save(_store.Find(_first)! with { Place = new Place(kama, door.X, door.Y, door.Altitude) });
+        Give(_first, Balm, 1);
+        Give(_hero, Balm, 3);
+        _store.Storage.Items.Pay(Player, 3 * price - _store.Storage.Items.Kamas(Player));
+        using FakeClient client = await EnterWithHeroAsync();
+        Task ThroughAsync() => client.SayAsync("TeleporterUseRequest", WorldChannel, new WireWriter().Long(door.Id).Int(exit.Id).Bool(false).Int(0).ToArray());
+
+        await ThroughAsync();
+        await SettleAsync(client);
+        Assert.Equal((exit.X, exit.Y), (_store.Find(_first)!.Place.X, _store.Find(_first)!.Place.Y));
+        Assert.Equal(price, _store.Storage.Items.Kamas(Player));
+        await ThroughAsync();                                                                         // enough for one of them alone
+        await SettleAsync(client);
+        Assert.Equal(price, _store.Storage.Items.Kamas(Player));
+
+        var from = _server.Items.ForAll(Of(Player), Balm, 2)!;
+        Assert.Equal([(_first, 1), (_hero, 3)], from.Select(each => (each.Bags.Owner, each.Quantity)));
+        Assert.Null(_server.Items.ForAll(Of(Player), Balm, 3));
     }
 
     [Fact]
@@ -788,6 +820,34 @@ public sealed partial class HeroTests
         Assert.Contains(client.Heard, each => each.Name == "InventoryChanges");
         Assert.Equal(999 * 32, await Items.GiveToAsync(Of(Player), _hero, Balm, 999 * 32, announced: false));
         Assert.True(Has(_first).Count(Balm) > 999);                                                  // what has no room there
+    }
+
+    /// <summary>
+    /// The gauge between wakfu and stasis: killing goes one way, by one for each, and creating the other. It is half full at 500, as the
+    /// client counts it, and past there who turns back does it faster.
+    /// </summary>
+    [Fact]
+    public async Task What_one_kills_moves_its_gauge_to_stasis_and_that_of_its_heroes()
+    {
+        Assert.Equal((0.5, -0.5, 0.75), (Math.Round(WakfuGauge.Of(500), 9), Math.Round(WakfuGauge.Of(-500), 9), Math.Round(WakfuGauge.Of(1000), 9)));
+        Assert.Equal((-3, 998, 1001, -10_000), (WakfuGauge.After(-2, -1), WakfuGauge.After(1000, -1), WakfuGauge.After(1000, 1), WakfuGauge.After(-10_000, -1)));
+        if (MapTests.Client is null)
+            return;
+        using (FakeClient client = await EnterWithHeroAsync())
+        {
+            await FightAsync(client);
+            int killed = _server.Parts.Fights.Of(Of(Player))!.Fighters.Count(each => each.Team == 1);
+            client.Heard.Clear();
+            await WinAsync();
+            await client.WaitForAsync("FightReport");
+            await SettleAsync(client);
+            Assert.Equal([-killed, -killed], new[] { _first, _hero }.Select(id => (int)_store.Storage.Traits.Of(id, Trait.Gauge)!));
+            var told = new WireReader(client.Heard.First(each => each.Name == "WakfuGaugeNow").Body);
+            Assert.Equal((_first, -killed), (told.Long(), told.Int()));
+            await _server.World.WeighAsync(Of(Player), killed - 400, []);
+            var asks = _server.Parts.Quests.QuestionsOf(Of(Player))!;
+            Assert.True(asks.Holds("GetStasisGauge() == 42") && asks.Holds("GetWakfuGauge() < 0"));
+        }
     }
 
     private ItemHandler Items => (ItemHandler)typeof(WakfuServer).GetField("_items", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(_server)!;

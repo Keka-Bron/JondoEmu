@@ -57,6 +57,9 @@ public sealed class MonsterGroup(long id, MonsterArea area, IReadOnlyList<WorldM
     /// <summary>Taken by a fight: nobody sees it nor can attack it.</summary>
     public bool Fighting { get; internal set; }
 
+    /// <summary>Whether any of the players who have beaten it was knocked out in that fight, were it only for a while.</summary>
+    internal bool SomebodyFell { get; set; }
+
     /// <summary>What happens when a fight with it is over, won or lost: then it does not stay.</summary>
     public Func<WakfuConnection, bool, Task>? After { get; set; }
 

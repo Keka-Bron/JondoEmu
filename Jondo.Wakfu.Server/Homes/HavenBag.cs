@@ -25,6 +25,13 @@ public sealed record HavenBag(long Owner)
     public bool Locked { get; init; }
     public bool Stays { get; init; }
 
+    /// <summary>In which rooms the others may be; null until its owner has said it.</summary>
+    public HavenRights? Rights { get; init; }
+
+    /// <summary>Whether somebody who is not its owner may be in a cell of the rooms.</summary>
+    public bool Lets(long character, bool sameGuild, int x, int y) =>
+        RoomAt(x, y) is not { } room || (KindOf(Rooms[room].Gem) is >= 0 and var kind && (Rights ?? HavenRights.Open).Allow(character, sameGuild, kind));
+
     /// <summary>How it looks inside; 0 is as all of them do at first.</summary>
     public int Look { get; init; }
 

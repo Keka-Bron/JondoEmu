@@ -99,6 +99,11 @@ public sealed partial class Fight
             Show(caster, target, effect, taken);
         if (!target.Alive && _patient != null && _zones.Find(z => z.Row.Id == 630 && z.Body == target) is { } barrel)
             BreakBarrel(barrel);
+        else if (!target.Alive && target.Who.Kind == ActorKind.Ground)
+        {
+            if (ZoneOf(target) is { } broken)
+                Break(broken, caster);
+        }
         else if (!target.Alive)
             Dies(caster, target);
         return taken;
@@ -237,6 +242,8 @@ public sealed partial class Fight
                     new SpellRun(this, passive).Stand(target);
         if (target.Present)
             Moved(target, null);
+        if (target.Present)
+            Raise(FightEvent.ComesBack, caster, target);
         return restored;
     }
 

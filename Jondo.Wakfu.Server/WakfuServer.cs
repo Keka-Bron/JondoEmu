@@ -145,10 +145,9 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _population.IsFightingWithout = _fights.IsFightingWithout;
         _population.AreFighting = _fights.AreTogether;
         (_builds.IsTakingPlace, _builds.RearmAsync) = (_fights.IsTakingPlace, _fights.RearmAsync);
-        _travels = new Travels(world, _walks, _scenery, log);
+        _travels = new Travels(world, _walks, _scenery, log) { Items = _items };
         _travels.AddTo(_handlers);
         _travels.UsedAsync = _quests.UsedAsync;
-        (_travels.PayAsync, _travels.TakeAsync) = ((client, kamas) => _items.PayAsync(client, -kamas), _items.TakeAsync);
         _devices = new DeviceHandler(_quests, _items, _travels, world, log);
         _devices.AddTo(_handlers);
         _crafts = new CraftHandler(storage.Crafts, _items, _quests, _travels, _population, looks, clock ?? TimeProvider.System, log);
@@ -177,6 +176,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         world.GobgobOf = _gobgobs.Of;
         HeroHandler heroes = _heroes = new HeroHandler(characters, _items, _parties, world, log);
         heroes.AddTo(_handlers);
+        heroes.Joined = _builds.ArriveAsync;          // one that was cut off with its player in a dungeon has its own level again
         _fights.FollowersOf = client => [.. heroes.FightersOf(client), .. companions.FightersOf(client)];
         (_fights.HeroEarns, _fights.HeroWiser) = (heroes.Earn, heroes.RiseAsync);
         _fights.HeroBack = heroes.ComeBackAsync;
@@ -202,6 +202,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         CallingHandler callings = _callings = new CallingHandler(_scenery, _population, _items, _travels, doors, log) { TellAsync = _fights.TellAfterwardsAsync };
         callings.AddTo(_handlers);
         doors.Keeps = callings.Keeps;
+        (doors.TellAsync, _fights.Begun) = (_fights.TellAfterwardsAsync, doors.BegunAsync);
         _fights.WatchOf = callings.WatchOf;
         (_crafts.MayBury, _crafts.Buried) = (callings.MaySow, callings.SownAsync);
         _devices.Browsed[ElementKind.Offering] = callings.LookAsync;
@@ -248,7 +249,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         world.HavenBagOf = character => HavenBagHandler.SheetOf(storage.HavenBags.Of(character.Id), character, _guilds.Of(character.Id)?.Id ?? 0);
         world.Back = character => _ranches.Back(character) ?? bags.Back(character);
         _furniture = new FurnitureHandler(storage.Furniture, bags, _ranches, looks, _items, _population, log);
-        _furniture.GuildOf = character => _guilds.Of(character)?.Id ?? 0;
+        _furniture.GuildOf = bags.GuildOf = character => _guilds.Of(character)?.Id ?? 0;
         _furniture.AddTo(_handlers);
         _ranches.Furniture = _furniture.InRanch;
         _havens = new HavenWorldHandler(storage.HavenWorlds, _guilds, world, _items, _population, _travels, clock ?? TimeProvider.System, log);
@@ -293,6 +294,9 @@ public sealed partial class WakfuServer : IAsyncDisposable
         nations.GuildOf = character => _guilds.Of(character) is { } guild ? (guild.Id, guild.Name) : (0, "");
         world.ScoresOf = _population.ScoresOf = storage.Nations.ScoresOf;
         _quests.NationScoresOf = storage.Nations.ScoresOf;
+        (_quests.HasCompanion, _quests.IsBattleground) = ((account, kind) => storage.Companions.Of(account).Any(each => each.Kind == kind), world => _battles!.IsField(world));
+        world.Traits = storage.Traits;
+        _parties.Followed = (client, with) => Remember(client, with, storage.Traits);
         (_quests.HasGuildBonus, _quests.CompanyRankOf, _quests.MeritRankOf) = ((client, bonus) => _guilds.Of(client)?.Active(bonus) == true, companions.RankOf, character => _pacts!.RankOf(character));
         _challenges.Served = nations.ServeAsync;
         _guilds.RankOf = world.RankOf = nations.RankOf;
@@ -302,11 +306,12 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _devices.Browsed[ElementKind.NationBoard] = (client, _) => nations.ReadAsync(client);
         NpcContent people = NpcContent.Load(settings.ContentFolder);
         _quests.GivenByPeople = people.Quests;
-        _residents = new Residents(people, _quests, log) { TeachAsync = _crafts.TeachAsync, NationChanged = _guilds.ShowNationAsync };
+        _residents = new Residents(people, _quests, log) { TeachAsync = _crafts.TeachAsync };
         _travels.IsHeld = _residents.IsPlaying;
         _travels.StoryExitAsync = _residents.TryExitAsync;
         _travels.JumpedAsync = _residents.JumpedAsync;
         (_travels.HasStoryReturn, _travels.HasStoryIn) = (_residents.HasStoryReturn, _residents.HasStoryIn);
+        _travels.Meets = (client, condition) => condition.Length == 0 || _quests.QuestionsOf(client)?.Holds(condition) != false;
         _travels.MayTakeExit = (client, condition) => _quests.QuestionsOf(client)?.AllowsStoryExit(condition) ?? false;
         world.Parting = _residents.PartAsync;
         _devices.Story = _residents.TouchAsync;
@@ -407,6 +412,9 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _items.FromLands = lands.BonusOf;
         _crafts.Conditions = lands.Conditions;
         _crafts.Citizenship = nations.BreakAsync;
+        _crafts.Weighs = (client, change) => world.WeighAsync(client, change, []);
+        nations.GaugeOf = character => WakfuGauge.Of(world.GaugeOf(character));
+        _quests.GaugeOf = character => (int)(WakfuGauge.Of(world.GaugeOf(character)) * 100);
         _exchanges.Traded = nations.TradeAsync;
         (_market.RuledTax, _market.Taxed) = (lands.TaxOn, lands.Collect);
         (_challenges.Bought, _fights.Hunts) = (lands.ComingUp, lands.HuntAsync);
@@ -427,7 +435,9 @@ public sealed partial class WakfuServer : IAsyncDisposable
         };
         nations.GiveTerritoryAsync = battles.Conquered;
         PrisonHandler prisons = _prisons = new PrisonHandler(storage.Nations, nations, storage.Traits, _items, world, _travels, _states, clock ?? TimeProvider.System, log) { NationAt = lands.NationAt };
-        _residents.GiveUpAsync = prisons.GiveUpAsync;
+        (_residents.GiveUpAsync, _residents.NationLeft) = (prisons.GiveUpAsync, nations.LeftAsync);
+        _uses.LeaveNation = nations.LeaveAsync;
+        nations.Lost = client => _pacts!.ForgetAsync(client);
         (nations.CellOf, deaths.CellOf, world.Keeps, machines.Broke) = (prisons.CellOf, prisons.PlaceOf, prisons.Keeps, prisons.BrokeAsync);
         world.Freed = (client, character) => prisons.PlaceOf(character) ?? _travels.WayIn(client, character.Place) ?? deaths.PlaceOf(character);
         // An outlaw cannot open its bag, nor go into those of others, in the land of who wants it.
@@ -506,7 +516,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
             await machines.StandAsync(client);
         };
         world.Kept = _fights.TakeBackAsync;
-        world.Arrivals.AddRange([_fights.ReturnAsync, _quests.TellRewardsAsync, _builds.ArriveAsync, companions.ArriveAsync, _pacts.ArriveAsync, ladders.ArriveAsync, _travels.ArriveAsync, _items.ArriveAsync, _crafts.ArriveAsync, _scenery.ArriveAsync, bags.ArriveAsync, prisons.ArriveAsync, battles.ArriveAsync, _havens.ArriveAsync, callings.ArriveAsync, _residents.ArriveAsync, _quests.ArrivedAsync, _states.ArriveAsync, _states.RelicsAgainAsync, _quests.RestoreHuntsAsync, _ecosystems.ArriveAsync, _market.ArriveAsync, _chests.ArriveAsync, pets.ArriveAsync, _guilds.ArriveAsync, _friends.ArriveAsync, _manners.ArriveAsync]);
+        world.Arrivals.AddRange([_fights.ReturnAsync, _quests.TellRewardsAsync, _builds.ArriveAsync, companions.ArriveAsync, client => RejoinAsync(client, storage.Traits, companions), _pacts.ArriveAsync, ladders.ArriveAsync, _travels.ArriveAsync, _items.ArriveAsync, _crafts.ArriveAsync, _scenery.ArriveAsync, bags.ArriveAsync, prisons.ArriveAsync, battles.ArriveAsync, _havens.ArriveAsync, callings.ArriveAsync, _residents.ArriveAsync, _quests.ArrivedAsync, _states.ArriveAsync, _states.RelicsAgainAsync, _quests.RestoreHuntsAsync, _ecosystems.ArriveAsync, _market.ArriveAsync, _chests.ArriveAsync, pets.ArriveAsync, _guilds.ArriveAsync, _friends.ArriveAsync, _manners.ArriveAsync]);
         _walks.Walked = async client =>
         {
             await _pacts.StopAsync(client);
@@ -577,7 +587,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
     internal Residents Residents => _residents;
     internal Travels Travels => _travels;
     internal WorldEntry World => _world;
-    internal (QuestHandler Quests, Population Population, FightHandler Fights, Residents Residents, NationHandler Nations) Parts => (_quests, _population, _fights, _residents, _nations);
+    internal (QuestHandler Quests, Population Population, FightHandler Fights, Residents Residents, NationHandler Nations, WorldEntry World) Parts => (_quests, _population, _fights, _residents, _nations, _world);
     internal WorldStates States => _states;
     internal RanchHandler Ranches => _ranches!;
 
@@ -649,6 +659,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _fights.GuildVictory = _guilds.VictoryAsync;
         _fights.Won = async (client, beaten, group) =>
         {
+            await _world.WeighAsync(client, beaten.Count * WakfuGauge.Destroys, _heroes.With(client));
             await _battles.WonAsync(client, beaten, group);
             // A goal that is done by beating them can open a way out, with no deed of a story that would tell of it.
             if (group?.Area.Staged == true)
@@ -660,6 +671,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _ecosystems.UseClient(territories, fields);
         // The quests of the territories take turns with nobody there as well, when there is nothing in the world to count.
         _challenges.Mood = protector => _population.Monsters.IsKept(territories.LandOf(protector).World, 0) ? HarvestConditions.MoodOf(protector, _ecosystems.Of(protector)) : _lands.LastMoodOf(protector);
+        (_quests.TerritoryAt, _quests.MoodOf) = (territories.At, protector => _challenges.Mood(protector));
         _lands.UseClient(folder, territories, _ecosystems.Of, _challenges.Unlisted);
         _weather.UseClient(folder, territories);
         _ranches.UseClient(folder, _walks.Maps, fields);

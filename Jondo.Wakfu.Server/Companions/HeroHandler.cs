@@ -13,6 +13,9 @@ public sealed class HeroHandler(IWakfuCharacters characters, ItemHandler items, 
 {
     public Challengers? Challengers { get; set; }
 
+    /// <summary>A player has a hero with it from now on.</summary>
+    public Func<WakfuConnection, Task> Joined { get; set; } = _ => Task.CompletedTask;
+
     /// <summary>What the others see of the guild of a character.</summary>
     public Func<long, GuildMark> GuildOf { get; set; } = _ => GuildMark.None;
 
@@ -34,6 +37,8 @@ public sealed class HeroHandler(IWakfuCharacters characters, ItemHandler items, 
         }
 
         await client.SendAsync(new FollowerAnswer(error));
+        if (error == FollowerAnswer.Ok)
+            await Joined(client);
     }
 
     /// <summary>

@@ -133,6 +133,9 @@ public sealed class WakfuConnection(TcpClient client, ProtocolProfile profile)
     public bool InWorld { get; set; }
     internal bool AwaitingWorldLoad { get; set; }
 
+    /// <summary>The world its character was in before this one.</summary>
+    internal long? CameFrom { get; set; }
+
     /// <summary>Whether its client has been told that it is of the staff: it shows its tools then, with the number of everything beside its name.</summary>
     public bool Moderates { get; set; }
 

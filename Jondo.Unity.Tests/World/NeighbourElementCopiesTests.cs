@@ -1,7 +1,12 @@
+using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
+using Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server;
 using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Managers;
+using Jondo.Unity.Server.Network;
+using Jondo.Unity.Tests.Economy;
 using Xunit;
 
 namespace Jondo.Unity.Tests.World;
@@ -83,4 +88,50 @@ public class NeighbourElementCopiesTests
         Assert.False(GatheringHandler.InReach(280, copy));   // row 20, first column: a whole map away
         Assert.False(GatheringHandler.InReach(291, copy));
     }
+
+    /// <summary>
+    /// The official server sends a neighbour's resource as not of this map, with the cell it has on its own (974 of
+    /// the 974 that the packet captures show): the client does not walk to the border for what cannot be gathered there.
+    /// </summary>
+    [Fact]
+    public async Task A_resource_over_the_border_is_declared_as_not_of_this_map()
+    {
+        Load();
+        InteractiveRegistry.Initialize();
+        await using var player = await ClientPipe.OpenAsync(8_810_100_391, 8_810_100_391, OverTheBorder, "Map-Oak");
+        using var scope = SessionContext.Push(player.Session);
+
+        var (elements, states) = MapInteractiveMessages.Snapshot(OverTheBorder, player.Session.AccountId);
+        Assert.False(Assert.Single(elements, e => e.ElementId == Oak).OnCurrentMap);
+        Assert.Equal(new StatedElement(Oak, OakCell, 0, false), Assert.Single(states, s => s.ElementId == Oak) with { State = 0 });
+
+        (elements, states) = MapInteractiveMessages.Snapshot(OakMap, player.Session.AccountId);
+        Assert.True(Assert.Single(elements, e => e.ElementId == Oak).OnCurrentMap);
+        Assert.Equal(new StatedElement(Oak, OakCell, 0, true), Assert.Single(states, s => s.ElementId == Oak) with { State = 0 });
+    }
+
+    /// <summary>
+    /// Every resource of a map can be gathered from some cell of it, but for those the map itself walls off: on fight
+    /// boards, and the scenery behind the rocks of a few closed maps.
+    /// </summary>
+    [Fact]
+    public void Every_resource_of_a_map_is_in_reach_from_a_cell_of_it()
+    {
+        Load();
+        var walledOff = Interactives.MapIds.Distinct().SelectMany(Resources.On)
+            .Where(r => !r.IsCopy && !Cells(r.MapId).Any(cell => GatheringHandler.InReach(cell, r)))
+            .Select(r => r.MapId).Distinct().Order().ToArray();
+        Assert.Equal(WalledOff, walledOff);
+
+        static IEnumerable<int> Cells(long map)
+            => MapManager.GetStandable(map) ?? MapManager.WalkableCells.GetValueOrDefault(map) ?? (IEnumerable<int>)[];
+    }
+
+    private static readonly long[] WalledOff =
+    [
+        84414981, 99752449, 99752705, 99752707, 122683907, 122684931, 126225166, 168691712, 168691714,
+        168691716, 197004288, 197004290, 197004292, 197004294, 197004296, 206965760, 206965762, 206965764,
+        206965766, 206966018, 209455114, 223613963, 223614475, 223617546, 224791299, 224791301, 224791303,
+        224791305, 224791307,
+    ];
 }

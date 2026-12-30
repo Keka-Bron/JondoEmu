@@ -54,6 +54,13 @@ public static class MonsterMind
 
     public static void Play(Fight fight, Fighter self)
     {
+        Act(fight, self);
+        if (fight.Ball is null && fight.Game is not { Flees: true })
+            Settle(fight, self);
+    }
+
+    private static void Act(Fight fight, Fighter self)
+    {
         if (fight.Ball is { } ball)
         {
             PlayBall(fight, self, ball);
@@ -86,7 +93,7 @@ public static class MonsterMind
                 break;
             }
         }
-        bool moved = false;
+        bool moved = Obey(fight, self), away = self.Lasting.Exists(each => each.Effect.Action == EffectAction.OrderAboutSomebody && each.Value == EffectAction.KeepAway);
         int left = MostCasts;
         while (left > 0 && !fight.Over && self.Alive && !self.Gone && !fight.IsCutShort)
         {
@@ -110,6 +117,10 @@ public static class MonsterMind
                     continue;
             }
             var options = new Approaches();
+            if (away && !moved && Farther(fight, self, enemies))
+                (moved, options) = (true, new Approaches());
+            if (fight.Over || !self.Present)
+                return;
             if (Choose(fight, self, enemies, options) is { } shot)
             {
                 var (target, spell) = shot;
@@ -129,6 +140,27 @@ public static class MonsterMind
                 moved = true;
             }
         }
+    }
+
+    /// <summary>What it has been told to do about a cell comes before anything else: it goes to it, or as far on the way as it can.</summary>
+    private static bool Obey(Fight fight, Fighter self)
+    {
+        if (self.Lasting.FindLast(each => each.Effect.Action == EffectAction.OrderAboutCell && each.Value == EffectAction.GoThere)?.Goal is not { } goal || goal == self.Cell
+            || self.MovementPoints <= 0 || self.Has(FightProperty.DoesNotMove) || fight.Arena.Way(self.Cell, cell => cell == goal, cell => cell != goal && !fight.HasRoom(self, cell)) is not { Count: > 1 } way)
+            return false;
+        for (int steps = Math.Min(way.Count, self.MovementPoints + 1); steps > 1; steps--)
+            if (fight.HasRoom(self, way[steps - 1]))
+                return fight.Walk(self, [.. way.Take(steps)]);
+        return false;
+    }
+
+    /// <summary>To the cell in reach that is farthest from the nearest of its enemies, when that is farther than where it is.</summary>
+    private static bool Farther(Fight fight, Fighter self, Fighter[] enemies)
+    {
+        if (self.MovementPoints <= 0 || self.Has(FightProperty.DoesNotMove))
+            return false;
+        int From(Cell cell) => enemies.Min(enemy => enemy.DistanceTo(cell));
+        return Reachable(fight, self, careful: true).MaxBy(step => From(step.Cell)) is { Previous: not null } best && From(best.Cell) > From(self.Cell) && WalkTo(fight, self, best);
     }
 
     private sealed class Approaches
@@ -370,8 +402,10 @@ public static class MonsterMind
         && !(hit.Area == AreaShape.Cross && hit.AreaSize.Count == 1);
 
     // Visit positions in order of movement cost, including lock.
-    private static IEnumerable<Step> Reachable(Fight fight, Fighter self, bool keepFacings = false)
+    /// <param name="careful">It goes over nothing it keeps off, unless it is on something of the kind already.</param>
+    private static IEnumerable<Step> Reachable(Fight fight, Fighter self, bool keepFacings = false, bool careful = false)
     {
+        careful &= !KeepsOff(fight, self, self.Cell);
         Dictionary<Cell, int> actionLeft = [];
         PriorityQueue<Step, (int, int)> open = new();
         open.Enqueue(new Step(self.Cell, self.ActionPoints, self.MovementPoints, null), (0, 0));
@@ -394,9 +428,29 @@ public static class MonsterMind
             if (ap < 0 || mp < 0)
                 continue;
             foreach (Cell next in fight.Arena.Around(here.Cell))
-                if (fight.HasRoom(self, next) && (!self.Has(FightProperty.OnlyOnRails) || fight.HasRails(self, next)) && (!actionLeft.TryGetValue(next, out int left) || left < ap))
+                if (fight.HasRoom(self, next) && !(careful && KeepsOff(fight, self, next)) && (!self.Has(FightProperty.OnlyOnRails) || fight.HasRails(self, next)) && (!actionLeft.TryGetValue(next, out int left) || left < ap))
                     open.Enqueue(new Step(next, ap, mp, here), (-mp, -ap));
         }
+    }
+
+    /// <summary>Whether there is something on the ground where it would be that it keeps off.</summary>
+    private static bool KeepsOff(Fight fight, Fighter self, Cell cell) =>
+        fight.Zones.Any(zone => zone.Touches(self, cell) && zone.IsKeptOffBy(self, red: fight.NumberOf(self.Team) == 0));
+
+    /// <summary>With what is left of its movement it ends its turn on something of the ground that is made for that, or off what it keeps off.</summary>
+    private static void Settle(Fight fight, Fighter self)
+    {
+        if (fight.Over || !self.Present || self.MovementPoints <= 0 || self.Has(FightProperty.DoesNotMove))
+            return;
+        bool Good(Cell cell) => fight.Zones.Any(zone => zone.Touches(self, cell) && zone.IsSoughtBy(self));
+        bool off = KeepsOff(fight, self, self.Cell), any = fight.Zones.Any(zone => zone.IsSoughtBy(self));
+        if (!off && (!any || Good(self.Cell)))
+            return;
+        Step[] steps = [.. Reachable(fight, self, careful: true).Where(step => !KeepsOff(fight, self, step.Cell))];
+        if ((any ? steps.FirstOrDefault(step => Good(step.Cell)) : null) is { } sought)
+            WalkTo(fight, self, sought);
+        else if (off && steps.FirstOrDefault() is { Previous: not null } out_)
+            WalkTo(fight, self, out_);
     }
 
     private static bool WalkTo(Fight fight, Fighter self, Step destination)
@@ -424,7 +478,10 @@ public static class MonsterMind
         Step? centre = null, support = null;
         bool keepFacings = bursts.Any(run => Directional(run.Spell.Effects[0]));
         int bestHits = 0;
-        foreach (Step here in options.Count > 0 || bursts.Length > 0 || plans.Support.Count > 0 ? Reachable(fight, self, keepFacings) : [])
+        // What it keeps off it goes over only when there is nothing it can do otherwise; the edge is never the way to anywhere.
+        bool Useful(Step step) => step.Previous is not null && options.Concat(plans.Support).Any(o => o.Spell.Cost <= step.Action && o.Spell.MovementCost <= step.Movement && fight.InReach(self, o.Spell, step.Cell, o.Target));
+        bool careful = fight.Zones.Any(zone => zone.IsKeptOffBy(self, fight.NumberOf(self.Team) == 0)) && (bursts.Length > 0 || options.Count + plans.Support.Count == 0 || Reachable(fight, self, careful: true).Any(Useful) || !Reachable(fight, self).Any(Useful));
+        foreach (Step here in options.Count > 0 || bursts.Length > 0 || plans.Support.Count > 0 ? Reachable(fight, self, keepFacings, careful) : [])
         {
             bool CanReach((Cell Target, FightSpell Spell) o) => o.Spell.Cost <= here.Action && o.Spell.MovementCost <= here.Movement
                 && fight.InReach(self, o.Spell, here.Cell, o.Target);
@@ -465,8 +522,9 @@ public static class MonsterMind
         foreach (var enemy in enemies)
         {
             // As far as beside it: from edge to edge, when one of the two is big.
-            var way = fight.Arena.Way(self.Cell, cell => Arena.Distance(cell, enemy.Cell, self.Radius + enemy.Radius) <= 1
-                && (self.Radius + enemy.Radius > 0 || fight.Arena.Around(cell).Contains(enemy.Cell)), cell => !fight.HasRoom(self, cell));
+            bool Beside(Cell cell) => Arena.Distance(cell, enemy.Cell, self.Radius + enemy.Radius) <= 1
+                && (self.Radius + enemy.Radius > 0 || fight.Arena.Around(cell).Contains(enemy.Cell));
+            var way = fight.Arena.Way(self.Cell, Beside, cell => !fight.HasRoom(self, cell) || KeepsOff(fight, self, cell)) ?? fight.Arena.Way(self.Cell, Beside, cell => !fight.HasRoom(self, cell));
             if (way is not null)
                 return way.Count > 1 && fight.Walk(self, way);
         }
