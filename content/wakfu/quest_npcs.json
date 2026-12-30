@@ -19,7 +19,7 @@
     {"name": "Bay Toven", "kind": 4069, "world": 527, "x": -219, "y": -46, "altitude": 5, "direction": 3, "dialog": 0},
     {"name": "Ruel Stroud", "kind": 4573, "world": 527, "x": -25, "y": 2, "altitude": 0, "direction": 3, "dialog": 0, "dialogs": [4150]},
     {"name": "Goultard", "kind": 4688, "world": 527, "x": 11, "y": 155, "altitude": 0, "direction": 3, "dialog": 0, "dialogs": [7119, 7128, 7129, 7142, 5348, 4149, 6924]},
-    {"name": "Tristepin", "kind": 4687, "world": 527, "x": 11, "y": 159, "altitude": 0, "direction": 7, "dialog": 0},
+    {"name": "Tristepin", "kind": 4687, "world": 527, "x": 11, "y": 159, "altitude": 0, "direction": 7, "dialog": 4191, "says": [{"dialog": 4148, "when": "GetAchievementCategoryRunningCount(682)>= 1"}, {"dialog": 4191, "when": "GetAchievementCategoryRunningCount(682) <= 0"}]},
     {"name": "Pascal Liko", "kind": 5773, "world": 527, "x": 29, "y": -37, "altitude": 4, "direction": 3, "when": "IsAfter(29,07,2025,10,00,00) and IsBefore(28,10,2025,10,00,00)", "dialog": 0, "dialogs": [6874]},
     {"name": "Donalangelo", "kind": 2542, "world": 546, "x": -9, "y": -6, "altitude": 3, "direction": 3, "dialog": 0, "dialogs": [7156, 7155]},
     {"name": "Wa Wabbit", "kind": 2685, "world": 592, "x": -14, "y": 7, "altitude": 5, "direction": 3, "dialog": 0, "dialogs": [5861, 5866, 6102]},

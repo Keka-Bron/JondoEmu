@@ -554,7 +554,21 @@ public sealed class QuestTests : IAsyncLifetime
         Assert.DoesNotContain(people, n => n.Kind == 4691);
         if (MapTests.Client is not { } folder) return;
         Assert.True(new WorldMaps(folder).CanStand(new Place(527, pupil.X, pupil.Y, pupil.Altitude)));
-        Assert.Equal(pupil.Kind, Dialog.All(folder)[7125].Speaker);
+        var dialogs = Dialog.All(folder);
+        Assert.Equal(pupil.Kind, dialogs[7125].Speaker);
+        var content = NpcContent.Load(new WakfuSettings().ContentFolder);
+        foreach (var greeting in pupil.Says)
+        {
+            Assert.Equal(dialogs[greeting.Dialog].When, greeting.When);
+            int current = greeting.Dialog;
+            foreach (int next in new[] { 6136, 6137, 6138, 6139, 6140 })
+            {
+                var reply = Assert.Single(dialogs[current].Replies, r => r.Kind == 1);
+                Assert.Equal(next, content.Replies[reply.Id]);
+                current = next;
+            }
+            Assert.Contains(Assert.Single(dialogs[current].Replies).Id, content.Endings);
+        }
     }
 
     [Fact]
