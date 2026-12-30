@@ -3,13 +3,13 @@ using Jondo.Wakfu.Server.Data;
 
 namespace Jondo.Wakfu.Server.Fights;
 
-/// <summary>What stays on the ground of a fight and acts on whoever starts a turn there, comes in or goes out.</summary>
+/// <summary>What stays on the ground of a fight and acts on whoever starts or ends a turn there, comes in or goes out.</summary>
 public sealed partial class Fight
 {
     /// <summary>What makes areas act, by the client's numbers.</summary>
     private static class GroundEvent
     {
-        public const int TurnStart = 10000, ComesIn = 10001, GoesOut = 10002, IsPutUnder = 10006, StopsIn = 10008, IsCleared = 10011, IsBroken = 10014;
+        public const int TurnStart = 10000, ComesIn = 10001, GoesOut = 10002, IsPutUnder = 10006, StopsIn = 10008, IsCleared = 10011, IsBroken = 10014, TurnEnd = 10016;
     }
 
     private readonly List<Zone> _zones = [];
@@ -281,10 +281,10 @@ public sealed partial class Fight
         }
     }
 
-    private void StandsAtTurnStart(Fighter fighter)
+    internal void OnTurnGround(Fighter fighter, bool starting)
     {
         foreach (Zone zone in _zones.Where(each => each.Touches(fighter)).ToList())
             if (zone.Touches(fighter))
-                Act(zone, fighter, GroundEvent.TurnStart);
+                Act(zone, fighter, starting ? GroundEvent.TurnStart : GroundEvent.TurnEnd);
     }
 }

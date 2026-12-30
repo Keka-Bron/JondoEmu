@@ -1099,6 +1099,8 @@ public sealed partial class Fight
         {
             var (action, movement) = fighter.Spent;
             if (fighter.Present)
+                OnTurnGround(fighter, starting: false);
+            if (fighter.Present)
                 Raise(FightEvent.TurnEnd, fighter);
             var (actionNow, movementNow) = fighter.Spent;
             fighter.Rest(Math.Max(0, actionNow - action), Math.Max(0, movementNow - movement));
@@ -1169,7 +1171,7 @@ public sealed partial class Fight
             if (fighter.Present && goesOn is null)
                 Raise(FightEvent.AnyTurnStart, fighter);
             if (fighter.Present && goesOn is null)
-                StandsAtTurnStart(fighter);
+                OnTurnGround(fighter, starting: true);
             Tell(new FightActionsEnd(Id));
             if (Finish())
                 return;

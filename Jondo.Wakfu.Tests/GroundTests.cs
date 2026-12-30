@@ -69,6 +69,24 @@ public sealed class GroundTests
     }
 
     [Fact]
+    public void A_single_charge_like_milk_slek_waits_until_the_occupant_finishes_the_turn()
+    {
+        var row = Glyph(10016) with { Times = 1 };
+        FightSpell spell = Leaves(row, 3, Does(EffectKind.FireDamage, Enemy, 10));
+        var (fight, me, one, other) = Met(spell, (3, 0), (9, 0));
+        Assert.True(fight.Cast(me, spell, one.Cell));
+        fight.OnTurnGround(one, starting: true);
+        fight.OnTurnGround(other, starting: false);
+        Assert.Equal(100, one.Health);
+        Assert.Single(fight.Zones);
+        fight.OnTurnGround(one, starting: false);
+        Assert.Equal(90, one.Health);
+        Assert.Empty(fight.Zones);
+        fight.OnTurnGround(one, starting: false);
+        Assert.Equal(90, one.Health);
+    }
+
+    [Fact]
     public void It_goes_with_the_turns_of_who_left_it()
     {
         FightSpell spell = Leaves(Glyph(TurnStart), 1, Does(EffectKind.FireDamage, Enemy, 10));
