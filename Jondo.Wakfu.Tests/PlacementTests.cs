@@ -24,7 +24,12 @@ public sealed class PlacementTests
         Assert.Equal(3, placements.Length);
         foreach (var placement in placements)
         {
-            var arena = Arena.Of(placement, maps, (x, y) => plan.GatesAt(x, y).Any());
+            var arena = dungeons.FieldOf(dungeons.AreasOf(1087).Single(area => area.Placement == placement))!;
+            if (placement.Room == 1)
+            {
+                Assert.All(arena.All, cell => Assert.True(cell.X >= 33));
+                Assert.All(placement.Players.Concat(placement.Monsters), pos => Assert.NotNull(arena.At(pos.X, pos.Y)));
+            }
             Assert.NotNull(arena.Share(placement));
             Assert.Contains(arena.All, arena.IsEdge);
             Assert.DoesNotContain(arena.All, cell => arena.SideOf(cell) is not null && arena.IsEdge(cell));

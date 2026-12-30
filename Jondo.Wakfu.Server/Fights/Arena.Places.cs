@@ -14,7 +14,10 @@ public sealed partial class Arena
 
     /// <summary>The ground of a fight whose cells are those the game has.</summary>
     public static Arena Of(Placement placement, WorldMaps? maps, Func<int, int, bool>? shut = null, Func<Cell, bool>? taken = null) =>
-        new(placement.Start, maps, centre: placement.Middle, shut: shut, taken: taken)
+        new(placement.Start, maps, centre: placement.Middle,
+            // The western spectator gallery is walkable outside combat.
+            shut: placement is { World: 1087, Room: 1 } ? (x, y) => x < 33 || shut?.Invoke(x, y) == true : shut,
+            taken: taken)
         {
             _deployment = placement.World == 1087 ? [.. placement.Players, .. placement.Monsters] : null
         };
