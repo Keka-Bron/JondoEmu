@@ -1,5 +1,6 @@
 using System;
 using System.Threading.Tasks;
+using System.Linq;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 
@@ -26,6 +27,19 @@ namespace Jondo.Unity.Server.Handlers
             var added = AppearanceUnlocks.Add(account, unlock.Kind, unlock.Ids);
             if (added.Count == 0)
             {
+                // An empty insert result can also be a storage failure. Only report
+                // ownership after reading every id back from the account.
+                var owned = AppearanceUnlocks.All(account, unlock.Kind);
+                if (!unlock.Ids.All(owned.Contains)) return true;
+                await CosmeticCollectionHandler.SendAsync(session);
+                await session.SendAsync(InfoMessages.Notice(session.State.Language switch
+                {
+                    "fr" => "Cette apparence est déjà débloquée sur ton compte. Retrouve-la dans Apparences. Ton objet est conservé.",
+                    "es" => "Esta apariencia ya está desbloqueada en tu cuenta. Búscala en Apariencias. Conservas el objeto.",
+                    "pt" => "Esta aparência já foi desbloqueada na sua conta. Confira em Aparências. O item foi mantido.",
+                    "de" => "Dieses Aussehen ist für dein Konto bereits freigeschaltet. Der Gegenstand bleibt im Inventar.",
+                    _ => "This appearance is already unlocked on your account. Check Appearances. Your item was kept."
+                }));
                 Console.WriteLine($"[Appearances] {SessionContext.State.CharacterName} already has what {item.Template} unlocks.");
                 return true;
             }
