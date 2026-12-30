@@ -41,6 +41,41 @@ namespace Jondo.Unity.Tests.World
         }
 
         /// <summary>
+        /// Koutoulou's Temple in a world whose MapScrolls names no corridor, as a newer client's import
+        /// leaves it: the maps' own neighbours still say which room follows which, and its boss waits in
+        /// the Final Room, which has no number, not in the Fourth. A row that names some is left alone.
+        /// </summary>
+        [Fact]
+        public void Rooms_without_corridors_in_the_world_take_them_from_the_maps_neighbours()
+        {
+            var rooms = new List<long> { 1000, 2000, 3000, 4000, 5000 };
+            var names = new Dictionary<long, string>
+            {
+                [1000] = "Temple - First Room", [2000] = "Temple - Second Room", [3000] = "Temple - Third Room",
+                [4000] = "Temple - Fourth Room", [5000] = "Temple - Final Room",
+            };
+            var kept = (Right: 7L, Bottom: 0L, Left: 0L, Top: 0L);
+            var scrolls = rooms.ToDictionary(r => r, _ => (Right: 0L, Bottom: 0L, Left: 0L, Top: 0L));
+            scrolls[9000] = kept;
+            string file = Path.GetTempFileName();
+            try
+            {
+                File.WriteAllText(file, "{" + string.Join(",", rooms.Append(9000).Select(r =>
+                    $"\"{r}\":{{\"right\":{r + 500},\"bottom\":{r + 1},\"left\":{r - 500},\"top\":{r + 257}}}")) + "}");
+                DungeonManager.CorridorsTheWorldLacks(rooms.Append(9000), scrolls, file);
+            }
+            finally { File.Delete(file); }
+
+            var temple = new DungeonManager.Dungeon { Id = 98 };
+            temple.Rooms.AddRange(new long[] { 5000, 1000, 2000, 3000, 4000 });
+            DungeonManager.OrderRoom(temple, names, scrolls, new Dictionary<int, HashSet<long>>());
+
+            Assert.Equal(kept, scrolls[9000]);
+            Assert.Equal(rooms, temple.Rooms);
+            Assert.Equal(5000, temple.LastRoom);
+        }
+
+        /// <summary>
         /// A room split over two maps, «Fourth Room» and «Fourth Room II»: the second map just after
         /// the first. Two rooms with one number used to leave Shadow's Pyramid in the catalogue's
         /// list, which starts in its Fourth Room.

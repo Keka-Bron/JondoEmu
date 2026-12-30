@@ -32,6 +32,7 @@ CELL, INTERACTIVE = 8, 32
 SUNS = {3507, 3518, 3519, 3520, 3521, 3522}
 USE_SKILL = 114  # TeleportManager.UseSkill: what every catalogue route is declared with
 GENERIC_TYPE, STEPPED_TYPE = 0, -1
+MIDDLE = 287  # the cell in the middle of a map
 
 
 def read(streaming):
@@ -119,12 +120,42 @@ def distance(a, b):
     return abs(xa - xb) + abs(ya - yb)
 
 
-def teleports(edges, elements, walkable, maps, rooms, version):
+def crossed(edges, dungeons):
+    """The dungeon rooms walked through with no fight, as (room, cellar, doors) of each: a room with a hole in its
+    floor (a cell passage) to a cellar whose only way within the dungeon is the ladder back up, and with a door of
+    its own on to another room. doors: (from, to, element) of the ladder and of that door.
+
+    A room that is fought has no door in the graph, its win leads on; one with a door and a fall is crossed: the
+    Tofu House's second room, the Bworks' cell, the Scaraleaf Dungeon's second room. Only ways open to anybody
+    count: one under a criterion is a riddle's."""
+    ways = defaultdict(set)
+    for source, target, transitions in edges:
+        for t in transitions:
+            if t['type'] in (CELL, INTERACTIVE) and not t['criterion'] and source != target:
+                ways[(source, target, t['type'])].add(t['element'])
+    found = []
+    for rooms in dungeons:
+        for room in rooms:
+            for cellar in rooms:
+                if (room, cellar, CELL) not in ways or (cellar, room, INTERACTIVE) not in ways:
+                    continue
+                if any((cellar, other, kind) in ways for other in rooms if other != room for kind in (CELL, INTERACTIVE)):
+                    continue
+                doors = [(room, other, element) for other in rooms if other not in (room, cellar)
+                         for element in sorted(ways.get((room, other, INTERACTIVE), ()))]
+                if len(doors) == 1:
+                    ladder = min(ways[(cellar, room, INTERACTIVE)])
+                    found.append((room, cellar, [(cellar, room, ladder)] + doors))
+    return found
+
+
+def teleports(edges, elements, walkable, maps, rooms, version, dungeons=()):
     """The catalogue (schema 1, as TeleportManager imports it) of the graph's interactive and sun passages.
 
     elements: {map: [{e, c, g}]}, the client's own (datos/interactive_elements.json); walkable: {map: [cells]};
     maps: the ids of the client's maps; rooms: the dungeon rooms, where a new passage is not taken from the
-    graph (the end of a fight moves between rooms)."""
+    graph (the end of a fight moves between rooms); dungeons: the rooms of each dungeon, whose crossed rooms
+    have no fight to move on from and do take their doors from it."""
     count = defaultdict(int)
     # A transition gated to another map (Pm) is that map's: from this one it is neither a route nor a way back.
     raw, edges = edges, []
@@ -216,6 +247,19 @@ def teleports(edges, elements, walkable, maps, rooms, version):
                                     'reverse-element-approx', **extra))
                 count['enabledRoutes'] += 1
 
+    # The door on arrives where a win would, the middle of the map; the ladder beside the hole, never in it.
+    known = {(row['sourceMapId'], row['elementId']) for row in routes}
+    for room, cellar, doors in crossed(edges, dungeons):
+        hole = next(t['cell'] for a, b, ts in edges if (a, b) == (room, cellar) for t in ts if t['type'] == CELL)
+        for source, target, element_id in doors:
+            element = placed.get((source, element_id))
+            if element is None or target not in maps or (source, element_id) in known:
+                continue
+            known.add((source, element_id))
+            near = hole if target == room else MIDDLE
+            routes.append(route(source, element, target, arrival(target, [-1 - near]), GENERIC_TYPE, '', 'crossed-room-approx'))
+            count['enabledRoutes'] += 1
+
     for source, target, transitions in edges:
         for t in transitions:
             if t['type'] != CELL or t['cell'] < 0:
@@ -247,6 +291,7 @@ def teleports(edges, elements, walkable, maps, rooms, version):
             'reverse-element-approx, the cell of the element (or the free cell nearest the star) leading back;',
             'cell-transition-approx, a sun stepped on, the same. ambiguous: one element, several destinations;',
             'switched off, -1 where no way back gives an arrival. criterion is the client\'s, as it writes it.',
+            'crossed-room-approx: the door and the ladder of a dungeon room walked through with no fight.',
             'Pm is the map the player stands on: a transition gated to another map is left out (otherMapsTransitions),',
             'and of an element\'s destinations the one gated to its own map is enabled, the rest stay ambiguous.',
             'graphSkillId is the client\'s skill; graphCellId the graph\'s cell where it is not the element\'s.'],

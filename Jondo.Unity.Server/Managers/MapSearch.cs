@@ -82,6 +82,9 @@ namespace Jondo.Unity.Server.Managers
                 var index = new List<(Place Place, string Folded)>();
                 foreach (var map in MapManager.Maps.Values)
                 {
+                    // A fight's board has the name of its dungeon and no place in the world: whoever was sent to
+                    // one stood in a room with no monsters, nobody to talk to and no way out.
+                    if (MapManager.IsArena(map.MapId)) continue;
                     string sub = subAreaNames.TryGetValue(map.SubAreaId, out var s) ? s : "";
                     string area = areaOfSubArea.TryGetValue(map.SubAreaId, out int a) && areaNames.TryGetValue(a, out var n) ? n : "";
                     var place = new Place(map.MapId, map.PosX, map.PosY, area, sub, map.Outdoor);

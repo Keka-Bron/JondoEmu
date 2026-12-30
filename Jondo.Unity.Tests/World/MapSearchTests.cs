@@ -51,6 +51,22 @@ namespace Jondo.Unity.Tests.World
             Assert.Equal(Jail.MapId, MapSearch.Find(Jail.MapId.ToString()).First().MapId);
         }
 
+        /// <summary>
+        /// The rooms of a dungeon and not the boards of their fights, which have its name too: whoever was sent
+        /// to one stood in an empty room at [0,0].
+        /// </summary>
+        [Fact]
+        public void The_board_of_a_fight_is_no_place_to_go()
+        {
+            if (!WorldLoaded()) return;
+
+            long[] rooms = { 94110720, 94111744, 94112768, 94113792 };   // the Scaraleaf Dungeon's first ones
+            var found = MapSearch.Find("escarahojas", 1000).Select(p => p.MapId).ToHashSet();
+            Assert.Superset(rooms.ToHashSet(), found);
+            Assert.DoesNotContain(found, MapManager.IsArena);
+            Assert.DoesNotContain(MapSearch.Find("0,0", 5000), p => MapManager.IsArena(p.MapId));
+        }
+
         [Fact]
         public void Nothing_typed_finds_nothing()
         {

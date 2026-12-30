@@ -121,7 +121,7 @@ public static class CharacterLookBuilder
         int bodyId = overrides.BodyId ?? (owner > 0 ? Wardrobe.BodyOf(owner) : 0);
         var body = BuildBodyLook(breed, BodyTable.SkinFor(bodyId, character.Breed, character.Sex),
             HeadTable.SkinFor(overrides.HeadId ?? character.HeadId, character.Breed, character.Sex),
-            colors, scales, equipment, garments);
+            colors, scales, equipment, garments, character.Sex);
 
         // Apply custom skin with admin-only .skin command, if provided
         if (owner > 0 && TrialSkins.TryGetValue(owner, out int trial) && !body.Skins.Contains(trial))
@@ -195,7 +195,7 @@ public static class CharacterLookBuilder
     /// <summary>All state is explicit here: no session, wardrobe, equipment or size queries.</summary>
     private static EntityLook BuildBodyLook(BreedLookCatalog.BreedLook? breed, int bodySkin, int headSkin,
         IReadOnlyList<int> colors, IReadOnlyList<int> scales,
-        IReadOnlyList<(int Slot, int Template)> equipment, IReadOnlyList<Wardrobe.Worn> garments)
+        IReadOnlyList<(int Slot, int Template)> equipment, IReadOnlyList<Wardrobe.Worn> garments, int sex)
     {
         var skins = breed != null ? Ints(breed.Skins).ToList() : new List<int>();
         // The first skin selects the humanoid rig; the selected body must replace it in place.
@@ -227,7 +227,7 @@ public static class CharacterLookBuilder
         foreach (var garment in garments)
         {
             if (garment.Hidden || garment.Slot is Cosmetics.SlotMount or Cosmetics.SlotPet) continue;
-            foreach (int skin in Cosmetics.SkinsOf(garment.Gid, GarmentVariant(garment)))
+            foreach (int skin in Cosmetics.SkinsOf(garment.Gid, GarmentVariant(garment), sex))
                 if (skin > 0 && !skins.Contains(skin)) skins.Add(skin);
         }
         return new(colors, LookType, breed?.Bones ?? 1, scales, skins, []);

@@ -492,6 +492,8 @@ namespace Jondo.Unity.Server.Managers
                 return 0;
             }
 
+            CorridorsTheWorldLacks(_byId.Values.SelectMany(d => d.Rooms), scrolls, Paths.MapNeighboursJson);
+
             var questBossRooms = BossRoomsTheQuestsName();
             QuarryTheQuestsName();
 
@@ -500,6 +502,33 @@ namespace Jondo.Unity.Server.Managers
                 changed += OrderRoom(dungeon, names, scrolls, questBossRooms);
 
             return changed;
+        }
+
+        /// <summary>
+        /// The corridors of the rooms whose row in MapScrolls names none, from the maps' own neighbours.
+        /// </summary>
+        /// <remarks>
+        /// The corridor between two rooms is a map the world does not have, and it is only read to see
+        /// that both rooms name the same one. The import of a newer client keeps no destination that is
+        /// not a map, so there all of them were lost and the rooms in no numbered order went by the
+        /// catalogue: Koutoulou waited in the Fourth Room, and Al Howin's patch began at its last ones.
+        /// </remarks>
+        internal static void CorridorsTheWorldLacks(IEnumerable<long> rooms,
+            Dictionary<long, (long Right, long Bottom, long Left, long Top)> scrolls, string neighbours)
+        {
+            var lacking = rooms.Where(r => !scrolls.TryGetValue(r, out var row) || row == default).ToHashSet();
+            if (lacking.Count == 0 || !File.Exists(neighbours)) return;
+            try
+            {
+                using var document = JsonDocument.Parse(File.ReadAllText(neighbours));
+                foreach (long room in lacking)
+                    if (document.RootElement.TryGetProperty(room.ToString(), out var row))
+                        scrolls[room] = (Long(row, "right"), Long(row, "bottom"), Long(row, "left"), Long(row, "top"));
+            }
+            catch (Exception ex) when (ex is IOException or JsonException or InvalidOperationException)
+            {
+                Console.WriteLine($"[DungeonManager] Could not read the maps' neighbours to order the rooms: {ex.Message}");
+            }
         }
 
         internal static int OrderRoom(Dungeon dungeon, Dictionary<long, string> names,

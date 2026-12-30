@@ -139,6 +139,30 @@ public sealed class CharacterLookConfigurationTests : IDisposable
         Assert.Equal(new[] { 5881, HeadTable.SkinFor(character.HeadId, character.Breed, character.Sex), skin }, look.Skins);
     }
 
+    /// <summary>
+    /// A costume is drawn once for each sex: a man was given the woman's, the one the captures wore. The
+    /// living costume (30841, 3) goes the same way; one with a single drawing (27940) is everybody's.
+    /// </summary>
+    [Theory]
+    [InlineData(31057, 0, 0, 5575)]
+    [InlineData(31057, 0, 1, 5576)]
+    [InlineData(34264, 0, 0, 6043)]
+    [InlineData(34264, 0, 1, 6042)]
+    [InlineData(30841, 3, 0, 5264)]
+    [InlineData(30841, 3, 1, 5265)]
+    [InlineData(27940, 0, 0, 4885)]
+    [InlineData(27940, 0, 1, 4885)]
+    public void A_costume_is_cut_for_the_sex_of_who_wears_it(int costume, int variant, int sex, int skin)
+    {
+        var who = new DbCharacter { Id = character.Id, Breed = character.Breed, Sex = sex };
+        var look = CharacterLookBuilder.Build(who, CharacterLookPurpose.PresetAppearance, new()
+        {
+            Equipment = [],
+            Garments = [new(Cosmetics.SlotCostume, variant == 0 ? costume : costume * 1000L + variant, costume, false)],
+        });
+        Assert.Equal(skin, look.Skins[^1]);
+    }
+
     [Fact]
     public void Explicit_empty_overrides_remove_clothes_and_colors_without_inheriting_live_state()
     {

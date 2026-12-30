@@ -114,6 +114,8 @@ namespace Jondo.Unity.Server.Managers
         private static readonly Dictionary<int, Dictionary<int, int[]>> _variants
             = new Dictionary<int, Dictionary<int, int[]>>();
         private static readonly int[] _ninguna = Array.Empty<int>();
+        // The skins drawn once for each body, by the measured one (a woman's) with the man's beside it.
+        private static readonly Dictionary<int, int> _male = new Dictionary<int, int>();
         private static readonly Dictionary<int, PieceLook> _mounts = new Dictionary<int, PieceLook>();
         private static readonly Dictionary<int, PieceLook> _pets = new Dictionary<int, PieceLook>();
         private static readonly Dictionary<int, int> _auras = new Dictionary<int, int>();
@@ -269,6 +271,7 @@ namespace Jondo.Unity.Server.Managers
                 var root = doc.RootElement;
 
                 ReadSkins(root, "skins", _skins);
+                ReadPairs(root, "male", _male);
                 ReadPairs(root, "auras", _auras);
                 ReadPairs(root, "slots", _slots);
                 ReadLooks(root, "pets", _pets);
@@ -484,6 +487,19 @@ namespace Jondo.Unity.Server.Managers
             // A mimisymbic: a real item worn as an appearance one shows the real item's skin.
             int real = EquipmentSkins.SkinOf(gid);
             return real > 0 ? new[] { real } : _ninguna;
+        }
+
+        /// <summary>
+        /// The same skins for whoever wears it. What covers the whole body -- the costumes and the living
+        /// objects that imitate them -- is drawn once for each sex under neighbouring ids; the captures the
+        /// table was measured on wore the woman's, and every man was given it too.
+        /// </summary>
+        /// <param name="sex">The character's: 0 a man, 1 a woman.</param>
+        public static IReadOnlyList<int> SkinsOf(int gid, int variant, int sex)
+        {
+            var skins = SkinsOf(gid, variant);
+            return sex == 0 && skins.Any(_male.ContainsKey)
+                ? skins.Select(skin => _male.GetValueOrDefault(skin, skin)).ToArray() : skins;
         }
 
         /// <summary>

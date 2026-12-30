@@ -585,9 +585,13 @@ def from_maps(data, tables, assets, streaming, known):
     counts = dict(map_elements=sum(len(row) for row in elements.values()))
     edges = world_graph.read(streaming)
     if edges is not None:
-        rooms = {room for row in tables('dungeons').values() for room in row['mapIds']}
+        dungeons = {str(key): row['mapIds'] for key, row in tables('dungeons').items()}
+        rooms = {room for row in dungeons.values() for room in row}
+        empty = {key: [room for one in world_graph.crossed(edges, [row]) for room in one[:2]] for key, row in dungeons.items()}
+        rewrite('dungeons.json', lambda old: {key: {**row, **({'empty': empty[key]} if empty.get(key) else {})}
+                                              for key, row in old.items()})
         graph = world_graph.teleports(edges, elements, {key: row['walk'] for key, row in maps.items()},
-                                      {int(key) for key in maps}, rooms, client_version(tables))
+                                      {int(key) for key in maps}, rooms, client_version(tables), dungeons.values())
         rewrite('interactive_teleports_worldgraph_client.json', lambda old: graph)
         counts['world_graph_routes'] = graph['enabledRoutes']
     return counts

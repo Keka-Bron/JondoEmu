@@ -167,6 +167,25 @@ class NovemberAssetsTests(unittest.TestCase):
         # 12 has no way back: no arrival, no route.
         self.assertEqual([graph[k] for k in ('withoutReturnPath', 'ambiguous', 'enabledRoutes')], [1, 2, 4])
 
+    def test_a_dungeon_room_with_a_hole_and_a_door_is_crossed(self):
+        def used(element, cell, criterion=''):
+            return dict(type=world_graph.INTERACTIVE, skill=184, criterion=criterion, cell=cell, element=element)
+
+        def fall(cell):
+            return dict(type=world_graph.CELL, skill=-1, criterion='', cell=cell, element=-1)
+        # 2 has a hole to 3, whose ladder climbs back, and a door on to 4. 5 falls to 6 and is not left by any
+        # door: it is fought. 8's door asks for something: a riddle, not a way.
+        edges = [(2, 3, [fall(384)]), (3, 2, [used(30, 230)]), (2, 4, [used(20, 267)]),
+                 (5, 6, [fall(300)]), (6, 5, [used(60, 200)]),
+                 (8, 9, [fall(300)]), (9, 8, [used(90, 200)]), (8, 10, [used(80, 210, 'MI=1,1')])]
+        dungeons = [[1, 2, 4, 3], [5, 6, 7], [8, 9, 10]]
+        self.assertEqual([one[:2] for one in world_graph.crossed(edges, dungeons)], [(2, 3)])
+        elements = {'2': [dict(e=20, c=267, g=1)], '3': [dict(e=30, c=230, g=2)]}
+        rooms = {room for row in dungeons for room in row}
+        graph = world_graph.teleports(edges, elements, {'2': [384, 385, 100], '4': [287, 300]}, rooms, rooms, '9.9', dungeons)
+        self.assertEqual([(r['sourceMapId'], r['elementId'], r['destinationMapId'], r['destinationCellId'], r['enabled'])
+                          for r in graph['routes']], [(2, 20, 4, 287, True), (3, 30, 2, 385, True)])
+
     def test_a_shared_door_takes_the_transition_gated_to_its_own_map(self):
         # Pm is the map the player stands on (the Keleto canals hang every map's door on each map's element).
         self.assertEqual([world_graph.on_map(c, 8) for c in ('Pm=8', 'IS=0&IS=0&Pm=7', '(Pm=7|Pm=8)&Qf=1', 'Pm!8', 'SR=5', '')],
