@@ -279,7 +279,7 @@ public static class MonsterMind
     {
         if (self.Summoner is not null || self.Who.Breed <= 0 || fight.Against?.Area.Boss != self.Who.Breed)
             return null;
-        foreach (FightSpell known in self.Castable.Where(spell => !spell.Hurts && (spell.Cooldown >= Long || spell.Cooldown == -1) && self.HasLeft(spell, self.Cell)))
+        foreach (FightSpell known in self.Castable.Where(spell => !spell.Hurts && (spell.Cooldown >= Long || spell.Cooldown == -1) && self.HasLeft(spell, self.Cell) && !Slays(spell)))
         {
             IEnumerable<Cell> aims = known.OnFreeCellOnly ? fight.Arena.Nearest(enemies[0].Cell).Where(fight.IsFree) : enemies.Select(enemy => fight.NearestOf(enemy, self.Cell)).Prepend(self.Cell);
             foreach (Cell aim in aims)
@@ -393,6 +393,12 @@ public static class MonsterMind
                 return new SpellRun(fight, known).SummonedBy(self, effect) is not null ? (cell, known) : null;
         return null;
     }
+
+    /// <summary>Whether a spell does away with somebody at once, whatever its health: Viktoria-Franka Enstein took the first player of all so, before it had played.</summary>
+    private static bool Slays(FightSpell spell) => spell.Effects.Any(effect => Kills(spell, effect, 4));
+
+    private static bool Kills(FightSpell spell, SpellEffect effect, int depth) =>
+        effect.Action is EffectAction.Kill or EffectAction.KnockOut || depth > 0 && spell.Inside(effect).Any(inner => Kills(spell, inner, depth - 1));
 
     /// <summary>
     /// Whether an effect of a spell that goes on oneself alone gathers a blow for all those around: it has the area, and the blow inside has none. The Ancestral Crackler

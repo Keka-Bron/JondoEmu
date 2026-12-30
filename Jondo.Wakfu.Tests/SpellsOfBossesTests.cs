@@ -149,6 +149,16 @@ public sealed class SpellsOfBossesTests
         Assert.Equal(91, enemy.Health);
     }
 
+    /// <summary>But not with what kills at once whoever it is aimed at, as Flesh and Blood of Viktoria-Franka Enstein (4944) does.</summary>
+    [Fact]
+    public void A_boss_does_not_begin_by_slaying_somebody()
+    {
+        FightSpell slays = Spell(Does(EffectAction.Kill, Enemy)) with { Uid = 3, Id = 3, Cost = 0, PerTurn = 1, Cooldown = 3 };
+        var (fight, me, _, enemy) = TacticsTests.Party(slays);
+        MonsterMind.Play(fight, me);
+        Assert.True(enemy.Alive);
+    }
+
     /// <summary>The platform that Vampyro raises at the start of each turn of the fight is one, however many turns there are.</summary>
     [Fact]
     public void What_blocks_a_cell_is_not_put_twice_on_it()
