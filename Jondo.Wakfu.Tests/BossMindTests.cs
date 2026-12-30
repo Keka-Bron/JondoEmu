@@ -9,6 +9,39 @@ namespace Jondo.Wakfu.Tests;
 public sealed class BossMindTests
 {
     [Theory]
+    [InlineData(4, true)]
+    [InlineData(5, false)]
+    public void Royal_piwi_keeps_four_AP_for_nearby_allies(int distance, bool helps)
+    {
+        if (MapTests.Client is not { } folder) return;
+        var here = new Place(1, 0, 0, 0);
+        var deck = new FightSpells(new SpellBook(folder));
+        var boss = deck.Of(Monster.All(folder)[1187], 40, -1, here) with { MovementPoints = 0 };
+        var friend = new Challenger(-2, ActorKind.Monster, 87, 25, here) { Health = 100 };
+        var foe = new Challenger(1, ActorKind.Player, 1, 20, here) { Health = 1000 };
+        var fight = new Fight(1, new Arena(here, null), [boss, friend], [foe, foe with { Id = 2 }],
+            new HandClock(), _ => Task.CompletedTask);
+        Fighter bird = fight.Fighters[0], ally = fight.Fighters[1];
+        bird.Cell = new Cell(0, 0, 0);
+        ally.Cell = new Cell(-distance, 0, 0);
+        fight.Fighters[2].Cell = new Cell(1, 0, 0);
+        fight.Fighters[3].Cell = new Cell(0, 1, 0);
+        MonsterMind.Play(fight, bird);
+        var quilt = boss.Spells.Single(s => s.Id == 1507);
+        Assert.Equal(helps, !bird.HasLeft(quilt, bird.Cell));
+        Assert.Equal(helps, ally.InState(4456) is not null);
+        Assert.Equal(helps, ally.InState(4457) is not null);
+        Assert.Null(bird.InState(4456));
+        Assert.All(fight.Fighters.Skip(2), enemy => Assert.Null(enemy.InState(4457)));
+        Assert.Contains(fight.Fighters.Skip(2), enemy => enemy.Health < 1000);
+        if (!helps) return;
+        bird.StartTurn();
+        Assert.False(bird.HasLeft(quilt, bird.Cell));
+        bird.StartTurn();
+        Assert.True(bird.HasLeft(quilt, bird.Cell));
+    }
+
+    [Theory]
     [InlineData(704, 50, 1, true)]
     [InlineData(4092, 39, 1, true)]
     [InlineData(704, 51, 1, false)]
