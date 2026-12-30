@@ -342,6 +342,24 @@
     "door": 1,
     "why": "The Tofu House as Dofus pour les noobs walks it («Donjon des Tofus»): room 2 holds no group to fight, only holes to keep out of; whoever falls in lands in the cellar and climbs back by the ladder. The client agrees: the Second Room (96206850) and its arena (96207882) flag one placement cell per team, where every fought room of the house flags ten, so it was never drawn for a fight; the 2.73 world graph's floor passage on its cell 371 drops to 96206852, «Tofu House - Basement», whose only element is a ladder (472840, cell 244, gfx 12311, the climbing ladder of other maps); the Second Room's only element is the gated door in its right-hand wall (472875, cell 248), which leads on to the Third Room (content/interactives/teleports.json). Both are walked through, so both are empty: the base's groups there were the subarea's, not the client's. The catalogue's other fields are the catalogue's; the cellar stands after the Second Room so that the boss room stays last. NOT DONE: the Tofus that wander the Second Room without fighting, and any hole but the graph's one."
   },
+  "45": {
+    "name": "Mazmorra de los Escarahojas",
+    "minLevel": 30,
+    "optimalLevel": 40,
+    "difficulty": 2,
+    "entrance": 88080387,
+    "exit": 88080899,
+    "rooms": [94110720, 94111744, 94111746, 94112768, 94113792, 94114816, 94115840],
+    "empty": [94111744, 94111746],
+    "bosses": [797],
+    "keyring": 1,
+    "required": [[8139, 1]],
+    "achievements": [48, 491, 660, 6153, 661],
+    "lobby": 1,
+    "autoGroup": 1,
+    "door": 1,
+    "why": "The Scaraleaf Dungeon as Dofus pour les noobs walks it («Donjon des Scarafeuilles»): room 2 is not a fight, it is crossed keeping out of the holes in its floor, and whoever falls climbs back up and tries again. The client's own world graph says the same, in 3.6.10.11 as in 3.8.2.5: the Second Room (94111744) has a door on to the Third (element 472868, cell 267) and a fall on cell 384 to 94111746, «Scaraleaf Dungeon - Basement», whose only way is its ladder back up (472837, cell 230); the rooms that are fought have no door in it. Both are walked through, so both are empty. The base's group stood on the hole itself (cell 384): clicking it dropped the player into the Basement, which came last in the catalogue's list, so its win led out of the dungeon. The two ways are in content/interactives/teleports.json. The Basement stands after the Second Room so that the boss room stays last; the catalogue's other fields are the catalogue's. NOT DONE: the catalogue also lists 94109696, «Entrance», a room only crossed on the way to the First; the keeper leads straight to the First Room, as before, so it is left out. Nor any hole but the graph's one."
+  },
   "50": {
     "name": "Tofullinero Real",
     "minLevel": 110,
