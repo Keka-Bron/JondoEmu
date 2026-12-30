@@ -94,8 +94,29 @@ public sealed partial class Fight
             _drawn = arena.Share(first, second, CellsToStart, Math.Max(attackers.Count, defenders.Count), _lots = Places());
         Take(attackers.Skip(startsInPlace ? attackers.Count : 0).ToList(), 0, first);
         Take(defenders.Skip(startsInPlace ? defenders.Count : 0).ToList(), 1, second);
+        if (!startsInPlace && puzzle is null && !_drawn && placement is { FirstMonster: > 0 })
+            PlaceDefenders(placement);
         foreach (Fighter fighter in _fighters)
             fighter.Direction = Towards(fighter.Cell, _drawn ? _fighters.Where(each => each.Team != fighter.Team).MinBy(each => Arena.Distance(each.Cell, fighter.Cell))!.Cell : fighter.Team == 0 ? second : first);
+    }
+
+    // Preserve the initiative order and only reshuffle cells in this authored room.
+    private void PlaceDefenders(Placement placement)
+    {
+        Fighter[] side = [.. _fighters.Where(f => f.Team == 1)];
+        if (side.Any(f => f.Radius != 0) || side.FirstOrDefault(f => f.Who.Kind == ActorKind.Monster
+            && f.Who.Breed == placement.FirstMonster) is not { } boss)
+            return;
+        var (x, y) = placement.Monsters[0];
+        if (Arena.At(x, y) is not { } start || Arena.SideOf(start) != 1)
+            return;
+        Cell[] rest = [.. Arena.All.Where(cell => cell != start && Arena.SideOf(cell) == 1)];
+        if (rest.Length < side.Length - 1)
+            return;
+        Random.Shared.Shuffle(rest);
+        int next = 0;
+        foreach (Fighter fighter in side)
+            fighter.Cell = fighter == boss ? start : rest[next++];
     }
 
     /// <summary>Each one starts from where it is told, and there are no other cells to choose from.</summary>

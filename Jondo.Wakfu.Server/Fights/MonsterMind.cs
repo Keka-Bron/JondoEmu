@@ -52,6 +52,37 @@ public static class MonsterMind
         }
     }
 
+    // Royal Tofu and Claud Sharpe share the native deck. Only the opening positions
+    // decide whether the cry fires, even when a later move reaches the crowd.
+    private static void RoyalTofu(Fight fight, Fighter self)
+    {
+        bool Enemy(Fighter f) => f.Team != self.Team && f.Present && f.Visible && f.CarriedBy is null;
+        if (fight.Fighters.Count(f => Enemy(f) && f.Who.Kind == ActorKind.Player && self.DistanceTo(f) <= 2) >= 2
+            && self.Castable.FirstOrDefault(s => s.Id == 1155) is { } cry)
+            fight.Cast(self, cry, self.Cell);
+
+        bool moved = false;
+        for (int i = 0; i < MostCasts && !fight.Over && self.Present; i++)
+        {
+            Fighter[] rivals = [.. fight.Fighters.Where(Enemy).OrderBy(self.DistanceTo)];
+            if (rivals.Length == 0) return;
+            Fighter nearest = rivals[0];
+            if (!moved && self.DistanceTo(nearest) > 1 && self.MovementPoints > 0 && !self.Has(FightProperty.DoesNotMove))
+            {
+                moved = true;
+                var step = Reachable(fight, self).MinBy(s => (nearest.DistanceTo(s.Cell), -s.Action, -s.Movement));
+                if (step?.Previous != null && WalkTo(fight, self, step))
+                    continue;
+            }
+
+            bool Try(int id) => self.Castable.FirstOrDefault(s => s.Id == id) is { } spell
+                && rivals.Any(other => fight.Cast(self, spell, fight.NearestOf(other, self.Cell)));
+            if (5L * self.Health <= 4L * self.MostHealth && Try(5786))
+                continue;
+            if (!Try(5791)) return;
+        }
+    }
+
     public static void Play(Fight fight, Fighter self)
     {
         Act(fight, self);
@@ -64,6 +95,12 @@ public static class MonsterMind
         if (fight.Ball is { } ball)
         {
             PlayBall(fight, self, ball);
+            return;
+        }
+        if (self.Who is { Kind: ActorKind.Monster, Breed: 1259 or 4101 } && self.Summoner is null
+            && self.Castable.Any(s => s.Id == 5791))
+        {
+            RoyalTofu(fight, self);
             return;
         }
         if (fight.DefendingMilo && self.Team == 0 && self.Who.Breed == 4152)

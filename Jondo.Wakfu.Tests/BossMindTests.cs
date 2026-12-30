@@ -8,6 +8,34 @@ namespace Jondo.Wakfu.Tests;
 
 public sealed class BossMindTests
 {
+    [Theory]
+    [InlineData(1259, 100, 1, false, false)]
+    [InlineData(1259, 80, 1, false, true)]
+    [InlineData(4101, 81, 1, false, false)]
+    [InlineData(4101, 79, 1, false, true)]
+    [InlineData(1259, 100, 2, true, false)]
+    [InlineData(4101, 100, 2, true, false)]
+    public void Royal_tofus_use_the_opening_crowd_and_current_health(int breed, int hp, int nearby, bool cry, bool tear)
+    {
+        if (MapTests.Client is not { } folder) return;
+        var here = new Place(1, 0, 0, 0);
+        var deck = new FightSpells(new SpellBook(folder));
+        var boss = deck.Of(Monster.All(folder)[breed], 23, -1, here) with { Health = 100, MovementPoints = 0 };
+        var foe = new Challenger(1, ActorKind.Player, 1, 20, here) { Health = 1000 };
+        var fight = new Fight(1, new Arena(here, null), [boss], [foe, foe with { Id = 2 }],
+            new HandClock(), _ => Task.CompletedTask);
+        Fighter bird = fight.Fighters[0];
+        bird.Cell = new Cell(0, 0, 0);
+        bird.Rise(hp);
+        fight.Fighters[1].Cell = new Cell(1, 0, 0);
+        fight.Fighters[2].Cell = new Cell(0, nearby == 2 ? 2 : 3, 0);
+        MonsterMind.Play(fight, bird);
+        Assert.Equal(cry, !bird.HasLeft(boss.Spells.Single(s => s.Id == 1155), bird.Cell));
+        Assert.Equal(tear, !bird.HasLeft(boss.Spells.Single(s => s.Id == 5786), bird.Cell));
+        Assert.True(fight.Fighters[1].Health < 1000);
+        if (cry) Assert.Equal(3, fight.Fighters[1].Cell.X);
+    }
+
     private static FightSpell Scaled(int basis)
     {
         var group = Does(EffectAction.GroupByState, Enemy, 0, 0, 1, 0, 0, 0, 12, 0, 2, basis);
