@@ -195,6 +195,37 @@ public sealed class LevelBuildTests : IAsyncLifetime
         }
     }
 
+    /// <summary>For its client pets and mounts are of no level; what goes at the neck and in the place of the emblem has one like the rest.</summary>
+    [Fact]
+    public async Task A_level_build_keeps_a_mount_and_a_pet_of_any_level_with_its_equipment()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        var book = new ItemBook(folder);
+        Item Of(WornAt place, Func<Item, bool> which) => book.Items.Values.First(item => item.MostSockets == 0 && item.Set == 0 && which(item)
+            && book.Types.GetValueOrDefault(item.Type)?.Positions.Contains(place) == true);
+        Item mount = Of(WornAt.Mount, item => item.Level > 20 && book.Pets.ContainsKey(item.Id)), pet = Of(WornAt.Pet, item => book.Pets.ContainsKey(item.Id)),
+            low = Of(WornAt.Accessory, item => item.Level is > 0 and <= 20 && !LevelBracket.IsEmblem(item.Id)), high = Of(WornAt.Accessory, item => item.Level is > 20 and < 200 && !LevelBracket.IsEmblem(item.Id));
+        (FakeClient client, WakfuConnection side) = await EnterAsync(200);
+        using (client)
+        {
+            long Get(Item kind)
+            {
+                side.Belongings!.Add(kind.Id, 1, out _);
+                return side.Belongings.Bags.SelectMany(bag => side.Belongings.In(bag.Uid)).First(item => item.Kind == kind.Id).Uid;
+            }
+
+            int twenty = side.Builds!.All.Single(build => build is { IsFixed: true, Level: 20 }).Index;
+            Dictionary<int, long> all = new() { [(int)WornAt.Mount] = Get(mount), [(int)WornAt.Pet] = Get(pet), [Accessory] = Get(low) };
+            Assert.Equal(BuildSaved.Ok, await SaveAsync(client, side, twenty, 20, all));
+            Assert.Equal(all.OrderBy(each => each.Key), side.Builds.Find(twenty)!.Worn.OrderBy(each => each.Key));
+            Assert.Equal(BuildSaved.Ok, await SaveAsync(client, side, twenty, 20));                   // what is worn is not sent when it is the same
+
+            Assert.Equal(BuildSaved.SomeItemsLeftOut, await SaveAsync(client, side, twenty, 20, new(all) { [Accessory] = Get(high) }));
+            Assert.DoesNotContain(side.Builds.Find(twenty)!.Worn.Values, uid => side.Belongings!.Find(uid)!.Kind == high.Id);
+        }
+    }
+
     [Fact]
     public async Task An_emblem_goes_with_no_other_equipment()
     {

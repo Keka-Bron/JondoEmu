@@ -285,9 +285,20 @@ internal static partial class WebApi
 
     private static bool IsOpenWorld(string name) => Ids.Equals(name, ServerSettings.OpenWorldClientDll);
 
+    /// <summary>What is in the folder of mods, and what comes inside the server and has to be turned on.</summary>
+    private static ServerModDescription[] InstalledMods()
+    {
+        var found = ServerModLoader.ListInstalled(Paths.ModsDirectory);
+#if JONDO_MODERN_PROTOCOL
+        return found;
+#else
+        return [.. found, new ServerModDescription(AscensionMod.Id, "Ascension Seed", null, null, null, Author: "MaelHan")];
+#endif
+    }
+
     private static Reply Mods(Request request, bool change)
     {
-        var packages = ServerModLoader.ListInstalled(Paths.ModsDirectory);
+        var packages = InstalledMods();
         var packaged = packages.Select(p => p.ClientAsset).OfType<string>().ToHashSet(Ids);
         var settings = ServerSettings.Load();
         var serverFiles = packages.Select(p => p.ServerFile ?? (p.IsStandalone ? p.Id : null)).OfType<string>().ToHashSet(Ids);

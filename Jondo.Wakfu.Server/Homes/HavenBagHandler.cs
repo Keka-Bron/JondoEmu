@@ -165,15 +165,22 @@ public sealed class HavenBagHandler(IWakfuHavenBags store, WorldEntry worlds, It
     /// <summary>Somebody leaves the game: its bag stays only if it has said so.</summary>
     public Task QuitAsync(WakfuConnection client) => Around(client) is { Stays: false } ? PartAsync(client) : Task.CompletedTask;
 
-    /// <summary>Somebody has come into a world: out of its bag when it had left that open, or into it, where the client takes what locks it for shut.</summary>
+    /// <summary>
+    /// Somebody has come into a world: out of its bag when it had left that open, or into it, where the client takes what locks it for shut.
+    /// The client forgets the song as it clears the world it leaves (aHC.bH) and plays the one of a bag only when it is told of it (brn.dFx).
+    /// </summary>
     public async Task ArriveAsync(WakfuConnection client)
     {
         if (client.Character is not { } character)
             return;
         if (!IsAtHome(client))
             await PutAwayAsync(character.Id);
-        if (Around(client) is { } bag && LockOf(bag) is { } state)
+        if (Around(client) is not { } bag)
+            return;
+        if (LockOf(bag) is { } state)
             await client.SendAsync(state);
+        if (bag.Tune is { } tune)
+            await client.SendAsync(new HavenBagTune(tune));
     }
 
     private ElementChanges? LockOf(HavenBag bag) => scenery.Elements?.Of(HavenBag.World).Values.FirstOrDefault(each => each.Kind == ElementKind.HavenLock) is { } element

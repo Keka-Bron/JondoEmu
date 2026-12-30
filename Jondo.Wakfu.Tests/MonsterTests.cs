@@ -55,7 +55,7 @@ public sealed class MonsterTests
             {
                 Monster kind = kinds[id];
                 // In a story room some are fought by an action of theirs, and not by a click.
-                bool fought = kind.CanBeAttacked || area is { Staged: true, World: 889 } && kind.Actions.Any(action => action.Kind == 1);
+                bool fought = kind.CanBeAttacked || area.Staged && kind.Actions.Any(action => action.Kind == 1);
                 Assert.True(fought && kind.MinLevel <= area.MaxLevel, $"{area.Name}: {kind.Id}");
             });
             Assert.True(area.Name.Contains(": ") || told.Contains(area.Name) // what a quest asks for may be harmless

@@ -43,6 +43,9 @@ public sealed class ItemEffects(ItemBook items, SpellBook effects)
 
     public Item? KindOf(OwnedItem item) => items.Items.GetValueOrDefault(item.Kind);
 
+    /// <summary>Whether it does anything for who plays at a level.</summary>
+    public bool Fits(OwnedItem item, int level) => KindOf(item) is { } kind && items.Fits(kind, level);
+
     /// <summary>The effects of something on whoever wears it that count at a level.</summary>
     private void AddAt(Bonuses all, Item kind, int level, int times = 1)
     {

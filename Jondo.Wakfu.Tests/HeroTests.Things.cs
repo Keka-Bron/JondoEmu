@@ -466,6 +466,43 @@ public sealed partial class HeroTests
         Assert.Equal(-Enchanting.Cost(cost, 0), Shards());
     }
 
+    /// <summary>Its client asks for a table only for the sockets, for what is given up and for the bonuses that are changed or taken out.</summary>
+    [Fact]
+    public async Task What_a_hero_wears_gets_bonuses_and_sublimations_without_a_table()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        var book = new ItemBook(folder);
+        Item cape = book.Items[9495], bonus = book.Items.Values.First(item => item.SocketBonus is { Colour: SocketRolls.Red } rules && rules.HighestIn(cape.Level) >= 1),
+            sublimation = book.Items.Values.First(item => item.Sublimation is { IsSpecial: false });
+        _store.Save(Kept(_first) with { Place = new Place(527, 11, 12, 0) });
+        long uid = _store.Storage.Items.NextUid();
+        _store.Storage.Items.Save([new(uid, _hero, cape.Id) { Bag = OwnedItem.Worn, Place = (int)WornAt.Back, Charges = 5, Sockets = [.. Enumerable.Repeat(new Socket(SocketRolls.White), 4)] }], []);
+        int cost = bonus.SocketBonus!.ShardsFor(1);
+        Give(_first, Enchanting.Shards, 50 * cost);
+        Give(_first, sublimation.Id, 1);
+
+        using FakeClient client = await EnterWithHeroAsync();
+        async Task<EnchantingError> AskAsync(string request, WireWriter with, string answer)
+        {
+            await client.SayAsync(request, WorldChannel, with.ToArray());
+            return (EnchantingError)(await client.WaitForAsync(answer)).Byte();
+        }
+
+        WireWriter four = new WireWriter().Long(uid).Byte(4);
+        foreach (int socket in Enumerable.Range(0, 4))
+            _ = four.Byte(socket).Int(bonus.Id).Int(cost);
+        Assert.Equal(EnchantingError.None, await AskAsync("SocketBonusesRequest", four, "SocketBonusesDone"));
+        Assert.Equal(46 * cost, Has(_first).Count(Enchanting.Shards));
+        Assert.All(Has(_hero).Find(uid)!.Sockets, socket => Assert.Equal(new Socket(SocketRolls.White, bonus.Id, cost), socket));
+        Assert.Equal(EnchantingError.NotAtTable, await AskAsync("SocketBonusesRequest", new WireWriter().Long(uid).Byte(1).Byte(0).Int(0), "SocketBonusesDone"));
+        Assert.Equal(EnchantingError.NotAtTable, await AskAsync("SocketActionRequest", new WireWriter().Long(uid).Byte((int)SocketAction.Order), "SocketActionDone"));
+        Assert.Equal(EnchantingError.None, await AskAsync("SublimationPutRequest", new WireWriter().Long(uid).Int(sublimation.Id), "SublimationPut"));
+        Assert.Equal((sublimation.Id, 5), (Has(_hero).Find(uid)!.Sublimation, Has(_hero).Find(uid)!.Charges));
+        Assert.Equal(EnchantingError.None, await AskAsync("SublimationTakeRequest", new WireWriter().Long(uid).Bool(false), "SublimationTaken"));
+        Assert.Equal(0, Has(_hero).Find(uid)!.Sublimation);
+    }
+
     /// <summary>
     /// The end of the tour of Astrub gives kamas that the client marks as of the account, so only one of the characters gets them, and a
     /// permit to each; with it comes the quest of the mount, never the old one that asked for none, and all that comes after goes on.

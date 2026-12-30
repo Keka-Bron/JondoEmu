@@ -42,6 +42,9 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         /// <summary>Whether a group has given the part of the caster to somebody else.</summary>
         public bool IsHanded { get; init; }
 
+        /// <summary>Whether the target there is now is no more than somebody a group has turned to by who it is, such as who has called the caster.</summary>
+        public bool IsTurnedTo { get; init; }
+
         /// <summary>
         /// Who does it for the client: a trap or a glyph acts by itself and from where it is, until a group hands
         /// it on to whoever has put it. The one who has put it is still <see cref="Caster"/>, whose strength counts.
@@ -230,6 +233,10 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         // With nobody given it is for whoever meets its condition, wherever that is: the Transition looks so for the one it has marked.
         if (who == EffectTargets.Anybody && scene.ByCells && effect.Criterion.Contains("\"target\"", StringComparison.OrdinalIgnoreCase))
             return fight.Fighters.Where(each => each.Present && CanGo(each));
+        // A group that has turned to who has called its caster, for its health or to act in its name, goes back to the one that the
+        // spell came to by the mark it has left on it: the Voodoll's Totemic Ritual, for the armor around the tree.
+        if (who == EffectTargets.Anybody && scene.IsTurnedTo && !effect.Waits && AsksForMark.IsMatch(effect.Criterion) && !CanGo(scene.Target!))
+            return fight.Fighters.Where(each => each.Present && CanGo(each));
         if (who == EffectTargets.Anybody && scene.Target is { } given)
             return CanGo(given) ? [given] : [];
         // What has come beneath its caster shares the cell with it until it takes it up: each has only what is its own.
@@ -261,6 +268,9 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
             && (area is null || fighter.Body(fighter.Cell).Any(area.Contains)) && CanGo(fighter));
     }
 
+    [System.Text.RegularExpressions.GeneratedRegex("""^\s*HasEffectWithSpecificId\("target",""", System.Text.RegularExpressions.RegexOptions.IgnoreCase)]
+    private static partial System.Text.RegularExpressions.Regex AsksForMark { get; }
+
     /// <summary>Whether what an effect reaches is what its group did. Another group may well start again from there: a shot that rebounds.</summary>
     private static bool Repeats(SpellEffect effect, Scene scene) => scene.FoundBy is { } group && effect.Targets.HasFlag(EffectTargets.InArea)
         && !EffectAction.Gathers(effect.Action) && effect.Action != EffectAction.GroupOnTargets
@@ -272,6 +282,8 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         Cell = target.Cell,
         FoundBy = group.Area is not (AreaShape.Point or AreaShape.Nothing) && group.Targets.HasFlag(EffectTargets.InArea) ? group
             : scene.Target is null || scene.Target == target ? scene.FoundBy : null,
+        IsTurnedTo = !group.Targets.HasFlag(EffectTargets.InArea)
+            && (group.Targets & (EffectTargets.Summoner | EffectTargets.OriginalController | EffectTargets.AreaOwner)) != 0,
     };
 
     private IEnumerable<(int X, int Y)> AreaOf(SpellEffect effect, Scene scene, int? areaFacing = null) => EffectArea.Cells(

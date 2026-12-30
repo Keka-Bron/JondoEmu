@@ -107,7 +107,7 @@ public sealed partial class ItemHandler(IWakfuItems store, IWakfuBuilds builds, 
         foreach (var (position, uid) in wanted.OrderBy(each => each.Key))
         {
             if (find(uid) is not { Quantity: 1 } item || worn.ContainsValue(uid)
-                || book.Items.GetValueOrDefault(item.Kind) is not { } kind || kind.Level > level || Unrevealed(item, kind)
+                || book.Items.GetValueOrDefault(item.Kind) is not { } kind || !book.Fits(kind, level) || Unrevealed(item, kind)
                 || book.Types.GetValueOrDefault(kind.Type) is not { } type || !type.Positions.Contains((WornAt)position) || blocked.Contains((WornAt)position)
                 || kinds.Any(other => other.Id == kind.Id || (other.Rarity == kind.Rarity && kind.Rarity is Item.Relic or Item.Epic)))
             {

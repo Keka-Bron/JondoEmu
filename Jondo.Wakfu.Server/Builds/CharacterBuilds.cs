@@ -146,7 +146,7 @@ public sealed class CharacterBuilds
     }
 
     internal IEnumerable<OwnedItem> EquipmentAt(ItemEffects items, int level) =>
-        Worn.Select(each => each.Item).Where(item => items.KindOf(item)?.Level <= level);
+        Worn.Select(each => each.Item).Where(item => items.Fits(item, level));
 
     /// <summary>All that the build in use adds to the character.</summary>
     public Bonuses Bonuses(ItemEffects items, AbilityBook abilities, SpellBook effects, int? level = null)
