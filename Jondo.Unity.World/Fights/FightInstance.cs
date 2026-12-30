@@ -1671,6 +1671,19 @@ namespace Jondo.Unity.World.Fights
         public CastSnapshot CastLanded { get; set; }
 
         /// <summary>
+        /// The states everybody carried as the cast being resolved in parts (some rows ahead of the
+        /// blows, the blows, the rest) landed. Null outside one. See <see cref="StateSnapshot"/>.
+        /// </summary>
+        public StateSnapshot StatesAtCast { get; set; }
+
+        /// <summary>
+        /// Whose cast of which spell grade, on which trigger, and each fighter's states by id as it
+        /// landed: the game picks whom every row of a cast reaches before any of them has run.
+        /// </summary>
+        public sealed record StateSnapshot(long Caster, int Spell, int Grade, string Trigger,
+                                           IReadOnlyDictionary<long, HashSet<int>> States);
+
+        /// <summary>
         /// Where every fighter stood as a cast landed, kept for its rows after the blows: a blow
         /// can set off a hook that moves the one it hit, and the rest of the spell still reaches
         /// him there.

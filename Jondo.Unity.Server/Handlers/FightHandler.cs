@@ -2370,6 +2370,16 @@ namespace Jondo.Unity.Server.Handlers
             => fighter.IsPlayedAlly && fighter.DrivenBy != 0 ? fighter.DrivenBy : fighter.Id;
 
         /// <summary>
+        /// The client a character's own news go to: his, or that of whoever plays him. A hero has no
+        /// client of his own, so a wait that changed in the middle of the fight -- the round Paradoja
+        /// lays on the Xelor's Cómplice and Esfera, the summons Pacto Bestial gives back to the
+        /// Osamodas, an ally's spell with a global cooldown -- was told to nobody: his player's client
+        /// went on offering a spell the server refused without a word, or kept shut one that was ready,
+        /// until his turn ended.
+        /// </summary>
+        private static GameSession? ClientPlaying(Fighter fighter) => SessionRegistry.FindByCharacter(PlayerOf(fighter));
+
+        /// <summary>
         /// Makes a fighter playable by <paramref name="by"/>: his bar and his turns go there
         /// (<see cref="PlayedAllyBar"/>), and his casts are his class's spells at their grades.
         /// A summon keeps the bar it came out with: it has no spells of its own besides it, and
@@ -6124,7 +6134,7 @@ namespace Jondo.Unity.Server.Handlers
             // Each ally whose wait it set is told, as the cooldown effects tell their bearer (jxc).
             foreach (var ally in ApplyGlobalCooldown(fight, caster, spell, limites.GlobalCooldown, intervalo))
             {
-                var hisSession = SessionRegistry.FindByCharacter(ally.Id);
+                var hisSession = ClientPlaying(ally);
                 if (hisSession != null)
                     await hisSession.SendAsync(SpellCooldowns(ally.Id, ally));
             }
@@ -6619,9 +6629,10 @@ namespace Jondo.Unity.Server.Handlers
             await ReenviarLaListaAsync(stream, fight);
             await ACadaUnoAsync(fight, async sesion =>
             {
-                if (sesion.State.CharacterId != dueno.Id) return;
+                // A hero's double goes to the client that plays the hero, as any summon of his.
+                if (sesion.State.CharacterId != PlayerOf(dueno)) return;
                 await sesion.SendAsync(SpellCooldowns(doble.Id, doble));
-                await sesion.SendAsync(SummonContext(doble, dueno.Id));
+                await sesion.SendAsync(SummonContext(doble, PlayerOf(dueno)));
             });
             Program.LogDebug($"[Combat] {dueno.Id} summons its double {doble.Id} on cell {doble.CellId} " +
                              $"with {doble.MaxHP} life, {doble.MaxAP} AP and {doble.MaxMP} MP.");
@@ -7502,6 +7513,8 @@ namespace Jondo.Unity.Server.Handlers
             // Whom he carried as the spell began, for its rows after the throw (the masks' K).
             var carriedBefore = fight.CarriedAtCast;
             fight.CarriedAtCast = (caster.Id, caster.Carrying);
+            var statesBefore = fight.StatesAtCast;
+            fight.StatesAtCast = StatesOfEverybody(fight, caster, spell, grade, Managers.EffectEngine.AlLanzar);
             try
             {
                 tirada = await BoostsFirstAsync(stream, fight, caster, spell, grade, victim, cell, critico, tirada);
@@ -7511,7 +7524,7 @@ namespace Jondo.Unity.Server.Handlers
                 await AplicarEfectosAsync(stream, fight, caster, spell, grade, victim,
                                           Managers.EffectEngine.AlLanzar, cell, critico, tirada);
             }
-            finally { fight.CarriedAtCast = carriedBefore; }
+            finally { fight.CarriedAtCast = carriedBefore; fight.StatesAtCast = statesBefore; }
         }
 
         /// <summary>
@@ -7579,6 +7592,8 @@ namespace Jondo.Unity.Server.Handlers
             var born = new HashSet<long>();
             if (caster != null)
                 fight.BornOfTheCast = new FightInstance.CastNewborns(caster.Id, hechizo, grado, born);
+            var statesBefore = fight.StatesAtCast;
+            fight.StatesAtCast = StatesOfEverybody(fight, caster, hechizo, grado, disparador);
             try
             {
             int i = 0;
@@ -7630,7 +7645,7 @@ namespace Jondo.Unity.Server.Handlers
                 if (!caster.IsAlive && !conducta) break;
             }
             }
-            finally { fight.BornOfTheCast = bornOutside; }
+            finally { fight.BornOfTheCast = bornOutside; fight.StatesAtCast = statesBefore; }
         }
 
         /// <summary>
@@ -8304,6 +8319,16 @@ namespace Jondo.Unity.Server.Handlers
             foreach (var fighter in fight.Todos)
                 if (fighter != null) cells[fighter.Id] = fighter.CellId;
             return cells;
+        }
+
+        /// <summary>The states everybody carries as a cast lands (<see cref="FightInstance.StatesAtCast"/>).</summary>
+        private static FightInstance.StateSnapshot StatesOfEverybody(FightInstance fight, Fighter caster, int spell, int grade, string trigger)
+        {
+            if (caster == null || spell == 0) return null;
+            var states = new Dictionary<long, HashSet<int>>();
+            foreach (var fighter in fight.Todos)
+                if (fighter != null) states[fighter.Id] = new HashSet<int>(fighter.Buffs.Estados);
+            return new FightInstance.StateSnapshot(caster.Id, spell, grade, trigger, states);
         }
 
         // ═══════════════════════════════════════════════════════════════════════
@@ -9563,7 +9588,7 @@ namespace Jondo.Unity.Server.Handlers
                 {
                     if (!c.Sobre.IsMonster)
                     {
-                        var suya = SessionRegistry.FindByCharacter(c.Sobre.Id);
+                        var suya = ClientPlaying(c.Sobre);
                         if (suya != null)
                             await suya.SendAsync(SpellCooldowns(c.Sobre.Id, c.Sobre));
                     }
@@ -10770,7 +10795,7 @@ namespace Jondo.Unity.Server.Handlers
                     if (!c.CambiaLaRecarga || c.Efecto.EffectId != Managers.EffectEngine.RecargaFijada || c.Efecto.DiceNum <= 0
                         || c.Sobre != (c.Caster ?? quienLanza) || c.Sobre.Recarga.GetValueOrDefault(c.Efecto.DiceNum) == c.Efecto.Value) continue;
                     c.Sobre.Recarga[c.Efecto.DiceNum] = c.Efecto.Value;
-                    if (!c.Sobre.IsMonster && SessionRegistry.FindByCharacter(c.Sobre.Id) is { } suya)
+                    if (!c.Sobre.IsMonster && ClientPlaying(c.Sobre) is { } suya)
                         await suya.SendAsync(SpellCooldowns(c.Sobre.Id, c.Sobre));
                 }
         }
@@ -14021,6 +14046,8 @@ namespace Jondo.Unity.Server.Handlers
                 // healing grow with the network it crossed -- as a player's (CastAsync).
                 var carriedBefore = fight.CarriedAtCast;
                 fight.CarriedAtCast = (monster.Id, monster.Carrying);
+                var statesBefore = fight.StatesAtCast;
+                fight.StatesAtCast = StatesOfEverybody(fight, monster, spell, monsterGrade, Managers.EffectEngine.AlLanzar);
                 fight.CastThroughPortal = proyeccion != null;
                 fight.PortalBonusPercent = proyeccion is { } porElPortal ? PortalNetwork.BonusPercent(porElPortal.Chain) : 0;
                 fight.ProjectedFrom = proyeccion is { } throughThePortals ? throughThePortals.Chain[throughThePortals.Chain.Count - 1].Cell : -1;
@@ -14056,6 +14083,7 @@ namespace Jondo.Unity.Server.Handlers
                     fight.PortalBonusPercent = 0;
                     fight.ProjectedFrom = -1;
                     fight.CarriedAtCast = carriedBefore;
+                    fight.StatesAtCast = statesBefore;
                 }
 
                 // Cast through a portal (PST): the Selatrop's passive gives its +2% after every one.
