@@ -800,7 +800,17 @@ namespace Heroes
             Task.Run(async () =>
             {
                 var (code, body) = await AskAsync("heroes/portrait", new Dictionary<string, object> { ["id"] = id });
-                if (code != 200 || body is not JsonElement b) return;
+                if (code != 200 || body is not JsonElement b)
+                {
+                    if (code != 404)
+                    {
+                        // Allow the next poll to retry transient failures without flooding
+                        // servers that do not ship the optional graphics bundles.
+                        await Task.Delay(15000);
+                        _toUnity.Enqueue(() => _asked.Remove(id));
+                    }
+                    return;
+                }
                 string png = Str(b, "png");
                 if (png.Length == 0) return;
                 byte[] bytes;
@@ -934,20 +944,25 @@ namespace Heroes
             RefreshAiControl();
             if (_grid == null) return;
             if (_creating) { RenderCreation(); return; }
-            _grid.Clear();
-            if (_listCode == -1 && _list == null) { _grid.Add(Label(T("loading"))); return; }
-            if (_listCode == 0) { _grid.Add(Label(T("unreachable"))); return; }
-            if (_list is not JsonElement list || !list.TryGetProperty("characters", out var characters))
+            // Keep the live displayers attached when polling an unchanged list.
+            // A status page must invalidate the previous key even if the next list is identical.
+            if (_listCode != 200 || _list is not JsonElement list ||
+                !list.TryGetProperty("characters", out var characters) || !Bool(list, "on"))
             {
-                _grid.Add(Label(T("world")));
+                _grid.Clear();
+                _windowKey = null;
+                string status = _listCode == -1 && _list == null ? "loading" :
+                    _listCode == 0 ? "unreachable" :
+                    _list is JsonElement data && data.TryGetProperty("characters", out _) ? "off" : "world";
+                _grid.Add(Label(T(status)));
                 return;
             }
-            if (!Bool(list, "on")) { _grid.Add(Label(T("off"))); return; }
 
             // Drawn again only when something in it changed: taken off and put back, the client's
             // displayers stop moving.
             string key = Shape(list) + "|" + _portraits.Count + "|" + (_entities != null);
             if (key == _windowKey && _grid.childCount > 0) return;
+            _grid.Clear();
             _windowKey = key;
 
             int max = Int(list, "max");
@@ -1481,7 +1496,8 @@ namespace Heroes
             string where = place + ":" + id, key = look + (seated ? "|seated" : "|standing");
             if (_live.TryGetValue(where, out var known))
             {
-                if (known.Key == key && known.View != null)
+                // A detached, incomplete displayer cannot be revived by reattaching it.
+                if (known.Key == key && known.View != null && HasCharacter(known.View))
                 {
                     known.View.RemoveFromHierarchy();
                     return known.View;
@@ -2782,10 +2798,11 @@ namespace Heroes
             var picture = new VisualElement();
             picture.style.flexGrow = new StyleFloat(1f);
             picture.style.marginTop = picture.style.marginBottom = new StyleLength(10f);
-            // The client's own portrait, alive: seated when he is not in the world, standing when
-            // he is. The server's still drawing when the client's cannot be had.
-            // The drawn portrait under it until the live one has its character (WatchLive).
-            var live = LivePortrait("card", id, Str(who, "look"), seated: !connected);
+            // Headless worlds cannot draw a PNG. In that case use the same local
+            // character-selection renderer as the master, even for offline heroes.
+            // Only request the optional sitting animation with a still to fall back on.
+            bool seated = !connected && _portraits.ContainsKey(id);
+            var live = LivePortrait("card", id, Str(who, "look"), seated);
             bool alive = live != null && HasCharacter(live);
             if (_portraits.TryGetValue(id, out var portrait))
             {
