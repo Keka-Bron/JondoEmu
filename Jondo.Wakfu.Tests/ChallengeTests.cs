@@ -61,6 +61,28 @@ public sealed class ChallengeTests
             }
     }
 
+    /// <summary>Everybody begins alone and at level 1 on the Celestial Island, among groups of up to seven that nobody of that level can beat.</summary>
+    [Fact]
+    public void Where_everybody_begins_the_groups_are_small_and_as_many_live_there()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        var maps = new WorldMaps(folder);
+        var kinds = Monster.All(folder);
+        var territories = new Territories(folder, maps, kinds, new Dungeons(folder, maps, kinds));
+        IReadOnlyList<MonsterArea> areas = territories.AreasOf(new WakfuSettings().Start.World);
+        Assert.NotEmpty(areas);
+        Assert.All(areas, area => Assert.InRange(area.SizeFor(new HighestDice()), 1, 2));
+        foreach (Protector each in territories.Of(new WakfuSettings().Start.World).Select(land => land.Protector))
+            foreach (Wanted wanted in each.Monsters.Where(wanted => areas.Any(area => area.Name.EndsWith($"family {wanted.Family}"))))
+                Assert.InRange((int)Math.Round(areas.Single(area => area.Name == $"Territory {each.Id}, family {wanted.Family}") is var own ? own.Groups * Territories.Average(own.Biggest) : 0), wanted.Fewest, wanted.Most);
+    }
+
+    private sealed class HighestDice : Random
+    {
+        public override int Next(int maxValue) => maxValue - 1;
+    }
+
     [Fact]
     public void Groups_of_a_territory_are_of_one_to_seven_as_often_as_the_game_says()
     {

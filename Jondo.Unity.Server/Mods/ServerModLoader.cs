@@ -420,6 +420,7 @@ internal sealed class ServerModLoader(Action<string> log, bool failFast,
     {
         "heroes" => " Stage it with: dotnet build Heroes.Server -p:StageServerMod=true",
         "headhunters" => " Stage it with: dotnet build Headhunters.Server -p:StageServerMod=true",
+        "stuffhelper" => " Stage it with: dotnet build ModSources/StuffHelper.Server -p:StageServerMod=true",
         _ => "",
     };
 
@@ -681,6 +682,7 @@ internal sealed class ServerModLoader(Action<string> log, bool failFast,
             [typeof(IPlayerbotsWorld)] = new PlayerbotsWorld(),
             [typeof(IMarketplaceWorld)] = Marketplace,
             [typeof(IItemWorld)] = Items,
+            [typeof(IStorageWorld)] = new StorageWorld(),
         };
 
         private readonly object _settingsLock = new();

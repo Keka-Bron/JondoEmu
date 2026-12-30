@@ -3729,6 +3729,29 @@
       "defaultOneofs": {},
       "kind": "request"
     },
+    "kvy": {
+      "name": "CharacterReplayRequest",
+      "fields": {
+        "fzlu": "CharacterId"
+      },
+      "oneofs": {},
+      "ignoredStableMembers": [],
+      "defaultOnAbsence": [],
+      "defaultOneofs": {},
+      "kind": "request"
+    },
+    "kvo": {
+      "name": "CharacterReplayWithRemodelRequest",
+      "fields": {
+        "fzko": "CharacterId",
+        "fzkp": "Character"
+      },
+      "oneofs": {},
+      "ignoredStableMembers": [],
+      "defaultOnAbsence": [],
+      "defaultOneofs": {},
+      "kind": "request"
+    },
     "kvz": {
       "name": "CharacterCreationRequest",
       "fields": {
@@ -8462,6 +8485,15 @@
         "fydi": "Look",
         "fydj": "EntityId"
       },
+      "oneofs": {},
+      "ignoredStableMembers": [],
+      "defaultOnAbsence": [],
+      "defaultOneofs": {},
+      "kind": "event"
+    },
+    "kuc": {
+      "name": "GameOverEvent",
+      "fields": {},
       "oneofs": {},
       "ignoredStableMembers": [],
       "defaultOnAbsence": [],

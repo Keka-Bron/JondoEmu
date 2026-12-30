@@ -57,6 +57,64 @@ internal static class Texts
     public static string NoShop(string language) => In(language,
         "The shop is off on this server.", "La tienda está desactivada en este servidor.", "La boutique est désactivée sur ce serveur.", "A loja está desativada neste servidor.");
 
+    public static string NoSeed(string language) => In(language,
+        "This account has no ascension seed.", "Esta cuenta no tiene ninguna semilla de ascensión.",
+        "Aucune graine d’ascension disponible sur ce compte.", "Esta conta não tem nenhuma semente de ascensão.");
+
+    // The client draws a seed with the picture and the name of its Wakfuli Seed.
+    public static string SeedInRewards(string language) => In(language,
+        "Take your ascension seed from the rewards first (it is drawn as a Wakfuli Seed), and then write .ascension.",
+        "Recoge antes tu semilla de ascensión en las recompensas (se ve como una Semilla de Wakfuli) y escribe .ascension.",
+        "Récupérez votre graine d’ascension dans les récompenses (icône Graine de Wakfuli), puis tapez .ascension.",
+        "Pegue antes a sua semente de ascensão nas recompensas (aparece como Semente de Wakfuli) e escreva .ascension.");
+
+    public static string SeedsClaimed(string language, int seeds) => In(language,
+        $"Ascension seeds taken: {seeds}. They are in Inventory > Account items (Wakfuli Seed). Write .ascension on the character that is to use one.",
+        $"Semillas de ascensión recogidas: {seeds}. Están en Inventario > Objetos de cuenta (Semilla de Wakfuli). Escribe .ascension con el personaje que vaya a usarla.",
+        $"Graine(s) d’ascension récupérée(s) : {seeds}. Inventaire > Objets du compte (Graine de Wakfuli). Tapez .ascension sur le personnage à faire progresser.",
+        $"Sementes de ascensão recebidas: {seeds}. Estão em Inventário > Itens da conta (Semente de Wakfuli). Escreva .ascension com o personagem que vai usá-la.");
+
+    public static string Ogrines(string language, long ogrines) => In(language,
+        $"Shared by the account: {ogrines} ogrines.", $"Saldo compartido de la cuenta: {ogrines} ogrinas.",
+        $"Solde partagé du compte : {ogrines} ogrines.", $"Saldo compartilhado da conta: {ogrines} ogrines.");
+
+    /// <param name="pending">Those that are still in the rewards.</param>
+    public static string SeedsLeft(string language, long seeds, int pending) => In(language,
+        $"Ascension seeds: {seeds}, {pending} of them still in the rewards; the others, among the account items (Wakfuli Seed). Write .ascension on the character of your choice.",
+        $"Semillas de ascensión: {seeds}, {pending} de ellas aún en las recompensas; las demás, entre los objetos de cuenta (Semilla de Wakfuli). Escribe .ascension con el personaje que elijas.",
+        $"Graine(s) d’ascension : {seeds}, dont {pending} à récupérer dans Récompenses ; les autres sont dans les objets du compte (Graine de Wakfuli). Tapez .ascension sur le personnage choisi.",
+        $"Sementes de ascensão: {seeds}, {pending} delas ainda nas recompensas; as demais, entre os itens da conta (Semente de Wakfuli). Escreva .ascension com o personagem que escolher.");
+
+    public static string SeedAsks(string language, long seeds, string who, int level) => In(language,
+        $"Seeds: {seeds}. {who} goes to level {level} for good, and the active deck and equipment are replaced. Write .ascension confirm to accept.",
+        $"Semillas: {seeds}. {who} pasa para siempre al nivel {level}, y se cambian el mazo y el equipo activos. Escribe .ascension confirmar para aceptar.",
+        $"{seeds} graine(s). Passage définitif de {who} au niveau {level}, remplacement du deck et de l’équipement actif. Tapez .ascension confirmer pour accepter.",
+        $"Sementes: {seeds}. {who} passa definitivamente para o nível {level}, e o baralho e o equipamento ativos são substituídos. Escreva .ascension confirmar para aceitar.");
+
+    public static string SeedNotNow(string language) => In(language,
+        "Come back out of fights and exchanges, with your build of your real level.", "Vuelve fuera de combate y de intercambios, con tu build de nivel real.",
+        "Revenez hors combat et hors échange, sur votre build de niveau réel.", "Volte fora de combate e de trocas, com a sua build de nível real.");
+
+    public static string SeedAtTop(string language) => In(language,
+        "This character already has the highest level.", "Este personaje ya tiene el nivel máximo.",
+        "Ce personnage a déjà atteint le niveau maximum.", "Este personagem já tem o nível máximo.");
+
+    public static string SeedNeedsRoom(string language, int places) => In(language,
+        $"Free {places} places in your bags for your items and rewards.", $"Deja libres {places} huecos en tus bolsas para tus objetos y recompensas.",
+        $"Libérez {places} places dans vos sacs pour vos objets et vos récompenses.", $"Libere {places} espaços nas suas bolsas para seus itens e recompensas.");
+
+    public static string SeedDoesNotFit(string language) => In(language,
+        "The equipment does not fit this character. You keep the seed.", "El equipo no es compatible con este personaje. Conservas la semilla.",
+        "Équipement incompatible. La graine est conservée.", "O equipamento não é compatível com este personagem. Você fica com a semente.");
+
+    public static string SeedChanged(string language) => In(language,
+        "The bags or the experience changed meanwhile. Look at your character before you try again.", "Las bolsas o la experiencia han cambiado mientras tanto. Mira tu personaje antes de volver a intentarlo.",
+        "Inventaire ou progression modifiés. Vérifiez votre personnage avant de réessayer.", "As bolsas ou a experiência mudaram nesse meio-tempo. Verifique seu personagem antes de tentar de novo.");
+
+    public static string SeedDone(string language, string who, int level) => In(language,
+        $"{who} is now level {level}. The points are yours to give out.", $"{who} ya es de nivel {level}. Te quedan los puntos por repartir.",
+        $"{who} a atteint le niveau {level}. Vos points restent à répartir.", $"{who} agora é de nível {level}. Os pontos ficam para você distribuir.");
+
     public static string OgrinesUsage(string language) => In(language,
         "Command: .ogrines [N] [name of somebody online]", "Comando: .ogrines [N] [nombre de alguien conectado]",
         "Commande : .ogrines [N] [nom d'un joueur en ligne]", "Comando: .ogrines [N] [nome de alguém conectado]");
@@ -70,6 +128,14 @@ internal static class Texts
     public static string NoWayBack(string language) => In(language,
         "That place has no way back yet, so it stays closed.", "Ese sitio aún no tiene vuelta, así que sigue cerrado.",
         "Cet endroit n'a pas encore de retour, il reste donc fermé.", "Esse lugar ainda não tem volta, por isso continua fechado.");
+
+    public static string RiftLevel(string language, int level) => In(language,
+        $"This rift is for level {level} and above.", $"Esta brecha es para nivel {level} o superior.",
+        $"Cette brèche est réservée aux niveaux {level} et plus.", $"Esta fenda é para nível {level} ou superior.");
+
+    public static string RiftFull(string language, int most) => In(language,
+        $"No more than {most} fighters fit in a rift, heroes and companions included.", $"En una brecha no caben más de {most} combatientes, contando héroes y compañeros.",
+        $"Une brèche accueille au plus {most} combattants, héros et compagnons compris.", $"Numa fenda cabem no máximo {most} combatentes, contando heróis e companheiros.");
 
     public static string RoomNotDone(string language) => In(language,
         "The way stays closed until the monsters of this room are beaten.", "El paso sigue cerrado hasta que se venza a los monstruos de esta sala.",

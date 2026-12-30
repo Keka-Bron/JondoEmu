@@ -5,7 +5,7 @@ using System.Text.Json;
 
 namespace Jondo.Wakfu.Server.Shop;
 
-// Loopback only. The optional exchange accepts local shop tickets, never upstream credentials.
+// Loopback only when it listens by itself; the server of the game hands over what is asked for at its own address. The optional exchange accepts local shop tickets, never upstream credentials.
 public sealed class CatalogHost : IDisposable
 {
     readonly TcpListener listener = new(IPAddress.Loopback, 0);
@@ -19,11 +19,17 @@ public sealed class CatalogHost : IDisposable
     private readonly Checkout checkout;
     private readonly Func<string, byte[]?>? artwork;
 
-    public CatalogHost(Func<ShopRequest, Task<ShopReply?>>? exchange = null, Func<string, byte[]?>? artwork = null)
+    public CatalogHost(Func<ShopRequest, Task<ShopReply?>>? exchange = null, Func<string, byte[]?>? artwork = null, bool listens = true)
     {
         this.artwork = artwork;
         relay = exchange;
         checkout = new(exchange);
+        if (!listens)
+        {
+            Address = "";
+            return;
+        }
+
         listener.Start(16);
         Address = "http://" + listener.LocalEndpoint;
         _ = Accept(stop.Token);
@@ -37,14 +43,17 @@ public sealed class CatalogHost : IDisposable
             {
                 await capacity.WaitAsync(token);
                 var peer = await listener.AcceptTcpClientAsync(token);
-                _ = Serve(peer, token);
+                _ = ServeAsync(peer, token, taken: true);
             }
         }
         catch (Exception) when (token.IsCancellationRequested) { }
     }
 
-    async Task Serve(TcpClient peer, CancellationToken token)
+    /// <param name="taken">Whether it already has one of the places there are.</param>
+    internal async Task ServeAsync(TcpClient peer, CancellationToken token, bool taken = false)
     {
+        if (!taken)
+            await capacity.WaitAsync(token);
         using (peer)
         using (var deadline = CancellationTokenSource.CreateLinkedTokenSource(token))
         try
@@ -79,6 +88,7 @@ public sealed class CatalogHost : IDisposable
             if (count < end + length)
                 await stream.ReadExactlyAsync(data.AsMemory(count, end + length - count), deadline.Token);
             var route = url.Split('?')[0].Trim('/').Split('/');
+            if (route is ["json", "Ankama", "v5", .. var rest]) route = rest;   // where our launcher sends what is asked of the account
             string? art = artwork == null ? null : Address;
             byte[]? png = route is ["pts", "art", var file] ? artwork?.Invoke(file) : null;
             string? reply = null;

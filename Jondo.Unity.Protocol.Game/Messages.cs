@@ -206,6 +206,14 @@ public sealed record CharacterSelectionRequest(long CharacterId) : GameRequest;
 /// <summary>The native selection screen returns the character's purchased remodel before entering the world.</summary>
 public sealed record CharacterSelectionWithRemodelRequest(Character Character, long CharacterId) : GameRequest;
 
+#if !JONDO_MODERN_PROTOCOL
+/// <summary>An Epic server's dead character picked again, behind the client's «recommencer ce personnage ?».</summary>
+public sealed record CharacterReplayRequest(long CharacterId) : GameRequest;
+
+/// <summary>The same with a purchased remodel to apply first.</summary>
+public sealed record CharacterReplayWithRemodelRequest(long CharacterId, Character Character) : GameRequest;
+#endif
+
 public sealed record CharacterSelectionSuccess(Character Character);
 
 public enum CharacterState { NotConnected, InRolePlay, InFight, UnknownState }
@@ -2059,6 +2067,11 @@ public enum TreasureHuntType { Classic, Portal, Legendary }
 public sealed record UpdateLifePointsEvent() : GameEvent;
 
 public sealed record CharacterLifeStatusEvent(CharacterLifeStatus State, long PhoenixMapId) : GameEvent;
+
+#if !JONDO_MODERN_PROTOCOL
+/// <summary>The character died for good: the client opens its «Vous êtes mort !» window.</summary>
+public sealed record GameOverEvent() : GameEvent;
+#endif
 
 public enum CharacterLifeStatus { AliveAndKicking, Tombstone, Phantom }
 

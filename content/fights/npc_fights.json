@@ -6097,7 +6097,7 @@
       ],
       "why": "Native quest enemy; real solo fight, native level scaling; https://www.dofuspourlesnoobs.com/troubles-a-brakmar.html."
     },
-    { "npc": 2019, "map": 195299336, "reply": 39918, "arena": 195300367,
+    { "npc": 2019, "map": 195299336, "reply": 39918, "solo": true, "arena": 195300367,
       "monsters": [ { "monster": 5447, "grade": 0, "cell": 451 }, { "monster": 5448, "grade": 0, "cell": 492 }, { "monster": 5449, "grade": 0, "cell": 522 }, { "monster": 5450, "grade": 0, "cell": 478 }, { "monster": 5451, "grade": 0, "cell": 549 }, { "monster": 5452, "grade": 0, "cell": 509 } ],
       "winMap": 195300360, "winCell": 297,
       "criterion": "Qa=2048&Qo>14636&Qo<14637",

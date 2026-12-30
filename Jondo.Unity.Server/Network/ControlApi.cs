@@ -607,6 +607,8 @@ namespace Jondo.Unity.Server.Network
             {
                 return Bien(new { bien = false, motivo = fallo });
             }
+            if (!DatabaseManager.IsAccountActive(cuenta.Id))
+                return Bien(new { bien = false, motivo = "This account is not active yet: an administrator has to activate it." });
 
             string token = Guid.NewGuid().ToString("N");
             DatabaseManager.SetGameToken(cuenta.Id, token);
@@ -635,8 +637,9 @@ namespace Jondo.Unity.Server.Network
             string apodo = Texto(cuerpo, "apodo");
             if (ip.Length == 0) ip = Contract.LocalIp;
 
-            bool bien = DatabaseManager.RegisterNewAccount(usuario, clave, apodo, ip, out string fallo);
-            return Bien(new { bien, motivo = fallo });
+            bool activo = ServerSettings.Current.NewAccountsActive;
+            bool bien = DatabaseManager.RegisterNewAccount(usuario, clave, apodo, ip, out string fallo, active: activo);
+            return Bien(new { bien, motivo = fallo, activo });
         }
 
         /// <summary>

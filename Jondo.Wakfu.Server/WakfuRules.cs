@@ -51,6 +51,15 @@ public sealed record WakfuRules
     /// <summary>A line that everybody reads on coming into the world; empty, none.</summary>
     public string WelcomeMessage { get; init; } = "";
 
+    /// <summary>
+    /// The shop of the client, with a purse of Ogrines for each account that the server keeps. Nothing in it is paid with real money, nor
+    /// can be: the packs of Ogrines are free.
+    /// </summary>
+    public bool Shop { get; init; }
+
+    /// <summary>Whether that shop sells the seed that takes a character to the highest level at once.</summary>
+    public bool AscensionSeed { get; init; }
+
     /// <summary>Which part of the year the world is in.</summary>
     public WakfuCalendar Calendar { get; init; }
 

@@ -80,6 +80,11 @@ stations and resources.
 *Go there* when an element has no cursor or action, when an `iwo` is rejected, or before adding a
 new interactive category.
 
+**`epic-server.md`** — Permanent death, triple gains and starting again.
+The `EpicServer` setting and its rules, which fights kill, what is lost and kept, and what the
+client's Epic screens ask of the server number.
+*Go there* when a defeat should or should not have been final.
+
 **`sessions.md`** — Multiple connected accounts and map broadcasts.
 Why the former static player state could only support one client, how `GameSession`, `SessionState`,
 `SessionContext` and the concurrent `SessionRegistry` divide ownership now, how a socket is bound to
@@ -183,6 +188,9 @@ to install and test the optional Headhunters and Heroes packages.
 **[Playerbots](playerbots.md)** — Optional persistent bot population, native dungeon recruitment,
 quests, economy and guild activity. Explains installation, resource budgets, access rules and
 the distinction between the 10,000-character setting ceiling and measured live capacity.
+
+**[StuffHelper](stuff-helper.md)** — Optional window (Ctrl+F6) to plan a character's equipment, from Huz's sets, a
+Dofusbook page or slot by slot: what is worn or stored, the bonuses, and the resources to craft the rest. Installation, where the sets come from and the code.
 
 **`cities-war.md`** — Bonta against Brakmar, and the head hunters.
 Who may attack whom and where, how honour, grades and dishonour are settled, the hunt orders and

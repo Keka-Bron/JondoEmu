@@ -61,6 +61,8 @@ public sealed record Puzzle(IReadOnlyList<int> Start)
     /// <summary>The opponent at the Bworkball field, from beginner to expert.</summary>
     public int Bworkball { get; init; }
 
+    internal bool IsDance => Crate == 2502 && Crates.Count == 1;
+
     internal bool IsCatching => Targets.Count + Fetch.Count == 0;
 
     /// <summary>What marks the cells, among the areas of the client; 0 is nothing.</summary>

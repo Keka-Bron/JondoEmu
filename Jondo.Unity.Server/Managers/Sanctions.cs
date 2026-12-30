@@ -83,6 +83,10 @@ namespace Jondo.Unity.Server.Managers
         public static bool IsBanned(long accountId)
             => accountId > 0 && _bans.TryGetValue(accountId, out var ban) && ban.Holds(DateTime.UtcNow);
 
+        /// <summary>The ban in force on an account, or null.</summary>
+        public static Ban? Of(long accountId)
+            => _bans.TryGetValue(accountId, out var ban) && ban.Holds(DateTime.UtcNow) ? ban : null;
+
         /// <summary>The bans in force, the ones that end first earliest, the permanent ones last.</summary>
         public static IReadOnlyList<Ban> Bans()
             => _bans.Values.Where(b => b.Holds(DateTime.UtcNow))
@@ -119,8 +123,14 @@ namespace Jondo.Unity.Server.Managers
         {
             var ban = _bans.Values.FirstOrDefault(b => b.Holds(DateTime.UtcNow)
                 && string.Equals(b.Name, name, StringComparison.OrdinalIgnoreCase));
-            if (ban == null) return false;
-            _bans.TryRemove(ban.AccountId, out _);
+            return ban != null && Lift(ban.AccountId);
+        }
+
+        /// <summary>Lifts the ban of an account. False when none holds.</summary>
+        public static bool Lift(long accountId)
+        {
+            if (Of(accountId) is not { } ban) return false;
+            _bans.TryRemove(accountId, out _);
             try
             {
                 using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
@@ -132,7 +142,7 @@ namespace Jondo.Unity.Server.Managers
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"[Sanctions] Could not delete the ban of {name}: {ex.Message}");
+                Console.WriteLine($"[Sanctions] Could not delete the ban of {ban.Name}: {ex.Message}");
             }
             return true;
         }

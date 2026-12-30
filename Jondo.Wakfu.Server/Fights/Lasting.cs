@@ -70,6 +70,9 @@ public sealed class Lasting(long uid, SpellEffect effect, Fighter caster, Fighte
     /// <summary>What carries it out when something sets it off.</summary>
     internal SpellRun? Run { get; init; }
 
+    /// <summary>The bonus of the gauge it comes from, by the number of its effect; 0 is none.</summary>
+    internal int Bonus { get; set; }
+
     /// <summary>How many times more it can be set off; below zero there is no end.</summary>
     public int Times { get; set; } = -1;
 

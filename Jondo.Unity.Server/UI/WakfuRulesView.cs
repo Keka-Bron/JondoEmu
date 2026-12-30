@@ -32,6 +32,9 @@ internal sealed class WakfuRulesView(Language language, GameSettings<WakfuRules>
         yield return ("Start", () => Card("StartingBonuses",
             Whole("StartingLevel", null, r.StartingLevel, 1, WakfuRules.MostLevel, 1, v => Edited = Edited with { StartingLevel = (int)v }),
             Whole("StartingKamas", "StartingKamasWakfuHint", r.StartingKamas, 0, 1_000_000_000, 1000, v => Edited = Edited with { StartingKamas = v })));
+        yield return ("Shop", () => Card("Shop",
+            Toggle("WakfuShop", "WakfuShopHint", r.Shop, v => Edited = Edited with { Shop = v }),
+            Toggle("AscensionSeed", "AscensionSeedHint", r.AscensionSeed, v => Edited = Edited with { AscensionSeed = v })));
         yield return ("Events", () => Card("EventsCard",
             Choice("Calendar", "CalendarHint", Dates, r.Calendar, v => Edited = Edited with { Calendar = v })));
         yield return ("Bots", () => Bots("BotsWakfuHint", r.SimulatedPlayers, r.SimulatedPlayersMax,

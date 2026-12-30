@@ -16,6 +16,9 @@ public sealed partial class Fight
 
     internal Data.Rift? RiftBattle { get; init; }
 
+    /// <summary>What a wave adds to what the players get, as something they are in: the client shows it among what they have on.</summary>
+    internal Func<int, FightSpell>? LootOfWave { get; init; }
+
     internal static int RiftGain(int wave, bool ultimate) => wave <= 1 ? 100 : 100 + (ultimate ? 18 : 8) * wave;
     internal int RewardPercent => RiftBattle is { } rift ? RiftGain(Wave, rift.Ultimate) : 100;
 
@@ -68,6 +71,9 @@ public sealed partial class Fight
             foreach (var enemy in come.Where(f => f.Present))
                 InheritArtifacts(enemy);
         Broadcast(FightEvent.Reinforcements);
+        if (LootOfWave is { } loot)
+            foreach (var player in _fighters.Where(f => f is { Team: 0, Summoner: null, Present: true }).ToArray())
+                new SpellRun(this, loot(Wave)).Go(player, player.Cell);
         if (NextWave is not null)
             OfferArtifacts(Wave - 1);
         Tell(new FightActionsEnd(Id));                   // the client throws away what is still open when the turns are told anew

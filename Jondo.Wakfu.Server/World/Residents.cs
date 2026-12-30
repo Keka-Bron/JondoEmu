@@ -311,7 +311,8 @@ public sealed partial class Residents(NpcContent content, QuestHandler quests, A
 
     /// <summary>Puts in its place whoever looks after each territory, when nobody of ours is there.</summary>
     /// <param name="kinds">Who each protector is.</param>
-    public void UseTerritories(Territories territories, WorldMaps maps, IReadOnlyDictionary<int, int>? kinds = null)
+    /// <param name="nameOf">What the client calls a kind of person: some have a body for each story they are in, as Otomai does on the Celestial Island.</param>
+    public void UseTerritories(Territories territories, WorldMaps maps, IReadOnlyDictionary<int, int>? kinds = null, Func<int, string>? nameOf = null)
     {
         List<Npc> all = [.. content.Npcs];
         List<(long World, ProtectorSheet Sheet)> protectors = [];
@@ -320,6 +321,8 @@ public sealed partial class Residents(NpcContent content, QuestHandler quests, A
         {
             int? own = kinds?.TryGetValue(protector.Id, out int kind) == true ? kind : null;
             int index = all.FindIndex(npc => npc.World == world && (npc.Kind == own && npc.When.Length == 0 || npc.Kind is >= 4790 and <= 4835) && Math.Abs(npc.X - protector.X) <= Beside && Math.Abs(npc.Y - protector.Y) <= Beside);
+            if ((index < 0 || taken.Contains(index)) && own is { } body && nameOf?.Invoke(body) is { Length: > 0 } name)
+                index = all.FindIndex(npc => npc.World == world && npc.When.Length == 0 && nameOf(npc.Kind) == name && Math.Abs(npc.X - protector.X) <= Beside && Math.Abs(npc.Y - protector.Y) <= Beside);
             if (index < 0 || taken.Contains(index))      // whoever stands right there is the one, such as Convolvula in her pool
                 index = all.FindIndex(npc => npc.World == world && npc.X == protector.X && npc.Y == protector.Y && npc.When.Length == 0);
             if (index < 0 || !taken.Add(index))

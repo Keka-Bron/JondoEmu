@@ -24,6 +24,7 @@ DofusClient
 **/*.dll
 !ModSources/Heroes/Heroes.dll
 !ModSources/Headhunters/Headhunters.dll
+!ModSources/StuffHelper/StuffHelper.dll
 mods/*/**
 *.csv
 *.pcap

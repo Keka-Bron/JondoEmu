@@ -261,8 +261,13 @@ internal sealed class BakExchangeStore
         if (account <= 0) throw new ShopException(401, "authentication_required");
         if (server < 0) throw new ShopException(400, "invalid_server");
         string normalized = (status ?? "").Trim().ToUpperInvariant();
+        // What the client asks for on opening the exchange: its offers still on sale.
+        if (normalized == "OPEN") normalized = "ACTIVE";
         if (normalized is not ("" or "ALL" or "ACTIVE" or "SOLD" or "CANCELED"))
+        {
+            Console.WriteLine($"[Bak] The client asks for the offers with an unknown status: «{normalized}».");
             throw new ShopException(400, "invalid_offer_status");
+        }
         // Apply both filters BEFORE the limit. Otherwise a player's old active
         // bid can disappear after 200 canceled listings, and the in-client
         // bank can show bids belonging to a different game server.

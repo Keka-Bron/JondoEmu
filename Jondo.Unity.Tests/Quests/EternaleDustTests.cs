@@ -134,9 +134,15 @@ namespace Jondo.Unity.Tests.Quests
             Assert.Equal(1, ritual.TakesCount);
             Assert.Equal(0, ritual.Takes);
 
-            var offer = tree.Line(tree.Opening)!.Choices.Single(c => c.Reply == 21918 && c.Next == 18298);
+            var offer = tree.Line(tree.Opening)!.Choices.Single(c => c.Reply == 21918 && c.Next == 18298 && c.CompletesAll.Count > 0);
             foreach (int item in held) Assert.Contains($"PO={item}", offer.Criterion);
             Assert.DoesNotContain("PO>", offer.Criterion);
+
+            // Whoever showed the pearl and the ring first, and comes back with the five powders, is
+            // heard too: that hand-over is behind him and used to be the only way to show them (8667).
+            var powders = tree.Line(tree.Opening)!.Choices.Single(c => c.Reply == 21918 && c.BeforeObjective == 8667);
+            foreach (var (_, _, item) in Eternales) Assert.Contains($"PO={item}", powders.Criterion);
+            Assert.Contains("Qo>8666&Qo>8668", powders.Criterion);
         }
     }
 }

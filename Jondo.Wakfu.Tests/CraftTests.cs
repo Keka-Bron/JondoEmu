@@ -239,7 +239,7 @@ public sealed class CraftTests : IAsyncLifetime
         Assert.False(await GetsAsync(ore, 2));
     }
 
-    /// <summary>What trappers get only of the dead, to the end: the body is still there, and gives it once.</summary>
+    /// <summary>What trappers get only of the dead, to the end: the body disappears after the harvest.</summary>
     [Fact]
     public async Task A_trapper_gets_something_of_a_body()
     {
@@ -270,7 +270,7 @@ public sealed class CraftTests : IAsyncLifetime
         _clock.Ahead += TimeSpan.FromMilliseconds(trap.Milliseconds);
         await me.SayAsync("OccupationEndRequest", WorldChannel, new WireWriter().Byte(OccupationEndRequest.Done).Short(Occupation.Trapping).ToArray());
         Assert.Equal(trap.Craft, (await me.WaitForAsync("CraftExperienceGain")).Int());
-        Assert.Single(monsters.OfActor(body, fallen: true)!.Monsters[0].Taken);
+        Assert.Null(monsters.OfActor(body, fallen: true));
     }
 
     /// <summary>The dominant ones have the green circle under them, for who is there when they come and for who comes later.</summary>

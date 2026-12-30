@@ -147,6 +147,7 @@ namespace Jondo.Unity.Server.Handlers
                     if (binding.AfterObjectives.Any(before => !run.Done.Contains(before) && !log.ObjectiveDone(before)))
                         continue;
                     if (binding.AfterObjectives.Any(closedNow.Contains)) continue;
+                    if (BehindOtherWork(step, objective, run)) continue;
                     if (binding.Worn.Any(w => Equipment.HowManyWorn(session, w.Item) < w.Count)) continue;
                     if (!binding.AllowsFightParty(alone)) continue;
                     // A surrender before the lost Leprechaun calls his cauldron earns nothing.
@@ -263,7 +264,8 @@ namespace Jondo.Unity.Server.Handlers
                     if (!UnderItsAlteration(objective)) continue;
 
                     // Not while something else of its step comes first -- a holy water to use, an
-                    // item to hand over --: fights side by side, and talks, do not hold it back.
+                    // item to hand over, somebody to talk to --: only fights side by side do not hold
+                    // one another back.
                     if (BehindOtherWork(step, objective, run)) continue;
 
                     if (CanCredit(run, step, objective))
@@ -288,6 +290,7 @@ namespace Jondo.Unity.Server.Handlers
                     if (binding.AfterObjectives.Any(before => !run.Done.Contains(before) && !log.ObjectiveDone(before)))
                         continue;
                     if (binding.AfterObjectives.Any(closedNow.Contains)) continue;
+                    if (BehindOtherWork(step, objective, run)) continue;
                     if (binding.Worn.Any(w => Equipment.HowManyWorn(session, w.Item) < w.Count)) continue;
                     if (binding.Unarmed && Equipment.HoldsWeapon(session))
                     {
@@ -335,9 +338,17 @@ namespace Jondo.Unity.Server.Handlers
                || Alterations.Has(characterId ?? SessionContext.State.CharacterId, objective.UnderAlteration);
 
         /// <summary>
-        /// Whether a fight objective still has, before it in its step, something pending that is
-        /// neither a talk nor another fight: Klaus Konbah beaten before his holy water was used.
+        /// Whether a fight objective still has, before it in its step, something pending that is not
+        /// another fight: Klaus Konbah beaten before his holy water was used, Nowa by somebody who
+        /// had not talked to him.
         /// </summary>
+        /// <remarks>
+        /// Whoever fights beside a friend is credited when he has come as far himself. The guides to
+        /// the fights that take several say so one after another: «la quête se mettra à jour sur tous les
+        /// personnages à condition d'avoir parlé au Professeur au préalable» (1319), the same of 1324,
+        /// 1539, 1545, 1546, 1547, 1580, 1589 and 1621, and «sur tous les personnages qui sont à cette
+        /// étape» (2036).
+        /// </remarks>
         internal static bool BehindOtherWork(QuestStep step, QuestObjective objective, QuestRun run)
         {
             // Objectives a binding lets go in any order do not wait on one another: the fourth
@@ -347,8 +358,11 @@ namespace Jondo.Unity.Server.Handlers
             {
                 if (before.Id == objective.Id) return false;
                 if (!run.IncludesObjective(before.Id) || run.Done.Contains(before.Id)) continue;
-                if (before.TypeId == QuestCatalogue.GoToSee || before.MonsterId != 0) continue;
+                if (before.MonsterId != 0 || Quests.Bindings?.Of(before.Id)?.Kind == QuestBindingKind.Beat) continue;
                 if (anyOrder && Quests.Bindings?.Of(before.Id)?.AnyOrder == true) continue;
+                // Nor by what is itself waiting for this fight: the three crystal crackler shards of
+                // 2035, listed after the one who asks for them.
+                if (Quests.Bindings?.Of(before.Id)?.AfterObjectives.Contains(objective.Id) == true) continue;
                 return true;
             }
             return false;

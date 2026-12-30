@@ -38,7 +38,7 @@ internal sealed class CharacterListMessages(Func<DbCharacter, EntityLook> look,
             1 => Gender.Female,
             _ => throw new GameConversionException($"Unsupported character gender {character.Sex}."),
         };
-        var identity = new CharacterBaseInformation(gender, new CharacterBaseInformationComplementCaseNone());
+        var identity = new CharacterBaseInformation(gender, EpicMode.CardOf(character));
         // Dates order the list, but the selection screen's existing payload omits both.
         // Selection success has its own date policy in CharacterSelectionMessages.
         var appearance = new CharacterLook(Snapshot(look(character)), character.Breed, "", "",

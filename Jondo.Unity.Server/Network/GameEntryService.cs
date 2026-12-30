@@ -11,6 +11,8 @@ internal interface IGameEntryBackend
     bool CanResumeFight(long characterId);
     bool SelectCharacter(GameSession session, long characterId);
     bool RemodelCharacter(GameSession session, long characterId, CharacterRemodelingInformation model) => false;
+    /// <summary>Whether he is dead on an Epic server and only the client's own «start again» may pick him.</summary>
+    bool MustReplay(GameSession session, long characterId) => false;
     bool ResumeFight(GameSession session, long characterId);
     Task AbandonFightAsync(long characterId);
     Task SendWelcomeAsync(GameSession session, IReadOnlyList<DbCharacter> characters, bool withList);
@@ -56,7 +58,7 @@ internal sealed class GameEntryService(GameSession session, IGameEntryBackend ba
 
     public async Task<GameEntryResult> HandleAsync(GameFrame frame)
     {
-        if (frame.Content is not GameRequest request || request is not (IdentificationRequest
+        if (frame.Content is not GameRequest request || !IsReplay(request) && request is not (IdentificationRequest
             or CharacterListRequest or CharacterSelectionRequest or CharacterFirstSelectionRequest or CharacterSelectionWithRemodelRequest
             or CharacterForceSelectionReadyRequest or SequenceNumberRequest or ContextCreationRequest
              or ContextReadyRequest or MapInformationRequest or FightPingsRequest or PingRequest
@@ -84,18 +86,19 @@ internal sealed class GameEntryService(GameSession session, IGameEntryBackend ba
                 await SendCharacterListAsync();
                 return GameEntryResult.Handled;
             case CharacterSelectionWithRemodelRequest remodeled:
-                // The native client leaves the nested character id at zero; the outer id selects
-                // the owned character. A nonzero, conflicting nested id is never accepted.
-                if (remodeled.Character.Id != 0 && remodeled.Character.Id != remodeled.CharacterId
-                    || remodeled.Character.ComplementCase is not CharacterComplementCaseCharacterRemodelingInformation changed
-                    || !backend.RemodelCharacter(session, remodeled.CharacterId, changed.Value))
-                {
-                    await session.SendAsync(new CharacterSelectionEventCaseError(new CharacterSelectionError()));
-                    return GameEntryResult.Handled;
-                }
-                return await SelectAsync(remodeled.CharacterId);
+                return backend.MustReplay(session, remodeled.CharacterId) ? await RefuseAsync()
+                    : await SelectRemodeledAsync(remodeled.CharacterId, remodeled.Character);
             case CharacterSelectionRequest selected:
-                return await SelectAsync(selected.CharacterId);
+                // Starting a dead character again takes all he carries: only the request behind the
+                // client's own warning does it, where there is one.
+                return backend.MustReplay(session, selected.CharacterId) ? await RefuseAsync()
+                    : await SelectAsync(selected.CharacterId);
+#if !JONDO_MODERN_PROTOCOL
+            case CharacterReplayRequest replayed:
+                return await SelectAsync(replayed.CharacterId);
+            case CharacterReplayWithRemodelRequest replayed:
+                return await SelectRemodeledAsync(replayed.CharacterId, replayed.Character);
+#endif
             case CharacterFirstSelectionRequest first:
                 // First selection's DoTutorial is decoded, not mistaken for a success flag.
                 // Keep the existing saved-map entry policy.
@@ -194,6 +197,29 @@ internal sealed class GameEntryService(GameSession session, IGameEntryBackend ba
         => characters.Any(character => backend.CanResumeFight(character.Id))
             || CompanionSessions.SwitchPending(session.AccountId);
 
+#if !JONDO_MODERN_PROTOCOL
+    private static bool IsReplay(GameRequest request) => request is CharacterReplayRequest or CharacterReplayWithRemodelRequest;
+#else
+    private static bool IsReplay(GameRequest request) => false;
+#endif
+
+    private async Task<GameEntryResult> RefuseAsync()
+    {
+        await session.SendAsync(new CharacterSelectionEventCaseError(new CharacterSelectionError()));
+        return GameEntryResult.Handled;
+    }
+
+    private async Task<GameEntryResult> SelectRemodeledAsync(long characterId, Character character)
+    {
+        // The native client leaves the nested character id at zero; the outer id selects
+        // the owned character. A nonzero, conflicting nested id is never accepted.
+        if (character.Id != 0 && character.Id != characterId
+            || character.ComplementCase is not CharacterComplementCaseCharacterRemodelingInformation changed
+            || !backend.RemodelCharacter(session, characterId, changed.Value))
+            return await RefuseAsync();
+        return await SelectAsync(characterId);
+    }
+
     private async Task<GameEntryResult> SelectAsync(long characterId)
     {
         // The client chooses the id; selection must check the owning account and ticket's server.
@@ -254,6 +280,9 @@ internal sealed class GameEntryService(GameSession session, IGameEntryBackend ba
         await backend.NotifyGuildConnectionAsync(character.Id);
         await backend.NotifyFriendsAsync(session.AccountId);
         await backend.RestoreRemodelAsync(session, character);
+
+        if (EpicMode.Enabled && ServerSettings.Current.EpicServer.PermanentDeath)
+            await session.SendAsync(InfoMessages.Error(InfoMessages.EpicWelcome));
 
         string welcome = backend.WelcomeMessage;
         if (!string.IsNullOrWhiteSpace(welcome))

@@ -32,6 +32,46 @@ public sealed class WorldTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_seed_is_announced_once_paid_and_again_on_the_other_character()
+    {
+        await _server.DisposeAsync();
+        _shop = new ShopWallet(_store.Connection, ascension: true);
+        _server = new WakfuServer(new WakfuSettings { Port = 0, PreviewShop = true, Store = _shop }, new FakeAccounts(), _store.Storage, _ => { });
+        _server.Start();
+        var first = Keep(3, "Belnador");
+        var second = Keep(3, "Toralin");
+        _shop.Credit(3, 12000);
+        using (var player = await EnterAsync("one", second))
+        {
+            await player.SayAsync("HaapiApiKeyRequest", WorldChannel, []);
+            string key = (await player.WaitForAsync("CatalogSession")).LongText();
+            var order = new ShopRequest(key, "ascension", Guid.NewGuid().ToString("N"));
+            Assert.Equal(new ShopReply(true, 2000), _shop.Exchange(order));
+            await player.WaitForAsync("VicinityChat");
+            Assert.Equal(new ShopReply(true, 2000), _shop.Exchange(order));
+            Assert.Equal((1L, 2000L), _shop.Stock(3));
+            Assert.Equal((0L, 0L), _shop.Stock(5));
+            await player.SayAsync("LeaveWorldRequest", WorldChannel, [0]);
+            await player.WaitForAsync("CharacterList");
+            Assert.Equal(2000, _shop.Exchange(new(key))?.Amount);
+            Assert.Null(_shop.Exchange(order));
+            Assert.False(_shop.ClaimSeed(5, (1L << 44) + 1));
+        }
+        using var other = await EnterAsync("one", first);
+        await other.WaitForAsync("VicinityChat");
+        await other.SayAsync("CharacterRewardsRequest", WorldChannel, []);
+        await other.WaitForAsync("PrizesWaiting");
+        var take = new WireWriter().Text(((1L << 44) + 1).ToString()).Text("").Long(first.Id).ToArray();
+        await other.SayAsync("PrizeRequest", WorldChannel, take);
+        await other.WaitForAsync("VicinityChat");
+        await other.WaitForAsync("PrizesWaiting");
+        Assert.False(_shop.ClaimSeed(3, (1L << 44) + 1));
+        await other.SayAsync("VicinityChatRequest", WorldChannel, new WireWriter().Text(".ogrines").ToArray());
+        await other.WaitForAsync("VicinityChat");
+        Assert.Equal((1L, 2000L), _shop.Stock(3));
+    }
+
+    [Fact]
     public async Task Shop_session_precedes_character_selection_but_delivery_requires_a_character()
     {
         WakfuCharacter hero = Keep(3, "Belnador");

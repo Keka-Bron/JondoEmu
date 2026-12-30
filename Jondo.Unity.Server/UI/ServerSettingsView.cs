@@ -45,10 +45,20 @@ internal sealed class ServerSettingsView : SettingsForm
             layout.Children.Add(header);
         }
         var s = Editor.Edited;
+        // The three bonuses nobody chose follow the mode (ServerSettings.WrittenExperienceBonus): the
+        // setters below leave them unchosen while the number is the one already in force.
+        void Epic(EpicSettings epic)
+        {
+            if (!s.EpicServer.Enabled) s.ForgetZeroBonuses();
+            s.EpicServer = epic;
+            Show("Xp", s.ExperienceBonusPercent);
+            Show("JobXp", s.JobExperienceBonusPercent);
+            Show("Drop", s.DropBonusPercent);
+        }
         var rates = Card("Rates",
-            Number("Xp", null, s.ExperienceBonusPercent, 0, 10000, 10, "%", v => s.ExperienceBonusPercent = (int)v),
-            Number("JobXp", null, s.JobExperienceBonusPercent, 0, 10000, 10, "%", v => s.JobExperienceBonusPercent = (int)v),
-            Number("Drop", null, s.DropBonusPercent, 0, 10000, 10, "%", v => s.DropBonusPercent = (int)v),
+            Number("Xp", null, s.ExperienceBonusPercent, 0, 10000, 10, "%", v => { if (s.ExperienceBonusPercent != (int)v) s.ExperienceBonusPercent = (int)v; }),
+            Number("JobXp", null, s.JobExperienceBonusPercent, 0, 10000, 10, "%", v => { if (s.JobExperienceBonusPercent != (int)v) s.JobExperienceBonusPercent = (int)v; }),
+            Number("Drop", null, s.DropBonusPercent, 0, 10000, 10, "%", v => { if (s.DropBonusPercent != (int)v) s.DropBonusPercent = (int)v; }),
             Number("Kamas", null, s.KamasBonusPercent, 0, 10000, 10, "%", v => s.KamasBonusPercent = (int)v), CardHint("RatesHint"));
         var characters = Card("Characters",
             Number("MaxAp", null, s.MaxActionPoints, 0, 30, 1, "", v => s.MaxActionPoints = (int)v),
@@ -56,6 +66,20 @@ internal sealed class ServerSettingsView : SettingsForm
             Toggle("NoEnergy", "NoEnergyHint", s.NoEnergyLoss, v => s.NoEnergyLoss = v),
             Toggle("Hardcore", "HardcoreHint", s.Hardcore, v => s.Hardcore = v),
             Toggle("Lottery", "LotteryHint", s.HavenBagLottery, v => s.HavenBagLottery = v));
+        var tactical = Toggle("EpicTactical", "EpicTacticalHint", s.EpicServer.TacticalFightDeath, v => Epic(s.EpicServer with { TacticalFightDeath = v }));
+        var epicDeath = Toggle("EpicDeath", "EpicDeathHint", s.EpicServer.PermanentDeath,
+            v => { Epic(s.EpicServer with { PermanentDeath = v }); tactical.IsEnabled = s.EpicServer.Enabled && v; });
+        var catchUp = Number("EpicCatchUp", "EpicCatchUpHint", s.EpicServer.CatchUpMultiplier, 1, EpicSettings.MostCatchUp, 1, "x",
+            v => Epic(s.EpicServer with { CatchUpMultiplier = (int)v }));
+        var secondary = Toggle("EpicSecondary", "EpicSecondaryHint", s.EpicServer.SecondaryCharacterBonus, v => Epic(s.EpicServer with { SecondaryCharacterBonus = v }));
+        void EpicState()
+        {
+            epicDeath.IsEnabled = catchUp.IsEnabled = secondary.IsEnabled = s.EpicServer.Enabled;
+            tactical.IsEnabled = s.EpicServer.Enabled && s.EpicServer.PermanentDeath;
+        }
+        var epicCard = SwitchCard("Epic", "EpicHint", s.EpicServer.Enabled,
+            v => { Epic(s.EpicServer with { Enabled = v }); EpicState(); }, epicDeath, tactical, catchUp, secondary);
+        EpicState();
         var startingBonuses = Card("StartingBonuses",
             Number("StartingKamas", "StartingKamasHint", s.StartingKamas, 0, 1_000_000_000L, 1, "", v => s.StartingKamas = (long)v),
             Number("StartingScrollStats", "StartingScrollStatsHint", s.StartingScrollStats, 0, 10_000, 1, "", v => s.StartingScrollStats = (int)v),
@@ -105,7 +129,7 @@ internal sealed class ServerSettingsView : SettingsForm
             Toggle("OpenWorld", "OpenWorldHint", s.OpenWorld, v => s.OpenWorld = v, out var openWorld));
         // «Open world» as this page was built or last saved: the Mods page has a row for it too.
         bool openWorldBase = s.OpenWorld;
-        foreach (var card in new[] { rates, lootCard, characters, conquests, raids, bots, welcomeCard, startingBonuses, world })
+        foreach (var card in new[] { rates, epicCard, lootCard, characters, conquests, raids, bots, welcomeCard, startingBonuses, world })
             Cards.Children.Add(card);
         var scroll = Scroll();
         Grid.SetRow(scroll, 1); layout.Children.Add(scroll);
@@ -116,7 +140,7 @@ internal sealed class ServerSettingsView : SettingsForm
             var next = settings.Copy();
             next.CopyModsFrom(current);
             next.FailOnServerModError = current.FailOnServerModError;
-            next.ServerId = current.ServerId;
+            next.WrittenServerId = current.WrittenServerId;
             next.WindowLanguage = current.WindowLanguage;
             // A value saved from the Mods page stays unless this page changed it; the switch then shows what was saved.
             if (settings.OpenWorld == openWorldBase) next.OpenWorld = current.OpenWorld;

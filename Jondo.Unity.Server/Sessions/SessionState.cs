@@ -34,6 +34,9 @@ namespace Jondo.Unity.Server
         /// him multiply his experience (<see cref="Managers.SecondaryCharacters"/>).
         /// </summary>
         public Dictionary<long, int> AccountLevels { get; set; } = new();
+
+        /// <summary>The character the «you are dead» window went to on this connection (EpicMode).</summary>
+        public long GameOverSentTo { get; set; }
         public int Breed { get; set; }
         public int Sex { get; set; }
         internal long BallotinPartner { get; set; }
@@ -523,6 +526,11 @@ namespace Jondo.Unity.Server
 
         /// <summary>Which sentence it is on right now.</summary>
         public long OpenDialogueMessage { get; set; }
+
+        /// <summary>
+        /// The objective left open that this talk went back for (<see cref="Managers.QuestHoles"/>), or zero.
+        /// </summary>
+        public int DialogueBehind { get; set; }
 
         /// <summary>
         /// The tax collector or prism being talked to, by its actor id, or zero. Its dialogue has

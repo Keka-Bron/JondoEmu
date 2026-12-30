@@ -85,6 +85,26 @@ public sealed class Dofus2MsgsLoginTests(ITestOutputHelper output)
         Assert.Null(Dofus2Auth.BanOf(account.Id));
     }
 
+    [Theory, InlineData(true), InlineData(false)]
+    public async Task An_account_shut_out_at_the_character_list_does_not_enter_the_world(bool banned)
+    {
+        if (!await ReadyAsync()) return;
+        var account = MsgsSeat.NewAccount();
+        long character = MsgsSeat.NewCharacter(account.Id);
+        var (game, _) = await ToListAsync(account.Login, account.Password);
+        using (game)
+        {
+            if (banned) Sanctions.Add(account.Id, account.Login, null, 0);
+            else DatabaseManager.SetAccountActive(account.Id, false);
+            try
+            {
+                await game.SendAsync(new CharacterSelectionMessage { Id = Dofus2Ids.Of(character) });
+                await Assert.ThrowsAsync<System.IO.IOException>(() => game.ExpectAsync<CharacterSelectedSuccessMessage>());
+            }
+            finally { Sanctions.Lift(account.Id); }
+        }
+    }
+
     [Fact]
     public async Task An_account_without_a_nickname_chooses_one_before_it_goes_on()
     {

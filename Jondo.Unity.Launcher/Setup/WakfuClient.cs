@@ -28,10 +28,10 @@ namespace Jondo.Unity.Launcher.Setup
         internal static IReadOnlyDictionary<string, string> Settings(string host) => new Dictionary<string, string>
         {
             ["dispatchAddresses"] = $"{host}:{ServerPorts.Wakfu}",
-            // Only for whose day it is in the Almanax: the server answers that at its own port, and nothing else.
+            // For whose day it is in the Almanax, and for the shop where the server has one: it answers both at its own port, and nothing else.
             ["haapiAnkamaUrl"] = $"http://{host}:{ServerPorts.Wakfu}/json/Ankama/v5",
             ["haapiWakfuUrl"] = $"http://{Nowhere}/json/Wakfu/v3",
-            ["shopiUrl"] = $"http://{Nowhere}",
+            ["shopiUrl"] = $"http://{host}:{ServerPorts.Wakfu}",
             ["interChatUrl"] = Nowhere,
             // How the machine and the game do, sent to Ankama every so often.
             ["metricsUrl"] = $"http://{Nowhere}",

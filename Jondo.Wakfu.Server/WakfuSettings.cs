@@ -6,9 +6,14 @@ namespace Jondo.Wakfu.Server;
 
 public sealed record WakfuSettings
 {
-    /// <summary>Only enable with a launcher pointing both store URLs to an isolated local catalog.</summary>
+    /// <summary>The shop is on whatever the rules say. The client of our launcher looks for it at the address of the game.</summary>
     public bool PreviewShop { get; init; }
+
+    /// <summary>What the shop keeps; without it there is none.</summary>
     public Shop.ShopWallet? Store { get; init; }
+
+    /// <summary>Whether there is a shop now: the operator opens and shuts it with the server going, and the client hears of it as it comes in.</summary>
+    internal bool HasShop => Store is not null && (PreviewShop || Rules().Shop);
 
     /// <summary>One port for both halves: the client leaves the login and comes back to the same place for the world.</summary>
     public int Port { get; init; } = 5558;

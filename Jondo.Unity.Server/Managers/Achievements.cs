@@ -35,10 +35,10 @@ namespace Jondo.Unity.Server.Managers
     public static class Achievements
     {
         /// <summary>
-        /// The game type this server runs as, for <c>SC</c>: 0, "Clásico", in the client's
+        /// The game type this server runs as, for <c>SC</c>: 0, "Clásico", or 4, "Épico", in the client's
         /// server_game_types table. The achievements written for Temporis (5) do not apply here.
         /// </summary>
-        public const int ServerGameType = 0;
+        public static int ServerGameType => EpicMode.Enabled ? 4 : 0;
 
         /// <summary>
         /// The server's season, for <c>ST</c>: none, 0. Seasons belong to the Temporis servers
@@ -145,7 +145,8 @@ namespace Jondo.Unity.Server.Managers
             // character's own row is preferred, then a paid one. One another character did is still
             // his to earn and be paid for (AchievementLog.Owner), as the game has had it since 2.45:
             // dungeon, monster, event and seasonal Ovaton items are paid once per account.
-            long account = DatabaseManager.GetCharacterById(characterId)?.AccountId ?? 0;
+            // On an Epic server each character has only his own.
+            long account = EpicMode.Enabled ? 0 : DatabaseManager.GetCharacterById(characterId)?.AccountId ?? 0;
             var rowsOf = account != 0
                 ? DatabaseManager.LoadAccountAchievements(account)
                 : DatabaseManager.LoadAchievements(characterId)
@@ -759,7 +760,7 @@ namespace Jondo.Unity.Server.Managers
             HashSet<int>? takenByOthers = null;
             bool ItemsTaken(int id)
             {
-                if (!_book.PaysItemsOncePerAccount(id)) return false;
+                if (EpicMode.Enabled || !_book.PaysItemsOncePerAccount(id)) return false;
                 takenByOthers ??= DatabaseManager.LoadAccountAchievements(session.AccountId)
                     .Where(r => r.Claimed && r.CharacterId != state.CharacterId)
                     .Select(r => r.Achievement).ToHashSet();
@@ -952,7 +953,9 @@ namespace Jondo.Unity.Server.Managers
 
                 // A content switch, on, or a yearly event while it runs (SeasonalEvents): «Sc=967», Halouine.
                 "Tw" => OsatopiaSeason.Enabled ? Tally("Tw", key) : 0,
-                "Sc" when OsatopiaSeason.Enabled && key is 4012 or 4013 => TemporisWaves.Current >= key - 4010 ? 1 : 0,
+                // 4012 and 4013 are waves of Temporis, never on in a world without its season: taken for on, its
+                // achievements stood as almost finished for every beginner.
+                "Sc" when key is 4012 or 4013 => OsatopiaSeason.Enabled && TemporisWaves.Current >= key - 4010 ? 1 : 0,
                 "Sc" => SeasonalEvents.IsOn((int)key, Almanax.Clock()) ? 1 : 0,
 
                 // The days since an item held was received (its 805): «DD>7,31582».

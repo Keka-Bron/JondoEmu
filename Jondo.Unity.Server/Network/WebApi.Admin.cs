@@ -193,7 +193,7 @@ internal static partial class WebApi
         [nameof(ServerSettings.ExperienceBonusPercent)] = (0, 10_000), [nameof(ServerSettings.JobExperienceBonusPercent)] = (0, 10_000),
         [nameof(ServerSettings.DropBonusPercent)] = (0, 10_000), [nameof(ServerSettings.KamasBonusPercent)] = (0, 10_000),
         [nameof(ServerSettings.MaxActionPoints)] = (0, 30), [nameof(ServerSettings.MaxMovementPoints)] = (0, 20),
-        [nameof(ServerSettings.NoEnergyLoss)] = null, [nameof(ServerSettings.Hardcore)] = null, [nameof(ServerSettings.HavenBagLottery)] = null,
+        [nameof(ServerSettings.NoEnergyLoss)] = null, [nameof(ServerSettings.Hardcore)] = null, [nameof(ServerSettings.EpicServer)] = null, [nameof(ServerSettings.HavenBagLottery)] = null,
         [nameof(ServerSettings.StartingKamas)] = (0, 1_000_000_000), [nameof(ServerSettings.StartingScrollStats)] = (0, 10_000),
         [nameof(ServerSettings.StartingAdventurerSet)] = null,
         [nameof(ServerSettings.PrismWeakenedHours)] = (0, 168), [nameof(ServerSettings.ConquestMaxMinutes)] = (20, 1440),
@@ -206,7 +206,7 @@ internal static partial class WebApi
         [nameof(ServerSettings.EnableLobbyBots)] = null, [nameof(ServerSettings.MaxLobbyBots)] = (1, 64),
         [nameof(ServerSettings.EnableTemporisVII)] = null, [nameof(ServerSettings.EnableTemporisVIII)] = null,
         [nameof(ServerSettings.OsatopiaDailyRotation)] = (29, 34),   // each of its alterations
-        [nameof(ServerSettings.CharacterSlots)] = (1, 20), [nameof(ServerSettings.RequireZaapDiscovery)] = null, [nameof(ServerSettings.EarnKoliseoOrnaments)] = null, [nameof(ServerSettings.EarnTitlesAndOrnaments)] = null, [nameof(ServerSettings.EstimateNaturalRuneThreshold)] = null, [nameof(ServerSettings.LinkedClassicServerId)] = (0, 294), [nameof(ServerSettings.OpenWorld)] = null,
+        [nameof(ServerSettings.NewAccountsActive)] = null, [nameof(ServerSettings.CharacterSlots)] = (1, 20), [nameof(ServerSettings.RequireZaapDiscovery)] = null, [nameof(ServerSettings.EarnKoliseoOrnaments)] = null, [nameof(ServerSettings.EarnTitlesAndOrnaments)] = null, [nameof(ServerSettings.EstimateNaturalRuneThreshold)] = null, [nameof(ServerSettings.LinkedClassicServerId)] = (0, 294), [nameof(ServerSettings.OpenWorld)] = null,
     };
 
     private static PropertyInfo SettingOf(string name) => typeof(ServerSettings).GetProperty(name)!;

@@ -28,13 +28,13 @@ public sealed class LoginHandler(
         handlers["ServerPingRequest"] = PingAsync;
         handlers["HaapiApiKeyRequest"] = (client, _) =>
         {
-            if (!settings.PreviewShop || client.Account is not { IsSimulated: false } || !client.InWorld)
+            if (!settings.HasShop || client.Account is not { IsSimulated: false } || !client.InWorld)
                 return Task.CompletedTask;
             long expires = DateTimeOffset.UtcNow.AddHours(1).ToUnixTimeMilliseconds();
             return client.SendAsync(new CatalogSession(expires, settings.Store?.Issue(client, expires) ?? "jondo-catalog-preview"));
         };
-        if (settings.PreviewShop && settings.Store is { } shop)
-            handlers["StonePurchase"] = (client, body) => body.Left == 16 ? shop.BuyAsync(client, body.Long(), body.Long()) : Task.CompletedTask;
+        if (settings.Store is { } shop)
+            handlers["StonePurchase"] = (client, body) => settings.HasShop && body.Left == 16 ? shop.BuyAsync(client, body.Long(), body.Long()) : Task.CompletedTask;
         handlers["KeepAlive"] = (_, _) => Task.CompletedTask;
     }
 
@@ -119,7 +119,7 @@ public sealed class LoginHandler(
             return;
         }
 
-        var benefits = settings.PreviewShop && !account.IsSimulated ? settings.Store?.Benefits(account.Id) ?? default : default;
+        var benefits = settings.HasShop && !account.IsSimulated ? settings.Store?.Benefits(account.Id) ?? default : default;
         client.Account = account;
         client.InWorld = true;
         client.Moderates = account is { Staff: true, IsSimulated: false } && Moderates(account.Id);

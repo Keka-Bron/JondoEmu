@@ -28,7 +28,15 @@ public sealed class AlmanaxPage(string clientFolder)
     internal static async Task<bool> IsAskedAsync(Socket socket, CancellationToken stop)
     {
         byte[] first = new byte[4];
-        return await socket.ReceiveAsync(first, SocketFlags.Peek, stop) == first.Length && first.AsSpan().SequenceEqual("GET "u8);
+        return await socket.ReceiveAsync(first, SocketFlags.Peek, stop) == first.Length && (first.AsSpan().SequenceEqual("GET "u8) || first.AsSpan().SequenceEqual("POST"u8));
+    }
+
+    /// <summary>Whether it is this page that is being asked for, and not one of the shop.</summary>
+    internal static async Task<bool> IsForMeAsync(Socket socket, CancellationToken stop)
+    {
+        byte[] first = new byte[256];
+        int count = await socket.ReceiveAsync(first, SocketFlags.Peek, stop);
+        return Encoding.ASCII.GetString(first, 0, count).Split('?')[0].EndsWith(Route, StringComparison.Ordinal);
     }
 
     /// <summary>Answers the one thing that is asked for and no more; whatever else is not found.</summary>

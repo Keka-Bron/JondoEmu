@@ -580,6 +580,33 @@ public sealed class QuestTests : IAsyncLifetime
     }
 
     [Fact]
+    public void The_hamlet_has_the_pupil_from_the_Astrub_map_not_his_dungeon_fighter()
+    {
+        var people = NpcContent.Load(new WakfuSettings().ContentFolder).Npcs.Where(n => n.World == 527).ToArray();
+        Assert.Single(people, n => n.Kind == 4688);
+        var pupil = Assert.Single(people, n => n.Kind == 4687);
+        Assert.Equal((11, 159, 0), (pupil.X, pupil.Y, (int)pupil.Altitude)); // poi/527/map.poi, marker 7175
+        Assert.DoesNotContain(people, n => n.Kind == 4691);
+        if (MapTests.Client is not { } folder) return;
+        Assert.True(new WorldMaps(folder).CanStand(new Place(527, pupil.X, pupil.Y, pupil.Altitude)));
+        var dialogs = Dialog.All(folder);
+        Assert.Equal(pupil.Kind, dialogs[7125].Speaker);
+        var content = NpcContent.Load(new WakfuSettings().ContentFolder);
+        foreach (var greeting in pupil.Says)
+        {
+            Assert.Equal(dialogs[greeting.Dialog].When, greeting.When);
+            int current = greeting.Dialog;
+            foreach (int next in new[] { 6136, 6137, 6138, 6139, 6140 })
+            {
+                var reply = Assert.Single(dialogs[current].Replies, r => r.Kind == 1);
+                Assert.Equal(next, content.Replies[reply.Id]);
+                current = next;
+            }
+            Assert.Contains(Assert.Single(dialogs[current].Replies).Id, content.Endings);
+        }
+    }
+
+    [Fact]
     public async Task Grandmeows_rooms_follow_the_prologue_and_only_the_boss_unlocks_the_waterfront()
     {
         if (MapTests.Client is not { } folder)

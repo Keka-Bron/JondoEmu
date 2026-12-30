@@ -155,6 +155,16 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
 
         if (!certain && !effect.Waits && !fight.Luck(effect.Chance.At(scene.Level))) // what waits tries its luck when it is set off
             return default;
+        // What clears the ground with no mark for whom, and by the kind of area alone, is for all of that kind wherever they lie. Ours, from the lesson on sight of the
+        // Celestial Island, the only one that has it so: "each time you hit it, the obstacles change position". They piled up instead, unseen by the client.
+        if (effect is { Action: EffectAction.ClearGround, Targets: EffectTargets.Anybody } && scene.Target is not { Who.Kind: ActorKind.Ground } && OnlyAKindOfArea.IsMatch(effect.Criterion))
+        {
+            int kind = ValueOf(effect, 0, scene.Level) ?? -1;
+            List<Zone> gone = [.. fight.Zones.Where(zone => (kind < 0 || zone.Row.Id == kind) && Allows(effect, scene, zone.Body))];
+            gone.ForEach(zone => fight.Clear(zone));
+            return new Outcome(gone.Count > 0);
+        }
+
         if (EffectAction.IsOnCells(effect) && !effect.Waits)
         {
             var target = scene.Target ?? fight.StandingAt(scene.Cell);
@@ -280,6 +290,9 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
             && (fighter.CarriedBy is null || byWho || fighter == scene.Target) && Fits(effect.Targets, fighter, scene)
             && (area is null || fighter.Body(fighter.Cell).Any(area.Contains)) && CanGo(fighter));
     }
+
+    [System.Text.RegularExpressions.GeneratedRegex("""^\s*IsSpecificArea\(\d+\)\s*$""", System.Text.RegularExpressions.RegexOptions.IgnoreCase)]
+    private static partial System.Text.RegularExpressions.Regex OnlyAKindOfArea { get; }
 
     [System.Text.RegularExpressions.GeneratedRegex("""^\s*HasEffectWithSpecificId\("target",""", System.Text.RegularExpressions.RegexOptions.IgnoreCase)]
     private static partial System.Text.RegularExpressions.Regex AsksForMark { get; }
@@ -926,8 +939,9 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
                 fight.Stay(new Lasting(fight.NextNumber(), effect, caster, target, turns)
                 {
                     Value = amount, Source = scene.State, From = scene.From, EndsWithTurn = effect.EndsWithTurn, Level = scene.Level,
-                    // A mark of a state is told even without a picture: the sheet of a fighter lists its states by what is active of them.
-                    Shown = (effect.Action == EffectAction.Nothing && (effect.Script > 0 || effect.ParentKind == "STATE" && scene.State is not null)
+                    // A mark of a state is told even without a picture, in a group too: the sheet of a fighter lists its states by what is active of them.
+                    // What has a picture is told for it: it is the row that draws the ring under who is stabilized, and not its state.
+                    Shown = (effect.IsPictured || effect.Action == EffectAction.Nothing && (effect.Script > 0 || scene.State is not null)
                         || effect.Action == EffectAction.Property && (FightProperty.IsForWalking(amount) || FightProperty.IsForSeeing(amount))) && !scene.IsOwn && target.Who.Kind != ActorKind.Ground,
                 });
                 return 0;

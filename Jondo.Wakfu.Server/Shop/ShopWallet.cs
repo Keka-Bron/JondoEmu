@@ -13,17 +13,22 @@ public sealed partial class ShopWallet
 
     private readonly string _connection;
     private readonly bool _simulateReloads;
-    internal bool Ascension { get; }
+    private readonly bool _ascension;
+
+    /// <summary>Whether the seed of ascension is on sale and can be used, as it stands each time it is asked for.</summary>
+    public Func<bool>? SellsSeeds { get; init; }
+    internal bool Ascension => SellsSeeds?.Invoke() ?? _ascension;
     private readonly ConcurrentDictionary<string, Session> _sessions = new();
     private sealed record Session(WakfuConnection Client, long Account, long Visit, long Until)
     {
-        public bool Active => !Client.Lost && Client.InWorld && Until > DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()
-            && Client.Account is { IsSimulated: false } account && account.Id == Account && Client.ShopVisit == Visit;
+        public bool Authenticated => !Client.Lost && Client.InWorld && Until > DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()
+            && Client.Account is { IsSimulated: false } account && account.Id == Account;
+        public bool Active => Authenticated && Client.ShopVisit == Visit;
     }
 
     public ShopWallet(string connection, bool simulateReloads = false, bool ascension = false)
     {
-        Ascension = ascension;
+        _ascension = ascension;
         _connection = connection;
         _simulateReloads = simulateReloads;
         using var db = Open();
@@ -33,6 +38,7 @@ public sealed partial class ShopWallet
                 Price INTEGER, Listed INTEGER, Buyer INTEGER, Sold INTEGER, Quantity INTEGER NOT NULL);
             CREATE INDEX IF NOT EXISTS ShopStonesPrice ON ShopStones(Price,Id) WHERE Buyer IS NULL;
             CREATE TABLE IF NOT EXISTS ShopSeeds(Account INTEGER NOT NULL, Ticket TEXT NOT NULL, UsedBy INTEGER, PRIMARY KEY(Account,Ticket));
+            CREATE TABLE IF NOT EXISTS ShopSeedClaims(Account INTEGER NOT NULL, Ticket TEXT NOT NULL, PRIMARY KEY(Account,Ticket));
             CREATE TABLE IF NOT EXISTS ShopBenefits(Account INTEGER PRIMARY KEY, Slots INTEGER DEFAULT 0, Vault INTEGER DEFAULT 0, Until INTEGER DEFAULT 0);
             CREATE TABLE IF NOT EXISTS ShopBalances(Account INTEGER PRIMARY KEY, Amount INTEGER NOT NULL CHECK(Amount BETWEEN 0 AND 10000000));
             CREATE TABLE IF NOT EXISTS ShopReceipts(Account INTEGER, Ticket TEXT, Offer TEXT, Character INTEGER,
@@ -78,13 +84,15 @@ public sealed partial class ShopWallet
 
     public ShopReply? Exchange(ShopRequest request)
     {
-        if (!ShopRequest.ValidKey(request.Key) || !_sessions.TryGetValue(request.Key, out var session) || !session.Active)
+        if (!ShopRequest.ValidKey(request.Key) || !_sessions.TryGetValue(request.Key, out var session) || !session.Authenticated)
             return null;
+        // The native client requests its menu key just before LeaveWorld. It may read this account, never spend from a past visit.
+        if (request.Stone == null && request.Offer == null && request.Order == null)
+            return new(true, (int)Stock(session.Account).Ogrines, Ascension ? PreviewCatalog.SeedKey : null);
+        if (!session.Active) return null;
         if (request.Stone != null)
             return session.Client.Character?.AccountId == session.Account && request.Offer == null && request.Order == null
                 ? Stones(session, request.Stone) : null;
-        if (request.Offer == null && request.Order == null)
-            return new(true, Credit(session.Account, 0), Ascension ? PreviewCatalog.SeedKey : null);
         if ((!Ascension && request.Offer == PreviewCatalog.SeedKey) || session.Client.Character is not { } hero || hero.AccountId != session.Account ||
             !Guid.TryParseExact(request.Order, "N", out var ticket) ||
             PreviewCatalog.Find(request.Offer) is not { Ogrines: int price } offer || (offer.Reload > 0 && !_simulateReloads))
@@ -163,7 +171,7 @@ public sealed partial class ShopWallet
         }
         if (!session.Active || session.Client.Character?.Id != hero.Id) return new(false, balance);
         tx.Commit();
-        if (Notify != null && contents.Length > 0) _ = Notify(session.Client);
+        if (Notify != null && (contents.Length > 0 || offer == PreviewCatalog.Seed)) _ = Notify(session.Client);
         return new(true, balance - price + offer.Bonus);
     }
 }

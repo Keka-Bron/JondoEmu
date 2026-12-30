@@ -43,6 +43,18 @@ public sealed class EntryCoverageTests
         Assert.Throws<GameConversionException>(() => _codec.Decode(CodecTests.Frame(1, "jez", Text(1, reset))));
     }
 
+#if !JONDO_MODERN_PROTOCOL
+    /// <summary>kvy { f1: character }, kvo { f1: character, f2: remodel } and the empty kuc, read in the client's code.</summary>
+    [Fact]
+    public void Epic_replay_and_game_over_keep_their_fields()
+    {
+        Assert.Equal(new CharacterReplayRequest(4711), _codec.Decode(CodecTests.Frame(2, "kvy", Var(1, 4711), 7)).Content);
+        AssertEncoded("kuc", [], new GameOverEvent());
+        Assert.Throws<GameConversionException>(() => _codec.Decode(CodecTests.Frame(1, "kvy", Var(1, 1))));
+        Assert.Equal(nameof(CharacterReplayWithRemodelRequest), GameBindings.StableName("kvo"));
+    }
+#endif
+
     [Fact]
     public void Welcome_identities_bind_certification_session_ready_and_int64_elapsed_seconds()
     {

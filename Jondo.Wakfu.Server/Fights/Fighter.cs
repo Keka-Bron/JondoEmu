@@ -166,8 +166,8 @@ public static class FightProperty
     /// <summary>It goes only where there are rails; and a way over them costs it one point, however long.</summary>
     public const int OnlyOnRails = 77, RidesForOne = 98;
 
-    /// <summary>Those by which the client works out where one can go and for how much: it has to be told of them.</summary>
-    internal static bool IsForWalking(int property) => property is OnlyOnRails or RidesForOne or Lame or GreatStrides or DoesNotMove;
+    /// <summary>Those by which the client works out where one can go and for how much, who stops it on its way among them: it has to be told of them.</summary>
+    internal static bool IsForWalking(int property) => property is OnlyOnRails or RidesForOne or Lame or GreatStrides or DoesNotMove or CannotLock or CannotBeLocked;
 
     public const int CanBeCaptured = 40, CannotBeCaptured = 28;
 

@@ -93,7 +93,12 @@ internal static partial class WebApi
     // ─── Sessions ───────────────────────────────────────────────────────────────────────
 
     private static long Account(Request request)
-        => WebSessionStore.Current.Resolve(request.Token, DateTimeOffset.UtcNow) is > 0 and var account ? account : throw new Refusal(401, "session");
+        => WebSessionStore.Current.Resolve(request.Token, DateTimeOffset.UtcNow) is > 0 and var account && ShutOut(account) == null
+            ? account : throw new Refusal(401, "session");
+
+    /// <summary>Why an account may not use the site: <c>banned</c>, <c>inactive</c>, or null when it may.</summary>
+    private static string? ShutOut(long account)
+        => Sanctions.IsBanned(account) ? "banned" : DatabaseManager.IsAccountActive(account) ? null : "inactive";
 
     private static long Administrator(Request request)
     {
@@ -115,6 +120,9 @@ internal static partial class WebApi
             || account == null)
             throw error.StartsWith(LoginThrottle.BlockedPrefix, StringComparison.Ordinal)
                 ? new Refusal(429, "too-many-attempts") : new Refusal(401, "credentials");
+
+        // Said only to whoever knows the password.
+        if (ShutOut(account.Id) is { } reason) throw new Refusal(403, reason);
 
         var (token, expires) = WebSessionStore.Current.Open(account.Id, DateTimeOffset.UtcNow);
         ActivityJournal.Current.Write("web.login", account.Id);

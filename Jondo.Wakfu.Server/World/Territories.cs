@@ -11,6 +11,13 @@ public sealed class Territories
     /// <summary>The family that goes in groups of three at most.</summary>
     private const int BowMeows = 302;
 
+    /// <summary>
+    /// The Celestial Island, where everybody begins at level 1 and alone, and the most that go together there. Ours: the client says nothing of it, and with the usual sizes
+    /// eight of its ten groups were of three to seven, for somebody of 60 health who takes six from them in a turn.
+    /// </summary>
+    private const long FirstIsland = 1385;
+    private const int MostForBeginners = 2;
+
     /// <summary>Whoever is this much above the lowest of its family is another boss of its dungeon.</summary>
     private const int SameKindOfLevel = 12;
 
@@ -68,7 +75,7 @@ public sealed class Territories
         .. Of(world).Where(territory => territory.Ground.Count > 0).SelectMany(territory => territory.Protector.Monsters.Select(wanted =>
         {
             Monster[] kinds = KindsOf(wanted.Family);
-            int most = kinds.Length == 0 ? 0 : wanted.Family == BowMeows ? 3 : Sizes.Count;
+            int most = kinds.Length == 0 ? 0 : world == FirstIsland ? MostForBeginners : wanted.Family == BowMeows ? 3 : Sizes.Count;
             int groups = (int)(Wished(wanted) / Average(most));
             return new MonsterArea(world, territory.Protector.X, territory.Protector.Y, 0, kinds.Length == 0 ? 0 : groups, [.. kinds.Select(kind => kind.Id)])
             {

@@ -185,13 +185,27 @@ public sealed class PrizeHandler(IWakfuPrizes store, ItemHandler items, Action<s
         }
     }
 
-    public Task TellAsync(WakfuConnection client) => client.Character is { } character ? client.SendAsync(new PrizesWaiting(store.Of(character.Id))) : Task.CompletedTask;
+    internal Shop.ShopWallet? Seeds { get; set; }
+    public Task TellAsync(WakfuConnection client) => client.Character is { } character
+        ? client.SendAsync(new PrizesWaiting([.. store.Of(character.Id), .. Seeds?.PendingSeeds(client) ?? []]))
+        : Task.CompletedTask;
 
     /// <param name="which">Of a prize, whether that of its parts is wanted: what it is and how it is called.</param>
     private async Task TakeAsync(WakfuConnection client, Func<Prize, PrizeKind, string, bool> which)
     {
         if (client.Character is not { } character)
             return;
+        if (Seeds is { } wallet && client.Account is { } account && character.AccountId == account.Id)
+        {
+            int claimed = 0;
+            foreach (var seed in wallet.PendingSeeds(client).Where(p => which(p, PrizeKind.Item, p.NameOf(0))))
+                if (wallet.ClaimSeed(account.Id, seed.Id)) claimed++;
+            if (claimed > 0)
+            {
+                await client.SendAsync(new AccountItemChanged(new AccountItemChange(Shop.ShopWallet.SeedIcon, claimed)));
+                await StaffCommands.SayAsync(client, Texts.SeedsClaimed(client.Language, claimed));
+            }
+        }
         foreach (Prize prize in store.Of(character.Id))
         {
             var things = prize.Items.Select((each, at) => (each, Wanted: which(prize, PrizeKind.Item, prize.NameOf(at)))).ToLookup(each => each.Wanted, each => each.each);

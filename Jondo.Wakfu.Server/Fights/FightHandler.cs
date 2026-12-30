@@ -373,16 +373,18 @@ public sealed partial class FightHandler(
         Func<Cell, bool> taken = walks.TakenUp(client, character.Place);
         bool outdoor = starts is null && group is { After: null, Area: { Dungeon: 0, Placement: null, Staged: false, Ally: 0, When: "" } }
             && character.Place.Copy == 0 && client.Run is null && monsters.Dungeons?.Of(character.Place.World) is null;
-        Arena? arena = starts is not null ? new Arena(At(character.Place, 0), walks.Maps, shut: shut, taken: taken,
-                centre: group.Ordeal.Ground is [var x, var y, _] ? (x, y) : null, reach: group.Ordeal.Ground is [_, _, var reach] ? reach : null)
-            : new Arena[] { Arena.Between(character.Place, attacked.Place, walks.Maps, shut, taken), Arena.Between(attacked.Place, character.Place, walks.Maps, shut, taken) }
-                .Where(each => !outdoor || each.ShapeOutdoor(character.Place, attacked.Place, group.Monsters.Count, walks.Rooms))
-                .MaxBy(each => each.Count);
-        if (arena is null)
+        Arena[] Grounds() => [Arena.Between(character.Place, attacked.Place, walks.Maps, shut, taken), Arena.Between(attacked.Place, character.Place, walks.Maps, shut, taken)];
+        Arena? shaped = outdoor ? Grounds().Where(each => each.ShapeOutdoor(character.Place, attacked.Place, group.Monsters.Count, walks.Rooms)).MaxBy(each => each.Count) : null;
+        // Do not reintroduce a hidden room through the unfiltered fallback.
+        if (outdoor && character.Place.World == 527 && shaped is null)
         {
-            log($"character {character.Id} attacks {target} without connected ground");
+            log($"character {character.Id} attacks {target} without connected visible ground");
             return;
         }
+        // Where the way between the two is too narrow to be shaped, on a ledge or a bridge, it is fought on the ground that there is.
+        Arena arena = starts is not null ? new Arena(At(character.Place, 0), walks.Maps, shut: shut, taken: taken,
+                centre: group.Ordeal.Ground is [var x, var y, _] ? (x, y) : null, reach: group.Ordeal.Ground is [_, _, var reach] ? reach : null)
+            : shaped ?? Grounds().MaxBy(each => each.Count)!;
         if (outdoor)
         {
             // Tainela, as identified by the client's worlds.lib.
@@ -834,9 +836,11 @@ public sealed partial class FightHandler(
         bool rift = fight.NextWave is not null;
         var rewards = new FightRewards(result);
         // Minigames award progress through their own callback, without combat drops or kill credit.
-        bool scenario = fight.Game is { Kitchen: > 0 } or { Bworkball: > 0 };
+        bool scenario = fight.Game is { IsDance: true } or { Kitchen: > 0 } or { Bworkball: > 0 };
         var beaten = rewards.Beaten(id => Challengers?.KindOf(id));
-        bool won = rift ? beaten.Count > 0 : group is not null && players.Any(fighter => fighter.Team == winner); // out of a rift with all that was beaten in it
+        // Ours, and players like it better: out of a rift with all that was beaten in it, however it ends. In the game a party that falls
+        // before the fortieth turn gets no loot and little experience.
+        bool won = rift ? beaten.Count > 0 : group is not null && players.Any(fighter => fighter.Team == winner);
         if (won && winner == 0 && fight.Ogrest is { Suffered: > 0 } boss
             && (result.Rounds >= 20 || !boss.Alive))
         {

@@ -104,5 +104,16 @@ namespace Jondo.Unity.Server.Managers
             }
             return false;
         }
+
+        /// <summary>Whether one of this NPC's conversations, on any map, has that reply.</summary>
+        public static bool AnyOffers(int npcId, long reply)
+        {
+            Ensure();
+            foreach (var row in _dialogues.Rows)
+            {
+                if (row.Key.NpcId == npcId && row.Value.Value.Offers(reply)) return true;
+            }
+            return false;
+        }
     }
 }

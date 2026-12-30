@@ -287,6 +287,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         new ArtisanHandler(storage.Crafts, _population, log).AddTo(_handlers);
         _devices.Machines = async (client, element, action) => await doors.LibraryAsync(client, element, action, _items) || await _callings.UseAsync(client, element, _devices.ActionOf(element, action)) || await _ranches.GoAsync(client, element, action) || await machines.UseAsync(client, element, action) || await _pacts!.UseAsync(client, element, action) || await _battles!.UseAsync(client, element, action) || await _havens.UseAsync(client, element, action) || await _prisons!.UseAsync(client, element);
         _devices.RiftBegins = _fights.EnterRiftAsync;
+        machines.MayEnter = _fights.MayEnterRiftAsync;
         _devices.MeetAsync = _fights.MeetAsync;
         _crafts.GetUp = machines.StandAsync;
         NationHandler nations = _nations = new NationHandler(characters, storage.Nations, _items, _population, clock ?? TimeProvider.System, log)
@@ -350,8 +351,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         ladders.SettleAsync = (client, month) => client.Character is { } character && !client.IsSimulated && _seasons.Settle(character.Id, month) ? prizes.TellAsync(client) : Task.CompletedTask;
         ladders.ChestsAsync = client => ChestsAsync(client, prizes, (clock ?? TimeProvider.System).GetUtcNow());
         prizes.AddTo(_handlers);
-        if (!settings.PreviewShop)
-            world.Arrivals.Add(prizes.TellKeyAsync);
+        world.Arrivals.Add(client => settings.HasShop ? Task.CompletedTask : prizes.TellKeyAsync(client));
         async Task<bool> GivePresentAsync(WakfuConnection to, int kind, int quantity)
         {
             if (_items.Book?.Items.ContainsKey(kind) != true || to.Character is not { } character)
@@ -363,21 +363,28 @@ public sealed partial class WakfuServer : IAsyncDisposable
 
         _crafts.Bonus = (client, action, craft) => _states!.ForWork(client, action, craft) + (_items.Effects?.ForWork(client.Builds?.Worn.Select(each => each.Item) ?? [], action, craft) ?? 0);
 
-        if (settings.PreviewShop && settings.Store is { } shop)
+        if (settings.Store is { } shop)
         {
+            _shop = new Shop.CatalogHost(asked => Task.FromResult(settings.HasShop ? shop.Exchange(asked) : null), listens: false);
+            _hasShop = () => settings.HasShop;
             shop.ServerId = settings.ServerId;
+            if (shop.Ascension) _items.SharedSeeds = shop.InventorySeeds;
             shop.BaseSlots = () => settings.Rules().CharactersPerAccount;
             shop.Online = account => _population.Everybody().FirstOrDefault(each => !each.IsSimulated && each.Account?.Id == account);
-            _chests.ExtraTabs = account => shop.Benefits(account).Vault;
+            _chests.ExtraTabs = account => settings.HasShop ? shop.Benefits(account).Vault : 0;
             async Task ShowPurchases(WakfuConnection client)
             {
-                if (client.IsSimulated || client.Character is not { } hero) return;
+                if (!settings.HasShop || client.IsSimulated || client.Character is not { } hero) return;
+                if (shop.Ascension) await shop.ShowBalanceAsync(client, remind: true);
                 var pending = storage.Prizes.Of(hero.Id);
-                if (pending.Any(p => p.Origin == Protocol.Messages.PrizeOrigin.Staff) && client.Character?.Id == hero.Id)
-                    await client.SendAsync(new Protocol.Messages.PrizesWaiting(pending));
+                if (client.Character?.Id == hero.Id && (pending.Any(p => p.Origin == Protocol.Messages.PrizeOrigin.Staff) || shop.PendingSeeds(client).Count > 0))
+                    await prizes.TellAsync(client);
             }
+            if (shop.Ascension) prizes.Seeds = shop;
             shop.Notify = ShowPurchases;
-            world.Arrivals.Add(client => client.Greeted ? Task.CompletedTask : ShowPurchases(client));
+            // CharacterRewardsRequest refreshes the native rewards list on entry. Do not send a second popup.
+            world.Arrivals.Add(client => client.Greeted ? Task.CompletedTask :
+                shop.Ascension ? shop.ShowBalanceAsync(client, remind: true) : ShowPurchases(client));
         }
         _states = new WorldStates(_population) { GameTime = now => Jondo.Wakfu.Server.World.YearOfEvents.At(now, settings.Rules().Calendar), Traits = storage.Traits, Clock = clock ?? TimeProvider.System, Holds = (client, when) => _quests.QuestionsOf(client)?.Holds(when) != false };
         new ShortcutHandler(storage.Shortcuts, characters).AddTo(_handlers);
@@ -572,12 +579,14 @@ public sealed partial class WakfuServer : IAsyncDisposable
         {
             Battles = battles, Prisons = prisons, Crafts = _crafts, Council = nations, Market = _market, Minding = client => _minding.Value = client, Parties = _parties, Companions = _companions, Residents = _residents, Quests = _quests, Travels = _travels, Looks = _looks,
         };
-        var staff = new StaffCommands(world, _walks, _items, log, _population, looks, settings.PreviewShop ? settings.Store : null) { PresentAsync = GivePresentAsync, Battle = battles.Begin, Fighting = _fights.IsFighting };
+        var staff = new StaffCommands(world, _walks, _items, log, _population, looks, () => settings.HasShop ? settings.Store : null) { PresentAsync = GivePresentAsync, Battle = battles.Begin, Fighting = _fights.IsFighting };
         new ChatHandler(_population, staff)
         {
             SideOf = battles.SideOf, Recruit = _bots.RecruitAsync, Command = async (client, said) =>
                 await HeroCommandAsync(client, said) ||
-                said.StartsWith(".ascension", StringComparison.OrdinalIgnoreCase) && settings is { PreviewShop: true, Store: { Ascension: true } wallet } &&
+                said.Trim().Equals(".ogrines", StringComparison.OrdinalIgnoreCase) && settings is { HasShop: true, Store: { } storeWallet } &&
+                await storeWallet.ShowBalanceAsync(client, remind: false) ||
+                said.StartsWith(".ascension", StringComparison.OrdinalIgnoreCase) && settings is { HasShop: true, Store: { Ascension: true } wallet } &&
                 await wallet.AscendAsync(client, said, _items, _builds, _quests, _companions,
                     _fights.IsFighting(client) || _fights.IsWatching(client) || _fights.IsDead(client) || _exchanges.IsExchanging(client)),
         }.AddTo(_handlers);
@@ -645,7 +654,8 @@ public sealed partial class WakfuServer : IAsyncDisposable
             },
         };
         var fields = new ResourceFields(folder, _walks.Maps, _scenery.Elements!, territories, _population) { OfQuests = NpcContent.Load(_content).Growths, Hatched = _population.Monsters.HatchAsync, TemperatureAt = _weather.TemperatureAt, RainAt = _weather.RainAt, Rules = _settings.Rules, HasSquareOf = _scenery.HasSquareOf };
-        _residents.UseTerritories(territories, _walks.Maps, Keepers.Of(folder, [.. territories.All.Select(each => each.Protector.Id)], kinds));
+        _residents.UseTerritories(territories, _walks.Maps, Keepers.Of(folder, [.. territories.All.Select(each => each.Protector.Id)], kinds),
+            new ItemNames(folder, ItemNames.Monsters) is var people ? kind => people.Of(kind, "en") : null);
         _world.ProtectorsIn = _lands.SheetsIn;
         _crafts.UseClient(folder, fields);
         // Also those that are gathered: whoever saw them fall still has them in the way (bQX.bcg), and they grow back.
@@ -758,13 +768,22 @@ public sealed partial class WakfuServer : IAsyncDisposable
     /// <summary>Whether somebody is here with that account, choosing a character or playing.</summary>
     public bool IsHere(long account) => _open.Keys.Any(client => client.Account?.Id == account);
 
+    /// <summary>Cuts off whoever is here with that account.</summary>
+    public void Disconnect(long account)
+    {
+        foreach (var client in _open.Keys.Where(client => client.Account?.Id == account).ToList()) client.HangUp();
+    }
+
     private async Task ServeAsync(TcpClient socket)
     {
         using (socket)
         {
-            if (_almanax is { } almanax && await IsForPageAsync(socket))
+            if (await IsForPageAsync(socket))
             {
-                await QuietlyAsync(() => almanax.ServeAsync(socket.GetStream(), _stop.Token));
+                if (_shop is { } shop && _hasShop() && !await IsForAlmanaxAsync(socket))
+                    await QuietlyAsync(() => shop.ServeAsync(socket, _stop.Token));
+                else if (_almanax is { } almanax)
+                    await QuietlyAsync(() => almanax.ServeAsync(socket.GetStream(), _stop.Token));
                 return;
             }
 
@@ -797,6 +816,17 @@ public sealed partial class WakfuServer : IAsyncDisposable
                 await LeaveAsync(client);
             }
         }
+    }
+
+    /// <summary>The shop of the client, whose pages it asks for at the address of the game as well; null when nothing keeps its purses.</summary>
+    private Shop.CatalogHost? _shop;
+    private Func<bool> _hasShop = () => false;
+
+    private async Task<bool> IsForAlmanaxAsync(TcpClient socket)
+    {
+        bool almanax = false;
+        await QuietlyAsync(async () => almanax = await AlmanaxPage.IsForMeAsync(socket.Client, _stop.Token));
+        return almanax;
     }
 
     private async Task<bool> IsForPageAsync(TcpClient socket)
@@ -870,6 +900,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
+        _shop?.Dispose();
         await _bots.DisposeAsync();                      // they say goodbye while there is somebody to hear it
         await _stop.CancelAsync();
         _listener.Stop();

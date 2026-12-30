@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
 using Jondo.Unity.Launcher;
@@ -50,6 +51,13 @@ internal sealed class SharedCasts
         if (target != 0 && Limits(spell).Target > 0)
             _counts[(team, spell, target)] = _counts.GetValueOrDefault((team, spell, target)) + 1;
     }
+
+    /// <summary>The spells a side has no cast left of in this round.</summary>
+    internal static IReadOnlyList<int> SpentBy(FightInstance fight, int team)
+        => Ledgers.TryGetValue(fight, out var ledger) && ledger._round == fight.RoundNumber
+            ? ledger._counts.Where(c => c.Key.Team == team && c.Key.Target == 0 && c.Value >= Limits(c.Key.Spell).Total)
+                            .Select(c => c.Key.Spell).ToList()
+            : [];
 
     /// <summary>The spells that a version of the game limits.</summary>
     internal static IReadOnlyDictionary<int, (int Total, int Target)> Read(string version)

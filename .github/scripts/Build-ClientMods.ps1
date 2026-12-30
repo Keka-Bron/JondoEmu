@@ -33,7 +33,7 @@ if ($ClientVersion) {
 }
 
 foreach ($mod in 'JondoFix', 'JondoModLoader', 'JondoOpenWorld', 'ModSources/Heroes', 'ModSources/Headhunters',
-                 'ModSources/NpcPortraits') {
+                 'ModSources/NpcPortraits', 'ModSources/StuffHelper') {
     $project = Join-Path $root "$mod/$(Split-Path $mod -Leaf).csproj"
     dotnet build $project --configuration $Configuration --nologo `
         "-p:DofusClientDir=$client" -p:SkipModDeploy=true

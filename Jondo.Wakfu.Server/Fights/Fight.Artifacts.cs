@@ -46,14 +46,15 @@ public sealed partial class Fight
     internal bool SafeArtifact(Cell cell) => _offers.Any(pair => pair.Key.Cell == cell && pair.Value.Cost == null
         && !pair.Value.Legendary) && !_zones.Any(z => !_offers.ContainsKey(z) && z.Covers(cell));
 
+    /// <param name="cleared">How many waves have been beaten: the first ones are there from the first turn.</param>
     internal void OfferArtifacts(int cleared)
     {
-        if (RiftBattle is not { } rift || Artifacts.Count == 0 || cleared < 1 || _offers.Count > 0)
+        if (RiftBattle is not { } rift || Artifacts.Count == 0 || _offers.Count > 0)
             return;
         var leader = _fighters.FirstOrDefault(f => f.Team == 0 && f.Present && f.Summoner == null);
         if (leader is null)
             return;
-        bool legendary = cleared % 5 == 0;
+        bool legendary = cleared > 0 && cleared % 5 == 0;
         var choices = Artifacts.Where(a => a.Legendary == legendary).ToList();
         var cells = Arena.All.Where(cell => IsFree(cell) && !_zones.Any(z => z.Covers(cell))).ToList();
         int count = Math.Min(rift.Ultimate ? 4 : 2, Math.Min(cells.Count, choices.Select(a => a.State).Distinct().Count())) / 2 * 2;

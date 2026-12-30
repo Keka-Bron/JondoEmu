@@ -18,10 +18,10 @@ An error answers `{ "error": "<code>", "field": "<field at fault, if any>" }`.
 |---|---|
 | 400 | `json`, `invalid`, `password-length` (3 to 32 characters), `unknown` (a field that cannot be changed), `refused` (by the mod; `message` says why) |
 | 401 | `credentials` (login), `session` (none, ended or closed) |
-| 403 | `role` (not an administrator), `default-password` (see [Administration](#administration)), `password` (the current one is wrong), `private` (the character hides its sheet) |
+| 403 | `role` (not an administrator), `default-password` (see [Administration](#administration)), `password` (the current one is wrong), `private` (the character hides its sheet), `inactive` and `banned` (login, once the password is right) |
 | 404 | `route`, `account`, `ladder`, `character`, `player`, `game`, `mod`, `action`, `events-in-settings` |
 | 405 | `method` |
-| 409 | `restarting`, `own-account`, `not-installed`, `not-running`, `unreadable-file` |
+| 409 | `restarting`, `own-account`, `protected-account` (an administrator's), `not-installed`, `not-running`, `unreadable-file` |
 | 429 | `too-many-attempts`: five failures in a minute for an address or an account |
 
 ## Sessions
@@ -49,7 +49,17 @@ newest. They are in the `WebSessions` table of `auth.db`, which holds only a has
 The nickname is the launcher's [account service](account-services.md), with its rules and its error codes
 (`nickname_taken`, `nickname_cooldown`…). `nicknamePrice` is absent when the shop does not sell it for ogrines.
 
-To create an account, use `POST /api/crear-cuenta` with `{ usuario, clave, apodo }`; it answers `{ bien, motivo }`.
+To create an account, use `POST /api/crear-cuenta` with `{ usuario, clave, apodo }`; it answers `{ bien, motivo, activo }`.
+`activo` is false when the account is created inactive.
+
+### Inactive and banned accounts
+
+With `"NewAccountsActive": false` in `config/server_settings.json` (true by default, applied at the next start), an account
+somebody signs up for is inactive until an administrator activates it. It signs in neither on the site, nor in the
+launcher, nor in the games. The accounts that already exist, the test account and the simulated players are not concerned.
+
+A banned account, from here or with the game's `.ban`, signs in neither on the site nor in the games. Its open site
+sessions answer 401 `session`.
 
 ### The visitor's address
 
@@ -113,11 +123,13 @@ Every route asks for role 5, read from the database each time. Changes are writt
 | `GET admin/metrics` | The counters of the Console page |
 | `GET admin/logs?from=<lastId>` | The log lines after that one |
 | `GET admin/players` | `{ players: [{ session, name, level, mapId, fighting, simulated }] }` |
-| `GET admin/accounts?search=` | `{ total, accounts: [{ id, login, nickname, role, characters, online }] }`: a hundred at most, by login, nickname or character name, without the simulated players |
-| `GET admin/accounts/{id}` | `{ id, role, account, characters }`, with `account` as in `GET account` |
+| `GET admin/accounts?search=` | `{ total, accounts: [{ id, login, nickname, role, active, banned, characters, online }] }`: a hundred at most, by login, nickname or character name, without the simulated players |
+| `GET admin/accounts/{id}` | `{ id, role, active, ban, account, characters }`, with `account` as in `GET account`. `ban` is absent when there is none, and `{ until }` otherwise, without `until` when it is for good |
 | `POST admin/accounts/{id}/password` `{ password }` | Gives a new password and ends the sessions; not one's own (`own-account`) |
 | `POST admin/accounts/{id}/nickname` `{ nickname }` | Free and without delay, with the same names refused |
 | `POST admin/accounts/{id}/logout-all` | Closes the account's site sessions |
+| `POST admin/accounts/{id}/activate`, `deactivate` | Lets the account sign in, or not. Deactivating ends its sessions and disconnects it from the games; not an administrator's (`protected-account`) |
+| `POST admin/accounts/{id}/ban`, `unban` | Bans for good, or lifts any ban. Banning puts the account out in the same way; not an administrator's |
 | `POST admin/kick` `{ session }` | Disconnects a player; the character is saved |
 | `POST admin/announce` `{ text }` | A line in every player's chat (200 characters) |
 | `GET`, `PATCH admin/events` | The yearly events, Osavora and the event monsters; at once |

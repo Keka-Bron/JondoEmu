@@ -222,6 +222,16 @@ namespace Jondo.Unity.Server.Network
             foreach (var pair in Tokens.Where(p => p.Value == accountId).ToList()) Tokens.TryRemove(pair.Key, out _);
         }
 
+        /// <summary>Ends the account's launch, released ones too: a client left open gets no new token with its game session.</summary>
+        internal static void EndLaunches(long accountId)
+        {
+            lock (RegistrationGate)
+            {
+                if (ByAccount.TryGetValue(accountId, out var launch)) Remove(launch);
+                ForgetRetired(accountId);
+            }
+        }
+
         public static long ResolveToken(string? token)
         {
             if (string.IsNullOrWhiteSpace(token)) return 0;

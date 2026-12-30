@@ -947,7 +947,7 @@ public sealed partial class Fight
         LayWhatWasThere();
         foreach (Fighter fighter in _fighters.ToList())
             foreach (FightSpell passive in fighter.Who.Passives)
-                if (fighter.Present)
+                if (fighter.Present && _puzzle is not { IsDance: true })
                     new SpellRun(this, passive).Stand(fighter);
         if (_puzzle is { Mark: > 0 } && _fighters[0].Who.Passives is [.., var game] && game.AreaOf(_puzzle.Mark) is { } mark)
             foreach (IReadOnlyList<int> cell in _puzzle.Targets.Concat(_puzzle.Fetch))
@@ -965,6 +965,7 @@ public sealed partial class Fight
         OpenHideout();
         OpenQuarantine();
         OfferChallenges();
+        OfferArtifacts(0);
         foreach (IToClient said in Watch?.Opens ?? [])
             Tell(said);
         Broadcast(FightEvent.FightStart);
@@ -1191,6 +1192,8 @@ public sealed partial class Fight
                 Raise(FightEvent.TurnStart, fighter);
             if (fighter.Present && goesOn is null)
                 Raise(FightEvent.AnyTurnStart, fighter);
+            if (_puzzle is { IsDance: true } && fighter == _fighters[0] && _round == 1)
+                OpenDanceFloor();
             if (fighter.Present && goesOn is null)
                 OnTurnGround(fighter, starting: true);
             Tell(new FightActionsEnd(Id));
@@ -1222,7 +1225,7 @@ public sealed partial class Fight
                 CrossKitchen(fighter, tender);
             else if (IsCrateCarrier(fighter))
                 AdvanceCrate(fighter);
-            else if (!fighter.Has(FightProperty.SkipsTurn) && fighter.ActsAlone != false)
+            else if (_puzzle is not { IsDance: true } && !fighter.Has(FightProperty.SkipsTurn) && fighter.ActsAlone != false)
                 MonsterMind.Play(this, fighter);
             if (_phase != FightPhase.Going)
                 return;
@@ -1261,6 +1264,8 @@ public sealed partial class Fight
         if (_phase == FightPhase.Going && _puzzle is { } game)
         {
             Fighter player = _fighters[0];
+            if (game.IsDance)
+                return DanceFinished(player, roundEnded);
             if (game.Bworkball > 0)
             {
                 if (_touchdown is null && player.Present && _ball is { Present: true })

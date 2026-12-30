@@ -37,9 +37,9 @@ public sealed class FightEdgesTests : IAsyncLifetime
     }
 
     [Theory]
-    [InlineData(3, 4, 9, 5)]
-    [InlineData(5, 2, 12, 6)]
-    public async Task Starting_a_rift_from_its_activator_uses_the_real_roster(int id, int enemies, int ap, int mp)
+    [InlineData(3, 4, 9, 5, 2)]
+    [InlineData(5, 2, 12, 6, 4)]
+    public async Task Starting_a_rift_from_its_activator_uses_the_real_roster(int id, int enemies, int ap, int mp, int artifacts)
     {
         if (MapTests.Client is not { } folder)
             return;
@@ -78,8 +78,6 @@ public sealed class FightEdgesTests : IAsyncLifetime
                 Assert.Equal(1, connection.Belongings!.Count(action.Item));
             Assert.Equal(enemies, fight.Fighters.Count(fighter => fighter.Team == 1));
             var fighter = fight.Fighters.Single(each => each.Id == hero.Id);
-            Assert.Equal(before.ActionPoints + ap, fighter.Who.ActionPoints);
-            Assert.Equal(before.MovementPoints + mp, fighter.Who.MovementPoints);
             Assert.Equal(100, fight.RewardPercent);
             Assert.Equal(1, fight.Wave);
             await Activate();
@@ -87,6 +85,14 @@ public sealed class FightEdgesTests : IAsyncLifetime
             Assert.Same(fight, _server.Parts.Fights.Of(connection));
             if (rift.Ultimate)
                 Assert.Equal(1, connection.Belongings!.Count(action.Item));
+            Assert.Empty(fight.Zones.Where(zone => zone.Row.Kind == "ARTIFACT"));
+            await fight.ReadyAsync(connection, true);
+            // Both sides have it in their sheets from the first turn, and there is what to pick up.
+            Assert.Equal(before.ActionPoints + ap, fighter.MostActionPoints);
+            Assert.Equal(before.MovementPoints + mp, fighter.MostMovementPoints);
+            Assert.True(fighter.InState(Rift.PartyState) is { Shown: true });
+            Assert.All(fight.Fighters.Where(each => each.Team == 1), each => Assert.True(each.InState(Rift.WaveState) is { Shown: true, Level: 1 }));
+            Assert.Equal(artifacts, fight.Zones.Count(zone => zone.Row.Kind == "ARTIFACT" && zone.Row.Id < 1613));
         }
     }
 

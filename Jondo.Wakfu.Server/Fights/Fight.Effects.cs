@@ -552,6 +552,8 @@ public sealed partial class Fight
     internal Lasting Stay(Lasting what)
     {
         what.Until = DateOf(what);
+        if (what is { State: null, Source: null, From: null })
+            what.Bonus = _takenBonus;
         what.Holder.Lasting.Add(what);
         if (!what.Shown)
             return what;
@@ -562,14 +564,23 @@ public sealed partial class Fight
 
     /// <summary>
     /// The client lists the states of somebody by what is active of each (bke.w and bmL.dww): one that only waits for something,
-    /// such as the shields of the Feca, has nothing there for its icon. One of those that wait is told then, without carrying it out.
+    /// such as the shields of the Feca, has nothing there for its icon. One of those that wait is told then, without carrying it out; and
+    /// when none waits, whatever else there is of it, as the property of those that only give one.
     /// </summary>
     internal void Reveal(Lasting state)
     {
         if (state is not { State.IsSeen: true, Shown: true } || state.Holder is not { Who.Kind: not ActorKind.Ground } holder)
             return;
-        List<Lasting> its = [.. holder.Lasting.Where(each => each.Source == state)];
-        if (its.Exists(each => each.Shown) || its.Where(each => each.Waits).OrderByDescending(each => each.Times < 0).FirstOrDefault() is not { } waiting)
+        RevealOne([.. holder.Lasting.Where(each => each.Source == state)]);
+    }
+
+    /// <summary>Tells one of what came together, when none of it has been told.</summary>
+    private void RevealOne(List<Lasting> its)
+    {
+        // What its row gives no turns, such as a change of a characteristic for good, happens for the client and is over.
+        static bool IsKept(Lasting each) => each.Effect.Turns is not { Base: 0, Step: 0 } || each.Effect.EndsWithTurn;
+        its.RemoveAll(each => !IsKept(each));
+        if (its.Exists(each => each.Shown) || its.OrderByDescending(each => each.Waits).ThenByDescending(each => each.Times < 0).FirstOrDefault() is not { } waiting)
             return;
         waiting.Shown = true;
         Tell(new EffectApplication(Of(waiting)));
@@ -664,7 +675,8 @@ public sealed partial class Fight
         new(Id, NextNumber(), what.State is null ? what.Effect.Action : EffectAction.State, what.State is null ? what.Effect.Id : EffectExecution.NoRow, what.Caster.Id, what.Holder.Id, what.Value)
         {
             Stays = what.State is null && what.Zone is null, Ends = EndOf(what),
-            Origin = what.Source is { State: { } state } source ? (EffectOrigin.State, EffectExecution.StateOf(state.Id, source.Level)) : what.From is { } left ? (EffectOrigin.Area, left.Uid) : null,
+            Origin = what.Source is { State: { } state } source ? (EffectOrigin.State, EffectExecution.StateOf(state.Id, source.Level)) : what.From is { } left ? (EffectOrigin.Area, left.Uid)
+                : what.Bonus != 0 ? (EffectOrigin.SpeedBonus, what.Bonus) : null,
             Boost = EffectAction.Boosts(what.Effect.Action) is null ? null : (Says(what.Effect, 1) ? what.Value : 0, Says(what.Effect, 2)),
             Detail = what.Detail, Uid = what.Uid, Ground = what.Zone is { } zone ? GroundOf(zone) : null, At = what.Zone?.Cell, State = what.State is { } own ? EffectExecution.StateOf(own.Id, what.Level) : null,
         };

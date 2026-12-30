@@ -61,6 +61,26 @@ public sealed partial class Arena
         Math.Max(Math.Abs(from.X - other.X), Math.Abs(from.Y - other.Y)) < 2 * Reach
             ? new Arena(from, maps, centre: ((from.X + other.X) / 2, (from.Y + other.Y) / 2), shut: shut, taken: taken) : new Arena(from, maps, shut: shut, taken: taken);
 
+    /// <summary>
+    /// The ground that holds the most of the room somebody is in, wherever they stand in it. Ours: the client draws the ground it is told, and
+    /// the room of a rift is of a size to be one whole, but about its altar, which is at a side, only half of it came in.
+    /// </summary>
+    public static Arena Fullest(Place from, WorldMaps? maps, Func<Cell, bool>? taken = null)
+    {
+        var near = new Arena(from, maps, taken: taken);
+        HashSet<(int X, int Y)> room = [(from.X, from.Y)];
+        Queue<Cell> left = new([new Cell(from.X, from.Y, from.Altitude)]);
+        while (left.TryDequeue(out Cell at))
+            foreach (var (dx, dy) in Ways)
+                if (Math.Abs(at.X + dx - from.X) <= 2 * Reach && Math.Abs(at.Y + dy - from.Y) <= 2 * Reach
+                    && near.GroundAt(maps, at.X + dx, at.Y + dy, at) is { } ground && room.Add((at.X + dx, at.Y + dy)))
+                    left.Enqueue(new Cell(at.X + dx, at.Y + dy, ground.Altitude));
+        var centre = Enumerable.Range(0, Side * Side).Select(each => (X: from.X - Reach + each % Side, Y: from.Y - Reach + each / Side))
+            .OrderByDescending(middle => room.Count(each => Math.Abs(each.X - middle.X) <= Reach && Math.Abs(each.Y - middle.Y) <= Reach))
+            .ThenBy(middle => Math.Abs(middle.X - from.X) + Math.Abs(middle.Y - from.Y)).First();
+        return new Arena(from, maps, centre: centre, taken: taken);
+    }
+
     public long World { get; }
 
     /// <summary>The cell from which all of its ground is reached.</summary>

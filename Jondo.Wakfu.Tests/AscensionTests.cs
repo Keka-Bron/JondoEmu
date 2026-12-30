@@ -38,6 +38,8 @@ public sealed class AscensionTests
         cmd.CommandText = """
             CREATE TABLE ShopSeeds (Account INTEGER, Ticket TEXT, UsedBy INTEGER);
             INSERT INTO ShopSeeds VALUES(1,'first',NULL),(1,'second',NULL);
+            CREATE TABLE ShopSeedClaims(Account INTEGER, Ticket TEXT);
+            INSERT INTO ShopSeedClaims SELECT Account,Ticket FROM ShopSeeds;
             CREATE TABLE WakfuCharacters (Id INTEGER, AccountId INTEGER, Experience INTEGER);
             INSERT INTO WakfuCharacters VALUES(11,1,100),(12,1,100),(21,2,100);
             """;
@@ -53,9 +55,13 @@ public sealed class AscensionTests
         Assert.False(Try(21,100));
         Assert.False(Try(11,120));
         Assert.True(Try(11,100,false));
+        Assert.Equal(2, ShopWallet.ClaimedSeeds(db, 1));
+        Assert.Equal(0, ShopWallet.ClaimedSeeds(db, 2));
         Assert.True(Try(11,100));
+        Assert.Equal(1, ShopWallet.ClaimedSeeds(db, 1));
         Assert.False(Try(11,Experience.Of(WakfuRules.MostLevel)));
         Assert.True(Try(12,100));
+        Assert.Equal(0, ShopWallet.ClaimedSeeds(db, 1));
         Assert.False(Try(12,100));
         cmd.CommandText = "SELECT Experience FROM WakfuCharacters WHERE Id=11";
         Assert.Equal(Experience.Of(WakfuRules.MostLevel), (long)cmd.ExecuteScalar()!);

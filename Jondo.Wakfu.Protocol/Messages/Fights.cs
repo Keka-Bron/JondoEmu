@@ -710,6 +710,9 @@ public enum EffectOrigin
     State = 1,
     Area = 3,
 
+    /// <summary>A bonus of the gauge of speed, by the number of its effect.</summary>
+    SpeedBonus = 21,
+
     /// <summary>The world itself: outside fights the client takes away, when it is told to, only what comes from this one or from 28 (bll.f).</summary>
     World = 32,
 }

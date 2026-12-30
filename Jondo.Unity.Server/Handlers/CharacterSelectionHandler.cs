@@ -39,6 +39,9 @@ namespace Jondo.Unity.Server.Handlers
         {
             // A hero cannot bypass a paid remodel by being loaded through its controller.
             if (Managers.CharacterRemodel.NeedsSelection(characterId)) return false;
+            // Nor does a dead one come along: he is started again from the character screen first.
+            if (Managers.EpicMode.IsDead(characterId)) return false;
+            Managers.EpicMode.PlayedWithoutTheMode(characterId);
             if (!DatabaseManager.LoadCharacter(characterId)) return false;
             var session = SessionContext.Current;
             session.State.SetInventory(DatabaseManager.LoadInventory(characterId));
@@ -97,6 +100,9 @@ namespace Jondo.Unity.Server.Handlers
         private static bool LoadSelected(long characterIdToLoad)
         {
             Managers.GargandiasWeek.Collect(characterIdToLoad);
+            // Picked again after his death: his new start, before anything of the old one is read.
+            Managers.EpicMode.RestartIfDead(characterIdToLoad);
+            Managers.EpicMode.PlayedWithoutTheMode(characterIdToLoad);
             bool dbCharacterLoaded = DatabaseManager.LoadCharacter(characterIdToLoad);
             if (!dbCharacterLoaded)
             {
@@ -111,7 +117,7 @@ namespace Jondo.Unity.Server.Handlers
             Program.LogDebug($"[Stats Init] Stats loaded from database for {Jondo.Unity.Server.Network.SessionContext.State.CharacterName} (capital: {Jondo.Unity.Server.Network.SessionContext.State.CharacterRemainingPoints}).");
 
             var dbInventory = DatabaseManager.LoadInventory(characterIdToLoad);
-            if (dbInventory.Count == 0)
+            if (dbInventory.Count == 0 && !Managers.EpicMode.HasDied(characterIdToLoad))
             {
                 Program.LogDebug("[Inventory Seed] Database inventory is empty! Seeding starting inventory...");
                 var defaultItemsGids = new[] { 10784, 10785, 10794, 10799, 10800, 10801, 10798, 10797, 19622, 23, 43, 44, 45, 52, 69, 73, 74 };

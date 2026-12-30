@@ -19,6 +19,10 @@ public sealed partial class ShopWallet
         (WornAt.FirstWeapon,32475), (WornAt.SecondWeapon,32497)
     ];
 
+    /// <summary>Whether what is written says yes, in any of the languages of the client.</summary>
+    internal static bool IsConfirmed(string said) => said.Split(' ', StringSplitOptions.RemoveEmptyEntries) is [_, var word]
+        && word.ToLowerInvariant() is "confirm" or "confirmar" or "confirmer";
+
     internal static bool ConsumeSeed(SqliteConnection db, SqliteTransaction tx, long account, long id, long before)
     {
         using var cmd = db.CreateCommand();
@@ -27,7 +31,7 @@ public sealed partial class ShopWallet
         cmd.Parameters.AddWithValue("$h", id);
         cmd.CommandText = """
             UPDATE ShopSeeds SET UsedBy=$h WHERE Account=$a AND UsedBy IS NULL AND Ticket=(
-                SELECT Ticket FROM ShopSeeds WHERE Account=$a AND UsedBy IS NULL ORDER BY rowid LIMIT 1)
+                SELECT s.Ticket FROM ShopSeeds s JOIN ShopSeedClaims c USING(Account,Ticket) WHERE s.Account=$a AND s.UsedBy IS NULL ORDER BY s.rowid LIMIT 1)
             """;
         if (cmd.ExecuteNonQuery() != 1)
             return false;
@@ -38,6 +42,92 @@ public sealed partial class ShopWallet
         cmd.Parameters.AddWithValue("$old", before);
         cmd.Parameters.AddWithValue("$xp", Experience.Of(WakfuRules.MostLevel));
         return cmd.ExecuteNonQuery() == 1;
+    }
+
+    // ShopSeeds is the ledger. A reward is a view of one unclaimed receipt, including older purchases.
+    // 9710 is the client icon used by the shop. Never mint the unrelated plantable resource.
+    internal const int SeedIcon = 9710;
+
+    internal int InventorySeeds(WakfuConnection client)
+    {
+        if (!Ascension || client.Account is not { IsSimulated: false } account ||
+            client.Character?.AccountId != account.Id) return 0;
+        using var db = Open();
+        return ClaimedSeeds(db, account.Id);
+    }
+
+    internal static int ClaimedSeeds(SqliteConnection db, long account)
+    {
+        using var cmd = db.CreateCommand();
+        cmd.Parameters.AddWithValue("$a", account);
+        cmd.CommandText = """
+            SELECT count(*) FROM ShopSeeds s JOIN ShopSeedClaims c USING(Account,Ticket)
+            WHERE s.Account=$a AND s.UsedBy IS NULL
+            """;
+        return (int)Math.Min(short.MaxValue, (long)cmd.ExecuteScalar()!);
+    }
+
+    private const long SeedBase = 1L << 44;
+    internal IReadOnlyList<Prize> PendingSeeds(WakfuConnection client)
+    {
+        if (!Ascension || client.Account is not { IsSimulated: false } account ||
+            client.Character is not { } hero || hero.AccountId != account.Id) return [];
+        using var db = Open();
+        using var cmd = db.CreateCommand();
+        cmd.Parameters.AddWithValue("$a", account.Id);
+        cmd.CommandText = """
+            SELECT s.rowid FROM ShopSeeds s LEFT JOIN ShopSeedClaims c USING(Account,Ticket)
+            WHERE s.Account=$a AND s.UsedBy IS NULL AND c.Ticket IS NULL ORDER BY s.rowid
+            """;
+        List<Prize> result = [];
+        using var rows = cmd.ExecuteReader();
+        while (rows.Read())
+            result.Add(new Prize(SeedBase + rows.GetInt64(0), hero.Id, PrizeOrigin.Staff, SeedIcon, [(SeedIcon, 1)]));
+        return result;
+    }
+
+    internal bool ClaimSeed(long account, long id)
+    {
+        if (!Ascension || id <= SeedBase) return false;
+        using var db = Open();
+        using var cmd = db.CreateCommand();
+        cmd.Parameters.AddWithValue("$a", account);
+        cmd.Parameters.AddWithValue("$id", id - SeedBase);
+        cmd.CommandText = """
+            INSERT OR IGNORE INTO ShopSeedClaims(Account,Ticket)
+            SELECT Account,Ticket FROM ShopSeeds WHERE Account=$a AND rowid=$id AND UsedBy IS NULL
+            """;
+        return cmd.ExecuteNonQuery() == 1;
+    }
+
+    internal (long Seeds, long Ogrines) Stock(long account)
+    {
+        using var db = Open();
+        using var cmd = db.CreateCommand();
+        cmd.Parameters.AddWithValue("$a", account);
+        cmd.CommandText = """
+            SELECT (SELECT count(*) FROM ShopSeeds WHERE Account=$a AND UsedBy IS NULL),
+                   coalesce((SELECT Amount FROM ShopBalances WHERE Account=$a),0)
+            """;
+        using var row = cmd.ExecuteReader();
+        row.Read();
+        return (row.GetInt64(0), row.GetInt64(1));
+    }
+
+    internal async Task<bool> ShowBalanceAsync(WakfuConnection client, bool remind)
+    {
+        if (client.Account is not { IsSimulated: false } account || client.Character?.AccountId != account.Id)
+            return false;
+        var (seeds, ogrines) = Stock(account.Id);
+        if (remind && (!Ascension || seeds == 0)) return true;
+        string message = Texts.Ogrines(client.Language, ogrines);
+        if (Ascension && seeds > 0)
+        {
+            int pending = PendingSeeds(client).Count;
+            message += " " + Texts.SeedsLeft(client.Language, seeds, pending);
+        }
+        await StaffCommands.SayAsync(client, message);
+        return true;
     }
 
     internal async Task<bool> AscendAsync(WakfuConnection client, string said, ItemHandler items, BuildHandler builds, QuestHandler quests, Companions.CompanionHandler companions, bool busy)
@@ -52,20 +142,18 @@ public sealed partial class ShopWallet
             return true;
         }
 
-        using var db = Open();
-        using var cmd = db.CreateCommand();
-        cmd.Parameters.AddWithValue("$a", account.Id);
-        cmd.CommandText = "SELECT COUNT(*) FROM ShopSeeds WHERE Account=$a AND UsedBy IS NULL";
-        var stock = (long)cmd.ExecuteScalar()!;
+        long stock = Stock(account.Id).Seeds;
         if (stock == 0)
-            return await Reply("Aucune graine d’ascension disponible sur ce compte.");
+            return await Reply(Texts.NoSeed(client.Language));
+        if (PendingSeeds(client).Count == stock)
+            return await Reply(Texts.SeedInRewards(client.Language));
         int level = WakfuRules.MostLevel;
-        if (!said.Trim().Equals(".ascension confirmer", StringComparison.OrdinalIgnoreCase))
-            return await Reply($"{stock} graine(s). Passage définitif de {hero.Name} au niveau {level}, remplacement du deck et de l’équipement actif. Tapez .ascension confirmer pour accepter.");
+        if (!IsConfirmed(said))
+            return await Reply(Texts.SeedAsks(client.Language, stock, hero.Name, level));
         if (busy || items.IsBusy(client) || client.Changes || gear.Current.Level > 0 || gear.Current.IsFixed || !client.InWorld)
-            return await Reply("Revenez hors combat et hors échange, sur votre build de niveau réel.");
+            return await Reply(Texts.SeedNotNow(client.Language));
         if (hero.Experience >= Experience.Of(level))
-            return await Reply("Ce personnage a déjà atteint le niveau maximum.");
+            return await Reply(Texts.SeedAtTop(client.Language));
 
         var current = gear.Current;
         var worn = current.Worn.ToDictionary();
@@ -77,7 +165,7 @@ public sealed partial class ShopWallet
             .SelectMany(b => Enumerable.Range(0, book.Bags[b.Kind].Size).Except(bags.In(b.Uid).Select(x => x.Place))
                 .Select(p => (Bag:b.Uid, Place:p))).ToArray();
         if (slots.Length < previous.Length + 3)
-            return await Reply($"Libérez {previous.Length + 3} places dans vos sacs pour vos objets et vos récompenses.");
+            return await Reply(Texts.SeedNeedsRoom(client.Language, previous.Length + 3));
 
         var lineage = builds.LineagesOf(hero);
         var known = spells.Of(hero.Breed, level, lineage).Where(s => !s.IsPassive).ToArray();
@@ -98,7 +186,7 @@ public sealed partial class ShopWallet
             made.Add(part);
         }
         if (items.Wearable(hero.Id, uid => made.FirstOrDefault(x => x.Uid == uid) ?? bags.Find(uid), worn, level).Count != worn.Count)
-            return await Reply("Équipement incompatible. La graine est conservée.");
+            return await Reply(Texts.SeedDoesNotFit(client.Language));
 
         var signs = PreviewCatalog.Categories.Single(c => c.Name == "Compagnons").Keys.Select(k => PreviewCatalog.Find(k)!.Item).Where(i => i > 0).ToArray();
         var missing = signs.Where(id => book.Items[id].Actions.Any(a => a.Kind == ItemUses.Use.Companion &&
@@ -127,6 +215,7 @@ public sealed partial class ShopWallet
             Passive = null
         };
         bool saved;
+        using var db = Open();
         using (var tx = db.BeginTransaction())
         {
             saved = ConsumeSeed(db, tx, account.Id, hero.Id, hero.Experience) &&
@@ -138,9 +227,10 @@ public sealed partial class ShopWallet
             }
         }
         if (!saved)
-            return await Reply("Inventaire ou progression modifiés. Vérifiez votre personnage avant de réessayer.");
+            return await Reply(Texts.SeedChanged(client.Language));
         client.Character = next;
         client.Belongings = items.Of(next);
+        await client.SendAsync(new AccountItemChanged(new AccountItemChange(SeedIcon, -1)));
         client.Builds = items.BuildsOf(next, client.Belongings);
         await quests.Learning.TellAsync(client, next, next.Experience - hero.Experience);
 
@@ -153,6 +243,6 @@ public sealed partial class ShopWallet
         await client.SendAsync(new DeckNow(hero.Id, SpellDeck.Of(spells, hero.Breed, level, updated, lineage)));
         await builds.TellAgainAsync(client);
         await quests.HealAsync(client);
-        return await Reply($"{hero.Name} a atteint le niveau {level}. Vos points restent à répartir.");
+        return await Reply(Texts.SeedDone(client.Language, hero.Name, level));
     }
 }

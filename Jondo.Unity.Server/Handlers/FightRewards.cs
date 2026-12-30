@@ -395,6 +395,8 @@ namespace Jondo.Unity.Server.Handlers
                         loot[KoliseoRewards.Kolicha] = (int)Almanax.WithBonus(Almanax.BonusType.KoliseoTokens,
                             payout.Tokens, anywhere);
                 }
+                // «Le Kolizéum ne rapporte pas d'expérience» on an Epic server: there is no life to lose in it.
+                if (EpicMode.Enabled) xp = 0;
                 plan[fighter.Id] = new Reward
                 {
                     Xp = xp, ExperienceMultiplier = SecondaryCharacters.Multiplier(session.State),

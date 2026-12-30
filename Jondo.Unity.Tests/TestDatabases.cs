@@ -32,6 +32,8 @@ namespace Jondo.Unity.Tests
                     using var pragma = db.CreateCommand();
                     pragma.CommandText = "PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL;";
                     pragma.ExecuteNonQuery();
+                    // As the server leaves it when it starts: an account cannot be created without it.
+                    if (file == Paths.AuthDb) Jondo.Unity.Server.DatabaseManager.EnsureActiveColumn(db);
                     if (file == Paths.WorldDb)
                     {
                         Jondo.Unity.Server.Managers.DungeonKeyring.EnsureTable(db);
