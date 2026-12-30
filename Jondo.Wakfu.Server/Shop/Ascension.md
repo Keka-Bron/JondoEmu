@@ -2,7 +2,7 @@
 
 Enable the preview shop and pass `ascension: true` to ShopWallet. Use the same SQLite database for the wallet and the game. The default is off. Turning the option off hides the article and prevents both purchases and redemption. Balances, unused seeds and earned rewards persist.
 
-The Services article 29551 costs 10,000 Ogrines. Checkout creates a single account entitlement per receipt, independent of the character currently leading. There is no physical seed in the gift interface. The standard client purchase dialog may still refer to gifts.
+The Services article 29551 costs 10,000 Ogrines. Checkout creates a single account entitlement per receipt, independent of the character currently leading. Each unused receipt, including older purchases, appears in Rewards with the native Graine de Wakfuli icon (9710). Claiming it unlocks the account service once. No plantable item is minted and claiming never levels a character automatically.
 
 The account receives a private reminder on purchase and login while a seed remains unused. Type `.ogrines` to check the shared balance and available seeds. On the intended character, type `.ascension` to see the balance and `.ascension confirmer` to consume one seed. Use a real-level build outside combat, spectator mode and exchanges. Leave room for three rewards and any displaced items that no other build uses.
 

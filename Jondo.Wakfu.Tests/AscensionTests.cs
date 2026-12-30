@@ -38,6 +38,8 @@ public sealed class AscensionTests
         cmd.CommandText = """
             CREATE TABLE ShopSeeds (Account INTEGER, Ticket TEXT, UsedBy INTEGER);
             INSERT INTO ShopSeeds VALUES(1,'first',NULL),(1,'second',NULL);
+            CREATE TABLE ShopSeedClaims(Account INTEGER, Ticket TEXT);
+            INSERT INTO ShopSeedClaims SELECT Account,Ticket FROM ShopSeeds;
             CREATE TABLE WakfuCharacters (Id INTEGER, AccountId INTEGER, Experience INTEGER);
             INSERT INTO WakfuCharacters VALUES(11,1,100),(12,1,100),(21,2,100);
             """;

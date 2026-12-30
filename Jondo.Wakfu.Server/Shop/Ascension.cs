@@ -27,7 +27,7 @@ public sealed partial class ShopWallet
         cmd.Parameters.AddWithValue("$h", id);
         cmd.CommandText = """
             UPDATE ShopSeeds SET UsedBy=$h WHERE Account=$a AND UsedBy IS NULL AND Ticket=(
-                SELECT Ticket FROM ShopSeeds WHERE Account=$a AND UsedBy IS NULL ORDER BY rowid LIMIT 1)
+                SELECT s.Ticket FROM ShopSeeds s JOIN ShopSeedClaims c USING(Account,Ticket) WHERE s.Account=$a AND s.UsedBy IS NULL ORDER BY s.rowid LIMIT 1)
             """;
         if (cmd.ExecuteNonQuery() != 1)
             return false;
@@ -37,6 +37,41 @@ public sealed partial class ShopWallet
             """;
         cmd.Parameters.AddWithValue("$old", before);
         cmd.Parameters.AddWithValue("$xp", Experience.Of(WakfuRules.MostLevel));
+        return cmd.ExecuteNonQuery() == 1;
+    }
+
+    // ShopSeeds is the ledger. A reward is a view of one unclaimed receipt, including older purchases.
+    // 9710 is the client icon used by the shop. Never mint the unrelated plantable resource.
+    private const long SeedBase = 1L << 44;
+    internal IReadOnlyList<Prize> PendingSeeds(WakfuConnection client)
+    {
+        if (!Ascension || client.Account is not { IsSimulated: false } account ||
+            client.Character is not { } hero || hero.AccountId != account.Id) return [];
+        using var db = Open();
+        using var cmd = db.CreateCommand();
+        cmd.Parameters.AddWithValue("$a", account.Id);
+        cmd.CommandText = """
+            SELECT s.rowid FROM ShopSeeds s LEFT JOIN ShopSeedClaims c USING(Account,Ticket)
+            WHERE s.Account=$a AND s.UsedBy IS NULL AND c.Ticket IS NULL ORDER BY s.rowid
+            """;
+        List<Prize> result = [];
+        using var rows = cmd.ExecuteReader();
+        while (rows.Read())
+            result.Add(new Prize(SeedBase + rows.GetInt64(0), hero.Id, PrizeOrigin.Staff, 9710, [(9710, 1)]));
+        return result;
+    }
+
+    internal bool ClaimSeed(long account, long id)
+    {
+        if (!Ascension || id <= SeedBase) return false;
+        using var db = Open();
+        using var cmd = db.CreateCommand();
+        cmd.Parameters.AddWithValue("$a", account);
+        cmd.Parameters.AddWithValue("$id", id - SeedBase);
+        cmd.CommandText = """
+            INSERT OR IGNORE INTO ShopSeedClaims(Account,Ticket)
+            SELECT Account,Ticket FROM ShopSeeds WHERE Account=$a AND rowid=$id AND UsedBy IS NULL
+            """;
         return cmd.ExecuteNonQuery() == 1;
     }
 
@@ -62,7 +97,12 @@ public sealed partial class ShopWallet
         if (remind && (!Ascension || seeds == 0)) return true;
         string message = $"Solde partagé du compte : {ogrines} ogrines.";
         if (Ascension && seeds > 0)
-            message += $" Graine(s) d’ascension disponible(s) : {seeds}. Aucun objet à récupérer. Tapez .ascension sur le personnage à faire progresser.";
+        {
+            int pending = PendingSeeds(client).Count;
+            message += $" Graine(s) d’ascension : {seeds}.";
+            if (pending > 0) message += $" À récupérer dans Récompenses : {pending} (Graine de Wakfuli).";
+            if (seeds > pending) message += " Tapez .ascension sur le personnage choisi.";
+        }
         await StaffCommands.SayAsync(client, message);
         return true;
     }
@@ -82,6 +122,8 @@ public sealed partial class ShopWallet
         long stock = Stock(account.Id).Seeds;
         if (stock == 0)
             return await Reply("Aucune graine d’ascension disponible sur ce compte.");
+        if (PendingSeeds(client).Count == stock)
+            return await Reply("Récupérez votre graine d’ascension dans les récompenses (icône Graine de Wakfuli), puis tapez .ascension.");
         int level = WakfuRules.MostLevel;
         if (!said.Trim().Equals(".ascension confirmer", StringComparison.OrdinalIgnoreCase))
             return await Reply($"{stock} graine(s). Passage définitif de {hero.Name} au niveau {level}, remplacement du deck et de l’équipement actif. Tapez .ascension confirmer pour accepter.");

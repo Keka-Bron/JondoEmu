@@ -38,7 +38,7 @@ public static partial class PreviewCatalog
         private IEnumerable<string> Details()
         {
             if (Key == SeedKey)
-                yield return "Niveau 245, équipement, monture, familier et compagnon. Graine liée au compte. Sur le personnage choisi, tapez .ascension puis .ascension confirmer hors combat.";
+                yield return "Niveau 245, équipement, monture, familier et compagnon. Récupérez la graine dans Récompenses (Graine de Wakfuli), puis tapez .ascension sur le personnage choisi.";
             if (Reload > 0) yield return "Simulation sans paiement réel";
             if (Bonus > 0) yield return $"{Bonus} ogrines";
             if (Days > 0) yield return $"Booster {Days} jours";
