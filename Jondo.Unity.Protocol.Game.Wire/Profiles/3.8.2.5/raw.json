@@ -1109,7 +1109,7 @@
     "kcy": {"to": "kor", "fields": {}},
     "kcz": {"to": "kfe", "fields": {"2": 1}},
     "kda": {"to": "khv", "fields": {"1": 2, "2": 1}},
-    "kdb": {"to": "kfr", "fields": {}},
+    "kdb": {"to": "kiq", "fields": {}},
     "kdc": {"to": "kfl", "fields": {"1": "5 lgl", "2": 3, "3": 6, "4": 8, "5": "7 lfo", "6": 2, "7": 4, "9": "1 lhg"}},
     "kdd": {"to": "kfi", "fields": {"1": 1}},
     "kdg": {"to": "kff", "fields": {}},

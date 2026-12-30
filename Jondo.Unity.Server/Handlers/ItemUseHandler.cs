@@ -89,7 +89,7 @@ namespace Jondo.Unity.Server.Handlers
             if (await MimicryHandler.TryOpenAsync(session, item)) return;
 
             // A tax collector potion: one of the alliance's tax collectors where the user stands.
-            if (await TaxCollectorHandler.TryPlaceAsync(stream, item)) return;
+            if (await TaxCollectorHandler.TryPlaceAsync(session, item)) return;
 
             // An alliance prism: the subarea held by the alliance, the prism where the user stands.
             if (item.Template == 26142)

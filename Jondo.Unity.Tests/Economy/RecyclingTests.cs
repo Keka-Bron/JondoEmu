@@ -270,7 +270,7 @@ namespace Jondo.Unity.Tests.Economy
                 {
                     Equipment.LoadFrom(a.Session);
                     const int subArea = 95;
-                    Assert.True(await RecycleHandler.OpenForTaxCollectorAsync(a.ToClient, alliance.Id, subArea,
+                    Assert.True(await RecycleHandler.OpenForTaxCollectorAsync(a.Session, alliance.Id, subArea,
                         new[] { (Resource, 100), (BossDrop, 2) }));
                     var kga = ProtoMessage.Parse(await a.Next("kga")).Fields;
                     Assert.Equal(2, kga.Count(f => f.FieldNumber == 1));

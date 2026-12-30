@@ -1,30 +1,10 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using Jondo.Unity.Server.Managers;
 
 namespace Jondo.Unity.Server.Network
 {
-    /// <summary>
-    /// The tax collectors' frames and the alliance fights' list, the window where the members come
-    /// to defend one.
-    /// </summary>
-    /// <remarks>
-    /// <para>
-    /// Measured: the map actor (a jss of «Busqueda grupo/busqueda automatica...», «Alliance2»'s
-    /// tax collector on cell 352), the talk (ioc + ion) and the whole attack of «Gremio/atacar a
-    /// recaudador y perder», and the lea of the 20 tax collectors of the hks in «Alianzas/ir a
-    /// templo alianza». The rest is read off the client: the shapes with clientscan proto and the
-    /// meaning of each field from the handlers of fgv (bewf-bexi) and the alliance fights'
-    /// service ffc (bdjn, bdjs, bdjt, bdjo), in Ghidra.
-    /// </para>
-    /// <para>
-    /// A tax collector is known by three numbers. Its uuid is what the client asks about (kbu,
-    /// the menu's entity info 6) and what removes it (hlc). Its MAP is what the client keys it by:
-    /// the kdc's handler stores the view under the lgl's f1. And its actor id is what the map and
-    /// the fight call it (the kam's f3, the team's leader).
-    /// </para>
-    /// </remarks>
+    /// <summary>Shared collector constants and the legacy alliance defence list. Collector events use TaxCollectorMessages.</summary>
     public static class TaxCollectorProtocol
     {
         /// <summary>The monster a tax collector is fought as: 3859, «Recaudador», the f3 of its identity.</summary>
@@ -58,23 +38,8 @@ namespace Jondo.Unity.Server.Network
         /// </summary>
         public const int PrismListMarker = -2;
 
-        /// <summary>
-        /// Why a tax collector could not be placed or touched (hla), as fgv.bewy words them: 0 an
-        /// unknown error, 2 not yours, 3 no rights, 4 too many, 5 one already on the map, 6 too
-        /// tired, 7 not here, 8 not rich enough.
-        /// </summary>
-        public const int ErrorUnknown = 0;
-        public const int ErrorNotYours = 2;
+        /// <summary>Legacy refusal shared by the prism windows.</summary>
         public const int ErrorNoRights = 3;
-        public const int ErrorTooMany = 4;
-        public const int ErrorAlreadyOnMap = 5;
-        public const int ErrorTooTired = 6;
-        public const int ErrorCantHireHere = 7;
-
-        /// <summary>A tax collector's state (lby): collecting, waiting for help, fighting.</summary>
-        public const int StateCollecting = 0;
-        public const int StateWaitingForHelp = 1;
-        public const int StateFighting = 2;
 
         /// <summary>The kind of an alliance fight (lci.f1, lcg): a tax collector's, a prism's.</summary>
         public const int FightOfTaxCollector = 0;
@@ -118,80 +83,6 @@ namespace Jondo.Unity.Server.Network
         public static Pb Look(AllianceStore.Alliance alliance, int bones)
             => ConnectionProtocol.MonsterLook(LookString(alliance, bones), hardcore: false);
 
-        // ─── On the map ─────────────────────────────────────────────────────────
-
-        // Actor snapshots and standalone appearances use MapActorMessages.TaxCollector.
-
-        /// <summary>
-        /// Where something stands (lgl): f1 the map, f2 and f5 its world coordinates, f4 its subarea.
-        /// The handlers of hld and hjw read them so (fgv.beww, bewx): the subarea's name from f4 and
-        /// "{x},{y}" from f2 and f5.
-        /// </summary>
-        public static Pb Position(long mapId, int subAreaId, int x, int y)
-            => Pb.New().Var(1, mapId).VarIfNotZero(2, x).VarIfNotZero(4, subAreaId).VarIfNotZero(5, y);
-
-        public static Pb Position(TaxCollectorStore.TaxCollector tc)
-        {
-            var map = MapManager.GetMapInfo(tc.MapId);
-            return Position(tc.MapId, tc.SubAreaId, map?.PosX ?? 0, map?.PosY ?? 0);
-        }
-
-        /// <summary>What a tax collector is besides its place: what it carries, wears and casts.</summary>
-        public sealed class Details
-        {
-            public int Pods { get; init; }
-            public long Worth { get; init; }
-            public IReadOnlyList<HavenBagStore.StoredItem> Equipment { get; init; } = Array.Empty<HavenBagStore.StoredItem>();
-            public IReadOnlyDictionary<int, int> Spells { get; init; } = new Dictionary<int, int>();
-            public IReadOnlyList<Pb> Sheet { get; init; } = Array.Empty<Pb>();
-        }
-
-        /// <summary>
-        /// A tax collector as the alliance's lists carry it (lea): the sheet's f1 (mcx), the hjq of
-        /// one placed, the hks of the tops, the consult (hkb) and the modification (kds).
-        ///
-        ///   f1 who placed it        f2 { f4 { f1 pods, f2 worth } }     f3 { f1 x, f2 y }
-        ///   f4 first name           f5 what it wears (lec)              f6 his name
-        ///   f7 its spells (lli)     f8 when, in seconds                 f9 its state
-        ///   f10 last name           f11 its subarea                     f12 its uuid
-        ///   f13 its look            f14 its alliance                    f15 its map
-        ///   f16 its characteristics
-        /// </summary>
-        /// <remarks>
-        /// Read off kx.nxi, which builds the client's view of one: the first name from f4, the last
-        /// from f10, the subarea from f11, the pods and worth from the f2 of case 4. The twenty of
-        /// the hks have this shape -- f1 the same character for the two tax collectors of
-        /// «Attacker-Character», f6 his name, f2 {f4 {160, 622691}} --.
-        /// </remarks>
-        public static Pb Information(TaxCollectorStore.TaxCollector tc, AllianceStore.Alliance alliance, int state,
-                                     Details details = null)
-        {
-            var map = MapManager.GetMapInfo(tc.MapId);
-            var lea = Pb.New().Var(1, tc.OwnerId);
-            if (details != null && (details.Pods != 0 || details.Worth != 0))
-                lea.Msg(2, Pb.New().Msg(4, Pb.New().VarIfNotZero(1, details.Pods).VarIfNotZero(2, details.Worth)));
-            lea.Msg(3, Pb.New().VarIfNotZero(1, map?.PosX ?? 0).VarIfNotZero(2, map?.PosY ?? 0))
-               .Var(4, tc.FirstNameId);
-            foreach (var item in details?.Equipment ?? Array.Empty<HavenBagStore.StoredItem>())
-                lea.Msg(5, Worn(item));
-            lea.StrIfNotEmpty(6, tc.OwnerName);
-            foreach (var (slot, spellLevel) in details?.Spells ?? new Dictionary<int, int>())
-                lea.Msg(7, Spell(slot, spellLevel));
-            lea.Var(8, tc.PlacedUtcS)
-               .VarIfNotZero(9, state)
-               .Var(10, tc.LastNameId)
-               .VarIfNotZero(11, tc.SubAreaId)
-               .Str(12, tc.Uuid)
-               .Msg(13, Look(alliance, MapBones))
-               .Msg(14, AllianceProtocol.Block(alliance))
-               .Var(15, tc.MapId);
-            foreach (var entry in details?.Sheet ?? Array.Empty<Pb>())
-                lea.Msg(16, entry);
-            return lea;
-        }
-
-        // ─── What it wears and casts ────────────────────────────────────────────
-
         /// <summary>
         /// The seven kinds of item a tax collector wears, by the slot they go in (lec.f1): the
         /// item types of superType 69 -- tunic, plate, banner, daggers, saddlebags, chests and
@@ -202,250 +93,8 @@ namespace Jondo.Unity.Server.Network
             [277] = 0, [274] = 1, [275] = 2, [276] = 3, [280] = 4, [279] = 5, [273] = 6,
         };
 
-        /// <summary>
-        /// One item it wears (lec): { f1 its slot, f5 the item }, the item as every item message
-        /// carries it -- { f1 template, f2 effects, f3 quantity, f4 uid } --, which is also the
-        /// shape of an item arriving in the bag. me.ogk reads the item from the f5.
-        /// </summary>
-        public static Pb Worn(HavenBagStore.StoredItem item)
-        {
-            int type = Forgemagic.TemplateOf(item.Gid)?.Type ?? 0;
-            return Pb.New()
-                .VarIfNotZero(1, SlotOfType.TryGetValue(type, out int slot) ? slot : 0)
-                .Msg(5, ConnectionProtocol.ItemBody(item.Gid, Managers.Equipment.ParseEffects(item.Effects),
-                                                    Math.Max(1, item.Quantity), item.Uid));
-        }
-
-        /// <summary>
-        /// One spell (lli): { f2 the SpellLevels id, f3 its slot }. The capture's tax collectors
-        /// carry six, 64128 in slot 0 (left out) to 64136 in slot 5. kv takes f2 and f3 as they are.
-        /// </summary>
-        public static Pb Spell(int slot, int spellLevel) => Pb.New().Var(2, spellLevel).VarIfNotZero(3, slot);
-
-        /// <summary>
-        /// One characteristic of its sheet (lns), as the kub carries the player's: { f1 id, f4 { f2
-        /// base, f7 what its equipment adds } }, or f5 { f1, f5 } for those the client reads there.
-        /// </summary>
-        public static Pb Characteristic(int id, long baseValue, long bonus)
-        {
-            var entry = Pb.New();
-            if (id != 0) entry.Var(1, id);
-            switch (CharacteristicCatalogue.Default.KindOf(id))
-            {
-                case CharacteristicKind.Usable: entry.Msg(5, Pb.New().Var(1, baseValue).VarIfNotZero(5, bonus)); break;
-                case CharacteristicKind.Value: entry.Msg(2, Pb.New().VarIfNotZero(2, baseValue + bonus)); break;
-                default: entry.Msg(4, Pb.New().VarIfNotZero(2, baseValue).VarIfNotZero(7, bonus)); break;
-            }
-            return entry;
-        }
-
-        // ─── The tops ───────────────────────────────────────────────────────────
-
-        /// <summary>
-        /// The top tax collectors (hks): { f1 the world's, f3 the dungeons' }, each a whole lea. The
-        /// capture's carry ten and ten and no f2. fvl.birh hands f3 and f1 to TopTaxCollectors.Init,
-        /// whose rows show each one's alliance, worth and place, sorted by the client.
-        /// </summary>
-        public static byte[] BuildTops(IEnumerable<Pb> world, IEnumerable<Pb> dungeons)
-        {
-            var hks = Pb.New();
-            foreach (var lea in world) hks.Msg(1, lea);
-            foreach (var lea in dungeons) hks.Msg(3, lea);
-            return hks.Build();
-        }
-
-        // ─── Consulting and modifying ───────────────────────────────────────────
-
-        /// <summary>
-        /// The tax collector to consult (hkb): { f2 its lea }. fgv.bexd keeps it and the window
-        /// opens read-only (fvl.bipl → TaxCollectorEquipment.Init in consult mode).
-        /// </summary>
-        public static byte[] BuildConsult(Pb information) => Pb.New().Msg(2, information).Build();
-
-        /// <summary>
-        /// The tax collector to modify (kds): { f1 its lea }, an exchange. epd.banv keeps it and the
-        /// window opens editable beside the bag (fvl.bipm → TaxCollectorEquipment.Init in edit mode).
-        /// </summary>
-        public static byte[] BuildModificationStarted(Pb information) => Pb.New().Msg(1, information).Build();
-
-        /// <summary>
-        /// What it wears changed (hkh): f3 put on or taken off, f4 the item (lec), f5 its uuid, f6 its
-        /// sheet anew. fgv.bexe adds the item (kx.nxj) or takes off the one with its template (nxk).
-        /// </summary>
-        public static byte[] BuildEquipmentChanged(string uuid, bool wornNow, Pb item, IEnumerable<Pb> sheet)
-        {
-            var hkh = Pb.New().VarIfNotZero(3, wornNow ? 1 : 0).Msg(4, item).Str(5, uuid);
-            foreach (var entry in sheet ?? Array.Empty<Pb>()) hkh.Msg(6, entry);
-            return hkh.Build();
-        }
-
-        /// <summary>Its spells (hki): { f1 each one, f3 its uuid }; fgv.bexf hands them to the window.</summary>
-        public static byte[] BuildSpells(string uuid, IReadOnlyDictionary<int, int> spells)
-        {
-            var hki = Pb.New();
-            foreach (var (slot, spellLevel) in spells) hki.Msg(1, Spell(slot, spellLevel));
-            return hki.Str(3, uuid).Build();
-        }
-
-        // ─── The alliance's default tax collector ───────────────────────────────
-
-        /// <summary>
-        /// The alliance's presets (hlb): { f1 { f1 the sheet, f2 the spells, f3 its id } }. fgv.bexh
-        /// keeps them and the personalization tab shows the one it has selected, or the first.
-        /// </summary>
-        public static byte[] BuildPresets(string presetId, IReadOnlyDictionary<int, int> spells, IEnumerable<Pb> sheet)
-        {
-            var lfd = Pb.New();
-            foreach (var entry in sheet ?? Array.Empty<Pb>()) lfd.Msg(1, entry);
-            foreach (var (slot, spellLevel) in spells) lfd.Msg(2, Spell(slot, spellLevel));
-            lfd.Str(3, presetId);
-            return Pb.New().Msg(1, lfd).Build();
-        }
-
-        /// <summary>A preset's spells changed (hlh): { f1 its id, f2 the spells }.</summary>
-        public static byte[] BuildPresetSpells(string presetId, IReadOnlyDictionary<int, int> spells)
-        {
-            var hlh = Pb.New().Str(1, presetId);
-            foreach (var (slot, spellLevel) in spells) hlh.Msg(2, Spell(slot, spellLevel));
-            return hlh.Build();
-        }
-
-        // ─── While its owner was away ───────────────────────────────────────────
-
-        /// <summary>
-        /// What happened to one's tax collectors while away (hkx): { f1 each one }, each { f1 who,
-        /// f2 last name, f3 where, f4 first name, f5 his name, f6 how }. fgv.bexb writes
-        /// «ui.guild.taxCollector(s)HarvestedWhileAbsence» for how 2, with a link to who, and
-        /// «…DefeatedWhileAbsence» for how 3.
-        /// </summary>
-        public static byte[] BuildAbsences(IEnumerable<TaxCollectorStore.Absence> absences)
-        {
-            var hkx = Pb.New();
-            foreach (var absence in absences)
-            {
-                var map = MapManager.GetMapInfo(absence.MapId);
-                hkx.Msg(1, Pb.New()
-                    .VarIfNotZero(1, absence.WhoId)
-                    .Var(2, absence.LastNameId)
-                    .Msg(3, Position(absence.MapId, absence.SubAreaId, map?.PosX ?? 0, map?.PosY ?? 0))
-                    .Var(4, absence.FirstNameId)
-                    .StrIfNotEmpty(5, absence.WhoName)
-                    .Var(6, absence.Kind));
-            }
-            return hkx.Build();
-        }
-
-        // ─── Reading the requests ───────────────────────────────────────────────
-
-        /// <summary>The varints and strings of a request's top level, by field.</summary>
-        public static (Dictionary<int, long> Numbers, Dictionary<int, string> Texts, Dictionary<int, byte[]> Blocks) Read(byte[] request)
-        {
-            var numbers = new Dictionary<int, long>();
-            var texts = new Dictionary<int, string>();
-            var blocks = new Dictionary<int, byte[]>();
-            if (request == null) return (numbers, texts, blocks);
-            foreach (var field in ProtoMessage.Parse(request).Fields)
-            {
-                if (field.WireType == 0) numbers[field.FieldNumber] = field.VarIntValue;
-                else if (field.WireType == 2)
-                {
-                    blocks[field.FieldNumber] = field.BytesValue;
-                    texts[field.FieldNumber] = System.Text.Encoding.UTF8.GetString(field.BytesValue);
-                }
-            }
-            return (numbers, texts, blocks);
-        }
-
-        /// <summary>A spell block (lli) read back: its SpellLevels id and its slot.</summary>
-        public static (int SpellLevel, int Slot) ReadSpell(byte[] lli)
-        {
-            var (numbers, _, _) = Read(lli);
-            return ((int)numbers.GetValueOrDefault(2), (int)numbers.GetValueOrDefault(3));
-        }
-
-        /// <summary>One placed or changed (hjq): { f1 the lea }. fgv.bewu tells the chat who placed it.</summary>
-        public static byte[] BuildAdded(Pb information) => Pb.New().Msg(1, information).Build();
-
-        /// <summary>One gone from the alliance's list (hlc): { f1 its uuid }.</summary>
-        public static byte[] BuildRemoved(string uuid) => Pb.New().Str(1, uuid).Build();
-
-        /// <summary>
-        /// One taken off by somebody (hjt): f2 his name, f3 the tax collector's uuid, f4 his id.
-        /// fgv.bewz writes «ui.alliance.taxCollectorRemoved» with them.
-        /// </summary>
-        public static byte[] BuildRemovedBy(string uuid, long whoId, string whoName)
-            => Pb.New().StrIfNotEmpty(2, whoName).Str(3, uuid).Var(4, whoId).Build();
-
-        /// <summary>A tax collector's state changed (hkd): { f1 uuid, f2 state }.</summary>
-        public static byte[] BuildState(string uuid, int state)
-            => Pb.New().Str(1, uuid).VarIfNotZero(2, state).Build();
-
         /// <summary>A refusal (hla): { f1 why }.</summary>
         public static byte[] BuildError(int reason) => Pb.New().VarIfNotZero(1, reason).Build();
-
-        // ─── Talking to it ──────────────────────────────────────────────────────
-
-        /// <summary>
-        /// What it says when talked to (ion), the four numbers of «Soy un recaudador de la alianza
-        /// #1…» (Translations 1001356):
-        ///
-        ///   f1 the pods it carries (#6)     f2 the pods it can carry (#2)   f3 the alliance (#1, #4)
-        ///   f4 how many tax collectors the alliance has (#5)      f5 its prospecting (#3)
-        ///   f7 what what it carries is worth (#7)
-        ///
-        /// {429, 1000, «Alliance-3», 20, 200, 23836} in the capture. The pods it can carry and its
-        /// prospecting are its own, with what its saddlebags and chests add.
-        /// </summary>
-        public static byte[] BuildDialog(AllianceStore.Alliance alliance, int pods, int taxCollectors, long worth,
-                                         int maxPods = MaxPods, int prospecting = Prospecting)
-            => Pb.New()
-                .VarIfNotZero(1, pods)
-                .Var(2, maxPods)
-                .Msg(3, AllianceProtocol.Block(alliance))
-                .VarIfNotZero(4, taxCollectors)
-                .Var(5, prospecting)
-                .VarIfNotZero(7, worth)
-                .Build();
-
-        // ─── What the alliance hears of a fight ─────────────────────────────────
-
-        /// <summary>
-        /// One of its tax collectors attacked (hld): f1 where, f2 its uuid, f3 and f5 its names.
-        /// fgv.beww writes «ui.alliance.taxCollectorAttackedChat» and, with the option on, a popup
-        /// whose «Unirse» opens the alliance's fights (fgv.bext).
-        /// </summary>
-        public static byte[] BuildAttacked(TaxCollectorStore.TaxCollector tc)
-            => Pb.New()
-                .Msg(1, Position(tc))
-                .Str(2, tc.Uuid)
-                .Var(3, tc.FirstNameId)
-                .Var(5, tc.LastNameId)
-                .Build();
-
-        /// <summary>
-        /// How its fight ended (hjw): f1 where, f4 whether it died, f5 and f8 its names.
-        /// fgv.bewx writes «ui.alliance.taxCollectorSurvived» or «…Died».
-        /// </summary>
-        public static byte[] BuildFightResult(TaxCollectorStore.TaxCollector tc, bool died)
-            => Pb.New()
-                .Msg(1, Position(tc))
-                .VarIfNotZero(4, died ? 1 : 0)
-                .Var(5, tc.FirstNameId)
-                .Var(8, tc.LastNameId)
-                .Build();
-
-        /// <summary>
-        /// Somebody collected it (kdc): f1 where, f3 its uuid, f4 who collected, f5 the items
-        /// ({ f1 item, f2 quantity } each) and f9 its look. fgv.bexi counts the items for
-        /// «ui.alliance.taxCollector.collected».
-        /// </summary>
-        public static byte[] BuildCollected(TaxCollectorStore.TaxCollector tc, AllianceStore.Alliance alliance,
-                                            string collector, IEnumerable<(int ItemId, int Quantity)> items)
-        {
-            var kdc = Pb.New().Msg(1, Position(tc)).Str(3, tc.Uuid).StrIfNotEmpty(4, collector);
-            foreach (var (item, quantity) in items) kdc.Msg(5, Pb.New().Var(1, item).Var(2, quantity));
-            return kdc.Msg(9, Look(alliance, MapBones)).Build();
-        }
 
         // ─── The alliance fights' list ──────────────────────────────────────────
 
@@ -570,14 +219,6 @@ namespace Jondo.Unity.Server.Network
                 else if (field.FieldNumber == 4) fight = field.VarIntValue;
             }
             return (map, fight);
-        }
-
-        /// <summary>The uuid a request names in its f1 (kbu, hkt, hkp).</summary>
-        public static string ReadUuid(byte[] request)
-        {
-            if (request == null) return "";
-            var field = ProtoMessage.Parse(request).Fields.Find(f => f.FieldNumber == 1 && f.WireType == 2);
-            return field == null ? "" : System.Text.Encoding.UTF8.GetString(field.BytesValue);
         }
     }
 }

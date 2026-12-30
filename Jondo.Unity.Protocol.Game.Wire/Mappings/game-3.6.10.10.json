@@ -16048,7 +16048,12 @@
       "kind": "request"
     },
     "lfd": {
-      "name": "TaxCollectorPreset"
+      "name": "TaxCollectorPreset",
+      "fields": {
+        "gapq": "Characteristics",
+        "gapr": "Spells",
+        "gaps": "PresetUid"
+      }
     },
     "lfo": {
       "name": "ObjectGidWithQuantity",

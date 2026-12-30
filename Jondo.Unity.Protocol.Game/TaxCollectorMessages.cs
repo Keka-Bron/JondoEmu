@@ -33,8 +33,8 @@ public sealed record TaxCollectorOrderedSpellUpdatedEvent(
 
 public sealed record TaxCollectorPresetsUpdatesListenStartRequest() : GameRequest;
 public sealed record TaxCollectorPresetsUpdatesListenStopRequest() : GameRequest;
-// Only the preset identity is reviewed. Its contents are still available through raw decoding.
-public sealed record TaxCollectorPreset();
+public sealed record TaxCollectorPreset(IReadOnlyList<CharacterCharacteristic> Characteristics,
+    IReadOnlyList<TaxCollectorOrderedSpell> Spells, string PresetUid);
 public sealed record TaxCollectorPresetsEvent(IReadOnlyList<TaxCollectorPreset> Presets) : GameEvent;
 public sealed record TaxCollectorPresetSpellAddRequest(string PresetUid, TaxCollectorOrderedSpell? Spell) : GameRequest;
 public sealed record TaxCollectorPresetSpellRemoveRequest(string PresetUid, int SlotId) : GameRequest;

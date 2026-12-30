@@ -172,6 +172,29 @@ collections read at `0x4e06c20` alongside the two percentages. `RecycleResultEve
 December translates preset moves `hkw` → `hmc`, removals `hli` → `hku`, and the optional attack
 value on collector dialogue `ion` tag 6 → `iop` tag 3, including explicit zero.
 
+### Tax collectors
+
+[TaxCollectorDispatch](../Jondo.Unity.Server/Network/TaxCollectorDispatch.cs) claims twelve requests on all three
+profiles, including refusals and silent preset close. Attack (`hkc`) has no target field: the session's
+map selects the collector. Collection (`kbu`) requires its UID on that map. Talking uses the map actor ID.
+Placement and exchange closure publish the same typed collector snapshot used by the alliance sheet.
+Equipment and spell updates go to the editor; preset changes go to online alliance members.
+
+| Profile | Preset list / entry | Characteristics | Ordered spells | Preset UID |
+| --- | --- | --- | --- | --- |
+| 3.6.10.10 | `hlb` / `lfd` | 1 | 2 | 3 |
+| 3.8.1.2 | `hkn` / `lhq` | 1 | 2 | 3 |
+| 3.8.2.5 | `hlb` / `lfm` | 3 | 1 | 2 |
+
+The August collection receiver (`0x526f090`) reads the caller name, ID and pods at `0x526f644`,
+`0x526f638` and `0x526f630`. These come from the placer and the loot taken before removal. The
+harvester supplies `UserName`. `CollectorName` retains the historical UID: the client passes tag 3
+to two calls (`0x526f406`, `0x526f499`), which alone does not establish a display-name format.
+The [attack notification omission](populated-unmapped-fields.md#tax-collector-attack) is separate from
+the UID-bearing state update that follows it. The defence list remains a separate protocol path.
+See [collector message tests](../Jondo.Unity.Server.Tests/TaxCollectorMessagesTests.cs) and
+[session flows](../Jondo.Unity.Tests/World/TaxCollectorRequestTests.cs).
+
 ### Guild raids
 
 [GuildRaidDispatch](../Jondo.Unity.Server/Network/GuildRaidDispatch.cs) claims all 24 requests on each
@@ -595,8 +618,8 @@ offer. The marketplace broadcasts the click to the map instance and sends the wi
 only to the shopper. Beta omits its unbound storage-tags refresh here too.
 
 Both profiles send typed click replies with the house interior map ID, lottery prize UID,
-paddock ID and neutral prism recycling shares. The tax collector recycling window still uses
-its legacy writer, although the typed event now carries preloaded loot and subarea lists. Only the default build opens public bins:
+paddock ID and neutral prism recycling shares. The collector recycling window uses
+`ExchangeRecycleStartedEvent` with preloaded loot and both subarea lists. Only the default build opens public bins:
 `Trashbin` was removed in 3.8.
 Both profiles route the six bulk item-transfer requests (all, matching kinds, or selected UIDs,
 in either direction) through the requesting session. An accepted trade has first choice of the

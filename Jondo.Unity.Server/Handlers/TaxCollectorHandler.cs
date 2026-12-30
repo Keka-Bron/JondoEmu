@@ -1,9 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Net.Sockets;
 using System.Threading.Tasks;
-using Jondo.Unity.Protocol;
 using Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
@@ -68,18 +66,16 @@ namespace Jondo.Unity.Server.Handlers
         /// holds there -- the alliance right and the subarea's level, «Ox=10&amp;(SL&gt;40&amp;SL&lt;61)» --
         /// and the map takes one. False when the item is no such potion.
         /// </summary>
-        public static async Task<bool> TryPlaceAsync(NetworkStream stream, Equipment.Item item)
+        public static async Task<bool> TryPlaceAsync(GameSession session, Equipment.Item item)
         {
             if (!IsPotion(item.Template)) return false;
 
-            var session = SessionContext.Current;
             var me = session.State;
             var alliance = AllianceStore.AllianceOf(me.CharacterId);
             var map = MapManager.GetMapInfo(me.MapId);
-            int reason = WhyNotHere(alliance, me.CharacterId, map, item.Template);
-            if (reason >= 0)
+            if (WhyNotHere(alliance, me.CharacterId, map, item.Template) is { } reason)
             {
-                await SendAsync(stream, Op.Hla, TaxCollectorProtocol.BuildError(reason));
+                await session.SendAsync(new TaxCollectorErrorEvent(reason));
                 return true;
             }
             int group = GroupOf(map.MapId, map.SubAreaId);
@@ -94,10 +90,10 @@ namespace Jondo.Unity.Server.Handlers
                                              me.CellId, me.Orientation, first, last);
             if (tc == null)
             {
-                await SendAsync(stream, Op.Hla, TaxCollectorProtocol.BuildError(TaxCollectorProtocol.ErrorAlreadyOnMap));
+                await session.SendAsync(new TaxCollectorErrorEvent(TaxCollectorErrorReason.TaxCollectorAlreadyOne));
                 return true;
             }
-            await ItemUseHandler.SpendOneAsync(SessionContext.Current, item.Uid);
+            await ItemUseHandler.SpendOneAsync(session, item.Uid);
 
             // It starts with the alliance's default spells, the personalization tab's preset.
             TaxCollectorStore.SetSpells(tc, TaxCollectorStore.PresetOf(alliance.Id));
@@ -105,8 +101,7 @@ namespace Jondo.Unity.Server.Handlers
             var shown = MapActorMessages.TaxCollectorShown(tc, alliance);
             await session.SendAsync(shown);
             await SessionRegistry.BroadcastToMapAsync(tc.MapId, shown, session.Id, fightId: 0);
-            await AllianceHandler.TellMembersAsync(alliance, ConnectionProtocol.Push(Op.Hjq,
-                TaxCollectorProtocol.BuildAdded(LeaOf(tc, alliance))));
+            await AllianceHandler.TellMembersAsync(alliance, new TaxCollectorAddedEvent(AllianceSheetCollector(tc, alliance)));
 
             Program.LogDebug($"[TaxCollector] {me.CharacterName} places {tc.Uuid} of «{alliance.Name}» on map " +
                              $"{tc.MapId}, cell {tc.CellId}.");
@@ -114,7 +109,7 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         /// <summary>
-        /// Why a tax collector cannot be placed here (an hla reason), or -1 when it can. The map
+        /// Why a tax collector cannot be placed here, or null when it can. The map
         /// must be one fought on: outdoors or a dungeon's room, not a dream's or a raid's.
         /// </summary>
         /// <remarks>
@@ -125,20 +120,20 @@ namespace Jondo.Unity.Server.Handlers
         /// band of the 20 potion («Ox=10&amp;SL&lt;21»): nothing in the data keeps it out. Nor does
         /// a zaap's map take one.
         /// </remarks>
-        internal static int WhyNotHere(AllianceStore.Alliance alliance, long characterId, MapInfo map, int potion)
+        internal static TaxCollectorErrorReason? WhyNotHere(AllianceStore.Alliance alliance, long characterId, MapInfo map, int potion)
         {
             if (alliance == null || !AllianceStore.HasRight(characterId, AllianceData.PlaceTaxCollector))
-                return TaxCollectorProtocol.ErrorNoRights;
+                return TaxCollectorErrorReason.TaxCollectorNoRights;
             if (map == null || map.SubAreaId <= 0 || (!map.Outdoor && !DungeonManager.IsRoom(map.MapId))
                 || Dreams.IsDreamMap(map.MapId) || GuildRaidManager.IsRaidMap(map.MapId)
                 || Interactives.AreaOfSubArea(map.SubAreaId) == IncarnamArea
                 || Interactives.WaypointOf(map.MapId) != null)
-                return TaxCollectorProtocol.ErrorCantHireHere;
+                return TaxCollectorErrorReason.TaxCollectorCantHireHere;
             if (!CriterionHolds(DatabaseManager.GetItemTemplateCriterion(potion), characterId,
                                 Interactives.LevelOfSubArea(map.SubAreaId)))
-                return TaxCollectorProtocol.ErrorCantHireHere;
-            if (TaxCollectorStore.OnMap(map.MapId) != null) return TaxCollectorProtocol.ErrorAlreadyOnMap;
-            return -1;
+                return TaxCollectorErrorReason.TaxCollectorCantHireHere;
+            if (TaxCollectorStore.OnMap(map.MapId) != null) return TaxCollectorErrorReason.TaxCollectorAlreadyOne;
+            return null;
         }
 
         /// <summary>
@@ -186,18 +181,19 @@ namespace Jondo.Unity.Server.Handlers
         /// Talking to it (iov 3 on its actor): the dialogue opens (ioc) and it says what it carries
         /// (ion), as in the capture. False when the actor is no tax collector.
         /// </summary>
-        public static async Task<bool> TalkAsync(NetworkStream stream, long mapId, long contextId)
+        public static async Task<bool> TalkAsync(GameSession session, long mapId, int contextId)
         {
             var tc = TaxCollectorStore.ByContextId(contextId);
-            if (tc == null || tc.MapId != mapId) return false;
+            if (tc == null || tc.MapId != mapId || session.State.MapId != mapId) return false;
             var alliance = AllianceStore.ById(tc.AllianceId);
             if (alliance == null) return false;
 
             var items = TaxCollectorStore.Items(tc);
-            SessionContext.State.OpenActorDialogue = contextId;
-            await SendAsync(stream, Op.Ioc, ConnectionProtocol.BuildNpcDialog(mapId, contextId));
-            await SendAsync(stream, Op.Ion, TaxCollectorProtocol.BuildDialog(alliance, PodsOf(items),
-                TaxCollectorStore.OfAlliance(alliance.Id).Count, WorthOf(items), MaxPodsOf(tc), ProspectingOf(tc)));
+            session.State.OpenActorDialogue = contextId;
+            await session.SendAsync(new NpcDialogCreationEvent(mapId, contextId));
+            await session.SendAsync(new TaxCollectorDialogQuestionEvent(PodsOf(items), MaxPodsOf(tc),
+                MapActorMessages.Alliance(alliance), TaxCollectorStore.OfAlliance(alliance.Id).Count,
+                ProspectingOf(tc), null, WorthOf(items)));
             return true;
         }
 
@@ -331,20 +327,19 @@ namespace Jondo.Unity.Server.Handlers
         /// through the recycling window, where it can become nuggets shared with the alliance's pot
         /// (RecycleHandler) --, the alliance is told (kdc, hjt, hlc) and it leaves its map.
         /// </summary>
-        public static async Task CollectAsync(NetworkStream stream, byte[] payload)
+        public static async Task CollectAsync(GameSession session, string taxCollectorUid)
         {
-            byte[] kbu = ConnectionProtocol.ReadPayload(payload, Op.Kbu);
-            var tc = TaxCollectorStore.ByUuid(TaxCollectorProtocol.ReadUuid(kbu));
-            var me = SessionContext.State;
+            var tc = TaxCollectorStore.ByUuid(taxCollectorUid);
+            var me = session.State;
             if (tc == null || tc.MapId != me.MapId)
             {
-                await SendAsync(stream, Op.Hla, TaxCollectorProtocol.BuildError(TaxCollectorProtocol.ErrorUnknown));
+                await session.SendAsync(new TaxCollectorErrorEvent(TaxCollectorErrorReason.TaxCollectorErrorUnknown));
                 return;
             }
             var alliance = AllianceStore.ById(tc.AllianceId);
             if (alliance == null || AllianceStore.AllianceOf(me.CharacterId)?.Id != tc.AllianceId)
             {
-                await SendAsync(stream, Op.Hla, TaxCollectorProtocol.BuildError(TaxCollectorProtocol.ErrorNotYours));
+                await session.SendAsync(new TaxCollectorErrorEvent(TaxCollectorErrorReason.TaxCollectorNotOwned));
                 return;
             }
             int right = tc.OwnerId == me.CharacterId
@@ -352,7 +347,7 @@ namespace Jondo.Unity.Server.Handlers
                 : AllianceData.CollectMembersTaxCollectors;
             if (!AllianceStore.HasRight(me.CharacterId, right))
             {
-                await SendAsync(stream, Op.Hla, TaxCollectorProtocol.BuildError(TaxCollectorProtocol.ErrorNoRights));
+                await session.SendAsync(new TaxCollectorErrorEvent(TaxCollectorErrorReason.TaxCollectorNoRights));
                 return;
             }
             if (FightHandler.IsGroupFighting(tc.ContextId)) return;
@@ -360,25 +355,24 @@ namespace Jondo.Unity.Server.Handlers
             // Its bag and its leaving in one go: whoever comes second finds it gone, and gets nothing.
             if (!TaxCollectorStore.TryTake(tc, out var items))
             {
-                await SendAsync(stream, Op.Hla, TaxCollectorProtocol.BuildError(TaxCollectorProtocol.ErrorUnknown));
+                await session.SendAsync(new TaxCollectorErrorEvent(TaxCollectorErrorReason.TaxCollectorErrorUnknown));
                 return;
             }
             await ReturnEquipmentAsync(tc);
             if (tc.OwnerId != me.CharacterId)
                 await TellOwnerAsync(tc, TaxCollectorStore.AbsenceCollected, me.CharacterId, me.CharacterName);
-            bool recycling = SessionContext.State.Workshop == null
-                && await RecycleHandler.OpenForTaxCollectorAsync(stream, alliance.Id, tc.SubAreaId, items);
+            bool recycling = me.Workshop == null
+                && await RecycleHandler.OpenForTaxCollectorAsync(session, alliance.Id, tc.SubAreaId, items);
             if (!recycling)
             {
                 foreach (var (item, quantity) in items)
                 {
-                    if (!await WorkshopHandler.GiveAsync(stream, item, quantity)) continue;
-                    await SessionContext.Current.SendAsync(InfoMessages.ItemChange(InfoMessages.ItemGained, quantity, item));
+                    if (!await WorkshopHandler.GiveAsync(session, item, quantity)) continue;
+                    await session.SendAsync(InfoMessages.ItemChange(InfoMessages.ItemGained, quantity, item));
                 }
             }
 
-            await AllianceHandler.TellMembersAsync(alliance, ConnectionProtocol.Push(Op.Kdc,
-                TaxCollectorProtocol.BuildCollected(tc, alliance, me.CharacterName, items)));
+            await AllianceHandler.TellMembersAsync(alliance, TaxCollectorMessages.Collected(tc, alliance, me.CharacterName, items, PodsOf(items)));
             await GoneAsync(tc, alliance, me.CharacterId, me.CharacterName);
             Program.LogDebug($"[TaxCollector] {me.CharacterName} collects {tc.Uuid}: {items.Sum(i => i.Quantity)} item(s).");
         }
@@ -391,19 +385,17 @@ namespace Jondo.Unity.Server.Handlers
             if (alliance == null) return;
             if (whoId != 0)
             {
-                await AllianceHandler.TellMembersAsync(alliance, ConnectionProtocol.Push(Op.Hjt,
-                    TaxCollectorProtocol.BuildRemovedBy(tc.Uuid, whoId, whoName)));
+                await AllianceHandler.TellMembersAsync(alliance, new TaxCollectorHarvestedEvent(tc.Uuid, whoId, whoName ?? ""));
             }
-            await AllianceHandler.TellMembersAsync(alliance, ConnectionProtocol.Push(Op.Hlc,
-                TaxCollectorProtocol.BuildRemoved(tc.Uuid)));
+            await AllianceHandler.TellMembersAsync(alliance, new TaxCollectorRemovedEvent(tc.Uuid));
         }
 
-        private static int StateOf(TaxCollectorStore.TaxCollector tc)
+        private static TaxCollectorState StateOf(TaxCollectorStore.TaxCollector tc)
         {
             var defence = AllianceFights.All.FirstOrDefault(d => d.Kind == TaxCollectorProtocol.FightOfTaxCollector
                                                                  && d.MapId == tc.MapId);
-            if (defence == null) return TaxCollectorProtocol.StateCollecting;
-            return defence.Fighting ? TaxCollectorProtocol.StateFighting : TaxCollectorProtocol.StateWaitingForHelp;
+            if (defence == null) return TaxCollectorState.StateCollecting;
+            return defence.Fighting ? TaxCollectorState.StateFighting : TaxCollectorState.StateWaitingForHelp;
         }
 
         // ─── Attacking ──────────────────────────────────────────────────────────
@@ -412,9 +404,9 @@ namespace Jondo.Unity.Server.Handlers
         /// Attacking it (hkc, empty: a map has one tax collector at most). The fight opens as one
         /// against a group made of the tax collector alone, and its alliance is told.
         /// </summary>
-        public static async Task AttackAsync(NetworkStream stream)
+        public static async Task AttackAsync(GameSession session)
         {
-            var me = SessionContext.State;
+            var me = session.State;
             var tc = TaxCollectorStore.OnMap(me.MapId);
             if (tc == null || me.IsInFight || me.FightId != 0) return;
             if (FightHandler.IsGroupFighting(tc.ContextId)) return;
@@ -435,7 +427,7 @@ namespace Jondo.Unity.Server.Handlers
                 Orientation = tc.Direction,
                 Members = { new MobSpawnManager.MobMember { Monster = monster, GradeIndex = 0, Level = monster.Grades[0].Level } },
             };
-            await FightHandler.InitiateFightFromMobCollision(stream, alone, tc.MapId, rules: FightRules.ContraRecaudador);
+            await FightHandler.InitiateFightFromMobCollision(session.Stream, alone, tc.MapId, rules: FightRules.ContraRecaudador);
 
             var fight = FightHandler.FightOf(me.CharacterId);
             if (fight == null || fight.TaxCollectorUuid != tc.Uuid) return;
@@ -472,12 +464,12 @@ namespace Jondo.Unity.Server.Handlers
         /// The alliance hears of the attack: the chat and popup (hld), the tax collector waiting
         /// for help (hkd), and the fight in its fights window.
         /// </summary>
-        private static async Task AttackedAsync(FightInstance fight, TaxCollectorStore.TaxCollector tc,
+        internal static async Task AttackedAsync(FightInstance fight, TaxCollectorStore.TaxCollector tc,
                                                 AllianceStore.Alliance alliance)
         {
-            await AllianceHandler.TellMembersAsync(alliance, ConnectionProtocol.Push(Op.Hld, TaxCollectorProtocol.BuildAttacked(tc)));
-            await AllianceHandler.TellMembersAsync(alliance, ConnectionProtocol.Push(Op.Hkd,
-                TaxCollectorProtocol.BuildState(tc.Uuid, TaxCollectorProtocol.StateWaitingForHelp)));
+            await AllianceHandler.TellMembersAsync(alliance, new TaxCollectorAttackedEvent(
+                TaxCollectorMessages.Position(tc), tc.FirstNameId, tc.LastNameId));
+            await AllianceHandler.TellMembersAsync(alliance, new TaxCollectorStateUpdateEvent(tc.Uuid, TaxCollectorState.StateWaitingForHelp));
             await AllianceFights.AnnounceAsync(fight);
             Program.LogDebug($"[TaxCollector] {tc.Uuid} of «{alliance.Name}» attacked: fight #{fight.FightId}.");
         }
@@ -489,8 +481,7 @@ namespace Jondo.Unity.Server.Handlers
             var tc = TaxCollectorStore.ByUuid(fight.TaxCollectorUuid);
             var alliance = tc == null ? null : AllianceStore.ById(tc.AllianceId);
             if (alliance == null) return;
-            await AllianceHandler.TellMembersAsync(alliance, ConnectionProtocol.Push(Op.Hkd,
-                TaxCollectorProtocol.BuildState(tc.Uuid, TaxCollectorProtocol.StateFighting)));
+            await AllianceHandler.TellMembersAsync(alliance, new TaxCollectorStateUpdateEvent(tc.Uuid, TaxCollectorState.StateFighting));
         }
 
         /// <summary>
@@ -504,8 +495,8 @@ namespace Jondo.Unity.Server.Handlers
             var alliance = AllianceStore.ById(tc.AllianceId);
             if (alliance != null)
             {
-                await AllianceHandler.TellMembersAsync(alliance, ConnectionProtocol.Push(Op.Hjw,
-                    TaxCollectorProtocol.BuildFightResult(tc, died: attackersWon)));
+                await AllianceHandler.TellMembersAsync(alliance, new TaxCollectorAttackResultEvent(
+                    TaxCollectorMessages.Position(tc), attackersWon, tc.FirstNameId, tc.LastNameId));
             }
 
             if (attackersWon)
@@ -522,8 +513,7 @@ namespace Jondo.Unity.Server.Handlers
             }
 
             if (alliance == null) return;
-            await AllianceHandler.TellMembersAsync(alliance, ConnectionProtocol.Push(Op.Hkd,
-                TaxCollectorProtocol.BuildState(tc.Uuid, TaxCollectorProtocol.StateCollecting)));
+            await AllianceHandler.TellMembersAsync(alliance, new TaxCollectorStateUpdateEvent(tc.Uuid, TaxCollectorState.StateCollecting));
             await SessionRegistry.BroadcastToMapAsync(tc.MapId, MapActorMessages.TaxCollectorShown(tc, alliance), fightId: 0);
             Program.LogDebug($"[TaxCollector] {tc.Uuid} survives fight #{fight.FightId}.");
         }
@@ -570,17 +560,6 @@ namespace Jondo.Unity.Server.Handlers
                 TaxCollectorStore.Remove(tc);
                 await GoneAsync(tc, null, 0, "");
             }
-        }
-
-        // ─── Pieces ─────────────────────────────────────────────────────────────
-
-        private static Task SendAsync(NetworkStream stream, string op, byte[] payload)
-            => SendAsync(stream, ConnectionProtocol.Push(op, payload));
-
-        private static async Task SendAsync(NetworkStream stream, byte[] frame)
-        {
-            if (stream == null) return;
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, frame);
         }
     }
 }

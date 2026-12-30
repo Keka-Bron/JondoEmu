@@ -73,7 +73,7 @@ public sealed class CollectorPrismPresenceTests : IDisposable
                 Equipment.Add(own.Session, item.Uid, template, 1, Equipment.Bag, null);
                 var placing = prism
                     ? PrismHandler.TryPlaceAsync(own.ToClient, Equipment.ByUid(own.Session, item.Uid)!)
-                    : TaxCollectorHandler.TryPlaceAsync(own.ToClient, Equipment.ByUid(own.Session, item.Uid)!);
+                    : TaxCollectorHandler.TryPlaceAsync(own.Session, Equipment.ByUid(own.Session, item.Uid)!);
                 if (ownFailure) await Assert.ThrowsAsync<IOException>(() => placing);
                 else Assert.True(await placing.WaitAsync(TimeSpan.FromSeconds(5)));
                 Assert.Null(Equipment.ByUid(own.Session, item.Uid));
@@ -84,7 +84,7 @@ public sealed class CollectorPrismPresenceTests : IDisposable
             Assert.Equal(checked((int)item.Uid), Assert.IsType<ObjectDeletedEvent>(codec.Frames[0].Content).ObjectUid);
             Assert.Equal(new byte[] { 0x71, 2 }, await Read(own));
             Assert.IsType<InventoryWeightEvent>(codec.Frames[1].Content);
-            Assert.Equal(3, codec.Frames.Count);
+            Assert.Equal(prism || ownFailure ? 3 : 4, codec.Frames.Count);
             var actor = Show(codec.Frames[2]);
             Assert.Equal(312, actor.Disposition.CellId);
             Assert.Equal(Direction.NorthEast, actor.Disposition.Direction);
@@ -99,7 +99,12 @@ public sealed class CollectorPrismPresenceTests : IDisposable
             else
             {
                 Assert.Equal(new byte[] { 0x71, 3 }, await Read(own));
-                await own.Next(prism ? "ifa" : "hjq");
+                if (prism) await own.Next("ifa");
+                else
+                {
+                    Assert.Equal(new byte[] { 0x71, 4 }, await Read(own));
+                    Assert.Equal(TaxCollectorStore.OnMap(Map)!.Uuid, Assert.IsType<TaxCollectorAddedEvent>(codec.Frames[3].Content).TaxCollector!.Uid);
+                }
                 Assert.Equal(prism ? new[] { "typed-show", "ifa" } : new[] { "typed-show" }, peer.Labels);
                 Assert.Same(codec.Frames[2].Content, Assert.Single(peer.Codec.Frames).Content);
                 Assert.Empty(fighter.Codec.Frames);
@@ -148,10 +153,15 @@ public sealed class CollectorPrismPresenceTests : IDisposable
             else await TaxCollectorHandler.FightEndedAsync(fight, attackersWon: false);
             Assert.Same(elsewhere.Session, SessionContext.Actual);
         }
-        Assert.Equal(prism ? new[] { "iev", "typed-show" } : new[] { "hjw", "hkd", "typed-show" }, own.Labels);
-        Assert.Equal(actorId, Show(Assert.Single(own.Codec.Frames)).ActorId);
+        Assert.Equal(prism ? new[] { "iev", "typed-show" } : new[] { nameof(TaxCollectorAttackResultEvent), nameof(TaxCollectorStateUpdateEvent), "typed-show" }, own.Labels);
+        if (!prism)
+        {
+            Assert.False(Assert.IsType<TaxCollectorAttackResultEvent>(own.Codec.Frames[0].Content).Dead);
+            Assert.Equal(new TaxCollectorStateUpdateEvent(collector!.Uuid, TaxCollectorState.StateCollecting), own.Codec.Frames[1].Content);
+        }
+        Assert.Equal(actorId, Show(own.Codec.Frames[^1]).ActorId);
         Assert.Equal(actorId, Show(Assert.Single(peer.Codec.Frames)).ActorId);
-        Assert.Same(own.Codec.Frames[0].Content, peer.Codec.Frames[0].Content);
+        Assert.Same(own.Codec.Frames[^1].Content, peer.Codec.Frames[0].Content);
         Assert.Empty(broken.Packets);
         Assert.Single(broken.Codec.Frames);
         Assert.Empty(fighter.Packets);
@@ -191,9 +201,12 @@ public sealed class CollectorPrismPresenceTests : IDisposable
         using var own = new Recipient(Owner, Map);
         using var peer = new Recipient(Owner + 1, Map);
         using (SessionContext.Push(own.Session))
-            await TaxCollectorHandler.CollectAsync(null!, ConnectionProtocol.Push("kbu", Pb.New().Str(1, collector.Uuid).Build()));
-        Assert.Equal(new[] { "kdc", "typed-remove", "hjt", "hlc" }, own.Labels);
-        Assert.Equal(new ContextRemoveElementEvent(collector.ContextId), Assert.Single(own.Codec.Frames).Content);
+            await TaxCollectorHandler.CollectAsync(own.Session, collector.Uuid);
+        Assert.Collection(own.Codec.Frames,
+            frame => Assert.Empty(Assert.IsType<ExchangeTaxCollectorGetEvent>(frame.Content).Objects),
+            frame => Assert.Equal(new ContextRemoveElementEvent(collector.ContextId), frame.Content),
+            frame => Assert.Equal(Owner, Assert.IsType<TaxCollectorHarvestedEvent>(frame.Content).HarvesterId),
+            frame => Assert.Equal(new TaxCollectorRemovedEvent(collector.Uuid), frame.Content));
         Assert.Equal(new[] { "typed-remove" }, peer.Labels);
         Assert.Null(TaxCollectorStore.OnMap(Map));
     }
@@ -207,9 +220,10 @@ public sealed class CollectorPrismPresenceTests : IDisposable
         using var peer = new Recipient(Owner + 1, Map);
         var fight = new FightInstance(7_966_003, Map, Map + 9) { TaxCollectorUuid = collector.Uuid };
         await TaxCollectorHandler.FightEndedAsync(fight, attackersWon: true);
-        Assert.Equal(new[] { "hjw", "typed-remove", "hlc", "typed-notice" }, own.Labels);
         Assert.Collection(own.Codec.Frames,
+            frame => Assert.True(Assert.IsType<TaxCollectorAttackResultEvent>(frame.Content).Dead),
             frame => Assert.Equal(new ContextRemoveElementEvent(collector.ContextId), frame.Content),
+            frame => Assert.Equal(new TaxCollectorRemovedEvent(collector.Uuid), frame.Content),
             frame => Assert.Equal(1579, Assert.IsType<TextInformationEvent>(frame.Content).MessageId));
         Assert.Equal(new[] { "typed-remove" }, peer.Labels);
         Assert.Null(TaxCollectorStore.OnMap(Map));

@@ -10920,7 +10920,7 @@
       },
       "kind": "event"
     },
-    "kfr": {
+    "kiq": {
       "name": "ExchangeObjectMoveAndSetReadyResponse",
       "fields": {},
       "kind": "response"
@@ -15682,7 +15682,11 @@
     },
     "lfm": {
       "name": "TaxCollectorPreset",
-      "fields": {}
+      "fields": {
+        "genm": "Characteristics",
+        "genk": "Spells",
+        "genl": "PresetUid"
+      }
     },
     "lpa": {
       "name": "ObjectGidWithQuantity",

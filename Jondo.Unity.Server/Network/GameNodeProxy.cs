@@ -214,33 +214,7 @@ namespace Jondo.Unity.Server.Network
                 // The Calendar window's week (key X): its festivities and krosmic events.
                 else if (isAuthenticated && payloadStr == Op.Uri(Op.Mdm))
                     await Handlers.CalendarHandler.AskAsync(stream, payload);
-                // The tax collectors and the alliance's fights: see Handlers.TaxCollectorHandler.
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Hkc)))
-                    await Handlers.TaxCollectorHandler.AttackAsync(stream);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Kbu)))
-                    await Handlers.TaxCollectorHandler.CollectAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Hkt)))
-                    await Handlers.TaxCollectorHandler.ConsultAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Ker)))
-                    await Handlers.TaxCollectorHandler.ModifyAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Hle)))
-                    await Handlers.TaxCollectorHandler.SetSpellAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Hjx)))
-                    await Handlers.TaxCollectorHandler.RemoveSpellAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Hke)))
-                    await Handlers.TaxCollectorHandler.MoveSpellAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Hjy)))
-                    await Handlers.TaxCollectorHandler.PresetsAsync(stream);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Hko)))
-                    await Handlers.TaxCollectorHandler.SetPresetSpellAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Hli)))
-                    await Handlers.TaxCollectorHandler.RemovePresetSpellAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Hkw)))
-                    await Handlers.TaxCollectorHandler.MovePresetSpellAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Hkl)))
-                {
-                    // The personalization tab closed: nothing to answer, each change was saved as made.
-                }
+                // The alliance's fights.
                 else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Meq)))
                     await Handlers.AllianceFights.ListenAsync(stream);
                 else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Mdy)))
@@ -377,7 +351,7 @@ namespace Jondo.Unity.Server.Network
             using var actor = SessionContext.Push(session); // Equipment and the older exchange services use the ambient actor.
             var stream = session.Stream!;
             var (quantity, uid) = move;
-            if (await TaxCollectorHandler.MoveItemAsync(stream, quantity, uid) || await PrismHandler.MoveCrystalAsync(stream, quantity, uid)
+            if (await TaxCollectorHandler.MoveItemAsync(session, quantity, uid) || await PrismHandler.MoveCrystalAsync(stream, quantity, uid)
                 || await CommissionHandler.OfferAsync(session, quantity, uid) || await TradeHandler.MoveAsync(session, quantity, uid)
                 || await NpcBarterHandler.MoveAsync(session, quantity, uid) || await WorkshopHandler.MoveAsync(session, quantity, uid)
                 || await BankHandler.MoveAsync(session, quantity, uid) || await StorageHandler.MoveInWindowAsync(session, quantity, uid)) return;
@@ -458,6 +432,7 @@ namespace Jondo.Unity.Server.Network
             if (await SocialDispatch.TryHandleAsync(session, gameRequest, frame.Uid.Value)) return GameEntryResult.Handled;
             if (await GuildDispatch.TryHandleAsync(session, gameRequest, frame.Uid.Value)) return GameEntryResult.Handled;
             if (await AllianceDispatch.TryHandleAsync(session, gameRequest)) return GameEntryResult.Handled;
+            if (await TaxCollectorDispatch.TryHandleAsync(session, gameRequest)) return GameEntryResult.Handled;
             if (await GuildRaidDispatch.TryHandleAsync(session, gameRequest, frame.Uid.Value)) return GameEntryResult.Handled;
             if (await PresetHandler.TryHandleAsync(session, gameRequest, frame.Uid.Value)) return GameEntryResult.Handled;
             if (await InventoryBoxHandler.TryHandleAsync(session, gameRequest, frame.Uid.Value)) return GameEntryResult.Handled;

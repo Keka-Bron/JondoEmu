@@ -15608,7 +15608,11 @@
     },
     "lhq": {
       "name": "TaxCollectorPreset",
-      "fields": {}
+      "fields": {
+        "gdrw": "Characteristics",
+        "gdrx": "Spells",
+        "gdry": "PresetUid"
+      }
     },
     "lha": {
       "name": "ObjectGidWithQuantity",

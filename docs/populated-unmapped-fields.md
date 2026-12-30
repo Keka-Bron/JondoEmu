@@ -138,6 +138,13 @@ explicit outbound policy applied to it. No new semantic names or bindings were
 invented for these fields. Unmigrated feature evidence below remains historical
 documentation rather than a requirement to add compatibility paths.
 
+## Tax collector attack
+
+The old August `hld` writer put the collector UUID in string tag **2**. MCP classified property
+**192889** as indeterminate (no use witness, incomplete native caller coverage). Following the
+[omission policy](#after-selection-omission-policy), `TaxCollectorAttackedEvent` sends coordinates
+and both name IDs only. The next `TaxCollectorStateUpdateEvent` identifies the collector by UID.
+
 ## Welcome-settings omission policy
 
 `ConnectionProtocol.SendWelcomeAsync` constructs `ServerSettingsEvent` directly
@@ -310,7 +317,7 @@ scalar names solely from the surrounding message name or builder parameter.
 | Owner / field | Non-default population evidence | Current finding |
 |---|---|---|
 | ServerSettingsEvent / `hoy`, tag **7**, int32 | **Historical code:** the removed `BuildHoy` wrote **200** unconditionally. | **Omitted** under the [welcome-settings policy](#welcome-settings-omission-policy). Native finding remains indeterminate; this is not an active remap task or a client-unused classification. |
-| SocialEmblem / `lld`, tag **4**, int32, in alliance identity | **Code:** `AllianceProtocol.Block` writes stored `AllianceStore.Alliance.EmblemBackgroundShape` when nonzero for legacy prism, collector and conquest writers. This is conditional code evidence, not an official-capture population claim. | The August contract represents tags 1/2/3/5; tag 4 remains unmapped. Renewed MCP classification is indeterminate with incomplete native caller coverage. Typed [alliance management](#alliance-management) and map actors omit it. |
+| SocialEmblem / `lld`, tag **4**, int32, in alliance identity | **Code:** `AllianceProtocol.Block` writes stored `AllianceStore.Alliance.EmblemBackgroundShape` when nonzero for legacy prism and conquest writers. This is conditional code evidence, not an official-capture population claim. | The August contract represents tags 1/2/3/5; tag 4 remains unmapped. Renewed MCP classification is indeterminate with incomplete native caller coverage. Typed [alliance management](#alliance-management), collectors and map actors omit it. |
 | QuestFinished / `idr.idq.idp`, tag **1**, int32; root path `3[*] → 1` | **Historical code:** the removed `QuestProtocol.BuildJournal` wrote **1** for each finished quest. Its capture description recorded the same shape; historical payload fixtures are retained in [`QuestStateContractTests`](../Jondo.Unity.Protocol.Game.Tests/QuestStateContractTests.cs). | **Omitted** under the [quest-journal construction policy](#quest-journal-construction-policy). Native finding remains indeterminate; the count-like interpretation is not a reviewed binding. |
 | ConfigurationEvent / `krj`, tag **1**, message | **Documented capture measurement:** the retired entry reconstruction contained the non-empty message `{1: 30, 2: 5, 3: 300}`. | **Unused/omit** under the [after-selection policy](#after-selection-omission-policy). Native finding remains indeterminate. The sibling guild configuration at tag 2 is constructed from server policy. |
 | InfiniteDreamMonster / `izg.izf.ize`, tag **3**, int32; root path `3[*] → 3` | **Historical code:** the retired bestiary writer populated it from the fighter's level. | Omitted from the typed snapshot. The inspected native conversion did not establish its individual use/meaning. |

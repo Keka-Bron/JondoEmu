@@ -130,7 +130,7 @@ namespace Jondo.Unity.Server.Handlers
         /// A tax collector collected: its bag in the window, to recycle or to keep. False when there
         /// is nothing to recycle, and the items are the caller's to give.
         /// </summary>
-        public static async Task<bool> OpenForTaxCollectorAsync(NetworkStream stream, long allianceId, int subAreaId,
+        public static async Task<bool> OpenForTaxCollectorAsync(GameSession actor, long allianceId, int subAreaId,
                                                                 IReadOnlyList<(int Gid, int Quantity)> items)
         {
             if (items.Count == 0) return false;
@@ -148,24 +148,13 @@ namespace Jondo.Unity.Server.Handlers
                 bench.Slots.Add((uid, quantity));
                 uid++;
             }
-            SessionContext.State.Workshop = bench;
-            await Write(stream, "kga", BuildOpened(session));
-            Console.WriteLine($"[Recycling] {SessionContext.State.CharacterName} recycles a tax collector's {items.Count} stack(s).");
+            actor.State.Workshop = bench;
+            await actor.SendAsync(new Protocol.Game.ExchangeRecycleStartedEvent(session.ToPlayer, session.ToAlliance,
+                session.Loot.Select(pair => new Protocol.Game.ObjectItemInventory(Equipment.Bag, false,
+                    new(pair.Value.Gid, [], pair.Value.Quantity, checked((int)pair.Key), []))).ToArray(),
+                possessed, unpossessed));
+            Console.WriteLine($"[Recycling] {actor.State.CharacterName} recycles a tax collector's {items.Count} stack(s).");
             return true;
-        }
-
-        /// <summary>kga: the window, with what is already in it.</summary>
-        internal static byte[] BuildOpened(Session session)
-        {
-            var kga = Pb.New();
-            foreach (var (uid, (gid, quantity)) in session.Loot)
-                kga.Msg(1, Pb.New().Var(1, Equipment.Bag)
-                    .Msg(5, ConnectionProtocol.ItemBody(gid, Array.Empty<Equipment.ItemEffect>(), quantity, uid)));
-            kga.VarIfNotZero(2, session.ToPlayer);
-            if (session.Possessed.Count > 0) kga.Packed(4, session.Possessed.Select(s => (long)s));
-            kga.VarIfNotZero(5, session.ToAlliance);
-            if (session.Unpossessed.Count > 0) kga.Packed(6, session.Unpossessed.Select(s => (long)s));
-            return kga.Build();
         }
 
         // ─── The window ──────────────────────────────────────────────────────────────────────
