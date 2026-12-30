@@ -142,6 +142,14 @@ public sealed class HavenBagTests : IAsyncLifetime
 
         Assert.Equal(new HavenTune(list, tune), _store.Storage.HavenBags.Of(owner).Tune);
         Assert.Null(_store.Storage.HavenBags.Of(guest).Tune);
+        await visitor.SayAsync("LeaveHavenBagRequest", WorldChannel, []);
+        await visitor.WaitForAsync("HavenBagLeft");
+        await visitor.WaitForAsync("EnterWorld");
+        await visitor.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+        await visitor.WaitForAsync("ActorSpawnPhase");
+        await Goes(visitor, owner, own: false);
+        WireReader restored = await visitor.WaitForAsync("HavenBagTune");
+        Assert.Equal((list, tune), (restored.Short(), restored.Long()));
 
         await host.SayAsync("HavenBagTuneRequest", WorldChannel, new WireWriter().Short(-1).Long(-1).ToArray());
         WireReader none = await visitor.WaitForAsync("HavenBagTune");

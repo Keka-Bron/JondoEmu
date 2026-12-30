@@ -237,6 +237,11 @@ public sealed class HavenBagHandler(IWakfuHavenBags store, WorldEntry worlds, It
         await ShowAsync(character.Id);
     }
 
+    // The local world ambience starts after HavenBagEntered, even if the sheet already names a tune.
+    internal Task RestoreTuneAsync(WakfuConnection client) =>
+        Around(client)?.Tune is { } tune && Tunes.Has(tune.List, tune.Id)
+            ? client.SendAsync(new HavenBagTune(tune)) : Task.CompletedTask;
+
     /// <summary>The owner of a bag has its orchestrion play something, or nothing of its own (-1), for whoever is in it.</summary>
     private async Task PlayAsync(WakfuConnection client, HavenTune asked)
     {

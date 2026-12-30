@@ -237,6 +237,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _crafts.MayTouch = bags.MayGarden;
         bags.KnowsLook = (client, look) => looks.Knows(client, Protocol.Messages.CosmeticKind.HavenBag, look);
         world.RecordsOf = storage.Feats.RecordsOf;
+        world.Arrivals.Add(bags.RestoreTuneAsync);
         world.HavenBagOf = character => HavenBagHandler.SheetOf(storage.HavenBags.Of(character.Id), character, _guilds.Of(character.Id)?.Id ?? 0);
         world.Back = character => _ranches.Back(character) ?? bags.Back(character);
         _furniture = new FurnitureHandler(storage.Furniture, bags, _ranches, looks, _items, _population, log);

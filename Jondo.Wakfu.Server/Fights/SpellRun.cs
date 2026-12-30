@@ -594,7 +594,14 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         else if (EffectAction.Gathers(effect.Action) || effect.Action is EffectAction.GroupOnTargets or EffectAction.GroupByLot
                 or EffectAction.GroupByDistance or EffectAction.GroupSomeByLot or EffectAction.GroupTimes or EffectAction.OneAfterAnother
                 or EffectAction.GroupForEachAlly or EffectAction.GroupByPowers or EffectAction.GroupByDifficulty or EffectAction.GroupByDungeon)
-            outcome = Gather(effect, Come(scene, effect, target), target, deep);
+        {
+            // Totemic Ritual measures the summoner's maximum HP, but its marker and ring
+            // belong to the selected tree. The summoner is only the input to LevelOf.
+            Scene center = effect.Action == EffectAction.GroupByHealth && effect.Targets == EffectTargets.Summoner
+                ? scene with { Target = fight.StandingAt(scene.Cell) }
+                : Come(scene, effect, target);
+            outcome = Gather(effect, center, target, deep);
+        }
         else
             outcome = new Outcome(true, Do(effect, scene, target, what, deep));
         // A vetoed state change or an empty transfer cannot spend a finite reaction.
