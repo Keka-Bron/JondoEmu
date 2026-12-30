@@ -43,6 +43,26 @@ public sealed class PlacementTests
         Assert.Same(outdoor, Dungeons.AltarGroup(plan, outdoor));
     }
 
+    [Theory]
+    [InlineData(1087, 5, 6, 6)]
+    [InlineData(1091, 5, 6, 7)]
+    [InlineData(311, 5, 6, 7)]
+    [InlineData(901, 6, 6, 6)]
+    public void Early_dungeon_companies_fit_their_authored_starts(long world, int first, int second, int last)
+    {
+        if (MapTests.Client is not { } folder) return;
+        var areas = Load(folder).AreasOf(world);
+        Assert.Equal(new[] { first, second, last }, areas.Select(a => a.Monsters.Count));
+        Assert.All(areas, a =>
+        {
+            Assert.True(a.Together);
+            Assert.True(Assert.IsType<Placement>(a.Placement).Monsters.Distinct().Count() >= a.Monsters.Count);
+        });
+        Assert.NotEqual(0, areas[^1].Boss);
+        Assert.Equal(areas[^1].Boss, areas[^1].Monsters[0]);
+        Assert.Single(areas.SelectMany(a => a.Monsters), id => id == areas[^1].Boss);
+    }
+
     [Fact]
     public void Royal_Tofu_keeps_the_raised_cell_even_when_listed_last()
     {
