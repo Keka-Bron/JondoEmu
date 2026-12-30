@@ -67,6 +67,7 @@ public interface IWakfuQuests
 {
     QuestLog Of(long characterId);
     void Save(long characterId, QuestLog log);
+    long? Renounce(Characters.WakfuCharacter citizen, long started, long now);
 
     /// <summary>What an account has had of what it gets only once; the names are not kept here. Null when nobody has looked yet.</summary>
     IReadOnlyList<AccountReward>? RewardsOf(long accountId);
@@ -76,7 +77,7 @@ public interface IWakfuQuests
 }
 
 /// <summary>The logs, each whole, in the same database as the characters.</summary>
-public sealed class SqliteQuests : IWakfuQuests
+public sealed partial class SqliteQuests : IWakfuQuests
 {
     private readonly string _connection;
 

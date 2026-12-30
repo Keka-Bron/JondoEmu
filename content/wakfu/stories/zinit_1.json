@@ -10,6 +10,7 @@
     "9802": {"takes": {"21697": 1}, "goals": [6899]}
   },
   "snares": [
+    {"world": 1138, "x": -2, "y": -15, "zone": 27577, "alongPath": true, "when": "IsAchievementRunning(3224) and IsAchievementObjectiveComplete(6742) and IsAchievementObjectiveComplete(6743) and IsAchievementObjectiveComplete(6744) and not IsAchievementObjectiveComplete(6745)", "deed": {"fight": 4303, "won": {"goals": [6745]}}},
     {"world": 986, "x": -4, "y": -14, "reach": 0, "when": "IsAchievementComplete(3013) and IsAchievementComplete(3091)", "deed": {"travel": [986, -5, -25, 0]}},
     {"world": 986, "x": -6, "y": -27, "reach": 0, "when": "IsAchievementComplete(3013) and IsAchievementComplete(3091)", "deed": {"travel": [986, -4, -13, 0]}},
     {"world": 1118, "x": -16, "y": 9, "reach": 2, "arriving": true, "when": "IsAchievementRunning(3092) and not IsAchievementObjectiveComplete(6448)", "deed": {"goals": [6448], "scene": [2235, 18319], "sceneEnd": 2, "then": {"goals": [6449]}}},

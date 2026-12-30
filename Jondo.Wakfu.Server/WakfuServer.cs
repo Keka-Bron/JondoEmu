@@ -180,6 +180,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         (_fights.HeroEarns, _fights.HeroWiser) = (heroes.Earn, heroes.RiseAsync);
         _fights.HeroBack = heroes.ComeBackAsync;
         _items.SharedAsync = client => _states.RelicsAsync(client);
+        _items.GrantedAsync = _quests.GrantedAsync;
         (_quests.HeroesOf, _quests.HeroEarns, _quests.HeroWiser) = (heroes.With, heroes.Earn, heroes.RiseAsync);
         heroes.GuildOf = id => _guilds!.Of(id)?.Mark ?? Protocol.Messages.GuildMark.None;
         _builds.HeroesOf = heroes.With;
@@ -292,7 +293,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _devices.Browsed[ElementKind.NationBoard] = (client, _) => nations.ReadAsync(client);
         NpcContent people = NpcContent.Load(settings.ContentFolder);
         _quests.GivenByPeople = people.Quests;
-        _residents = new Residents(people, _quests, log) { TeachAsync = _crafts.TeachAsync };
+        _residents = new Residents(people, _quests, log) { TeachAsync = _crafts.TeachAsync, NationChanged = _guilds.ShowNationAsync };
         _travels.IsHeld = _residents.IsPlaying;
         _travels.StoryExitAsync = _residents.TryExitAsync;
         _travels.JumpedAsync = _residents.JumpedAsync;
@@ -560,6 +561,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _walks.Rooms = new WorldRooms(folder);
         _travels.UseClient(folder);
         _scenery.Elements = new WorldElements(folder);
+        _residents.Elements = _scenery.Elements;
         _residents.UseClient(folder);
         _pacts.UseClient();
         _nations.UseClient(folder);

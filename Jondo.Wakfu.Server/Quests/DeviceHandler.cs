@@ -245,6 +245,9 @@ public sealed class DeviceHandler(QuestHandler quests, ItemHandler items, Travel
                 break;
             case ActivableEffect.Teleport when Place.Read(step.Parameters) is { } place:
                 await worlds.TravelAsync(client, place);
+                // Only the inward crossing of the Wild Camp barrier uses this step.
+                if (elementId == 27540 && step.Id == 2787 && client.Character?.Place is { World: 1118, X: 1, Y: -99 })
+                    await quests.DoneAsync(client, [6741]);
                 break;
             case ActivableEffect.LootList when _loot.GetValueOrDefault(Number(0)) is { } list:
                 foreach (var (item, quantity) in list.Draw(Random.Shared))

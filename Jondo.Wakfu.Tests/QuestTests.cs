@@ -35,6 +35,19 @@ public sealed class QuestTests : IAsyncLifetime
     private static QuestBook Book(string client) => new(Quest.All(client), Quest.Variables(client), QuestContent.Load(new WakfuSettings().ContentFolder));
 
     [Fact]
+    public void Compensation_requires_the_token_and_the_basement_machine()
+    {
+        if (MapTests.Client is not { } client)
+            return;
+        var book = Book(client);
+        Assert.Contains("GetItemQuantity(20025)", book.Quests[2798].When);
+        Assert.DoesNotContain(5651, book.ByWorld[527]);
+        Assert.Contains(5651, book.ByWorld[544]);
+        Assert.Equal(1, book.Content.Goals[5651].Reach);
+        Assert.Equal(ElementKind.ExchangeMachine, new WorldElements(client).Of(544)[19078].Kind);
+    }
+
+    [Fact]
     public void Rii_class_change_reminder_ends_at_level_thirty_without_a_fight()
     {
         if (MapTests.Client is not { } client)
@@ -1014,6 +1027,17 @@ public sealed class QuestTests : IAsyncLifetime
         Assert.Equal(4240, Assert.Single(content.Goals[6731].Kill));
         Assert.DoesNotContain(9672, content.Ends.Keys);
         Assert.Equal(3806, people.Replies[9648]);
+        Assert.Equal(3807, people.Replies[9651]);
+        Assert.Equal(3826, people.Replies[9656]);
+        Assert.Equal(3808, people.Replies[9687]);
+        Assert.Equal(3829, people.Replies[9657]);
+        Assert.DoesNotContain(9682, content.Ends.Keys);
+        Assert.DoesNotContain(6741, content.Goals.Keys);
+        Assert.DoesNotContain(6745, content.Goals.Keys);
+        var cave = Assert.Single(people.Snares, s => s.World == 1138 && s.Zone == 27577);
+        Assert.True(cave.AlongPath);
+        Assert.Equal(4303, cave.Deed.Fight);
+        Assert.Contains(6745, cave.Deed.Won!.Goals);
         Assert.Equal(6732, content.Ends[9649]);
         Assert.True(content.Goals[6732].IndividualHandIn);
         Assert.Equal(1, content.Goals[6732].Items[21600]);
@@ -1040,6 +1064,15 @@ public sealed class QuestTests : IAsyncLifetime
     {
         if (MapTests.Client is not { } folder) return;
         var book = Book(folder);
+        var tower = NpcContent.Load(new WakfuSettings().ContentFolder);
+        Assert.Contains(tower.Npcs, n => n.Kind == 4669 && n.World == 1201 && n.Dialog == 4108);
+        Assert.DoesNotContain(8323, book.ByTalk[4669]);
+        for (int reply = 10275; reply < 10281; reply++)
+        {
+            Assert.Equal(4109 + reply - 10275, tower.Replies[reply]);
+            Assert.DoesNotContain(reply, book.Content.Ends.Keys);
+        }
+        Assert.Equal(8323, book.Content.Ends[10281]);
         Assert.True(book.Content.Goals[8322].TalkAtMarker);
         Assert.Contains(8322, book.ByTalk[4671]);
         var marker = Assert.Single(book.Goals[8322].Places);
