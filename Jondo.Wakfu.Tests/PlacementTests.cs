@@ -13,6 +13,44 @@ public sealed class PlacementTests
 
     private static Dungeons Load(string folder) => new(folder, new WorldMaps(folder), Monster.All(folder), new WakfuSettings().ContentFolder);
 
+    [Fact]
+    public void Both_Ratacombes_groups_fit_their_rooms_with_six_players()
+    {
+        if (MapTests.Client is not { } folder) return;
+        var dungeons = Load(folder);
+        var areas = dungeons.AreasOf(477);
+        Assert.Equal(new[] { 9, 8 }, areas.Select(a => a.Monsters.Count));
+        Assert.Equal(2313, areas[1].Boss);
+        Assert.Single(areas.SelectMany(a => a.Monsters), id => id == 2313);
+        foreach (var area in areas)
+        {
+            Assert.True(area.Together);
+            var field = Assert.IsType<Arena>(dungeons.FieldOf(area));
+            Assert.NotNull(field.Share(Assert.IsType<Placement>(area.Placement)));
+            Assert.True(field.All.Count(c => field.SideOf(c) == 0) >= 6);
+            Assert.Equal(area.Monsters.Count, field.All.Count(c => field.SideOf(c) == 1));
+        }
+    }
+
+    [Fact]
+    public void Piou_rooms_fit_a_full_party_without_spilling_through_an_open_gate()
+    {
+        if (MapTests.Client is not { } folder) return;
+        var dungeons = Load(folder);
+        var plan = dungeons.PlanOf(311)!;
+        var rooms = dungeons.AreasOf(311);
+        Assert.Equal(3, rooms.Count);
+        foreach (var area in rooms.Reverse())
+        {
+            var placement = Assert.IsType<Placement>(area.Placement);
+            var field = Assert.IsType<Arena>(dungeons.FieldOf(area, (_, _) => false));
+            Assert.NotNull(field.Share(placement));
+            Assert.DoesNotContain(field.All, c => plan.GatesAt(c.X, c.Y).Any());
+            Assert.All(field.All, c => Assert.Equal(placement.Room, plan.RoomOf(new Place(311, c.X, c.Y, c.Altitude))));
+            Assert.True(field.All.Count(c => field.SideOf(c) == 0 && !field.IsEdge(c)) >= 6);
+        }
+    }
+
     [Theory]
     [InlineData(1087)]
     [InlineData(1086)]
