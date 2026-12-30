@@ -209,6 +209,12 @@ public sealed class QuestTests : IAsyncLifetime
         Assert.Contains(5569, book.After[5568]);
         Assert.DoesNotContain(11516, book.ByTalk[1134]);
         Assert.DoesNotContain(5319, book.ByTalk[1134]);
+        Assert.Contains(11374, book.ByQuest[2170]);
+        Assert.Contains(11375, book.ByQuest[5569]);
+        Assert.DoesNotContain(4329, book.ByWorld[527]);
+        Assert.Contains(4329, book.ByArriving[610]);
+        Assert.Contains(4328, book.ByKill[1710]);
+        Assert.DoesNotContain(4328, book.ByKill[1787]);
         Assert.Contains(11516, book.ByQuest[1721]);
         Assert.Contains(11516, book.ByQuest[1726]);
         Assert.Contains(11517, book.ByQuest[1695]);
@@ -659,6 +665,8 @@ public sealed class QuestTests : IAsyncLifetime
         await me.WaitForAsync("DialogStep");
         var saved = _store.Storage.Quests.Of(id);
         Assert.Contains(5569, saved.Started.Keys);
+        Assert.Contains(11374, saved.Goals);
+        Assert.DoesNotContain(5491, saved.Finished.Keys);
         Assert.DoesNotContain(2675, saved.Started.Keys);
         Assert.DoesNotContain(2676, saved.Started.Keys);
         Assert.DoesNotContain(5319, saved.Goals);

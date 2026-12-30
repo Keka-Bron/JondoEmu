@@ -1,16 +1,16 @@
 # Wakfu quests played in the client
 
-**134 of 1,465 quests completed (9.1%)** across 182 areas and journal categories in Wakfu 1.94.3.
+**137 of 1,465 quests completed (9.4%)** across 182 areas and journal categories in Wakfu 1.94.3.
 
 Each quest counts once when a test character finishes it in the game client. Replays and additional heroes do not increase the count. Some runs use saved checkpoints or adjusted levels.
 
 | Area | Played | Quests |
 |---|:---|:---:|
 | Astrub - City | `██████████` **100%** | 5/5 |
-| Astrub - Dragoturkey Quest | `█████████░` **91.7%** | 11/12 |
+| Astrub - Dragoturkey Quest | `██████████` **100%** | 12/12 |
 | Astrub - Plains | `██████████` **100%** | 5/5 |
-| Astrub - Prologue | `█████░░░░░` **50%** | 5/10 |
-| Astrub - Secondary Quests | `████░░░░░░` **44.4%** | 4/9 |
+| Astrub - Prologue | `██████░░░░` **60%** | 6/10 |
+| Astrub - Secondary Quests | `██████░░░░` **55.6%** | 5/9 |
 | Astrub - Sewers | `██████████` **100%** | 5/5 |
 | Boss Hunt [006-020] | `███░░░░░░░` **25%** | 1/4 |
 | Boss Hunt [021-035] | `███░░░░░░░` **33.3%** | 1/3 |
@@ -28,7 +28,7 @@ Each quest counts once when a test character finishes it in the game client. Rep
 | Nations - Chapter 5 | `█████████░` **85.7%** | 6/7 |
 | Otomai's Disciples | `██░░░░░░░░` **20%** | 2/10 |
 | Wild Estate | `█████████░` **91.7%** | 22/24 |
-| **All quests** | **9.1%** | **134/1465** |
+| **All quests** | **9.4%** | **137/1465** |
 
 <details>
 <summary>Show the 160 remaining areas and categories with no recorded completion</summary>
@@ -208,10 +208,10 @@ Group [Quest.All](../Jondo.Wakfu.Server/Data/Quest.cs) entries with `Visible` se
 | Area | Completed IDs |
 |---|---|
 | Astrub - City | 2135, 2137, 2140, 2141, 2142 |
-| Astrub - Dragoturkey Quest | 2013, 2014, 2015, 2016, 2017, 2018, 2019, 2025, 2026, 2027, 2048 |
+| Astrub - Dragoturkey Quest | 2013, 2014, 2015, 2016, 2017, 2018, 2019, 2025, 2026, 2027, 2048, 5594 |
 | Astrub - Plains | 2138, 2143, 2144, 2145, 2146 |
-| Astrub - Prologue | 2165, 2166, 2170, 5568, 5569 |
-| Astrub - Secondary Quests | 1721, 2160, 2161, 2162 |
+| Astrub - Prologue | 2165, 2166, 2170, 5491, 5568, 5569 |
+| Astrub - Secondary Quests | 1721, 2160, 2161, 2162, 2190 |
 | Astrub - Sewers | 2139, 2147, 2149, 2150, 2151 |
 | Boss Hunt [006-020] | 4142 |
 | Boss Hunt [021-035] | 4144 |

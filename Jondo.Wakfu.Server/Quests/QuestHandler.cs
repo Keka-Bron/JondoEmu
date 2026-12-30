@@ -411,6 +411,10 @@ public sealed partial class QuestHandler(
         // and credited the rescue on the first conversation with Pappy Pal.
         if (place.World == Astrub && Book?.Unlocked(TourOfAstrub, client.Quests) == true && await StartAsync(client, TourOfAstrub))
             return;
+        // Older journals missed the Dark Rooms objective of the permanent Astrub achievement.
+        if (place.World == Astrub && client.Quests.Finished.ContainsKey(2170)
+            && !client.Quests.Finished.ContainsKey(5491) && !client.Quests.Goals.Contains(11374))
+            await DoAsync(client, book => book.ByQuest[2170].Where(goal => goal == 11374).Select(goal => (goal, 1)));
         foreach (var (quest, at) in Book?.Around[place.World] ?? [])
             if (quest.Level <= level && Math.Max(Math.Abs(at.X - place.X), Math.Abs(at.Y - place.Y)) <= StartsWithin(quest, place.World) && await StartAsync(client, quest.Id))
                 return;                                  // which looks around again by itself
