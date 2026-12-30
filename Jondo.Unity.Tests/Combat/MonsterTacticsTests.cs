@@ -75,6 +75,25 @@ namespace Jondo.Unity.Tests.Combat
             Assert.Same(raw, raw.WithBossMechanics([glyph]));
         }
 
+        [Theory]
+        [InlineData(29, 1)]
+        [InlineData(30, 0)]
+        public void Anticipate_the_disciple_before_the_glyph_is_visible(int state, int parity)
+        {
+            var actor = Player(1, 464);
+            var boss = Monster();
+            boss.MonsterId = 1045;
+            boss.Buffs.PonerEstado(state);
+            var disciple = Monster();
+            disciple.Id = -2;
+            disciple.MonsterId = 1088;
+            disciple.CellId = 397;
+            var board = Board(actor, boss, disciple).WithBossMechanics([]);
+            Assert.Equal(parity == 1, board.EndRisk!(actor.CellId) > 0);
+            Assert.All(MonsterTactics.Routes(board, actor).Keys,
+                cell => Assert.NotEqual(parity, MapGeometry.Distance(cell, disciple.CellId) % 2));
+        }
+
         [Fact]
         public void Klime_protection_is_wanted_from_the_second_turn()
         {

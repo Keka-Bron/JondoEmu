@@ -515,10 +515,18 @@ namespace Jondo.Unity.Server.Managers
                     else if (g.Hechizo == 3487 && Round >= 2)
                         (protection ??= new()).UnionWith(g.Casillas);
                 }
-                if (bombs.Length == 0 && lethal == null && protection == null) return this;
+                // The Disciple may lay the board immediately before our next turn.
+                // Kimbo passes state 29 (odd) or 30 (even) via 1076/1075.
+                var kimbo = Fighters.FirstOrDefault(f => f.IsAlive && f.MonsterId == 1045);
+                var disciple = kimbo == null ? null : Fighters.FirstOrDefault(f =>
+                    f.IsAlive && f.MonsterId == 1088 && f.TeamId == kimbo.TeamId);
+                int parity = kimbo == null || disciple == null ? -1 :
+                    kimbo.Buffs.TieneEstado(29) ? 1 : kimbo.Buffs.TieneEstado(30) ? 0 : -1;
+                if (bombs.Length == 0 && lethal == null && protection == null && parity < 0) return this;
                 int Risk(int cell)
                 {
                     int risk = lethal?.Contains(cell) == true ? 100 : 0;
+                    if (parity >= 0 && MapGeometry.Distance(cell, disciple!.CellId) % 2 == parity) risk += 100;
                     if (protection != null && !protection.Contains(cell)) risk++;
                     // Nova (4689) is a cross of radius ten, including chained red bombs.
                     var (x, y) = MapGeometry.CellToPoint(cell);
