@@ -153,6 +153,12 @@ public sealed record Snare(long World, int X, int Y, int Reach, string When, Dee
 
     /// <summary>Whether it is there as well for whoever comes from another world right to it.</summary>
     public bool Arriving { get; init; }
+
+    /// <summary>Walking back onto the entry cell leaves the instance without taking the quest action.</summary>
+    public bool WalkBack { get; init; }
+    internal bool IsWalkBack => WalkBack && !Arriving && Reach == 0 && Zone == 0 && Door == 0 && Emote == 0
+        && When.Length == 0 && Deed is { When.Length: 0, Pays: 0, Takes.Count: 0, Travel: [var destination, _, _, _] }
+        && destination != World;
     public long Door { get; init; }
     public bool AlongPath { get; init; }
     public long Zone { get; init; }
@@ -530,8 +536,9 @@ public sealed partial class Residents(NpcContent content, QuestHandler quests, A
 
     internal bool HasStoryReturn(WakfuConnection client, Place at) =>
         !client.SkipsStories && _dialogs.Count > 0 && content.Snares.Any(snare =>
-            snare.Arriving && snare.Emote == 0 && snare.World == at.World && snare.X == at.X && snare.Y == at.Y
-            && ReturnsFrom(snare.Deed, at.World) && quests.QuestionsOf(client)?.Holds(snare.When) == true);
+            snare.World == at.World && snare.X == at.X && snare.Y == at.Y
+            && (snare.IsWalkBack || snare.Arriving && snare.Emote == 0 && ReturnsFrom(snare.Deed, at.World)
+                && quests.QuestionsOf(client)?.Holds(snare.When) == true));
 
     /// <summary>
     /// Whether some quest of a player goes on in a world: one it is at has something left to do there, by the client's own table, or

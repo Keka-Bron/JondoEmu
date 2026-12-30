@@ -292,6 +292,7 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
     public int ActionPoints { get; set; } = who.ActionPoints;
     public int MovementPoints { get; set; } = who.MovementPoints;
     public int WakfuPoints { get; set; } = who.WakfuPoints;
+    internal bool CarriesConvoyCrate { get; set; }
     public bool Alive => Health > 0;
     internal bool Present => Alive && !Gone;
     internal bool Visible => !Has(FightProperty.WellHidden) && (!Has(FightProperty.Invisible) || Has(FightProperty.Revealed));
@@ -529,7 +530,8 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
     /// <summary>Takes health away, once armour is gone, and gives back how much really went of both.</summary>
     public int Hurt(int amount, bool throughArmor = false)
     {
-        if (!Alive || amount <= 0)
+        // The Kelba carriers leave only when their escorts fall or they escape.
+        if (!Alive || amount <= 0 || CarriesConvoyCrate)
             return 0;
         int least = Lasting.Where(each => each.Effect.Action == EffectAction.LeastHealth).Select(each => each.Value).DefaultIfEmpty(0).Max();
         int stopped = throughArmor ? 0 : Math.Min(amount, Armor), taken = Math.Min(amount - stopped, Math.Max(0, Health - least));

@@ -906,6 +906,8 @@ public sealed partial class Fight
             OpenField();
         if (NestLesson is { } lesson && _fighters.Find(f => f.Team == 1 && f.Who.Breed == NannyLarva) is { } nanny)
             OpenNest(lesson, nanny);
+        foreach (var carrier in _fighters.Where(IsCrateCarrier))
+            carrier.CarriesConvoyCrate = true;
         OpenQuarantine();
         OfferChallenges();
         foreach (IToClient said in Watch?.Opens ?? [])
@@ -1161,6 +1163,8 @@ public sealed partial class Fight
 
             if (_puzzle is { Kitchen: > 0 })
                 CrossKitchen(fighter, tender);
+            else if (IsCrateCarrier(fighter))
+                AdvanceCrate(fighter);
             else if (!fighter.Has(FightProperty.SkipsTurn) && fighter.ActsAlone != false)
                 MonsterMind.Play(this, fighter);
             if (_phase != FightPhase.Going)
@@ -1174,6 +1178,26 @@ public sealed partial class Fight
 
     /// <summary>Ends the fight once only one side is left standing.</summary>
     internal bool DefendingMilo => Arena.World == 1098 && Against?.Ordeal is { Ally: 4152, Rounds: > 0 };
+
+    private bool IsCrateCarrier(Fighter who) => Arena.World == 947 && Against?.Ordeal.Ally == 3700
+        && who.Team == 1 && who.Who is { Kind: ActorKind.Monster, Breed: 3589 or 3711 };
+
+    // The carrier has zero MP. Model its scripted advance separately from the attackers' AI.
+    private void AdvanceCrate(Fighter carrier)
+    {
+        Cell from = carrier.Cell;
+        foreach (int dx in new[] { 0, -1, 1, -2, 2 })
+        {
+            if (Arena.At(from.X + dx, from.Y - 1) is not { } next || !IsFree(next))
+                continue;
+            carrier.Cell = next;
+            Tell(new FighterMove(Id, NextNumber(), carrier.Id, Towards(from, next), [from, next]));
+            Moved(carrier, from);
+            break;
+        }
+        if (carrier.Cell.Y <= -14 && !Over)
+            End(winner: 1);
+    }
 
     private bool Finish(bool roundEnded = false)
     {
@@ -1219,7 +1243,7 @@ public sealed partial class Fight
             return true;
         }
 
-        bool Standing(int team) => _fighters.Any(each => each.Team == team && each.Present && (each.Summoner is null || each.ReleasedParasite) && !IsCryptGuardian(each));
+        bool Standing(int team) => _fighters.Any(each => each.Team == team && each.Present && (each.Summoner is null || each.ReleasedParasite) && !IsCryptGuardian(each) && !IsCrateCarrier(each));
         if (_phase == FightPhase.Over)
             return false;
         // Resolve final round effects before deciding survival, without

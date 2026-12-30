@@ -384,7 +384,20 @@ public sealed partial class FightHandler(
             await Hunts(client, group);
         var run = Fight.RunFor(group, client.Run);
         List<Challenger> friends = group.Ordeal.IsLesson ? [] : [.. FollowersOf(client)];
-        if (character.Place.World == 1098 && group.Ordeal is { Ally: 4152, Rounds: > 0 } && starts is not null)
+        if (character.Place.World == 947 && group.Ordeal.Ally == 3700 && starts is not null
+            && challengers.KindOf(3700) is { } mercenary)
+        {
+            for (int i = 0; i < friends.Count; i++)
+                friends[i] = friends[i] with { Place = character.Place with { X = -4 + i, Y = -6, Altitude = 0 } };
+            foreach (int guardX in new[] { -5, -1 })
+            {
+                if (friends.Count + 1 >= Fight.MostPlayers)
+                    break;
+                var cell = character.Place with { X = guardX, Y = -7, Altitude = 0 };
+                friends.Add(challengers.Of(new WorldMonster(monsters.NextId(), mercenary, mercenary.MinLevel, cell)) with { FromWave = true });
+            }
+        }
+        else if (character.Place.World == 1098 && group.Ordeal is { Ally: 4152, Rounds: > 0 } && starts is not null)
         {
             // Reserve the lever for Milo. The two guards stand on the corridor side
             // of the lock, leaving the nearby cells free for the player's heroes.
