@@ -99,6 +99,27 @@ public sealed class SimulatedPlayerTests : IAsyncLifetime
     }
 
     [Fact]
+    public void Field_workers_keep_one_patrol_in_each_nation_and_do_not_strip_scarce_stock()
+    {
+        var roster = Enumerable.Range(1, WorldCrowd.Regular).Select(slot => CitizenProfile.Identity(slot, 36))
+            .Where(CitizenProfile.FieldWorker).Select(CitizenProfile.For).ToArray();
+        Assert.Equal(8, roster.Length);
+        foreach (int nation in NationHandler.All)
+        {
+            Assert.Single(roster, p => p.Nation == nation && p.Job == Vocation.Ranger);
+            Assert.Single(roster, p => p.Nation == nation && p.Job is Vocation.Poacher or Vocation.Grower);
+        }
+        var target = new Jondo.Wakfu.Server.Crafts.HarvestConditions(31, default, new Wanted(1, 10, 25), 26);
+        Assert.True(SimulatedPlayer.MayCut(target, false, 0, 98));
+        Assert.False(SimulatedPlayer.MayCut(target with { Count = 25 }, false, 0, 0));
+        Assert.False(SimulatedPlayer.MayCut(target with { Count = 10 }, false, 0, 0));
+        Assert.True(SimulatedPlayer.MayCut(target with { Count = 10 }, true, -50, 0));
+        Assert.False(SimulatedPlayer.MayCut(target with { Count = 10 }, true, -60, 0));
+        Assert.False(SimulatedPlayer.MayCut(target with { Count = 5 }, true, 0, 0));
+        Assert.False(SimulatedPlayer.MayCut(target with { Wish = null }, true, 0, 0));
+    }
+
+    [Fact]
     public void Delegates_do_not_scale_with_crowd_size_and_respond_to_the_mandate()
     {
         var roster = Enumerable.Range(1, WorldCrowd.Regular).Select(slot => CitizenProfile.Identity(slot, 36)).ToArray();

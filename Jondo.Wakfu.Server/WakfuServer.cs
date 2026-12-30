@@ -475,7 +475,10 @@ public sealed partial class WakfuServer : IAsyncDisposable
                 return;
             foreach (WakfuConnection outlaw in await prisons.ArrestAsync(winners, losers))
                 await deaths.BeatenAsync(outlaw);
-            await _pacts.FoughtAsync(id, winners, losers);
+            // An arrest is real, but simulated opponents must not create farmable
+            // merit, enter the human ladder or share in pact spoils.
+            if (winners.Concat(losers).All(side => side is { IsSimulated: false, Character: not null }))
+                await _pacts.FoughtAsync(id, winners, losers);
         };
         Func<WakfuConnection, IReadOnlyList<Challenger>> followers = _fights.FollowersOf;
         _fights.FollowersOf = client => battles.IsIn(client) ? [] : followers(client);
@@ -567,7 +570,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         AddHeroes(characters, pets, ladders);
         _bots = new SimulatedPlayers(settings, simulated, _population, _fights, storage, _items, tell)
         {
-            Council = nations, Market = _market, Minding = client => _minding.Value = client, Parties = _parties, Companions = _companions, Residents = _residents, Quests = _quests, Travels = _travels, Looks = _looks,
+            Prisons = prisons, Crafts = _crafts, Council = nations, Market = _market, Minding = client => _minding.Value = client, Parties = _parties, Companions = _companions, Residents = _residents, Quests = _quests, Travels = _travels, Looks = _looks,
         };
         var staff = new StaffCommands(world, _walks, _items, log, _population, looks, settings.PreviewShop ? settings.Store : null) { PresentAsync = GivePresentAsync, Battle = battles.Begin, Fighting = _fights.IsFighting };
         new ChatHandler(_population, staff)

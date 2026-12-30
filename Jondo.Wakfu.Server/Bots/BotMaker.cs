@@ -86,7 +86,7 @@ internal sealed class BotMaker(string clientFolder, WakfuStorage storage, ItemHa
         IGrouping<int, BreedLook>[] breeds = [.. _looks.Value];
         IGrouping<int, BreedLook> breed = breeds[dice.Next(breeds.Length)];
         BreedLook look = breed.ElementAt(dice.Next(breed.Count()));
-        int level = atLevel ?? dice.Next(CitizenProfile.Delegate(account) ? 80 : 1, WakfuRules.MostLevel + 1);
+        int level = atLevel ?? (CitizenProfile.FieldWorker(account) ? dice.Next(75, 96) : dice.Next(CitizenProfile.Delegate(account) ? 80 : 1, WakfuRules.MostLevel + 1));
         for (int left = Tries; left > 0; left--)
             if (storage.Characters.Add(new WakfuCharacter(0, account, (account - SimulatedAccounts.First >= 10000 ? CharacterNames.MakeUp(dice) + "-" : "") + CharacterNames.MakeUp(dice), breed.Key, LookOf(look, dice), place) { Experience = Experience.Of(level), IsNew = false }) is { } made)
             {
@@ -94,6 +94,12 @@ internal sealed class BotMaker(string clientFolder, WakfuStorage storage, ItemHa
                 Outfit(made, dice);
                 // Model established citizens at creation only. A spent campaign budget
                 // or lost citizenship is never restored by reconnecting.
+                if (CitizenProfile.FieldWorker(account))
+                    foreach (int craft in new[] { 64, 71, 72 })
+                        storage.Crafts.Add(account, craft, Crafts.CraftExperience.Of(level));
+                // Two of the eight founders have a record. Never renew a served sentence.
+                if (CitizenProfile.FieldWorker(account) && CitizenProfile.For(account) is { Job: Vocation.Poacher } wanted)
+                    storage.Nations.AddScore(made.Id, wanted.Nation, -60);
                 if (CitizenProfile.Delegate(account))
                 {
                     var resident = CitizenProfile.For(account);

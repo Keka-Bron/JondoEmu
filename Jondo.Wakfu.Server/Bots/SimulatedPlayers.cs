@@ -57,6 +57,8 @@ internal sealed partial class SimulatedPlayers(
     private long _toldAt, _brokeAt;
     private int _told = -1, _fights, _wins;
 
+    internal Nations.PrisonHandler? Prisons { get; init; }
+    internal Crafts.CraftHandler? Crafts { get; init; }
     internal Nations.NationHandler? Council { get; init; }
     internal Trade.MarketHandler? Market { get; init; }
 

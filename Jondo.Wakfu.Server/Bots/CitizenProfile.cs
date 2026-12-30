@@ -11,8 +11,13 @@ internal readonly record struct CitizenProfile(int Nation, Vocation Job, int Shi
     private static readonly int[] Residents = [1, 2, 3, 6, 11, 12, 13, 16, 21, 22, 23, 26];
     private static readonly int[] Stalls = [7, 8, 17, 18, 27, 28, 31, 32];
     private static readonly int[] Merchants = [6006, 6007, 6008, 6011, 6012, 6013, 6016, 6017];
+    // Four patrols and four workers share the regular session budget.
+    private static readonly int[] Watch = [4, 9, 14, 19, 33, 34, 35, 36];
+    internal static bool FieldWorker(long account) => account - SimulatedAccounts.First is >= 8000 and < 8008;
     internal static long Identity(int slot, int population)
     {
+        int post = Array.IndexOf(Watch, slot);
+        if (population >= 36 && post >= 0) return SimulatedAccounts.First + 8000 + post;
         int seat = Array.IndexOf(Residents, slot);
         if (seat >= 0 && population >= 6) return SimulatedAccounts.First + 7000 + seat;
         int stall = Array.IndexOf(Stalls, slot);
@@ -26,6 +31,12 @@ internal readonly record struct CitizenProfile(int Nation, Vocation Job, int Shi
     internal static CitizenProfile For(long account)
     {
         var dice = new Random(unchecked((int)(account ^ (account >> 32)) * 7919));
+        if (FieldWorker(account))
+        {
+            int post = (int)(account - SimulatedAccounts.First - 8000);
+            return new(30 + post % 4, post < 4 ? Vocation.Ranger : post % 2 == 0 ? Vocation.Grower : Vocation.Poacher,
+                dice.Next(-2, 4), dice.Next(100), dice.Next(100));
+        }
         if (Delegate(account))
         {
             int seat = (int)(account - SimulatedAccounts.First - 7000);

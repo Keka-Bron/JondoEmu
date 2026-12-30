@@ -48,6 +48,42 @@ internal sealed class BotGround(WorldMaps maps, Territories territories, WorldEl
     public Place? Somewhere(int level, int health, int towns, Random dice) =>
         dice.Next(100) < towns ? InTown(dice) : InTheWild(level, health, dice) ?? InTown(dice);
 
+    // Cache one connected district per nation. Patrols share the same patch of
+    // countryside as workers, even when they are signed in at different times.
+    private readonly Dictionary<int, Place> _districts = [];
+    internal Place? District(CitizenProfile profile, Crafts.ResourceFields? fields, Random dice)
+    {
+        lock (_districts)
+        {
+            if (!_districts.TryGetValue(profile.Nation, out var centre))
+            {
+                if (fields is not null)
+                    foreach (long world in territories.All.Where(t => t.Protector.Nation == profile.Nation && t.Protector.Resources.Count > 0)
+                        .Select(t => t.World).Distinct().OrderBy(w => w == profile.Capital ? 0 : 1).Take(6))
+                    {
+                        var sites = fields.In(world).Where(r => r.Always == 0 && !r.Planted &&
+                            r.Kind.Kind is ResourceKind.Tree or ResourceKind.Crop or ResourceKind.Plant &&
+                            territories.KeeperAt(r.Place) is { } p && p.Nation == profile.Nation &&
+                            p.Resources.Any(w => w.Family == (int)r.Kind.Kind)).ToArray();
+                        foreach (var site in sites.OrderBy(_ => dice.Next()).Take(16))
+                            if (maps.Nearest(world, site.Place.X, site.Place.Y, 3) is { } spot &&
+                                territories.KeeperAt(spot)?.Nation == profile.Nation && Around(spot, 8).Count >= 65)
+                            {
+                                _districts[profile.Nation] = spot;
+                                break;
+                            }
+                        if (_districts.ContainsKey(profile.Nation)) break;
+                    }
+                if (!_districts.TryGetValue(profile.Nation, out centre))
+                {
+                    if (TradingPost(profile.Capital, dice) is not { } board) return null;
+                    _districts[profile.Nation] = centre = board;
+                }
+            }
+            return Near(centre, 7, dice) ?? centre;
+        }
+    }
+
     internal Place? TradingPost(long world, Random dice)
     {
         foreach (var board in elements.Of(world).Values.Where(e => e.Kind == ElementKind.MarketBoard).OrderBy(_ => dice.Next()))
