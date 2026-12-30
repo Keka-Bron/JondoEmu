@@ -2164,7 +2164,12 @@ namespace Jondo.Unity.Server.Handlers
             {
                 if (!session.State.IsInFight || session.State.FightId != fight.FightId || !ReferenceEquals(GetCurrentFight(), fight)) return;
                 if (await FinishPendingFightAsync(session, fight) || fight.State != FightState.Ongoing) return;
-                if (WaitingForWithdrawal(fight)) return;
+                if (WaitingForWithdrawal(fight))
+                {
+                    if (request is Game.GameActionFightCastRequest or Game.GameActionFightCastOnTargetRequest)
+                        await session.SendAsync(CastRefusal.NotNow);
+                    return;
+                }
                 switch (request)
                 {
                     case Game.FightTurnFinishRequest pass when !(pass.IsAfk && ControlApi.LongTestTurns)
@@ -2172,11 +2177,14 @@ namespace Jondo.Unity.Server.Handlers
                         await PassTurnOfAsync(session.Stream, fight);
                         break;
                     case Game.GameActionFightCastRequest cast:
-                        await CastAsync(session.Stream, fight, cast.Cell, cast.SpellId);
+                        await CastAsync(session.Stream, fight, cast.Cell, cast.SpellId, CastRefusal.Tell(session));
                         break;
                     case Game.GameActionFightCastOnTargetRequest cast when cast.TargetId != 0
                         && fight.Buscar(cast.TargetId) is { IsAlive: true } target:
-                        await CastAsync(session.Stream, fight, target.CellId, cast.SpellId);
+                        await CastAsync(session.Stream, fight, target.CellId, cast.SpellId, CastRefusal.Tell(session));
+                        break;
+                    case Game.GameActionFightCastOnTargetRequest:
+                        await session.SendAsync(CastRefusal.CellNotValid);
                         break;
                     case Game.SurrenderVoteCastRequest ballot:
                         await SurrenderBallotAsync(session.Stream, fight, ballot.Vote);
@@ -2412,7 +2420,7 @@ namespace Jondo.Unity.Server.Handlers
             bool WithWeapon) PlayedCharacterLayout(Fighter played)
         {
             if (_controlledCharacters.TryGetValue(played, out var controlled))
-                return (controlled.Layout.Spells, controlled.Slots, controlled.Layout.WithWeapon);
+                return WithWhatTheFightGave(played, controlled);
 
             return (played.HechizosDeInvocado, played.HechizosDeInvocado
                 .Select((spell, i) => (Slot: i + 1, spell.Spell))
@@ -3489,6 +3497,25 @@ namespace Jondo.Unity.Server.Handlers
 
         private static Game.FightSpellCooldownEvent SpellCooldowns(long id, Fighter? fighter)
             => new(RecargasDe(fighter).Select(row => new Game.FightSpellCooldown(row.Spell, row.Rounds)).ToArray(), id);
+
+        /// <summary>
+        /// His waits in the middle of a round, with a round's for each spell his side has no cast left of
+        /// (<see cref="Managers.SharedCasts"/>): the client's bar counts what each fighter casts, not what his
+        /// side does, and went on offering a spell an ally had spent for both. Only to who has yet to play in
+        /// this round: the waits told as his turn ends take it off again, and the next round has its own casts.
+        /// </summary>
+        private static Game.FightSpellCooldownEvent WaitsInThisRound(FightInstance fight, Fighter fighter)
+        {
+            var waits = RecargasDe(fighter).ToDictionary(row => row.Spell, row => row.Rounds);
+            foreach (int spell in Managers.SharedCasts.SpentBy(fight, fighter.TeamId))
+                if (SharesInThisRound(fight, fighter, spell)) waits[spell] = Math.Max(1, waits.GetValueOrDefault(spell));
+            return new(waits.Select(row => new Game.FightSpellCooldown(row.Key, row.Value)).ToArray(), fighter.Id);
+        }
+
+        private static bool SharesInThisRound(FightInstance fight, Fighter fighter, int spell)
+            => fight.TurnOrder.IndexOf(fighter) >= fight.CurrentTurnIndex
+               && (fighter.HechizosDeInvocado?.Any(known => known.Spell == spell) == true
+                   || fighter.IsCharacter && Managers.SpellTable.PairsOf(fighter.Breed).Any(pair => pair.Base == spell || pair.Variant == spell));
 
         private static Game.FightActorContextEvent SpellBar(long actorId, long controllerId,
             IReadOnlyList<(int Spell, int Grade)> spells, IEnumerable<(int Slot, int Spell)> bar, bool withWeapon,
@@ -5781,17 +5808,30 @@ namespace Jondo.Unity.Server.Handlers
         ///
         /// If the jwh carries no spell it is a weapon hit, and then the type of the first jwe is 303.
         /// </summary>
-        internal static async Task CastAsync(NetworkStream stream, FightInstance fight, int cell, int spell)
+        /// <param name="refused">Told why a cast is refused (<see cref="CastRefusal"/>); null when nobody asked for it.</param>
+        internal static async Task CastAsync(NetworkStream stream, FightInstance fight, int cell, int spell,
+                                             Func<Game.TextInformationEvent, Task>? refused = null)
         {
             if (fight == null || fight.State != Jondo.Unity.World.Fights.FightState.Ongoing) return;
+            refused ??= static _ => Task.CompletedTask;
 
             var caster = fight.CurrentFighter;
-            if (caster == null || !caster.ControlledBy(GameState.CharacterId)) return;
+            if (caster == null || !caster.ControlledBy(GameState.CharacterId))
+            {
+                Program.LogDebug($"[Fight] Spell {spell} is asked for in the turn of {caster?.Id}, whom {GameState.CharacterId} does not play.");
+                await refused(CastRefusal.NotNow);
+                return;
+            }
 
-            if (cell == 0) return;
+            if (cell == 0 || !MapGeometry.IsValid(cell))
+            {
+                await refused(CastRefusal.CellNotValid);
+                return;
+            }
             if (!OsatopiaDeck.Allowed(fight, caster, spell, out var form, out var variant))
             {
                 Program.LogDebug($"[Osatopia] Refused spell {spell} before paying AP.");
+                await refused(CastRefusal.NotNow);
                 return;
             }
 
@@ -5800,10 +5840,11 @@ namespace Jondo.Unity.Server.Handlers
             // A summon casts its own spells, never its owner's. With the client and the fight out
             // of step -- the owner's client still on his turn, the fight on his summon's -- his
             // Invocación de Chaferloko came out of his Arakna at grade 0 and summoned for her.
-            if ((caster.EsInvocado || caster.IsPlayedAlly) && spell != 0
+            if ((caster.EsInvocado || caster.IsPlayedAlly) && spell != 0 && !GivenToThePlayed(caster, spell)
                 && (caster.HechizosDeInvocado == null || !caster.HechizosDeInvocado.Any(h => h.Spell == spell)))
             {
                 Program.LogDebug($"[Fight] {caster.Id} does not have spell {spell}; it is not cast.");
+                await refused(CastRefusal.NotHis);
                 return;
             }
 
@@ -5813,6 +5854,7 @@ namespace Jondo.Unity.Server.Handlers
                 && !IncarnationCasts(caster).Any(h => h.Spell == spell))
             {
                 Program.LogDebug($"[Fight] {caster.Id} fights as monster {caster.IncarnatedMonster}, which has no spell {spell}.");
+                await refused(CastRefusal.NotHis);
                 return;
             }
 
@@ -5829,6 +5871,7 @@ namespace Jondo.Unity.Server.Handlers
                 if (held == null)
                 {
                     Program.LogDebug($"[Fight] Dream spell {spell}: the dream of this fight does not hold it.");
+                    await refused(CastRefusal.NotHis);
                     return;
                 }
                 dreamGrade = held.Value.Grade;
@@ -5838,6 +5881,7 @@ namespace Jondo.Unity.Server.Handlers
             if (caster.TakenSpells.Contains(spell) && !caster.GrantedSpells.Any(g => g.Spell == spell))
             {
                 Program.LogDebug($"[Fight] {caster.Id} has used spell {spell} up.");
+                await refused(CastRefusal.NotNow);
                 return;
             }
 
@@ -5845,6 +5889,7 @@ namespace Jondo.Unity.Server.Handlers
             if (!Managers.GuildRaidEfedra.MayCast(fight, caster, spell, cell))
             {
                 Program.LogDebug($"[Fight] {caster.Id} is a chess piece; spell {spell} at {cell} is not its move.");
+                await refused(CastRefusal.CellNotValid);
                 return;
             }
 
@@ -5852,11 +5897,16 @@ namespace Jondo.Unity.Server.Handlers
             if (!Managers.RideCapture.MayCast(fight, caster, spell))
             {
                 Program.LogDebug($"[Fight] {caster.Id} has cast domestication spell {spell} already in this fight.");
+                await refused(CastRefusal.NotNow);
                 return;
             }
 
             int trainerGrade = OsatopiaTrainers.Grade(GameState.Breed,caster.Level,spell);
-            if (spell == WithdrawSpell && !MayWithdraw(fight, caster)) return;
+            if (spell == WithdrawSpell && !MayWithdraw(fight, caster))
+            {
+                await refused(CastRefusal.NotNow);
+                return;
+            }
             var limites = spell == WithdrawSpell ? LimitesDeGrado(spell, 1) :
                 trainerGrade>0 ? LimitesDeGrado(spell,trainerGrade) :
                 form != null ? LimitesDeGrado(spell, form.At(caster.Level).Rank) :
@@ -5913,6 +5963,7 @@ namespace Jondo.Unity.Server.Handlers
                 {
                     Program.LogDebug($"[Fight] Spell {spell} does not reach: {lejos} cells, " +
                                      $"and its range is {minimo} to {maximo}.");
+                    await refused(CastRefusal.OutOfReach(minimo, maximo, lejos));
                     return;
                 }
             }
@@ -5923,6 +5974,7 @@ namespace Jondo.Unity.Server.Handlers
             if (spell != 0 && !Managers.SpellLevelFlags.OnItsLines(limites.Flags, caster.CellId, cell))
             {
                 Program.LogDebug($"[Fight] Spell {spell}: cell {cell} is off its lines from {caster.CellId}.");
+                await refused(CastRefusal.OffItsLines(limites.Flags));
                 return;
             }
 
@@ -5936,6 +5988,7 @@ namespace Jondo.Unity.Server.Handlers
                 && !BoardOf(fight).Sees(caster.CellId, cell))
             {
                 Program.LogDebug($"[Fight] Spell {spell}: cell {cell} is out of sight from {caster.CellId}.");
+                await refused(CastRefusal.OutOfSight);
                 return;
             }
             // And not through a prison's wall, unless its level goes through them (FightPrisons):
@@ -5943,13 +5996,19 @@ namespace Jondo.Unity.Server.Handlers
             if (!Managers.FightPrisons.MayCast(fight, spell, grade, caster.CellId, cell))
             {
                 Program.LogDebug($"[Fight] Spell {spell}: a prison's wall stands between {caster.CellId} and {cell}.");
+                await refused(CastRefusal.OutOfSight);
                 return;
             }
             if (cost <= 0) cost = DefaultCastCost;
             // The spell's own modifiers of its AP cost: 285 takes off, 296 adds -- the weapon's too, a
             // trial's «Las armas tienen: -1 PA».
             cost = Managers.SpellModifiers.ApCost(caster, spell, cost, fight.RoundNumber);
-            if (cost > caster.CurrentAP) return;
+            if (cost > caster.CurrentAP)
+            {
+                Program.LogDebug($"[Fight] Spell {spell} costs {cost} AP and {caster.Id} has {caster.CurrentAP}.");
+                await refused(CastRefusal.NoPoints(caster.CurrentAP, cost));
+                return;
+            }
 
             // The level's condition on the caster's states, and the states that keep him from
             // casting at all (preventsSpellCast): a carrying Pandawa throws and does nothing else,
@@ -5962,15 +6021,23 @@ namespace Jondo.Unity.Server.Handlers
             // net states are taken as held: the rest of the condition, and a state that keeps him
             // from casting at all, still count.
             var treat = OsatopiaSeason.TreatSpell(spell);
-            if (treat != null && (cell != caster.CellId || cost != 1)) return;
+            if (treat != null && (cell != caster.CellId || cost != 1))
+            {
+                await refused(CastRefusal.CellNotValid);
+                return;
+            }
             // State 5012 describes this trainer's most recent dead Altered. It
             // isn't a persistent buff and the client-only display row can't grant it.
             bool leash = spell==27644 && trainerGrade>0 && OsatopiaDeck.Active;
             var fallen = leash ? OsatopiaDeck.LastFallen(fight.Muertos,caster.Id) : null;
             if (leash && (fallen==null || !OsatopiaDeck.HasRoom(fight.Todos,caster.Id,fallen.MonsterId,
-                    OsatopiaDeck.IsSpecies))) return;
+                    OsatopiaDeck.IsSpecies)))
+            {
+                await refused(CastRefusal.NotNow);
+                return;
+            }
             bool netCast = !caster.IsMonster && Managers.RideCapture.IsDomestication(spell)
-                           && Managers.RideCapture.SpellOfEquippedNet() == spell;
+                           && NetSpellOf(caster) == spell;
             Func<int, bool>? netStates = leash ? state => state==5012 : treat != null
                 ? state => state == (treat.Kroma ? 5161 : 5118)
                 : netCast
@@ -5980,6 +6047,7 @@ namespace Jondo.Unity.Server.Handlers
             {
                 Program.LogDebug($"[Fight] Spell {spell} is not for the caster's states now " +
                                  $"(condition \"{Managers.SpellCriteria.Of(spell, grade)}\", states {string.Join(",", caster.Buffs.Estados)}).");
+                await refused(CastRefusal.NotNow);
                 return;
             }
 
@@ -6001,6 +6069,7 @@ namespace Jondo.Unity.Server.Handlers
             if ((limites.Flags & Managers.SpellLevelFlags.NeedCellWithoutPortal) != 0 && fight.Portales.At(cell) != null)
             {
                 Program.LogDebug($"[Fight] Spell {spell} wants a cell without a portal and cell {cell} has one.");
+                await refused(CastRefusal.CellTaken);
                 return;
             }
 
@@ -6010,6 +6079,7 @@ namespace Jondo.Unity.Server.Handlers
             if (LaysATrap(spell, grade) && TrapCells(fight, null).Contains(cell))
             {
                 Program.LogDebug($"[Fight] Spell {spell} lays a trap and cell {cell} already holds one.");
+                await refused(CastRefusal.CellTaken);
                 return;
             }
 
@@ -6024,11 +6094,13 @@ namespace Jondo.Unity.Server.Handlers
             if (needTaken && victim == null && !EmptyCellCasts.ContainsKey(spell))
             {
                 Program.LogDebug($"[Fight] Spell {spell} wants an occupied cell and cell {cell} is empty.");
+                await refused(CastRefusal.CellNotValid);
                 return;
             }
             if (needFree && victim != null)
             {
                 Program.LogDebug($"[Fight] Spell {spell} wants a free cell and on cell {cell} there is {victim.Id}.");
+                await refused(CastRefusal.CellTaken);
                 return;
             }
             long aQuien = victim?.Id ?? 0;
@@ -6036,6 +6108,7 @@ namespace Jondo.Unity.Server.Handlers
             if (sharedCasts != null && !sharedCasts.Allowed(fight.RoundNumber, caster.TeamId, spell, aQuien))
             {
                 Program.LogDebug($"[Fight] Global cast limit reached for spell {spell} on team {caster.TeamId}.");
+                await refused(CastRefusal.NotNow);
                 return;
             }
 
@@ -6046,6 +6119,9 @@ namespace Jondo.Unity.Server.Handlers
             {
                 Program.LogDebug($"[Fight] Spell {spell} still has {leFalta} round(s) " +
                                  $"of cooldown; it is not cast.");
+                await refused(CastRefusal.NotNow);
+                // His client offered it: what it knows of the waits is old.
+                if (ClientPlaying(caster) is { } his) await his.SendAsync(WaitsInThisRound(fight, caster));
                 return;
             }
 
@@ -6055,6 +6131,7 @@ namespace Jondo.Unity.Server.Handlers
             {
                 Program.LogDebug($"[Fight] Spell {spell} has already been cast {esteTurno} " +
                                  $"time(s) this turn, and the cap is {porTurno}.");
+                await refused(CastRefusal.NotNow);
                 return;
             }
 
@@ -6067,6 +6144,7 @@ namespace Jondo.Unity.Server.Handlers
             {
                 Program.LogDebug($"[Fight] Spell {spell} has already been cast {sobreEse} " +
                                  $"time(s) on {aQuien}, and the cap is {porObjetivo}.");
+                await refused(CastRefusal.NotNow);
                 return;
             }
 
@@ -6096,7 +6174,11 @@ namespace Jondo.Unity.Server.Handlers
             // capacity is weighed: Invocación de Arakne summons the Arakne (80%) OR the Arakne
             // Mayor (20%), and counted both, one summon of capacity 1 was refused with none out.
             if ((form != null || leash) && (!MapGeometry.IsValid(cell) || !PisableEnCombate(fight,cell) ||
-                TodosLosCombatientes(fight).Any(f => f != null && f.IsAlive && f.Occupies(cell)))) return;
+                TodosLosCombatientes(fight).Any(f => f != null && f.IsAlive && f.Occupies(cell))))
+            {
+                await refused(CastRefusal.CellTaken);
+                return;
+            }
             var tirada = spell != 0 && form == null && treat == null ? Managers.EffectEngine.EfectosSorteados(spell, grade, critico) : null;
 
             // The capacity refusal and AP mutation stay in one tested operation. Previously the
@@ -6112,6 +6194,7 @@ namespace Jondo.Unity.Server.Handlers
             if (treat != null && !await OsatopiaSeason.FeedAsync(fight,caster,treat))
             {
                 caster.CurrentAP += cost;
+                await refused(CastRefusal.NotNow);
                 return;
             }
             sharedCasts?.Record(fight.RoundNumber, caster.TeamId, spell, aQuien);
@@ -6120,7 +6203,7 @@ namespace Jondo.Unity.Server.Handlers
             if (cost > 0) await DispararAsync(stream, fight, caster, "CAP");
             // A capture net's spell spends the net and marks the wild rides it reaches (RideCapture).
             if (Managers.RideCapture.IsDomestication(spell))
-                await Managers.RideCapture.CastAsync(SessionContext.Current, fight, caster, spell, cell);
+                await CastNetAsync(fight, caster, spell, cell);
             if (aQuien != 0) caster.LanzadosPorObjetivo[(spell, aQuien)] = sobreEse + 1;
             // Casting gives an invisible one away: his enemies see where the spell came from.
             if (Managers.MonsterTactics.IsInvisible(caster)) caster.LastSeenCell = caster.CellId;
@@ -6136,8 +6219,12 @@ namespace Jondo.Unity.Server.Handlers
             {
                 var hisSession = ClientPlaying(ally);
                 if (hisSession != null)
-                    await hisSession.SendAsync(SpellCooldowns(ally.Id, ally));
+                    await hisSession.SendAsync(WaitsInThisRound(fight, ally));
             }
+            // And the last cast his side had of a spell it shares: the client does not count those.
+            if (sharedCasts != null && Managers.SharedCasts.SpentBy(fight, caster.TeamId).Contains(spell))
+                foreach (var one in fight.TurnOrder.Where(f => f.TeamId == caster.TeamId && f.IsAlive && SharesInThisRound(fight, f, spell)).ToList())
+                    if (ClientPlaying(one) is { } hisClient) await hisClient.SendAsync(WaitsInThisRound(fight, one));
 
             // A dream spell with charges spends one: its effect 4004, "Consomme #3 ressource de
             // songe". The dream's bar is told at once, the last charge taking the spell off it.
@@ -8821,6 +8908,7 @@ namespace Jondo.Unity.Server.Handlers
             {
                 Program.LogDebug($"[Fight] Fighter {caster.Id} is at {MaxBombsOnBoard} bombs; " +
                                  "the placement is refused before paying.");
+                await SendSummonLimitWarningAsync(sendAsync, MaxBombsOnBoard);
                 return false;
             }
 
@@ -9590,7 +9678,7 @@ namespace Jondo.Unity.Server.Handlers
                     {
                         var suya = ClientPlaying(c.Sobre);
                         if (suya != null)
-                            await suya.SendAsync(SpellCooldowns(c.Sobre.Id, c.Sobre));
+                            await suya.SendAsync(WaitsInThisRound(fight, c.Sobre));
                     }
                     continue;
                 }
@@ -10180,6 +10268,9 @@ namespace Jondo.Unity.Server.Handlers
                     await ACadaUnoAsync(fight, async sesion =>
                     {
                         if (sesion.State.CharacterId == suyo.Id) await RefreshPlayerSpellBarAsync(sesion);
+                        // A hero has no client of his own: it is drawn on that of whoever plays him.
+                        else if (suyo.IsPlayedAlly && suyo.IsCharacter && suyo.ControlledBy(sesion.State.CharacterId))
+                            await sesion.SendAsync(PlayedAllyContext(suyo, sesion.State.CharacterId));
                     });
                     continue;
                 }
@@ -10796,7 +10887,7 @@ namespace Jondo.Unity.Server.Handlers
                         || c.Sobre != (c.Caster ?? quienLanza) || c.Sobre.Recarga.GetValueOrDefault(c.Efecto.DiceNum) == c.Efecto.Value) continue;
                     c.Sobre.Recarga[c.Efecto.DiceNum] = c.Efecto.Value;
                     if (!c.Sobre.IsMonster && ClientPlaying(c.Sobre) is { } suya)
-                        await suya.SendAsync(SpellCooldowns(c.Sobre.Id, c.Sobre));
+                        await suya.SendAsync(WaitsInThisRound(fight, c.Sobre));
                 }
         }
 

@@ -3429,6 +3429,37 @@ namespace Heroes
             Patch("set_m_currentPageIndex", prefix: nameof(HeroPageWritten));
             Patch("RefreshPageIndex", prefix: nameof(PageArrowsIn), postfix: nameof(PageArrowsOut));
             Patch("get_m_updateUiFromSlaves", prefix: nameof(NotASlavesBar));
+
+            try
+            {
+                harmony.Patch(HarmonyLib.AccessTools.Method(typeof(Il2Cpp.fyy), nameof(Il2Cpp.fyy.biko)),
+                              prefix: new HarmonyLib.HarmonyMethod(typeof(HeroesMod).GetMethod(nameof(WeaponAimedByWhoPlays))));
+            }
+            catch (Exception ex)
+            {
+                MelonLogger.Warning($"[Heroes] The weapon's aim is not watched: {ex.Message}");
+            }
+        }
+
+        /// <summary>
+        /// Harmony's prefix on the fight's «aim this spell» (fyy.biko of a dbk: the spell, its caster;
+        /// Cpp2IL of 3.8.2.5, the twin of 3.6.10.11's fiw.bfoo): the weapon, spell 0, is aimed by whoever
+        /// is being played. The client gives the weapon the logged-in character's id (UIActionBar's
+        /// OnWeaponUpdate, and OnCac, its key), and gar.bixz, which sends a cast, drops without a word
+        /// one whose caster is not the one being played: on a hero's turn the weapon never struck.
+        /// </summary>
+        public static void WeaponAimedByWhoPlays(Il2Cpp.fyy __instance, Il2Cpp.dbk __0)
+        {
+            try
+            {
+                if (!_heroesOn || __0 == null || __0.djwt != 0) return;
+                long playing = __instance.dxts?.forj?.fopw ?? 0;
+                if (playing > 0) __0.djwu = playing;
+            }
+            catch (Exception ex)
+            {
+                MelonLogger.Warning($"[Heroes] The weapon's aim: {ex.Message}");
+            }
         }
 
         /// <summary>The main bar, on its spells, while heroes are connected: the one whose pages are theirs to turn.</summary>

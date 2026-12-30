@@ -69,7 +69,9 @@ public sealed class TypedCombatMovementTests
         var foe = battle.Fight.Rojo[0];
         foe.CellId = battle.Path[1];
         pipe.Start(Codec.Encode(new(new GameActionFightCastOnTargetRequest(-987654321, 0), 0)));
-        Assert.Empty(await pipe.DrainToBarrier());
+        // Nothing is cast, and the player is told: «la cellule visée n'est pas valide».
+        var refusal = Assert.IsType<TextInformationEvent>(Codec.Decode(Assert.Single(await pipe.DrainToBarrier())).Content);
+        Assert.Equal((TextInformationType.TextInformationError, 193), (refusal.MessageType, refusal.MessageId));
         int ap = battle.Player.CurrentAP;
         GameRequest cast = portrait ? new GameActionFightCastOnTargetRequest(foe.Id, 0) : new GameActionFightCastRequest(foe.CellId, 0);
         await pipe.Send(Codec.Encode(new(cast, -1)));

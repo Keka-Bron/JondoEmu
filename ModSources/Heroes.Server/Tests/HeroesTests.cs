@@ -908,6 +908,7 @@ namespace Jondo.Unity.Tests.World
                     Assert.Equal(sees, visible);
                 }
 
+#if !JONDO_MODERN_PROTOCOL // the 3.8 clients have no message for it
                 // And what lies on the ground, which the same snapshot takes away.
                 var lying = new GroundItems.Lying(13729, 3, "", 300);
                 var ground = GroundItems.Under(pipe.Session.State);
@@ -922,6 +923,7 @@ namespace Jondo.Unity.Tests.World
                     Assert.True(shown > sent.FindLastIndex(content => content is MapComplementaryInformationEvent));
                 }
                 finally { GroundItems.Take(ground, lying); }
+#endif
             }
             finally
             {

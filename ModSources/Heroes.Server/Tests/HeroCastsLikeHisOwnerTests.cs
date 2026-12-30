@@ -19,7 +19,7 @@ namespace Jondo.Unity.Tests.World;
 
 /// <summary>
 /// A player's client playing his own character and a hero of the same class and level: it casts for the
-/// hero whatever it casts for him, and hears of every wait that changes on either.
+/// hero whatever it casts for him, hears of every wait that changes on either, and why a cast was refused.
 /// </summary>
 [Collection("Heroes gameplay")]
 public sealed class HeroCastsLikeHisOwnerTests : IDisposable
@@ -41,6 +41,8 @@ public sealed class HeroCastsLikeHisOwnerTests : IDisposable
         public required Fighter Owner { get; init; }
         public required Fighter Hero { get; init; }
         public required ConcurrentDictionary<long, FightSpellCooldownEvent> Waits { get; init; }
+        public required ConcurrentQueue<TextInformationEvent> Told { get; init; }
+        public required ConcurrentDictionary<long, FightActorContextEvent> Bars { get; init; }
         public required CancellationTokenSource Stop { get; init; }
         public required int[] Row { get; init; }
         public Fighter Foe => Fight.Rojo.First();
@@ -64,6 +66,16 @@ public sealed class HeroCastsLikeHisOwnerTests : IDisposable
             int before = who.LanzadosEsteTurno.GetValueOrDefault(spell);
             await FightHandler.HandleLiveRequestAsync(Pipe.Session, new GameActionFightCastRequest(cell, spell), 1);
             return who.LanzadosEsteTurno.GetValueOrDefault(spell) > before;
+        }
+
+        /// <summary>A cast the server refuses, and the warning the client gets for it (0, none).</summary>
+        public async Task<(int Id, string Words)> Refused(Fighter who, int spell, int cell)
+        {
+            Told.Clear();
+            Assert.False(await Cast(who, spell, cell), $"{spell} was cast on {cell}");
+            for (int n = 0; n < 40 && Told.IsEmpty; n++) await Task.Delay(50);
+            return Told.TryDequeue(out var why) && why.MessageType == TextInformationType.TextInformationError
+                ? (why.MessageId, string.Join(",", why.Parameters)) : (0, "");
         }
 
         /// <summary>What the client was last told that fighter waits for, once it says so of that spell.</summary>
@@ -100,6 +112,8 @@ public sealed class HeroCastsLikeHisOwnerTests : IDisposable
         var pipe = await ClientPipe.OpenAsync(account, owner, Map, "Jefe-" + tag);
         var stop = new CancellationTokenSource();
         var waits = new ConcurrentDictionary<long, FightSpellCooldownEvent>();
+        var said = new ConcurrentQueue<TextInformationEvent>();
+        var bars = new ConcurrentDictionary<long, FightActorContextEvent>();
         var codec = new GameCodec();
         _ = Task.Run(async () =>
         {
@@ -107,7 +121,13 @@ public sealed class HeroCastsLikeHisOwnerTests : IDisposable
             {
                 while (!stop.IsCancellationRequested)
                     if (await Jondo.Protocol.NetworkMessage.ReadFrameAsync(pipe.FromServer) is not { } bytes) return;
-                    else if (codec.Decode(bytes).Content is FightSpellCooldownEvent told) waits[told.CharacterId] = told;
+                    else
+                        switch (codec.Decode(bytes).Content)
+                        {
+                            case FightSpellCooldownEvent told: waits[told.CharacterId] = told; break;
+                            case TextInformationEvent line: said.Enqueue(line); break;
+                            case FightActorContextEvent bar: bars[bar.ActorId] = bar; break;
+                        }
             }
             catch (Exception ex) when (ex is System.IO.IOException or ObjectDisposedException or OperationCanceledException) { }
         });
@@ -123,7 +143,7 @@ public sealed class HeroCastsLikeHisOwnerTests : IDisposable
             return new Table
             {
                 Pipe = pipe, Package = _package, Fight = fight, Owner = fight.Buscar(owner)!, Hero = fight.Buscar(hero)!,
-                Waits = waits, Stop = stop, Row = InARow(),
+                Waits = waits, Told = said, Bars = bars, Stop = stop, Row = InARow(),
             };
         }
     }
@@ -196,6 +216,123 @@ public sealed class HeroCastsLikeHisOwnerTests : IDisposable
             int waits = other.Recarga.GetValueOrDefault(Barricada);
             Assert.True(waits > 0, "the ally waits for nothing");
             Assert.Equal(waits, await t.ToldWait(other, Barricada));
+        }
+    }
+
+    /// <summary>
+    /// Every reason the server has not to cast a spell is told in the client's own words, for the owner and for
+    /// his hero. It said nothing: the spell went off the pointer and that was all the player saw.
+    /// </summary>
+    [Theory, InlineData(false), InlineData(true)]
+    public async Task A_refused_cast_says_why(bool hero)
+    {
+        const int Iop = 8;
+        await using var t = await OpenAsync(Iop);
+        Fighter who = hero ? t.Hero : t.Owner, other = hero ? t.Owner : t.Hero;
+        var known = t.Hero.HechizosDeInvocado.Select(s => s.Spell).Where(s => SharedCasts.Limits(s).Total == 0)
+            .Select(s => (Spell: s, Is: FightHandler.LimitesDelQueLanza(t.Hero, s))).ToList();
+        int A(Func<FightHandler.LimitesDelHechizo, bool> like) => known.First(s => like(s.Is)).Spell;
+        const int Line = SpellLevelFlags.CastInLine, Diagonal = SpellLevelFlags.CastInDiagonal, Sees = SpellLevelFlags.CastTestLos;
+        async Task Ready()
+        {
+            await t.TurnOf(who);
+            who.CellId = t.Row[0]; t.Foe.CellId = t.Row[2]; other.CellId = t.Row[^1];
+        }
+
+        int near = A(l => l.AlcanceMinimo <= 1 && l.AlcanceMaximo is > 1 and < 5 && !l.NeedFreeCell);
+        await Ready(); who.CurrentAP = 1;
+        Assert.Equal((170, $"1,{FightHandler.LimitesDelQueLanza(who, near).Cost}"), await t.Refused(who, near, t.Row[2]));
+        await Ready();
+        var far = await t.Refused(who, near, t.Row[^1]);
+        Assert.True(far.Id == 171 && far.Words.EndsWith(",7"), $"{far}");
+        await Ready();
+        Assert.Equal((172, ""), await t.Refused(who, A(l => l.NeedFreeCell && l.AlcanceMinimo <= 2 && l.AlcanceMaximo >= 2), t.Row[2]));
+        Assert.Equal((193, ""), await t.Refused(who, near, 0));
+        Assert.Equal((193, ""), await t.Refused(who, near, 9999));
+
+        // Off its line: two cells along the row and one across.
+        int straight = A(l => (l.Flags & (Line | Diagonal)) == Line && l.AlcanceMaximo >= 3 && l.AlcanceMinimo <= 3);
+        int aside = Enumerable.Range(1, 559).First(c => MapGeometry.CellToPoint(c) is var p && MapGeometry.CellToPoint(t.Row[0]) is var from
+            && p.Item1 != from.Item1 && p.Item2 != from.Item2
+            && Math.Abs(p.Item1 - from.Item1) + Math.Abs(p.Item2 - from.Item2) == Math.Max(3, FightHandler.LimitesDelQueLanza(who, straight).AlcanceMinimo)
+            && Math.Abs(p.Item1 - from.Item1) != Math.Abs(p.Item2 - from.Item2));
+        who.Range = 6;
+        var line = await t.Refused(who, straight, aside);
+        Assert.True(line.Id == 173, $"{line}");
+        who.Range = 0;
+
+        // Behind somebody.
+        int seen = A(l => (l.Flags & Sees) != 0 && l.AlcanceMaximo >= 4 && l.AlcanceMinimo <= 4);
+        await Ready(); t.Foe.CellId = t.Row[4]; other.CellId = t.Row[2];
+        Assert.Equal((174, ""), await t.Refused(who, seen, t.Row[4]));
+
+        // Its wait, which the client is told again; its caps, and the turn of another.
+        await Ready(); who.Recarga[near] = 2; t.Waits.Clear();
+        Assert.Equal((175, ""), await t.Refused(who, near, t.Row[2]));
+        Assert.Equal(2, await t.ToldWait(who, near));
+        who.Recarga[near] = 0;
+        int capped = A(l => l.PorTurno > 0 && l.AlcanceMinimo <= 2 && l.AlcanceMaximo >= 2 && !l.NeedFreeCell && (l.Flags & Diagonal) == 0);
+        await Ready(); who.LanzadosEsteTurno[capped] = 99;
+        Assert.Equal((175, ""), await t.Refused(who, capped, t.Row[2]));
+        int once = A(l => l.PorObjetivo > 0 && l.AlcanceMinimo <= 2 && l.AlcanceMaximo >= 2 && !l.NeedFreeCell && (l.Flags & Diagonal) == 0);
+        await Ready(); who.LanzadosPorObjetivo[(once, t.Foe.Id)] = 99;
+        Assert.Equal((175, ""), await t.Refused(who, once, t.Row[2]));
+        await t.TurnOf(who);
+        t.Fight.TurnOrder.Remove(t.Foe);
+        t.Fight.TurnOrder.Insert(Math.Min(t.Fight.CurrentTurnIndex, t.Fight.TurnOrder.Count), t.Foe);
+        Assert.Equal((175, ""), await t.Refused(who, near, t.Row[2]));
+        if (!hero) return;
+        await Ready();
+        Assert.Equal((169, ""), await t.Refused(who, 32446, t.Row[2]));
+    }
+
+    /// <summary>What a side casts once a round: the second of the two is told, and nobody else's turn takes it back.</summary>
+    [Fact]
+    public async Task The_cast_the_other_one_spent_for_the_side_says_so()
+    {
+        await using var t = await OpenAsync(Feca);
+        int shared = t.Hero.HechizosDeInvocado.Select(s => s.Spell).First(s => SharedCasts.Limits(s).Total == 1);
+        async Task<int> On(Fighter who, Fighter other, Func<int, Task<bool>> cast)
+        {
+            foreach (int cell in new[] { 2, 1, 3, 0 })
+            {
+                await t.TurnOf(who);
+                who.CellId = t.Row[0]; t.Foe.CellId = t.Row[2]; other.CellId = t.Row[^1];
+                if (await cast(t.Row[cell])) return t.Row[cell];
+            }
+            return -1;
+        }
+        int landed = await On(t.Owner, t.Hero, cell => t.Cast(t.Owner, shared, cell));
+        Assert.True(landed >= 0, $"{shared} was not cast");
+        // The hero, who has yet to play in this round, sees it wait: the client does not count what a side shares.
+        Assert.Equal(1, await t.ToldWait(t.Hero, shared));
+        await t.TurnOf(t.Hero);
+        t.Hero.CellId = t.Row[0]; t.Foe.CellId = t.Row[2]; t.Owner.CellId = t.Row[^1];
+        Assert.Equal((175, ""), await t.Refused(t.Hero, shared, landed));
+    }
+
+    /// <summary>
+    /// A spell the fight itself gives (3405, or lent against a monster) is on the hero's bar and is cast, as his
+    /// owner's: his list was made as he came in, so his player neither saw it nor could cast it. The row is that
+    /// of 30469, one of the 134 that give a spell, with Flecha Voraz for the spell.
+    /// </summary>
+    [Fact]
+    public async Task A_spell_the_fight_gives_a_hero_is_his_to_cast()
+    {
+        const int Iop = 8, Given = 32446, GivenLevel = 86192;
+        await using var t = await OpenAsync(Iop);
+        foreach (var who in new[] { t.Owner, t.Hero })
+        {
+            await t.TurnOf(who);
+            who.CellId = t.Row[0]; t.Foe.CellId = t.Row[4]; (who == t.Owner ? t.Hero : t.Owner).CellId = t.Row[^1];
+            t.Bars.Clear();
+            using (SessionContext.Push(t.Pipe.Session))
+                await FightHandler.InTurnAsync(t.Fight, () => FightHandler.CastEffectsAsync(t.Pipe.ToClient, t.Fight, who, 30469, 1, who, who.CellId, false,
+                    [new SpellEffect { EffectId = 3405, EffectUid = 900401, Value = GivenLevel, TargetMask = "C", Triggers = "I" }]));
+            for (int n = 0; n < 40 && !t.Bars.ContainsKey(who.Id); n++) await Task.Delay(50);
+            Assert.True(t.Bars.TryGetValue(who.Id, out var bar), "no bar for " + (who == t.Hero ? "the hero" : "the owner"));
+            Assert.Contains(bar!.Spells, item => item.SpellId == Given);
+            Assert.True(await t.Cast(who, Given, t.Row[4]), "the spell given was not cast");
         }
     }
 

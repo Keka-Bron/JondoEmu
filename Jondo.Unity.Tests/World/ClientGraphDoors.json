@@ -320,5 +320,11 @@
   {"map": 201590787, "element": 517889, "skill": 184, "to": 201590273, "conditional": false},
   {"map": 201589763, "element": 517890, "skill": 184, "to": 201589760, "conditional": false},
   {"map": 206307330, "element": 518689, "skill": 184, "to": 207621120, "conditional": true, "out": {"cell": 354, "to": 206307330}},
-  {"map": 173279233, "element": 541738, "skill": 184, "to": 173934080, "conditional": true, "out": {"element": 509526, "cell": 235, "skill": 0, "to": 173279233}}
+  {"map": 173279233, "element": 541738, "skill": 184, "to": 173934080, "conditional": true, "out": {"element": 509526, "cell": 235, "skill": 0, "to": 173279233}},
+  {"map": 170655744, "element": 508217, "skill": 114, "to": 170656768, "conditional": false, "out": {"cell": 347, "to": 170655744}},
+  {"map": 170655744, "element": 508218, "skill": 114, "to": 170657792, "conditional": false, "out": {"cell": 352, "to": 170655744}},
+  {"map": 76023296, "element": 461660, "skill": 114, "to": 76024578, "conditional": false, "out": {"cell": 352, "to": 76023296}},
+  {"map": 76023296, "element": 461661, "skill": 114, "to": 76022530, "conditional": false, "out": {"cell": 347, "to": 76023296}},
+  {"map": 76022274, "element": 461662, "skill": 114, "to": 76023296, "conditional": false, "out": {"cell": 382, "to": 76022274}},
+  {"map": 76024322, "element": 461663, "skill": 114, "to": 76023296, "conditional": false, "out": {"cell": 386, "to": 76024322}}
 ]
