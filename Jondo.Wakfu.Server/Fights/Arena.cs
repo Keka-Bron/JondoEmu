@@ -75,6 +75,32 @@ public sealed partial class Arena
 
     public int Count => _ground.Count;
 
+    private HashSet<(int, int)>? _edge;
+
+    /// <summary>
+    /// Whether a cell is of the edge of the fight, where the area that goes along it acts: beside a cell that is out. What stands in the middle
+    /// with ground all around it, such as a rock, is not out.
+    /// </summary>
+    public bool IsEdge(Cell cell) => (_edge ??= Edge()).Contains((cell.X, cell.Y)) && At(cell.X, cell.Y) == cell;
+
+    private HashSet<(int, int)> Edge()
+    {
+        HashSet<(int, int)> outside = [(_x - 1, _y - 1)], edge = [];
+        Queue<(int X, int Y)> left = new(outside);
+        while (left.TryDequeue(out var from))
+            foreach (var (dx, dy) in Ways)
+            {
+                var next = (X: from.X + dx, Y: from.Y + dy);
+                if (next.X < _x - 1 || next.Y < _y - 1 || next.X > _x + Side || next.Y > _y + Side)
+                    continue;
+                if (_ground.ContainsKey(next))
+                    edge.Add(next);
+                else if (outside.Add(next))
+                    left.Enqueue(next);
+            }
+        return edge;
+    }
+
     public IEnumerable<Cell> All => _ground.Select(each => new Cell(each.Key.Item1, each.Key.Item2, each.Value.Altitude));
 
     public Cell? At(int x, int y) => _ground.TryGetValue((x, y), out var ground) ? new Cell(x, y, ground.Altitude) : null;
@@ -181,6 +207,9 @@ public sealed partial class Arena
         return floors;
     }
 
+    /// <summary>The first corner of its square, where the client says that what is along its edge is.</summary>
+    internal Cell Corner => new(_x, _y, _ground.Count == 0 ? (short)0 : _ground.Values.Min(ground => ground.Altitude));
+
     public int IndexOf(Cell cell) => (cell.Y - _y) * Side + (cell.X - _x);
 
     public FightGround Describe(IReadOnlyList<Cell> standing)
@@ -188,7 +217,10 @@ public sealed partial class Arena
         ushort[] cells = new ushort[Side * Side];
         Array.Fill(cells, FightGround.Outside);
         foreach (var ((x, y), (altitude, floor)) in _ground)
-            cells[IndexOf(new Cell(x, y, altitude))] = floor;
+        {
+            var cell = new Cell(x, y, altitude);
+            cells[IndexOf(cell)] = IsEdge(cell) ? (ushort)(floor | FightGround.Edge) : floor;
+        }
         byte[] sides = new byte[cells.Length];
         Array.Fill(sides, FightGround.NoSide);
         foreach (var (cell, side) in _sides)

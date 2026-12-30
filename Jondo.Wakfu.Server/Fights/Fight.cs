@@ -481,7 +481,7 @@ public sealed partial class Fight
         [.. _fighters.Where(fighter => fighter.Present && fighter.Summoner is null).Select(fighter => (fighter.Id, NumberOf(fighter.Team)))],
         FirstOn(0), FirstOn(1))
     {
-        Locked = [_locked[NumberOf(0)], _locked[NumberOf(1)]], Calling = [_calling[NumberOf(0)], _calling[NumberOf(1)]], Round = _round, Since = _clock.GetUtcNow() - _clock.GetElapsedTime(_started),
+        Locked = [_locked[NumberOf(0)], _locked[NumberOf(1)]], Calling = [_calling[NumberOf(0)], _calling[NumberOf(1)]], Round = _round, Border = BorderArea, Since = _clock.GetUtcNow() - _clock.GetElapsedTime(_started),
     };
 
     public Task WalkAsync(WakfuConnection client, IReadOnlyList<Cell> path) => DoAsync(() =>
@@ -890,6 +890,7 @@ public sealed partial class Fight
         _order = TurnOrder.Of(this, [.. _fighters.Where(each => each.Present)]);
         Tell(new FightPlacementEnd(Id), outside: true);
         Tell(new FightStart(Id, 0));
+        DrawEdge();
         foreach (Fighter fighter in _fighters.ToList())
             foreach (FightSpell passive in fighter.Who.Passives)
                 if (fighter.Present)
@@ -1294,7 +1295,7 @@ public sealed partial class Fight
                     Effects = _phase == FightPhase.Going ? [.. fighter.Lasting.Where(what => what is { Shown: true, Undone: false }).Select(Of)] : [],
                 };
             })],
-            FirstOn(0), FirstOn(1)) { Things = _phase == FightPhase.Going ? [.. _zones.Select(zone => zone.Told)] : [] };
+            FirstOn(0), FirstOn(1)) { Border = BorderArea, Things = _phase == FightPhase.Going ? [.. _zones.Where(zone => !zone.IsEdge).Select(zone => zone.Told)] : [] };
     }
 
     /// <summary>The turns as they stand, in the middle of one or before the first.</summary>

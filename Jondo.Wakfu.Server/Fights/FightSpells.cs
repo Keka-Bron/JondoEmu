@@ -99,6 +99,9 @@ public sealed class FightSpells(SpellBook book, IReadOnlyDictionary<int, Monster
         return With(new FightSpell(-state, -state, level, 0, 0, 0, [puts]));
     }
 
+    /// <summary>What an area of the ground does when nobody has left it there with a spell.</summary>
+    public FightSpell? Ground(int area) => book.Area(area) is null ? null : With(new FightSpell(area, area, 0, 0, 0, 0, []));
+
     /// <summary>A bonus of the gauge, which whoever takes it casts on itself.</summary>
     public FightSpell? Bonus(int effect, int level) => book.Effect(effect) is { } row ? With(new FightSpell(effect, effect, level, 0, 0, 0, [row])) : null;
 

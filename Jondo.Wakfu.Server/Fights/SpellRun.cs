@@ -128,6 +128,10 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         return target is not null && OnTarget(effect, scene, target, Deepest).Done;
     }
 
+    /// <summary>Whether what an area does goes by somebody not having one of its effects already.</summary>
+    internal bool IsAskedAbout(Zone zone, int effect) =>
+        zone.Row.Effects.Select(spell.EffectOf).Any(row => row is not null && row.Criterion.Contains($"{effect})", StringComparison.Ordinal));
+
     /// <summary>Something left on the ground acts on somebody.</summary>
     public void Act(Zone zone, Fighter fighter)
     {

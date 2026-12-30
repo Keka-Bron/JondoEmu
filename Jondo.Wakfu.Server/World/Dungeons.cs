@@ -45,6 +45,7 @@ public sealed class Dungeons
         Rooms told = Told(contentFolder);
         _companies = (told.Groups ?? []).Concat(told.Drawn ?? []).ToDictionary(company => company.World);
         _placements = Placement.Load(contentFolder);
+        _edges = (told.Borders ?? []).ToDictionary(edge => edge.World);
         (_maps, _elements, _teleporters, _kinds) = (maps, new WorldElements(clientFolder), Teleporter.All(clientFolder), kinds);
         _byWorld = Dungeon.All(clientFolder).Values.Concat(told.Unlisted ?? []).Where(dungeon => dungeon.World != 0 && dungeon.Monsters.Count > 0)
             .DistinctBy(dungeon => dungeon.World).ToDictionary(dungeon => dungeon.World);
@@ -58,7 +59,20 @@ public sealed class Dungeons
     /// <summary>The bosses that the client's lists leave out, by world.</summary>
     private readonly IReadOnlyDictionary<long, int> _bosses;
 
-    private sealed record Rooms(IReadOnlyList<Dungeon>? Unlisted, IReadOnlyList<Company>? Groups, IReadOnlyList<Company>? Drawn);
+    private sealed record Rooms(IReadOnlyList<Dungeon>? Unlisted, IReadOnlyList<Company>? Groups, IReadOnlyList<Company>? Drawn, IReadOnlyList<Edge>? Borders);
+
+    /// <summary>What goes along the edge of the fights of a dungeon, by the numbers of the client's areas; 0 is nothing.</summary>
+    /// <param name="Rooms">In each room, in the order in which one gets to them, that of the boss last; one alone is for all of them, and with fewer than
+    /// there are the one before the last goes on.</param>
+    private sealed record Edge(long World, IReadOnlyList<int> Rooms)
+    {
+        public int In(int room, bool last) => last || Rooms.Count == 1 ? Rooms[^1] : Rooms[Math.Min(room, Rooms.Count - 2)];
+    }
+
+    private readonly IReadOnlyDictionary<long, Edge> _edges;
+
+    /// <summary>What goes along the edge of the fights in the first room of a dungeon, which is ours for whoever is called to it.</summary>
+    internal int BorderOf(long world) => _edges.GetValueOrDefault(world)?.In(0, last: false) ?? 0;
 
     /// <summary>Who waits in the rooms of a dungeon, in the order in which one gets to them.</summary>
     /// <param name="Size">How many are drawn from those of each room; 0 is all of them, as many times as they are there.</param>
@@ -69,7 +83,7 @@ public sealed class Dungeons
     /// <summary>What we say of them: those of an event, which are in the client's maps and have no row in its table of dungeons, and who is in each room.</summary>
     private static Rooms Told(string? contentFolder) =>
         (contentFolder is null || Path.Combine(contentFolder, "dungeons.json") is var file && !File.Exists(file) ? null
-            : JsonSerializer.Deserialize<Rooms>(File.ReadAllText(file), new JsonSerializerOptions(JsonSerializerDefaults.Web) { ReadCommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true })) ?? new Rooms(null, null, null);
+            : JsonSerializer.Deserialize<Rooms>(File.ReadAllText(file), new JsonSerializerOptions(JsonSerializerDefaults.Web) { ReadCommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true })) ?? new Rooms(null, null, null, null);
 
     private bool IsBossElsewhere(Dungeon dungeon, int kind) => _byWorld.Values.Any(other => other != dungeon && BossOf(other) == kind);
 
@@ -171,7 +185,7 @@ public sealed class Dungeons
                 areas.Add(new MonsterArea(world, spot.X, spot.Y, 2, 1, others.Length > 0 ? others : [boss])
                 {
                     Field = FieldIn(plan, room, placement?.Start ?? spot, placement?.Middle),
-                    Name = $"Dungeon {dungeon.Id}, {areas.Count + 1}", Dungeon = dungeon.Id, Boss = last ? boss : 0, Room = room.Id, Order = at, Placement = placement,
+                    Name = $"Dungeon {dungeon.Id}, {areas.Count + 1}", Dungeon = dungeon.Id, Boss = last ? boss : 0, Border = _edges.GetValueOrDefault(world)?.In(areas.Count(area => area.Boss == 0), last) ?? 0, Room = room.Id, Order = at, Placement = placement,
                     Ground = GroundAround(plan, room, spot), Within = cell => plan.RoomOf(cell) == room.Id,
                     Smallest = last ? Math.Min(WithBoss, others.Length + 1) : FewestTogether,
                     Biggest = last ? Math.Min(WithBoss, others.Length + 1) : MostTogether,

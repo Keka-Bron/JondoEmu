@@ -7,7 +7,7 @@
     },
     {
       "world": 295, "scene": 1284, "leader": 1751, "with": [1753, 4728, 4728], "at": [-34, -92],
-      "ordeal": { "stat": "wakfu", "least": 6, "rooms": [0, 1, 2], "begins": [20337, 20337, 20337], "lost": 20338, "won": 20339, "chests": [13564, 13565, 13566], "gives": [11423, 11423, 11423], "opened": [20340, 20340, 20340], "empty": 2 },
+      "ordeal": { "stat": "wakfu", "least": 4, "rooms": [0, 1, 2], "begins": [20337, 20337, 20337], "lost": 20338, "won": 20339, "chests": [13564, 13565, 13566], "gives": [11423, 11423, 11423], "opened": [20340, 20340, 20340], "empty": 2 },
       "urn": { "element": 13349, "forCall": 1105, "forTreasure": 1106, "votes": 3, "paper": 11423, "voted": 11424, "noPaper": [20334, 20333], "decided": [20336, 20335], "treasure": [13347] },
       "opens": [13348], "things": [11423, 11424]
     },

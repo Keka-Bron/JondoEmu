@@ -45,6 +45,9 @@ public sealed class Challengers(
     /// <summary>What Donalangelo teaches for the fight in the nest: the state his adepts have.</summary>
     internal FightSpell NestLesson => spells.Being(3134, 1);
 
+    /// <summary>What goes along the edge of the fights in a room of a dungeon; null in the rest.</summary>
+    internal FightSpell? BorderOf(MonsterGroup group) => group.Area.Border == 0 ? null : spells.Ground(group.Area.Border);
+
     public FightSpell? SpeedBonus(int effect, int level) => spells.Bonus(effect, level);
 
     /// <summary>The Multimen, the knights, those of the stories and the others: all the families the client keeps under that of its companions.</summary>

@@ -1476,4 +1476,16 @@ public sealed class QuestTests : IAsyncLifetime
         Assert.Equal([2, 3, 4, 5], log.Followed);
         Assert.Equal([6, 7, 8, 9], new QuestLog { Followed = [1, 2, 3, 4, 5, 6, 7, 8, 9] }.Followed);
     }
+
+    /// <summary>The number in "Defeat Dandel (real level > 34)" is that of a level, and not how many times.</summary>
+    [Theory]
+    [InlineData(6716, 1636)]
+    [InlineData(8711, 4664)]
+    [InlineData(8712, 4651)]
+    public void A_level_in_the_text_of_a_goal_is_not_how_many_to_beat(int goal, int kind)
+    {
+        var action = QuestContent.Load(new WakfuSettings().ContentFolder).Goals[goal];
+        Assert.Contains(kind, action.Kill);
+        Assert.Equal(1, action.Times);
+    }
 }

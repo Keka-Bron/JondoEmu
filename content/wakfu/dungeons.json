@@ -15,6 +15,72 @@
   "bosses": [
     { "world": 1418, "boss": 5650 }
   ],
+  // What goes along the edge of the fights: one of the client's areas of that kind (BATTLEGROUND_BORDER, 103 of them). What each one does and how it looks is
+  // in the client, which does not say where each is. That was found in three ways: by what the area names (states, monsters and other areas that only those of
+  // one dungeon use, or the very name of the dungeon), and by what players have written down of the edges of each dungeon (https://methodwakfu.com and
+  // https://wakfu.guide). One number is for all the rooms; otherwise they go in order, that of the boss last. The Neo dungeons have those of the old one, which is ours.
+  "borders": [
+    // By the states, the areas or the monsters they name.
+    { "world": 358, "rooms": [364] },                                  // Moowolf's Lair: Lunar Crescent
+    { "world": 365, "rooms": [362] },                                  // Gobbalrog's Lair: Meteor
+    { "world": 483, "rooms": [501] },                                  // Trool Academy: Strings
+    { "world": 493, "rooms": [1339, 1342] },                           // Royal Pasturizer: Old Dungheap, and the one of its boss
+    { "world": 1450, "rooms": [1339, 1342] },
+    { "world": 510, "rooms": [1749] },                                 // Hagen Daz's Pot: Polar Ice
+    { "world": 516, "rooms": [495] },                                  // Frozen Tower: Energy Charge
+    { "world": 518, "rooms": [479] },                                  // YeCh'Ti'Wawa: Black Ice
+    { "world": 545, "rooms": [508] },                                  // Dragon Pig's Den: Provocation
+    { "world": 548, "rooms": [525] },                                  // Mussly Hammam: Bilbiweed
+    { "world": 549, "rooms": [513] },                                  // Dancehall Arena: Choreography
+    { "world": 912, "rooms": [1317] },                                 // Snapper Dungeon: Clear Water
+    { "world": 1079, "rooms": [1106] },                                // Villainy Vineyards: Staining Red
+    { "world": 1395, "rooms": [1834] },                                // Sandyoptera Mother-Hive: Everlasting Myotoxin, in the guides too
+    // By their name, that of the dungeon or of its boss.
+    { "world": 448, "rooms": [406] },                                  // Hushquarters: Whispering Falls
+    { "world": 517, "rooms": [477] },                                  // The Horned Glacier
+    { "world": 559, "rooms": [583] },                                  // Jelly Dungeon: Jellichance
+    { "world": 704, "rooms": [581] },                                  // Supervillains' Lair: Villainy
+    { "world": 1056, "rooms": [1085] },                                // Top of Giant Totem, of Sham Moon: Moon Crescent
+    { "world": 1127, "rooms": [431] },                                 // Whirlway Station: Whirlaway
+    { "world": 1257, "rooms": [1434] },                                // Blightopard Canyon: Blightozone
+    // By the players, and only one area of the client does what they tell.
+    { "world": 153, "rooms": [928] },                                  // Cro-Cave: two levels of the armour of the wind
+    { "world": 330, "rooms": [319, 318] },                             // Wagnar's Castle: ghouls, and one time in three death
+    { "world": 1452, "rooms": [319, 318] },
+    { "world": 467, "rooms": [422, 1747] },                            // Selachiis: bleeding, and wakfu for the boss
+    { "world": 477, "rooms": [511] },                                  // Rattagain: Orvalus Root Beer (the client has what it did switched off)
+    { "world": 716, "rooms": [624] },                                  // Bwork Dungeon: an artifact
+    { "world": 901, "rooms": [1122] },                                 // Raised Vault: four levels less of Putrefaction
+    { "world": 902, "rooms": [1117] },                                 // Larventura: Poisoning
+    { "world": 917, "rooms": [883, 882] },                             // Robowl: the deadly vortex is of the boss; that of the rooms goes by its place in the client's table
+    { "world": 955, "rooms": [1770] },                                 // Grand Orrok: Toaxin
+    { "world": 1130, "rooms": [1195] },                                // Badgeroxes: the monsters become enraged
+    { "world": 1131, "rooms": [1196] },                                // Or'Hodruin: fire, and a level of the Eternal Flame
+    { "world": 1204, "rooms": [1297] },                                // Mineral Tower of 186: the crystals go one step on
+    { "world": 1249, "rooms": [1251] },                                // Jolly Riktus: the Badskins shoot
+    { "world": 1268, "rooms": [1465] },                                // Arachnees: Tangled
+    { "world": 1283, "rooms": [467] },                                 // Tundrazors: Freezing
+    { "world": 1416, "rooms": [1931] },                                // Ferociraptors: a tenth of the health, in fire
+    // By the players, and which one of those that do the same is ours: 46 or 194 (two movement points), 1882 or 1207 (action points from one side to the other).
+    { "world": 311, "rooms": [46] },
+    { "world": 1460, "rooms": [46] },
+    { "world": 1086, "rooms": [46] },
+    { "world": 1459, "rooms": [46] },
+    { "world": 1087, "rooms": [46] },
+    { "world": 1091, "rooms": [46] },
+    { "world": 1159, "rooms": [46] },
+    { "world": 1394, "rooms": [46] },
+    { "world": 1419, "rooms": [46] },
+    { "world": 1224, "rooms": [423, 46, 423, 46, 423, 0] },            // Crackler Dungeon: stones outside, mud in the mine; nothing is told of the boss
+    { "world": 154, "rooms": [44] },                                   // a wakfu point: Miss Ugly Tower, Mollusky, Gerbeans and Starvannah
+    { "world": 466, "rooms": [44] },
+    { "world": 1270, "rooms": [44] },
+    { "world": 1422, "rooms": [44] },
+    { "world": 1369, "rooms": [48] },                                  // Octopus Crew: four action points
+    { "world": 1372, "rooms": [1882] },
+    { "world": 1415, "rooms": [1882] },
+    { "world": 1418, "rooms": [1882, 0] }                              // Nox Machine: told of the first room alone
+  ],
   // Who waits in each room, in the order in which one gets to them, the boss's group last. The client only says who is in each dungeon; how many of
   // each kind stand together is what players of the game have written down (https://wakfu.wiki.gg/wiki/Dungeon and https://methodwakfu.com/donjons/, only the numbers).
   // A room not in this list has a group drawn by lot, as before. The Neo dungeons have those of the old one, which is ours.

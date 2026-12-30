@@ -370,7 +370,7 @@ public sealed class CallingHandler(Scenery scenery, Population population, ItemH
         int room = plan.RoomOf(at);
         MonsterGroup? group = (await monsters.BringAsync(new MonsterArea(place.World, at.X, at.Y, Beside, 1, [calling.Leader, .. calling.With])
         {
-            Name = $"Calling of dungeon {dungeon.Id}", Dungeon = dungeon.Id, Passing = true, Together = true, Ground = [at], Within = cell => plan.RoomOf(cell) == room,
+            Name = $"Calling of dungeon {dungeon.Id}", Dungeon = dungeon.Id, Border = dungeons.BorderOf(place.World), Passing = true, Together = true, Ground = [at], Within = cell => plan.RoomOf(cell) == room,
         }, place.Copy)).FirstOrDefault();
         lock (_gate)
             VisitOf(place).Group = group;

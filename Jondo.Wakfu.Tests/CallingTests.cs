@@ -117,7 +117,7 @@ public sealed class CallingTests : IAsyncLifetime
         }
 
         Assert.Equal(self, fight.Current);
-        self.WakfuPoints = 5;
+        self.WakfuPoints = 3;                             // four, by the client in French and Spanish; only its English says six
         await client.SayAsync("FighterTurnEndRequest", WorldChannel, []);
         await MomentAsync(client, 1284, 20338);
         await Monsters.BeatenAsync(first);
@@ -143,6 +143,34 @@ public sealed class CallingTests : IAsyncLifetime
         await UseAsync(Kokokos, urn, forCall);
         Assert.Equal((false, true), (StateOf(Kokokos, door)!.Blocks, StateOf(Kokokos, treasure)!.Blocks));
         Assert.Equal([1751, 1753, 4728, 4728], Assert.Single(Called(binson)).Monsters.Select(monster => monster.Kind.Id));
+    }
+
+    /// <summary>The client does not say the number of an action but its place among those of the element: 0 is the first and 31 the second.</summary>
+    [Theory]
+    [InlineData(0, 1)]
+    [InlineData(31, 0)]
+    public async Task The_two_ways_of_the_urn_are_told_by_their_place(int asked, int voted)
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        using FakeClient client = await EnterAsync(folder, Kokokos, -16, -91);
+        await _server.Items.GiveAsync(Me, 11423, 1);
+        await client.SayAsync("ElementActionRequest", WorldChannel, new WireWriter().Long(13349).Short(asked).ToArray());
+        await SettleAsync(client);
+        await Until(() => Me.Belongings!.Count(11423) == 0);
+        Assert.Equal(voted, Me.Belongings!.Count(11424));
+    }
+
+    /// <summary>The client's English says six; its French, which is what it was written in, its Spanish and the players say four.</summary>
+    [Fact]
+    public void Four_wakfu_points_are_enough_for_the_ballot_papers()
+    {
+        if (MapTests.Client is null)
+            return;
+        CallingOrdeal ordeal = Calling.Load(new WakfuSettings().ContentFolder)[Kokokos].Ordeal!;
+        bool With(int points) => CallingHandler.Keeps(ordeal, new Fighter(new Challenger(1, ActorKind.Player, 1, 50, new Place(1, 0, 0, 0)) { Health = 100, WakfuPoints = 6 }, 0, new Cell(0, 0, 0)) { WakfuPoints = points });
+        Assert.True(With(4));
+        Assert.False(With(3));
     }
 
     [Fact]
