@@ -9,6 +9,35 @@ namespace Jondo.Wakfu.Tests;
 public sealed class BossMindTests
 {
     [Theory]
+    [InlineData(4, 1, true)]
+    [InlineData(5, 1, true)]
+    [InlineData(6, 1, false)]
+    [InlineData(704, 1, true)]
+    [InlineData(704, 3, true)]
+    [InlineData(4092, 3, true)]
+    public void Tofus_strike_then_withdraw_but_the_chick_stays_close(int breed, int distance, bool retreats)
+    {
+        if (MapTests.Client is not { } folder) return;
+        var here = new Place(1, 0, 0, 0);
+        var kinds = Monster.All(folder);
+        var bird = new FightSpells(new SpellBook(folder), kinds).Of(kinds[breed], kinds[breed].MaxLevel, -1, here);
+        var player = new Challenger(1, ActorKind.Player, 1, 20, here) { Health = 1000 };
+        var fight = new Fight(1, new Arena(here, null), [bird], [player], new HandClock(), _ => Task.CompletedTask);
+        var tofu = fight.Fighters[0];
+        var foe = fight.Fighters[1];
+        tofu.Cell = new Cell(0, 0, 0);
+        foe.Cell = new Cell(distance, 0, 0);
+        MonsterMind.Play(fight, tofu);
+        Assert.True(foe.Health < 1000);
+        Assert.Equal(retreats, tofu.DistanceTo(foe) > distance);
+        if (breed == 5)
+        {
+            var chick = Assert.Single(fight.Fighters, f => f.Summoner == tofu && f.Who.Breed == 6);
+            Assert.True(chick.DistanceTo(foe) >= 4);
+        }
+    }
+
+    [Theory]
     [InlineData(1259, 100, 1, false, false)]
     [InlineData(1259, 80, 1, false, true)]
     [InlineData(4101, 81, 1, false, false)]
