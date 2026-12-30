@@ -29,6 +29,18 @@ public sealed class DungeonDoors(Scenery scenery, Population population, Action<
 
     private Dungeons? Dungeons => population.Monsters?.Dungeons;
 
+    /// <summary>Whether a calling keeps a gate of a copy shut, whatever has been beaten in it; null for the gates it has nothing to do with.</summary>
+    public Func<Place, DungeonGate, bool?> Keeps { get; set; } = (_, _) => null;
+
+    private (HashSet<int> Rooms, HashSet<int> Gates) OpenIn(DungeonPlan plan, Place place) => plan.Open(StayOf(place).Beaten, gate => Keeps(place, gate));
+
+    /// <summary>Whether what waited in a room of a copy has been beaten.</summary>
+    public bool IsDone(Place place, int room)
+    {
+        lock (_gate)
+            return StayOf(place).Beaten.Contains(room);
+    }
+
     private Stay StayOf(Place place)
     {
         if (!_stays.TryGetValue((place.World, place.Copy), out Stay? stay))
@@ -42,16 +54,17 @@ public sealed class DungeonDoors(Scenery scenery, Population population, Action<
         if (place.Copy == 0 || Dungeons?.PlanOf(place.World) is not { } plan)
             return null;
         lock (_gate)
-            return StateIn(plan, StayOf(place), element);
+            return StateIn(plan, place, element);
     }
 
-    private ElementState? StateIn(DungeonPlan plan, Stay stay, WorldElement element)
+    private ElementState? StateIn(DungeonPlan plan, Place place, WorldElement element)
     {
+        Stay stay = StayOf(place);
         if (element is { Kind: ElementKind.Activable, Parameter: DungeonPlan.Altar })
             return Scenery.AsMade(element) with { State = stay.Called ? Spent : Asleep, Visible = stay.Altar, Usable = stay.Altar && !stay.Called };
         if (plan.GatesOf(element.Id).ToList() is not { Count: > 0 } gates)
             return null;
-        HashSet<int> open = plan.Open(stay.Beaten).Gates;
+        HashSet<int> open = OpenIn(plan, place).Gates;
         bool passes = gates.Any(gate => open.Contains(gate.Id));
         return element.Kind switch
         {
@@ -75,7 +88,7 @@ public sealed class DungeonDoors(Scenery scenery, Population population, Action<
         if (group.Area is not { Dungeon: > 0, Passing: false } area || place.Copy == 0 || Dungeons?.PlanOf(place.World) is not { } plan)
             return true;
         lock (_gate)
-            return plan.Open(StayOf(place).Beaten).Rooms.Contains(area.Room);
+            return OpenIn(plan, place).Rooms.Contains(area.Room);
     }
 
     /// <summary>Whether a walk stays where its player may be: it goes over nothing that is shut, nor into a room not yet open.</summary>
@@ -85,7 +98,7 @@ public sealed class DungeonDoors(Scenery scenery, Population population, Action<
             return true;
         lock (_gate)
         {
-            (HashSet<int> rooms, HashSet<int> gates) = plan.Open(StayOf(place).Beaten);
+            (HashSet<int> rooms, HashSet<int> gates) = OpenIn(plan, place);
             // Whoever is already where it should not be can still walk about there.
             bool astray = plan.RoomOf(cells[0]) is >= 0 and var own && !rooms.Contains(own);
             return cells.Skip(1).All(cell => (plan.GatesAt(cell.X, cell.Y).ToList() is not { Count: > 0 } here || here.Any(gate => gates.Contains(gate.Id)))
@@ -100,7 +113,7 @@ public sealed class DungeonDoors(Scenery scenery, Population population, Action<
             return null;
         HashSet<int> gates;
         lock (_gate)
-            gates = plan.Open(StayOf(place).Beaten).Gates;
+            gates = OpenIn(plan, place).Gates;
         return (x, y) => plan.GatesAt(x, y).ToList() is { Count: > 0 } here && !here.Any(gate => gates.Contains(gate.Id));
     }
 
@@ -119,22 +132,35 @@ public sealed class DungeonDoors(Scenery scenery, Population population, Action<
             return;
         }
 
-        List<(WorldElement Element, ElementState? Before, ElementState? Now)> news;
-        lock (_gate)
+        IReadOnlyList<string> changed = await ChangeAsync(place, () =>
         {
             Stay stay = StayOf(place);
-            List<(WorldElement Element, ElementState? State)> before = [.. ElementsOf(plan).Select(element => (element, StateIn(plan, stay, element)))];
             stay.Beaten.Add(area.Room);
             stay.BossGone |= area.Boss != 0;
             stay.Altar |= stay.BossGone && Dungeons.ArchmonsterOf(plan.Dungeon) is not null
                 && population.Everybody().Any(client => client.Character?.Place.IsWith(place) == true && client.Run is { Competitive: true });
-            news = [.. before.Select(each => (each.Element, each.State, StateIn(plan, stay, each.Element))).Where(each => each.State != each.Item3)];
+        });
+        log($"room {area.Room} of dungeon {area.Dungeon} is done: {string.Join(", ", changed)}");
+    }
+
+    /// <summary>Does something that may open or shut some of what there is in a copy, and shows it to those who are there.</summary>
+    /// <returns>What has changed.</returns>
+    public async Task<IReadOnlyList<string>> ChangeAsync(Place place, Action what)
+    {
+        if (Dungeons?.PlanOf(place.World) is not { } plan)
+            return [];
+        List<(WorldElement Element, ElementState? Before, ElementState? Now)> news;
+        lock (_gate)
+        {
+            List<(WorldElement Element, ElementState? State)> before = [.. ElementsOf(plan).Select(element => (element, StateIn(plan, place, element)))];
+            what();
+            news = [.. before.Select(each => (each.Element, each.State, StateIn(plan, place, each.Element))).Where(each => each.State != each.Item3)];
         }
 
-        log($"room {area.Room} of dungeon {area.Dungeon} is done: {string.Join(", ", news.Select(each => $"{each.Element.Kind} {each.Element.Id}"))}");
         foreach (var (element, was, now) in news)
             if (now is not null)
                 await scenery.ChangeAsync(place, element, now, appears: was?.Visible != true);
+        return [.. news.Select(each => $"{each.Element.Kind} {each.Element.Id}")];
     }
 
     private IEnumerable<WorldElement> ElementsOf(DungeonPlan plan) => scenery.Elements?.Of(plan.Dungeon.World).Values

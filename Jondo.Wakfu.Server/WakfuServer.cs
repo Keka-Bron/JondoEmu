@@ -41,6 +41,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
     private readonly Population _population = new();
     private readonly Scenery _scenery = new();
     private readonly DungeonDoors _doors;
+    private readonly CallingHandler _callings;
     private readonly Travels _travels;
     private readonly DeviceHandler _devices;
     private readonly SeasonRewards _seasons;
@@ -197,7 +198,13 @@ public sealed partial class WakfuServer : IAsyncDisposable
         world.Copies.PartyOf = _parties.With;
         _scenery.UsePopulation(_population);
         DungeonDoors doors = _doors = new DungeonDoors(_scenery, _population, log);
-        _scenery.Gated = doors.StateOf;
+        CallingHandler callings = _callings = new CallingHandler(_scenery, _population, _items, _travels, doors, log) { TellAsync = _fights.TellAfterwardsAsync };
+        callings.AddTo(_handlers);
+        doors.Keeps = callings.Keeps;
+        _fights.WatchOf = callings.WatchOf;
+        (_crafts.MayBury, _crafts.Buried) = (callings.MaySow, callings.SownAsync);
+        _devices.Browsed[ElementKind.Offering] = callings.LookAsync;
+        _scenery.Gated = (place, element) => callings.StateOf(place, element) ?? doors.StateOf(place, element);
         _walks.IsOpen = doors.Lets;
         _fights.ShutAt = doors.ShutAt;
         _travels.IsOpen = (client, element) => doors.Lets(client, element) || _scenery.Reveals(client, element.Id);
@@ -269,7 +276,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         steles.AddTo(_handlers);
         _devices.Browsed[ElementKind.Stele] = (client, opens) => opens ? steles.ShowAsync(client) : Task.CompletedTask;
         new ArtisanHandler(storage.Crafts, _population, log).AddTo(_handlers);
-        _devices.Machines = async (client, element, action) => await _ranches.GoAsync(client, element, action) || await machines.UseAsync(client, element, action) || await _pacts!.UseAsync(client, element, action) || await _battles!.UseAsync(client, element, action) || await _havens.UseAsync(client, element, action) || await _prisons!.UseAsync(client, element);
+        _devices.Machines = async (client, element, action) => await _callings.UseAsync(client, element, action) || await _ranches.GoAsync(client, element, action) || await machines.UseAsync(client, element, action) || await _pacts!.UseAsync(client, element, action) || await _battles!.UseAsync(client, element, action) || await _havens.UseAsync(client, element, action) || await _prisons!.UseAsync(client, element);
         _devices.RiftBegins = _fights.EnterRiftAsync;
         _devices.MeetAsync = _fights.MeetAsync;
         _crafts.GetUp = machines.StandAsync;
@@ -445,6 +452,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         world.Coming = async (client, place) =>
         {
             await _ranches.ComingAsync(client, place);
+            await callings.PartAsync(client, place.World);
             await battles.ComingAsync(client, place);
             await _havens.ComingAsync(client, place);
         };
@@ -454,6 +462,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
             await battles.PartAsync(client);
             await _havens.PartAsync(client);
             await bags.PartAsync(client);
+            await callings.PartAsync(client, client.Character?.Place.World ?? 0);
         };
         _fights.ShareAsync = _crafts.ShareAsync = _pacts.ShareAsync;
         world.Before = async client =>
@@ -474,14 +483,16 @@ public sealed partial class WakfuServer : IAsyncDisposable
         {
             await _pacts.StopAsync(client);
             await _crafts.LeaveAsync(client);
+            await _callings.LeaveAsync(client);
             await machines.StandAsync(client);
         };
         world.Kept = _fights.TakeBackAsync;
-        world.Arrivals.AddRange([_fights.ReturnAsync, _quests.TellRewardsAsync, _builds.ArriveAsync, companions.ArriveAsync, _pacts.ArriveAsync, ladders.ArriveAsync, _travels.ArriveAsync, _items.ArriveAsync, _crafts.ArriveAsync, _scenery.ArriveAsync, bags.ArriveAsync, prisons.ArriveAsync, battles.ArriveAsync, _havens.ArriveAsync, _residents.ArriveAsync, _quests.ArrivedAsync, _states.ArriveAsync, _states.RelicsAgainAsync, _quests.RestoreHuntsAsync, _ecosystems.ArriveAsync, _market.ArriveAsync, _chests.ArriveAsync, pets.ArriveAsync, _guilds.ArriveAsync, _friends.ArriveAsync, _manners.ArriveAsync]);
+        world.Arrivals.AddRange([_fights.ReturnAsync, _quests.TellRewardsAsync, _builds.ArriveAsync, companions.ArriveAsync, _pacts.ArriveAsync, ladders.ArriveAsync, _travels.ArriveAsync, _items.ArriveAsync, _crafts.ArriveAsync, _scenery.ArriveAsync, bags.ArriveAsync, prisons.ArriveAsync, battles.ArriveAsync, _havens.ArriveAsync, callings.ArriveAsync, _residents.ArriveAsync, _quests.ArrivedAsync, _states.ArriveAsync, _states.RelicsAgainAsync, _quests.RestoreHuntsAsync, _ecosystems.ArriveAsync, _market.ArriveAsync, _chests.ArriveAsync, pets.ArriveAsync, _guilds.ArriveAsync, _friends.ArriveAsync, _manners.ArriveAsync]);
         _walks.Walked = async client =>
         {
             await _pacts.StopAsync(client);
             await _crafts.LeaveAsync(client);
+            await _callings.LeaveAsync(client);
             await _looks.StopEmoteAsync(client);
             await _machines.StandAsync(client);
             if (client.Character is { Place.World: 1001 } leader && client.DigSite is { } site && _scenery.Elements is { } elements)
@@ -543,6 +554,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
     internal PactHandler Pacts => _pacts;
 
     internal DungeonDoors Doors => _doors;
+    internal CallingHandler Callings => _callings;
     internal Residents Residents => _residents;
     internal Travels Travels => _travels;
     internal WorldEntry World => _world;
@@ -573,7 +585,18 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _residents.FromAfar = kinds.Values.SelectMany(kind => kind.Actions.Where(action => !action.Near).Select(action => (kind.Id, (long)action.Id))).ToHashSet();
         var dungeons = new Dungeons(folder, _walks.Maps, kinds, _content);
         var territories = new Territories(folder, _walks.Maps, kinds, dungeons);
-        _population.Monsters = new MonsterGroups(_walks.Maps, kinds, MonsterArea.Load(_content)) { Holds = _scenery.Holds, Dungeons = dungeons, Territories = territories, LivingStore = _living, Beaten = _doors.BeatenAsync, Dropped = _doors.Forget };
+        _population.Monsters = new MonsterGroups(_walks.Maps, kinds, MonsterArea.Load(_content)) { Holds = _scenery.Holds, Dungeons = dungeons, Territories = territories, LivingStore = _living,
+            Beaten = async group =>
+            {
+                await _doors.BeatenAsync(group);
+                await _callings.BeatenAsync(group);
+            },
+            Dropped = (world, copy) =>
+            {
+                _doors.Forget(world, copy);
+                _callings.Forget(world, copy);
+            },
+        };
         var fields = new ResourceFields(folder, _walks.Maps, _scenery.Elements!, territories, _population) { OfQuests = NpcContent.Load(_content).Growths, Hatched = _population.Monsters.HatchAsync, TemperatureAt = _weather.TemperatureAt, RainAt = _weather.RainAt, Rules = _settings.Rules };
         _residents.UseTerritories(territories, _walks.Maps);
         _world.ProtectorsIn = _lands.SheetsIn;
@@ -585,6 +608,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
             await _challenges.CollectedAsync(client, resource);
             await _battles.CollectedAsync(client, resource);
             await _lands.CollectAsync(client, resource);
+            await _callings.CollectedAsync(client, resource);
             if (resource.Place.World == 713 && resource.Kind.Id == 544)
                 await _scenery.RefreshAsync(client);
         };
@@ -611,6 +635,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
                 await _scenery.RefreshAsync(client);
         };
         _battles.UseClient(folder, territories, _walks.Maps, fields);
+        _callings.UseClient(folder, _content, fields);
         _challenges.UseClient(folder, _content, territories, fields);
         _ecosystems.UseClient(territories, fields);
         // The quests of the territories take turns with nobody there as well, when there is nothing in the world to count.
@@ -722,6 +747,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
     {
         _world.Remember(client);
         await _crafts.LeaveAsync(client);
+        await _callings.LeaveAsync(client);
         await _machines.StandAsync(client);
         await _exchanges.LeaveAsync(client);
         await _parties.LeaveAsync(client);

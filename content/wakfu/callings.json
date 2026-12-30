@@ -1,0 +1,25 @@
+{
+  "about": "The archmonsters that are in a dungeon only when they are called. From the client: the items and what they do, the offering, the scenes with their moments, what each ordeal asks for, the ballot papers, the levers and how many come with the Leviatun (scene 1796). From those who play: that the archmonsters come so, the first room for the seed, three votes, the order of the levers, and who comes with Dandel and Old Binson. Ours: the exact cells, who comes with Chafaldrag, which snappers come, and that the levers go up again after a wrong order.",
+  "callings": [
+    {
+      "world": 910, "scene": 0, "leader": 1636, "with": [1274, 94, 95, 1275, 135], "at": [21, 48],
+      "seed": { "item": 11387, "cells": [[21, 51]] }, "behind": [26490], "things": [11387]
+    },
+    {
+      "world": 295, "scene": 1284, "leader": 1751, "with": [1753, 4728, 4728], "at": [-34, -92],
+      "ordeal": { "stat": "wakfu", "least": 6, "rooms": [0, 1, 2], "begins": [20337, 20337, 20337], "lost": 20338, "won": 20339, "chests": [13564, 13565, 13566], "gives": [11423, 11423, 11423], "opened": [20340, 20340, 20340], "empty": 2 },
+      "urn": { "element": 13349, "forCall": 1105, "forTreasure": 1106, "votes": 3, "paper": 11423, "voted": 11424, "noPaper": [20334, 20333], "decided": [20336, 20335], "treasure": [13347] },
+      "opens": [13348], "things": [11423, 11424]
+    },
+    {
+      "world": 296, "scene": 1283, "leader": 1750, "with": [4740, 4741, 4742], "at": [78, -9],
+      "ordeal": { "stat": "health", "least": 50, "rooms": [0, 2, 4], "begins": [20132, 20133, 20134], "lost": 20135, "won": 20138, "chests": [13561, 13562, 13563], "gives": [11417, 11418, 11419], "opened": [20141, 20142, 20143], "empty": 3 },
+      "offering": { "element": 13330, "room": 5 }, "things": [11417, 11418, 11419]
+    },
+    {
+      "world": 912, "scene": 1796, "leader": 4889, "with": [4723, 4724, 4725, 4726], "at": [66, -12], "comes": 14737,
+      "levers": { "elements": [24204, 24206, 24207], "room": 2, "moment": 14736, "after": 20084, "resource": 424, "step": 2, "shoal": [63, -14, -3] },
+      "opens": [24202, 24203, 31444, 31445]
+    }
+  ]
+}

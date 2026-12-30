@@ -152,6 +152,9 @@ public sealed partial class FightHandler(
 
     public Func<WakfuConnection, IReadOnlyList<int>, MonsterGroup?, Task> Won { get; set; } = (_, _, _) => Task.CompletedTask;
 
+    /// <summary>What else than winning is looked at in the fight against a group.</summary>
+    internal Func<MonsterGroup, World.FightWatch?> WatchOf { get; set; } = _ => null;
+
     /// <summary>How many times over a character learns.</summary>
     public Func<WakfuCharacter, float> FactorOf { get; set; } = _ => 1;
 
@@ -411,7 +414,7 @@ public sealed partial class FightHandler(
             clock, EndAsync, startsInPlace: starts is not null, placement: placement)
             { Log = log, Elsewhere = Ask, Bonuses = challengers.SpeedBonuses, BonusOf = challengers.SpeedBonus,
                 NestLesson = group.Area is { World: 728, Staged: true } && attacked.Kind.Id == Fight.NannyLarva ? challengers.NestLesson : null,
-                Against = group, DungeonRun = run, Challenges = challengers.Challenges });
+                Against = group, DungeonRun = run, Challenges = challengers.Challenges, Watch = WatchOf(group) });
     }
 
     /// <summary>A player fights somebody that was not about, and that goes again afterwards.</summary>

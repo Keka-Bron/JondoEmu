@@ -269,9 +269,10 @@ public sealed class ResourceFields : IAsyncDisposable
     }
 
     /// <summary>Puts one in a cell, that changes only when it is told to.</summary>
-    public async Task<GrowingResource?> PutAsync(int kind, Place cell, int step)
+    /// <param name="anywhere">Also where nobody could stand, as in the water.</param>
+    public async Task<GrowingResource?> PutAsync(int kind, Place cell, int step, bool anywhere = false)
     {
-        if (!_all.TryGetValue(kind, out Resource? what) || !HasRoom(cell))
+        if (!_all.TryGetValue(kind, out Resource? what) || !anywhere && !HasRoom(cell))
             return null;
         var made = new GrowingResource(what, cell, step) { GrowsAt = DateTimeOffset.MaxValue };
         lock (_gate)

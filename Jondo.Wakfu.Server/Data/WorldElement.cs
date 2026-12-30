@@ -34,6 +34,7 @@ public enum ElementKind : short
     Drago = 47,
     Boat = 48,
     Cannon = 49,
+    Offering = 50,
     Teleporter = 51,
     AccountChest = 56,
     DialogMachine = 58,

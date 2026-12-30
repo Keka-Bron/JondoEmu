@@ -8,6 +8,7 @@ public enum TableId
     AreaEffect = 4,
     Boat = 8,
     LevelGain = 16,
+    Offering = 22,
     ClientEvent = 18,
     Soil = 32,
     ClimateBonus = 20,

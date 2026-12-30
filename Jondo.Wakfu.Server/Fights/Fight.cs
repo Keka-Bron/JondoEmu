@@ -153,6 +153,9 @@ public sealed partial class Fight
     /// <summary>What the conditions ask that is not about the fight, such as the quests of a player.</summary>
     public Func<WakfuConnection, string, IReadOnlyList<CriterionValue>, double> Elsewhere { get; init; } = (_, _, _) => 0;
 
+    /// <summary>What a room asks for besides winning.</summary>
+    internal World.FightWatch? Watch { get; init; }
+
     /// <summary>Where it broke out.</summary>
     public Place Middle { get; }
     public IReadOnlyList<Fighter> Fighters => _fighters;
@@ -904,6 +907,8 @@ public sealed partial class Fight
             OpenNest(lesson, nanny);
         OpenQuarantine();
         OfferChallenges();
+        foreach (IToClient said in Watch?.Opens ?? [])
+            Tell(said);
         Broadcast(FightEvent.FightStart);
         if (Finish())
             return;
@@ -968,7 +973,10 @@ public sealed partial class Fight
     {
         if (_round == 1 && _puzzle is { Kitchen: 1 })
             Tell(new SceneMoment(1719, 14917));
-        CloseTurn(Current!);
+        Fighter ended = Current!;
+        CloseTurn(ended);
+        if (Watch?.TurnOver(ended) is { } said)
+            Tell(said);
         if (!Finish())
             WaitForPlayers();
     }

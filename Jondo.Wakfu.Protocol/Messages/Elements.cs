@@ -204,6 +204,41 @@ public sealed record TeleporterUseRequest(long ElementId, int ExitId)
         new(body.Long(), body.Int()) { Competitive = body.Bool(), Stasis = body.Int() };
 }
 
+/// <summary>What something of the world that wants to be given things has been given so far, by their kinds.</summary>
+public sealed record ReceptacleContent(long ElementId, long Kamas, IReadOnlyDictionary<int, int> Items) : IToClient
+{
+    public void Write(WireWriter writer)
+    {
+        writer.Long(ElementId).Long(Kamas).Short(Items.Count);
+        foreach (var (kind, quantity) in Items)
+            writer.Int(kind).Int(quantity);
+    }
+}
+
+/// <summary>
+/// Somebody is through with looking into something. Its client closes the window by itself, but goes on being busy with it until it is
+/// told this, and meanwhile it cannot use anything of its bags.
+/// </summary>
+public sealed record LooksAway(long CharacterId) : IToClient
+{
+    private const byte Over = 2;
+
+    public void Write(WireWriter writer) => writer.Byte(Over).Short(Occupation.LookingIn).Long(CharacterId).Int(0);
+}
+
+/// <summary>What the player puts in what it is looking into, by the kinds of the items; the client does not say what that is.</summary>
+public sealed record ReceptacleFillRequest(long Kamas, IReadOnlyList<(int Item, int Quantity)> Items)
+{
+    public static ReceptacleFillRequest Read(WireReader body)
+    {
+        long kamas = body.Long();
+        List<(int, int)> items = [];
+        while (body.Left >= 8)
+            items.Add((body.Int(), body.Int()));
+        return new(kamas, items);
+    }
+}
+
 /// <summary>The player leaves from a zaap or its like towards another; both are numbered as the elements they are.</summary>
 public sealed record TravelRequest(long FromId, long ToId)
 {

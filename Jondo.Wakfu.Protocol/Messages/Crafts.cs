@@ -53,10 +53,24 @@ public sealed record PlantEnds(long Seed, bool Planted) : IToClient
     public void Write(WireWriter writer) => writer.Long(Seed).Int(1).Bool(Planted);
 }
 
+/// <summary>Somebody begins to dig in a cell, or to put in it something that only grows there. Unlike the seeds, all who see it are told when it begins and nobody when it ends.</summary>
+public sealed record DigStarts(long CharacterId, int X, int Y, short Altitude, int Gesture, int Milliseconds) : IToClient
+{
+    public byte State { get; init; } = Occupation.Begins;
+
+    public void Write(WireWriter writer) => writer.Byte(State).Short(Occupation.Digging).Long(CharacterId).Int(Milliseconds).Int(Gesture).Int(X).Int(Y).Short(Altitude);
+}
+
+/// <summary>Whether there was anything where somebody has dug: the client says so by itself.</summary>
+public sealed record DigEnds(bool Found) : IToClient
+{
+    public void Write(WireWriter writer) => writer.Bool(Found);
+}
+
 /// <summary>What somebody is busy with, by the client's numbers.</summary>
 public static class Occupation
 {
-    public const short Resting = 1, Planting = 2, Collecting = 3, Dead = 4, Trapping = 6, Making = 8, Sitting = 16, Emoting = 20;
+    public const short Resting = 1, Planting = 2, Collecting = 3, Dead = 4, Trapping = 6, Making = 8, Sitting = 16, Emoting = 20, Digging = 26, LookingIn = 17;
 
     public const byte Begins = 1, Cancelled = 2, Ends = 3;
 }

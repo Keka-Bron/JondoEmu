@@ -61,10 +61,15 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
         public MonsterCollect Trap { get; init; }
         public Seed? Seed { get; init; }
         public Place Cell { get; init; }
+
+        /// <summary>The item somebody puts in a cell where only that grows, and what it is.</summary>
+        public (long Uid, int Kind)? Buried { get; init; }
+        public int Gesture { get; init; }
         public long Table { get; init; }
         public int Left { get; set; }
         public DateTimeOffset Over { get; set; }
         public short Kind => Seed is not null ? Occupation.Planting
+            : Buried is not null ? Occupation.Digging
             : Resource is not null ? Occupation.Collecting
             : Monster is not null ? Occupation.Trapping
             : Occupation.Making;
@@ -279,7 +284,7 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
             return;
         if (ended.State != OccupationEndRequest.Done || clock.GetUtcNow() < work.Over || items.IsBusy(client)
             || client.Character is not { Place: var here }
-            || (work.Seed != null && !Within(here, work.Cell, PlantingReach))
+            || ((work.Seed != null || work.Buried != null) && !Within(here, work.Cell, PlantingReach))
             || (work.Resource is { } held && (held.Taker != client || !IsAtHand(here, held.Place, work.Collect!.Craft)
                 || Fields?.At(held.Place) != held || !held.Kind.Steps[held.Step].Contains(work.Collect!)
                 || quests.QuestionsOf(client)?.Holds(work.Collect!.When) == false))
@@ -293,6 +298,8 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
         _works.Remove(client);
         if (work.Seed is { } seed)
             await PlantedAsync(client, seed, work.Cell);
+        else if (work.Buried is { } buried)
+            await BuriedAsync(client, buried, work.Cell);
         else if (work is { Resource: { } resource, Collect: { } collect })
             await GetAsync(client, resource, collect);
         else if (work is { Group: { } group, Monster: { } monster })
@@ -316,6 +323,39 @@ public sealed class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHan
             await TellAsync(client, new MonsterCollectStarts(client.Character?.Id ?? 0, monster.Id, work.Trap.Id, 0) { State = Occupation.Cancelled });
         else if (work.Seed is { } seed)
             await TellAsync(client, new PlantStarts(client.Character?.Id ?? 0, work.Cell.X, work.Cell.Y, seed.Craft, seed.Gesture, 0) { State = Occupation.Cancelled });
+        else if (work.Buried is not null)
+            await client.SendAsync(new DigEnds(Found: false));
+    }
+
+    /// <summary>Whether something that only grows in some places does so in a cell, and what comes of it.</summary>
+    public Func<WakfuConnection, int, Place, bool> MayBury { get; set; } = (_, _, _) => false;
+    public Func<Place, Task> Buried { get; set; } = _ => Task.CompletedTask;
+
+    /// <summary>Begins to put in the ground something that grows only in some places.</summary>
+    public async Task BuryAsync(WakfuConnection client, long uid, int kind, int gesture, int milliseconds, int x, int y)
+    {
+        if (client.Character is not { Place: var place } character || Fields is null)
+            return;
+        if (!Within(place, place with { X = x, Y = y }, PlantingReach) || Fields.FloorAt(place with { X = x, Y = y }) is not { } floor || !MayBury(client, kind, floor))
+        {
+            log($"character {character.Id} finds nothing to do with item {kind} at {x}, {y}");
+            await client.SendAsync(new DigEnds(Found: false));
+            return;
+        }
+
+        await LeaveAsync(client);
+        _works.AddOrUpdate(client, new Work { Buried = (uid, kind), Gesture = gesture, Cell = floor, Over = clock.GetUtcNow().AddMilliseconds(milliseconds - Hurry) });
+        await TellAsync(client, new DigStarts(character.Id, x, y, floor.Altitude, gesture, milliseconds));
+    }
+
+    private async Task BuriedAsync(WakfuConnection client, (long Uid, int Kind) what, Place cell)
+    {
+        bool done = items.With(client, what.Uid) is { } bags && bags.Find(what.Uid) is { Bag: > 0 } && MayBury(client, what.Kind, cell);
+        await client.SendAsync(new DigEnds(done));
+        if (!done)
+            return;
+        await client.SendAsync(new InventoryChanges(items.With(client, what.Uid)!.Remove(what.Uid, 1), Announced: false));
+        await Buried(cell);
     }
 
     private async Task TellAsync(WakfuConnection client, IToClient what)
