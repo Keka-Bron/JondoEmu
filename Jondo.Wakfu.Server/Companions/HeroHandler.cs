@@ -109,6 +109,17 @@ public sealed class HeroHandler(IWakfuCharacters characters, ItemHandler items, 
         })];
     }
 
+    /// <summary>
+    /// Out of a fight they are whole, as whoever leads them. Its client leaves each as the fight left it, at nothing if it fell, until it is told:
+    /// a defeat, that teaches nothing, said it of none.
+    /// </summary>
+    public async Task HealAsync(WakfuConnection client)
+    {
+        foreach (WakfuCharacter hero in With(client))
+            if (Challengers?.HealthOf(hero, items.BuildsOf(hero, items.Of(hero))) is { } health)
+                await client.SendAsync(new HealthNow(hero.Id, health, health));
+    }
+
     /// <summary>A hero has gone up: its client, and those of its party, see it as it is now.</summary>
     public async Task RiseAsync(WakfuConnection client, WakfuCharacter hero)
     {

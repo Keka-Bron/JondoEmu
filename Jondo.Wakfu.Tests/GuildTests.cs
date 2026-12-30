@@ -140,6 +140,11 @@ public sealed class GuildTests : IAsyncLifetime
             await first.SayAsync("GuildInviteRequest", SocialChannel, new WireWriter().ShortText("Selmaris").ToArray());
             WireReader invitation = await second.WaitForAsync("GuildInvitation");
             Assert.Equal(("Belnador", "The Loose Cogs"), (invitation.LongText(), invitation.LongText()));
+            await second.SayAsync("GuildAnswerRequest", SocialChannel, new WireWriter().Bool(false).ToArray());
+            WireReader declined = await first.WaitForAsync("GuildInvitationDeclined");
+            Assert.Equal((500, "Selmaris"), (declined.Short(), declined.Text()));
+            await first.SayAsync("GuildInviteRequest", SocialChannel, new WireWriter().ShortText("Selmaris").ToArray());
+            await second.WaitForAsync("GuildInvitation");
             await second.SayAsync("GuildAnswerRequest", SocialChannel, new WireWriter().Bool(true).ToArray());
             Assert.Equal(2, (await GuildOfAsync(second))!.Messages(14).Count());
             Assert.Equal("Selmaris", new ProtoReader((await ChangeAsync(first, 0)).Rest()).Text(11));

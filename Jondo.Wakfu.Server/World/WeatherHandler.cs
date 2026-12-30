@@ -25,11 +25,16 @@ public sealed class WeatherHandler(TimeProvider clock)
     public void UseClient(string folder, Territories territories)
     {
         IReadOnlyDictionary<int, Resource> resources = Resource.All(folder);
-        (_territories, _climates) = (territories, territories.All.ToDictionary(each => each.Protector.Id, each => Climate.Of(territories.LandOf(each.Protector), resources)));
+        _territories = territories;
+        // Ours: nothing grows in a capital that says how warm it likes it, so its weather goes by what grows around it.
+        var around = territories.Kept.ToLookup(each => each.Land.World, each => each.Land.Resources);
+        _climates = territories.Kept.ToDictionary(each => each.Protector.Id,
+            each => Climate.Of(each.Land.Resources.Any(kind => resources.GetValueOrDefault(kind) is { LikesAnyTemperature: false }) ? each.Land : each.Land with { Resources = [.. around[each.Land.World].SelectMany(kinds => kinds).Distinct()] }, resources));
     }
 
+    /// <summary>The capitals have their weather too, though nothing lives there that anybody looks after: their client keeps a place for it.</summary>
     public void AddTo(Dictionary<string, WakfuHandler> handlers) => handlers["WeatherRequest"] = (client, _) =>
-        client.Character is { Place: var place } && _territories?.At(place) is { } here && ForecastOf(here.Id) is { } forecast ? client.SendAsync(new WeatherHistory(forecast)) : Task.CompletedTask;
+        client.Character is { Place: var place } && _territories?.KeeperAt(place) is { } here && ForecastOf(here.Id) is { } forecast ? client.SendAsync(new WeatherHistory(forecast)) : Task.CompletedTask;
 
     private ClimateBonus? BonusOn(int protector, long day)
     {
@@ -58,14 +63,14 @@ public sealed class WeatherHandler(TimeProvider clock)
     }
 
     /// <summary>How warm it is somewhere; null where there is no weather.</summary>
-    public Rain? RainAt(Place place) => _territories?.At(place) is { } here ? Now(here.Id)?.Day.Rain : null;
+    public Rain? RainAt(Place place) => _territories?.KeeperAt(place) is { } here ? Now(here.Id)?.Day.Rain : null;
 
-    public float? TemperatureAt(Place place) => _territories?.At(place) is { } here && Now(here.Id) is { } now ? now.Temperature + now.Day.Warmer : null;
+    public float? TemperatureAt(Place place) => _territories?.KeeperAt(place) is { } here && Now(here.Id) is { } now ? now.Temperature + now.Day.Warmer : null;
 
     /// <summary>Tells a player the weather when it is not what it was. It is said again every minute, for a client that was not ready for it.</summary>
-    public async Task LookAsync(WakfuConnection client, Protector? here)
+    public async Task LookAsync(WakfuConnection client)
     {
-        if (here is null || Now(here.Id) is not { } now)
+        if (client.Character is not { Place: var place } || _territories?.KeeperAt(place) is not { } here || Now(here.Id) is not { } now)
         {
             _known.Remove(client);
             return;

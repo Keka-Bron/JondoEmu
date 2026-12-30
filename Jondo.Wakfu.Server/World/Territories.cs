@@ -66,6 +66,9 @@ public sealed class Territories
     /// <summary>All the lands that somebody looks after, those of the capitals too: no monsters are wanted there, but they are of a nation, with its laws and taxes.</summary>
     private readonly ILookup<long, (Territory Land, Protector Protector)> _held;
 
+    /// <summary>Each of those that look after some land, with it: the ones of <see cref="All"/> and of <see cref="Keepers"/>.</summary>
+    public IEnumerable<(Territory Land, Protector Protector)> Kept => _byWorld.Concat(_held).SelectMany(world => world).DistinctBy(each => each.Protector.Id);
+
     /// <summary>Who looks after the ground that somebody stands on, whether it wants monsters or not; null when nobody does.</summary>
     public Protector? KeeperAt(Place place) => place.Copy != 0 ? null
         : At(place) ?? _held[place.World].FirstOrDefault(each => each.Land.Has(place)).Protector;

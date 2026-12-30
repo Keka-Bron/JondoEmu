@@ -181,6 +181,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _fights.FollowersOf = client => [.. heroes.FightersOf(client), .. companions.FightersOf(client)];
         (_fights.HeroEarns, _fights.HeroWiser) = (heroes.Earn, heroes.RiseAsync);
         _fights.HeroBack = heroes.ComeBackAsync;
+        _fights.HealHeroes = heroes.HealAsync;
         _items.SharedAsync = client => _states.RelicsAsync(client);
         _items.GrantedAsync = _quests.GrantedAsync;
         (_quests.HeroesOf, _quests.HeroEarns, _quests.HeroWiser) = (heroes.With, heroes.Earn, heroes.RiseAsync);
@@ -436,7 +437,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _ecosystems.Looked = async (client, here, living) =>
         {
             await lands.LookAsync(client, here, living);
-            await weather.LookAsync(client, here);
+            await weather.LookAsync(client);
         };
         BattleHandler battles = _battles = new BattleHandler(storage.Nations, prizes, world, _population, _scenery, _states, clock ?? TimeProvider.System, log)
         {

@@ -327,6 +327,7 @@
     "GuildLeft": { "opcode": 1004, "class": "OT" },
     "GuildDisbanded": { "opcode": 1053, "class": "OI" },
     "GuildInvitation": { "opcode": 15867, "class": "cGh" },
+    "GuildInvitationDeclined": { "opcode": 355, "class": "NK" },
     "GuildBonusLearnt": { "opcode": 15872, "class": "cGc" },
     "GuildChat": { "opcode": 662, "class": "Ob" },
     "GuildList": { "opcode": 15373, "class": "cGi" },

@@ -274,6 +274,14 @@ public sealed record GuildInvitation(string From, string Guild) : IToClient
     public void Write(WireWriter writer) => writer.LongText(From).LongText(Guild);
 }
 
+/// <summary>Who was asked into the guild does not want to: one of the notices of its client (clj), by its number.</summary>
+public sealed record GuildInvitationDeclined(string By) : IToClient
+{
+    private const int Notice = 500;
+
+    public void Write(WireWriter writer) => writer.Short(Notice).Text(By);
+}
+
 public sealed record GuildBonusLearnt(int Bonus) : IToClient
 {
     public void Write(WireWriter writer) => writer.Int(Bonus);

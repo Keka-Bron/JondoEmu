@@ -1153,6 +1153,28 @@ public sealed partial class HeroTests : IAsyncLifetime
         Assert.Equal(HeroLeadAnswer.InFight, await AnswerAsync(client, _first));
     }
 
+    /// <summary>A defeat teaches nothing, and what a hero learns was the only thing that told of its health: one that fell stayed at nothing.</summary>
+    [Fact]
+    public async Task Heroes_are_whole_again_after_a_defeat_too()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        using FakeClient client = await EnterWithHeroAsync();
+        await _server.Parts.Fights.MeetAsync(Of(Player), [Server.Data.Monster.All(folder).Values.First(kind => kind.MinLevel <= 5).Id], new Server.Fights.Ordeal(), (_, _) => Task.CompletedTask);
+        await client.WaitForAsync("FightCreationEnd");
+        await client.SayAsync("FightGiveUpRequest", WorldChannel, []);
+        await client.WaitForAsync("FightEnd");
+        await client.SayAsync("FightLeft", WorldChannel, []);
+        foreach (long who in new[] { _first, _hero })
+        {
+            WireReader health = await client.WaitForAsync("HealthNow");
+            Assert.Equal(who, health.Long());
+            int now = health.Int();
+            Assert.True(now > 1);
+            Assert.Equal(now, health.Int());
+        }
+    }
+
     /// <summary>The client changes by itself to its first three heroes only: the rest are led from the chat.</summary>
     [Fact]
     public async Task A_hero_is_led_from_the_chat_by_its_name()

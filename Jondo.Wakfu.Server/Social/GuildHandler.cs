@@ -30,7 +30,9 @@ public sealed partial class GuildHandler : IAsyncDisposable
     private readonly Action<string> _log;
     private readonly Lock _gate = new();
     private readonly Dictionary<long, Guild> _guilds;
-    private readonly ConditionalWeakTable<WakfuConnection, StrongBox<long>> _asked = [];
+    private readonly ConditionalWeakTable<WakfuConnection, Asked> _asked = [];
+
+    private sealed record Asked(long Guild, WakfuConnection By);
     private readonly CancellationTokenSource _stop = new();
     private readonly Task _learning;
     private long _last;
@@ -340,7 +342,7 @@ public sealed partial class GuildHandler : IAsyncDisposable
             return;
         }
 
-        _asked.Add(other, new StrongBox<long>(guild.Id));
+        _asked.Add(other, new Asked(guild.Id, client));
         await other.SendAsync(new GuildInvitation(character.Name, guild.Name));
     }
 
@@ -361,12 +363,14 @@ public sealed partial class GuildHandler : IAsyncDisposable
 
     private async Task AnswerAsync(WakfuConnection client, bool yes)
     {
-        if (!_asked.TryGetValue(client, out StrongBox<long>? asked))
+        if (!_asked.TryGetValue(client, out Asked? asked))
             return;
         _asked.Remove(client);
         Guild? guild;
         lock (_gate)
-            guild = _guilds.GetValueOrDefault(asked.Value);
+            guild = _guilds.GetValueOrDefault(asked.Guild);
+        if (!yes && client.Character is { } who && asked.By.Character is not null)
+            await asked.By.SendAsync(new GuildInvitationDeclined(who.Name));
         if (!yes || guild is null || Of(client) is not null || guild.Members.Count >= RoomIn(guild))
             return;
         GuildMemberSheet member = SheetOf(client, guild.FirstRank);

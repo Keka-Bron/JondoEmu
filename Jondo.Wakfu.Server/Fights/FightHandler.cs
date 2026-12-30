@@ -174,6 +174,9 @@ public sealed partial class FightHandler(
     /// <summary>A hero knows more than its party had been told.</summary>
     public Func<WakfuConnection, WakfuCharacter, Task> HeroWiser { get; set; } = (_, _) => Task.CompletedTask;
 
+    /// <summary>Gives the heroes of somebody the health they can have too.</summary>
+    public Func<WakfuConnection, Task> HealHeroes { get; set; } = _ => Task.CompletedTask;
+
     /// <summary>Keeps what a hero has learned, and says what it knew before.</summary>
     public Func<WakfuConnection, long, long, long> HeroEarns { get; set; } = (_, _, _) => 0;
 
@@ -306,6 +309,7 @@ public sealed partial class FightHandler(
             return;
         int health = HealthOf(client);
         await client.SendAsync(new HealthNow(character.Id, health, health));
+        await HealHeroes(client);
     }
 
     private Task In(WakfuConnection client, Func<Fight, Task> what) =>

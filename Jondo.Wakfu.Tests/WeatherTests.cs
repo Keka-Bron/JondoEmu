@@ -156,6 +156,30 @@ public sealed class WeatherTests
         Assert.Equal(_noon, store.Storage.Lands.Find(protector.Id)?.Climate?.Since);
     }
 
+    /// <summary>Its client has a place for it by the portrait of who looks after the city, and a window.</summary>
+    [Fact]
+    public async Task There_is_weather_in_the_capitals_too()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        using var store = new CharacterStore();
+        await using var server = new WakfuServer(new WakfuSettings { Port = 0 }, new FakeAccounts(), store.Storage, _ => { }, new Stopped(_noon));
+        server.UseClient(folder);
+        server.Start();
+        var bonta = new Place(1136, 1, 26, -50);
+        long id = store.Add(new WakfuCharacter(0, 5, "Belnador", 8, [1, 2], bonta) { IsNew = false })!.Id;
+        (FakeClient client, _) = await FakeClient.ArriveAsync(server.Port, "other");
+        using (client)
+        {
+            await client.SayAsync("CharacterSelectionRequest", Channel, new WireWriter().Long(id).LongText("Belnador").ToArray());
+            await client.WaitForAsync("EnterWorld");
+            await client.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+            await client.WaitForAsync("WeatherInformation");
+            await client.SayAsync("WeatherRequest", WorldChannel, []);
+            Assert.Equal(68, (await client.WaitForAsync("WeatherHistory")).Short());
+        }
+    }
+
     [Fact]
     public void Territories_kept_before_there_was_weather_are_still_read()
     {
