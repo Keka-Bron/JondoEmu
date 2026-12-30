@@ -67,6 +67,8 @@ public sealed class PlacementTests
     }
 
     [Theory]
+    [InlineData(1086, 4, 6, 6)]
+    [InlineData(1459, 4, 6, 6)]
     [InlineData(1087, 5, 6, 6)]
     [InlineData(1091, 5, 6, 7)]
     [InlineData(311, 5, 6, 7)]
