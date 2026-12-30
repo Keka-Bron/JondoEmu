@@ -376,7 +376,7 @@ namespace Jondo.Unity.Server.Handlers
             {
                 Console.WriteLine($"[Commands] Account {quien} ({Roles.Nombre(rol)}) tried " +
                                   $"{entered}, which is for {Roles.Nombre(haceFalta)}. Rejected.");
-                ActivityJournal.Current.Write("command.denied", quien, GameState.CharacterId,
+                ActivityJournal.Current.Write("command.denied", quien, session.CharacterId,
                     new { command = entered, role = rol, requiredRole = haceFalta });
                 await ReplyAsync(session, "command.denied", entered);
                 return CommandResult.Rejected;
@@ -385,7 +385,7 @@ namespace Jondo.Unity.Server.Handlers
             string rest = RestOf(text);
             Console.WriteLine($"[Commands] {entered} {rest}".TrimEnd() +
                               $"  (account {quien}, {Roles.Nombre(rol)})");
-            ActivityJournal.Current.Write("command.requested", quien, GameState.CharacterId,
+            ActivityJournal.Current.Write("command.requested", quien, session.CharacterId,
                 new { command = entered, role = rol });
 
             try
@@ -418,7 +418,7 @@ namespace Jondo.Unity.Server.Handlers
             catch (Exception ex)
             {
                 Console.WriteLine($"[Commands] {entered} failed: {ex}");
-                ActivityJournal.Current.Write("command.failed", quien, GameState.CharacterId,
+                ActivityJournal.Current.Write("command.failed", quien, session.CharacterId,
                     new { command = entered, error = ex.GetType().Name, message = ex.Message });
                 await ReplyAsync(session, "command.failed", entered, ex.Message);
                 return CommandResult.Rejected;
@@ -440,14 +440,14 @@ namespace Jondo.Unity.Server.Handlers
             {
                 Console.WriteLine($"[Commands] Account {quien} ({Roles.Nombre(rol)}) tried " +
                                   $"{entered}, which is for {Roles.Nombre(haceFalta)}. Rejected.");
-                ActivityJournal.Current.Write("command.denied", quien, GameState.CharacterId,
+                ActivityJournal.Current.Write("command.denied", quien, session.CharacterId,
                     new { command = entered, role = rol, requiredRole = haceFalta });
                 await ReplyAsync(session, "command.denied", entered);
                 return CommandResult.Rejected;
             }
             string rest = RestOf(text);
             Console.WriteLine($"[Commands] {entered} {rest}".TrimEnd() + $"  (account {quien}, {Roles.Nombre(rol)}, server mod)");
-            ActivityJournal.Current.Write("command.requested", quien, GameState.CharacterId, new { command = entered, role = rol });
+            ActivityJournal.Current.Write("command.requested", quien, session.CharacterId, new { command = entered, role = rol });
             try
             {
                 var state = session.State;
@@ -457,7 +457,7 @@ namespace Jondo.Unity.Server.Handlers
             catch (Exception ex)
             {
                 Console.WriteLine($"[Commands] {entered} failed: {ex}");
-                ActivityJournal.Current.Write("command.failed", quien, GameState.CharacterId,
+                ActivityJournal.Current.Write("command.failed", quien, session.CharacterId,
                     new { command = entered, error = ex.GetType().Name, message = ex.Message });
                 await ReplyAsync(session, "command.failed", entered, ex.Message);
                 return CommandResult.Rejected;
@@ -536,20 +536,21 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
 
-            long before = GameState.Kamas;
-            GameState.Kamas = Math.Max(0, before + amount);
-            DatabaseManager.SaveCurrentCharacter();
+            var state = session.State;
+            long before = state.Kamas;
+            state.Kamas = Math.Max(0, before + amount);
+            DatabaseManager.SaveCharacter(state);
 
             // The measured one: what the real server sends when charging for a zaap trip, the WHOLE
             // figure. (A "bvr" went before it, from an earlier protocol: the 3.6 client has no such
             // message.)
-            await session.SendAsync(new Game.KamasUpdateEvent(session.State.Kamas));
+            await session.SendAsync(new Game.KamasUpdateEvent(state.Kamas));
 
-            long difference = GameState.Kamas - before;
-            await ReplyAsync(session, "kamas.result", GameState.Kamas,
+            long difference = state.Kamas - before;
+            await ReplyAsync(session, "kamas.result", state.Kamas,
                                          difference >= 0 ? "+" : "", difference);
 
-            Console.WriteLine($"[Commands] Kamas {before} -> {GameState.Kamas}.");
+            Console.WriteLine($"[Commands] Kamas {before} -> {state.Kamas}.");
         }
 
         // ─── .level ─────────────────────────────────────────────────────────────
@@ -727,11 +728,12 @@ namespace Jondo.Unity.Server.Handlers
             int ceiling = ExperienceTable.IsLoaded ? ExperienceTable.MaxLevel : MaxNormalLevel;
             int newLevel = Math.Clamp(wanted, 1, ceiling);
 
-            int oldLevel = GameState.CharacterLevel;
-            var before = Spells(oldLevel);
+            var state = session.State;
+            int oldLevel = state.CharacterLevel;
+            var before = Spells(session);
 
-            int bonusBefore = CombatExperience.BonusPercent(session.State);
-            GameState.CharacterLevel = newLevel;
+            int bonusBefore = CombatExperience.BonusPercent(state);
+            state.CharacterLevel = newLevel;
 
             // The level-up window, with the target level. It goes BEFORE the new characteristics
             // because that is where the client takes what it shows inside from, and that is the
@@ -749,15 +751,15 @@ namespace Jondo.Unity.Server.Handlers
             // wiping the character's experience.
             if (ExperienceTable.IsLoaded)
             {
-                GameState.Experience = ExperienceTable.LevelFloor(newLevel);
+                state.Experience = ExperienceTable.LevelFloor(newLevel);
             }
 
             // Capital follows the shared progression rule. Above 200 it freezes: Omega levels give no
             // points.
             int capital = CharacteristicRules.TotalCapitalForLevel(Math.Min(newLevel, MaxNormalLevel));
-            GameState.CharacterRemainingPoints = Math.Max(0, capital - SpentCapital());
+            state.CharacterRemainingPoints = Math.Max(0, capital - SpentCapital(state));
 
-            DatabaseManager.SaveCurrentCharacter();
+            DatabaseManager.SaveCharacter(state);
 
             // kri, krb, krd and bcy went out here, an earlier protocol's: read against the 3.6 client's
             // own classes, krb and bcy do not exist and kri is another message whose f1 is an
@@ -774,13 +776,13 @@ namespace Jondo.Unity.Server.Handlers
             await FightHandler.RefreshPlayerSpellBarAsync(session);
 
             Console.WriteLine($"[Commands] Level {oldLevel} -> {newLevel}, experience " +
-                              $"{GameState.Experience}, points {GameState.CharacterRemainingPoints}.");
+                              $"{state.Experience}, points {state.CharacterRemainingPoints}.");
             return new LevelChange
             {
                 PreviousLevel = oldLevel,
                 Level = newLevel,
-                Experience = GameState.Experience,
-                RemainingPoints = GameState.CharacterRemainingPoints,
+                Experience = state.Experience,
+                RemainingPoints = state.CharacterRemainingPoints,
                 Capital = capital,
                 SpellNote = spellNote,
             };
@@ -798,21 +800,23 @@ namespace Jondo.Unity.Server.Handlers
         ///
         /// Shares the same breed bands and missing-data policy as live spending and presets.
         /// </summary>
-        internal static int SpentCapital()
+        internal static int SpentCapital(SessionState state)
         {
             long cost = CharacteristicRules.ComputeDistributionCost(
-                GameState.StatStrength, GameState.StatIntelligence, GameState.StatChance,
-                GameState.StatAgility, GameState.StatVitality, GameState.StatWisdom, GameState.Breed);
+                state.StatStrength, state.StatIntelligence, state.StatChance,
+                state.StatAgility, state.StatVitality, state.StatWisdom, state.Breed);
             return checked((int)Math.Min(cost, int.MaxValue));
         }
 
-        /// <summary>The spells the character has at a given level, by id and grade.</summary>
-        private static Dictionary<int, int> Spells(int level)
+        /// <summary>The character's current spells by id and grade.</summary>
+        private static Dictionary<int, int> Spells(GameSession session)
         {
             var spells = new Dictionary<int, int>();
             if (!SpellTable.IsLoaded) return spells;
 
-            foreach (var spell in SpellTable.KnownFor(GameState.Breed, level, SpellChoices.Chosen, LearnedSpells.OfSession()))
+            var state = session.State;
+            foreach (var spell in SpellTable.KnownFor(state.Breed, state.CharacterLevel, state.ChosenSpells,
+                                                       LearnedSpells.For(session.CharacterId, session.AccountId)))
             {
                 spells[spell.SpellId] = spell.Grade;
             }
@@ -835,10 +839,10 @@ namespace Jondo.Unity.Server.Handlers
                 return Text(session, "spells.table_missing");
             }
 
-            var after = Spells(GameState.CharacterLevel);
+            var after = Spells(session);
             if (after.Count == 0)
             {
-                return Text(session, "spells.breed_missing", GameState.Breed);
+                return Text(session, "spells.breed_missing", session.State.Breed);
             }
 
             await SpellHandler.SendSpellsAndBarAsync(session);
@@ -881,7 +885,7 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
 
-            if (GameState.IsInFight)
+            if (session.State.IsInFight)
             {
                 await ReplyAsync(session, "teleport.in_fight");
                 return;
@@ -939,13 +943,13 @@ namespace Jondo.Unity.Server.Handlers
                 await ReplyUsageAsync(session, ".relative");
                 return;
             }
-            if (GameState.IsInFight)
+            if (session.State.IsInFight)
             {
                 await ReplyAsync(session, "teleport.in_fight");
                 return;
             }
 
-            long previousMapId = GameState.MapId;
+            long previousMapId = session.MapId;
             var current = MapManager.GetMapInfo(previousMapId);
             if (current == null)
             {
@@ -984,7 +988,7 @@ namespace Jondo.Unity.Server.Handlers
         /// </summary>
         private static async Task ShopAsync(GameSession session)
         {
-            if (GameState.IsInFight)
+            if (session.State.IsInFight)
             {
                 await ReplyAsync(session, "teleport.in_fight");
                 return;
@@ -1029,9 +1033,9 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
 
-            int size = CharacterSize.Set(GameState.CharacterId, wanted);
+            int size = CharacterSize.Set(session.CharacterId, wanted);
 
-            var character = DatabaseManager.GetCharacterById(GameState.CharacterId);
+            var character = DatabaseManager.GetCharacterById(session.CharacterId);
             if (character == null)
             {
                 await ReplyAsync(session, "size.character_missing");
@@ -1046,7 +1050,7 @@ namespace Jondo.Unity.Server.Handlers
                 : "";
             await ReplyAsync(session, "size.result", size, capped, CharacterSize.Normal);
 
-            Console.WriteLine($"[Commands] Size of character {GameState.CharacterId}: {size} %.");
+            Console.WriteLine($"[Commands] Size of character {session.CharacterId}: {size} %.");
         }
 
         // ─── .skin ─────────────────────────────────────────────────────────────
@@ -1159,7 +1163,7 @@ namespace Jondo.Unity.Server.Handlers
                     await ReplyAsync(session, "questitems.failed", gid);
                     return;
                 }
-                ActivityJournal.Current.Write("item.granted", session.AccountId, GameState.CharacterId,
+                ActivityJournal.Current.Write("item.granted", session.AccountId, session.CharacterId,
                     new { source = "command", gid, quantity });
             }
             if (stone != null && !await SoulCaptureHandler.GrantAsync(session, stone))
@@ -1169,7 +1173,7 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
             if (stone != null)
-                ActivityJournal.Current.Write("item.granted", session.AccountId, GameState.CharacterId,
+                ActivityJournal.Current.Write("item.granted", session.AccountId, session.CharacterId,
                     new { source = "command", gid = stone.Item, quantity = 1,
                           souls = stone.Souls.Select(s => s.Monster).ToArray() });
 
@@ -1229,7 +1233,7 @@ namespace Jondo.Unity.Server.Handlers
             await InventoryMessages.WeighAsync(session);
             ActivityJournal.Current.Write("item.granted",
                 session.AccountId,
-                GameState.CharacterId,
+                session.CharacterId,
                 new { source = "command", gid, quantity, random });
             await ReplyAsync(session, "item.added", gid, quantity);
         }
@@ -1291,7 +1295,7 @@ namespace Jondo.Unity.Server.Handlers
                 : Text(session, "itemset.templates_missing", string.Join(", ", missing));
             ActivityJournal.Current.Write("itemset.granted",
                 session.AccountId,
-                GameState.CharacterId,
+                session.CharacterId,
                 new { source = "command", setId, added, requested = templates.Count, missing });
             await ReplyAsync(session, "itemset.added", setId, added, templates.Count, warning);
         }
@@ -1333,7 +1337,7 @@ namespace Jondo.Unity.Server.Handlers
             await InventoryMessages.WeighAsync(session);
             ActivityJournal.Current.Write("recipe.granted",
                 session.AccountId,
-                GameState.CharacterId,
+                session.CharacterId,
                 new
                 {
                     source = "command", result = gid, times,
@@ -1344,7 +1348,7 @@ namespace Jondo.Unity.Server.Handlers
             string list = given.Count == 0 ? "-" : string.Join(", ", given.Select(g => $"{g.Quantity} x {g.Item}"));
             string warning = missing.Count == 0 ? "" : Text(session, "itemset.templates_missing", string.Join(", ", missing));
             await ReplyAsync(session, "recipe.added", gid, times, recipe.JobId, recipe.ResultLevel, list, warning);
-            Console.WriteLine($"[Commands] Recipe {gid} x{times} for {GameState.CharacterName}: {list}" +
+            Console.WriteLine($"[Commands] Recipe {gid} x{times} for {session.State.CharacterName}: {list}" +
                               (missing.Count == 0 ? "." : $", missing {string.Join(", ", missing)}."));
         }
 
@@ -1390,13 +1394,12 @@ namespace Jondo.Unity.Server.Handlers
                 await ReplyUsageAsync(session, ".allycontrol");
                 return;
             }
-            if (GameState.IsInFight)
+            if (session.State.IsInFight)
             {
                 await ReplyAsync(session, "allycontrol.in_fight");
                 return;
             }
-            var me = SessionRegistry.FindByCharacter(GameState.CharacterId);
-            if (me == null) return;
+            if (!ReferenceEquals(SessionRegistry.FindByCharacter(session.CharacterId), session)) return;
 
             Jondo.Unity.World.Fights.Fighter Bot(int breed)
             {
@@ -1406,12 +1409,12 @@ namespace Jondo.Unity.Server.Handlers
                 return bot;
             }
             var allies = breeds.Select(Bot).ToList();
-            foreach (var ally in allies) FightHandler.AssignAllyController(ally, GameState.CharacterId);
+            foreach (var ally in allies) FightHandler.AssignAllyController(ally, session.CharacterId);
             var classes = SpellTable.ClassBreeds.ToList();
             var foes = allies.Select(_ => Bot(classes[Random.Shared.Next(classes.Count)])).ToList();
 
-            bool started = await FightHandler.InitiatePvpAsync(new List<GameSession> { me }, new List<GameSession>(),
-                                                               GameState.MapId, blueBots: allies, redBots: foes);
+            bool started = await FightHandler.InitiatePvpAsync(new List<GameSession> { session }, new List<GameSession>(),
+                                                               session.MapId, blueBots: allies, redBots: foes);
             if (started) await ReplyAsync(session, "allycontrol.started", allies.Count);
             else await ReplyAsync(session, "allycontrol.not_started");
         }
@@ -1431,12 +1434,12 @@ namespace Jondo.Unity.Server.Handlers
                 await ReplyUsageAsync(session, ".sueno");
                 return;
             }
-            if (GameState.IsInFight)
+            if (session.State.IsInFight)
             {
                 await ReplyAsync(session, "dream.in_fight");
                 return;
             }
-            var dream = Dreams.De(GameState.CharacterId);
+            var dream = Dreams.De(session.CharacterId);
             if (dream == null)
             {
                 await ReplyAsync(session, "dream.none");
@@ -1448,7 +1451,7 @@ namespace Jondo.Unity.Server.Handlers
             {
                 ActivityJournal.Current.Write("dream.skipped",
                     session.AccountId,
-                    GameState.CharacterId,
+                    session.CharacterId,
                     new { source = "command", room = room.Id, row = room.Fila, skipped, dreamPoints = dream.DreamPoints });
             }
 

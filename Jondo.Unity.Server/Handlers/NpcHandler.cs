@@ -3,7 +3,6 @@ using Jondo.Unity.ServerMods;
 using System.Linq;
 using System.Collections.Generic;
 using System.Globalization;
-using System.Net.Sockets;
 using System.Threading.Tasks;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Mods;
@@ -45,21 +44,7 @@ namespace Jondo.Unity.Server.Handlers
     /// </remarks>
     public static class NpcHandler
     {
-        /// <summary>Which NPC has the shop open right now, or zero.</summary>
-        private static long OpenShop
-        {
-            get => SessionContext.State.OpenNpcShopId;
-            set => SessionContext.State.OpenNpcShopId = value;
-        }
-
-        /// <summary>Which vendor it is, to know whether he sells what the client asks for.</summary>
-        private static int OpenShopNpc
-        {
-            get => SessionContext.State.OpenNpcShopNpcId;
-            set => SessionContext.State.OpenNpcShopNpcId = value;
-        }
-
-        public static bool IsShopOpen => OpenShop != 0;
+        public static bool IsShopOpen(GameSession session) => session.State.OpenNpcShopId != 0;
 
         /// <summary>
         /// Whether there is an NPC conversation open right now.
@@ -70,7 +55,14 @@ namespace Jondo.Unity.Server.Handlers
         /// the one for closing a conversation is 1, so the client left the window up and there was no way
         /// out except choosing an answer.
         /// </remarks>
-        public static bool IsDialogueOpen => SessionContext.State.OpenDialogueNpcId != 0;
+        public static bool IsDialogueOpen(GameSession session) => session.State.OpenDialogueNpcId != 0;
+
+        private static void SetDialogue(GameSession session, int npcId, long mapId, long message)
+        {
+            session.State.OpenDialogueNpcId = npcId;
+            session.State.OpenDialogueMapId = mapId;
+            session.State.OpenDialogueMessage = message;
+        }
 
         /// <summary>
         /// What the kamas mountain gives.
@@ -98,7 +90,6 @@ namespace Jondo.Unity.Server.Handlers
         {
             using var context = SessionContext.Push(session);
             session.State.CloseDocument();
-            var stream = session.Stream;
             if (await MarketplaceHandler.ModeAsync(session, request)) return;
             var (action, mapId, contextualId) = request;
 
@@ -155,15 +146,15 @@ namespace Jondo.Unity.Server.Handlers
                 // through that action only while his interview is actually pending; the next
                 // click after the interview opens the usual shop again.
                 if (action == Npcs.Trade && npc.NpcId == 176 && mapId == 149946368L
-                    && Quests.Log?.Active(1879) == true
-                    && Quests.Log.ObjectiveDone(12657) == false)
+                    && session.State.Quests?.Active(1879) == true
+                    && !session.State.Quests.ObjectiveDone(12657))
                 {
                     await OpenDialogAsync(session, npc, mapId);
                     return;
                 }
                 if (action == Npcs.Trade && npc.NpcId == 5595 && mapId == 207619076L
-                    && Quests.Log?.Active(2186) == true
-                    && !Quests.Log.ObjectiveDone(16624) && Equipment.HowMany(session, 23283) == 0)
+                    && session.State.Quests?.Active(2186) == true
+                    && !session.State.Quests.ObjectiveDone(16624) && Equipment.HowMany(session, 23283) == 0)
                 {
                     await OpenDialogAsync(session, npc, mapId);
                     return;
@@ -191,9 +182,9 @@ namespace Jondo.Unity.Server.Handlers
         /// <summary>The whole catalogue, in one go, which is how the real server sends it.</summary>
         private static async Task OpenShopAsync(GameSession session, Npcs.Spawn npc)
         {
-            var subscribedDays = new Lazy<double>(ShopSubscriptionDays);
+            var subscribedDays = new Lazy<double>(() => ShopSubscriptionDays(session));
             var catalogue = NpcShops.CatalogueFor(npc.NpcId,
-                criterion => PlayerCriteria.Met(criterion, SessionContext.State.MapId), () => subscribedDays.Value);
+                criterion => PlayerCriteria.Met(criterion, session.MapId), () => subscribedDays.Value);
             if (OsatopiaSeason.IsSophrie(npc.NpcId))
                 catalogue = OsatopiaSeason.CanBuyDiploma(session) ? [27203] : [];
             if (catalogue.Count == 0)
@@ -202,8 +193,8 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
 
-            OpenShop = npc.ContextualId;
-            OpenShopNpc = npc.NpcId;
+            session.State.OpenNpcShopId = npc.ContextualId;
+            session.State.OpenNpcShopNpcId = npc.NpcId;
 
             // If this vendor charges in tokens, the client is told which the currency is. Without
             // this f3 does not travel and the client draws the price in kamas, which is the usual.
@@ -225,8 +216,8 @@ namespace Jondo.Unity.Server.Handlers
             return new(gids.Select(Entry).ToArray(), seller, tokens?.TokenGid ?? 0);
         }
 
-        private static double ShopSubscriptionDays()
-            => VeteranRewards.SubscribedDays(DatabaseManager.GetSubscriptionEnd(SessionContext.Current.AccountId),
+        private static double ShopSubscriptionDays(GameSession session)
+            => VeteranRewards.SubscribedDays(DatabaseManager.GetSubscriptionEnd(session.AccountId),
                                              DateTimeOffset.UtcNow);
 
         /// <summary>
@@ -238,7 +229,6 @@ namespace Jondo.Unity.Server.Handlers
         /// </summary>
         private static async Task OpenDialogAsync(GameSession session, Npcs.Spawn npc, long mapId)
         {
-            var stream = session.Stream;
             if (npc.NpcId == Church.Priest && mapId == Church.Map)
             {
                 await Church.OpenAsync(session, npc);
@@ -249,14 +239,14 @@ namespace Jondo.Unity.Server.Handlers
             // offers come from the light the floor has and the salt the player carries.
             if (npc.NpcId == Luminomachine.NpcId)
             {
-                await OpenMachineAsync(stream, npc, mapId);
+                await OpenMachineAsync(session, npc, mapId);
                 return;
             }
 
             // And the raid chest has no tree either: what it offers depends on whether you bring treasures.
             if (npc.NpcId == RaidChest.NpcId)
             {
-                await OpenChestAsync(stream, npc, mapId);
+                await OpenChestAsync(session, npc, mapId);
                 return;
             }
 
@@ -264,10 +254,8 @@ namespace Jondo.Unity.Server.Handlers
             if (npc.NpcId == Managers.GuildRaidEfedra.Npc)
             {
                 await session.SendAsync(new Game.NpcDialogCreationEvent(mapId, checked((int)npc.ContextualId)));
-                var (question, replies) = Managers.GuildRaidEfedra.DialogueFor(GameState.CharacterId);
-                SessionContext.State.OpenDialogueNpcId = npc.NpcId;
-                SessionContext.State.OpenDialogueMapId = mapId;
-                SessionContext.State.OpenDialogueMessage = question;
+                var (question, replies) = Managers.GuildRaidEfedra.DialogueFor(session.CharacterId);
+                SetDialogue(session, npc.NpcId, mapId, question);
                 await PreguntarAsync(session, question, replies);
                 return;
             }
@@ -275,7 +263,7 @@ namespace Jondo.Unity.Server.Handlers
             // The kanojedo's master puch: the six levels, and then how many.
             if (npc.NpcId == Kanojedo.MasterNpc)
             {
-                await OpenMasterAsync(stream, npc, mapId);
+                await OpenMasterAsync(session, npc, mapId);
                 return;
             }
 
@@ -284,9 +272,7 @@ namespace Jondo.Unity.Server.Handlers
             {
                 await session.SendAsync(new Game.NpcDialogCreationEvent(mapId, checked((int)npc.ContextualId)));
                 var (opening, choices) = GargandiasHandler.Opening(npc.NpcId);
-                SessionContext.State.OpenDialogueNpcId = npc.NpcId;
-                SessionContext.State.OpenDialogueMapId = mapId;
-                SessionContext.State.OpenDialogueMessage = opening;
+                SetDialogue(session, npc.NpcId, mapId, opening);
                 await PreguntarAsync(session, opening, choices);
                 return;
             }
@@ -296,9 +282,7 @@ namespace Jondo.Unity.Server.Handlers
             {
                 await session.SendAsync(new Game.NpcDialogCreationEvent(mapId, checked((int)npc.ContextualId)));
                 var (question, replies) = ExpeditionHandler.Opening(session.CharacterId);
-                session.State.OpenDialogueNpcId = npc.NpcId;
-                session.State.OpenDialogueMapId = mapId;
-                session.State.OpenDialogueMessage = question;
+                SetDialogue(session, npc.NpcId, mapId, question);
                 await PreguntarAsync(session, question, replies);
                 return;
             }
@@ -309,9 +293,7 @@ namespace Jondo.Unity.Server.Handlers
             {
                 await session.SendAsync(new Game.NpcDialogCreationEvent(mapId, checked((int)npc.ContextualId)));
                 var (question, replies) = AlignmentHandler.Opening(npc.NpcId);
-                SessionContext.State.OpenDialogueNpcId = npc.NpcId;
-                SessionContext.State.OpenDialogueMapId = mapId;
-                SessionContext.State.OpenDialogueMessage = question;
+                SetDialogue(session, npc.NpcId, mapId, question);
                 await PreguntarAsync(session, question, replies);
                 return;
             }
@@ -327,9 +309,7 @@ namespace Jondo.Unity.Server.Handlers
                     NpcDialogues.For(npc.NpcId, mapId)?.Line(question)?.Choice(51739, c => SeLeOfrece(session, c)) is { } meridia
                     && SeLeOfrece(session, meridia))
                     replies = replies.Append(51739L).ToArray();
-                SessionContext.State.OpenDialogueNpcId = npc.NpcId;
-                SessionContext.State.OpenDialogueMapId = mapId;
-                SessionContext.State.OpenDialogueMessage = question;
+                SetDialogue(session, npc.NpcId, mapId, question);
                 await PreguntarAsync(session, question, replies, lineParameters: texts);
                 await Managers.Quests.OnTalkingToAsync(session, npc.NpcId);
                 Console.WriteLine($"[NPC] Dialog of {npc.NpcId}: question {question}, {replies.Length} replies (the Almanax).");
@@ -440,13 +420,13 @@ namespace Jondo.Unity.Server.Handlers
             if (call != 0) respuestas = respuestas.Append(call).ToArray();
 
             // And a jailer takes the criminals carried and sells the news of those still out.
-            long[] wanted = WantedHandler.OpeningReplies(npc.NpcId, mapId);
+            long[] wanted = WantedHandler.OpeningReplies(session, npc.NpcId, mapId);
             if (wanted.Length > 0) respuestas = wanted.Concat(respuestas.Where(r => !wanted.Contains(r))).ToArray();
 
             // And a banker offers the bank: his reply in front of the rest, the way the Bontarian
             // banker offers it in frame 74 of the bank capture. See BankHandler.
             var banker = Bankers.Of(npc.NpcId);
-            if (banker != null && !Bankers.MayOpen(SessionContext.State.CharacterLevel))
+            if (banker != null && !Bankers.MayOpen(session.State.CharacterLevel))
             {
                 // Under level 10 he says so, in his own words, and offers no chest.
                 if (banker.Refusal != 0) pregunta = banker.Refusal;
@@ -464,9 +444,7 @@ namespace Jondo.Unity.Server.Handlers
             // Where the conversation is going is noted. Without this the ioy that comes later cannot be
             // placed: it carries the answer's id and nothing else, not which NPC nor which sentence it
             // came from.
-            SessionContext.State.OpenDialogueNpcId = npc.NpcId;
-            SessionContext.State.OpenDialogueMapId = mapId;
-            SessionContext.State.OpenDialogueMessage = pregunta;
+            SetDialogue(session, npc.NpcId, mapId, pregunta);
 
             // A guardian with no written tree and no door reply left -- no key, no keyring -- says his
             // line with nothing to answer, and the client's cross closes it: PreguntarAsync's fallback,
@@ -496,14 +474,14 @@ namespace Jondo.Unity.Server.Handlers
         /// to, but there is no instance at all to light, so the only thing it offers is not touching it.
         /// Promising light that cannot be switched on would be worse than keeping quiet.
         /// </remarks>
-        private static async Task OpenMachineAsync(NetworkStream stream, Npcs.Spawn npc, long mapId)
+        private static async Task OpenMachineAsync(GameSession session, Npcs.Spawn npc, long mapId)
         {
             int floor = Luminomachines.FloorOn(mapId);
-            int light = floor == 0 ? -1 : Luminomachines.LightOn(GameState.CharacterId, floor);
+            int light = floor == 0 ? -1 : Luminomachines.LightOn(session.CharacterId, floor);
             // The salt is the raid's pool, not the bag (the guides): what the whole team gathered.
-            int salt = (int)Math.Max(0, Managers.GuildRaidManager.SaltOf(GameState.CharacterId));
+            int salt = (int)Math.Max(0, Managers.GuildRaidManager.SaltOf(session.CharacterId));
 
-            await SessionContext.Current.SendAsync(new Game.NpcDialogCreationEvent(mapId, checked((int)npc.ContextualId)));
+            await session.SendAsync(new Game.NpcDialogCreationEvent(mapId, checked((int)npc.ContextualId)));
 
             long pregunta;
             long[] respuestas;
@@ -519,11 +497,8 @@ namespace Jondo.Unity.Server.Handlers
                 respuestas = Lista(Luminomachine.RepliesFor(floor, light, salt));
             }
 
-            SessionContext.State.OpenDialogueNpcId = npc.NpcId;
-            SessionContext.State.OpenDialogueMapId = mapId;
-            SessionContext.State.OpenDialogueMessage = pregunta;
-
-            await PreguntarAsync(SessionContext.Current, pregunta, respuestas);
+            SetDialogue(session, npc.NpcId, mapId, pregunta);
+            await PreguntarAsync(session, pregunta, respuestas);
 
             Console.WriteLine($"[Luminomachines] Floor {floor}, light {light}, {salt} salts: " +
                               $"question {pregunta}, {respuestas.Length} replies.");
@@ -548,23 +523,23 @@ namespace Jondo.Unity.Server.Handlers
             if (elegida == null || !elegida.Value.Buys) return;
 
             var compra = elegida.Value;
-            if (!Managers.GuildRaidManager.SpendSalt(GameState.CharacterId, compra.Cost))
+            if (!Managers.GuildRaidManager.SpendSalt(session.CharacterId, compra.Cost))
             {
-                await session.SendAsync(InfoMessages.Notice(CommandTexts.Get("light.nosalt", compra.Cost)));
+                await DecirleAsync(session, "light.nosalt", compra.Cost);
                 return;
             }
 
-            int luz = Luminomachines.Deposit(GameState.CharacterId, compra.Floor, compra.From, compra.To);
+            int luz = Luminomachines.Deposit(session.CharacterId, compra.Floor, compra.From, compra.To);
             if (luz < 0)
             {
-                Managers.GuildRaidManager.RefundSalt(GameState.CharacterId, compra.Cost);
-                await session.SendAsync(InfoMessages.Notice(CommandTexts.Get("light.changed")));
+                Managers.GuildRaidManager.RefundSalt(session.CharacterId, compra.Cost);
+                await DecirleAsync(session, "light.changed");
                 return;
             }
 
-            await session.SendAsync(InfoMessages.Notice(CommandTexts.Get("light.lit", compra.Floor, luz, compra.Cost)));
-            await GuildRaidHandler.TellRunningStateAsync(GameState.CharacterId);
-            await Managers.GuildRaidLights.MachineUsedAsync(GameState.CharacterId, compra.Floor);
+            await DecirleAsync(session, "light.lit", compra.Floor, luz, compra.Cost);
+            await GuildRaidHandler.TellRunningStateAsync(session.CharacterId);
+            await Managers.GuildRaidLights.MachineUsedAsync(session.CharacterId, compra.Floor);
         }
 
         /// <summary>
@@ -575,33 +550,29 @@ namespace Jondo.Unity.Server.Handlers
         /// machine. And outside a raid the chest belongs to nobody: there is no score to raise nor raid to
         /// finish, so the only thing it offers is stepping back.
         /// </remarks>
-        private static async Task OpenChestAsync(NetworkStream stream, Npcs.Spawn npc, long mapId)
+        private static async Task OpenChestAsync(GameSession session, Npcs.Spawn npc, long mapId)
         {
-            long who = GameState.CharacterId;
-            long score = Managers.RaidChests.ScoreOf(who);
-            var traidos = score < 0 ? new Dictionary<int, int>() : Managers.RaidTreasures.InTheBag();
+            long score = Managers.RaidChests.ScoreOf(session.CharacterId);
+            var traidos = score < 0 ? new Dictionary<int, int>() : Managers.RaidTreasures.InTheBag(session);
 
-            await SessionContext.Current.SendAsync(new Game.NpcDialogCreationEvent(mapId, checked((int)npc.ContextualId)));
+            await session.SendAsync(new Game.NpcDialogCreationEvent(mapId, checked((int)npc.ContextualId)));
 
-            await PreguntaDelCofreAsync(stream, npc, mapId, score, traidos.Count > 0);
+            await PreguntaDelCofreAsync(session, npc, mapId, score, traidos.Count > 0);
 
             Console.WriteLine($"[Raids] Chest of map {mapId}: {score} points, " +
                               $"{traidos.Count} kinds of treasure on top.");
         }
 
         /// <summary>The chest's first screen, which is put up again after dropping.</summary>
-        private static async Task PreguntaDelCofreAsync(NetworkStream stream, Npcs.Spawn npc, long mapId,
+        private static async Task PreguntaDelCofreAsync(GameSession session, Npcs.Spawn npc, long mapId,
                                                         long score, bool carrying)
         {
             long[] respuestas = score < 0
                 ? new[] { RaidChest.StepBack }
                 : Lista(RaidChest.FirstReplies(carrying));
 
-            SessionContext.State.OpenDialogueNpcId = npc.NpcId;
-            SessionContext.State.OpenDialogueMapId = mapId;
-            SessionContext.State.OpenDialogueMessage = RaidChest.Vibrating;
-
-            await PreguntarAsync(SessionContext.Current, RaidChest.Vibrating, respuestas);
+            SetDialogue(session, npc.NpcId, mapId, RaidChest.Vibrating);
+            await PreguntarAsync(session, RaidChest.Vibrating, respuestas);
         }
 
         /// <summary>
@@ -612,19 +583,19 @@ namespace Jondo.Unity.Server.Handlers
         /// answer arriving, a stack may have gone somewhere else, and scoring what was not delivered would
         /// be scoring thin air.
         /// </remarks>
-        private static async Task ChestReplyAsync(NetworkStream stream, long reply)
+        private static async Task ChestReplyAsync(GameSession session, long reply)
         {
-            long who = GameState.CharacterId;
-            long mapa = SessionContext.State.OpenDialogueMapId;
+            long who = session.CharacterId;
+            long mapa = session.State.OpenDialogueMapId;
             var npc = CofreDelMapa(mapa);
 
             if (reply == RaidChest.DropTreasures)
             {
-                var traidos = Managers.RaidTreasures.InTheBag();
+                var traidos = Managers.RaidTreasures.InTheBag(session);
                 var entregados = new Dictionary<int, int>();
                 foreach (var kv in traidos)
                 {
-                    if (await Managers.Equipment.TakeAsync(SessionContext.Current, kv.Key, kv.Value))
+                    if (await Managers.Equipment.TakeAsync(session, kv.Key, kv.Value))
                     {
                         entregados[kv.Key] = kv.Value;
                     }
@@ -634,28 +605,27 @@ namespace Jondo.Unity.Server.Handlers
                 if (ahora >= 0) await GuildRaidHandler.TellRunningStateAsync(who);
                 if (entregados.Count == 0 || ahora < 0)
                 {
-                    await DecirleAsync(CommandTexts.Get("chest.gone"));
+                    await DecirleAsync(session, "chest.gone");
                 }
                 else
                 {
                     long cuantos = 0;
                     foreach (var kv in entregados) cuantos += kv.Value;
-                    await DecirleAsync(CommandTexts.Get("chest.dropped", cuantos,
-                                                                Managers.RaidTreasures.Worth(entregados), ahora));
+                    await DecirleAsync(session, "chest.dropped", cuantos, Managers.RaidTreasures.Worth(entregados), ahora);
                 }
 
                 // And the window stays up, now without the drop option: the normal thing after emptying
                 // the bag is getting closer to the chest, not having to talk to it again.
                 if (npc != null)
                 {
-                    await PreguntaDelCofreAsync(stream, npc, mapa, Managers.RaidChests.ScoreOf(who), false);
+                    await PreguntaDelCofreAsync(session, npc, mapa, Managers.RaidChests.ScoreOf(who), false);
                     return;
                 }
             }
             else if (reply == RaidChest.Approach)
             {
-                SessionContext.State.OpenDialogueMessage = RaidChest.Warning;
-                await PreguntarAsync(SessionContext.Current, RaidChest.Warning, Lista(RaidChest.WarningReplies()));
+                session.State.OpenDialogueMessage = RaidChest.Warning;
+                await PreguntarAsync(session, RaidChest.Warning, Lista(RaidChest.WarningReplies()));
                 return;
             }
             else if (reply == RaidChest.TakeAndRun)
@@ -663,13 +633,13 @@ namespace Jondo.Unity.Server.Handlers
                 var raid = Managers.GuildRaidManager.RaidOf(who);
                 int cual = raid?.RaidId ?? 0;
 
-                await CloseAsync(SessionContext.Current);
+                await CloseAsync(session);
 
                 // The Gigalodón comes out for whoever takes the chest (the guides); the raid ends
                 // with its fight. Only where there is no Gigalodón to fight does taking it end the raid.
                 if (cual == Raids.Gigalodon)
                 {
-                    await Managers.GuildRaidManager.StartGigalodonAsync(stream, who, mapa);
+                    await Managers.GuildRaidManager.StartGigalodonAsync(session.Stream, who, mapa);
                     return;
                 }
 
@@ -677,17 +647,16 @@ namespace Jondo.Unity.Server.Handlers
                 long puntos = await Managers.RaidChests.TakeAsync(who);
                 if (puntos <= 0)
                 {
-                    await DecirleAsync(CommandTexts.Get("chest.taken.none"));
+                    await DecirleAsync(session, "chest.taken.none");
                     return;
                 }
 
                 int puesto = Managers.GuildStore.PlaceOf(guild, cual, DateTimeOffset.UtcNow);
-                await DecirleAsync(CommandTexts.Get("chest.taken", puntos, puesto,
-                                                            Jondo.Unity.World.Content.Raids.Of(cual)?.Name ?? ""));
+                await DecirleAsync(session, "chest.taken", puntos, puesto, Jondo.Unity.World.Content.Raids.Of(cual)?.Name ?? "");
                 return;
             }
 
-            await CloseAsync(SessionContext.Current);
+            await CloseAsync(session);
         }
 
         /// <summary>
@@ -697,15 +666,11 @@ namespace Jondo.Unity.Server.Handlers
         /// Measured in the Hipermago capture on the Amakna kanojedo: ioc, and an ios with 54965 and the six
         /// level answers, from 200 to 1, in that order.
         /// </remarks>
-        private static async Task OpenMasterAsync(NetworkStream stream, Npcs.Spawn npc, long mapId)
+        private static async Task OpenMasterAsync(GameSession session, Npcs.Spawn npc, long mapId)
         {
-            await SessionContext.Current.SendAsync(new Game.NpcDialogCreationEvent(mapId, checked((int)npc.ContextualId)));
-
-            SessionContext.State.OpenDialogueNpcId = npc.NpcId;
-            SessionContext.State.OpenDialogueMapId = mapId;
-            SessionContext.State.OpenDialogueMessage = Kanojedo.FirstMessage;
-
-            await PreguntarAsync(SessionContext.Current, Kanojedo.FirstMessage, Lista(Kanojedo.LevelReplies));
+            await session.SendAsync(new Game.NpcDialogCreationEvent(mapId, checked((int)npc.ContextualId)));
+            SetDialogue(session, npc.NpcId, mapId, Kanojedo.FirstMessage);
+            await PreguntarAsync(session, Kanojedo.FirstMessage, Lista(Kanojedo.LevelReplies));
             Console.WriteLine($"[Kanojedo] The master of map {mapId} offers his six levels.");
         }
 
@@ -725,9 +690,7 @@ namespace Jondo.Unity.Server.Handlers
 
             await session.SendAsync(new Game.NpcDialogCreationEvent(mapId, checked((int)npc.ContextualId)));
 
-            session.State.OpenDialogueNpcId = npc.NpcId;
-            session.State.OpenDialogueMapId = mapId;
-            session.State.OpenDialogueMessage = pregunta;
+            SetDialogue(session, npc.NpcId, mapId, pregunta);
 
             await PreguntarAsync(session, pregunta, respuestas, null, linea);
             Console.WriteLine($"[Dreams] The Dispensador de favores says {pregunta}, {respuestas.Length} replies.");
@@ -743,10 +706,10 @@ namespace Jondo.Unity.Server.Handlers
         /// a group id that was not on the map. And that is how it is done: the group is composed and not
         /// put on the map.
         /// </remarks>
-        private static async Task MasterReplyAsync(NetworkStream stream, long reply)
+        private static async Task MasterReplyAsync(GameSession session, long reply)
         {
-            long mapa = SessionContext.State.OpenDialogueMapId;
-            if (mapa == 0) mapa = SessionContext.State.MapId;
+            long mapa = session.State.OpenDialogueMapId;
+            if (mapa == 0) mapa = session.MapId;
 
             int nivel = Kanojedo.LevelIndexOf(reply);
             if (nivel >= 0)
@@ -758,19 +721,19 @@ namespace Jondo.Unity.Server.Handlers
                     parametros[cuentas[i]] = new[] { Kanojedo.ReplyParameter };
                 }
 
-                SessionContext.State.OpenDialogueMessage = Kanojedo.MessageFor(nivel);
-                await SendQuestionAsync(SessionContext.Current, Kanojedo.MessageFor(nivel), Lista(cuentas), parametros);
+                session.State.OpenDialogueMessage = Kanojedo.MessageFor(nivel);
+                await SendQuestionAsync(session, Kanojedo.MessageFor(nivel), Lista(cuentas), parametros);
                 return;
             }
 
             if (Kanojedo.IsBack(reply))
             {
-                SessionContext.State.OpenDialogueMessage = Kanojedo.FirstMessage;
-                await PreguntarAsync(SessionContext.Current, Kanojedo.FirstMessage, Lista(Kanojedo.LevelReplies));
+                session.State.OpenDialogueMessage = Kanojedo.FirstMessage;
+                await PreguntarAsync(session, Kanojedo.FirstMessage, Lista(Kanojedo.LevelReplies));
                 return;
             }
 
-            await CloseAsync(SessionContext.Current);
+            await CloseAsync(session);
 
             var pedido = Kanojedo.ReadCount(reply);
             if (pedido == null) return;
@@ -786,7 +749,7 @@ namespace Jondo.Unity.Server.Handlers
 
             Console.WriteLine($"[Kanojedo] Session at level {level} with {elegidos.Count} puch(s): " +
                               string.Join(", ", elegidos.Select(e => e.Monster)) + ".");
-            await FightHandler.InitiateFightFromMobCollision(stream, grupo, mapa);
+            await FightHandler.InitiateFightFromMobCollision(session.Stream, grupo, mapa);
         }
 
         /// <summary>The chest placed on a map, to ask it again.</summary>
@@ -809,7 +772,8 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         /// <summary>An information line, which is where what has no window of its own is told.</summary>
-        private static Task DecirleAsync(string text) => SessionContext.Current.SendAsync(InfoMessages.Notice(text));
+        private static Task DecirleAsync(GameSession session, string key, params object[] values)
+            => session.SendAsync(InfoMessages.Notice(CommandTexts.Get(session.State.Language, key, values)));
 
         /// <summary>
         /// Whether a way out of the room is among the replies shown, or on a line of the written tree one
@@ -879,7 +843,7 @@ namespace Jondo.Unity.Server.Handlers
 
             // A written line that names the character carries his name (Curro's 20681).
             if ((lineParameters == null || lineParameters.Count == 0) && frase?.NamesTheCharacter == true)
-                lineParameters = new[] { SessionContext.State.CharacterName ?? "" };
+                lineParameters = new[] { session.State.CharacterName ?? "" };
 
             // A line that names a map («$map#1», the Source keepers' «mapa#1») names the room its
             // resume reply goes back to: «*un lugar aparece en tu mente: mapa#1 *» before «Regresar a
@@ -892,7 +856,7 @@ namespace Jondo.Unity.Server.Handlers
             // greeting is his fee and goes its own way below.
             if ((lineParameters == null || lineParameters.Count == 0) && banker == null)
                 lineParameters = Managers.LinePlaceholders.For(pregunta,
-                    plantilla?.Id ?? SessionContext.State.OpenDialogueNpcId);
+                    plantilla?.Id ?? session.State.OpenDialogueNpcId);
 
             // A written line with nothing to offer this character -- none written, or none his -- gets
             // the client's own «Marcharte.»: his last reply would be somebody else's words, Otomai's
@@ -983,32 +947,6 @@ namespace Jondo.Unity.Server.Handlers
             return Math.Max(1, (int)Math.Ceiling((next - now).TotalHours));
         }
 
-        /// <summary>
-        /// The player has closed the window with the X (kla).
-        /// </summary>
-        /// <remarks>
-        /// Without this the X closed nothing. The opcode was not even declared, so the packet fell into the
-        /// unknown branch and the server did not answer; the client keeps the window up until the kld
-        /// arrives. With the NPCs that offer no answer -- the angry Brakmarian, the angry Bontarian -- that
-        /// left the player locked in the conversation with no way out but reconnecting.
-        ///
-        /// It comes up 192 times in the 401 captures and always empty: it does not say which NPC it comes
-        /// from, so whatever was open is closed, which is the only thing there can be.
-        /// </remarks>
-        public static Task CloseAsync(NetworkStream stream) => CloseAsync(SessionContext.Current);
-
-        /// <summary>
-        /// Closes the open conversation, without needing a message from the client.
-        /// </summary>
-        /// <remarks>
-        /// The client does not close the window by itself: in the capture of talking to an NPC it sends
-        /// NOTHING at the end, it waits for the server's kld. That is why a conversation the server
-        /// considered finished without sending it stayed stuck on screen and the cross did not remove it
-        /// either -- it is not that the cross failed, it was also waiting for the kld.
-        ///
-        /// Any place that ends the conversation on its own needs it, like a dungeon guardian who accepts
-        /// the key and puts you inside.
-        /// </remarks>
         /// <summary>The reply of a gate statue being talked to: the dialogue closed and the player taken through. False otherwise.</summary>
         private static async Task<bool> StatueGateAsync(GameSession session, long reply)
         {
@@ -1024,11 +962,11 @@ namespace Jondo.Unity.Server.Handlers
             return true;
         }
 
+        /// <summary>Close the session's conversation on kla or when the server ends it. The client waits for kld in both cases.</summary>
         public static async Task CloseAsync(GameSession session)
         {
             using var context = SessionContext.Push(session);
-            var waiting = session.State.OpenDialogueNpcId == Church.Priest ? Church.Cancel(session) : null;
-            CerrarConversacion();
+            var waiting = CerrarConversacion(session);
             await session.SendAsync(new Game.DialogLeaveEvent(Game.DialogType.DialogDialog));
             await CriterionActors.ReleaseHeldAsync(session);
             if (waiting != null) await CloseAsync(waiting);
@@ -1093,8 +1031,7 @@ namespace Jondo.Unity.Server.Handlers
         public static async Task PushAfterStepAsync(GameSession session, int stepId)
         {
             using var context = SessionContext.Push(session);
-            var stream = session.Stream;
-            long mapId = SessionContext.State.MapId;
+            long mapId = session.MapId;
             foreach (var puesto in Npcs.Of(mapId))
             {
                 var escrito = NpcDialogues.For(puesto.NpcId, mapId);
@@ -1103,16 +1040,14 @@ namespace Jondo.Unity.Server.Handlers
                 foreach (var push in escrito.Pushes)
                 {
                     if (push.AfterStep != stepId) continue;
-                    long message = push.Line.MessageFor(SessionContext.State.Breed);
+                    long message = push.Line.MessageFor(session.State.Breed);
                     if (message == 0) continue;
                     var line = escrito.Line(message) ?? new DialogueLine { Message = message };
 
                     // The stagings around the line: the tutorial's camera on the god's statue.
                     await Managers.MapStagings.PlayAsync(session, push.StagingsBefore);
                     await session.SendAsync(new Game.NpcDialogCreationEvent(mapId, checked((int)puesto.ContextualId)));
-                    SessionContext.State.OpenDialogueNpcId = puesto.NpcId;
-                    SessionContext.State.OpenDialogueMapId = mapId;
-                    SessionContext.State.OpenDialogueMessage = message;
+                    SetDialogue(session, puesto.NpcId, mapId, message);
                     await PreguntarAsync(session, message, LasQueTocan(session, line), Npcs.TemplateOf(puesto.NpcId), line);
                     await Managers.MapStagings.PlayAsync(session, push.Stagings);
                     Console.WriteLine($"[NPC] {puesto.NpcId} speaks after step {stepId}: question {message}.");
@@ -1126,9 +1061,8 @@ namespace Jondo.Unity.Server.Handlers
         /// Ganymed does in the combat room once Master Darmas has been told the fight is won.
         /// </summary>
         /// <summary>Whoever a reply brings in: its «showsNpc» and the «alsoShows» with it.</summary>
-        private static async Task ComeInAsync(DialogueChoice choice)
+        private static async Task ComeInAsync(GameSession session, DialogueChoice choice)
         {
-            var session = SessionContext.Current;
             await ComesInAsync(session, choice.ShowsNpc);
             foreach (int npc in choice.AlsoShows) await ComesInAsync(session, npc);
         }
@@ -1175,12 +1109,11 @@ namespace Jondo.Unity.Server.Handlers
             long mapId = session.MapId;
             var spawn = Npcs.OnMap(mapId).FirstOrDefault(s => s.NpcId == npcId);
             if (spawn == null || (!includeQuestActors && CriterionActors.FollowsQuestState(spawn))) return;
-            await session.SendAsync(MapActorMessages.NpcShown(spawn, mapId));
+            await session.SendAsync(MapActorMessages.NpcShown(session, spawn, mapId));
         }
 
         private static async Task ComesInAndSpeaksAsync(GameSession session, int npcId, long thenLine = 0)
         {
-            var stream = session.Stream;
             long mapId = session.MapId;
             // Coming in is appearing: one who hides until then (Ramy in the conduits of the palace's
             // kitchen) stands on the map for nobody before his entrance.
@@ -1192,7 +1125,7 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
 
-            await session.SendAsync(MapActorMessages.NpcShown(spawn, mapId));
+            await session.SendAsync(MapActorMessages.NpcShown(session, spawn, mapId));
 
             var escrito = NpcDialogues.For(npcId, mapId);
             var line = escrito == null ? null : thenLine != 0 ? escrito.Line(thenLine) : OpeningFor(escrito);
@@ -1201,9 +1134,7 @@ namespace Jondo.Unity.Server.Handlers
             if (line == null) return;
 
             await session.SendAsync(new Game.NpcDialogCreationEvent(mapId, checked((int)spawn.ContextualId)));
-            SessionContext.State.OpenDialogueNpcId = npcId;
-            SessionContext.State.OpenDialogueMapId = mapId;
-            SessionContext.State.OpenDialogueMessage = line.Message;
+            SetDialogue(session, npcId, mapId, line.Message);
             await PreguntarAsync(session, line.Message, LasQueTocan(session, line, escrito, npcId), Npcs.TemplateOf(npcId), line);
             await Managers.Quests.OnTalkingToAsync(session, npcId);
             Console.WriteLine($"[NPC] {npcId} comes in and speaks: question {line.Message}.");
@@ -1217,7 +1148,7 @@ namespace Jondo.Unity.Server.Handlers
         internal static bool SeLeOfrece(Jondo.Unity.World.Content.DialogueChoice choice)
             => SeLeOfrece(SessionContext.Current, choice);
 
-        private static bool SeLeOfrece(GameSession session, DialogueChoice choice)
+        internal static bool SeLeOfrece(GameSession session, DialogueChoice choice)
             => ChoiceBlocker(session, choice, session.State.OpenDialogueNpcId) == null;
 
         internal static string? DialogueDebugBlocker(DialogueChoice choice, int npcId)
@@ -1477,10 +1408,11 @@ namespace Jondo.Unity.Server.Handlers
         /// </remarks>
         internal static async Task<bool> ComprarAsync(GameSession session, DialogueChoice choice)
         {
-            if (GameState.Kamas < choice.BuysPrice)
+            var state = session.State;
+            if (state.Kamas < choice.BuysPrice)
             {
                 Console.WriteLine($"[NPC] Not enough for {choice.BuysItem}: it costs " +
-                                  $"{choice.BuysPrice} and they have {GameState.Kamas}.");
+                                  $"{choice.BuysPrice} and they have {state.Kamas}.");
                 // No capture refuses a payment to an NPC; the client's own «No tienes suficientes
                 // kamas para poder realizar esta acción.» says it, where «No tienes el objeto
                 // necesario.» used to.
@@ -1490,9 +1422,9 @@ namespace Jondo.Unity.Server.Handlers
 
             if (choice.BuysPrice > 0)
             {
-                GameState.Kamas -= choice.BuysPrice;
-                DatabaseManager.SaveCurrentCharacter();
-                await session.SendAsync(new Game.KamasUpdateEvent(GameState.Kamas));
+                state.Kamas -= choice.BuysPrice;
+                DatabaseManager.SaveCharacter(state);
+                await session.SendAsync(new Game.KamasUpdateEvent(state.Kamas));
             }
 
             // A price with nothing to hand over is a fee: Nacf Virgilio's hundred kamas to be
@@ -1501,7 +1433,7 @@ namespace Jondo.Unity.Server.Handlers
             {
                 if (choice.BuysPrice > 0)
                     await session.SendAsync(InfoMessages.Message(InfoMessages.KamasLost, choice.BuysPrice.ToString(CultureInfo.InvariantCulture)));
-                Console.WriteLine($"[NPC] Charged a fee of {choice.BuysPrice} kamas; {GameState.Kamas} left.");
+                Console.WriteLine($"[NPC] Charged a fee of {choice.BuysPrice} kamas; {state.Kamas} left.");
                 return true;
             }
 
@@ -1519,7 +1451,7 @@ namespace Jondo.Unity.Server.Handlers
             await session.SendAsync(InfoMessages.ItemChange(InfoMessages.ItemGained, choice.BuysCount, choice.BuysItem));
 
             Console.WriteLine($"[NPC] Sold {choice.BuysCount}x{choice.BuysItem} for " +
-                              $"{choice.BuysPrice} kamas; {GameState.Kamas} left.");
+                              $"{choice.BuysPrice} kamas; {state.Kamas} left.");
             return true;
         }
 
@@ -1574,7 +1506,7 @@ namespace Jondo.Unity.Server.Handlers
                 await Managers.CharacterRewards.GiveKamasAsync(session.Stream, choice.GivesKamas);
                 // A continuing reply returns before any later character save. Its one-time
                 // mark is already durable, so persist the purse before sending the next question.
-                DatabaseManager.SaveCurrentCharacter();
+                DatabaseManager.SaveCharacter(session.State);
             }
             foreach (var (item, count) in items)
             {
@@ -1685,17 +1617,15 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         /// <summary>There stops being an open conversation.</summary>
-        private static void CerrarConversacion()
+        private static GameSession? CerrarConversacion(GameSession session)
         {
-            if (SessionContext.State.OpenDialogueNpcId == Church.Priest)
-                Church.Cancel(SessionContext.Current);
-            SessionContext.State.OpenDialogueNpcId = 0;
-            SessionContext.State.OpenDialogueMapId = 0;
-            SessionContext.State.OpenDialogueMessage = 0;
-            SessionContext.State.DialogueBehind = 0;
-            SessionContext.State.TalkFollowing = new TalkFollowing();
-            SessionContext.State.LastNpcQuestion = 0;
-            SessionContext.State.LastNpcReplies = Array.Empty<long>();
+            var waiting = session.State.OpenDialogueNpcId == Church.Priest ? Church.Cancel(session) : null;
+            SetDialogue(session, 0, 0, 0);
+            session.State.DialogueBehind = 0;
+            session.State.TalkFollowing = new TalkFollowing();
+            session.State.LastNpcQuestion = 0;
+            session.State.LastNpcReplies = Array.Empty<long>();
+            return waiting;
         }
 
         /// <summary>Goes on from a reply of a talk left half way (<see cref="DialogueResume"/>), doing none of what it did the first time.</summary>
@@ -1735,10 +1665,11 @@ namespace Jondo.Unity.Server.Handlers
         {
             using var context = SessionContext.Push(session);
             var stream = session.Stream;
+            var state = session.State;
             long reply = request.ReplyId;
             bool Offered(DialogueChoice choice) => SeLeOfrece(session, choice);
 
-            if (session.State.OpenDialogueNpcId == Church.Priest && session.State.OpenDialogueMapId == Church.Map)
+            if (state.OpenDialogueNpcId == Church.Priest && state.OpenDialogueMapId == Church.Map)
             {
                 await Church.ReplyAsync(session, reply);
                 return;
@@ -1755,33 +1686,33 @@ namespace Jondo.Unity.Server.Handlers
             if (await StatueGateAsync(session, reply)) return;
 
             // A reply of another of his greetings, on screen because another quest needs it: the talk goes on from there.
-            DialogueResume.GoToItsLine(session.State, reply);
+            DialogueResume.GoToItsLine(state, reply);
 
             // A reply already said, on screen because the talk was left half way: it only goes on.
             if (await SayAgainAsync(session, reply)) return;
 
             // A reply that starts a fight (content/fights/npc_fights.json): the tutorial's chafers.
-            long talkedOn = SessionContext.State.OpenDialogueMapId != 0 ? SessionContext.State.OpenDialogueMapId : SessionContext.State.MapId;
+            long talkedOn = state.OpenDialogueMapId != 0 ? state.OpenDialogueMapId : session.MapId;
             // The repeatable gathering sites use the same actual dialogue reply for both outcomes.
-            var site = NpcHarvests.At(talkedOn, SessionContext.State.OpenDialogueNpcId);
+            var site = NpcHarvests.At(talkedOn, state.OpenDialogueNpcId);
             if (site != null && site.Reply == reply)
             {
                 var choice = NpcDialogues.For(site.Npc, talkedOn)
-                    ?.Line(SessionContext.State.OpenDialogueMessage)?.Choice(reply, Offered);
+                    ?.Line(state.OpenDialogueMessage)?.Choice(reply, Offered);
                 bool offered = choice != null && Offered(choice) &&
-                    SessionContext.State.LastNpcReplies.Contains(reply) && NpcHarvests.Eligible(session,site);
+                    state.LastNpcReplies.Contains(reply) && NpcHarvests.Eligible(session,site);
                 await CloseAsync(session);
                 if (offered) await NpcHarvests.CollectAsync(session,site);
                 return;
             }
-            var npcFight = NpcFights.For(SessionContext.State.OpenDialogueNpcId, talkedOn, reply);
+            var npcFight = NpcFights.For(state.OpenDialogueNpcId, talkedOn, reply);
             // The same reply offered as a step further for one character and a fight for another --
             // the guardian of the bridge of death's right and wrong answers --: the one offered here
             // goes on to a line, so it is the conversation and not the fight.
             if (npcFight != null)
             {
-                var offered = NpcDialogues.For(SessionContext.State.OpenDialogueNpcId, SessionContext.State.OpenDialogueMapId)
-                                          ?.Line(SessionContext.State.OpenDialogueMessage)?.Choice(reply, Offered);
+                var offered = NpcDialogues.For(state.OpenDialogueNpcId, state.OpenDialogueMapId)
+                                          ?.Line(state.OpenDialogueMessage)?.Choice(reply, Offered);
                 if (offered != null && offered.Next != 0 && offered.Criterion.Length > 0) npcFight = null;
                 // And a fight that only breaks out now and then: the rest of the times the reply does
                 // what its row says (the Branche pérenne lets its twig be broken off).
@@ -1791,20 +1722,19 @@ namespace Jondo.Unity.Server.Handlers
             {
                 // Only a reply this character is offered: Klaus Konbah's fight of «Eterno descanso»
                 // started from a reply sent by hand before the holy water had called him up.
-                var fightLine = NpcDialogues.For(SessionContext.State.OpenDialogueNpcId,
-                                                 SessionContext.State.OpenDialogueMapId)
-                                            ?.Line(SessionContext.State.OpenDialogueMessage);
+                var fightLine = NpcDialogues.For(state.OpenDialogueNpcId, state.OpenDialogueMapId)
+                                            ?.Line(state.OpenDialogueMessage);
                 var fightChoice = fightLine?.Choice(reply, Offered);
                 if (npcFight.WagerKamas != 0 && (fightChoice == null || !session.State.LastNpcReplies.Contains(reply)
                     || session.State.FightId != 0 || session.State.Kamas < npcFight.WagerKamas))
                 {
-                    await CloseAsync(stream);
+                    await CloseAsync(session);
                     return;
                 }
                 if (fightChoice != null && !Offered(fightChoice))
                 {
                     Console.WriteLine($"[NPC] Fight reply {reply} is not offered on line {fightLine!.Message} to this character; ignored.");
-                    await CloseAsync(stream);
+                    await CloseAsync(session);
                     return;
                 }
                 // And what the reply does besides, before the fight takes the character away: «Ve a
@@ -1851,7 +1781,7 @@ namespace Jondo.Unity.Server.Handlers
 
             // Did a luminomachine answer? Neither quests nor written tree: what each of its answers
             // does is said by the answer itself.
-            if (SessionContext.State.OpenDialogueNpcId == Luminomachine.NpcId &&
+            if (state.OpenDialogueNpcId == Luminomachine.NpcId &&
                 Luminomachine.Owns(reply))
             {
                 await MachineReplyAsync(session, reply);
@@ -1859,47 +1789,47 @@ namespace Jondo.Unity.Server.Handlers
             }
 
             // Belladona: the rules bring her pieces out; the challenge, her game; the rest, goodbye.
-            if (SessionContext.State.OpenDialogueNpcId == Managers.GuildRaidEfedra.Npc && Managers.GuildRaidEfedra.Owns(reply))
+            if (state.OpenDialogueNpcId == Managers.GuildRaidEfedra.Npc && Managers.GuildRaidEfedra.Owns(reply))
             {
                 if (reply == Managers.GuildRaidEfedra.AskRules)
                 {
-                    var (question, replies) = await Managers.GuildRaidEfedra.RulesAsync(GameState.CharacterId);
-                    SessionContext.State.OpenDialogueMessage = question;
+                    var (question, replies) = await Managers.GuildRaidEfedra.RulesAsync(session.CharacterId);
+                    state.OpenDialogueMessage = question;
                     await PreguntarAsync(session, question, replies);
                     return;
                 }
                 await CloseAsync(session);
                 if (reply == Managers.GuildRaidEfedra.Challenge)
-                    await Managers.GuildRaidEfedra.ChallengeAsync(stream, GameState.CharacterId);
+                    await Managers.GuildRaidEfedra.ChallengeAsync(stream, session.CharacterId);
                 return;
             }
 
             // And the same for the raid chest.
-            if (SessionContext.State.OpenDialogueNpcId == RaidChest.NpcId && RaidChest.Owns(reply))
+            if (state.OpenDialogueNpcId == RaidChest.NpcId && RaidChest.Owns(reply))
             {
-                await ChestReplyAsync(stream, reply);
+                await ChestReplyAsync(session, reply);
                 return;
             }
 
             // And the kanojedo's master puch.
-            if (SessionContext.State.OpenDialogueNpcId == Kanojedo.MasterNpc && Kanojedo.Owns(reply))
+            if (state.OpenDialogueNpcId == Kanojedo.MasterNpc && Kanojedo.Owns(reply))
             {
-                await MasterReplyAsync(stream, reply);
+                await MasterReplyAsync(session, reply);
                 return;
             }
 
             // Gargandias's altar and the titan (GargandiasHandler): a reply that moves the player
             // closes first, as every teleporting reply does.
-            if (GargandiasHandler.Owns(SessionContext.State.OpenDialogueNpcId))
+            if (GargandiasHandler.Owns(state.OpenDialogueNpcId))
             {
-                var (sentence, choices, then) = await GargandiasHandler.ReplyAsync(stream, SessionContext.State.OpenDialogueNpcId, reply);
+                var (sentence, choices, then) = await GargandiasHandler.ReplyAsync(stream, state.OpenDialogueNpcId, reply);
                 if (sentence == 0)
                 {
                     await CloseAsync(session);
                     if (then is { } where) await TeleportHandler.ToMapAsync(session, where.Map, where.Cell);
                     return;
                 }
-                SessionContext.State.OpenDialogueMessage = sentence;
+                state.OpenDialogueMessage = sentence;
                     await PreguntarAsync(session, sentence, choices);
                 return;
             }
@@ -1920,24 +1850,24 @@ namespace Jondo.Unity.Server.Handlers
             }
 
             // The alignment's two NPCs (AlignmentHandler).
-            if (AlignmentHandler.Owns(SessionContext.State.OpenDialogueNpcId))
+            if (AlignmentHandler.Owns(state.OpenDialogueNpcId))
             {
-                var (question, replies) = await AlignmentHandler.ReplyAsync(stream, SessionContext.State.OpenDialogueNpcId, reply);
+                var (question, replies) = await AlignmentHandler.ReplyAsync(stream, state.OpenDialogueNpcId, reply);
                 if (question == 0)
                 {
                     await CloseAsync(session);
                     return;
                 }
-                SessionContext.State.OpenDialogueMessage = question;
+                state.OpenDialogueMessage = question;
                     await PreguntarAsync(session, question, replies);
                 return;
             }
 
             // Ontoral Zo's (AlmanaxOfferingHandler).
             // The three replies about Sadida use the regular, criterion-checked dialogue tree.
-            if (AlmanaxOfferingHandler.Owns(SessionContext.State.OpenDialogueNpcId)
-                && !(SessionContext.State.OpenDialogueMessage == AlmanaxOfferingHandler.Welcome && reply == 51739)
-                && SessionContext.State.OpenDialogueMessage is not (39767 or 39768))
+            if (AlmanaxOfferingHandler.Owns(state.OpenDialogueNpcId)
+                && !(state.OpenDialogueMessage == AlmanaxOfferingHandler.Welcome && reply == 51739)
+                && state.OpenDialogueMessage is not (39767 or 39768))
             {
                 var (question, replies, texts) = await AlmanaxOfferingHandler.ReplyAsync(stream, reply);
                 if (question == 0)
@@ -1945,14 +1875,14 @@ namespace Jondo.Unity.Server.Handlers
                     await CloseAsync(session);
                     return;
                 }
-                SessionContext.State.OpenDialogueMessage = question;
+                state.OpenDialogueMessage = question;
                     await PreguntarAsync(session, question, replies, lineParameters: texts);
                 return;
             }
 
             // A jailer's: a criminal handed over, or his news paid for.
-            var wanted = await WantedHandler.ReplyAsync(stream, SessionContext.State.OpenDialogueNpcId,
-                SessionContext.State.OpenDialogueMapId != 0 ? SessionContext.State.OpenDialogueMapId : SessionContext.State.MapId,
+            var wanted = await WantedHandler.ReplyAsync(session, state.OpenDialogueNpcId,
+                state.OpenDialogueMapId != 0 ? state.OpenDialogueMapId : session.MapId,
                 reply);
             if (wanted is { } next)
             {
@@ -1961,17 +1891,17 @@ namespace Jondo.Unity.Server.Handlers
                     await CloseAsync(session);
                     return;
                 }
-                SessionContext.State.OpenDialogueMessage = next.Question;
+                state.OpenDialogueMessage = next.Question;
                     await PreguntarAsync(session, next.Question, next.Replies);
                 return;
             }
 
             // The bank's reply: the dialogue closes and the bank opens behind it, frames 79-84 of
             // the bank capture. See BankHandler.
-            var banker = Bankers.Of(SessionContext.State.OpenDialogueNpcId);
+            var banker = Bankers.Of(state.OpenDialogueNpcId);
             if (banker != null && reply == banker.Consult)
             {
-                CerrarConversacion();
+                CerrarConversacion(session);
                 await BankHandler.OpenAsync(session);
                 return;
             }
@@ -2015,9 +1945,8 @@ namespace Jondo.Unity.Server.Handlers
             // only then does the ief with quest 2432 come out.
             // Does this particular answer give a quest? The written tree says so. If there is no tree,
             // the old rule applies: any answer of the sentence the step names.
-            var frase = NpcDialogues.For(SessionContext.State.OpenDialogueNpcId,
-                                         SessionContext.State.OpenDialogueMapId)
-                                    ?.Line(SessionContext.State.OpenDialogueMessage);
+            var frase = NpcDialogues.For(state.OpenDialogueNpcId, state.OpenDialogueMapId)
+                                    ?.Line(state.OpenDialogueMessage);
             var elegidaAhora = frase?.Choice(reply, Offered);
 
             // A reply the line has but does not offer this character is not his to choose: the real
@@ -2025,13 +1954,13 @@ namespace Jondo.Unity.Server.Handlers
             if (elegidaAhora != null && !Offered(elegidaAhora))
             {
                 Console.WriteLine($"[NPC] Reply {reply} is not offered on line {frase!.Message} to this character; ignored.");
-                await CloseAsync(stream);
+                await CloseAsync(session);
                 return;
             }
 
             // What the companions at his step lack for it, out of the team's bags: all of them or nobody,
             // and before the reply has cost anything.
-            var shared = elegidaAhora == null ? null : new SharedReply(session, SessionContext.State.OpenDialogueNpcId, elegidaAhora);
+            var shared = elegidaAhora == null ? null : new SharedReply(session, state.OpenDialogueNpcId, elegidaAhora);
             if (shared != null && !await shared.PoolAsync())
             {
                 await CloseAsync(session);
@@ -2043,14 +1972,14 @@ namespace Jondo.Unity.Server.Handlers
                 elegidaAhora = elegidaAhora.ResolveTrade(gid => Managers.Equipment.HowMany(session, gid));
                 if (elegidaAhora == null)
                 {
-                    await CloseAsync(stream);
+                    await CloseAsync(session);
                     return;
                 }
             }
 
-            if (elegidaAhora != null && SessionContext.State.OpenDialogueNpcId == 1527 && reply is 14855 or 11836)
+            if (elegidaAhora != null && state.OpenDialogueNpcId == 1527 && reply is 14855 or 11836)
                 await KwismasRace.StopAsync(session);
-            if (elegidaAhora != null && SessionContext.State.OpenDialogueNpcId == 1232 && reply == 7608)
+            if (elegidaAhora != null && state.OpenDialogueNpcId == 1232 && reply == 7608)
                 await KwismasOrders.IssueAsync(session, exchange: true);
 
             // Crocuzko's native sacrificial dance charges energy only after this
@@ -2079,16 +2008,16 @@ namespace Jondo.Unity.Server.Handlers
                 && elegidaAhora.TakesAll.Any(i => Managers.Equipment.HowMany(session, i) < elegidaAhora.TakesCount))
             {
                 var falta = elegidaAhora.RefusedNext == 0 ? null
-                    : NpcDialogues.For(SessionContext.State.OpenDialogueNpcId, SessionContext.State.OpenDialogueMapId)
+                    : NpcDialogues.For(state.OpenDialogueNpcId, state.OpenDialogueMapId)
                                   ?.Line(elegidaAhora.RefusedNext);
                 if (falta == null)
                 {
-                    await CloseAsync(stream);
+                    await CloseAsync(session);
                     return;
                 }
-                SessionContext.State.OpenDialogueMessage = falta.Message;
+                state.OpenDialogueMessage = falta.Message;
                 await PreguntarAsync(session, falta.Message, LasQueTocan(session, falta),
-                                     Npcs.TemplateOf(SessionContext.State.OpenDialogueNpcId), falta);
+                                     Npcs.TemplateOf(state.OpenDialogueNpcId), falta);
                 Console.WriteLine($"[NPC] Reply {reply}: something to hand over is missing; line {falta.Message}.");
                 return;
             }
@@ -2107,30 +2036,30 @@ namespace Jondo.Unity.Server.Handlers
             // took the kamas and left the character where he was, 2026-11-23).
             if (elegidaAhora != null && elegidaAhora.TeleportPassage != 0 && elegidaAhora.BuysPrice > 0)
             {
-                long aqui = SessionContext.State.OpenDialogueMapId != 0 ? SessionContext.State.OpenDialogueMapId : SessionContext.State.MapId;
-                if (!TeleportManager.TryGetNpcPassage(aqui, elegidaAhora.TeleportPassage, SessionContext.State.OpenDialogueNpcId, out _))
+                long aqui = state.OpenDialogueMapId != 0 ? state.OpenDialogueMapId : session.MapId;
+                if (!TeleportManager.TryGetNpcPassage(aqui, elegidaAhora.TeleportPassage, state.OpenDialogueNpcId, out _))
                 {
                     Console.WriteLine($"[NPC] Passage {elegidaAhora.TeleportPassage} does not leave from {aqui}: nothing charged.");
-                    await CloseAsync(stream);
+                    await CloseAsync(session);
                     return;
                 }
             }
 
-            if (elegidaAhora != null && SessionContext.State.LastNpcReplies.Contains(reply))
-                await FleasterHideAndSeek.OnReplyAsync(session, SessionContext.State.OpenDialogueNpcId, talkedOn, reply);
-            if (elegidaAhora != null && SessionContext.State.OpenDialogueNpcId == 7467
-                && SessionContext.State.LastNpcReplies.Contains(reply))
+            if (elegidaAhora != null && state.LastNpcReplies.Contains(reply))
+                await FleasterHideAndSeek.OnReplyAsync(session, state.OpenDialogueNpcId, talkedOn, reply);
+            if (elegidaAhora != null && state.OpenDialogueNpcId == 7467
+                && state.LastNpcReplies.Contains(reply))
                 await Minawax.ThrowAsync(session, reply);
 
             // DPLN «Le serveur est actuellement en cours de maintenance». Selecting
             // the original resets the attempt. The pessimistic second report only
             // repeats the second circuit. Never act on a stale or forged reply.
-            if (elegidaAhora != null && SessionContext.State.LastNpcReplies.Contains(reply)
-                && Quests.Log?.Active(2109) == true)
+            if (elegidaAhora != null && state.LastNpcReplies.Contains(reply)
+                && state.Quests?.Active(2109) == true)
             {
                 if (elegidaAhora.TeleportsTo == 200802308 && reply is 49945 or 49947 or 49949 or 49951 or 49953 or 49955 or 64264)
                     await Quests.AbandonAttemptAsync(session, 2109);
-                else if (reply == 50016 && SessionContext.State.OpenDialogueNpcId == 5138)
+                else if (reply == 50016 && state.OpenDialogueNpcId == 5138)
                     await Quests.RepeatMarketCircuitAsync(session);
             }
 
@@ -2146,13 +2075,13 @@ namespace Jondo.Unity.Server.Handlers
                 // With a refusal line written, it is that line instead: the Turist-A promoter's «no
                 // puedo venderte un billete por menos 1000 kamas», with its own replies.
                 var unpaidLine = !sinPagar || elegidaAhora.RefusedNext == 0 ? null
-                    : NpcDialogues.For(SessionContext.State.OpenDialogueNpcId, SessionContext.State.OpenDialogueMapId)
+                    : NpcDialogues.For(state.OpenDialogueNpcId, state.OpenDialogueMapId)
                                   ?.Line(elegidaAhora.RefusedNext);
                 if (unpaidLine != null)
                 {
-                    SessionContext.State.OpenDialogueMessage = unpaidLine.Message;
+                    state.OpenDialogueMessage = unpaidLine.Message;
                     await PreguntarAsync(session, unpaidLine.Message, LasQueTocan(session, unpaidLine),
-                                         Npcs.TemplateOf(SessionContext.State.OpenDialogueNpcId), unpaidLine);
+                                         Npcs.TemplateOf(state.OpenDialogueNpcId), unpaidLine);
                     Console.WriteLine($"[NPC] Reply {reply}: not enough kamas; line {unpaidLine.Message}.");
                     return;
                 }
@@ -2181,12 +2110,12 @@ namespace Jondo.Unity.Server.Handlers
             // brings: Maewin the gull bowed to is the goddess at once («Nordalie»), with no step
             // done. One the reply makes speak («thenNpc») is drawn as he comes in to
             // do it, and a scene that names who leaves («hidesNpcs») takes them off itself, below.
-            if (elegidaAhora != null && elegidaAhora.Marks != 0 && !SessionContext.State.ElementsUsed.Contains(elegidaAhora.Marks))
+            if (elegidaAhora != null && elegidaAhora.Marks != 0 && !state.ElementsUsed.Contains(elegidaAhora.Marks))
             {
                 await using var npcChanges = elegidaAhora.ThenNpc == 0 && elegidaAhora.HidesNpcs.Count == 0
                     ? CriterionActors.TrackQuestNpcs(session) : null;
-                SessionContext.State.ElementsUsed.Add(elegidaAhora.Marks);
-                DatabaseManager.RememberElement(GameState.CharacterId, elegidaAhora.Marks);
+                state.ElementsUsed.Add(elegidaAhora.Marks);
+                DatabaseManager.RememberElement(session.CharacterId, elegidaAhora.Marks);
                 await Quests.RedrawElementsAfterMarkAsync(session, elegidaAhora.Marks);
                 await Managers.Achievements.AfterMarkAsync(session, elegidaAhora.Marks);
                 if (elegidaAhora.Marks == Managers.AerafalAuspices.LastAudience)
@@ -2200,8 +2129,8 @@ namespace Jondo.Unity.Server.Handlers
                 await using var npcChanges = CriterionActors.TrackQuestNpcs(session);
                 foreach (int wiped in elegidaAhora.Unmarks)
                 {
-                    SessionContext.State.ElementsUsed.Remove(wiped);
-                    DatabaseManager.ForgetElements(GameState.CharacterId, wiped, wiped);
+                    state.ElementsUsed.Remove(wiped);
+                    DatabaseManager.ForgetElements(session.CharacterId, wiped, wiped);
                 }
             }
 
@@ -2294,7 +2223,7 @@ namespace Jondo.Unity.Server.Handlers
             // A reply that does a conversation objective: before the next line when it goes on,
             // after the window closes when it ends it -- «He neutralizado a la rata.» is kld, then
             // lqn 56 and ied 1633 in the capture.
-            int questNpcId = SessionContext.State.OpenDialogueNpcId;
+            int questNpcId = state.OpenDialogueNpcId;
             if (questNpcId == 3816 && elegidaAhora?.Quest == KolossiumSouls.Quest)
             {
                 if (reply == 78021 && !await KolossiumSouls.TradeAsync(session)) return;
@@ -2324,7 +2253,7 @@ namespace Jondo.Unity.Server.Handlers
                 {
                     await GiveFromReplyAsync(session, elegidaAhora);
                     // And whoever comes in as it is said (Abel Hoz at the bank).
-                    if (elegidaAhora.ShowsNpc != 0) await ComeInAsync(elegidaAhora);
+                    if (elegidaAhora.ShowsNpc != 0) await ComeInAsync(session, elegidaAhora);
                 }
             }
             else if (elegidaAhora != null && (elegidaAhora.Gives != 0 || elegidaAhora.AlsoGives.Count > 0 || elegidaAhora.GiftStacks.Count > 0
@@ -2383,7 +2312,7 @@ namespace Jondo.Unity.Server.Handlers
                 await session.SendAsync(CompassItemHandler.PointAt(elegidaAhora.Compass[0], elegidaAhora.Compass[1],
                     elegidaAhora.Compass.Count > 2 && elegidaAhora.Compass[2] == 4 ? Game.CompassType.Quest : Game.CompassType.Simple));
             // A pact of Pandala points it at the next resource of its region (NpcHarvests).
-            if (elegidaAhora != null && !sinPagar) await NpcHarvests.PointAsync(session, talkedOn, SessionContext.State.OpenDialogueNpcId, reply);
+            if (elegidaAhora != null && !sinPagar) await NpcHarvests.PointAsync(session, talkedOn, state.OpenDialogueNpcId, reply);
 
             if (elegidaAhora != null && !sinPagar && questNpcId == VulkaniaShells.Thomas && reply is 12683 or 12684 or 9129)
                 await VulkaniaShells.SettleAsync(session, elegidaAhora.Quest, (int)reply);
@@ -2397,14 +2326,14 @@ namespace Jondo.Unity.Server.Handlers
 
             // A wrong reply the NPC sulks at: Gorco's cauldron.
             if (elegidaAhora != null && elegidaAhora.Sulks > 0)
-                Managers.NpcSulks.Start(SessionContext.State.CharacterId, SessionContext.State.OpenDialogueNpcId, elegidaAhora.Sulks, elegidaAhora.WalksOff);
+                Managers.NpcSulks.Start(session.CharacterId, state.OpenDialogueNpcId, elegidaAhora.Sulks, elegidaAhora.WalksOff);
             if (elegidaAhora is { Sulks: > 0, WalksOff: true })
-                await WalksOffAsync(session, talkedOn, SessionContext.State.OpenDialogueNpcId, elegidaAhora.Sulks);
+                await WalksOffAsync(session, talkedOn, state.OpenDialogueNpcId, elegidaAhora.Sulks);
 
             // Somebody who comes in on a reply that does no objective: Vey Gana's «Darle los
             // ingredientes.» draws the country doll out of the barn.
             if (elegidaAhora != null && elegidaAhora.Completes == 0 && elegidaAhora.ShowsNpc != 0)
-                await ComeInAsync(elegidaAhora);
+                await ComeInAsync(session, elegidaAhora);
 
             int startsAfterClosing = 0;
             // A quest the reply ends there and then, with nothing paid: the goblin sold to the mulou of
@@ -2425,7 +2354,7 @@ namespace Jondo.Unity.Server.Handlers
             }
             else if (frase == null)
             {
-                await Managers.Quests.OnReplyAsync(session, SessionContext.State.OpenDialogueMessage);
+                await Managers.Quests.OnReplyAsync(session, state.OpenDialogueMessage);
             }
 
             // And an objective that is this very reply: Noken wishing the character luck.
@@ -2452,7 +2381,7 @@ namespace Jondo.Unity.Server.Handlers
             if (await DungeonHandler.AtTheDoorAsync(session, dondeHabla, reply, puertaEscrita,
                     puertaEscrita.Length > 0 ? elegidaAhora!.Dungeon : 0))
             {
-                CerrarConversacion();
+                CerrarConversacion(session);
                 if (elegidaAhora != null && elegidaAhora.Door.Length > 0 && elegidaAhora.TakesAll.Count > 0)
                     await TakeAllAsync(session, elegidaAhora);
                 // Going in can be what hands a quest over: Klasmor's «Criptología», at Kardorim's
@@ -2471,9 +2400,9 @@ namespace Jondo.Unity.Server.Handlers
 
             if (elegidaAhora != null && elegidaAhora.TeleportPassage != 0)
             {
-                if (SessionContext.State.IsInFight || SessionContext.State.MapId != dondeHabla ||
+                if (state.IsInFight || session.MapId != dondeHabla ||
                     !TeleportManager.TryGetNpcPassage(dondeHabla, elegidaAhora.TeleportPassage,
-                        SessionContext.State.OpenDialogueNpcId, out var passage))
+                        state.OpenDialogueNpcId, out var passage))
                 {
                     Console.WriteLine($"[NPC] Passage {elegidaAhora.TeleportPassage} does not belong to this dialogue.");
                     return;
@@ -2486,7 +2415,7 @@ namespace Jondo.Unity.Server.Handlers
 
             // Food explicitly offered in the Almanax rescue dialogues. It changes no quest,
             // costs nothing, and is only applied after the current reply has been validated.
-            if (elegidaAhora is { RestoresLife: true } && !SessionContext.State.IsInFight && !sinPagar)
+            if (elegidaAhora is { RestoresLife: true } && !state.IsInFight && !sinPagar)
             {
                 Managers.RestingLife.Clear(session.CharacterId);
                 await CharacteristicsMessages.Live.SendAsync(session);
@@ -2524,7 +2453,7 @@ namespace Jondo.Unity.Server.Handlers
                     // Where he came from, which is what was noted on entering. If there is no note -- somebody
                     // who got there on his own, or a freshly started server -- he is left at the well's
                     // entrance instead of being left locked in, which is what used to happen.
-                    adonde = Managers.Dreams.DeDondeViene(GameState.CharacterId).Mapa;
+                    adonde = Managers.Dreams.DeDondeViene(session.CharacterId).Mapa;
                     if (adonde == 0) adonde = Managers.Dreams.MapaDelPozo;
                 }
 
@@ -2532,7 +2461,7 @@ namespace Jondo.Unity.Server.Handlers
 
                 // Warko's brew: a soul before the map change, so the map he lands on draws him as one.
                 if (elegidaAhora.PhantomPhoenix != 0)
-                    PhantomHandler.Become(GameState.CharacterId, elegidaAhora.PhantomPhoenix);
+                    PhantomHandler.Become(session.CharacterId, elegidaAhora.PhantomPhoenix);
 
                 if (adonde == session.MapId)
                 {
@@ -2542,7 +2471,7 @@ namespace Jondo.Unity.Server.Handlers
                 else
                     await WorldMoveHandler.TeleportAsync(session, adonde, elegidaAhora.TeleportCell);
                 Console.WriteLine($"[NPC] Reply {reply}: leads to map {adonde}.");
-                if (elegidaAhora.PhantomPhoenix != 0) await PhantomHandler.TellAsync(SessionContext.Current);
+                if (elegidaAhora.PhantomPhoenix != 0) await PhantomHandler.TellAsync(session);
 
                 // The orbalantir's, after the map change: the mutation taken away or given.
                 if (elegidaAhora.EndsMutation) await MutationHandler.EndAsync(session);
@@ -2558,14 +2487,14 @@ namespace Jondo.Unity.Server.Handlers
             // got the line of a paid one with no primaton.
             if (await SeguirLaConversacionAsync(session, reply, elegidaAhora)) return;
 
-            int spokenTo = SessionContext.State.OpenDialogueNpcId;
-            long spokenOn = SessionContext.State.OpenDialogueMapId != 0 ? SessionContext.State.OpenDialogueMapId : SessionContext.State.MapId;
+            int spokenTo = state.OpenDialogueNpcId;
+            long spokenOn = state.OpenDialogueMapId != 0 ? state.OpenDialogueMapId : session.MapId;
             await CloseAsync(session);
 
             // The NPC goes from the map as the window shuts («leaves»): the larva caught. Only for
             // this character, as the mark the reply left only hides it from him.
             // And whoever goes with him («alsoLeaves»): the dummy the sacurador was healing.
-            if (elegidaAhora != null && spokenOn == SessionContext.State.MapId)
+            if (elegidaAhora != null && spokenOn == session.MapId)
             {
                 var going = (elegidaAhora.Leaves ? new[] { spokenTo } : Array.Empty<int>()).Concat(elegidaAhora.AlsoLeaves);
                 foreach (int npc in going)
@@ -2577,7 +2506,7 @@ namespace Jondo.Unity.Server.Handlers
             }
 
             // «Dar uma olhada no que ele tem a oferecer.»: the window shut, the shop opens.
-            if (elegidaAhora is { OpensShop: true } && spokenOn == SessionContext.State.MapId)
+            if (elegidaAhora is { OpensShop: true } && spokenOn == session.MapId)
             {
                 var seller = Npcs.Of(spokenOn).FirstOrDefault(s => s.NpcId == spokenTo);
                 if (seller != null) await OpenShopAsync(session, seller);
@@ -2596,7 +2525,7 @@ namespace Jondo.Unity.Server.Handlers
                 gaveAfterClosing = true;
                 // Whoever comes in once it is said and the window is shut: Selim Llenneb back in
                 // the vault on «Respaldar a Becky y dirigirte hacia la puerta».
-                if (elegidaAhora.ShowsNpc != 0) await ComeInAsync(elegidaAhora);
+                if (elegidaAhora.ShowsNpc != 0) await ComeInAsync(session, elegidaAhora);
             }
             if (completesAfterClosing != 0)
                 foreach (int objective in behindIt)
@@ -2630,14 +2559,14 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
 
-            GameState.Kamas += KamasMountainReward;
-            DatabaseManager.SaveCurrentCharacter();
+            state.Kamas += KamasMountainReward;
+            DatabaseManager.SaveCharacter(state);
 
-            await session.SendAsync(new Game.KamasUpdateEvent(GameState.Kamas));
+            await session.SendAsync(new Game.KamasUpdateEvent(state.Kamas));
             await session.SendAsync(InfoMessages.Message(ConnectionProtocol.KamasReceivedMessage, KamasMountainReward.ToString()));
 
             Console.WriteLine($"[NPC] The mountain of kamas pays {KamasMountainReward}; " +
-                              $"they now have {GameState.Kamas}.");
+                              $"they now have {state.Kamas}.");
         }
 
         /// <summary>
@@ -2669,7 +2598,7 @@ namespace Jondo.Unity.Server.Handlers
             if (estado.OpenDialogueNpcId == 5149 && estado.OpenDialogueMapId == 200803330)
                 next = AnkabarQuiz.Next(session, estado.OpenDialogueMessage, reply, next);
             if (estado.OpenDialogueNpcId == 7716 && estado.OpenDialogueMapId == 234753031
-                && Managers.Quests.Log?.Run(2536) is { } recipe)
+                && session.State.Quests?.Run(2536) is { } recipe)
                 next = Managers.OsavoraRecipe.Next(recipe, estado.OpenDialogueMessage, reply, next, elegida.OtherwiseNext);
 
             // A reply that goes one way or the other by luck: the Kama Baraka's lever, won or lost.
@@ -2756,7 +2685,7 @@ namespace Jondo.Unity.Server.Handlers
         /// </summary>
         public static async Task BuyAsync(GameSession session, Game.ExchangeBuyRequest request)
         {
-            using var context = SessionContext.Push(session); // Equipment and the shop state use the ambient owner.
+            using var context = SessionContext.Push(session); // NPC visibility and purchase criteria still use the current character.
             var (gid, quantity) = request;
             // Quantity is a proto3 scalar: omitted and zero both mean no valid purchase.
             if (gid == 0 || quantity <= 0 || quantity > MaxPurchase)
@@ -2765,7 +2694,7 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
 
-            if (OpenShop == 0)
+            if (!IsShopOpen(session))
             {
                 Console.WriteLine($"[NPC] Purchase of item {gid} with no shop open.");
                 return;
@@ -2780,9 +2709,10 @@ namespace Jondo.Unity.Server.Handlers
             //
             // It is checked here and not only on changing map (OpenWindows), on purpose: this does not
             // depend on the way out.
-            if (Managers.Npcs.Find(session.MapId, OpenShop) == null)
+            int vendor = session.State.OpenNpcShopNpcId;
+            if (Managers.Npcs.Find(session.MapId, session.State.OpenNpcShopId) == null)
             {
-                Console.WriteLine($"[NPC] Vendor {OpenShopNpc} is not on map " +
+                Console.WriteLine($"[NPC] Vendor {vendor} is not on map " +
                                   $"{session.MapId}: the shop closes.");
                 await CloseShopAsync(session);
                 return;
@@ -2790,18 +2720,18 @@ namespace Jondo.Unity.Server.Handlers
 
             // That the vendor who is open really has it: the catalogue is sent by us, so asking for
             // something else is not a valid purchase.
-            bool sophrie = OsatopiaSeason.IsSophrie(OpenShopNpc);
+            bool sophrie = OsatopiaSeason.IsSophrie(vendor);
             if (sophrie ? (gid!=27203 || quantity!=1 || !OsatopiaSeason.CanBuyDiploma(session))
-                : !NpcShops.CanBuy(OpenShopNpc, gid,
-                    criterion => PlayerCriteria.Met(criterion, session.MapId), ShopSubscriptionDays, quantity))
+                : !NpcShops.CanBuy(vendor, gid,
+                    criterion => PlayerCriteria.Met(criterion, session.MapId), () => ShopSubscriptionDays(session), quantity))
             {
-                Console.WriteLine($"[NPC] Vendor {OpenShopNpc} does not sell item {gid}.");
+                Console.WriteLine($"[NPC] Vendor {vendor} does not sell item {gid}.");
                 return;
             }
 
             // What is paid with here. Without a token shop it is the usual: kamas.
-            var tokenShop = sophrie ? OsatopiaSeason.DiplomaShop() : TokenShops.Of(OpenShopNpc);
-            long unit = tokenShop == null ? NpcShops.PriceOf(OpenShopNpc, gid) : TokenShops.PriceOf(tokenShop, gid);
+            var tokenShop = sophrie ? OsatopiaSeason.DiplomaShop() : TokenShops.Of(vendor);
+            long unit = tokenShop == null ? NpcShops.PriceOf(vendor, gid) : TokenShops.PriceOf(tokenShop, gid);
             long price;
             try
             {
@@ -2846,7 +2776,7 @@ namespace Jondo.Unity.Server.Handlers
             }
 
             long uid = NextUid();
-            string effects = NpcShops.PurchasedEffects(OpenShopNpc, gid, DateTimeOffset.UtcNow);
+            string effects = NpcShops.PurchasedEffects(vendor, gid, DateTimeOffset.UtcNow);
 
             if (tokenShop == null
                 ? !DatabaseManager.InsertCharacterItem(uid, session.CharacterId, gid, quantity, Equipment.Bag, effects)
@@ -2862,14 +2792,14 @@ namespace Jondo.Unity.Server.Handlers
             if (tokenShop == null)
             {
                 session.State.Kamas -= price;
-                DatabaseManager.SaveCurrentCharacter();
+                DatabaseManager.SaveCharacter(session.State);
             }
             else
             {
                 // SQLite has already paid for the item. Bring the session's two inventory views up to date.
                 Equipment.Remove(session, tokenUid, (int)price);
                 tokenLeft -= (int)price;
-                GameState.SetInventory(DatabaseManager.LoadInventory(session.CharacterId));
+                session.State.SetInventory(DatabaseManager.LoadInventory(session.CharacterId));
             }
 
             // The order is the measured one, and the two rounds of ivf/iun too: the real server sends
@@ -2910,7 +2840,7 @@ namespace Jondo.Unity.Server.Handlers
 
             Console.WriteLine(tokenShop == null
                 ? $"[NPC] Bought item {gid} x{quantity} (uid {uid}) for {price}; " +
-                  $"{GameState.Kamas} kamas left."
+                  $"{session.State.Kamas} kamas left."
                 : $"[NPC] Bought item {gid} x{quantity} (uid {uid}) for {price} token(s) " +
                   $"of {tokenShop.TokenGid}; {tokenLeft} left.");
         }
@@ -2927,17 +2857,19 @@ namespace Jondo.Unity.Server.Handlers
         /// </summary>
         internal static async Task SellAsync(GameSession session, Game.ExchangeObjectsSellRequest request)
         {
-            using var actor = SessionContext.Push(session); // Equipment and the database inventory mirror use the current character.
+            using var actor = SessionContext.Push(session); // NPC visibility still uses the current character.
+            var state = session.State;
 
-            if (OpenShop == 0 || Managers.Npcs.Find(SessionContext.State.MapId, OpenShop) == null)
+            if (!IsShopOpen(session) || Managers.Npcs.Find(session.MapId, state.OpenNpcShopId) == null)
             {
-                Console.WriteLine($"[NPC] A sale with no vendor open on map {SessionContext.State.MapId}.");
-                if (OpenShop != 0) await CloseShopAsync(session);
+                Console.WriteLine($"[NPC] A sale with no vendor open on map {session.MapId}.");
+                if (IsShopOpen(session)) await CloseShopAsync(session);
                 return;
             }
-            if (OsatopiaSeason.IsSophrie(OpenShopNpc) || TokenShops.Of(OpenShopNpc) != null)
+            int vendor = state.OpenNpcShopNpcId;
+            if (OsatopiaSeason.IsSophrie(vendor) || TokenShops.Of(vendor) != null)
             {
-                Console.WriteLine($"[NPC] Vendor {OpenShopNpc} takes tokens and buys nothing back.");
+                Console.WriteLine($"[NPC] Vendor {vendor} takes tokens and buys nothing back.");
                 return;
             }
 
@@ -2951,11 +2883,11 @@ namespace Jondo.Unity.Server.Handlers
                     || ItemBinding.BlocksTransfer(item.Effects, DateTimeOffset.UtcNow)) continue;
                 int quantity = Math.Min(wanted, item.Quantity);
                 int left = item.Quantity - quantity;
-                if (!DatabaseManager.DestroyCharacterItem(GameState.CharacterId, uid, quantity)) continue;
+                if (!DatabaseManager.DestroyCharacterItem(session.CharacterId, uid, quantity)) continue;
                 Equipment.Remove(session, uid, quantity);
 
                 long price = NpcShops.BuyBackOf(item.Template, quantity);
-                GameState.Kamas += price;
+                state.Kamas += price;
                 earned += price;
                 sold++;
 
@@ -2966,13 +2898,13 @@ namespace Jondo.Unity.Server.Handlers
             }
             if (sold == 0) return;
 
-            DatabaseManager.SaveCurrentCharacter();
-            GameState.SetInventory(DatabaseManager.LoadInventory(GameState.CharacterId));
+            DatabaseManager.SaveCharacter(state);
+            state.SetInventory(DatabaseManager.LoadInventory(session.CharacterId));
 
-            await session.SendAsync(new Game.KamasUpdateEvent(session.State.Kamas));
+            await session.SendAsync(new Game.KamasUpdateEvent(state.Kamas));
             await InventoryMessages.WeighAsync(session);
 
-            Console.WriteLine($"[NPC] Sold {sold} stack(s) to vendor {OpenShopNpc} for {earned}; {GameState.Kamas} kamas.");
+            Console.WriteLine($"[NPC] Sold {sold} stack(s) to vendor {vendor} for {earned}; {state.Kamas} kamas.");
         }
 
         /// <summary>

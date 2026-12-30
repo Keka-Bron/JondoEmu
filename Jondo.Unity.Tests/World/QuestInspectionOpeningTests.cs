@@ -496,7 +496,7 @@ public sealed class QuestInspectionOpeningTests
             Assert.Equal(1, Equipment.HowMany(session, lemonade));
             Assert.Equal(cellar, session.MapId);
             Assert.True(Npcs.VisibleNow(rat));
-            Assert.Equal(1, Count(second, MapActorMessages.NpcShown(rat, cellar)));
+            Assert.Equal(1, Count(second, MapActorMessages.NpcShown(session, rat, cellar)));
             Assert.Equal(1, Count(second, InteractiveUseMessages.Ended(barrel)));
             // The completed barrel must not regain a stale quest action.
             var after = Assert.Single(MapInteractiveMessages.Snapshot(cellar, session.AccountId).Elements,
@@ -508,7 +508,7 @@ public sealed class QuestInspectionOpeningTests
             var repeated = await FramesThroughSentinel(pipe);
             Assert.Equal(1, Equipment.HowMany(session, lemonade));
             Assert.Equal(0, Count(repeated, new QuestObjectiveValidatedEvent(quest, lure)));
-            Assert.Equal(0, Count(repeated, MapActorMessages.NpcShown(rat, cellar)));
+            Assert.Equal(0, Count(repeated, MapActorMessages.NpcShown(session, rat, cellar)));
         }
         finally { Clean(); }
     }

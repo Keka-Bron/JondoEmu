@@ -373,7 +373,7 @@ namespace Jondo.Unity.Server.Handlers
             var deposit = StorageStacks.Put(TaxCollectorStore.EquipmentPlace(tc), me, uid, 1);
             if (deposit == null) return;
             Equipment.Remove(session, deposit.FromUid, deposit.Moved);
-            RefreshInventory(me);
+            RefreshInventory(session);
             await session.SendAsync(InventoryMessages.StackRemaining(deposit.FromUid, deposit.LeftInBag));
             await session.SendAsync(EquipmentChanged(tc, true, deposit.InStorage));
         }
@@ -391,7 +391,7 @@ namespace Jondo.Unity.Server.Handlers
             var withdrawal = worn == null ? null : StorageStacks.Take(place, me, uid, Math.Max(1, worn.Quantity));
             if (withdrawal == null) return;
             Equipment.Add(session, withdrawal.InBag.Uid, withdrawal.InBag.Gid, withdrawal.Moved, Equipment.Bag, withdrawal.InBag.Effects);
-            RefreshInventory(me);
+            RefreshInventory(session);
             await session.SendAsync(withdrawal.Merged
                 ? InventoryMessages.StackRemaining(withdrawal.InBag.Uid, withdrawal.InBag.Quantity)
                 : new ObjectAddedEvent(ObjectOrigin.OriginUndefined,
@@ -399,9 +399,9 @@ namespace Jondo.Unity.Server.Handlers
             await session.SendAsync(EquipmentChanged(tc, false, worn));
         }
 
-        private static void RefreshInventory(long characterId)
+        private static void RefreshInventory(GameSession session)
         {
-            try { GameState.SetInventory(DatabaseManager.LoadInventory(characterId)); }
+            try { session.State.SetInventory(DatabaseManager.LoadInventory(session.CharacterId)); }
             catch (Exception ex) { Console.WriteLine($"[TaxCollector] The inventory list could not be read again: {ex.Message}"); }
         }
 

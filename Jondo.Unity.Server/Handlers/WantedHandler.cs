@@ -72,10 +72,9 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         /// <summary>The criminal handed over: out of the follower's slot, and the captor drawn again without him.</summary>
-        internal static async Task LetGoAsync(NetworkStream stream, WantedPosters.Criminal criminal)
+        internal static async Task LetGoAsync(GameSession session, WantedPosters.Criminal criminal)
         {
             if (criminal.Follower == 0) return;
-            var session = SessionContext.Current;
             var worn = Equipment.All(session).Where(i => i.Template == criminal.Follower
                 && BonusSlots.IsBonusSlot(i.Position)).ToList();
             foreach (var item in worn)
@@ -101,10 +100,10 @@ namespace Jondo.Unity.Server.Handlers
         /// What a jailer offers on being spoken to, before his own replies: «Livrer X.» for each
         /// criminal carried that is his to take here, and «When were they last seen?» always.
         /// </summary>
-        public static long[] OpeningReplies(int npc, long mapId)
+        public static long[] OpeningReplies(GameSession session, int npc, long mapId)
         {
             var jailer = WantedPosters.JailerOf(npc);
-            if (jailer == null || Quests.Log is not { } log) return Array.Empty<long>();
+            if (jailer == null || session.State.Quests is not { } log) return Array.Empty<long>();
 
             var replies = new List<long>();
             foreach (var criminal in WantedPosters.HandedTo(npc))
@@ -125,10 +124,11 @@ namespace Jondo.Unity.Server.Handlers
         /// A reply to a jailer: the next question and its replies, a question of zero to close the
         /// conversation, or null when the reply is not his bribe's nor a delivery.
         /// </summary>
-        public static async Task<(long Question, long[] Replies)?> ReplyAsync(NetworkStream stream, int npc, long mapId, long reply)
+        public static async Task<(long Question, long[] Replies)?> ReplyAsync(GameSession session, int npc, long mapId, long reply)
         {
             var jailer = WantedPosters.JailerOf(npc);
-            if (jailer == null || reply == 0 || Quests.Log is not { } log) return null;
+            var state = session.State;
+            if (jailer == null || reply == 0 || state.Quests is not { } log) return null;
             var close = ((long)0, Array.Empty<long>());
 
             // «Livrer X.»: the quest ends, its rewards with it.
@@ -138,19 +138,19 @@ namespace Jondo.Unity.Server.Handlers
                 if (report.Deliver != reply) continue;
                 // Some jailers use the same reply to show the capture for a separate quest.
                 // Record that presentation before a real delivery removes the follower.
-                var presentation = SessionContext.State.LastNpcReplies.Contains(reply)
-                    ? NpcDialogues.For(npc, mapId)?.Line(SessionContext.State.OpenDialogueMessage)
-                        ?.Choice(reply, choice => NpcHandler.SeLeOfrece(choice)
+                var presentation = state.LastNpcReplies.Contains(reply)
+                    ? NpcDialogues.For(npc, mapId)?.Line(state.OpenDialogueMessage)
+                        ?.Choice(reply, choice => NpcHandler.SeLeOfrece(session, choice)
                             && Quests.Book?.Objective(choice.Completes) is { TypeId: QuestCatalogue.ShowItems } objective
                             && objective.NpcId == npc && objective.ItemId == criminal.Follower)
                     : null;
                 if (Carries(log, criminal) && (criminal.Map == 0 || criminal.Map == mapId))
                 {
                     if (presentation != null)
-                        await Quests.CompleteByReplyAsync(SessionContext.Current, presentation.Quest, presentation.Completes);
-                    await LetGoAsync(stream, criminal);
-                    await Quests.TickAsync(SessionContext.Current, criminal.Quest, criminal.Deliver);
-                    Console.WriteLine($"[Wanted] {SessionContext.State.CharacterName} hands criminal " +
+                        await Quests.CompleteByReplyAsync(session, presentation.Quest, presentation.Completes);
+                    await LetGoAsync(session, criminal);
+                    await Quests.TickAsync(session, criminal.Quest, criminal.Deliver);
+                    Console.WriteLine($"[Wanted] {state.CharacterName} hands criminal " +
                                       $"{criminal.Monster} to jailer {npc}.");
                     return close;
                 }
@@ -168,24 +168,24 @@ namespace Jondo.Unity.Server.Handlers
                 var report = criminal.To(npc)!;
                 if (report.Pay != reply) continue;
                 if (!Wants(log, criminal)) return close;
-                if (GameState.Kamas < WantedPosters.InformationPrice)
+                if (state.Kamas < WantedPosters.InformationPrice)
                 {
-                    await SessionContext.Current.SendAsync(InfoMessages.Error(NotEnoughKamas));
+                    await session.SendAsync(InfoMessages.Error(NotEnoughKamas));
                     return close;
                 }
 
-                GameState.Kamas -= WantedPosters.InformationPrice;
-                DatabaseManager.SaveCurrentCharacter();
-                await SessionContext.Current.SendAsync(new KamasUpdateEvent(GameState.Kamas));
-                await SessionContext.Current.SendAsync(InfoMessages.Message(InfoMessages.KamasLost, WantedPosters.InformationPrice.ToString()));
-                SessionContext.State.WantedAskedAbout = criminal.Monster;
+                state.Kamas -= WantedPosters.InformationPrice;
+                DatabaseManager.SaveCharacter(state);
+                await session.SendAsync(new KamasUpdateEvent(state.Kamas));
+                await session.SendAsync(InfoMessages.Message(InfoMessages.KamasLost, WantedPosters.InformationPrice.ToString()));
+                state.WantedAskedAbout = criminal.Monster;
                 return (report.Found, new long[] { jailer.Listen });
             }
 
             // «Listen carefully»: whether the criminal asked about stands somewhere now.
             if (reply == jailer.Listen)
             {
-                var criminal = WantedPosters.ByMonster(SessionContext.State.WantedAskedAbout);
+                var criminal = WantedPosters.ByMonster(state.WantedAskedAbout);
                 var report = criminal?.To(npc);
                 if (report == null) return close;
                 return WantedPosters.IsAbout(criminal!.Monster)

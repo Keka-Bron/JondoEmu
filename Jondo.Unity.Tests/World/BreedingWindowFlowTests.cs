@@ -69,6 +69,8 @@ public sealed class BreedingWindowFlowTests
             Assert.Equal(PaddockRideReturnResult.Success, (await breeder.NextResponse<PaddockRideReturnResponse>(0)).Results[ride]);
             Assert.Null(Stable.Get(id, uid));
             Assert.True(breeder.Session.State.EquipmentItems.ContainsKey(uid));
+            Assert.Equal(33020, breeder.Session.State.GetInventoryItem(uid)!.ItemId);
+            Assert.Null(other.Session.State.GetInventoryItem(uid));
             Assert.Empty(other.Session.State.EquipmentItems);
             Assert.Same(other.Session, SessionContext.Actual);
         }

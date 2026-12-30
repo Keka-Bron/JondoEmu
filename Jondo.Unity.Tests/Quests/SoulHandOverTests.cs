@@ -135,7 +135,7 @@ namespace Jondo.Unity.Tests.Quests
                 var remaining = Equipment.All(pipe.Session).Single(i => i.Effects.Count(SoulCapture.IsSoulEffect) == 1);
                 Assert.Equal(secondMonster, SoulCapture.MonsterOf(remaining.Effects.Single(SoulCapture.IsSoulEffect)));
                 Assert.Contains(remaining.Effects, e => e.Effect == 705);
-                var legacy = GameState.GetInventoryItem(remaining.Uid)!;
+                var legacy = pipe.Session.State.GetInventoryItem(remaining.Uid)!;
                 Assert.Equal(secondMonster, SoulCapture.MonsterOf(
                     Equipment.ParseEffects(legacy.RawEffects).Single(SoulCapture.IsSoulEffect)));
                 if (quantity == 2)
@@ -162,7 +162,7 @@ namespace Jondo.Unity.Tests.Quests
 
                 Assert.True(await QuestEngine.CompleteByReplyAsync(pipe.Session, Quest, Souls[1]));
                 Assert.Null(Equipment.ByUid(pipe.Session, remaining.Uid));
-                Assert.Null(GameState.GetInventoryItem(remaining.Uid));
+                Assert.Null(pipe.Session.State.GetInventoryItem(remaining.Uid));
                 Assert.Equal(quantity - 1, Equipment.All(pipe.Session).Count());
                 using var verify = new SqliteConnection(DatabaseManager.WorldConnectionString);
                 verify.Open();

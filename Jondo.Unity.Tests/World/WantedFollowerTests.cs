@@ -40,7 +40,7 @@ namespace Jondo.Unity.Tests.World
                     await WantedHandler.TakeAlongAsync(pipe.ToClient, gein!);
                     Assert.Single(Equipment.All(pipe.Session), i => i.Template == gein!.Follower);
 
-                    await WantedHandler.LetGoAsync(pipe.ToClient, gein!);
+                    await WantedHandler.LetGoAsync(pipe.Session, gein!);
                     Assert.DoesNotContain(Equipment.All(pipe.Session), i => i.Template == gein!.Follower);
                 }
             }

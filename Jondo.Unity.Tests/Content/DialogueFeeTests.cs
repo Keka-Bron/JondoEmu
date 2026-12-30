@@ -26,16 +26,20 @@ namespace Jondo.Unity.Tests.Content
         private static readonly DialogueChoice Fee = new() { Reply = 55665, BuysPrice = 4444 };
 
         [Fact]
-        public async Task A_fee_reply_takes_the_kamas_and_says_so()
+        public async Task A_fee_reply_charges_and_notifies_the_explicit_buyer_even_when_another_session_is_bound()
         {
             if (!File.Exists(Paths.WorldDb)) return;
             await using var pipe = await ClientPipe.OpenAsync(Character, Character, Map);
-            using var context = SessionContext.Push(pipe.Session);
+            var other = GameSession.SinSocket();
+            other.State.Kamas = 42;
+            using var context = SessionContext.Push(other);
             pipe.Session.State.Kamas = 5000;
 
             Assert.True(await NpcHandler.ComprarAsync(pipe.Session, Fee));
 
             Assert.Equal(556, pipe.Session.State.Kamas);
+            Assert.Equal(42, other.State.Kamas);
+            Assert.Same(other, SessionContext.Actual);
             Assert.Equal(ConnectionProtocol.BuildKamas(556), await pipe.Next(Op.Ivf));
             Assert.Equal(ConnectionProtocol.BuildSystemMessage(InfoMessages.KamasLost, "4444"), await pipe.Next(Op.Lqn));
             await pipe.Quiet();

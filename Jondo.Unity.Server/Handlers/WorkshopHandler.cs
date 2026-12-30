@@ -167,7 +167,7 @@ namespace Jondo.Unity.Server.Handlers
             // A conversation still up is over first. Natacha Manka's «Ahora, utiliza mi material» has
             // no reply, and her workshop is clicked with the bubble still open: the client then shut
             // the bubble for the bench with a kla, and the kla shut the bench it was not meant for.
-            if (NpcHandler.IsDialogueOpen) await NpcHandler.CloseAsync(session);
+            if (NpcHandler.IsDialogueOpen(session)) await NpcHandler.CloseAsync(session);
 
             SessionContext.State.Workshop = new Bench { ElementId = elementId, SkillId = skillId, Magus = skill.IsForgemagus, Wraps = wraps };
 

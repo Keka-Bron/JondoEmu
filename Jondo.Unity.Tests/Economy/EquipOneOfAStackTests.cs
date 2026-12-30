@@ -55,8 +55,8 @@ namespace Jondo.Unity.Tests.Economy
                 if (merged)
                 {
                     Assert.Null(Equipment.ByUid(pipe.Session, previous.Uid));
-                    Assert.Null(GameState.GetInventoryItem(previous.Uid));
-                    Assert.Equal(5, GameState.GetInventoryItem(spare.Uid)!.Quantity);
+                    Assert.Null(pipe.Session.State.GetInventoryItem(previous.Uid));
+                    Assert.Equal(5, pipe.Session.State.GetInventoryItem(spare.Uid)!.Quantity);
                     Assert.Equal(new ObjectDeletedEvent(checked((int)previous.Uid)), await pipe.NextEvent<ObjectDeletedEvent>());
                     Assert.Equal(new ObjectUidWithQuantity(checked((int)spare.Uid), 5),
                         (await pipe.NextEvent<ObjectQuantityEvent>()).Object);
@@ -170,7 +170,7 @@ namespace Jondo.Unity.Tests.Economy
                 Assert.Throws<InvalidOperationException>(() => Equipment.MergeIntoBag(pipe.Session, previous));
 
                 Assert.Equal(4, spare.Quantity);
-                Assert.Equal(4, GameState.GetInventoryItem(spare.Uid)!.Quantity);
+                Assert.Equal(4, pipe.Session.State.GetInventoryItem(spare.Uid)!.Quantity);
                 Assert.Same(previous, Equipment.ByUid(pipe.Session, previous.Uid));
                 Assert.Equal(RideCapture.ConsumableSlot, previous.Position);
                 Assert.Equal(4, Assert.Single(DatabaseManager.LoadInventory(Character)).Quantity);

@@ -2,6 +2,7 @@
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
+using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 using Xunit;
@@ -72,6 +73,30 @@ namespace Jondo.Unity.Tests.Sessions
             Assert.Equal(Equipment.Bag, other.State.GetInventoryItem(uid)!.Position);
             Assert.Empty(other.State.GetEquippedItemsCopy());
             Assert.Same(other, SessionContext.Actual);
+        }
+
+        [Fact]
+        public async Task Leaving_a_map_clears_only_the_departing_players_npc_interactions()
+        {
+            var leaving = GameSession.SinSocket();
+            var staying = GameSession.SinSocket();
+            using var context = SessionContext.Push(staying);
+            foreach (var player in new[] { leaving, staying })
+            {
+                player.State.OpenNpcShopId = -42;
+                player.State.OpenNpcShopNpcId = 12;
+                player.State.OpenDialogueNpcId = 34;
+                player.State.LastNpcReplies = [56];
+            }
+
+            await OpenWindows.CloseAllAsync(leaving);
+
+            Assert.False(NpcHandler.IsShopOpen(leaving));
+            Assert.False(NpcHandler.IsDialogueOpen(leaving));
+            Assert.Empty(leaving.State.LastNpcReplies);
+            Assert.True(NpcHandler.IsShopOpen(staying));
+            Assert.True(NpcHandler.IsDialogueOpen(staying));
+            Assert.Equal(56, Assert.Single(staying.State.LastNpcReplies));
         }
 
         [Fact]

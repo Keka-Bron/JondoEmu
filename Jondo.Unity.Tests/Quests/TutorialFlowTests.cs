@@ -132,7 +132,7 @@ public sealed class TutorialFlowTests
                     m => Assert.Equal(new NpcDialogCreationEvent(Island, -20000), m),
                     m => Assert.Equal(60333, Assert.IsType<NpcDialogQuestionEvent>(m).MessageId),
                     m => Assert.Equal(new StagingEvent(0, 100, 302), m));
-                Assert.True(NpcHandler.IsDialogueOpen);
+                Assert.True(NpcHandler.IsDialogueOpen(session));
                 // One piece already owned: the exit only grants the other seven.
                 Equipment.Add(session, 123456, 10784, 1, Equipment.Bag, "");
             }
@@ -148,7 +148,7 @@ public sealed class TutorialFlowTests
             var weight = Assert.Single(exit.OfType<InventoryWeightEvent>());
             Assert.Equal(ConnectionProtocol.Carried(session.State), weight.InventoryWeight);
             Assert.InRange(exit.IndexOf(weight), exit.FindLastIndex(m => m is ObjectAddedEvent), exit.FindIndex(m => m is MapCurrentEvent));
-            Assert.False(NpcHandler.IsDialogueOpen);
+            Assert.False(NpcHandler.IsDialogueOpen(session));
             Assert.Equal(walk ? 1 : 0, exit.OfType<DialogLeaveEvent>().Count());
             Assert.Contains(new MapCurrentEvent(Destination), exit);
             if (walk) Assert.True(exit.FindIndex(m => m is DialogLeaveEvent) < exit.FindIndex(m => m is MapCurrentEvent));

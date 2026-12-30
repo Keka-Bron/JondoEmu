@@ -647,7 +647,8 @@ namespace Jondo.Unity.Server.Managers
         {
             using var context = SessionContext.Push(session);
             var stream = session.Stream;
-            var log = Log;
+            var state = session.State;
+            var log = state.Quests;
             if (log == null || _book == null) return false;
 
             bool moved = false;
@@ -661,9 +662,9 @@ namespace Jondo.Unity.Server.Managers
             if (props.Count > 0)
             {
                 foreach (var prop in props)
-                    if (prop.Marks != 0 && SessionContext.State.ElementsUsed.Add(prop.Marks))
-                        DatabaseManager.RememberElement(GameState.CharacterId, prop.Marks);
-                var ficha = DatabaseManager.GetCharacterById(GameState.CharacterId);
+                    if (prop.Marks != 0 && state.ElementsUsed.Add(prop.Marks))
+                        DatabaseManager.RememberElement(session.CharacterId, prop.Marks);
+                var ficha = DatabaseManager.GetCharacterById(session.CharacterId);
                 if (ficha != null)
                 {
                     await MapInformationService.Live.RefreshActorsAsync(session, ficha);
@@ -676,7 +677,7 @@ namespace Jondo.Unity.Server.Managers
             // on a second press, two iwo in «Matarratas»' capture.
             foreach (var binding in Bindings.At(mapId, elementId))
             {
-                if (binding.AfterElement != 0 && !SessionContext.State.ElementsUsed.Contains(binding.AfterElement)) continue;
+                if (binding.AfterElement != 0 && !state.ElementsUsed.Contains(binding.AfterElement)) continue;
                 // Lucius Drago. The ritual summons a speaking NPC. Only winning
                 // his fight closes the objective, so retreat and defeat can be retried.
                 if (binding.QuestId == 125 && binding.ObjectiveId == 10190)
@@ -708,7 +709,7 @@ namespace Jondo.Unity.Server.Managers
                     // Won already, and its element pressed again: what the fight earned is picked
                     // up («marks»), the soul dust of a tomb of «Examen de paso».
                     // Ticked here and not closed: closing a row with monsters brings them out again.
-                    if (binding.Marks != 0 && SessionContext.State.ElementsUsed.Contains(binding.Marks))
+                    if (binding.Marks != 0 && state.ElementsUsed.Contains(binding.Marks))
                     {
                         if (!InHand(binding)) continue;
                         await TickAsync(session, binding.QuestId, binding.ObjectiveId);
@@ -736,7 +737,7 @@ namespace Jondo.Unity.Server.Managers
                 // Neither a teammate nor a replay of an already-completed objective can roll.
                 if (binding.ClickOutcomes.Count > 0)
                 {
-                    if (SessionContext.State.IsInFight || SessionContext.State.FightId != 0
+                    if (state.IsInFight || state.FightId != 0
                         || !InHand(binding)) continue;
                     if (!await CloseAsync(session, binding)) continue;
                     if (Log?.ObjectiveDone(binding.ObjectiveId) == true)
@@ -790,7 +791,7 @@ namespace Jondo.Unity.Server.Managers
                     }
                     else
                     {
-                        if (!binding.RepeatGives && SessionContext.State.QuestElementsTaken.Contains((binding.ObjectiveId, elementId))) continue;
+                        if (!binding.RepeatGives && state.QuestElementsTaken.Contains((binding.ObjectiveId, elementId))) continue;
                         if (!await GiveEachAsync(session, binding, mapId, elementId))
                         {
                             if (!binding.OnlyGives && InHand(binding) && CarriesEveryOne(binding))
@@ -802,7 +803,7 @@ namespace Jondo.Unity.Server.Managers
                             continue;
                         }
                         if (binding.RepeatGives) await ReleaseInspectionAsync(session, binding, mapId, elementId, skillInstanceId);
-                        else SessionContext.State.QuestElementsTaken.Add((binding.ObjectiveId, elementId));
+                        else state.QuestElementsTaken.Add((binding.ObjectiveId, elementId));
                     }
                     await AfterGivingEachAsync(session, binding, mapId, elementId);
                     moved = true;
@@ -814,7 +815,7 @@ namespace Jondo.Unity.Server.Managers
                 if (binding.AllMaps)
                 {
                     if (!InHand(binding)) continue;
-                    var taken = SessionContext.State.QuestElementsTaken;
+                    var taken = state.QuestElementsTaken;
                     taken.Add((binding.ObjectiveId, elementId));
                     bool everyMap = binding.Elements.GroupBy(e => e.MapId)
                         .All(maps => maps.Any(e => taken.Contains((binding.ObjectiveId, e.ElementId))));
@@ -846,7 +847,7 @@ namespace Jondo.Unity.Server.Managers
                     }
                 }
                 if (await CloseSharedAsync(session, binding,
-                    () => binding.AfterElement == 0 || SessionContext.State.ElementsUsed.Contains(binding.AfterElement)))
+                    () => binding.AfterElement == 0 || state.ElementsUsed.Contains(binding.AfterElement)))
                 {
                     if (binding.Lots != null && Log?.ObjectiveDone(binding.ObjectiveId) != true)
                     {
@@ -1250,14 +1251,14 @@ namespace Jondo.Unity.Server.Managers
             var group = MobSpawnManager.ComposeOffMap(binding.AnyOfMonsters.Select(m => (m, 0)));
             if (group == null) return false;
             if (fight.Incarnates != 0)
-                Handlers.FightHandler.IncarnateInNextFight(GameState.CharacterId, fight.Incarnates,
+                Handlers.FightHandler.IncarnateInNextFight(session.CharacterId, fight.Incarnates,
                                                            fight.IncarnationGrade, false);
-            await Handlers.FightHandler.InitiateFightFromMobCollision(stream, group, SessionContext.State.MapId,
+            await Handlers.FightHandler.InitiateFightFromMobCollision(stream, group, session.MapId,
                 arenaMapId: fight.ArenaMapId, winMapId: fight.WinMapId, winCellId: fight.WinCellId,
                 defeatFree: fight.DefeatFree, solo: fight.Solo,
                 loseMapId: fight.LoseMapId, loseCellId: fight.LoseCellId, tactical: fight.Incarnates != 0);
             // Taken by the fight when it was built; one that did not start leaves none for the next.
-            Handlers.FightHandler.TakeNextIncarnation(GameState.CharacterId);
+            Handlers.FightHandler.TakeNextIncarnation(session.CharacterId);
             Console.WriteLine($"[Quests] Objective {binding.ObjectiveId}: its fight on {fight.ArenaMapId}.");
             return true;
         }
@@ -1612,7 +1613,7 @@ namespace Jondo.Unity.Server.Managers
                 {
                     var aimed = step.Objectives.First(o => o.Id == binding.ObjectiveId);
                     if (aimed.ItemId != 0 && Equipment.HowMany(session, aimed.ItemId) >= Math.Max(1, aimed.ItemCount)) return false;
-                    if (MobSpawnManager.GetMobsForMap(SessionContext.State.MapId)
+                    if (MobSpawnManager.GetMobsForMap(session.MapId)
                         .Any(g => g.Members.Any(m => m.Monster != null && m.Monster.Id == binding.SpawnsMonster)))
                         return false;
                     await SpawnAsync(session, binding);
@@ -1657,7 +1658,7 @@ namespace Jondo.Unity.Server.Managers
             {
                 await CharacterRewards.GiveKamasAsync(stream, binding.GivesKamas);
                 // The objective is already on disk, and it pays only once: the purse goes with it.
-                DatabaseManager.SaveCurrentCharacter();
+                DatabaseManager.SaveCharacter(session.State);
             }
 
             if (binding.SpawnsMonster != 0
@@ -1697,8 +1698,7 @@ namespace Jondo.Unity.Server.Managers
         /// </summary>
         public static async Task SpawnForAsync(GameSession session, int objectiveId, QuestSpawn spawn)
         {
-            var stream = session.Stream;
-            long mapId = SessionContext.State.MapId;
+            long mapId = session.MapId;
             var grupo = MobSpawnManager.SpawnNamed(mapId, spawn.Monster, spawn.Count, spawn.With.ToArray());
 
             if (grupo == null)
@@ -1708,7 +1708,7 @@ namespace Jondo.Unity.Server.Managers
                 return;
             }
 
-            var ficha = DatabaseManager.GetCharacterById(GameState.CharacterId);
+            var ficha = DatabaseManager.GetCharacterById(session.CharacterId);
             if (ficha == null) return;
 
             await MapInformationService.Live.RefreshActorsAsync(session, ficha);
@@ -1720,7 +1720,10 @@ namespace Jondo.Unity.Server.Managers
             // of «Cien por cien natural» is a fight, not a group left standing to be clicked.
             // «alone»: the playful puceronde is fought by whoever sampled its egg, nobody else.
             if (spawn.Attacks)
-                await Handlers.FightHandler.InitiateFightFromMobCollision(stream, grupo, mapId, solo: spawn.Alone, questFight: true);
+            {
+                using var context = SessionContext.Push(session); // Fight creation still reads the ambient actor.
+                await Handlers.FightHandler.InitiateFightFromMobCollision(session.Stream, grupo, mapId, solo: spawn.Alone, questFight: true);
+            }
         }
 
         /// <summary>
@@ -1865,13 +1868,13 @@ namespace Jondo.Unity.Server.Managers
                         // across logins. Its negative marks start at the configured base.
                         if (binding.AllMaps && binding.Marks < 0 && binding.PickMaps.Count > 0)
                         {
-                            var visited = SessionContext.State.ElementsUsed;
+                            var visited = session.State.ElementsUsed;
                             int mark = binding.Marks;
                             bool complete = true;
                             foreach (long stop in binding.PickMaps)
                             {
                                 if (stop == mapId && visited.Add(mark))
-                                    DatabaseManager.RememberElement(GameState.CharacterId, mark);
+                                    DatabaseManager.RememberElement(session.CharacterId, mark);
                                 complete &= visited.Contains(mark--);
                             }
                             if (!complete) continue;
@@ -2977,9 +2980,8 @@ namespace Jondo.Unity.Server.Managers
         /// </remarks>
         internal static async Task RedrawQuestElementsAsync(GameSession session, int questId)
         {
-            var stream = session.Stream;
-            long mapId = SessionContext.State.MapId;
-            if (mapId == 0 || SessionContext.State.IsInFight) return;
+            long mapId = session.MapId;
+            if (mapId == 0 || session.State.IsInFight) return;
             bool hasOne = false;
             foreach (var binding in Bindings.OnMap(mapId))
             {
@@ -2989,7 +2991,7 @@ namespace Jondo.Unity.Server.Managers
             }
             if (!hasOne) return;
 
-            var ficha = DatabaseManager.GetCharacterById(GameState.CharacterId);
+            var ficha = DatabaseManager.GetCharacterById(session.CharacterId);
             if (ficha == null) return;
             await MapInformationService.Live.RefreshActorsAsync(session, ficha);
             Console.WriteLine($"[Quests] Elements of map {mapId} sent again for quest {questId}.");
@@ -2998,9 +3000,9 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>Show a quest interactive unlocked by a dialogue on this map.</summary>
         internal static async Task RedrawElementsAfterMarkAsync(GameSession session, int mark)
         {
-            long mapId = SessionContext.State.MapId;
+            long mapId = session.MapId;
             session.OwesMarks = true;
-            if (mapId == 0 || SessionContext.State.IsInFight) return;
+            if (mapId == 0 || session.State.IsInFight) return;
             var affected = Bindings.OnMap(mapId)
                 .Where(binding => binding.AfterElement == mark && ShouldSee(binding))
                 .SelectMany(binding => binding.Elements)

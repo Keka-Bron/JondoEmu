@@ -91,7 +91,7 @@ namespace Jondo.Unity.Tests.World
                     await resumed.Next(Op.Kld);
                     Assert.Equal(BossRoom, Number(await LoadMapAsync(resumed), 2));
                     Assert.Equal(BossRoom, resumed.Session.State.MapId);
-                    Assert.False(NpcHandler.IsDialogueOpen);
+                    Assert.False(NpcHandler.IsDialogueOpen(resumed.Session));
                     Assert.Empty(Equipment.All(resumed.Session));
                 }
 
@@ -157,7 +157,7 @@ namespace Jondo.Unity.Tests.World
                 await pipe.Next(Op.Jsd);
                 Assert.Equal(Outside, Number(await pipe.Next(Op.Jru), 2));
                 Assert.Equal(Outside, pipe.Session.State.MapId);
-                Assert.False(NpcHandler.IsDialogueOpen);
+                Assert.False(NpcHandler.IsDialogueOpen(pipe.Session));
             }
         }
 

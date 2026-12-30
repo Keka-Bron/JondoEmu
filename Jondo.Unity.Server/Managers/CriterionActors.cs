@@ -122,7 +122,7 @@ namespace Jondo.Unity.Server.Managers
                 foreach (var npc in after.Values)
                     if (!before.TryGetValue(npc.ContextualId, out var previous)
                         || previous.NpcId != npc.NpcId || previous.Cell != npc.Cell)
-                        await session.SendAsync(MapActorMessages.NpcShown(npc, map));
+                        await session.SendAsync(MapActorMessages.NpcShown(session, npc, map));
             }
         }
 
@@ -173,7 +173,7 @@ namespace Jondo.Unity.Server.Managers
                 foreach (var actor in actors)
                 {
                     if (Npcs.VisibleNow(actor))
-                        await viewer.SendAsync(MapActorMessages.NpcShown(actor, plant.MapId));
+                        await viewer.SendAsync(MapActorMessages.NpcShown(viewer, actor, plant.MapId));
                     else if (!harvested)
                         await viewer.SendAsync(new Game.ContextRemoveElementEvent(actor.ContextualId));
                 }
@@ -200,7 +200,7 @@ namespace Jondo.Unity.Server.Managers
             {
                 if (!matches(npc.Criterion)) continue;
                 if (Npcs.VisibleNow(npc))
-                    await session.SendAsync(MapActorMessages.NpcShown(npc, mapId));
+                    await session.SendAsync(MapActorMessages.NpcShown(session, npc, mapId));
                 // Rathrosk hands himself over as a follower with a last sentence still to say.
                 else if (!HoldsToTalk(session, npc, mapId, Npcs.Of(mapId).Where(Npcs.VisibleNow)))
                     await session.SendAsync(new Game.ContextRemoveElementEvent(npc.ContextualId));

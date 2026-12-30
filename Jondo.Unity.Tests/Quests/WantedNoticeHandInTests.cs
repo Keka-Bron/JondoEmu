@@ -57,7 +57,7 @@ public sealed class WantedNoticeHandInTests
                 var log = QuestEngine.Log!;
                 // Start with an accepted notice so the test isolates the capture and hand-in handlers.
                 log.Restore(wanted.Quest, step.Id, null, false);
-                Assert.DoesNotContain((long)jailer.Deliver, WantedHandler.OpeningReplies(jailer.Npc, map));
+                Assert.DoesNotContain((long)jailer.Deliver, WantedHandler.OpeningReplies(session, jailer.Npc, map));
 
                 var fight = new FightInstance(character, map, 0);
                 fight.AddPlayer(new Fighter { Id = character, Level = 200, MaxHP = 1000, CurrentHP = 1000 });
@@ -68,7 +68,7 @@ public sealed class WantedNoticeHandInTests
                 await WantedHandler.FightEndedAsync(session.Stream!, fight, won: true);
                 Assert.True(log.ObjectiveDone(wanted.Catch), $"Missing capture: quest {wanted.Quest}");
                 Assert.Equal(1, Equipment.HowMany(session, wanted.Follower));
-                Assert.Contains((long)jailer.Deliver, WantedHandler.OpeningReplies(jailer.Npc, map));
+                Assert.Contains((long)jailer.Deliver, WantedHandler.OpeningReplies(session, jailer.Npc, map));
 
                 var rewards = step.Rewards.Where(reward => reward.For(200))
                     .SelectMany(reward => reward.Items)
@@ -76,15 +76,15 @@ public sealed class WantedNoticeHandInTests
                     .ToDictionary(group => group.Key, group => group.Sum(item => item.Count));
                 var before = rewards.Keys.ToDictionary(item => item, item => Equipment.HowMany(session, item));
                 var beforeKamas = session.State.Kamas;
-                await WantedHandler.ReplyAsync(session.Stream!, jailer.Npc, map, jailer.Deliver);
+                await WantedHandler.ReplyAsync(session, jailer.Npc, map, jailer.Deliver);
                 Assert.True(log.Finished(wanted.Quest), $"Missing delivery: quest {wanted.Quest}");
                 Assert.Equal(0, Equipment.HowMany(session, wanted.Follower));
-                Assert.DoesNotContain((long)jailer.Deliver, WantedHandler.OpeningReplies(jailer.Npc, map));
+                Assert.DoesNotContain((long)jailer.Deliver, WantedHandler.OpeningReplies(session, jailer.Npc, map));
                 foreach (var reward in rewards)
                     Assert.Equal(before[reward.Key] + reward.Value, Equipment.HowMany(session, reward.Key));
                 long firstKamas = session.State.Kamas;
                 Assert.True(firstKamas >= beforeKamas);
-                await WantedHandler.ReplyAsync(session.Stream!, jailer.Npc, map, jailer.Deliver);
+                await WantedHandler.ReplyAsync(session, jailer.Npc, map, jailer.Deliver);
                 Assert.Equal(firstKamas, session.State.Kamas);
                 foreach (var reward in rewards)
                     Assert.Equal(before[reward.Key] + reward.Value, Equipment.HowMany(session, reward.Key));
@@ -136,7 +136,7 @@ public sealed class WantedNoticeHandInTests
             Assert.Equal(2, Equipment.HowMany(session, Captive));
             var jailer = WantedPosters.ByQuest(Quest)!.To(3064)!;
             session.State.MapId = 217449476;
-            await WantedHandler.ReplyAsync(session.Stream!, jailer.Npc, session.State.MapId, jailer.Deliver);
+            await WantedHandler.ReplyAsync(session, jailer.Npc, session.State.MapId, jailer.Deliver);
             Assert.True(log.Finished(Quest));
             Assert.Equal(0, Equipment.HowMany(session, Captive));
 

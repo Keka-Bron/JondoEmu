@@ -98,7 +98,7 @@ public sealed class EcaflipusTests
             var log = QuestEngine.Log!;
             var run = log.Restore(1689, 2325, null, false);
             run.Done.UnionWith([10388, 10389]);
-            static int Sandals() => GameState.GetInventoryCopy().Where(i => i.ItemId == 17600).Sum(i => i.Quantity);
+            int Sandals() => pipe.Session.State.GetInventoryCopy().Where(i => i.ItemId == 17600).Sum(i => i.Quantity);
             Assert.DoesNotContain(Npcs.OnMap(map), npc => npc.NpcId == 3159);
             Assert.Equal(0, Sandals());
             run.Done.Add(10390);
