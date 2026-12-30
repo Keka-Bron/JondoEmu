@@ -14,7 +14,8 @@
   ],
   "snares": [
     {"world": 312, "arriving": true, "x": 0, "y": 0, "reach": 3, "when": "IsAchievementRunning(5568) and IsAchievementObjectiveComplete(11510) and not IsAchievementObjectiveComplete(11511) and GetAchievementVariable(\"metTristepin\") == 0", "deed": {"notes": {"metTristepin": 1}, "scene": [1340, 23920]}},
-    {"world": 312, "arriving": true, "x": 148, "y": 125, "reach": 6, "when": "IsAchievementRunning(5568) and IsAchievementObjectiveComplete(11513) and not IsAchievementObjectiveComplete(11515)", "deed": {"goals": [11514], "scene": [1340, 23928], "cast": [4135, 4133, 4133, 4133, 4133], "then": {"goals": [11515], "travel": [527, 12, 156, 0]}}}
+    {"world": 312, "arriving": true, "x": 148, "y": 125, "reach": 6, "when": "IsAchievementRunning(5568) and IsAchievementObjectiveComplete(11513) and not IsAchievementObjectiveComplete(11515)", "deed": {"goals": [11514], "scene": [1340, 23928], "cast": [4135, 4133, 4133, 4133, 4133], "then": {"goals": [11515], "travel": [527, 12, 156, 0]}}},
+    {"world": 312, "arriving": true, "x": 148, "y": 125, "reach": 56, "when": "IsAchievementRunning(5568) and IsAchievementObjectiveComplete(11513) and not IsAchievementObjectiveComplete(11515)", "deed": {"travel": [312, 148, 125, 0], "checkArrival": true}}
   ],
   "feats": [
     {"what": "fight", "world": 312, "monsters": [2616], "when": "IsAchievementRunning(5568) and IsAchievementObjectiveComplete(11510) and not IsAchievementObjectiveComplete(11511)", "deed": {"goals": [11511, 11541], "scene": [1340, 23922], "then": {"travel": [312, 6, 1, 0]}}},

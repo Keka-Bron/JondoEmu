@@ -544,6 +544,41 @@ public sealed class QuestTests : IAsyncLifetime
         Assert.Equal(0, farewell.Deed.Notes["returnFromUllu"]);
     }
 
+    [Theory]
+    [InlineData(24, -10, -11, true, false)]
+    [InlineData(186, 104, 0, false, false)]
+    [InlineData(148, 125, 0, false, true)]
+    public async Task Grandmeows_exit_in_a_private_copy_returns_to_public_Astrub(int x, int y, short z, bool useDoor, bool interrupted)
+    {
+        if (MapTests.Client is null) return;
+        _store.Add(new WakfuCharacter(0, 3, "Belnador", 8, [1, 2], new Place(312, x, y, z)) { Experience = Level10, IsNew = false });
+        long id = _store.Of(3).Single().Id;
+        var log = new QuestLog();
+        log.Started[Meeting] = 1;
+        log.Goals.UnionWith([11508, 11509, 11510, 11511, 11512, 11513]);
+        if (interrupted) log.Goals.Add(11514); // Disconnected before the end signal.
+        _store.Storage.Quests.Save(id, log);
+        (FakeClient client, _) = await FakeClient.ArriveAsync(_server.Port, "one");
+        using FakeClient me = client;
+        await me.SayAsync("CharacterSelectionRequest", Channel, new WireWriter().Long(id).LongText("Belnador").ToArray());
+        await me.WaitForAsync("EnterWorld");
+        await me.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+        if (useDoor)
+            await me.SayAsync("TeleporterUseRequest", WorldChannel, new WireWriter().Long(14514).Int(4769).Bool(false).Int(0).ToArray());
+        var scene = await me.WaitForAsync("SceneMoment");
+        Assert.False(scene.Bool());
+        Assert.Equal((23928, 1340), (scene.Int(), scene.Int()));
+        Assert.Contains(11514, _store.Storage.Quests.Of(id).Goals);
+        Assert.DoesNotContain(11515, _store.Storage.Quests.Of(id).Goals);
+        // The native skip button sends the same moment as normal playback.
+        await me.SayAsync("SceneMomentRequest", WorldChannel, new WireWriter().Int(23928).ToArray());
+        await me.WaitForAsync("EnterWorld");
+        await me.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+        await me.WaitForAsync("ActorSpawn");
+        Assert.Contains(11515, _store.Storage.Quests.Of(id).Goals);
+        Assert.Equal(new Place(527, 12, 156, 0), _store.Of(3).Single().Place);
+    }
+
     [Fact]
     public void The_hamlet_has_the_pupil_from_the_Astrub_map_not_his_dungeon_fighter()
     {
@@ -619,7 +654,7 @@ public sealed class QuestTests : IAsyncLifetime
         CheckDoor(527, 18736, 4770);
         CheckDoor(312, 14514, 4769);
         Assert.All(rooms, room => Assert.False(questions.Holds(room.AllyWhen)));
-        var pier = Assert.Single(people.Snares.Where(snare => snare.World == 312 && snare.X == 148 && questions.Holds(snare.When)));
+        var pier = Assert.Single(people.Snares.Where(snare => snare.World == 312 && snare.X == 148 && snare.Deed.Scene.Count > 0 && questions.Holds(snare.When)));
         Assert.Equal([11514], pier.Deed.Goals);
         Assert.Equal([1340, 23928], pier.Deed.Scene);
         Assert.Equal([11515], pier.Deed.Then!.Goals);

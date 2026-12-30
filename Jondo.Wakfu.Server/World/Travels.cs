@@ -220,7 +220,10 @@ public sealed partial class Travels(WorldEntry worlds, WalkHandler walks, Scener
         Place? from = client.Character?.Place;
         await (into is null ? worlds.TravelAsync(client, place)
             : worlds.TravelAsync(client, place, into.Stasis == 0 ? Stasis.Normal : into.Stasis, into.Competitive && Competes(client.Character!)));
-        if (from?.IsWith(place) == true)                 // in the same world the client loads nothing, and does not say that it has come
+        // Teleporter data has no copy number. Compare the resolved landing with the origin.
+        // A jump inside a private instance does not send another PlayerLanguage.
+        if (client.Character is { Place: var landed } && from?.IsWith(landed) == true
+            && (landed.World, landed.X, landed.Y) == (place.World, place.X, place.Y) && !client.AwaitingWorldLoad)
             await JumpedAsync(client);
     }
 
