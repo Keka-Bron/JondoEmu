@@ -147,6 +147,7 @@ namespace Jondo.Unity.Tests.Economy
                 await Started(a, r);
                 await State(b, r, ResourceState.Busy); // b stands on the map: it sees a at it
                 await Click(b); // already held; no gesture or credit
+                Assert.Equal(Element, (await b.NextEvent<InteractiveUseErrorEvent>()).ElementId);
                 Assert.Null(b.Session.State.Harvest);
                 a.Session.State.MapId++;
                 a.Session.State.MapId = Map;
@@ -155,6 +156,7 @@ namespace Jondo.Unity.Tests.Economy
                 await Started(b, r);
                 await State(a, r, ResourceState.Busy); // and a, back on the map, sees b at it
                 await Click(a); // old timer is still outstanding
+                Assert.Equal(Element, (await a.NextEvent<InteractiveUseErrorEvent>()).ElementId);
                 await b.NextEvent<InteractiveUseEndedEvent>();
                 var item = (await b.NextEvent<ObjectAddedEvent>()).Object.Item;
                 await b.NextEvent<InventoryWeightEvent>();
@@ -163,6 +165,7 @@ namespace Jondo.Unity.Tests.Economy
                 await State(b, r, ResourceState.Depleted);
                 await State(a, r, ResourceState.Depleted); // taken for a too
                 await Click(a); // still depleted
+                Assert.Equal(Element, (await a.NextEvent<InteractiveUseErrorEvent>()).ElementId);
                 await a.Quiet();
                 Assert.Empty(DatabaseManager.LoadInventory(Character));
                 Assert.Empty(DatabaseManager.LoadJobExperience(Character, 1));

@@ -99,6 +99,34 @@ public class GatheringSeenByTheMapTests
         Assert.Null(fisher.Session.State.Harvest);
     }
 
+    /// <summary>
+    /// Two players click the same ore, and the second arrives when the first is already at it: his client waits for
+    /// an answer to the use it asked for, and would not walk or click again without one.
+    /// </summary>
+    [Fact]
+    public async Task Whoever_comes_second_is_answered()
+    {
+        if (!MapManager.WalkableCells.ContainsKey(Jail.MapId)) MapManager.Initialize();
+        SkillManager.Initialize();
+        Interactives.Initialize();
+        Resources.Initialize();
+        InteractiveRegistry.Initialize();
+        Assert.True(Resources.TryGet(Map, Element, out var ore));
+        var held = Resources.TryHold(ore, Watcher);
+        Assert.NotNull(held);
+        try
+        {
+            await using var second = await ClientPipe.OpenAsync(Gatherer, Gatherer, Map, "Map-Second");
+            second.Session.State.Jobs[ore.JobId] = new() { JobId = ore.JobId, Experience = Jobs.Floor(200) };
+            second.Session.State.CellId = MapManager.GetNearestWalkableCell(Map, ore.Cell);
+            using (await second.Session.EnterTurnAsync())
+                await GatheringHandler.GatherAsync(second.Session, Element, ore.SkillId, Interactives.SkillInstanceOf(Element));
+            Assert.Equal(Element, (await second.NextEvent<InteractiveUseErrorEvent>()).ElementId);
+            Assert.Null(second.Session.State.Harvest);
+        }
+        finally { Resources.Release(held!); }
+    }
+
     private static void Forget()
     {
         using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);

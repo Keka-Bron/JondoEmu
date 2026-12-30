@@ -146,6 +146,7 @@ namespace Jondo.Unity.Server.Handlers
             if (jobLevel < resource.LevelMin)
             {
                 await session.SendAsync(new Game.TextInformationEvent(Game.TextInformationType.TextInformationError, InfoMessages.JobLevelTooLow, []));
+                if (session == player) await session.SendAsync(new Game.InteractiveUseErrorEvent(elementId));
 
                 Console.WriteLine($"[Jobs] Job {resource.JobId} level {jobLevel} does not reach " +
                                   $"{resource.LevelMin}; element {elementId} is not gathered. " +
@@ -165,10 +166,10 @@ namespace Jondo.Unity.Server.Handlers
 
             if (session.State.Harvest != null || Resources.TryHold(resource, session.CharacterId) is not { } harvest)
             {
-                // One of his own companions was first: his client offered it to both, and unanswered it would wait
-                // for ever on the use it asked for.
-                if (session.State.Harvest == null && CompanionSessions.Of(session.CharacterId)
-                        .Any(c => ((GameSession)c.Session).State.Harvest?.Resource.StateKey == resource.StateKey))
+                // Someone else was first, one of his own companions or another player, between his click and his
+                // arrival: unanswered, his client would wait for ever on the use it asked for. While he is at a
+                // resource himself nothing is said, which would cut his own gesture short.
+                if (session == player && session.State.Harvest == null)
                     await session.SendAsync(new Game.InteractiveUseErrorEvent(elementId));
                 Console.WriteLine($"[Jobs] Resource {elementId} on map {mapId} is not available.");
                 return null;
@@ -283,9 +284,10 @@ namespace Jondo.Unity.Server.Handlers
         private static async Task ShowStateAsync(GameSession session, Resources.Resource r, int instance, ResourceState state)
         {
             bool usable = state == ResourceState.Full && session.State.JobLevel(r.JobId) >= r.LevelMin;
-            await session.SendAsync(new Game.StatedElementUpdatedEvent(new(r.ElementId, r.Cell, (int)state, false)));
+            await session.SendAsync(new Game.StatedElementUpdatedEvent(MapInteractiveMessages.Placement(r, (int)state, false)));
             await session.SendAsync(new Game.InteractiveElementUpdatedEvent(MapInteractiveMessages.Declaration(r.ElementId,
-                r.Type, [new(r.SkillId, instance, null)], usable, state == ResourceState.Depleted ? null : Resources.AgeBonusOf(r.MapId, r.ElementId))));
+                r.Type, [new(r.SkillId, instance, null)], usable, state == ResourceState.Depleted ? null : Resources.AgeBonusOf(r.MapId, r.ElementId),
+                onCurrentMap: !r.IsCopy)));
         }
 
         /// <summary>

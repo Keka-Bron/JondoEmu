@@ -225,14 +225,23 @@ internal static class MapInteractiveMessages
             await session.SendAsync(new InteractiveElementUpdatedEvent(element));
     }
 
-    internal static InteractiveElement Declaration(int elementId, int typeId, IReadOnlyList<InteractiveElementSkill> skills, bool usable, int? ageBonus = null)
-        => new(elementId, typeId, usable ? skills.ToArray() : [], usable ? [] : skills.ToArray(), true, ageBonus);
+    internal static InteractiveElement Declaration(int elementId, int typeId, IReadOnlyList<InteractiveElementSkill> skills, bool usable, int? ageBonus = null,
+        bool onCurrentMap = true)
+        => new(elementId, typeId, usable ? skills.ToArray() : [], usable ? [] : skills.ToArray(), onCurrentMap, ageBonus);
 
     internal static StatedElement Placement(Interactives.Element element, int state) => new(element.Id, element.Cell, state, true);
 
+    /// <summary>
+    /// Where a resource stands and how it looks. One that grows on the map next door and only hangs over this
+    /// one's border goes with the cell it has there, as not of this map: so the official server sends every such
+    /// resource (all 974 that packet captures show, and none of a map's own).
+    /// </summary>
+    internal static StatedElement Placement(Resources.Resource resource, int state, bool onCurrentMap)
+        => new(resource.ElementId, resource.IsCopy ? resource.HomeCell : resource.Cell, state, onCurrentMap && !resource.IsCopy);
+
     internal static (InteractiveElement Element, StatedElement? State) Registered(RegisteredInteractive interactive, long viewerAccountId)
     {
-        bool gathering = Resources.Is(interactive.MapId, interactive.Element.Id);
+        bool gathering = Resources.TryGet(interactive.MapId, interactive.Element.Id, out var resource);
         var resourceState = gathering ? Resources.StateOf(interactive.MapId, interactive.Element.Id) : ResourceState.Full;
         bool withinReach = !gathering || Resources.WithinReach(interactive.MapId, interactive.Element.Id);
         bool usable = !gathering || resourceState == ResourceState.Full && withinReach;
@@ -270,7 +279,8 @@ internal static class MapInteractiveMessages
             ?? HouseHandler.VisibleActions(interactive, viewerAccountId);
         var skills = visible.Select(action => new InteractiveElementSkill(action.SkillId, action.SkillInstanceId,
             action.SkillNameId == 0 ? null : action.SkillNameId)).ToArray();
-        var declaration = Declaration(elementId, interactive.Type, skills, usable, gathering ? Resources.AgeBonusOf(map, elementId) : null);
+        var declaration = Declaration(elementId, interactive.Type, skills, usable, gathering ? Resources.AgeBonusOf(map, elementId) : null,
+            onCurrentMap: !gathering || !resource.IsCopy);
 
         if (VictoryRespawnGates.IsGateElement(map, elementId))
             return (declaration, VictoryRespawnGates.TryState(map, elementId, out int victoryState)
@@ -301,6 +311,6 @@ internal static class MapInteractiveMessages
             : interactive.Actions.Any(action => action.Kind == InteractiveActionKind.RaidLantern)
                 ? GuildRaidLuminarium.StateFor(viewer, map, elementId)
                 : (int)(gathering && !usable ? resourceState : ResourceState.Full);
-        return (declaration, Placement(interactive.Element, state));
+        return (declaration, gathering ? Placement(resource, state, true) : Placement(interactive.Element, state));
     }
 }

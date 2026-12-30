@@ -577,6 +577,11 @@ namespace Jondo.Unity.Server.Handlers
                 if (asked != 0 && scroll.BottomMapId == asked) return Way.Down;
             }
 
+            // A corner belongs to a side and to the top or bottom, and the client's guess tells them apart even when
+            // it is not the map next door: no map of the client has the id after or before its own at a side, only at
+            // the bottom and at the top. The seer's tent at the Trool fair is left by its bottom left corner.
+            if (cell / 14 >= 38 && asked == from + 1) return Way.Down;
+            if (cell / 14 <= 1 && asked == from - 1) return Way.Up;
             return FromEdge(cell);
         }
 
