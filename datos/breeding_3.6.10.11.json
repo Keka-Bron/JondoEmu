@@ -8,8 +8,8 @@
    "skill": 423,
    "minLevel": 1,
    "mapId": 73532673,
-   "element": 540843,
-   "cell": 89
+   "element": 540985,
+   "cell": 298
   },
   {
    "id": 2,
@@ -17,8 +17,8 @@
    "skill": 424,
    "minLevel": 40,
    "mapId": 73533185,
-   "element": 540844,
-   "cell": 134
+   "element": 540986,
+   "cell": 386
   },
   {
    "id": 3,
@@ -26,8 +26,8 @@
    "skill": 425,
    "minLevel": 80,
    "mapId": 73533697,
-   "element": 540845,
-   "cell": 103
+   "element": 540987,
+   "cell": 318
   },
   {
    "id": 4,
@@ -35,8 +35,8 @@
    "skill": 426,
    "minLevel": 120,
    "mapId": 73533441,
-   "element": 540846,
-   "cell": 128
+   "element": 540988,
+   "cell": 178
   },
   {
    "id": 5,
@@ -44,8 +44,8 @@
    "skill": 427,
    "minLevel": 160,
    "mapId": 73532929,
-   "element": 540847,
-   "cell": 468
+   "element": 540989,
+   "cell": 270
   },
   {
    "id": 6,
@@ -53,8 +53,8 @@
    "skill": 428,
    "minLevel": 200,
    "mapId": 73532417,
-   "element": 540848,
-   "cell": 405
+   "element": 540990,
+   "cell": 343
   }
  ],
  "paddockGauges": [
