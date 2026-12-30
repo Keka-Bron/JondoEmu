@@ -159,8 +159,8 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
         {
             IReadOnlyList<WakfuConnection> everybody = population.Everybody();
             foreach (WakfuConnection gone in _where.Keys.Except(everybody).ToList())
-                if (_where.TryRemove(gone, out Zone? left))
-                    left.Inside.Remove(gone);
+                if (_where.TryRemove(gone, out Zone? left) && left.Inside.Remove(gone))
+                    await CountAsync(left);
             foreach (WakfuConnection client in everybody)
                 await FollowAsync(client);
             foreach (Zone zone in _zones.Values)
@@ -180,7 +180,8 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
         Zone? before = _where.GetValueOrDefault(client), now = territories.At(place) is { } protector && _lists.ContainsKey(protector.Challenges) ? ZoneOf(protector) : null;
         if (before == now)
             return;
-        before?.Inside.Remove(client);
+        if (before?.Inside.Remove(client) == true)
+            await CountAsync(before);
         if (now is null)
         {
             _where.TryRemove(client, out _);
@@ -194,6 +195,17 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
             await SpawnAsync(now, active);
         else if (now.Until > clock.GetUtcNow())
             await TellAsync(now, client);
+        await CountAsync(now, client);
+    }
+
+    /// <summary>Tells those who are at a challenge how many they are, when somebody comes or goes.</summary>
+    private static async Task CountAsync(Zone zone, WakfuConnection? but = null)
+    {
+        if (zone.Now is null)
+            return;
+        foreach (WakfuConnection client in zone.Inside)
+            if (client != but)
+                await SendAsync(client, new ChallengePlayers(zone.Inside.Count));
     }
 
     /// <summary>When the archmonsters that have come to a territory may come again.</summary>
@@ -296,8 +308,14 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
         zone.Counted.Clear();
         zone.Spawned = false;
         // The schedule runs worldwide. Only load map cells when a player can see the event.
-        if (zone.Inside.Count != 0)
-            await SpawnAsync(zone, challenge);
+        if (zone.Inside.Count == 0)
+            return;
+        await SpawnAsync(zone, challenge);
+        // Only for whom it has been shown to: the client looks for the challenge it has. An archmonster is none by now.
+        if (zone.Now == challenge)
+            foreach (WakfuConnection client in zone.Inside)
+                if (Suits(challenge, client))
+                    await SendAsync(client, new ChallengeBegins(challenge.Id, zone.Until - clock.GetUtcNow(), zone.Began));
     }
 
     private async Task SpawnAsync(Zone zone, Challenge challenge)

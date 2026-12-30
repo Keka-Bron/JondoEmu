@@ -3,6 +3,7 @@ using Jondo.Wakfu.Protocol.Wire;
 using Jondo.Wakfu.Server;
 using Jondo.Wakfu.Server.Characters;
 using Jondo.Wakfu.Server.Data;
+using Jondo.Wakfu.Server.Items;
 using Jondo.Wakfu.Server.Pacts;
 using Jondo.Wakfu.Server.World;
 
@@ -254,6 +255,69 @@ public sealed class PactTests : IAsyncLifetime
             Assert.Equal(4, ledger.Items[Wheat]);
             Assert.Equal(4, ledger.Secured[Wheat]);
             Assert.Equal(3, _store.Storage.Items.Of(id).Where(item => item.Kind == Wheat).Sum(item => item.Quantity));
+        }
+    }
+
+    /// <summary>The client's own rule (a text of its guide): with a pact, neither the dragos nor the items that take one somewhere.</summary>
+    [Fact]
+    public async Task Whoever_has_a_pact_goes_neither_by_drago_nor_by_item()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        const int scriptures = 14315, recall = 14306, teleport = 9;
+        var book = new ItemBook(folder);
+        Assert.Equal(teleport, book.Items[scriptures].Actions[0].Kind);
+        Assert.NotEqual(teleport, book.Items[recall].Actions[0].Kind);
+        var stations = Station.Dragos(folder).Where(each => each.Criterion.Length == 0).ToDictionary(each => (long)each.Id);
+        WorldElement[] dragos = [.. new WorldElements(folder).Of(World).Values.Where(each => each.Kind == ElementKind.Drago && stations.ContainsKey(each.Id)).Take(2)];
+        Assert.Equal(2, dragos.Length);
+        _store.Storage.Pacts.Save(new PactLedger(3) { Pact = Pact.Cautious });
+        byte[] ride = new WireWriter().Long(dragos[0].Id).Long(dragos[1].Id).ToArray();
+        foreach (var (login, account, rides) in new[] { ("one", 3L, false), ("other", 5L, true) })
+        {
+            (FakeClient client, _) = await EnterAsync(login, account, $"Belnador{(rides ? "a" : "")}", dragos[0]);
+            using (client)
+            {
+                Place Now() => _store.Of(account).Single().Place;
+                Place before = Now();
+                await client.SayAsync("TravelRequest", WorldChannel, ride);
+                await client.SayAsync("ElectionRequest", WorldChannel, []);
+                await client.WaitForAsync("NationsNow");     // by now the trip has been answered
+                Assert.Equal(rides, before != Now());
+            }
+        }
+    }
+
+    [Fact]
+    public async Task An_item_does_not_take_away_whoever_has_a_pact()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        const int scriptures = 14315;
+        var book = new ItemBook(folder);
+        _store.Storage.Pacts.Save(new PactLedger(3) { Pact = Pact.Cautious });
+        WorldElement board = The(ElementKind.PactBoard);
+        long id = _store.Add(new WakfuCharacter(0, 3, "Belnador", 8, [1, 2], new Place(World, board.X, board.Y + 2, board.Altitude)) { IsNew = false })!.Id;
+        new Belongings(id, _store.Storage.Items, book).Add(scriptures, 1, out _);
+        (FakeClient client, _) = await FakeClient.ArriveAsync(_server.Port, "one");
+        using (client)
+        {
+            await client.SayAsync("CharacterSelectionRequest", Channel, new WireWriter().Long(id).LongText("Belnador").ToArray());
+            await client.WaitForAsync("EnterWorld");
+            await client.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+            await client.WaitForAsync("ActorSpawnPhase");
+            byte[] use = new WireWriter().Int(book.Items[scriptures].Actions[0].Id).Long(_store.Storage.Items.Of(id).Single(each => each.Kind == scriptures).Uid).ToArray();
+            await client.SayAsync("ItemUseRequest", WorldChannel, use);
+            await client.SayAsync("ElectionRequest", WorldChannel, []);
+            await client.WaitForAsync("NationsNow");     // by now the item has been answered
+            Assert.Equal(World, _store.Of(3).Single().Place.World);
+            Assert.Single(_store.Storage.Items.Of(id), each => each.Kind == scriptures);     // and it has not been used up
+            await client.SayAsync("PactRequest", WorldChannel, [(byte)Pact.None]);
+            await client.WaitForAsync("PactPending");
+            await client.WaitForAsync("OwnPact");
+            await client.SayAsync("ItemUseRequest", WorldChannel, use);
+            await client.WaitForAsync("EnterWorld");
+            Assert.NotEqual(World, _store.Of(3).Single().Place.World);
         }
     }
 

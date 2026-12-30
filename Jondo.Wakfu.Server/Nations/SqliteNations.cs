@@ -31,6 +31,11 @@ public interface IWakfuNations
 
     InOffice? Governor(int nation);
 
+    /// <summary>What a minister has to say to the citizens; it goes with whoever leaves the post.</summary>
+    string SpeechOf(int nation, long rank);
+
+    void Say(int nation, long rank, string speech);
+
     void Govern(int nation, InOffice? governor);
 
     /// <summary>The laws of a nation; null when nobody has changed those it began with.</summary>
@@ -104,6 +109,8 @@ public sealed class SqliteNations : IWakfuNations
             """);
         if (Read("SELECT 1 FROM pragma_table_info('WakfuLaws') WHERE name = 'Election'", row => row.GetInt32(0)).Count == 0)
             Run("ALTER TABLE WakfuLaws ADD COLUMN Election INTEGER NOT NULL DEFAULT 0");
+        if (Read("SELECT 1 FROM pragma_table_info('WakfuMinisters') WHERE name = 'Speech'", row => row.GetInt32(0)).Count == 0)
+            Run("ALTER TABLE WakfuMinisters ADD COLUMN Speech TEXT NOT NULL DEFAULT ''");
     }
 
     private SqliteConnection Open()
@@ -183,10 +190,16 @@ public sealed class SqliteNations : IWakfuNations
     public IReadOnlyDictionary<long, long> Ministers(int nation) =>
         Read("SELECT Rank, Character FROM WakfuMinisters WHERE Nation = $nation", row => (Rank: row.GetInt64(0), Character: row.GetInt64(1)), ("$nation", nation)).ToDictionary(each => each.Rank, each => each.Character);
 
+    public string SpeechOf(int nation, long rank) =>
+        Read("SELECT Speech FROM WakfuMinisters WHERE Nation = $nation AND Rank = $rank", row => row.GetString(0), ("$nation", nation), ("$rank", rank)).FirstOrDefault() ?? "";
+
+    public void Say(int nation, long rank, string speech) =>
+        Run("UPDATE WakfuMinisters SET Speech = $speech WHERE Nation = $nation AND Rank = $rank", ("$speech", speech), ("$nation", nation), ("$rank", rank));
+
     public void Appoint(int nation, long rank, long? characterId)
     {
         if (characterId is { } character)
-            Run("INSERT OR REPLACE INTO WakfuMinisters VALUES ($nation, $rank, $character)", ("$nation", nation), ("$rank", rank), ("$character", character));
+            Run("INSERT OR REPLACE INTO WakfuMinisters (Nation, Rank, Character) VALUES ($nation, $rank, $character)", ("$nation", nation), ("$rank", rank), ("$character", character));
         else
             Run("DELETE FROM WakfuMinisters WHERE Nation = $nation AND Rank = $rank", ("$nation", nation), ("$rank", rank));
     }

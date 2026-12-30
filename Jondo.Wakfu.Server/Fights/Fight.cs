@@ -132,6 +132,12 @@ public sealed partial class Fight
         && _fighters.Any(f => f.Team == 1 && f.Who is { Kind: ActorKind.Monster, Breed: 3511 });
     public FightKind Kind { get; init; } = FightKind.Monsters;
 
+    /// <summary>The player that has begun it of its own will; null when a story or a place has.</summary>
+    public WakfuConnection? StartedBy { get; init; }
+
+    /// <summary>The players that have killed another of their own side.</summary>
+    internal HashSet<WakfuConnection> Betrayers { get; } = [];
+
     /// <summary>What the players are taught for the fight against the Nanny Larva; null in any other.</summary>
     internal FightSpell? NestLesson { get; init; }
 

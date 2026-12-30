@@ -447,6 +447,9 @@ public sealed partial class BattleHandler(
         battle.Stale = true;
     }
 
+    /// <summary>Somebody has won a battle for a nation, on a side.</summary>
+    public Func<WakfuConnection, int, int, Task> Won { get; init; } = (_, _, _) => Task.CompletedTask;
+
     /// <summary>The time is over: the side with more points wins, and its prizes wait for each player.</summary>
     private async Task EndAsync(Battle battle)
     {
@@ -469,7 +472,12 @@ public sealed partial class BattleHandler(
             IReadOnlyList<(int, int)> things = BattlePrizes.For(battle.Level, player.Score) is { } chest ? [(chest, 1)] : [];
             Prize prize = player.Score > 0 ? prizes.Add(player.Id, PrizeOrigin.Battle, battle.Territory.Id, things, player.Score) : new Prize(0, player.Id, PrizeOrigin.Battle, battle.Territory.Id, []);
             foreach (WakfuConnection client in battle.Inside.Where(each => each.Value == player).Select(each => each.Key))
+            {
+                // Ours: for its own nation, and only for whoever has scored, as with the prizes. The laws do not say.
+                if (player.Score > 0 && player.Side == (taken ? Battle.Attackers : Battle.Defenders))
+                    await Won(client, player.Nation, player.Side);
                 await Population.TellAsync([(client, new BattleOver(player.Id, sheet, prize)), (client, new SceneMoment(BattleScenes.All, BattleScenes.Closes, (long)Closing.TotalMilliseconds))]);
+            }
         }
 
         await ShowAsync(battle);

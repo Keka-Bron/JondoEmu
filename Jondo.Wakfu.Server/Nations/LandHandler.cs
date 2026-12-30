@@ -125,9 +125,9 @@ public sealed class LandHandler(IWakfuLands store, NationHandler nations, ItemHa
 
     /// <summary>Who looks after the territory a player is in, when it is the one it says and of its nation.</summary>
     private Protector? Here(WakfuConnection client, int id) =>
-        client.Character is { Nation: not 0 and var nation, Place: var place } && _territories?.At(place)?.Id == id && nations.ProtectorOf(id) is { } protector && protector.Nation == nation ? protector : null;
+        client.Character is { Nation: not 0 and var nation, Place: var place } && _territories?.KeeperAt(place)?.Id == id && nations.ProtectorOf(id) is { } protector && protector.Nation == nation ? protector : null;
 
-    private IEnumerable<WakfuConnection> In(int protector) => population.Everybody().Where(client => client.Character is { Place: var place } && _territories?.At(place)?.Id == protector);
+    private IEnumerable<WakfuConnection> In(int protector) => population.Everybody().Where(client => client.Character is { Place: var place } && _territories?.KeeperAt(place)?.Id == protector);
 
     /// <summary>What anybody may know of a territory.</summary>
     private ProtectorSheet Complete(ProtectorSheet sheet, Protector protector)
@@ -318,7 +318,7 @@ public sealed class LandHandler(IWakfuLands store, NationHandler nations, ItemHa
     /// <summary>The nation that holds the land of a cell; 0 for none.</summary>
     public int NationAt(Place place) => HolderAt(place)?.Nation ?? 0;
 
-    private Protector? HolderAt(Place place) => _territories?.At(place) is { } here && nations.ProtectorOf(here.Id) is { Nation: not 0 } protector ? protector : null;
+    private Protector? HolderAt(Place place) => _territories?.KeeperAt(place) is { } here && nations.ProtectorOf(here.Id) is { Nation: not 0 } protector ? protector : null;
 
     /// <summary>Somebody goes against monsters: some may be of a family that is protected there.</summary>
     public async Task HuntAsync(WakfuConnection client, MonsterGroup group)

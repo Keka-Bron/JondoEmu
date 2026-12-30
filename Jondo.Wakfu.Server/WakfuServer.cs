@@ -411,7 +411,9 @@ public sealed partial class WakfuServer : IAsyncDisposable
         nations.HoldingOf = lands.HoldingOf;
         _items.FromLands = lands.BonusOf;
         _crafts.Conditions = lands.Conditions;
-        _crafts.Citizenship = nations.BreakAsync;
+        nations.NationAt = lands.NationAt;
+        _fights.Acts = (client, kind) => client.Character is { Place: var where } ? nations.BreakAsync(client, lands.NationAt(where), kind) : Task.CompletedTask;
+        _crafts.Citizenship = (client, nation, kind) => nations.BreakAsync(client, nation, kind);
         _crafts.Weighs = (client, change) => world.WeighAsync(client, change, []);
         nations.GaugeOf = character => WakfuGauge.Of(world.GaugeOf(character));
         _quests.GaugeOf = character => (int)(WakfuGauge.Of(world.GaugeOf(character)) * 100);
@@ -426,6 +428,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         BattleHandler battles = _battles = new BattleHandler(storage.Nations, prizes, world, _population, _scenery, _states, clock ?? TimeProvider.System, log)
         {
             Home = settings.Start, IsFighting = _fights.IsFighting, MeetAsync = _fights.MeetAsync,
+            Won = (client, nation, side) => nations.BreakAsync(client, nation, LawKind.WinBattle, side),
             Conquered = async (protector, nation) =>
             {
                 _residents.Give(protector, nation);

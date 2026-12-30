@@ -107,6 +107,7 @@ public sealed class BattleTests : IAsyncLifetime
         (FakeClient client, _) = await FakeClient.ArriveAsync(_server.Port, FakeAccounts.Staff);
         using (client)
         {
+            int merit = _store.Storage.Nations.ScoresOf(id).GetValueOrDefault(30);
             Task Says(string text) => client.SayAsync("VicinityChatRequest", WorldChannel, new WireWriter().Text(text).ToArray());
             await client.SayAsync("CharacterSelectionRequest", Channel, new WireWriter().Long(id).LongText("Belnador").ToArray());
             await client.WaitForAsync("EnterWorld");
@@ -127,6 +128,7 @@ public sealed class BattleTests : IAsyncLifetime
             await client.SayAsync("ElementActionRequest", WorldChannel, new WireWriter().Long(depot.Id).Short(0).ToArray());
             await Says(".battle 0");
             await _clock.UntilAsync(client.WaitForAsync("BattleOver"), TimeSpan.FromSeconds(1));
+            Assert.Equal(merit + 200, _store.Storage.Nations.ScoresOf(id).GetValueOrDefault(30));      // the law of conquest (36), which is always in force
         }
 
         Assert.Equal(30, Assert.Single(_store.Storage.Nations.Conquests()).Value);

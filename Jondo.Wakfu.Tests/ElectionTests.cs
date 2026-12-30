@@ -146,6 +146,38 @@ public sealed class ElectionTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task The_chief_of_the_guards_speaks_to_the_citizens_and_a_deputy_does_not()
+    {
+        (FakeClient minister, long id) = await EnterAsync("one", "Belnador", Bonta);
+        (FakeClient citizen, _) = await EnterAsync("other", "Selmaris", Bonta);
+        using (minister)
+        using (citizen)
+        {
+            IWakfuNations nations = _store.Storage.Nations;
+            Task SayAsync(string what) => minister.SayAsync("GovernorSpeechRequest", WorldChannel, new WireWriter().Text(what).Long(Minister.Marshal).ToArray());
+            async Task ReadAsync()                               // its own page, which comes after whatever it asked before
+            {
+                await minister.SayAsync("ElectionRequest", WorldChannel, []);
+                await minister.WaitForAsync("GovernmentNow");
+            }
+
+            nations.Appoint(Bonta, Minister.Deputy, id);
+            await SayAsync("Halt");
+            await ReadAsync();
+            Assert.Equal("", nations.SpeechOf(Bonta, Minister.Deputy));
+            nations.Appoint(Bonta, Minister.Deputy, null);
+            nations.Appoint(Bonta, Minister.Marshal, id);
+            await SayAsync("Halt");
+            byte[] told = (await citizen.WaitForAsync("GovernmentNow")).Rest();
+            Assert.Contains("Halt", System.Text.Encoding.UTF8.GetString(told));
+            Assert.Equal("Halt", nations.SpeechOf(Bonta, Minister.Marshal));
+            nations.Appoint(Bonta, Minister.Marshal, null);
+            nations.Appoint(Bonta, Minister.Marshal, id);
+            Assert.Equal("", nations.SpeechOf(Bonta, Minister.Marshal));     // who comes next has said nothing yet
+        }
+    }
+
+    [Fact]
     public async Task Whoever_governs_names_ministers_and_makes_allies()
     {
         const int sufokia = 33;

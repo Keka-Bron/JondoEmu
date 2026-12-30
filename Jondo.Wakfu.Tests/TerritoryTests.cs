@@ -405,6 +405,37 @@ public sealed class TerritoryTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_challenge_says_when_it_begins_and_how_many_are_at_it()
+    {
+        if (MapTests.Client is null)
+            return;
+        await _server.DisposeAsync();
+        var clock = new LaterClock();
+        Begin(clock);
+        clock.Later -= Early;
+        var place = _territories.Of(527).Single(x => x.Protector.Id == 300).Ground.First();
+        long first = Add(FakeAccounts.Staff, "Quenaris", 0, place), second = Add("visitor", "Belnador", 0, place);
+        using FakeClient one = await EnterAsync(FakeAccounts.Staff, first, "Quenaris");
+        await one.WaitForAsync("TerritoryChallenge");
+        clock.Later += Early;
+        WireReader begins = null!;
+        // What comes first may be an archmonster, which is no challenge: the next one comes a minute later.
+        for (Task<WireReader> told = one.WaitForAsync("ChallengeBegins"); !told.IsCompleted; clock.Later += TimeSpan.FromSeconds(30))
+            if (await Task.WhenAny(told, Task.Delay(1500)) == told)
+            {
+                begins = await told;
+                break;
+            }
+        Assert.Equal((byte)ChallengeState.Running, begins.Byte());
+        Assert.NotEqual(TerritoryChallenge.None, begins.Int());
+        Assert.True(begins.Int() > 0);
+
+        using (await EnterAsync("visitor", second, "Belnador"))
+            Assert.Equal(2, (await one.WaitForAsync("ChallengePlayers")).Int());
+        Assert.Equal(1, (await one.WaitForAsync("ChallengePlayers")).Int());
+    }
+
+    [Fact]
     public async Task A_challenge_that_has_been_bought_comes_up()
     {
         if (MapTests.Client is null)

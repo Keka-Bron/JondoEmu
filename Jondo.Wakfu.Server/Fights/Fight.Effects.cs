@@ -171,6 +171,8 @@ public sealed partial class Fight
         // Normal damage, instant kills, withdrawals and summons all remove a turn on the client.
         _someoneFell = true;
         _fallen.Add(dead);
+        if (killer != dead && killer.Team == dead.Team && dead.Who is { IsPlayer: true } && killer.Who is { IsPlayer: true, Client: { } betrayer })
+            Betrayers.Add(betrayer);
         bool canRise = CanBeRaised(dead);
         if (dead.RoundsDown is { } rounds)
             dead.RoundsDown = dead.Lasting.Exists(each => each.Effect.Action == EffectAction.FewestRoundsDown && each.Value > 0) ? null

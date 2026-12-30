@@ -250,8 +250,7 @@ public sealed partial class NationHandler : IAsyncDisposable
 
         handlers["CandidateListRequest"] = (client, body) => ListAsync(client, body.Int());
         handlers["NationCommand"] = (client, body) => CommandAsync(client, NationCommand.Read(body));
-        handlers["GovernorSpeechRequest"] = (client, body) =>
-            body.Text() is { Length: <= LongestText } speech ? GovernAsync(client, (nation, governor) => store.Govern(nation, governor with { Speech = speech })) : Task.CompletedTask;
+        handlers["GovernorSpeechRequest"] = (client, body) => SpeakAsync(client, body.Text());
         handlers["GovernorTitleRequest"] = (client, body) =>
         {
             int title = body.Short();

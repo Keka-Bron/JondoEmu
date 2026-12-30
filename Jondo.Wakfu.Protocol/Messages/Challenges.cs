@@ -33,6 +33,19 @@ public sealed record TerritoryChallenge(ChallengeState State, int Challenge, Tim
     }
 }
 
+/// <summary>The challenge that the client has just been told of begins now: it says so with a notice and a sound.</summary>
+public sealed record ChallengeBegins(int Challenge, TimeSpan Left, DateTimeOffset Began) : IToClient
+{
+    public void Write(WireWriter writer) =>
+        writer.Byte((byte)ChallengeState.Running).Int(Challenge).Int((int)Left.TotalMilliseconds).Long(Began.ToUnixTimeMilliseconds());
+}
+
+/// <summary>How many are taking part now: the others that a rank is out of.</summary>
+public sealed record ChallengePlayers(int Players) : IToClient
+{
+    public void Write(WireWriter writer) => writer.Int(Players);
+}
+
 /// <summary>All the counts of a challenge, by the place of each one among its variables.</summary>
 public sealed record ChallengeCounts(int Challenge, IReadOnlyList<int> Steps, IReadOnlyList<(int Variable, long Value)> Values) : IToClient
 {

@@ -48,10 +48,11 @@ public sealed partial class NationHandler
     }
 
     /// <summary>Somebody does in the land of a nation what its laws may forbid, whichever its own nation is.</summary>
-    public async Task BreakAsync(WakfuConnection client, int nation, LawKind kind)
+    /// <param name="way">How it has done it, for the laws that are only about one way.</param>
+    public async Task BreakAsync(WakfuConnection client, int nation, LawKind kind, int? way = null)
     {
         if (nation == 0 || client.Character is not { Nation: not 0 } character
-            || _penalties.FirstOrDefault(each => each.Kind == kind) is not { } law || !LawsOf(nation).Contains(law.Id))
+            || _penalties.FirstOrDefault(each => each.Kind == kind && (each.Way is null || each.Way == way)) is not { } law || !LawsOf(nation).Contains(law.Id))
             return;
         int had = store.ScoresOf(character.Id).GetValueOrDefault(nation), change = law.Points + Math.Max(0, had) * law.Percent / 100;
         log($"character {character.Id} applies law {law.Id} of nation {nation}: {change}");
@@ -62,13 +63,23 @@ public sealed partial class NationHandler
         governor is not > 0 ? null : standing ? (choice == governor ? null : LawKind.OneParty)
             : choice == governor ? LawKind.Activism : LawKind.Opposition;
 
+    /// <summary>The nation that holds a place.</summary>
+    public Func<World.Place, int> NationAt { get; set; } = _ => 0;
+
+    /// <summary>
+    /// Two have traded. As the client has it (fyz, fyD and fyF), it is by the laws of the land where they are, and what counts is whether
+    /// the other one is of its people, and an outlaw there.
+    /// </summary>
     internal async Task TradeAsync(WakfuConnection one, WakfuConnection other)
     {
-        if (one.Character is not { Nation: > 0 } a || other.Character is not { Nation: > 0 } b)
+        if (one.Character is not { } a || other.Character is not { } b || NationAt(a.Place) is not (not 0 and var land))
             return;
-        var kind = a.Nation == b.Nation ? LawKind.DomesticTrade : LawKind.ForeignTrade;
-        await BreakAsync(one, a.Nation, kind);
-        await BreakAsync(other, b.Nation, kind);
+        foreach (var (who, with) in new[] { (one, b), (other, a) })
+        {
+            await BreakAsync(who, land, with.Nation == land ? LawKind.DomesticTrade : LawKind.ForeignTrade);
+            if (IsOutlaw(with.Id, land))
+                await BreakAsync(who, land, LawKind.OutlawTrade);
+        }
     }
 
     /// <summary>The most points with which somebody is an outlaw for a nation, by the client's table of ranks.</summary>

@@ -252,6 +252,8 @@
     "FightChallengeNow": { "opcode": 12523, "class": "cyZ" },
     "ChallengeCounts": { "opcode": 12860, "class": "cDB" },
     "ChallengeCount": { "opcode": 12442, "class": "cDI" },
+    "ChallengeBegins": { "opcode": 13385, "class": "cDG" },
+    "ChallengePlayers": { "opcode": 12947, "class": "cDC" },
     "ChallengeRank": { "opcode": 13790, "class": "cDF" },
     "ChallengeWon": { "opcode": 12417, "class": "cDH" },
     "ChallengeLost": { "opcode": 12173, "class": "cDS" },

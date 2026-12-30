@@ -182,12 +182,12 @@ public sealed partial class Travels(WorldEntry worlds, WalkHandler walks, Scener
 
     /// <summary>
     /// Whether somebody can make a trip, as its client has it (bUa, bUd and bUf): there are only boats between those that a link joins, which
-    /// has its conditions; a zaap asks whoever comes to it, and a drago whoever leaves from it.
+    /// has its conditions; a zaap asks whoever comes to it, and a drago whoever leaves from it, and takes nobody with a pact.
     /// </summary>
     private bool MayTravel(WakfuConnection client, WorldElement from, Station? here, Station to) => from.Kind switch
     {
         ElementKind.Boat => _sailings.Any(link => link.Joins(from.Id, to.Id) && Meets(client, link.Criterion) && Meets(client, link.Shown)),
-        ElementKind.Drago => Meets(client, here?.Criterion ?? ""),
+        ElementKind.Drago => client.Pact == Pact.None && Meets(client, here?.Criterion ?? ""),
         _ => Meets(client, to.Criterion),
     };
 

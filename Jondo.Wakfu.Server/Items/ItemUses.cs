@@ -114,7 +114,8 @@ public sealed partial class ItemUses(ItemHandler items, LooksHandler looks, Ques
                 await client.SendAsync(new SceneMoment(Neutral, IsNeutral));
             },
             Use.Kamas when first > 0 => () => items.PayAsync(client, first),
-            Use.Teleport when Place.Read(action.Values) is { } place => () => worlds.TravelAsync(client, place),
+            // Its client says so of the pacts: no items that take one somewhere, but for the potion that takes it home, which is another use.
+            Use.Teleport when client.Pact == Pact.None && Place.Read(action.Values) is { } place => () => worlds.TravelAsync(client, place),
             Use.Title when !looks.Knows(client, CosmeticKind.Title, first) => () => looks.LearnAsync(client, CosmeticKind.Title, first),
             Use.Emote when !looks.KnowsEmote(client, first) => () => looks.LearnEmoteAsync(client, first),
             Use.DoEmote when first > 0 => () => looks.DoAsync(client, first),
