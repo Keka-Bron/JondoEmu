@@ -142,6 +142,7 @@ public sealed class WorldTests : IAsyncLifetime
     {
         WakfuCharacter one = Keep(3, "Belnador"), boss = Keep(FakeAccounts.Staff.Length, "Toralin");
         using FakeClient player = await EnterAsync("one", one), chief = await EnterAsync(FakeAccounts.Staff, boss);
+        await player.WaitForAsync("ActorSpawn");             // before that the other does not hear it
         await player.SayAsync("VicinityChatRequest", WorldChannel, new WireWriter().Text(".ogrines 5000").ToArray());
         await player.WaitForAsync("VicinityChat");
         await chief.WaitForAsync("VicinityChat");            // not of the staff, so it has only been said aloud
