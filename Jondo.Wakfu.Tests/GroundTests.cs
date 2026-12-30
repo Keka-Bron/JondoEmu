@@ -165,6 +165,23 @@ public sealed class GroundTests
         Assert.Equal((4, 0), (one.Cell.X, fight.Zones.Count));
     }
 
+    /// <summary>The lesson on sight: a hit clears every rock, wherever it lies, and the next ones are laid; they stayed and hid the bag for good.</summary>
+    [Fact]
+    public void What_clears_a_kind_of_area_with_nobody_marked_clears_all_of_them()
+    {
+        SpellEffect left = Does(EffectAction.LeaveOnGround, EffectTargets.InArea, Row) with { Turns = new PerLevel(-1, 0) };
+        var (fight, me, one, _) = Met(Spell(left) with { AreaOf = _ => Glyph() }, (5, 0), (9, 0));
+        me.ActionPoints = 20;
+        foreach (int x in new[] { 2, 3 })
+            Assert.True(fight.Cast(me, Spell(left) with { AreaOf = _ => Glyph() }, new Cell(x, 0, 0)));
+        Assert.Equal(2, fight.Zones.Count);
+        SpellEffect clears = Does(EffectAction.ClearGround, EffectTargets.Anybody, -1);
+        fight.Cast(me, Spell(clears with { Criterion = "IsSpecificArea(6)" }), one.Cell);
+        Assert.Equal(2, fight.Zones.Count);
+        fight.Cast(me, Spell(clears with { Criterion = "IsSpecificArea(5)" }), one.Cell);
+        Assert.Empty(fight.Zones);
+    }
+
     [Fact]
     public void A_state_can_be_put_on_the_ground_and_asked_for()
     {

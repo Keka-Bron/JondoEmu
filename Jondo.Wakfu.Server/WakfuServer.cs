@@ -642,7 +642,8 @@ public sealed partial class WakfuServer : IAsyncDisposable
             },
         };
         var fields = new ResourceFields(folder, _walks.Maps, _scenery.Elements!, territories, _population) { OfQuests = NpcContent.Load(_content).Growths, Hatched = _population.Monsters.HatchAsync, TemperatureAt = _weather.TemperatureAt, RainAt = _weather.RainAt, Rules = _settings.Rules, HasSquareOf = _scenery.HasSquareOf };
-        _residents.UseTerritories(territories, _walks.Maps, Keepers.Of(folder, [.. territories.All.Select(each => each.Protector.Id)], kinds));
+        _residents.UseTerritories(territories, _walks.Maps, Keepers.Of(folder, [.. territories.All.Select(each => each.Protector.Id)], kinds),
+            new ItemNames(folder, ItemNames.Monsters) is var people ? kind => people.Of(kind, "en") : null);
         _world.ProtectorsIn = _lands.SheetsIn;
         _crafts.UseClient(folder, fields);
         // Also those that are gathered: whoever saw them fall still has them in the way (bQX.bcg), and they grow back.
