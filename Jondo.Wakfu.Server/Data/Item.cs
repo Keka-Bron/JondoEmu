@@ -69,6 +69,9 @@ public sealed record Item(int Id, int Type, int Level)
 
     /// <summary>Whether it is only for quests, and so in no bag: of its character, or of all those of its account.</summary>
     public bool IsForQuests => Properties.Contains(2);
+
+    /// <summary>The property of what only the staff can make grow.</summary>
+    public const int GrowsByStaff = 11;
     public bool IsForAccountQuests => Properties.Contains(21);
 
     /// <summary>From 0, old, to 7, epic, by the client's numbers.</summary>

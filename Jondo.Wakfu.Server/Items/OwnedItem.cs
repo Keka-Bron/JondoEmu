@@ -45,6 +45,9 @@ public sealed record OwnedItem(long Uid, long Owner, int Kind)
     /// <summary>Whether its player keeps it from being sold or thrown away.</summary>
     public bool Locked { get; init; }
 
+    /// <summary>How much work somebody has put in it: what is used up to make something else is what has least.</summary>
+    internal int Care => Sublimation != 0 || SpecialSublimation != 0 ? 1_000 + Sockets.Sum(socket => socket.Shards) : Sockets.Sum(socket => 10 + socket.Shards);
+
     public ItemSheet Sheet => new(Uid, Kind, Quantity) { Companion = Companion, Damage = Damage, Resistance = Resistance, Sockets = Sockets, Sublimation = Sublimation, SpecialSublimation = SpecialSublimation, Charges = Charges, Pet = Pet, Look = Look };
 
     /// <summary>Whether both could be together in one place.</summary>

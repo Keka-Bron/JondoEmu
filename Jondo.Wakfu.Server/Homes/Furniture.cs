@@ -1,4 +1,6 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
+using Jondo.Wakfu.Server.Items;
 using Microsoft.Data.Sqlite;
 
 namespace Jondo.Wakfu.Server.Homes;
@@ -6,7 +8,23 @@ namespace Jondo.Wakfu.Server.Homes;
 /// <summary>A piece of furniture that somebody has put in its haven bag or in one of its ranches.</summary>
 /// <param name="Item">The item it was learnt from.</param>
 /// <param name="Turn">Which way it looks.</param>
-public sealed record PlacedFurniture(long Uid, int Item, int X, int Y, short Altitude, byte Turn);
+public sealed record PlacedFurniture(long Uid, int Item, int X, int Y, short Altitude, byte Turn)
+{
+    /// <summary>What a dummy has on, which is in nobody's bags meanwhile.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public OwnedItem? Shown { get; init; }
+
+    /// <summary>The books of a bookcase, by their places.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyDictionary<int, OwnedItem>? Books { get; init; }
+
+    /// <summary>For a door: it stays as it was left.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool IsOpen { get; init; }
+
+    [JsonIgnore]
+    public bool IsEmpty => Shown is null && Books is not { Count: > 0 };
+}
 
 /// <summary>The furniture of each home: a copy of one of the worlds where there can be some.</summary>
 public interface IWakfuFurniture

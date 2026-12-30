@@ -27,6 +27,9 @@ public sealed record ElementState(long Id, short State)
     /// <summary>For the board of a building of a haven world, which one it is of.</summary>
     public long? Building { get; init; }
 
+    /// <summary>For a dummy or a bookcase, what is on it.</summary>
+    public ElementContents? Contents { get; init; }
+
     /// <summary>For a haven bag in the street, whose it is and how it looks.</summary>
     public HavenBagSpot? Bag { get; init; }
 
@@ -37,6 +40,8 @@ public sealed record ElementState(long Id, short State)
             parts.Add((spot.IsPlain ? OwnPart : PlacePart, spot.Pack()));
         if (Building is { } building)
             parts.Add((OwnPart, new WireWriter().Long(building).ToArray()));
+        if (Contents is { } contents)
+            parts.Add((OwnPart, contents.Pack()));
         if (Bag is { } bag)
             parts.Add((OwnPart, bag.Pack()));
         if (Sitter is { } sitter)
@@ -54,6 +59,57 @@ public sealed record ElementState(long Id, short State)
         .Byte(Direction)
         .Int(0)                                           // belongs to a challenge, or to the almanac
         .ToArray());
+}
+
+/// <summary>What somebody has put on a piece of furniture, for everybody to see.</summary>
+public abstract record ElementContents
+{
+    public abstract byte[] Pack();
+}
+
+/// <summary>What a dummy has on, if anything.</summary>
+public sealed record DummyContents(ItemSheet? Item) : ElementContents
+{
+    private const int Nothing = -1;
+
+    public override byte[] Pack()
+    {
+        WireWriter writer = new WireWriter().Int(Item?.Kind ?? Nothing);
+        (Item ?? new ItemSheet(0, 0, 0)).Write(writer);
+        return writer.ToArray();
+    }
+}
+
+/// <summary>The books of a bookcase, by their items, with 0 for each place that is free: as many as it has places, or its client takes none.</summary>
+public sealed record BookcaseContents(IReadOnlyList<int> Books) : ElementContents
+{
+    public override byte[] Pack()
+    {
+        WireWriter writer = new WireWriter().Short(Books.Count);
+        foreach (int book in Books)
+            writer.Int(book);
+        return writer.ToArray();
+    }
+}
+
+/// <summary>What the owner of a bookcase or a dummy changes in it: a book put or taken, one that goes to another place, or what a dummy has on.</summary>
+/// <param name="Item">Which one of the bags; below zero, nothing any more.</param>
+public readonly record struct FurnitureContentRequest(long Element, FurnitureContentRequest.What Kind, long Item, int Place, int To)
+{
+    public enum What : short { PutsBook = 1, Dresses = 2, TakesBook = 3, MovesBook = 4 }
+
+    public static FurnitureContentRequest Read(WireReader body)
+    {
+        (long element, var kind) = (body.Long(), (What)body.Short());
+        return kind switch
+        {
+            What.PutsBook => new(element, kind, body.Long(), body.Byte(), 0),
+            What.Dresses => new(element, kind, body.Long(), 0, 0),
+            What.TakesBook => new(element, kind, 0, body.Byte(), 0),
+            What.MovesBook => new(element, kind, 0, body.Byte(), body.Byte()),
+            _ => new(element, kind, 0, 0, 0),
+        };
+    }
 }
 
 /// <summary>Where a piece of furniture has been put, and whose it is.</summary>
@@ -202,6 +258,41 @@ public sealed record TeleporterUseRequest(long ElementId, int ExitId)
 
     public static TeleporterUseRequest Read(WireReader body) =>
         new(body.Long(), body.Int()) { Competitive = body.Bool(), Stasis = body.Int() };
+}
+
+/// <summary>What something of the world that wants to be given things has been given so far, by their kinds.</summary>
+public sealed record ReceptacleContent(long ElementId, long Kamas, IReadOnlyDictionary<int, int> Items) : IToClient
+{
+    public void Write(WireWriter writer)
+    {
+        writer.Long(ElementId).Long(Kamas).Short(Items.Count);
+        foreach (var (kind, quantity) in Items)
+            writer.Int(kind).Int(quantity);
+    }
+}
+
+/// <summary>
+/// Somebody is through with looking into something. Its client closes the window by itself, but goes on being busy with it until it is
+/// told this, and meanwhile it cannot use anything of its bags.
+/// </summary>
+public sealed record LooksAway(long CharacterId) : IToClient
+{
+    private const byte Over = 2;
+
+    public void Write(WireWriter writer) => writer.Byte(Over).Short(Occupation.LookingIn).Long(CharacterId).Int(0);
+}
+
+/// <summary>What the player puts in what it is looking into, by the kinds of the items; the client does not say what that is.</summary>
+public sealed record ReceptacleFillRequest(long Kamas, IReadOnlyList<(int Item, int Quantity)> Items)
+{
+    public static ReceptacleFillRequest Read(WireReader body)
+    {
+        long kamas = body.Long();
+        List<(int, int)> items = [];
+        while (body.Left >= 8)
+            items.Add((body.Int(), body.Int()));
+        return new(kamas, items);
+    }
 }
 
 /// <summary>The player leaves from a zaap or its like towards another; both are numbered as the elements they are.</summary>

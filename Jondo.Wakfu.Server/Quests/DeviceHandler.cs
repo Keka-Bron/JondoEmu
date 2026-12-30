@@ -71,7 +71,7 @@ public sealed class DeviceHandler(QuestHandler quests, ItemHandler items, Travel
             await quests.UsedAsync(client, machine.Id);
         else if (travels.AtHand(client, asked.ElementId) is { Kind: ElementKind.Activable } element && ActionsOf(element) is { } actions && Works(client, element))
         {
-            if (await UseAsync(client, element.Id, actions.FirstOrDefault(action => action.Id == asked.Action) ?? actions.FirstOrDefault(action => GroupsFor(client, action).Any())) is { } done)
+            if (await UseAsync(client, element.Id, actions.FirstOrDefault(action => action.Id == ActionOf(element, asked.Action) && GroupsFor(client, action).Any()) ?? actions.FirstOrDefault(action => GroupsFor(client, action).Any())) is { } done)
                 await Did(client, element, done.Id);
             await quests.UsedAsync(client, element.Id);
         }
@@ -88,6 +88,17 @@ public sealed class DeviceHandler(QuestHandler quests, ItemHandler items, Travel
                 && int.TryParse(category, out int number) && number == wanted.Category && questions.Holds(step.When));
         if (!await quests.TakeAsync(client, wanted, IsOffered))
             log($"character {character.Id} asks for quest {quest}, which no board at hand has for it");
+    }
+
+    /// <summary>
+    /// Which action of something is asked for, by its number in the table. The client says only its place among them, with its words for "activate" (fpW and
+    /// QY.bkr of the client): 0 for the first one, and 31 and on for the second and the rest.
+    /// </summary>
+    internal int ActionOf(WorldElement element, int asked)
+    {
+        const int second = 31;
+        int place = asked == 0 ? 0 : asked - second + 1;
+        return element.Kind == ElementKind.Activable && ActionsOf(element) is { } actions && place >= 0 && place < actions.Count ? actions[place].Id : asked;
     }
 
     private IReadOnlyList<ActivableAction>? ActionsOf(WorldElement element) =>

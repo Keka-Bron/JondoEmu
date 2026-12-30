@@ -17,7 +17,7 @@ public sealed partial class ItemUses(ItemHandler items, LooksHandler looks, Ques
     internal static class Use
     {
         public const int Seed = 2, Kamas = 8, Teleport = 9, Title = 10, Emote = 13, DoEmote = 17, Quest = 18, Merge = 20, HavenBagLook = 21, Experience = 23, SplitSet = 26,
-            LootList = 28, Home = 31, Restat = 33, Items = 36, Bomb = 38, Companion = 39, Change = 43, Recipe = 53, Recipes = 55, Convert = 57, Cosmetic = 59, Furniture = 61, Creature = 62, RanchBuilding = 63;
+            LootList = 28, Home = 31, Restat = 33, Dig = 34, Items = 36, Bomb = 38, Companion = 39, Change = 43, Recipe = 53, Recipes = 55, Convert = 57, Cosmetic = 59, Furniture = 61, Creature = 62, RanchBuilding = 63;
     }
 
     /// <summary>How many numbers there are, in what teaches of the ranches, before the list of what it is about.</summary>
@@ -64,6 +64,16 @@ public sealed partial class ItemUses(ItemHandler items, LooksHandler looks, Ques
         {
             if (NumbersOf(action).ToArray() is [var gesture, var craft, var level, var resource])
                 await crafts.PlantAsync(client, new Seed(item.Uid, craft, level, resource, gesture), asked.Cell.X, asked.Cell.Y);
+            return;
+        }
+
+        // What only grows in some places is not used up until it is in the ground. The shovels go through here to no end: where the treasures are nobody knows.
+        if (action.Kind == Use.Dig && NumbersOf(action).ToArray() is [var way, var milliseconds])
+        {
+            if (Holds(client, kind.ToUse))
+                await crafts.BuryAsync(client, item.Uid, kind.Id, way, milliseconds, asked.Cell.X, asked.Cell.Y);
+            else
+                log($"character {character.Id} does not know enough to use item {kind.Id}");
             return;
         }
 

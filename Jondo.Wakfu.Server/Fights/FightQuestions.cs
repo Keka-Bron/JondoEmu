@@ -207,8 +207,7 @@ internal sealed class FightQuestions(
             // Its last number says whether it is the target that is asked about; with none it is.
             "hasfreesurroundingcell" => Yes((given.Count > 1 && second == 0 ? caster : target) is { } around && fight.Arena.Around(around.Cell).Any(fight.IsFree)),
             "isfreecell" => Yes(Beside(given.Any(each => each.Text == "target"), (int)first, (int)second) is { } near && fight.IsFree(near)),
-            "isonbordercell" => Yes((given.Any(each => each.Text == "target") ? Aimed : caster.Cell) is var at && fight.Arena.At(at.X, at.Y) == at
-                && fight.Arena.Around(at).Count() < 4),
+            "isonbordercell" => Yes((given.Any(each => each.Text == "target") ? Aimed : caster.Cell) is var at && fight.Arena.IsEdge(at)),
             "getspelllevel" => holder is { } source
                 ? source.Castable.Concat(source.Who.Passives).FirstOrDefault(each => each.Id == (int)first)?.Level ?? 0 : 0,
             "nbareaswithbaseid" => fight.Zones.Count(each => each.Row.Id == (int)first && (!named || each.Caster == holder)),

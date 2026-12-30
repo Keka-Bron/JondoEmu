@@ -96,6 +96,34 @@ public sealed class WorkshopTests
         Assert.Equal((5, stack), (bags.Find(few.Uid)!.Quantity, bags.Count(Straw)));
     }
 
+    /// <summary>What improves an item asks for one like it, and says not for which: not the one that somebody has worked on while there is another.</summary>
+    [Fact]
+    public void What_has_been_enchanted_is_used_after_what_has_not()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        using var store = new CharacterStore();
+        var book = new ItemBook(folder);
+        Recipe better = Recipe.All(folder).Values.First(recipe => recipe.When.Length == 0 && recipe.Ingredients.Any(part => part.Quantity == 1 && book.Items[part.Item] is { MostSockets: 4, Stack: > 2 }));
+        int worn = better.Ingredients.First(part => book.Items[part.Item].MostSockets == 4).Item;
+        var bags = new Belongings(1, store.Storage.Items, book);
+        bags.Add(worn, 3, out _);
+        OwnedItem pile = store.Storage.Items.Of(1).Single(each => each.Kind == worn);
+        var mine = pile with { Uid = pile.Uid + 1_000_000, Quantity = 1, Place = pile.Place + 1, Sockets = [new Socket(1, 0, 0)] };
+        var best = mine with { Uid = pile.Uid + 2_000_000, Place = pile.Place + 2, SpecialSublimation = 24130 };
+        store.Storage.Items.Save([mine, best], []);
+        bags = new Belongings(1, store.Storage.Items, book);
+        int[] LeftAfter(int many)
+        {
+            Assert.True(bags.Manufacture(new Dictionary<int, int> { [worn] = many }, [(Flour, 1)], out _, out _));
+            return [.. new[] { pile, mine, best }.Select(each => bags.Find(each.Uid)?.Quantity ?? 0)];
+        }
+
+        Assert.Equal([2, 1, 1], LeftAfter(1));
+        Assert.Equal([0, 0, 1], LeftAfter(3));
+        Assert.Equal([0, 0, 0], LeftAfter(1));
+    }
+
     [Fact]
     public void Quest_ingredients_stay_on_the_account_when_a_later_product_is_invalid()
     {

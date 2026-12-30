@@ -12,6 +12,52 @@ public sealed class StoryTests
     private static string Shipped => new WakfuSettings().ContentFolder;
 
     [Fact]
+    public void The_temple_requires_the_key_and_both_totem_fights_before_the_last_rescue()
+    {
+        NpcContent people = NpcContent.Load(Shipped);
+        var door = Assert.Single(people.Touches, t => t.World == 718 && t.Element == 20662);
+        Assert.True(door.Deed.ShareHandIn);
+        Assert.Equal(1, door.Deed.Takes[17855]);
+        Assert.Equal(2L, door.Deed.Notes["BworkPrison"]);
+        var rooms = MonsterArea.Load(Shipped).Where(a => a.World == 718).ToArray();
+        Assert.Equal([2798, 2799], Assert.Single(rooms, a => a.X == -154).Monsters);
+        Assert.Equal([2809], Assert.Single(rooms, a => a.When.Contains("BworkTotems\") == 1")).Monsters);
+        Assert.Equal([2809, 2810, 2809], Assert.Single(rooms, a => a.When.Contains("BworkTotems\") == 2")).Monsters);
+        foreach (var (reply, gate, gem) in new[] { (5701, "BworkPrison", 17858), (5702, "BworkTotems", 17857) })
+        {
+            var deed = people.Deeds[reply];
+            Assert.Contains(gate + "\") == 3", deed.When);
+            Assert.True(deed.OnlyMissing);
+            Assert.Equal(1, deed.Gives[gem]);
+        }
+    }
+
+    [Fact]
+    public void The_Bwork_glyphs_leave_the_inscribed_route_clear_and_punish_a_wrong_step()
+    {
+        NpcContent people = NpcContent.Load(Shipped);
+        Snare glyphs = Assert.Single(people.Snares, s => s.World == 718 && s.Zone == 20619);
+        Assert.True(glyphs.AlongPath);
+        Assert.Equal(2809, glyphs.Deed.Fight);
+        Assert.Equal([2810], glyphs.Deed.With);
+        foreach (var (reply, gem) in new[] { (5704, 17860), (5703, 17859) })
+        {
+            Assert.True(people.Deeds[reply].OnlyMissing);
+            Assert.Equal(1, people.Deeds[reply].Gives[gem]);
+        }
+        if (MapTests.Client is not { } client)
+            return;
+        var elements = new WorldElements(client);
+        Assert.True(glyphs.Covers(new Place(718, 6, 17, 0), elements));
+        Assert.False(glyphs.Covers(new Place(718, 6, 17, 1), elements));
+        (int X, int Y)[] route = [(5,16),(6,16),(7,16),(7,15),(8,14),(8,13),(9,12),(10,11),
+            (11,11),(12,12),(13,13),(13,14),(12,14),(11,15),(11,16),(11,17),(12,18),
+            (13,18),(14,19),(15,18),(15,17),(15,16),(15,15),(15,14),(15,13),(15,12)];
+        foreach (var (x, y) in route)
+            Assert.False(glyphs.Covers(new Place(718, x, y, 0), elements));
+    }
+
+    [Fact]
     public void A_story_says_who_is_there_and_goes_before_the_rest()
     {
         string folder = Directory.CreateTempSubdirectory("stories").FullName;
@@ -95,7 +141,10 @@ public sealed class StoryTests
             foreach (Find find in people.Finds)
                 Check(find.Monsters.All(monsters.Contains) && items.Contains(find.Item) && find.Percent is > 0 and <= 100 && find.When.Length > 0, $"find {find.Item}");
             foreach (Snare snare in people.Snares)
-                Check(maps.Nearest(snare.World, snare.X, snare.Y, Math.Max(2, snare.Reach)) is not null, $"nobody walks to {snare.World} {snare.X} {snare.Y}");
+                if (snare.Zone != 0)
+                    Check(elements.Of(snare.World).GetValueOrDefault(snare.Zone) is { Kind: ElementKind.ZoneTrigger or ElementKind.Trigger, Cells.Count: > 0 }, $"missing trigger zone {snare.Zone}");
+                else
+                    Check(maps.Nearest(snare.World, snare.X, snare.Y, Math.Max(2, snare.Reach)) is not null, $"nobody walks to {snare.World} {snare.X} {snare.Y}");
         }
 
         Assert.True(wrong.Count == 0, string.Join('\n', wrong));

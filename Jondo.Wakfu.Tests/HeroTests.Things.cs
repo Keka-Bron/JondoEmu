@@ -125,7 +125,13 @@ public sealed partial class HeroTests
     [InlineData(4)]
     public Task What_a_hero_has_goes_into_what_its_leader_makes_all_at_once(int times) => MakesAsync(times);
 
-    private async Task MakesAsync(int times)
+    [Fact]
+    public Task Whoever_is_quick_at_it_makes_things_in_half_the_time() => MakesAsync(1, quick: true);
+
+    /// <summary>A state that makes one twice as fast at everything that has to do with the crafts.</summary>
+    internal const int ExceptionalCraftsman = 4564;
+
+    private async Task MakesAsync(int times, bool quick = false)
     {
         if (MapTests.Client is not { } folder)
             return;
@@ -141,8 +147,11 @@ public sealed partial class HeroTests
             Give(_first, part.Item, part.Quantity * times);
         _store.Save(_store.Find(_first)! with { Place = new Place(527, tap.X, tap.Y, tap.Altitude) });
         using FakeClient client = await EnterWithHeroAsync();
+        if (quick)
+            _server.Parts.Population.Everybody().Single().States[ExceptionalCraftsman] = new WorldState(ExceptionalCraftsman, 1, [], []);
         await client.SayAsync("MakeRequest", WorldChannel, new WireWriter().Long(tap.Id).Int(recipe.Id).Int(times).ToArray());
-        await client.WaitForAsync("MakingBegins");
+        WireReader begins = await client.WaitForAsync("MakingBegins");
+        Assert.Equal((tap.Id, recipe.Id, 0, recipe.Milliseconds / (quick ? 2 : 1)), (begins.Long(), begins.Int(), (int)begins.Byte(), begins.Long()));
         client.Heard.Clear();
         await Task.Delay(TimeSpan.FromMilliseconds(recipe.Milliseconds));
         await client.SayAsync("OccupationEndRequest", WorldChannel, new WireWriter().Byte(OccupationEndRequest.Done).Short(Occupation.Making).ToArray());
@@ -464,6 +473,43 @@ public sealed partial class HeroTests
         Assert.Equal((EnchantingError.WrongBonus, 0), await PutAsync(ofHero, cost, 2));
         Assert.Equal((EnchantingError.None, heroes[1]), await PutAsync(ofHero, 0, 0));
         Assert.Equal(-Enchanting.Cost(cost, 0), Shards());
+    }
+
+    /// <summary>Its client asks for a table only for the sockets, for what is given up and for the bonuses that are changed or taken out.</summary>
+    [Fact]
+    public async Task What_a_hero_wears_gets_bonuses_and_sublimations_without_a_table()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        var book = new ItemBook(folder);
+        Item cape = book.Items[9495], bonus = book.Items.Values.First(item => item.SocketBonus is { Colour: SocketRolls.Red } rules && rules.HighestIn(cape.Level) >= 1),
+            sublimation = book.Items.Values.First(item => item.Sublimation is { IsSpecial: false });
+        _store.Save(Kept(_first) with { Place = new Place(527, 11, 12, 0) });
+        long uid = _store.Storage.Items.NextUid();
+        _store.Storage.Items.Save([new(uid, _hero, cape.Id) { Bag = OwnedItem.Worn, Place = (int)WornAt.Back, Charges = 5, Sockets = [.. Enumerable.Repeat(new Socket(SocketRolls.White), 4)] }], []);
+        int cost = bonus.SocketBonus!.ShardsFor(1);
+        Give(_first, Enchanting.Shards, 50 * cost);
+        Give(_first, sublimation.Id, 1);
+
+        using FakeClient client = await EnterWithHeroAsync();
+        async Task<EnchantingError> AskAsync(string request, WireWriter with, string answer)
+        {
+            await client.SayAsync(request, WorldChannel, with.ToArray());
+            return (EnchantingError)(await client.WaitForAsync(answer)).Byte();
+        }
+
+        WireWriter four = new WireWriter().Long(uid).Byte(4);
+        foreach (int socket in Enumerable.Range(0, 4))
+            _ = four.Byte(socket).Int(bonus.Id).Int(cost);
+        Assert.Equal(EnchantingError.None, await AskAsync("SocketBonusesRequest", four, "SocketBonusesDone"));
+        Assert.Equal(46 * cost, Has(_first).Count(Enchanting.Shards));
+        Assert.All(Has(_hero).Find(uid)!.Sockets, socket => Assert.Equal(new Socket(SocketRolls.White, bonus.Id, cost), socket));
+        Assert.Equal(EnchantingError.NotAtTable, await AskAsync("SocketBonusesRequest", new WireWriter().Long(uid).Byte(1).Byte(0).Int(0), "SocketBonusesDone"));
+        Assert.Equal(EnchantingError.NotAtTable, await AskAsync("SocketActionRequest", new WireWriter().Long(uid).Byte((int)SocketAction.Order), "SocketActionDone"));
+        Assert.Equal(EnchantingError.None, await AskAsync("SublimationPutRequest", new WireWriter().Long(uid).Int(sublimation.Id), "SublimationPut"));
+        Assert.Equal((sublimation.Id, 5), (Has(_hero).Find(uid)!.Sublimation, Has(_hero).Find(uid)!.Charges));
+        Assert.Equal(EnchantingError.None, await AskAsync("SublimationTakeRequest", new WireWriter().Long(uid).Bool(false), "SublimationTaken"));
+        Assert.Equal(0, Has(_hero).Find(uid)!.Sublimation);
     }
 
     /// <summary>

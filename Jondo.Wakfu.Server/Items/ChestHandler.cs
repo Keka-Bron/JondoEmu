@@ -45,7 +45,7 @@ public sealed class ChestHandler(IWakfuItems items, IWakfuChests tabs, ItemHandl
             return [];
         });
         handlers["ChestLookRequest"] = LookAsync;
-        handlers["ChestSwapRequest"] = SwapAsync;
+        handlers["ChestTabMoveRequest"] = MoveTabAsync;
     }
 
     /// <summary>How many tabs an account has besides those of everybody.</summary>
@@ -156,9 +156,9 @@ public sealed class ChestHandler(IWakfuItems items, IWakfuChests tabs, ItemHandl
             await client.SendAsync(new AccountChestTabLook(tab.Id, tab.Name, tab.Colour, tab.Icon));
     }
 
-    private async Task SwapAsync(WakfuConnection client, WireReader body)
+    private async Task MoveTabAsync(WakfuConnection client, WireReader body)
     {
-        IReadOnlyList<ChestTab> changed = Of(client)?.Swap(body.ShortText(), body.ShortText()) ?? [];
+        IReadOnlyList<ChestTab> changed = Of(client)?.MoveTab(body.ShortText(), body.ShortText()) ?? [];
         await client.SendAsync(changed.Count > 0 ? new AccountChestOrder(changed.ToDictionary(tab => tab.Id, tab => tab.Order)) : new AccountChestAnswer(AccountChestAnswer.Silent));
     }
 }

@@ -156,6 +156,17 @@ namespace Jondo.Unity.Server.Network
             var resp = ctx.Response;
             string path = req.Url?.AbsolutePath ?? "/";
             string clientIp = TrustedProxies.Current.ClientOf(req.RemoteEndPoint.Address, req.Headers["X-Forwarded-For"]);
+            if (req.HttpMethod == "GET" && path.StartsWith("/ascension/seed.", StringComparison.Ordinal)
+                && path.EndsWith(".png", StringComparison.Ordinal) && Mods.AscensionMod.Enabled)
+            {
+                using var icon = typeof(Mods.AscensionMod).Assembly.GetManifestResourceStream("Jondo.Ascension.png")!;
+                resp.ContentType = "image/png";
+                resp.ContentLength64 = icon.Length;
+                resp.Headers["Cache-Control"] = "public, max-age=86400";
+                await icon.CopyToAsync(resp.OutputStream);
+                resp.Close();
+                return;
+            }
             bool latido = EsLatido(path);
             if (path != "/" && !latido)
             {

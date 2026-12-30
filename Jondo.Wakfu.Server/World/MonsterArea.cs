@@ -100,6 +100,10 @@ public sealed record MonsterArea(long World, int X, int Y, int Radius, int Group
     public int Dungeon { get; init; }
     public int Boss { get; init; }
 
+    /// <summary>The area of the client that goes along the edge of its fights; 0 is one that does nothing.</summary>
+    [JsonIgnore]
+    public int Border { get; init; }
+
     /// <summary>The cells its monsters never leave; null when they only keep near their place.</summary>
     [JsonIgnore]
     public Func<Place, bool>? Within { get; init; }

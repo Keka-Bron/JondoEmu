@@ -432,6 +432,13 @@ internal sealed class ServerModLoader(Action<string> log, bool failFast,
             if (id == null || !ModId.IsMatch(id))
                 throw new InvalidDataException("Invalid ID in the ServerMods setting.");
             var matches = installedMods[id].ToArray();
+            // The seed shares the world's inventory transaction and is shipped in the server assembly.
+            bool seed = Ids.Equals(id, AscensionMod.Id);
+            if (seed)
+            {
+                if (matches.Length != 0) throw new InvalidDataException("ascension is a built-in mod ID.");
+                matches = [new InstalledMod(Path.Combine(directory, AscensionMod.Id), null)];
+            }
             if (matches.Length == 0)
             {
                 log($"[Server mods] {id}: package not found in '{directory}'; skipped.{StagingHint(id)}");
@@ -464,7 +471,7 @@ internal sealed class ServerModLoader(Action<string> log, bool failFast,
             { Reloadable = manifest?.Reloadable == true };
             string? clientPath = null;
             if (manifest != null) ValidateManifestVersion(manifest);
-            var mod = installed.IsLoose
+            IServerMod mod = seed ? new AscensionMod() : installed.IsLoose
                 ? LoadAssembly(packageDirectory, installed.Path, null, host, modId, createMod)
                 : LoadPackage(installed.Path, manifest, host, createMod, out clientPath);
             mod.Initialize(host);

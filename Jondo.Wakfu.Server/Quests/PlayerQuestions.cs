@@ -28,6 +28,12 @@ public sealed class PlayerQuestions(WakfuConnection client, QuestBook book, Ques
     public Func<bool> IsInRanch { get; init; } = () => false;
     public Func<int, bool> CanBridge { get; init; } = _ => false;
 
+    /// <summary>What the machines ask about: bonuses of the guild, ranks of the troupe and of the fights between players, and cosmetics that one has.</summary>
+    public Func<int, bool> HasGuildBonus { get; init; } = _ => false;
+    public Func<int> CompanyRank { get; init; } = () => 0;
+    public Func<int> MeritRank { get; init; } = () => 0;
+    public Func<int, bool> HasCosmetic { get; init; } = _ => false;
+
     /// <summary>What it has done for each nation, or against it.</summary>
     public Func<int, int> NationScore { get; init; } = _ => 0;
 
@@ -111,6 +117,10 @@ public sealed class PlayerQuestions(WakfuConnection client, QuestBook book, Ques
             "getjailinstanceid" => Prison.WorldOf(first),
             "isdungeon" => Yes(client.Run is not null),
             "getguildlevel" => client.Guild.Level,
+            "hasguildbonus" => Yes(HasGuildBonus(first)),
+            "getcompanyrank" => CompanyRank(),
+            "haspvprank" => Yes(MeritRank() >= first),   // or a better one (eQM)
+            "hascosmeticid" => Yes(HasCosmetic(first)),
             "getcrimescore" => NationScore(given.Count > 0 ? first : character.Nation),
             "getplayermaxlevel" => HighestLevel,
             "hasworldproperty" => Yes(client.States.Values.Any(state => state.Properties.Contains(first))),

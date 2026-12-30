@@ -44,6 +44,16 @@ internal static class Texts
         "Not now: finish the fight or the journey first.", "Ahora no: termina antes el combate o el viaje.",
         "Pas maintenant : terminez d'abord le combat ou le voyage.", "Agora não: termine antes o combate ou a viagem.");
 
+    public static string RewardsKey(string language) => In(language,
+        "Shift + R opens your rewards.", "Mayús + R abre tus recompensas.", "Maj + R ouvre vos récompenses.", "Shift + R abre suas recompensas.");
+
+    public static string PresentGiven(string language) => In(language,
+        "It is among their rewards.", "Ya está entre sus recompensas.", "C'est parmi ses récompenses.", "Já está entre as recompensas.");
+
+    public static string PresentUsage(string language) => In(language,
+        "Command: .present ITEM N NAME (somebody online)", "Comando: .present OBJETO N NOMBRE (de alguien conectado)",
+        "Commande : .present OBJET N NOM (d'un joueur en ligne)", "Comando: .present ITEM N NOME (de alguém conectado)");
+
     public static string NoShop(string language) => In(language,
         "The shop is off on this server.", "La tienda está desactivada en este servidor.", "La boutique est désactivée sur ce serveur.", "A loja está desativada neste servidor.");
 

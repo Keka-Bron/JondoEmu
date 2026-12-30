@@ -237,6 +237,14 @@ public sealed class HavenBagHandler(IWakfuHavenBags store, WorldEntry worlds, It
         await ShowAsync(character.Id);
     }
 
+    /// <summary>
+    /// The song of a bag, for whoever has come into it. The client forgets it as it clears the world it leaves (aHC.bH) and plays it only when it
+    /// is told of it (brn.dFx), and its own music of the place starts after the bag has been entered: that is why this goes last.
+    /// </summary>
+    internal Task RestoreTuneAsync(WakfuConnection client) =>
+        Around(client)?.Tune is { } tune && Tunes.Has(tune.List, tune.Id)
+            ? client.SendAsync(new HavenBagTune(tune)) : Task.CompletedTask;
+
     /// <summary>The owner of a bag has its orchestrion play something, or nothing of its own (-1), for whoever is in it.</summary>
     private async Task PlayAsync(WakfuConnection client, HavenTune asked)
     {

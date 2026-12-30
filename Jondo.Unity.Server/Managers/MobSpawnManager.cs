@@ -2353,7 +2353,7 @@ namespace Jondo.Unity.Server.Managers
         public static List<int> GetGroupCells(long mapId)
         {
             MapManager.WalkableCells.TryGetValue(mapId, out var floor);
-            return GroupCells(mapId, floor, InteractiveCells(mapId), Npcs.CellsOn(mapId));
+            return GroupCells(mapId, floor == null ? null : RoamingFloor(mapId, floor), InteractiveCells(mapId), Npcs.CellsOn(mapId));
         }
 
         private static bool NearNpc(int cell, int[] npcs)
@@ -2365,7 +2365,7 @@ namespace Jondo.Unity.Server.Managers
 
         private static List<int> GroupCells(long mapId, IReadOnlySet<int>? floor, HashSet<int> occupied, int[] npcs)
         {
-            var inner = InnerWalkableCells(floor, occupied);
+            var inner = InnerWalkableCells(mapId, floor, occupied);
             if (inner.Any(c => MayFightOn(mapId, c)))
                 inner.RemoveAll(c => !MayFightOn(mapId, c));
             else if (floor != null)
@@ -2428,6 +2428,7 @@ namespace Jondo.Unity.Server.Managers
         private static int Spread(long mapId, List<MobGroup> groups)
         {
             if (!MapManager.WalkableCells.TryGetValue(mapId, out var walkable) || walkable.Count == 0) return 0;
+            walkable = RoamingFloor(mapId, walkable);
             // The walkable set already supports membership tests. Only the interactives
             // need a separate lookup, shared with the search for inner cells.
             var occupied = InteractiveCells(mapId);
@@ -2549,7 +2550,7 @@ namespace Jondo.Unity.Server.Managers
                 // hide the map's exits, and clear of the NPCs.
                 var npcs = Npcs.CellsOn(mapId);
                 var spots = GetGroupCells(mapId).ToHashSet();
-                var allowed = walkable.ToHashSet();
+                var allowed = RoamingFloor(mapId, walkable).ToHashSet();
                 allowed.ExceptWith(npcs);
                 allowed.ExceptWith(Interactives.ElementsOf(mapId).Where(e => e.Cell != 0).Select(e => e.Cell));
                 allowed.ExceptWith(occupied);
@@ -2589,10 +2590,27 @@ namespace Jondo.Unity.Server.Managers
             return movements;
         }
 
+        private const long BontaMountMarket = 212601346;
+
+        // At [-30,-58] the decorative mounts' pen is a separate walkable island.
+        // Keep the street reached from the north, without changing the map for NPCs.
+        private static IReadOnlySet<int> RoamingFloor(long mapId, IReadOnlySet<int> floor)
+        {
+            if (mapId != BontaMountMarket) return floor;
+            var remaining = floor.ToHashSet();
+            const int street = 93;
+            if (!remaining.Remove(street)) return new HashSet<int>();
+            var cells = new List<int> { street };
+            for (int i = 0; i < cells.Count; i++)
+                foreach (int next in MapGeometry.GetNeighbors(cells[i]))
+                    if (remaining.Remove(next)) cells.Add(next);
+            return cells.ToHashSet();
+        }
+
         public static List<int> GetInnerWalkableCells(long mapId)
         {
             MapManager.WalkableCells.TryGetValue(mapId, out var cells);
-            return InnerWalkableCells(cells, InteractiveCells(mapId));
+            return InnerWalkableCells(mapId, cells == null ? null : RoamingFloor(mapId, cells), InteractiveCells(mapId));
         }
 
         private static HashSet<int> InteractiveCells(long mapId)
@@ -2603,7 +2621,7 @@ namespace Jondo.Unity.Server.Managers
             return occupied;
         }
 
-        private static List<int> InnerWalkableCells(IReadOnlySet<int>? cells, HashSet<int> occupied)
+        private static List<int> InnerWalkableCells(long mapId, IReadOnlySet<int>? cells, HashSet<int> occupied)
         {
             if (cells == null || cells.Count == 0) return new List<int> { 288, 303, 312, 327, 344, 350 };
             var innerCells = new List<int>();
@@ -2636,6 +2654,10 @@ namespace Jondo.Unity.Server.Managers
                     innerCells.Add(cell);
                 }
             }
+
+            // The narrow market street has just two wide spots for three groups.
+            if (mapId == BontaMountMarket)
+                innerCells = cells.Where(c => !OnTheBorder(c) && MapGeometry.GetNeighbors(c).All(cells.Contains)).ToList();
 
             // If there is no cell far enough inside, the old fallback
             // to walkable cells is kept. It has to be chosen BEFORE removing the interactives:

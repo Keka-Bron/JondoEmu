@@ -4,6 +4,9 @@ using Jondo.Wakfu.Server;
 using Jondo.Wakfu.Server.Characters;
 using Jondo.Wakfu.Server.Data;
 using Jondo.Wakfu.Server.Items;
+using Jondo.Wakfu.Server.Looks;
+using Jondo.Wakfu.Server.Pacts;
+using Jondo.Wakfu.Server.Social;
 using Jondo.Wakfu.Server.World;
 
 namespace Jondo.Wakfu.Tests;
@@ -68,6 +71,53 @@ public sealed class MachineTests : IAsyncLifetime
             return;
         Assert.All(ExchangeMachine.All(folder).Values.SelectMany(machine => machine.Exchanges.Values), exchange =>
             Assert.True(exchange.Wants.All(each => each.Quantity >= 0) && exchange.Gives.All(each => each.Quantity > 0) && exchange.Kamas >= 0, $"{exchange.Id}"));
+    }
+
+    /// <summary>What machines ask of the guild, of the troupe, of the fights between players and of the wardrobe; each used to be answered no.</summary>
+    [Fact]
+    public async Task Machines_ask_about_guild_troupe_merit_and_cosmetics()
+    {
+        if (MapTests.Client is null)
+            return;
+        const long guildMachine = 27024;
+        const int guildCroupier = 83, forStandard = 1681, standard = 13409, standards = 23, notLearnt = 24, finisher = 21951, second = 4_000, account = 5;
+        long id = _store.Add(new WakfuCharacter(0, account, "Selmaris", 8, [1, 2], new Place(Tavern, 72, -11, 0)) { IsNew = false, Experience = Experience.Of(70) })!.Id;
+        _store.Storage.Guilds.Save(new Guild(1, "The Loose Cogs", 7)
+        {
+            Ranks = [new GuildRankSheet(1_001, "Best", 0, 0), new GuildRankSheet(1_002, "Worst", 0, 1)], Members = [new GuildMemberSheet(id, account, "Selmaris", 1_001, 0, 0, 8, false)],
+            Bonuses = [new GuildBonusSheet(standards, 1, 1), new GuildBonusSheet(notLearnt, 1, 0)],
+        });
+        _store.Storage.Pacts.Save(new MeritRecord(id) { Merit = second, Name = "Selmaris" });
+        _store.Storage.Looks.Learn(account, Lesson.Cosmetic + (int)CosmeticKind.Finisher, finisher);
+        await using var server = new WakfuServer(new WakfuSettings { Port = 0 }, new FakeAccounts(), _store.Storage, _ => { });          // the guilds are read as it begins
+        server.UseClient(MapTests.Client);
+        server.Start();
+        (FakeClient client, _) = await FakeClient.ArriveAsync(server.Port, "other");
+        using (client)
+        {
+            await client.SayAsync("CharacterSelectionRequest", Channel, new WireWriter().Long(id).LongText("Selmaris").ToArray());
+            await client.WaitForAsync("EnterWorld");
+            await client.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+            WireReader troupe = await client.WaitForAsync("Company");
+            Assert.Equal(3 * 70, new WireReader(troupe.Rest()[^5..]).Int());                 // three for each level: the second rank begins at 181
+
+            await client.SayAsync("MachineExchangeRequest", WorldChannel, new WireWriter().Int(guildCroupier).Long(guildMachine).Int(forStandard).Short(1).Long(id).ToArray());
+            await client.WaitForAsync("InventoryChanges");
+            Assert.Contains(_store.Storage.Items.Of(id), item => item.Kind == standard);
+
+            // The rewards of the rank come in a window of the client, with no machine about: this one is for the second rank, and the other for the third.
+            const int rankRewards = 150, forSecond = 3691, forThird = 3692, pads = 19545, title = 19540;
+            _store.Storage.Items.Pay(account, 2_000);
+            foreach (int exchange in new[] { forThird, forSecond })
+                await client.SayAsync("MachineExchangeRequest", WorldChannel, new WireWriter().Int(rankRewards).Long(-1).Int(exchange).Short(1).Long(id).ToArray());
+            await client.WaitForAsync("InventoryChanges");
+            Assert.Equal((true, false), (_store.Storage.Items.Of(id).Any(item => item.Kind == pads), _store.Storage.Items.Of(id).Any(item => item.Kind == title)));
+            Assert.Equal(1_000, _store.Storage.Items.Kamas(account));
+
+            var asked = server.Parts.Quests.QuestionsOf(server.Parts.Population.Everybody().Single(each => each.Character?.Id == id))!;
+            Assert.All(["HasGuildBonus(23)", "GetCompanyRank() >= 2", "GetCompanyRank() < 3", "HasPvpRank(1)", "HasPvpRank(2)", "HasCosmeticId(21951)"], when => Assert.True(asked.Holds(when), when));
+            Assert.All(["HasGuildBonus(24)", "HasGuildBonus(40)", "HasPvpRank(3)", "HasCosmeticId(21952)"], when => Assert.False(asked.Holds(when), when));
+        }
     }
 
     [Fact]

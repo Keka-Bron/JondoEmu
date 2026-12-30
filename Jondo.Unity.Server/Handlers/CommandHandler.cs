@@ -798,7 +798,7 @@ namespace Jondo.Unity.Server.Handlers
         ///
         /// Shares the same breed bands and missing-data policy as live spending and presets.
         /// </summary>
-        private static int SpentCapital()
+        internal static int SpentCapital()
         {
             long cost = CharacteristicRules.ComputeDistributionCost(
                 GameState.StatStrength, GameState.StatIntelligence, GameState.StatChance,

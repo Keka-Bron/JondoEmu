@@ -81,7 +81,7 @@ internal static class ShopHttpApi
             }
 
             var route = ParseRoute(path);
-            catalog ??= ShopCatalog.Live;
+            catalog ??= ShopCatalog.Localized(path.Substring(Prefix.Length, 2));
             using var document = ParseBody(body);
             var input = document.RootElement;
             var now = DateTimeOffset.UtcNow;
@@ -97,14 +97,15 @@ internal static class ShopHttpApi
             {
                 RequireMethod(method, "GET");
                 var parent = query["parent_category_id"];
-                int page = Page(query), limit = Limit(query);
+                // Unity 3.6 loads the menu once without paging. Keep explicit limits for API callers.
+                int page = Page(query), limit = QueryInteger(query["limit"], 100, 1, 100);
                 Response RenderCategories()
                 {
                     var all = catalog.Categories.Where(c => string.IsNullOrEmpty(parent) || c.ParentId == parent).ToArray();
                     return Json(200, List(all.Skip(checked((page - 1) * limit)).Take(limit)
                         .Select(c => Category(catalog, c)).ToArray(), all.Length));
                 }
-                return parent is null && limit == 24
+                return parent is null && limit == 100
                     ? Browse(catalog, route, null, page, RenderCategories) : RenderCategories();
             }
             if (route.StartsWith("categories/", StringComparison.Ordinal))

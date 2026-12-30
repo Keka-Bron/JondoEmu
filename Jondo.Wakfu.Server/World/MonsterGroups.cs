@@ -201,6 +201,9 @@ public sealed class MonsterGroups : IAsyncDisposable
     }
 
     internal Func<WakfuConnection, string, bool> Holds { get; init; } = (_, _) => false;
+
+    /// <summary>Whether somebody is in a fight: its client shows nobody else then, and nobody walks for it alone.</summary>
+    internal Func<WakfuConnection, bool> IsFighting { get; init; } = _ => false;
     private bool MaySee(WakfuConnection client, MonsterGroup group) =>
         (_fought.GetValueOrDefault(client) is not { } fought || (fought != group && fought != group.BodiesOf))
         && (!group.Area.Staged || Holds(client, group.Area.When));
@@ -391,7 +394,7 @@ public sealed class MonsterGroups : IAsyncDisposable
             Fill(character.Place.World, character.Place.Copy);
             foreach (MonsterGroup group in _groups)
             {
-                bool near = Population.InSight(character.Place, group.Middle);
+                bool near = Population.InSight(character.Place, group.Middle, group.Watchers.Contains(client));
                 bool visible = near && MaySee(client, group);
                 if (visible && group.Watchers.Add(client))
                     news.AddRange(Seen(group).Select(each => (client, each)));
@@ -622,7 +625,7 @@ public sealed class MonsterGroups : IAsyncDisposable
                 List<(WakfuConnection, IToClient)> news = [];
                 lock (_gate)
                     foreach (MonsterGroup group in _groups)
-                        if (!group.Fighting && group.BodiesOf is null && group.Watchers.Count > 0 && _dice.Next(3) == 0)
+                        if (!group.Fighting && group.BodiesOf is null && _dice.Next(3) == 0 && group.Watchers.Any(watcher => !IsFighting(watcher)))
                             Stray(group, news);
                 await Population.TellAsync(news);
             }, _stop.Token);

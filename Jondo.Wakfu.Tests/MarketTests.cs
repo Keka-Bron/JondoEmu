@@ -198,7 +198,7 @@ public sealed class MarketTests : IAsyncLifetime
             Assert.Equal(0, (await CellsAsync(first)).Single().Messages(2).Single().Number(3));      // a kept place waits for more
             await first.SayAsync("ChestLookRequest", WorldChannel, new WireWriter().ShortText("2").ShortText("Wood").Bool(true).Byte(255).Byte(0).Byte(16).Bool(false).ToArray());
             await first.WaitForAsync("AccountChestTabLook");
-            await first.SayAsync("ChestSwapRequest", WorldChannel, new WireWriter().ShortText("2").ShortText("3").ToArray());
+            await first.SayAsync("ChestTabMoveRequest", WorldChannel, new WireWriter().ShortText("2").ShortText("3").ToArray());
             await first.WaitForAsync("AccountChestOrder");
         }
 
@@ -206,6 +206,30 @@ public sealed class MarketTests : IAsyncLifetime
         ChestTab tab = Assert.Single(_store.Storage.Chests.Of(staff), each => each.Id == "2");
         Assert.Equal(("Wood", "FF0010", 2), (tab.Name, tab.Colour, tab.Order));
         Assert.Equal([0, 3], _store.Storage.Items.Of(-staff).Select(item => item.Quantity).Order());
+    }
+
+    /// <summary>A tab dropped on another takes its place, and those between them move by one; the client is told the place of each that has moved.</summary>
+    [Fact]
+    public async Task A_tab_of_the_chest_takes_a_place_and_the_others_make_room()
+    {
+        if (MapTests.Client is null)
+            return;
+        long staff = FakeAccounts.Staff.Length;
+        (FakeClient first, _) = await EnterAsync(FakeAccounts.Staff, staff, "Belnador");
+        using (first)
+        {
+            async Task<Dictionary<string, int>> MoveAsync(string tab, string onto)
+            {
+                await first.SayAsync("ChestTabMoveRequest", WorldChannel, new WireWriter().ShortText(tab).ShortText(onto).ToArray());
+                WireReader body = await first.WaitForAsync("AccountChestOrder");
+                return Enumerable.Range(0, body.Short()).ToDictionary(_ => body.ShortText(), _ => body.Int());
+            }
+
+            Assert.Equal(new() { ["4"] = 1, ["2"] = 2, ["3"] = 3 }, await MoveAsync("4", "2"));      // up: 1 4 2 3
+            Assert.Equal(new() { ["4"] = 0, ["2"] = 1, ["1"] = 2 }, await MoveAsync("1", "2"));      // down: 4 2 1 3
+        }
+
+        Assert.Equal(["4", "2", "1", "3"], _store.Storage.Chests.Of(staff).OrderBy(tab => tab.Order).Select(tab => tab.Id));
     }
 
     private static async Task<List<ProtoReader>> CellsAsync(FakeClient client)

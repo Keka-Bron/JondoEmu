@@ -137,8 +137,8 @@ public sealed class CraftTests : IAsyncLifetime
     [Theory]
     [InlineData(Occupation.Making, OccupationEndRequest.Done)]
     [InlineData(Occupation.Planting, OccupationEndRequest.Left)]
-    [InlineData(Occupation.Trapping, OccupationEndRequest.Done)]
-    public async Task Only_the_current_occupation_can_end_the_harvest(short previous, byte state)
+    [InlineData(Occupation.Trapping, OccupationEndRequest.Done, true)]
+    public async Task Only_the_current_occupation_can_end_the_harvest(short previous, byte state, bool quick = false)
     {
         if (MapTests.Client is not { } client)
             return;
@@ -160,9 +160,11 @@ public sealed class CraftTests : IAsyncLifetime
         await me.WaitForAsync("ResourcesAppear");
 
         Collect straw = wheat.Kind.Steps[2][0];
+        if (quick)                                       // its client halves the time that it shows as well
+            _server.Parts.Population.Everybody().Single().States[HeroTests.ExceptionalCraftsman] = new WorldState(HeroTests.ExceptionalCraftsman, 1, [], []);
         await me.SayAsync("CollectRequest", WorldChannel, new ProtoWriter().Number(1, straw.Id).Number(2, wheat.Place.X).Number(3, wheat.Place.Y).ToArray());
         WireReader begins = await me.WaitForAsync("CollectStarts");
-        Assert.Equal((Occupation.Begins, Occupation.Collecting, id, (long)straw.Milliseconds), (begins.Byte(), begins.Short(), begins.Long(), begins.Long()));
+        Assert.Equal((Occupation.Begins, Occupation.Collecting, id, straw.Milliseconds / (quick ? 2L : 1)), (begins.Byte(), begins.Short(), begins.Long(), begins.Long()));
         _clock.Ahead += TimeSpan.FromMilliseconds(straw.Milliseconds);
         await me.SayAsync("OccupationEndRequest", WorldChannel, new WireWriter().Byte(state).Short(previous).ToArray());
         await me.SayAsync("ServerPingRequest", WorldChannel, new WireWriter().Byte(1).Int(1).Long(0).ToArray());

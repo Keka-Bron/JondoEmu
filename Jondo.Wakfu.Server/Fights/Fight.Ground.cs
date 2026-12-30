@@ -45,12 +45,29 @@ public sealed partial class Fight
     /// <summary>Far from the numbers of anybody else in the fight.</summary>
     private const long ZoneIds = 1L << 40;
 
+    /// <summary>What the edge of the fight does to whoever comes to it, stops in it or begins its turn there; null when it does nothing.</summary>
+    internal FightSpell? Border { get; init; }
+
+    private int BorderArea => Border?.Id is { } area ? (int)area : FightCreation.NoBorder;
+
+    /// <summary>The client makes it out of the number that comes with the fight, so nobody is told of it.</summary>
+    internal void DrawEdge()
+    {
+        if (Border?.AreaOf(BorderArea) is not { } row)
+            return;
+        const int nobody = -1;
+        long uid = FightCreation.BorderOf(Id);
+        Cell corner = Arena.Corner;
+        var itself = new Fighter(new Challenger(uid, ActorKind.Ground, 0, 0, new World.Place(Arena.World, corner.X, corner.Y, corner.Altitude)) { Health = 1 }, nobody, corner);
+        _zones.Add(new Zone(uid, row, corner, itself, 0, 0, new SpellRun(this, Border), Arena.All.Where(Arena.IsEdge)));
+    }
+
     private static GroundLeft GroundOf(Zone zone) => new(zone.Uid, zone.Level) { Facing = zone.Faces ?? GroundLeft.AsItsCaster };
 
     /// <summary>Takes something away from the ground, and from those it was acting on.</summary>
     internal void Clear(Zone zone, bool told = false)
     {
-        if (!_zones.Remove(zone))
+        if (zone.IsEdge || !_zones.Remove(zone))
             return;
         zone.Body.Gone = true;
         foreach (var attached in zone.Body.Lasting.ToList())
@@ -98,7 +115,7 @@ public sealed partial class Fight
             return;
         try
         {
-            if (undo || due)
+            if (undo || due && !IsStillMarked(zone, fighter))
                 Undo(zone, fighter);
             if (due && !zone.Body.Gone && (zone.Row.Times <= 0 || zone.Times > 0) && MaySetOff)
             {
@@ -116,6 +133,13 @@ public sealed partial class Fight
             _activating.Remove((zone, fighter));
         }
     }
+
+    /// <summary>
+    /// Whether somebody still has the mark that an area leaves for it not to be set off again, which its own effects ask about: twice in a turn it does
+    /// nothing. To act does not take away what it did before (Qv.a of the client); only to go out of it does.
+    /// </summary>
+    private static bool IsStillMarked(Zone zone, Fighter fighter) =>
+        fighter.Lasting.Exists(each => each.From == zone && zone.Run.IsAskedAbout(zone, each.Effect.Id));
 
     private void Undo(Zone zone, Fighter fighter)
     {

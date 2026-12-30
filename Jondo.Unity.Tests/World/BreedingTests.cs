@@ -27,6 +27,14 @@ namespace Jondo.Unity.Tests.World
             Assert.All(Breeding.Paddocks, p => Assert.True(p.MapId > 0 && p.Element > 0));
             Assert.Equal("Cercado de principiante", Breeding.PaddockOf(1)!.Name);
             Assert.Equal(120, Breeding.GateType);
+            Interactives.Initialize();
+            foreach (var paddock in Breeding.Paddocks)
+            {
+                var door = Assert.Single(Interactives.ElementsOf(paddock.MapId),
+                    e => e.Gfx == 10008 && e.HomeMapId == 0);
+                Assert.Equal(door.Id, paddock.Element);
+                Assert.Equal(door.Cell, paddock.Cell);
+            }
             Assert.Equal(6, Breeding.Gauges.Count);
         }
 

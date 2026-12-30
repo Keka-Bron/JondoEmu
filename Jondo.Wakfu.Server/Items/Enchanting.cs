@@ -20,7 +20,7 @@ public static class Enchanting
     public static int Cost(int before, int after) => after >= before ? after - before : (int)Math.Ceiling((after - before) * ComesBack);
 
     /// <summary>Puts bonuses in the sockets.</summary>
-    /// <param name="atTable">Away from a table they can only go down.</param>
+    /// <param name="atTable">Away from a table the empty ones can be filled and the others can go up, but nothing goes down or gives its place to another.</param>
     public static (OwnedItem Item, int Cost)? WithBonuses(OwnedItem item, Item kind, IReadOnlyDictionary<int, (int Bonus, int Shards)> wanted, Func<int, Item?> kindOf, bool atTable)
     {
         Socket[] sockets = [.. item.Sockets];
@@ -30,6 +30,8 @@ public static class Enchanting
             if (at >= sockets.Length)
                 return null;
             Socket before = sockets[at];
+            if (!atTable && before.Rune != 0 && (bonus != before.Rune || shards < before.Shards))
+                return null;
             if (bonus == 0)
             {
                 cost += Cost(before.Shards, 0);
@@ -38,7 +40,7 @@ public static class Enchanting
             }
 
             if (kindOf(bonus)?.SocketBonus is not { } rules || rules.LevelWith(shards) is var level && (level == 0 || level > rules.HighestIn(kind.Level))
-                || (before.Colour != SocketRolls.White && before.Colour != rules.Colour) || (!atTable && (bonus != before.Rune || shards > before.Shards)))
+                || (before.Colour != SocketRolls.White && before.Colour != rules.Colour))
                 return null;
             cost += Cost(before.Shards, shards);
             sockets[at] = before with { Rune = bonus, Shards = shards };

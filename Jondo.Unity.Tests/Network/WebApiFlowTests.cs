@@ -390,6 +390,10 @@ public sealed class WebApiFlowTests : IDisposable
         foreach (string route in new[] { "metrics", "logs", "players", "events", "settings", "mods", "games" })
             Assert.Equal(200, (await Call("GET", "admin/" + route, token)).Status);
         Assert.Equal(200, ControlApi.Responder(Contract.Prefijo + "conectados", "POST", JsonSerializer.Serialize(new { token }))!.Value.Codigo);
+#if !JONDO_MODERN_PROTOCOL
+        // It is no file of the folder of mods, but the window has to offer it like the others.
+        Assert.Contains("\"ascension\"", (await Call("GET", "admin/mods", token)).Body.ToString());
+#endif
         // Refused before anything is written.
         Assert.Equal(400, (await Call("PATCH", "admin/settings", token, new { ServerId = 1 })).Status);
         Assert.Equal(400, (await Call("PATCH", "admin/events", token, new { kwismas = "perhaps" })).Status);

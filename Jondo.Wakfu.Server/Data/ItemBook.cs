@@ -18,6 +18,12 @@ public sealed class ItemBook(string clientFolder)
     /// <summary>The pets and the mounts, by their items.</summary>
     public IReadOnlyDictionary<int, PetKind> Pets => _pets.Value;
 
+    /// <summary>
+    /// Whether an item can be worn at a level, by the rule of its client (fsF.a): pets, mounts and what grows by the hand of the staff
+    /// go with any, and everything else, amulets and emblems too, has to be of that level or below.
+    /// </summary>
+    public bool Fits(Item kind, int level) => kind.Level <= level || kind.Properties.Contains(Item.GrowsByStaff) || Pets.ContainsKey(kind.Id);
+
     /// <summary>A family of items and those it belongs to.</summary>
     public IEnumerable<int> FamiliesOf(int type)
     {

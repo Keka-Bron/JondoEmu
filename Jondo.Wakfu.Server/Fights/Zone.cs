@@ -5,7 +5,7 @@ using Jondo.Wakfu.Server.Data;
 namespace Jondo.Wakfu.Server.Fights;
 
 /// <summary>A glyph, or something like it, that somebody has left on the ground of a fight.</summary>
-internal sealed class Zone(long uid, GroundArea row, Cell cell, Fighter caster, int level, int facing, SpellRun run)
+internal sealed class Zone(long uid, GroundArea row, Cell cell, Fighter caster, int level, int facing, SpellRun run, IEnumerable<Cell>? cells = null)
 {
     public long Uid { get; } = uid;
     public GroundArea Row { get; } = row;
@@ -44,7 +44,7 @@ internal sealed class Zone(long uid, GroundArea row, Cell cell, Fighter caster, 
     /// <summary>The way it was told to look, when it was told one.</summary>
     public int? Faces { get; init; }
 
-    private readonly HashSet<(int X, int Y)> _cells = [.. EffectArea.Cells(row.Shape, row.Size, cell, facing)];
+    private readonly HashSet<(int X, int Y)> _cells = [.. cells?.Select(each => (each.X, each.Y)) ?? EffectArea.Cells(row.Shape, row.Size, cell, facing)];
 
     public bool Covers(Cell at) => CoversFrom(Cell, at);
 
@@ -99,8 +99,11 @@ internal sealed class Zone(long uid, GroundArea row, Cell cell, Fighter caster, 
 
     private bool Says(int at) => Stands && (Row.Values.Count <= at || Row.Values[at] == 1);
 
+    /// <summary>What goes along the edge of the fight: it is of nobody, it is there from the start and it never goes.</summary>
+    public bool IsEdge => Row.Kind == "BATTLEGROUND_BORDER" && Caster.Id == Uid;
+
     /// <summary>What stands for it where an effect asks for a target: there are states that are put on the ground.</summary>
-    public Fighter Body { get; } = new(
+    public Fighter Body { get; } = caster.Id == uid ? caster : new(
         new Challenger(uid, ActorKind.Ground, 0, level, new World.Place(0, cell.X, cell.Y, cell.Altitude)) { Health = 1 }, caster.Team, cell);
 
     /// <summary>How many times more it acts; below zero there is no end.</summary>

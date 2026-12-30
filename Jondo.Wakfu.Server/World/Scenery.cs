@@ -287,6 +287,10 @@ public sealed partial class Scenery
     private static bool Touch((int X, int Y) one, (int X, int Y) other) =>
         Math.Abs(one.X - other.X) <= 1 && Math.Abs(one.Y - other.Y) <= 1;
 
+    /// <summary>Whether the client of somebody has the square of a cell: during a walk it has those around where it is by then.</summary>
+    internal bool HasSquareOf(WakfuConnection client, Place cell) => _views.TryGetValue(client, out View? view) && view.World == cell.World
+        ? Touch(SquareOf(cell), view.Square) : client.Character is { } character && IsAround(character.Place, cell);
+
     /// <summary>Whether somebody has the square of a cell, which is one of those around its own.</summary>
     internal static bool IsAround(Place seer, Place cell) => Touch(SquareOf(seer), SquareOf(cell));
 

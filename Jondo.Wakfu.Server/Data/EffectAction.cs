@@ -16,8 +16,11 @@ public static class EffectAction
     /// <summary>One characteristic or another: its third number says which.</summary>
     public const int AnyGain = 39, AnyLoss = 40;
 
-    /// <summary>So many hundredths more of what is gathered, of what is learnt by making things and of what is learnt by gathering, in one craft or in all.</summary>
-    public const int MoreGathered = 2001, MoreLearntMaking = 2006, MoreLearntGathering = 2008;
+    /// <summary>So many hundredths more of what is gathered, of what is learnt by making things, by planting and by gathering, and of all three, in one craft or in all.</summary>
+    public const int MoreGathered = 2001, MoreLearntMaking = 2006, MoreLearntPlanting = 2007, MoreLearntGathering = 2008, MoreLearnt = 2005;
+
+    /// <summary>The same for the chance of what is planted to take, and for how fast one makes things, plants and gathers.</summary>
+    public const int PlantsBetter = 2000, MakesFaster = 2002, PlantsFaster = 2003, GathersFaster = 2004;
 
     /// <summary>What takes the blows before health does: so much of it, or by who gives it and who gets it.</summary>
     public const int ArmorGain = 1010, ArmorLoss = 1011, ArmorGift = 1013;

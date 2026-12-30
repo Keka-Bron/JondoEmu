@@ -40,8 +40,8 @@ public sealed record CompanionSheet(long Uid, int Kind, long AccountId, long Exp
 }
 
 /// <summary>All of an account together: without it the client lets nobody go along with its character.</summary>
-/// <param name="Levels">Those of all its characters and companions.</param>
-public sealed record Company(long AccountId, long Leader, int Levels) : IToClient
+/// <param name="Points">What the levels of all its characters and companions are worth; its client looks up the rank in its own table.</param>
+public sealed record Company(long AccountId, long Leader, int Points) : IToClient
 {
     /// <summary>The place of this among all that the client keeps with the account.</summary>
     private const int CharactersBlock = 0, CompanyBlock = 1;
@@ -63,7 +63,7 @@ public sealed record Company(long AccountId, long Leader, int Levels) : IToClien
             foreach (var (id, level) in CharacterLevels)
                 writer.Long(id).Short(level);
         }
-        writer.Int(CompanyBlock).Long(AccountId).Long(Leader).Int(Nation).Long(GuildId).Int(guild.Length).Raw(guild).Int(Levels).Bool(true);
+        writer.Int(CompanyBlock).Long(AccountId).Long(Leader).Int(Nation).Long(GuildId).Int(guild.Length).Raw(guild).Int(Points).Bool(true);
     }
 }
 

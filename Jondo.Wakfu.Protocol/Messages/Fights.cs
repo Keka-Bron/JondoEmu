@@ -46,6 +46,9 @@ public sealed record FightGround(long World, int X, int Y, int Width, int Height
     /// <summary>A cell out of the fight, which can be seen through; the others say which floor of theirs is the ground.</summary>
     public const ushort Outside = 0xFEFF;
 
+    /// <summary>The mark of the cells that are the edge of the fight: the client puts there the area that the fight names as such.</summary>
+    public const ushort Edge = 0x80;
+
     /// <summary>No side starts from there.</summary>
     public const byte NoSide = 0xFF;
 
@@ -190,17 +193,20 @@ public sealed record FightCreation(
 {
     public IReadOnlyList<FightGroundThing> Things { get; init; } = [];
 
-    /// <summary>One of the client's own drawings for the edge of a fight.</summary>
-    internal const long Border = 44;
+    /// <summary>The area of the client that is the edge of a fight and neither does nor shows anything.</summary>
+    public const int NoBorder = 378;
+
+    /// <summary>The area that is all along the edge of the fight.</summary>
+    public int Border { get; init; } = NoBorder;
 
     /// <summary>The edge can be hit like anybody, so its number must be nobody else's.</summary>
-    internal const long BorderIds = 1L << 48;
+    public static long BorderOf(int fightId) => 1L << 48 | (uint)fightId;
 
     public override void Write(WireWriter writer)
     {
         base.Write(writer);
         byte[] ground = Ground.Pack(), timeline = Timeline.Pack();
-        writer.Byte((int)Kind).Long(FightId).Long(Border).Long(BorderIds | (uint)FightId);
+        writer.Byte((int)Kind).Long(FightId).Long(Border).Long(BorderOf(FightId));
         writer.Block(ground).Short(timeline.Length).Raw(timeline);
         writer.Long(AttackerId).Long(AttackedId).Bool(false); // not coming back to it
         writer.Byte(Members.Count);
@@ -242,6 +248,9 @@ public sealed record OutsideFight(
     int FightId, FightKind Kind, FightStage Stage, FightGround Ground, IReadOnlyList<(long Id, int Team)> Members,
     long AttackerId, long AttackedId) : FightNotice(FightId)
 {
+    /// <summary>The area along its edge, as in <see cref="FightCreation"/>.</summary>
+    public int Border { get; init; } = FightCreation.NoBorder;
+
     /// <summary>For each side, whether it takes nobody else, and whether it asks for help.</summary>
     public IReadOnlyList<bool> Locked { get; init; } = [false, false];
     public IReadOnlyList<bool> Calling { get; init; } = [false, false];
@@ -255,7 +264,7 @@ public sealed record OutsideFight(
     public override void Write(WireWriter writer)
     {
         base.Write(writer);
-        writer.Byte((int)Kind).Long(FightCreation.Border).Long(FightCreation.BorderIds | (uint)FightId);
+        writer.Byte((int)Kind).Long(Border).Long(FightCreation.BorderOf(FightId));
         writer.Short(Round).Long(Since.ToUnixTimeMilliseconds());
         writer.Byte(2).Long(AttackerId).Long(AttackedId).Short(Members.Count);
         foreach (var (id, team) in Members)

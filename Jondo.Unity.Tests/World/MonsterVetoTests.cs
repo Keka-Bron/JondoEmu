@@ -410,6 +410,28 @@ namespace Jondo.Unity.Tests.World
         }
 
         [Fact]
+        public void Bonta_groups_stay_on_the_street_outside_the_mount_pen()
+        {
+            if (!World()) return;
+            const long map = 212601346;
+            var floor = MapManager.WalkableCells[map].ToHashSet();
+            Assert.Contains(230, floor); // A decorative mount, walkable but fenced in.
+            var street = new HashSet<int> { 93 };
+            var queue = new Queue<int>(street);
+            while (queue.TryDequeue(out int cell))
+                foreach (var next in Jondo.Unity.World.Maps.MapGeometry.GetNeighbors(cell))
+                    if (floor.Contains(next) && street.Add(next)) queue.Enqueue(next);
+            Assert.DoesNotContain(230, street);
+            var spots = MobSpawnManager.GetGroupCells(map);
+            Assert.True(spots.Count >= 3);
+            Assert.All(spots, cell => Assert.Contains(cell, street));
+            MobSpawnManager.PlaceOnWalkableCells();
+            var groups = MobSpawnManager.GetMobsForMap(map);
+            Assert.NotEmpty(groups);
+            Assert.All(groups, group => Assert.Contains(group.CellId, street));
+        }
+
+        [Fact]
         public void The_seeded_groups_stand_on_walkable_cells()
         {
             if (!World()) return;

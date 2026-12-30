@@ -187,6 +187,9 @@ public sealed class LooksHandler(IWakfuLooks store, Population population, Actio
     public bool Knows(WakfuConnection client, CosmeticKind kind, int id) =>
         client.Account is { } account && store.Learnt(account.Id, LessonOf(kind)).Contains(id);
 
+    /// <summary>Whether it has a cosmetic, of whatever kind but the accessories (eQq).</summary>
+    public bool KnowsCosmetic(WakfuConnection client, int id) => Enum.GetValues<CosmeticKind>().Any(kind => kind != CosmeticKind.Accessory && Knows(client, kind, id));
+
     public bool KnowsEmote(WakfuConnection client, int emote) => client.Account is { } account && EmotesOf(account.Id).Contains(emote);
 
     private int[] EmotesOf(long account) => [.. Emote.FromTheStart.Union(store.Learnt(account, Lesson.Emote))];

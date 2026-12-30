@@ -75,15 +75,18 @@ public sealed class DungeonPlan
     private int _before;
 
     /// <summary>What is open once some rooms have been beaten.</summary>
+    /// <param name="keeps">For the gates that something else than a room opens, whether it keeps them shut; null for the rest.</param>
     /// <returns>The rooms one can get to, and the gates that are open.</returns>
-    public (HashSet<int> Rooms, HashSet<int> Gates) Open(IReadOnlySet<int> beaten)
+    public (HashSet<int> Rooms, HashSet<int> Gates) Open(IReadOnlySet<int> beaten, Func<DungeonGate, bool?>? keeps = null)
     {
-        HashSet<int> rooms = [.. Entrances], gates = [.. Gates.Where(gate => gate.Always).Select(gate => gate.Id)];
+        HashSet<int> rooms = [.. Entrances], gates = [.. Gates.Where(gate => keeps?.Invoke(gate) is { } kept ? !kept : gate.Always).Select(gate => gate.Id)];
         for (bool more = true; more;)
         {
             more = false;
             foreach (DungeonGate gate in Gates)
             {
+                if (keeps?.Invoke(gate) == true)
+                    continue;
                 if (!gates.Contains(gate.Id) && (rooms.Contains(gate.From) && Lets(gate.From, gate.To) || gate.BothWays && rooms.Contains(gate.To) && Lets(gate.To, gate.From)))
                     more |= gates.Add(gate.Id);
                 if (!gates.Contains(gate.Id))

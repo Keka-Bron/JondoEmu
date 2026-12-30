@@ -269,9 +269,10 @@ public sealed class ResourceFields : IAsyncDisposable
     }
 
     /// <summary>Puts one in a cell, that changes only when it is told to.</summary>
-    public async Task<GrowingResource?> PutAsync(int kind, Place cell, int step)
+    /// <param name="anywhere">Also where nobody could stand, as in the water.</param>
+    public async Task<GrowingResource?> PutAsync(int kind, Place cell, int step, bool anywhere = false)
     {
-        if (!_all.TryGetValue(kind, out Resource? what) || !HasRoom(cell))
+        if (!_all.TryGetValue(kind, out Resource? what) || !anywhere && !HasRoom(cell))
             return null;
         var made = new GrowingResource(what, cell, step) { GrowsAt = DateTimeOffset.MaxValue };
         lock (_gate)
@@ -571,9 +572,15 @@ public sealed class ResourceFields : IAsyncDisposable
         }
     }
 
+    /// <summary>
+    /// Whether the client of somebody has the square of a cell. It keeps no resource of the others, so there is nothing for it to change
+    /// in them: they are told of, as they are by then, when it comes to them.
+    /// </summary>
+    internal Func<WakfuConnection, Place, bool> HasSquareOf { get; set; } = (client, cell) => client.Character is { } character && Scenery.IsAround(character.Place, cell);
+
     private Task TellAsync(IReadOnlyList<GrowingResource> changed, bool isNew = false) => changed.Count == 0 ? Task.CompletedTask
         : Population.TellAsync(_population.Everybody().SelectMany(client =>
-            VisibleTo(client, changed)
+            VisibleTo(client, changed).Where(each => HasSquareOf(client, each.Place))
                 .SelectMany(each => client.Character is { } character ? each.News(character.Place, isNew) : [])
                 .Select(news => (client, news))));
 
