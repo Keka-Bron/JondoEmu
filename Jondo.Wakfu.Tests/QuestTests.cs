@@ -213,6 +213,11 @@ public sealed class QuestTests : IAsyncLifetime
         Assert.Contains(11375, book.ByQuest[5569]);
         Assert.DoesNotContain(4329, book.ByWorld[527]);
         Assert.Contains(4329, book.ByArriving[610]);
+        Assert.Contains(4274, book.ByArriving[888]);
+        Assert.DoesNotContain(4274, book.ByWorld[527]);
+        Assert.DoesNotContain(4275, book.ByUse[23616]);
+        Assert.DoesNotContain(4278, book.ByWorld[527]);
+        Assert.DoesNotContain(4282, book.ByTalk[4057]);
         Assert.Contains(4328, book.ByKill[1710]);
         Assert.DoesNotContain(4328, book.ByKill[1787]);
         Assert.Contains(11516, book.ByQuest[1721]);

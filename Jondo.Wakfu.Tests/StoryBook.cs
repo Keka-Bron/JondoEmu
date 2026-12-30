@@ -71,7 +71,7 @@ internal sealed class StoryBook
         List<(WorldElement Element, ActivableStep Step, ActivableGroup Group)> things = [.. ActivableElements.SelectMany(each => steps[NumberOf(each.Element)].Select(step => (each.Element, step.Step, step.Group)))];
         IReadOnlyDictionary<int, LootList> lists = LootList.All(client);
         ByScript = things.Where(each => each.Step.Effect is ActivableEffect.Script or ActivableEffect.LootList or ActivableEffect.Item or ActivableEffect.Scenario)
-            .SelectMany(each => (each.Step.Effect == ActivableEffect.Scenario ? Server.Quests.DeviceHandler.GuardedGoals(each.Step) : each.Step.Goals).Select(goal => (goal, each.Element, When: Both(each.Group.When, each.Step.When)))).ToLookup(each => each.goal, each => (each.Element, each.When));
+            .SelectMany(each => (each.Step.Effect == ActivableEffect.Scenario || each.Step.Id == 1459 ? Server.Quests.DeviceHandler.GuardedGoals(each.Step) : each.Step.Goals).Select(goal => (goal, each.Element, When: Both(each.Group.When, each.Step.When)))).ToLookup(each => each.goal, each => (each.Element, each.When));
         Boards = things.Where(each => each.Step.Effect == ActivableEffect.Contracts).ToLookup(each => First(each.Step), each => (each.Element, When: Both(each.Group.When, each.Step.When)));
         QuestThings = things.Where(each => each.Step.Effect == ActivableEffect.Quest).ToLookup(each => First(each.Step), each => (each.Element, When: Both(each.Group.When, each.Step.When)));
         ItemThings = things.Where(each => each.Step.Effect is ActivableEffect.Item or ActivableEffect.LootList)

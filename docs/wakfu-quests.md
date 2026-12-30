@@ -1,6 +1,6 @@
 # Wakfu quests played in the client
 
-**137 of 1,465 quests completed (9.4%)** across 182 areas and journal categories in Wakfu 1.94.3.
+**143 of 1,465 quests completed (9.8%)** across 182 areas and journal categories in Wakfu 1.94.3.
 
 Each quest counts once when a test character finishes it in the game client. Replays and additional heroes do not increase the count. Some runs use saved checkpoints or adjusted levels.
 
@@ -10,9 +10,9 @@ Each quest counts once when a test character finishes it in the game client. Rep
 | Astrub - Dragoturkey Quest | `██████████` **100%** | 12/12 |
 | Astrub - Plains | `██████████` **100%** | 5/5 |
 | Astrub - Prologue | `██████░░░░` **60%** | 6/10 |
-| Astrub - Secondary Quests | `██████░░░░` **55.6%** | 5/9 |
+| Astrub - Secondary Quests | `██████████` **100%** | 9/9 |
 | Astrub - Sewers | `██████████` **100%** | 5/5 |
-| Boss Hunt [006-020] | `███░░░░░░░` **25%** | 1/4 |
+| Boss Hunt [006-020] | `████████░░` **75%** | 3/4 |
 | Boss Hunt [021-035] | `███░░░░░░░` **33.3%** | 1/3 |
 | Celestial Island of Rii | `█████████░` **88.9%** | 8/9 |
 | Extra | `██░░░░░░░░` **16.7%** | 1/6 |
@@ -28,7 +28,7 @@ Each quest counts once when a test character finishes it in the game client. Rep
 | Nations - Chapter 5 | `█████████░` **85.7%** | 6/7 |
 | Otomai's Disciples | `██░░░░░░░░` **20%** | 2/10 |
 | Wild Estate | `█████████░` **91.7%** | 22/24 |
-| **All quests** | **9.4%** | **137/1465** |
+| **All quests** | **9.8%** | **143/1465** |
 
 **Wild Estate · Quest 1684 in progress.** All three test characters collected the four gems in the [Bwork temple](https://github.com/MaelHan/JondoEmu/blob/4a14b722/docs/qa/wakfu-bwork-temple-fr.md). The quest stays out of the completed total until the party finishes the escape. [PR #514](https://github.com/Keka-Bron/JondoEmu/pull/514)
 
@@ -213,9 +213,9 @@ Group [Quest.All](../Jondo.Wakfu.Server/Data/Quest.cs) entries with `Visible` se
 | Astrub - Dragoturkey Quest | 2013, 2014, 2015, 2016, 2017, 2018, 2019, 2025, 2026, 2027, 2048, 5594 |
 | Astrub - Plains | 2138, 2143, 2144, 2145, 2146 |
 | Astrub - Prologue | 2165, 2166, 2170, 5491, 5568, 5569 |
-| Astrub - Secondary Quests | 1721, 2160, 2161, 2162, 2190 |
+| Astrub - Secondary Quests | 1721, 1726, 2158, 2159, 2160, 2161, 2162, 2190, 2191 |
 | Astrub - Sewers | 2139, 2147, 2149, 2150, 2151 |
-| Boss Hunt [006-020] | 4142 |
+| Boss Hunt [006-020] | 4140, 4141, 4142 |
 | Boss Hunt [021-035] | 4144 |
 | Celestial Island of Rii | 5143, 5145, 5146, 5155, 5156, 5160, 5161, 5163 |
 | Extra | 1647 |
