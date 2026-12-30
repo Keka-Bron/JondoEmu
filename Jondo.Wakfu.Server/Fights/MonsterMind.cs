@@ -103,6 +103,11 @@ public static class MonsterMind
             RoyalTofu(fight, self);
             return;
         }
+        // Last Stand targets the caster but grants a team state. Reserve its AP
+        // before selecting attacks, and let Cast enforce the four-turn cooldown.
+        if (self.Who is { Kind: ActorKind.Monster, Breed: 44 or 4086 } && self.Summoner is null
+            && 2L * self.Health < self.MostHealth && self.Castable.FirstOrDefault(s => s.Id == 5781) is { } shield)
+            fight.Cast(self, shield, self.Cell);
         if (fight.DefendingMilo && self.Team == 0 && self.Who.Breed == 4152)
         {
             if (self.Castable.FirstOrDefault(spell => spell.Id == 5828) is { } work)

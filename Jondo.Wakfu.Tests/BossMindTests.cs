@@ -36,6 +36,35 @@ public sealed class BossMindTests
         if (cry) Assert.Equal(3, fight.Fighters[1].Cell.X);
     }
 
+    [Theory]
+    [InlineData(44, 49, true)]
+    [InlineData(44, 50, false)]
+    [InlineData(4086, 40, true)]
+    [InlineData(4086, 100, false)]
+    public void Royal_gobballs_charge_before_walking_and_save_protection_for_low_health(int breed, int hp, bool shield)
+    {
+        if (MapTests.Client is not { } folder) return;
+        var here = new Place(1, 0, 0, 0);
+        var deck = new FightSpells(new SpellBook(folder));
+        var boss = deck.Of(Monster.All(folder)[breed], 23, -1, here) with { Health = 100 };
+        var foe = new Challenger(1, ActorKind.Player, 1, 20, here) { Health = 1000 };
+        var ally = deck.Of(Monster.All(folder)[41], 10, -2, here);
+        var fight = new Fight(1, new Arena(here, null), [boss, ally], [foe],
+            new HandClock(), _ => Task.CompletedTask);
+        Fighter ram = fight.Fighters[0];
+        ram.Cell = new Cell(0, 0, 0);
+        ram.Rise(hp);
+        fight.Fighters[1].Cell = new Cell(0, 3, 0);
+        Fighter player = fight.Fighters[2];
+        player.Cell = new Cell(4, 0, 0);
+        MonsterMind.Play(fight, ram);
+        Assert.Equal(shield, !ram.HasLeft(boss.Spells.Single(s => s.Id == 5781), ram.Cell));
+        Assert.Equal(shield, fight.Fighters[1].InState(4401) is not null);
+        Assert.False(ram.HasLeft(boss.Spells.Single(s => s.Id == 5775), player.Cell));
+        Assert.Equal(1, ram.DistanceTo(player));
+        Assert.True(player.Health < 1000);
+    }
+
     private static FightSpell Scaled(int basis)
     {
         var group = Does(EffectAction.GroupByState, Enemy, 0, 0, 1, 0, 0, 0, 12, 0, 2, basis);
