@@ -10,6 +10,7 @@ using Jondo.Wakfu.Server.Data;
 using Jondo.Wakfu.Server.Fights;
 using Jondo.Wakfu.Server.World;
 using Jondo.Wakfu.Server.Trade;
+using Jondo.Wakfu.Server.Nations;
 using Xunit;
 
 namespace Jondo.Wakfu.Tests;
@@ -32,11 +33,12 @@ public sealed class SimulatedPlayerTests : IAsyncLifetime
     private readonly CharacterStore _store = new();
     private readonly ConcurrentQueue<string> _said = new();
     private volatile WakfuRules _rules = new() { SimulatedPlayers = true, SimulatedPlayersMax = 1 };
+    private readonly LaterClock _clock = new();
     private WakfuServer _server = null!;
 
     public Task InitializeAsync()
     {
-        _server = new WakfuServer(new WakfuSettings { Address = IPAddress.Loopback, Port = 0, Rules = () => _rules }, new FakeAccounts(), _store.Storage, _said.Enqueue);
+        _server = new WakfuServer(new WakfuSettings { Address = IPAddress.Loopback, Port = 0, Rules = () => _rules }, new FakeAccounts(), _store.Storage, _said.Enqueue, _clock);
         _server.Bots.Pace = Hurried;
         return Task.CompletedTask;
     }
@@ -94,6 +96,72 @@ public sealed class SimulatedPlayerTests : IAsyncLifetime
             if ((await client.WaitForAsync(name)).Rest().AsSpan().IndexOf(wanted) >= 0)
                 return;
         Assert.Fail($"{name} of {actor} never came");
+    }
+
+    [Fact]
+    public void Delegates_do_not_scale_with_crowd_size_and_respond_to_the_mandate()
+    {
+        var roster = Enumerable.Range(1, WorldCrowd.Regular).Select(slot => CitizenProfile.Identity(slot, 36)).ToArray();
+        Assert.Equal(36, roster.Distinct().Count());
+        var citizens = roster.Where(CitizenProfile.Delegate).Select(CitizenProfile.For).ToArray();
+        foreach (int nation in NationHandler.All)
+        {
+            Assert.Equal(3, citizens.Count(c => c.Nation == nation));
+            Assert.Equal(2, citizens.Count(c => c.Nation == nation && c.Ambition >= 80));
+        }
+        var standard = Enumerable.Range(1, 20).Select(slot => CitizenProfile.Identity(slot, 20)).ToArray();
+        Assert.Equal(4, standard.Count(CitizenProfile.Merchant));
+        Assert.Equal(4, standard.Where(CitizenProfile.Delegate).Select(CitizenProfile.For).Select(p => p.Nation).Distinct().Count());
+        var voter = citizens.First(c => c.Job == Vocation.Grower);
+        int Rank(bool incumbent, int likes, int dislikes, int stability) =>
+            NationHandler.Appeal(voter, 707, 44, 1000, false, incumbent, new(30, 10, likes, dislikes), stability, 10);
+        Assert.True(Rank(true, 9, 0, 100) > Rank(false, 0, 0, 0));
+        Assert.True(Rank(true, 0, 9, 0) < Rank(false, 0, 0, 100));
+    }
+
+    [Fact]
+    public async Task Delegates_pay_once_vote_late_and_take_office_only_after_the_poll()
+    {
+        if (MapTests.Client is null) return;
+        var start = new DateTimeOffset(2026, 12, 24, 0, 0, 0, TimeSpan.Zero);
+        _clock.Later = start.AddHours(8) - DateTimeOffset.UtcNow;
+        _rules = _rules with { SimulatedPlayersMax = 201 };
+        _server.Bots.Pace = Hurried with { Idling = Within(2, 4) };
+        Start();
+        var store = _store.Storage.Nations;
+        var nations = _server.Parts.Nations;
+        WakfuConnection[] Delegates() => Bots.Where(c => c.InWorld && CitizenProfile.Delegate(c.Account!.Id)).ToArray();
+        await UntilAsync(() => Delegates().Length == 12, "campaigners arrive", 60);
+        var delegates = Delegates();
+        foreach (var voter in delegates) await nations.ParticipateAsync(voter);
+        foreach (var nation in NationHandler.All)
+        {
+            var candidates = store.Candidates(nation, start);
+            Assert.Equal(2, candidates.Count);
+            Assert.All(candidates, c => Assert.Equal(0, c.Votes));
+            Assert.Null(store.Governor(nation));
+        }
+        foreach (var bot in delegates.Where(c => CitizenProfile.For(c.Account!.Id).Ambition >= 80))
+            Assert.Equal(300, _store.Storage.Items.Kamas(bot.Account!.Id));
+        var excluded = delegates.First(c => CitizenProfile.For(c.Account!.Id).Ambition < 80).Character!;
+        store.AddScore(excluded.Id, excluded.Nation, -51);
+        _clock.Later += TimeSpan.FromHours(32);
+        await Task.WhenAll(delegates.Concat(delegates).Select(nations.ParticipateAsync));
+        foreach (var nation in NationHandler.All)
+            Assert.Equal(nation == excluded.Nation ? 2 : 3, store.Candidates(nation, start).Sum(c => c.Votes));
+        _clock.Later += TimeSpan.FromHours(12);
+        await nations.SettleAsync();
+        foreach (var voter in delegates) await nations.ParticipateAsync(voter);
+        foreach (var nation in NationHandler.All)
+        {
+            var winner = store.Governor(nation)!;
+            Assert.Equal(store.Candidates(nation, start)[0].CharacterId, winner.CharacterId);
+            Assert.NotEmpty(winner.Speech);
+            Assert.True(store.Ministers(nation).ContainsKey(Minister.Deputy));
+            Assert.True(store.Links(nation, false).Count <= 1);
+            foreach (var ally in store.Links(nation, false).Keys)
+                Assert.Equal(1, store.Links(ally, false)[nation]);
+        }
     }
 
     [Fact]

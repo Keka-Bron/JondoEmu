@@ -86,12 +86,20 @@ internal sealed class BotMaker(string clientFolder, WakfuStorage storage, ItemHa
         IGrouping<int, BreedLook>[] breeds = [.. _looks.Value];
         IGrouping<int, BreedLook> breed = breeds[dice.Next(breeds.Length)];
         BreedLook look = breed.ElementAt(dice.Next(breed.Count()));
-        int level = atLevel ?? dice.Next(1, WakfuRules.MostLevel + 1);
+        int level = atLevel ?? dice.Next(CitizenProfile.Delegate(account) ? 80 : 1, WakfuRules.MostLevel + 1);
         for (int left = Tries; left > 0; left--)
             if (storage.Characters.Add(new WakfuCharacter(0, account, (account - SimulatedAccounts.First >= 10000 ? CharacterNames.MakeUp(dice) + "-" : "") + CharacterNames.MakeUp(dice), breed.Key, LookOf(look, dice), place) { Experience = Experience.Of(level), IsNew = false }) is { } made)
             {
                 Dress(made, level, dice);
                 Outfit(made, dice);
+                // Model established citizens at creation only. A spent campaign budget
+                // or lost citizenship is never restored by reconnecting.
+                if (CitizenProfile.Delegate(account))
+                {
+                    var resident = CitizenProfile.For(account);
+                    storage.Nations.AddScore(made.Id, resident.Nation, resident.Ambition >= 80 ? 1100 : 150);
+                    if (resident.Ambition >= 80) storage.Items.Pay(account, 3300);
+                }
                 // One starter consignment per permanent shopkeeper at creation, never on login.
                 if (CitizenProfile.Merchant(account) && items.Of(made) is { } bag)
                 {

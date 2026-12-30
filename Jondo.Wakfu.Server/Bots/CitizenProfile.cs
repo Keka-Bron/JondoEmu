@@ -6,11 +6,36 @@ internal enum Destination { Market, Council, Fields, Transit, Home }
 /// Stable preferences are derived from the simulated account, never the display name.
 internal readonly record struct CitizenProfile(int Nation, Vocation Job, int Shift, int Ambition, int Caution)
 {
-    internal static bool Merchant(long account) => account - SimulatedAccounts.First is 6006 or 6007 or 6008 or 6011 or 6012 or 6013 or 6016 or 6017;
+    // Three possible ballots per nation irrespective of the crowd size. These residents
+    // have dedicated persistent accounts, separate from ordinary and dungeon characters.
+    private static readonly int[] Residents = [1, 2, 3, 6, 11, 12, 13, 16, 21, 22, 23, 26];
+    private static readonly int[] Stalls = [7, 8, 17, 18, 27, 28, 31, 32];
+    private static readonly int[] Merchants = [6006, 6007, 6008, 6011, 6012, 6013, 6016, 6017];
+    internal static long Identity(int slot, int population)
+    {
+        int seat = Array.IndexOf(Residents, slot);
+        if (seat >= 0 && population >= 6) return SimulatedAccounts.First + 7000 + seat;
+        int stall = Array.IndexOf(Stalls, slot);
+        return SimulatedAccounts.First + (stall >= 0 ? Merchants[stall] : slot);
+    }
+
+    internal static bool Delegate(long account) => account - SimulatedAccounts.First is >= 7000 and < 7012;
+
+    internal static bool Merchant(long account) => account - SimulatedAccounts.First is >= 6000 and < 7000 && Merchants.Contains((int)(account - SimulatedAccounts.First));
 
     internal static CitizenProfile For(long account)
     {
         var dice = new Random(unchecked((int)(account ^ (account >> 32)) * 7919));
+        if (Delegate(account))
+        {
+            int seat = (int)(account - SimulatedAccounts.First - 7000);
+            Vocation role = seat switch
+            {
+                0 or 6 => Vocation.Grower, 1 or 7 => Vocation.Trader, 2 or 5 => Vocation.Ranger,
+                4 => Vocation.Poacher, 3 => Vocation.Traveller, _ => Vocation.Artisan
+            };
+            return new(30 + seat % 4, role, dice.Next(-2, 6), seat < 8 ? 90 : 30, dice.Next(100));
+        }
         return new(30 + dice.Next(4), Merchant(account) ? Vocation.Trader : dice.Next(100) switch
         {
             < 18 => Vocation.Trader, < 43 => Vocation.Grower, < 60 => Vocation.Ranger,

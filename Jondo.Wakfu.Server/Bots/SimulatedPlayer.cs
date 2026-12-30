@@ -349,7 +349,7 @@ internal sealed partial class SimulatedPlayer(SimulatedPlayers all, long account
         return SimulatedPlayers.Some(all.Pace.Resting);
     }
 
-    private long _marketAt;
+    private long _marketAt, _councilAt;
 
     private async Task<TimeSpan> WanderAsync(BotGround ground)
     {
@@ -365,6 +365,12 @@ internal sealed partial class SimulatedPlayer(SimulatedPlayers all, long account
                 await SayAsync("FightAttackRequest", new WireWriter().Long(first.Id).Int(first.Place.X).Int(first.Place.Y).Short(first.Place.Altitude));
                 return SimulatedPlayers.Some(all.Pace.Resting);
             }
+        }
+
+        if (CitizenProfile.Delegate(account) && IsTime(_councilAt) && all.Council is { } council)
+        {
+            _councilAt = In(TimeSpan.FromMinutes(_dice.Next(2, 6)));
+            await council.ParticipateAsync(_me);
         }
 
         if (!Adventurer && IsTime(_marketAt) && all.Market is { } market)

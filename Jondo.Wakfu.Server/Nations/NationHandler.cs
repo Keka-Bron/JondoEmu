@@ -153,15 +153,15 @@ public sealed partial class NationHandler : IAsyncDisposable
         await client.SendAsync(new CandidateList(all.Length, all.Sum(each => each.Votes), [.. all.Skip(Math.Max(0, from)).Take(CandidateList.Size)]));
     }
 
-    private async Task CommandAsync(WakfuConnection client, NationCommand asked)
+    private async Task CommandAsync(WakfuConnection client, NationCommand asked, bool autonomous = false)
     {
-        if (client is not { Character: { } character, Account: { } account } || character.Nation == 0 || character.Nation != asked.Nation)
+        if (client.IsSimulated != autonomous || client is not { Character: { } character, Account: { } account } || character.Nation == 0 || character.Nation != asked.Nation)
             return;
         if (asked.Kind == NationCommand.Dismiss)
             await DismissAsync(client, asked.Other);
         else if (asked.Kind == NationCommand.Answer)
             await AnswerAsync(client, asked.Other, asked.Reply == NationCommand.Yes);
-        if (asked.Subject != character.Id || !VotingNow(character.Nation) || client.IsSimulated)
+        if (asked.Subject != character.Id || !VotingNow(character.Nation))
             return;
         int nation = character.Nation, score = store.ScoresOf(character.Id).GetValueOrDefault(nation);
         switch (asked.Kind)
