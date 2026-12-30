@@ -136,6 +136,9 @@ public sealed class DeviceHandler(QuestHandler quests, ItemHandler items, Travel
         if (ofHeroes.Values.Prepend(steps).FirstOrDefault(own => own.Any(IsGuarded)) is { } keen)
         {
             ActivableStep ambush = keen.First(IsGuarded);
+            if (ambush.Id == 1459 && !questions.Holds("IsAchievementObjectiveComplete(4274)")
+                && !quests.AskHeroes(client, own => own.Holds("IsAchievementObjectiveComplete(4274)")).Values.Any(ready => ready))
+                return null;
             foreach (var animation in keen.Where(step => step.Effect == ActivableEffect.Script))
                 await client.SendAsync(new ElementScript(elementId, animation.Id, character.Id));
             await MeetAsync(client, Guards(ambush), default, (fighter, won) => won ? quests.DoneAsync(fighter, GuardedGoals(ambush)) : Task.CompletedTask);
@@ -190,14 +193,17 @@ public sealed class DeviceHandler(QuestHandler quests, ItemHandler items, Travel
     }
 
     /// <summary>The goals that are done by winning the fight of a step. The nest and the rat cache name the quest but omit its objective.</summary>
-    internal static IEnumerable<int> GuardedGoals(ActivableStep step) => !IsGuarded(step) ? [] : step.Id switch { 1458 => [4682], 1569 => [4235], _ => step.Goals };
+    internal static IEnumerable<int> GuardedGoals(ActivableStep step) => !IsGuarded(step) ? [] : step.Id switch { 1458 => [4682], 1459 => [4275], 1569 => [4235], _ => step.Goals };
 
-    private static bool IsGuarded(ActivableStep step) => step.Effect == ActivableEffect.Scenario && Guards(step).Count > 0;
+    private static bool IsGuarded(ActivableStep step) => step is { Effect: ActivableEffect.Script, Id: 1459 }
+        || step.Effect == ActivableEffect.Scenario && Guards(step).Count > 0;
 
     // The scenario identifies the fight. Compositions are based on the
     // corresponding Astrub overworld and sewer contract families.
     private static IReadOnlyList<int> Guards(ActivableStep step) => step.Parameters switch
     {
+        // The equipment crate in the Mercenaries' Reserve runs a script instead of a scenario.
+        [] when step.Id == 1459 => [2601, 2601],
         ["1737"] => [3262, 3265],
         ["1738"] => [3261, 3264],
         ["1739"] => [3263, 3266],
