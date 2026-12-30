@@ -414,7 +414,9 @@ namespace Jondo.Unity.Server.Managers
         /// closed both, the quest done before a single resource was gathered. So «go back and see
         /// #1» (type 9) waits for everything listed before it, and «go and see #1» (type 1) for
         /// whatever before it is not another conversation: five people to visit in one step
-        /// («Un pueblo sobre las nubes») are still visited in any order.
+        /// («Un pueblo sobre las nubes») are still visited in any order. A reply, a hand-over and a
+        /// fight wait for the visits before them too: Nowa was taken to the militia by whoever had
+        /// never talked to him. What a row of its own closes -- a book read, a place reached -- does not.
         /// </remarks>
         private static bool Revealed(QuestStep step, QuestObjective objective, QuestRun run)
             => Revealed(Log, step, objective, run);
@@ -432,13 +434,15 @@ namespace Jondo.Unity.Server.Managers
                 return false;
 
             bool anyOrder = own?.AnyOrder == true;
+            bool pastVisits = objective.TypeId == QuestCatalogue.GoToSee
+                || own is { Kind: not (QuestBindingKind.Order or QuestBindingKind.Beat) } && objective.TypeId != QuestCatalogue.GoBackToSee;
             foreach (var before in step.Objectives)
             {
                 if (before.Id == objective.Id) return true;
                 if (!run.IncludesObjective(before.Id) || run.Done.Contains(before.Id)) continue;
                 if (anyOrder && Bindings.Of(before.Id)?.AnyOrder == true) continue;
-                if (objective.TypeId == QuestCatalogue.GoBackToSee) return false;
-                if (before.TypeId != QuestCatalogue.GoToSee) return false;
+                if (Bindings.Of(before.Id)?.AfterObjectives.Contains(objective.Id) == true) continue;
+                if (before.TypeId != QuestCatalogue.GoToSee || !pastVisits) return false;
             }
             return true;
         }
@@ -2832,9 +2836,8 @@ namespace Jondo.Unity.Server.Managers
         /// <remarks>
         /// A talk, a bring or an element pressed closes only what <see cref="Revealed"/> lets through,
         /// so the journal holds the rest back the same way: quest 894 listed all eleven
-        /// objectives of its step while only the first could be done. A fight or a pick-up is not held
-        /// to the step's order: monsters side by side are beaten in any order
-        /// (QuestWatcher.BehindOtherWork), and a gather or beat row only waits for its
+        /// objectives of its step while only the first could be done. Monsters side by side are beaten
+        /// in any order (QuestWatcher.BehindOtherWork), and a pick-up only waits for its row's
         /// afterObjectives. Those stay on screen while they can be won, or a step of three monsters
         /// would list one and tick the other two out of nowhere. If nothing outstanding would be
         /// left, the whole list goes out, as before.
@@ -2855,11 +2858,11 @@ namespace Jondo.Unity.Server.Managers
                     && binding.AfterObjectives.Any(before => !run.Done.Contains(before) && !doneElsewhere(before)))
                     return false;
 
-                if (objective.MonsterId != 0 && binding?.Lost != true)
+                if (objective.MonsterId != 0 && binding?.Lost != true || binding?.Kind == QuestBindingKind.Beat)
                     return !Handlers.QuestWatcher.BehindOtherWork(step, objective, run);
-                    
+
                 return binding != null
-                       && (binding.Kind == QuestBindingKind.Gather || binding.Kind == QuestBindingKind.Beat)
+                       && binding.Kind == QuestBindingKind.Gather
                        && binding.AfterObjectives.All(before => run.Done.Contains(before) || doneElsewhere(before));
             }
 

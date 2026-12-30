@@ -28,7 +28,7 @@ namespace Jondo.Unity.Replay.Tests
     /// point is the comparison with the last time (<see cref="QuestReplayTests"/>): an objective that
     /// was done by playing and is not any more is a quest somebody broke.
     /// </remarks>
-    internal sealed class QuestReplay
+    internal sealed partial class QuestReplay
     {
         /// <summary>How an objective was done, from worst to best.</summary>
         public enum How
@@ -603,7 +603,7 @@ namespace Jondo.Unity.Replay.Tests
                 .SelectMany(NpcShops.CatalogueOf).ToHashSet();
         });
 
-        /// <summary>The items a monster drops in a fight, from the monsters' own drop tables.</summary>
+        /// <summary>The items a monster drops in a fight, from the monsters' own drop tables and the quests'.</summary>
         private static readonly Lazy<HashSet<int>> Dropped = new(() =>
         {
             var items = new HashSet<int>();
@@ -619,6 +619,7 @@ namespace Jondo.Unity.Replay.Tests
             foreach (int monster in monsters)
                 foreach (var drop in DatabaseManager.GetMonsterDrops(monster, 0))
                     if (drop.PercentDrop > 0) items.Add(drop.ObjectId);
+            items.UnionWith(QuestFightDrops.All.Select(drop => drop.Item));
             return items;
         });
 
@@ -2086,6 +2087,17 @@ namespace Jondo.Unity.Replay.Tests
                                     choice => choice.Gives == item || choice.BuysItem == item || choice.AlsoGives.Contains(item), Holds);
                     if (Holds()) { fetched = true; break; }
                 }
+            // What winning a fight of the quest puts in the bag: the token of the first of Denn Kratz's two (2111).
+            foreach (int item in wanted.Distinct().Where(item => Equipment.HowMany(_session, item) == 0).Take(6).ToList())
+                foreach (var fight in NpcFights.Loaded.Where(f => f.NpcId > 0 && f.Reply != 0 && f.WinItems.Contains(item)).Take(3))
+                {
+                    bool Holds() => Equipment.HowMany(_session, item) > 0;
+                    // A quest replayed before can have left him a soul (1467's Phoenix), who starts no fight.
+                    Phantoms.Rise(_character);
+                    await TalkAsync(fight.NpcId, fight.MapId != 0 ? new[] { fight.MapId } : MapsFor(fight.NpcId, 0),
+                                    choice => choice.Reply == fight.Reply, Holds);
+                    if (Holds()) { fetched = true; break; }
+                }
             // The resurrection mixture combines drops with a crafted healer potion.
             if (quest.Id == 114 && objective.Id is 1634 or 1635 or 1636 && Equipment.HowMany(_session, 14443) == 0)
                 fetched |= await CraftQuestItemAsync(14443, 23, 26, 50, 192937988, 515516);
@@ -2645,6 +2657,14 @@ namespace Jondo.Unity.Replay.Tests
                 if (Equipment.All(_session).FirstOrDefault(i => i.Template == item) is not { } held) continue;
                 if (binding?.MapId > 0 && State.MapId != binding.MapId) await GoAsync(binding.MapId);
                 await ItemUseHandler.UseAsync(_session, new ObjectUseRequest(checked((int)held.Uid)));
+                // Where the objective says, when the item is of no use anywhere else: the visionary's
+                // pint before the receptacle (2192).
+                if (!closed() && !(binding?.MapId > 0) && objective.MapId != 0 && State.MapId != objective.MapId)
+                {
+                    await GoAsync(objective.MapId);
+                    if (Equipment.All(_session).FirstOrDefault(i => i.Template == item) is { } kept)
+                        await ItemUseHandler.UseAsync(_session, new ObjectUseRequest(checked((int)kept.Uid)));
+                }
                 State.CloseDocument();
                 await WinFightsAsync(false);
             }

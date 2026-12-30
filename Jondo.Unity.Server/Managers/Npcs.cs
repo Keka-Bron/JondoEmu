@@ -69,6 +69,10 @@ namespace Jondo.Unity.Server.Managers
         /// its criterion holds.
         /// </summary>
         public static bool VisibleNow(Spawn spawn)
+            => VisibleAsThingsStand(spawn)
+               || !string.IsNullOrEmpty(spawn.Criterion) && QuestHoles.StillWaits(spawn, () => VisibleAsThingsStand(spawn));
+
+        internal static bool VisibleAsThingsStand(Spawn spawn)
         {
             if (spawn.MapId == SkaleTraining.Room && SkaleTraining.IsRecruit(spawn.NpcId))
                 return SkaleTraining.Current(Managers.Quests.Log) == spawn.NpcId;

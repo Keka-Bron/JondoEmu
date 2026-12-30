@@ -124,6 +124,43 @@ namespace Jondo.Unity.Replay.Tests
         }
 
         /// <summary>
+        /// Whatever a step lets be done ahead of its order, what was left open can still be done
+        /// (<see cref="QuestReplay.HolesAsync"/>). JONDO_HOLES=1959 looks at those quests alone,
+        /// JONDO_HOLES_EVERY=1 tries every order there is, JONDO_HOLES_REPORT writes the list.
+        /// </summary>
+        [Fact]
+        public async Task Nothing_done_out_of_order_leaves_a_hole_behind()
+        {
+            if (!File.Exists(Paths.WorldDb) || !File.Exists(Paths.QuestsJson)) return;
+            var only = (Environment.GetEnvironmentVariable("JONDO_HOLES") ?? "")
+                .Split(',', StringSplitOptions.RemoveEmptyEntries).Select(int.Parse).ToHashSet();
+            var console = Console.Out;
+            var shift = Jondo.Unity.World.Quests.QuestCriterion.ClockShift;
+            Jondo.Unity.World.Quests.QuestCriterion.ShiftClockTo(QuestReplay.Noon);
+            if (only.Count == 0) Console.SetOut(TextWriter.Null);
+            var holes = new List<QuestReplay.Hole>();
+            bool every = Environment.GetEnvironmentVariable("JONDO_HOLES_EVERY") == "1";
+            long character = 0;
+            try
+            {
+                LoadTheWorld();
+                character = QuestReplay.NewCharacter();
+                foreach (var quest in QuestEngine.Book!.All().OrderBy(q => q.Id))
+                    if (only.Count == 0 || only.Contains(quest.Id)) holes.AddRange(await QuestReplay.HolesAsync(quest.Id, character, every));
+            }
+            finally
+            {
+                Console.SetOut(console);
+                Jondo.Unity.World.Quests.QuestCriterion.ClockShift = shift;
+                if (character > 0) QuestReplay.Forget(character);
+            }
+            if (Environment.GetEnvironmentVariable("JONDO_HOLES_REPORT") is { Length: > 0 } report)
+                File.WriteAllLines(report, holes.Select(one => $"{one.Key}\t{one.Before}->{one.After?.ToString() ?? "none"}\t{one.Trouble.ReplaceLineEndings(" ")}"));
+            _output.WriteLine($"{holes.Count} holes in {holes.Select(one => one.Quest).Distinct().Count()} quests.");
+            Assert.True(holes.Count == 0, "left open and no longer to be done:\n" + string.Join("\n", holes.Take(60).Select(one => $"{one.Key}: {one.Trouble}")));
+        }
+
+        /// <summary>
         /// The rest are played as one class: an objective written for another ("PG=15", "Consejo de
         /// clase") is played here as that one.
         /// </summary>

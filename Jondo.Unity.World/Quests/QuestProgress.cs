@@ -258,8 +258,33 @@ namespace Jondo.Unity.World.Quests
             return true;
         }
 
+        [ThreadStatic] private static (QuestLog Log, HashSet<int> Undone)? _rewound;
+
+        /// <summary>
+        /// The journal as it was when that objective was in hand, until it is given back: the later ones
+        /// of its step read as not done, whatever was ticked ahead of it. For the one who still has to
+        /// be asked about it (Server.Managers.QuestHoles): what is really done is not touched, and no
+        /// await may come in between.
+        /// </summary>
+        public IDisposable RewoundTo(int objectiveId)
+        {
+            var before = _rewound;
+            var later = _book.Step(_book.Objective(objectiveId)?.StepId ?? 0)?.Objectives
+                .SkipWhile(o => o.Id != objectiveId).Select(o => o.Id).ToHashSet() ?? new HashSet<int>();
+            _rewound = (this, later);
+            return new Rewind(before);
+        }
+
+        private sealed class Rewind : IDisposable
+        {
+            private readonly (QuestLog, HashSet<int>)? _before;
+            public Rewind((QuestLog, HashSet<int>)? before) => _before = before;
+            public void Dispose() => _rewound = _before;
+        }
+
         public bool ObjectiveDone(int objectiveId)
         {
+            if (_rewound is { } held && ReferenceEquals(held.Log, this) && held.Undone.Contains(objectiveId)) return false;
             foreach (var run in _runs.Values)
             {
                 if (run.Done.Contains(objectiveId)) return true;

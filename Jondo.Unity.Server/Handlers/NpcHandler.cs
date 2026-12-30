@@ -355,6 +355,13 @@ namespace Jondo.Unity.Server.Handlers
             var template = Npcs.TemplateOf(npc.NpcId);
             var escrito = NpcDialogues.For(npc.NpcId, mapId);
             var primera = escrito == null ? null : OpeningFor(escrito);
+            // An objective left open behind what is done, and nothing in that greeting leads to it.
+            session.State.DialogueBehind = 0;
+            if (escrito != null && Managers.QuestHoles.Greeting(escrito, primera, mapId) is { } behind)
+            {
+                (primera, session.State.DialogueBehind) = behind;
+                (session.State.OpenDialogueNpcId, session.State.OpenDialogueMapId) = (npc.NpcId, mapId);
+            }
 
             if (primera == null && (template == null || template.DialogMessageId == 0))
             {
@@ -1182,6 +1189,8 @@ namespace Jondo.Unity.Server.Handlers
 
             var escrito = NpcDialogues.For(npcId, mapId);
             var line = escrito == null ? null : thenLine != 0 ? escrito.Line(thenLine) : OpeningFor(escrito);
+            if (escrito != null && thenLine == 0 && Managers.QuestHoles.Greeting(escrito, line, mapId) is { } behind)
+                (line, session.State.DialogueBehind) = behind;
             if (line == null) return;
 
             await session.SendAsync(new Game.NpcDialogCreationEvent(mapId, checked((int)spawn.ContextualId)));
@@ -1235,6 +1244,9 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         internal static string? ChoiceBlocker(GameSession session, DialogueChoice choice, int npcId)
+            => Blocker(session, choice, npcId) is { } blocker && !Managers.QuestHoles.Reopens(session, choice, npcId) ? blocker : null;
+
+        internal static string? Blocker(GameSession session, DialogueChoice choice, int npcId)
         {
             // The quest holder can also be the smithmagus.
             if (choice.Quest == 324 && choice.Reply == 6066 &&
@@ -1392,6 +1404,11 @@ namespace Jondo.Unity.Server.Handlers
                 (mision, paso) => diario.Run(mision)?.StepId == paso,
                 (mision, objetivo) => diario.ObjectiveDone(objetivo),
                 elemento => session.State.ElementsUsed.Contains(elemento));
+
+            // Those of a talk that went back for an objective left open, which the journal is past.
+            if (session.State.DialogueBehind != 0)
+                replies = replies.Concat(linea.Choices.Where(choice => Managers.QuestHoles.Reopens(session, choice, session.State.OpenDialogueNpcId))
+                                                      .Select(choice => choice.Reply)).Distinct().ToArray();
 
             // And the rest of what each choice asks (SeLeOfrece). A reply the line offers twice -- right
             // for one character, wrong for another, as the bridge guardian's answers -- is offered when
@@ -1669,6 +1686,7 @@ namespace Jondo.Unity.Server.Handlers
             SessionContext.State.OpenDialogueNpcId = 0;
             SessionContext.State.OpenDialogueMapId = 0;
             SessionContext.State.OpenDialogueMessage = 0;
+            SessionContext.State.DialogueBehind = 0;
             SessionContext.State.LastNpcQuestion = 0;
             SessionContext.State.LastNpcReplies = Array.Empty<long>();
         }

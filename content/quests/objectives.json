@@ -8259,6 +8259,13 @@
    "why": "«Ve a la dimensión Xelorium» (768652): arriving at the Xelorium through its portal (145100034, TravelersTower.Dimensions). Dofus pour les noobs («L'épée du rocher»): «il faut absolument passer sur la map du portail de la dimension Xélorium avant de combattre Fraktale»."
   },
   {
+   "objective": 14586,
+   "quest": 2035,
+   "kind": "order",
+   "afterObjectives": [14587, 14588, 14589],
+   "why": "Mirleen's twig (20208) is asked for before the three crystal cracklers in the step's list and handed over after them, by his own reply (65442, which waits for 14587-14589): it does not hold the three fights back."
+  },
+  {
    "objective": 14587,
    "quest": 2035,
    "kind": "beat",

@@ -35,6 +35,10 @@ namespace Jondo.Unity.Tests.Quests
         private const int OrdealWinMark = -2517001;
         private const int OrdealLoseMark = -2517002;
 
+        /// <summary>The step done up to that objective: a fight waits for the whole of what comes before it.</summary>
+        private static string Through(int last)
+            => string.Join(",", QuestEngine.Book!.Step(Step3198)!.Objectives.Select(o => o.Id).TakeWhile(id => id != last).Append(last));
+
         [Fact]
         public async Task Losing_Kroketh_ordeal_advances_19375_and_records_defeat_mark()
         {
@@ -46,7 +50,7 @@ namespace Jondo.Unity.Tests.Quests
             using var context = SessionContext.Push(pipe.Session);
             var log = new QuestLog(QuestEngine.Book!, () => 200, () => ClearingMap);
             pipe.Session.State.Quests = log;
-            log.Restore(Quest2517, Step3198, packed: PreOrdealObjective.ToString(), finished: false);
+            log.Restore(Quest2517, Step3198, packed: Through(PreOrdealObjective), finished: false);
             var run = log.Run(Quest2517)!;
 
             await QuestWatcher.FightEndedAsync(pipe.Session, OrdealFight(won: false), won: false);
@@ -67,7 +71,7 @@ namespace Jondo.Unity.Tests.Quests
             using var context = SessionContext.Push(pipe.Session);
             var log = new QuestLog(QuestEngine.Book!, () => 200, () => ClearingMap);
             pipe.Session.State.Quests = log;
-            log.Restore(Quest2517, Step3198, packed: PreOrdealObjective.ToString(), finished: false);
+            log.Restore(Quest2517, Step3198, packed: Through(PreOrdealObjective), finished: false);
             var run = log.Run(Quest2517)!;
 
             await QuestWatcher.FightEndedAsync(pipe.Session, OrdealFight(won: true), won: true);

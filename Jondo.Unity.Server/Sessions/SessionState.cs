@@ -528,6 +528,11 @@ namespace Jondo.Unity.Server
         public long OpenDialogueMessage { get; set; }
 
         /// <summary>
+        /// The objective left open that this talk went back for (<see cref="Managers.QuestHoles"/>), or zero.
+        /// </summary>
+        public int DialogueBehind { get; set; }
+
+        /// <summary>
         /// The tax collector or prism being talked to, by its actor id, or zero. Its dialogue has
         /// no NPC behind it and no replies but «Leave», which the client sends as the kla.
         /// </summary>

@@ -38,6 +38,31 @@ namespace Jondo.Unity.Tests.Quests
             Assert.DoesNotContain(14178, shown);
         }
 
+        /// <summary>
+        /// A fight waits for the talk before it, on the journal as when it is won: Nowa's (1959). But
+        /// not for what is itself waiting for the fight: Mirleen's twig (2035) is handed over after the
+        /// three crystal cracklers listed behind it.
+        /// </summary>
+        [Fact]
+        public void A_fight_waits_for_the_talk_before_it()
+        {
+            QuestEngine.Load();
+            QuestEngine.ReloadContent();
+            var nowa = QuestEngine.Book!.Step(2629)!;
+            Assert.DoesNotContain(13854, Shown(nowa, 13851, 13852));
+            Assert.Contains(13854, Shown(nowa, 13851, 13852, 13853));
+
+            // «Bajo la mirada de los dioses» (1630): both fights once Ganymed has been seen.
+            Assert.Equal(new[] { 9680, 9685, 9720, 10121 }, Shown(QuestEngine.Book!.Step(2250)!, 9680, 9685));
+
+            var sword = QuestEngine.Book!.Step(QuestEngine.Book.Objective(14586)!.StepId)!;
+            var before = sword.Objectives.Select(o => o.Id).TakeWhile(id => id != 14586).ToArray();
+            var shown = Shown(sword, before);
+            Assert.DoesNotContain(14586, shown);
+            Assert.Contains(14587, shown);
+            Assert.Contains(14589, shown);
+        }
+
         [Fact]
         public void Fights_side_by_side_are_all_listed()
         {
