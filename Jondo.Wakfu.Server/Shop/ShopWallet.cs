@@ -163,7 +163,7 @@ public sealed partial class ShopWallet
         }
         if (!session.Active || session.Client.Character?.Id != hero.Id) return new(false, balance);
         tx.Commit();
-        if (Notify != null && contents.Length > 0) _ = Notify(session.Client);
+        if (Notify != null && (contents.Length > 0 || offer == PreviewCatalog.Seed)) _ = Notify(session.Client);
         return new(true, balance - price + offer.Bonus);
     }
 }

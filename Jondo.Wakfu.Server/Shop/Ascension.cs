@@ -40,6 +40,33 @@ public sealed partial class ShopWallet
         return cmd.ExecuteNonQuery() == 1;
     }
 
+    internal (long Seeds, long Ogrines) Stock(long account)
+    {
+        using var db = Open();
+        using var cmd = db.CreateCommand();
+        cmd.Parameters.AddWithValue("$a", account);
+        cmd.CommandText = """
+            SELECT (SELECT count(*) FROM ShopSeeds WHERE Account=$a AND UsedBy IS NULL),
+                   coalesce((SELECT Amount FROM ShopBalances WHERE Account=$a),0)
+            """;
+        using var row = cmd.ExecuteReader();
+        row.Read();
+        return (row.GetInt64(0), row.GetInt64(1));
+    }
+
+    internal async Task<bool> ShowBalanceAsync(WakfuConnection client, bool remind)
+    {
+        if (client.Account is not { IsSimulated: false } account || client.Character?.AccountId != account.Id)
+            return false;
+        var (seeds, ogrines) = Stock(account.Id);
+        if (remind && (!Ascension || seeds == 0)) return true;
+        string message = $"Solde partagé du compte : {ogrines} ogrines.";
+        if (Ascension && seeds > 0)
+            message += $" Graine(s) d’ascension disponible(s) : {seeds}. Aucun objet à récupérer. Tapez .ascension sur le personnage à faire progresser.";
+        await StaffCommands.SayAsync(client, message);
+        return true;
+    }
+
     internal async Task<bool> AscendAsync(WakfuConnection client, string said, ItemHandler items, BuildHandler builds, QuestHandler quests, Companions.CompanionHandler companions, bool busy)
     {
         if (!Ascension || client.Account is not { IsSimulated: false } account || client.Character is not { } hero ||
@@ -52,11 +79,7 @@ public sealed partial class ShopWallet
             return true;
         }
 
-        using var db = Open();
-        using var cmd = db.CreateCommand();
-        cmd.Parameters.AddWithValue("$a", account.Id);
-        cmd.CommandText = "SELECT COUNT(*) FROM ShopSeeds WHERE Account=$a AND UsedBy IS NULL";
-        var stock = (long)cmd.ExecuteScalar()!;
+        long stock = Stock(account.Id).Seeds;
         if (stock == 0)
             return await Reply("Aucune graine d’ascension disponible sur ce compte.");
         int level = WakfuRules.MostLevel;
@@ -127,6 +150,7 @@ public sealed partial class ShopWallet
             Passive = null
         };
         bool saved;
+        using var db = Open();
         using (var tx = db.BeginTransaction())
         {
             saved = ConsumeSeed(db, tx, account.Id, hero.Id, hero.Experience) &&
