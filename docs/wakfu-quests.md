@@ -1,6 +1,6 @@
 # Wakfu quests played in the client
 
-**180 of 1,465 quests completed (12.3%)** across 182 areas and journal categories in Wakfu 1.94.3.
+**181 of 1,465 quests completed (12.4%)** across 182 areas and journal categories in Wakfu 1.94.3.
 
 Each quest counts once when a test character finishes it in the game client. Replays and additional heroes do not increase the count. Some runs use saved checkpoints or adjusted levels.
 
@@ -23,7 +23,7 @@ Each quest counts once when a test character finishes it in the game client. Rep
 | Level Group [021-035] | `█░░░░░░░░░` **14.3%** | 1/7 |
 | Mentorship | `██████████` **100%** | 1/1 |
 | Mineral Tower | `██████████` **100%** | 2/2 |
-| Mount Zinit - Chapter 1 | `███░░░░░░░` **34.6%** | 9/26 |
+| Mount Zinit - Chapter 1 | `████░░░░░░` **38.5%** | 10/26 |
 | Nations - Chapter 1 | `██████████` **100%** | 9/9 |
 | Nations - Chapter 2 | `██████████` **100%** | 20/20 |
 | Nations - Chapter 3 | `█████████░` **90.5%** | 19/21 |
@@ -31,7 +31,7 @@ Each quest counts once when a test character finishes it in the game client. Rep
 | Nations - Chapter 5 | `█████████░` **85.7%** | 6/7 |
 | Otomai's Disciples | `██░░░░░░░░` **20%** | 2/10 |
 | Wild Estate | `██████████` **95.8%** | 23/24 |
-| **All quests** | **12.3%** | **180/1465** |
+| **All quests** | **12.4%** | **181/1465** |
 
 **Wild Estate · Quest 1684 in progress.** All three test characters collected the four gems in the [Bwork temple](https://github.com/MaelHan/JondoEmu/blob/4a14b722/docs/qa/wakfu-bwork-temple-fr.md). The quest stays out of the completed total until the party finishes the escape. [PR #514](https://github.com/Keka-Bron/JondoEmu/pull/514)
 
@@ -226,7 +226,7 @@ Group [Quest.All](../Jondo.Wakfu.Server/Data/Quest.cs) entries with `Visible` se
 | Level Group [021-035] | 3765 |
 | Mentorship | 2966 |
 | Mineral Tower | 3907, 3908 |
-| Mount Zinit - Chapter 1 | 3091, 3092, 3220, 3222, 3223, 3224, 3226, 3227, 3228 |
+| Mount Zinit - Chapter 1 | 3091, 3092, 3220, 3222, 3223, 3224, 3226, 3227, 3228, 3277 |
 | Nations - Chapter 1 | 2675, 2676, 2684, 2687, 2688, 2689, 2690, 2691, 5492 |
 | Nations - Chapter 2 | 2692, 2698, 2699, 2700, 2701, 2702, 2703, 2704, 2705, 2706, 2707, 2708, 2709, 2710, 2711, 2712, 2713, 2714, 2720, 5493 |
 | Nations - Chapter 3 | 2715, 2753, 2754, 2755, 2756, 2757, 2758, 2759, 2760, 2761, 2762, 2763, 2764, 2765, 2766, 2767, 2770, 2799, 5494 |

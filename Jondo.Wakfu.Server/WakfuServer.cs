@@ -278,7 +278,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         steles.AddTo(_handlers);
         _devices.Browsed[ElementKind.Stele] = (client, opens) => opens ? steles.ShowAsync(client) : Task.CompletedTask;
         new ArtisanHandler(storage.Crafts, _population, log).AddTo(_handlers);
-        _devices.Machines = async (client, element, action) => await _callings.UseAsync(client, element, _devices.ActionOf(element, action)) || await _ranches.GoAsync(client, element, action) || await machines.UseAsync(client, element, action) || await _pacts!.UseAsync(client, element, action) || await _battles!.UseAsync(client, element, action) || await _havens.UseAsync(client, element, action) || await _prisons!.UseAsync(client, element);
+        _devices.Machines = async (client, element, action) => await doors.LibraryAsync(client, element, action, _items) || await _callings.UseAsync(client, element, _devices.ActionOf(element, action)) || await _ranches.GoAsync(client, element, action) || await machines.UseAsync(client, element, action) || await _pacts!.UseAsync(client, element, action) || await _battles!.UseAsync(client, element, action) || await _havens.UseAsync(client, element, action) || await _prisons!.UseAsync(client, element);
         _devices.RiftBegins = _fights.EnterRiftAsync;
         _devices.MeetAsync = _fights.MeetAsync;
         _crafts.GetUp = machines.StandAsync;

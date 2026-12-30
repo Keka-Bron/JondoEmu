@@ -18,6 +18,7 @@ public sealed class DungeonDoors(Scenery scenery, Population population, Action<
     {
         public HashSet<int> Beaten { get; } = [];
         public bool BossGone { get; set; }
+        public Sliptorium? Library { get; set; }
 
         /// <summary>The altar is there, and somebody has used it.</summary>
         public bool Altar { get; set; }
@@ -60,6 +61,9 @@ public sealed class DungeonDoors(Scenery scenery, Population population, Action<
     private ElementState? StateIn(DungeonPlan plan, Place place, WorldElement element)
     {
         Stay stay = StayOf(place);
+        if (place.World == Sliptorium.World && element.Kind == ElementKind.Activable
+            && (stay.Library ??= new()).State(element) is { } library)
+            return library;
         if (element is { Kind: ElementKind.Activable, Parameter: DungeonPlan.Altar })
             return Scenery.AsMade(element) with { State = stay.Called ? Spent : Asleep, Visible = stay.Altar, Usable = stay.Altar && !stay.Called };
         if (plan.GatesOf(element.Id).ToList() is not { Count: > 0 } gates)
@@ -165,6 +169,26 @@ public sealed class DungeonDoors(Scenery scenery, Population population, Action<
 
     private IEnumerable<WorldElement> ElementsOf(DungeonPlan plan) => scenery.Elements?.Of(plan.Dungeon.World).Values
         .Where(element => element is { Kind: ElementKind.Activable, Parameter: DungeonPlan.Altar } || plan.GatesOf(element.Id).Any()) ?? [];
+
+    /// <summary>Intercept library interactions before the generic activable scripts, including hidden chest requests.</summary>
+    internal async Task<bool> LibraryAsync(WakfuConnection client, WorldElement element, int action, Items.ItemHandler items)
+    {
+        if (client.Character?.Place is not { World: Sliptorium.World } place || element.Kind != ElementKind.Activable
+            || element.Id is not (33061 or 27554 or Sliptorium.Chest) && element.Parameter is not ("1460" or "1461"))
+            return false;
+        Sliptorium library;
+        lock (_gate)
+        {
+            if (place.Copy == 0 || !StayOf(place).BossGone)
+                return true;
+            library = StayOf(place).Library ??= new();
+        }
+        // Once revealed, let the regular quest conditions and account item grant handle the chest.
+        if (element.Id == Sliptorium.Chest)
+            return library.State(element)?.Usable != true;
+        await library.UseAsync(client, place, element, action, scenery, population, items);
+        return true;
+    }
 
     /// <summary>Whether an altar is there to be used; null for everything else.</summary>
     public bool? Wakes(WakfuConnection client, WorldElement element) => element is not { Kind: ElementKind.Activable, Parameter: DungeonPlan.Altar } ? null
