@@ -379,7 +379,9 @@ public sealed partial class FightHandler(
             && character.Place.Copy == 0 && client.Run is null && monsters.Dungeons?.Of(character.Place.World) is null;
         Arena[] Grounds() => [Arena.Between(character.Place, attacked.Place, walks.Maps, shut, taken), Arena.Between(attacked.Place, character.Place, walks.Maps, shut, taken)];
         Arena? shaped = outdoor ? Grounds().Where(each => each.ShapeOutdoor(character.Place, attacked.Place, group.Monsters.Count, walks.Rooms)).MaxBy(each => each.Count) : null;
-        // Do not reintroduce a hidden room through the unfiltered fallback.
+        // Do not reintroduce a hidden room through the unfiltered fallback: in Astrub too it is fought in a nook, on what is seen of it.
+        if (outdoor && character.Place.World == 527 && shaped is null)
+            shaped = Grounds().Where(each => each.WayWithin(character.Place, attacked.Place, walks.Rooms) is not null).MaxBy(each => each.Count);
         if (outdoor && character.Place.World == 527 && shaped is null)
         {
             log($"character {character.Id} attacks {target} without connected visible ground");
