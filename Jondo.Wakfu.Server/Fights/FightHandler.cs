@@ -818,7 +818,7 @@ public sealed partial class FightHandler(
         bool rift = fight.NextWave is not null;
         var rewards = new FightRewards(result);
         // Minigames award progress through their own callback, without combat drops or kill credit.
-        bool scenario = fight.Game is { Kitchen: > 0 } or { Bworkball: > 0 };
+        bool scenario = fight.Game is { IsDance: true } or { Kitchen: > 0 } or { Bworkball: > 0 };
         var beaten = rewards.Beaten(id => Challengers?.KindOf(id));
         bool won = rift ? beaten.Count > 0 : group is not null && players.Any(fighter => fighter.Team == winner); // out of a rift with all that was beaten in it
         if (won && winner == 0 && fight.Ogrest is { Suffered: > 0 } boss
