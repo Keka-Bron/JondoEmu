@@ -80,6 +80,11 @@ stations and resources.
 *Go there* when an element has no cursor or action, when an `iwo` is rejected, or before adding a
 new interactive category.
 
+**`epic-server.md`** — Permanent death, triple gains and starting again.
+The `EpicServer` setting and its rules, which fights kill, what is lost and kept, and what the
+client's Epic screens ask of the server number.
+*Go there* when a defeat should or should not have been final.
+
 **`sessions.md`** — Multiple connected accounts and map broadcasts.
 Why the former static player state could only support one client, how `GameSession`, `SessionState`,
 `SessionContext` and the concurrent `SessionRegistry` divide ownership now, how a socket is bound to

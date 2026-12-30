@@ -67,7 +67,7 @@ namespace Jondo.Unity.Server.Handlers
                 loseMapId: fight.LoseMapId, loseCellId: fight.LoseCellId,
                 startCells: fight.Start, loseMarks: fight.LoseMarks,
                 protectedAlly: fight.ProtectedAlly, surviveUntilRound: fight.SurviveUntilRound,
-                invulnerableEnemies: fight.InvulnerableEnemies, wagerKamas: fight.WagerKamas, questFight: true);
+                invulnerableEnemies: fight.InvulnerableEnemies, wagerKamas: fight.WagerKamas, questFight: true, tactical: fight.Tactical);
             // Taken by the fight when it was built; one that did not start leaves none for the next.
             FightHandler.TakeNextIncarnation(characterId);
             FightHandler.TakeNextWaves(characterId);

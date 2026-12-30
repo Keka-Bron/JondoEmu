@@ -81,7 +81,7 @@ public static partial class FightHandler
         if (participant.Session is not GameSession session || session.State.IsInFight
             || session.HasTransport || session.AccountId != controller.AccountId
             || participant.ControllerId != controller.CharacterId || session.CharacterId <= 0
-            || fight.Buscar(session.CharacterId) != null)
+            || fight.Buscar(session.CharacterId) != null || EpicMode.IsDead(session.CharacterId))
             return null;
 
         Fighter fighter;

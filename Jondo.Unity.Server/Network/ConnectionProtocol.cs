@@ -46,7 +46,7 @@ namespace Jondo.Unity.Server.Network
             // Community is not a subscription marker. The unnamed settings extra is
             // omitted by policy; see docs/populated-unmapped-fields.md#welcome-settings-omission-policy.
             await session.SendAsync(new Game.ServerSettingsEvent(
-                ArenaLeaveBanTime: 30, GameType: Game.ServerType.Classical,
+                ArenaLeaveBanTime: 30, GameType: Managers.EpicMode.Enabled ? Game.ServerType.Epic : Game.ServerType.Classical,
                 HasFreeAutopilot: true, IsMonoAccount: false, Community: 0,
                 Language: session.State.Language));
             await session.SendAsync(new Game.OptionalFeaturesEvent(ActiveFeatures.Select(x => (int)x).ToArray()));

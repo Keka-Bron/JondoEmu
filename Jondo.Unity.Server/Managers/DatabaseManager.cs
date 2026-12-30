@@ -221,7 +221,7 @@ namespace Jondo.Unity.Server
                     // Already exists.
                 }
 
-                SeedServers(worldConnection, DefaultServerId);
+                SeedServers(worldConnection, DefaultServerId, EpicMode.Enabled);
 
                 // Migration: last connection, shown per server on the character list.
                 try
@@ -2019,7 +2019,7 @@ namespace Jondo.Unity.Server
         /// exist. The ids and their category come from the real capture; the client resolves
         /// each server's name against its own data.
         /// </summary>
-        internal static void SeedServers(SqliteConnection connection, int serverId)
+        internal static void SeedServers(SqliteConnection connection, int serverId, bool epic = false)
         {
             if (serverId <= 0) throw new ArgumentOutOfRangeException(nameof(serverId));
             string language = ServerNames.ServerLanguage;
@@ -2069,9 +2069,10 @@ namespace Jondo.Unity.Server
             activate.CommandText = """
                 UPDATE Servers SET Joinable=0, IsDefault=0, Status=$closed
                     WHERE Id<>$id AND (Joinable<>0 OR IsDefault<>0);
-                UPDATE Servers SET Joinable=1, IsDefault=1, Status=$open, Name=$name, Type=1 WHERE Id=$id;
+                UPDATE Servers SET Joinable=1, IsDefault=1, Status=$open, Name=$name, Type=$type WHERE Id=$id;
                 """;
-            // The open server is always a classic one (category 1), whatever its ID: 295 is mono-account in the
+            activate.Parameters.AddWithValue("$type", epic ? 5 : 1);
+            // The open server is a classic one (category 1), or Epic (5) by its settings, whatever its ID: 295 is mono-account in the
             // capture, and a mono-account server limits how many accounts play at once.
             activate.Parameters.AddWithValue("$id", serverId);
             activate.Parameters.AddWithValue("$closed", ServerStatusNoJoin);
@@ -2085,7 +2086,9 @@ namespace Jondo.Unity.Server
 
         private static readonly HashSet<string> MigratedServerTables = new(StringComparer.OrdinalIgnoreCase)
         {
-            "Characters", "DeletedCharacterArchives", "BakKamaBuffers", "BakBids", "BakSales", "BakBuyReceipts"
+            "Characters", "DeletedCharacterArchives", "BakKamaBuffers", "BakBids", "BakSales", "BakBuyReceipts",
+            // An account's on that server: its jobs and its bank.
+            "AccountJobs", "BankAccounts", "BankItems"
         };
 
         private static string QuoteIdentifier(string value) => "\"" + value.Replace("\"", "\"\"") + "\"";
@@ -2607,7 +2610,7 @@ namespace Jondo.Unity.Server
             "CharacterDreams",
             "CharacterChallenges", "CharacterQuests", "CharacterAchievements",
             "CharacterKeyring", "CharacterDungeonProgress", "CharacterElements",
-            "CharacterEnergy", "CharacterExperienceLimit",
+            "CharacterEnergy", "CharacterEpicDeaths", "CharacterExperienceLimit",
             "CharacterSavedPositions", "CharacterZaapDiscoveries", "CharacterPresets", "CharacterItemShortcuts", "CharacterPendingChanges",
             "CharacterColorSlots", "CharacterColorPalettes", "CharacterInventoryBoxes", "CharacterInventoryBoxItems",
         };

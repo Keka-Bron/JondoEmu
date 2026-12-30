@@ -43,6 +43,16 @@ public sealed class EntryCoverageTests
         Assert.Throws<GameConversionException>(() => _codec.Decode(CodecTests.Frame(1, "jez", Text(1, reset))));
     }
 
+    /// <summary>kvy { f1: character }, kvo { f1: character, f2: remodel } and the empty kuc, read in the client's code.</summary>
+    [Fact]
+    public void Epic_replay_and_game_over_keep_their_fields()
+    {
+        Assert.Equal(new CharacterReplayRequest(13825558), _codec.Decode(CodecTests.Frame(2, "kvy", Var(1, 13825558), 7)).Content);
+        AssertEncoded("kuc", [], new GameOverEvent());
+        Assert.Throws<GameConversionException>(() => _codec.Decode(CodecTests.Frame(1, "kvy", Var(1, 1))));
+        Assert.Equal(nameof(CharacterReplayWithRemodelRequest), GameBindings.StableName("kvo"));
+    }
+
     [Fact]
     public void Welcome_identities_bind_certification_session_ready_and_int64_elapsed_seconds()
     {

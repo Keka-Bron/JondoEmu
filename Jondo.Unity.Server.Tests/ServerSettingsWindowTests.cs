@@ -19,7 +19,7 @@ public sealed class ServerSettingsWindowTests
         WithWindow(width, height, window =>
         {
             var cards = Find<SettingsCardsPanel>(window, "SettingsCards");
-            Assert.Equal(9, cards.Children.Count);
+            Assert.Equal(10, cards.Children.Count);
             // At full HD the cards fit; at 1280x720 the panel can scroll without overlap.
             bool fits = width > 1800;
             Assert.All(cards.Children, card =>

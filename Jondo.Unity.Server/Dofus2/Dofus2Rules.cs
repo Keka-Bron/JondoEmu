@@ -9,7 +9,7 @@ internal sealed record Dofus2Rules
     /// <summary>Those the server goes by.</summary>
     internal static readonly GameSettings<Dofus2Rules> Settings = new("dofus2_settings.json", rules => rules.Sound(),
         // The bonus of the jobs was the one setting this side took from the other game's, before it had its own.
-        () => new() { JobExperienceBonusPercent = ServerSettings.Current.JobExperienceBonusPercent });
+        () => new() { JobExperienceBonusPercent = ServerSettings.Current.WrittenJobExperienceBonus ?? 0 });
 
     public static Dofus2Rules Current => Settings.Current;
 

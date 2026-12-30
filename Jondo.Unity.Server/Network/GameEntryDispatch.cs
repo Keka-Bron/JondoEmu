@@ -14,6 +14,9 @@ internal static class GameEntryDispatch
         CharacterListRequest or CharacterSelectionRequest or CharacterFirstSelectionRequest or CharacterSelectionWithRemodelRequest
             or CharacterForceSelectionReadyRequest
             => session.IsAuthenticated && !session.IsInWorld,
+#if !JONDO_MODERN_PROTOCOL
+        CharacterReplayRequest or CharacterReplayWithRemodelRequest => session.IsAuthenticated && !session.IsInWorld,
+#endif
         _ => session.IsAuthenticated && session.HasCharacter && session.IsInWorld,
     };
 

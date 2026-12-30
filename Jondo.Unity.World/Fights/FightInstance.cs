@@ -1257,6 +1257,9 @@ namespace Jondo.Unity.World.Fights
         /// </summary>
         public bool DefeatFree { get; set; }
 
+        /// <summary>A quest's fight the character plays as somebody else, not with his own spells and equipment.</summary>
+        public bool Tactical { get; set; }
+
         /// <summary>
         /// A wave of monsters still to come in a fight whose waves come by the clock: it arrives
         /// <see cref="Turns"/> rounds after the one before it, or at once when the board is cleared.

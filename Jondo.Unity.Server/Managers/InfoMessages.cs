@@ -56,6 +56,15 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>Normal information. Proto3 does not send the field.</summary>
         public const int Info = 0;
 
+        /// <summary>«Bienvenido al servidor épico. La muerte en combate es definitiva.» An error by its type, 1.</summary>
+        public const int EpicWelcome = 440;
+
+        /// <summary>«Tu personaje {0} ha muerto, nada ni nadie lo pudo salvar.» Of type 1.</summary>
+        public const int YourCharacterDied = 190;
+
+        /// <summary>«{player}, de nivel {2}, ha muerto en la zona {3}. Tenía {4} puntos de logro.» Info.</summary>
+        public const int CharacterDiedForGood = 490;
+
         /// <summary>Warning or error: the client draws it differently.</summary>
         public const int Warning = 1;
 

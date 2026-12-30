@@ -34,6 +34,9 @@ namespace Jondo.Unity.Server
         /// him multiply his experience (<see cref="Managers.SecondaryCharacters"/>).
         /// </summary>
         public Dictionary<long, int> AccountLevels { get; set; } = new();
+
+        /// <summary>The character the «you are dead» window went to on this connection (EpicMode).</summary>
+        public long GameOverSentTo { get; set; }
         public int Breed { get; set; }
         public int Sex { get; set; }
         internal long BallotinPartner { get; set; }

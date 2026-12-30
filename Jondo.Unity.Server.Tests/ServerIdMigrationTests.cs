@@ -83,6 +83,36 @@ public sealed class ServerIdMigrationTests
     }
 
     [Fact]
+    public void Migration_moves_the_jobs_and_the_bank_of_an_account()
+    {
+        using var db = CreateWorld();
+        // The tables as Bank and AccountJobsPerServerMigration create them. The rows of a third server stay there.
+        Execute(db, """
+            CREATE TABLE AccountJobs(AccountId INTEGER NOT NULL, ServerId INTEGER NOT NULL, JobId INTEGER NOT NULL,
+                Experience INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (AccountId, ServerId, JobId));
+            CREATE TABLE BankAccounts(AccountId INTEGER NOT NULL, ServerId INTEGER NOT NULL,
+                Kamas INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (AccountId, ServerId));
+            CREATE TABLE BankItems(Uid INTEGER PRIMARY KEY, AccountId INTEGER NOT NULL, ServerId INTEGER NOT NULL DEFAULT 0,
+                Gid INTEGER NOT NULL, Quantity INTEGER NOT NULL DEFAULT 1, Effects TEXT);
+            INSERT INTO AccountJobs VALUES (10, 290, 26, 500), (10, 290, 27, 60), (10, 1, 26, 7);
+            INSERT INTO BankAccounts VALUES (10, 290, 9000), (10, 1, 5);
+            INSERT INTO BankItems VALUES (1, 10, 290, 44, 3, NULL), (2, 10, 1, 45, 1, NULL);
+            """);
+
+        DatabaseManager.SeedServers(db, 50, epic: true);
+
+        Assert.Equal("26:500,27:60", Scalar(db, "SELECT group_concat(JobId || ':' || Experience) FROM (SELECT * FROM AccountJobs WHERE AccountId=10 AND ServerId=50 ORDER BY JobId);"));
+        Assert.Equal(9000L, Scalar(db, "SELECT Kamas FROM BankAccounts WHERE AccountId=10 AND ServerId=50;"));
+        Assert.Equal(3L, Scalar(db, "SELECT Quantity FROM BankItems WHERE Uid=1 AND ServerId=50;"));
+        foreach (string table in new[] { "AccountJobs", "BankAccounts", "BankItems" })
+        {
+            Assert.Equal(0L, Scalar(db, $"SELECT COUNT(*) FROM {table} WHERE ServerId=290;"));
+            Assert.Equal(1L, Scalar(db, $"SELECT COUNT(*) FROM {table} WHERE ServerId=1;"));
+        }
+        Assert.Equal(1L, Scalar(db, "SELECT COUNT(*) FROM Servers WHERE Id=50 AND Joinable=1 AND Type=5;"));
+    }
+
+    [Fact]
     public void Multiple_active_servers_abort_without_changes()
     {
         using var db = CreateWorld();

@@ -291,6 +291,7 @@ See [Server desktop and Linux deployment](docs/server-desktop.md) for requiremen
   | Fewest players to start a raid | Below the client's eight, for small guilds |
   | Most AP / most MP | A cap on what a character can stack |
   | Experience, drop and kamas bonus | A percent on top, for everybody |
+  | Epic server | Permanent death against monsters, triple gains and a faster way back up ([docs/epic-server.md](docs/epic-server.md)) |
   | Hardcore mode | Monsters at twice their size, with three times their life and characteristics |
   | Dying costs no energy | A lost fight keeps the energy |
   | Random loot | See below |

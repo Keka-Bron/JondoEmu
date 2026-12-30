@@ -73,12 +73,33 @@ internal abstract class SettingsForm(Language language) : UserControl
         return note;
     }
 
+    private TextBlock Heading(string title)
+    {
+        var heading = ServerTheme.Text(T(title), 14, LauncherPalette.LightGold);
+        heading.FontWeight = FontWeight.Bold; heading.TextWrapping = TextWrapping.Wrap;
+        heading.VerticalAlignment = VerticalAlignment.Center;
+        return heading;
+    }
+
+    /// <summary>A card whose title carries its switch, named after it: what is under it only shows while it is on.</summary>
+    private protected Border SwitchCard(string title, string hint, bool on, Action<bool> set, params Control[] children)
+    {
+        var options = new StackPanel { Spacing = 14, IsVisible = on };
+        options.Children.Add(CardHint(hint));
+        options.Children.AddRange(children);
+        var toggle = Switch(title, on, value => { set(value); options.IsVisible = value; });
+        toggle.Margin = new Thickness(12, 0, 0, 0);
+        Grid.SetColumn(toggle, 1);
+        var head = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Children = { Heading(title), toggle } };
+        var card = ServerTheme.Card(new StackPanel { Spacing = 14, Children = { head, options } });
+        ToolTip.SetTip(card, T(hint));
+        return card;
+    }
+
     private protected Border Card(string title, params Control[] children)
     {
         var stack = new StackPanel { Spacing = 14 };
-        var heading = ServerTheme.Text(T(title), 14, LauncherPalette.LightGold);
-        heading.FontWeight = FontWeight.Bold; heading.TextWrapping = TextWrapping.Wrap;
-        stack.Children.Add(heading);
+        stack.Children.Add(Heading(title));
         foreach (var child in children) stack.Children.Add(child);
         var card = ServerTheme.Card(stack);
         var tips = children.OfType<TextBlock>().Where(Cards.Hints.Contains).Select(t => t.Text).ToList();
@@ -131,13 +152,25 @@ internal abstract class SettingsForm(Language language) : UserControl
         return Row(label, hint, input);
     }
 
+    /// <summary>Puts another value in a number already drawn, by its label.</summary>
+    private protected void Show(string label, decimal value)
+    {
+        if (_numbers.FirstOrDefault(n => n.Name == label) is { } number) number.Value = value;
+    }
+
     private protected Control Toggle(string label, string? hint, bool value, Action<bool> set) => Toggle(label, hint, value, set, out _);
 
     private protected Control Toggle(string label, string? hint, bool value, Action<bool> set, out ToggleSwitch toggle)
     {
-        var created = toggle = new ToggleSwitch { Name = label, IsChecked = value, OnContent = "", OffContent = "", VerticalAlignment = VerticalAlignment.Center };
-        created.IsCheckedChanged += (_, _) => { set(created.IsChecked == true); Changed(); };
-        return Row(label, hint, created);
+        toggle = Switch(label, value, set);
+        return Row(label, hint, toggle);
+    }
+
+    private ToggleSwitch Switch(string name, bool value, Action<bool> set)
+    {
+        var toggle = new ToggleSwitch { Name = name, IsChecked = value, OnContent = "", OffContent = "", VerticalAlignment = VerticalAlignment.Center };
+        toggle.IsCheckedChanged += (_, _) => { set(toggle.IsChecked == true); Changed(); };
+        return toggle;
     }
 
     private static bool ValidNumber(NumericUpDown number) => number.Value != null &&

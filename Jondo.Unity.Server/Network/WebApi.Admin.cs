@@ -193,7 +193,7 @@ internal static partial class WebApi
         [nameof(ServerSettings.ExperienceBonusPercent)] = (0, 10_000), [nameof(ServerSettings.JobExperienceBonusPercent)] = (0, 10_000),
         [nameof(ServerSettings.DropBonusPercent)] = (0, 10_000), [nameof(ServerSettings.KamasBonusPercent)] = (0, 10_000),
         [nameof(ServerSettings.MaxActionPoints)] = (0, 30), [nameof(ServerSettings.MaxMovementPoints)] = (0, 20),
-        [nameof(ServerSettings.NoEnergyLoss)] = null, [nameof(ServerSettings.Hardcore)] = null, [nameof(ServerSettings.HavenBagLottery)] = null,
+        [nameof(ServerSettings.NoEnergyLoss)] = null, [nameof(ServerSettings.Hardcore)] = null, [nameof(ServerSettings.EpicServer)] = null, [nameof(ServerSettings.HavenBagLottery)] = null,
         [nameof(ServerSettings.StartingKamas)] = (0, 1_000_000_000), [nameof(ServerSettings.StartingScrollStats)] = (0, 10_000),
         [nameof(ServerSettings.StartingAdventurerSet)] = null,
         [nameof(ServerSettings.PrismWeakenedHours)] = (0, 168), [nameof(ServerSettings.ConquestMaxMinutes)] = (20, 1440),

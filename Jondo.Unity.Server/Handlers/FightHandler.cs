@@ -69,12 +69,12 @@ namespace Jondo.Unity.Server.Handlers
                                                                int surviveUntilRound = 0,
                                                                bool invulnerableEnemies = false, int wagerKamas = 0,
                                                                bool allowCompanion = false, int peopleCap = 0,
-                                                               bool questFight = false)
+                                                               bool questFight = false, bool tactical = false)
         {
             // In somebody else's dream only its owner starts the fights; a guest joins them.
             if (rules == null && await DreamHandler.GuestMayNotFightAsync(SessionContext.Current)) return;
             // A soul fights nobody, nor is he attacked (Managers.Phantoms).
-            if (PhantomHandler.CannotFight(GameState.CharacterId)) return;
+            if (PhantomHandler.CannotFight(GameState.CharacterId) || EpicMode.IsDead(GameState.CharacterId)) return;
 
             // A group already being fought went off the map with a kmu: it is nobody's to attack
             // a second time. Its fight is joined by its swords (kay), not by clicking the group.
@@ -242,6 +242,7 @@ namespace Jondo.Unity.Server.Handlers
                 fight.SurviveUntilRound = surviveUntilRound;
             }
             fight.DefeatFree = defeatFree;
+            fight.Tactical = tactical;
             fight.WinMapId = winMapId;
             fight.WinCellId = winCellId;
             fight.LoseMapId = loseMapId;
@@ -2808,6 +2809,7 @@ namespace Jondo.Unity.Server.Handlers
             if (fight.State == Jondo.Unity.World.Fights.FightState.Ongoing && quitter.IsAlive)
             {
                 if (fight.CurrentFighter == quitter) PararElReloj(fight);
+                await EpicMode.LostAsync(fight, [quitter]);
                 var author = (fight.CurrentFighter ?? quitter).Id;
                 quitter.CurrentHP = 0;
                 RecordLifetimeStatistics(fight, quitter, Managers.CharacterStatistics.FightOutcome.Abandoned);
@@ -14501,6 +14503,7 @@ namespace Jondo.Unity.Server.Handlers
             bool blueWins = quitter.TeamId != FightInstance.Azules;
 
             foreach (var gone in leaving) fight.Gone.Add(gone.Id);
+            await EpicMode.LostAsync(fight, leaving);
             ReleaseControlledParticipants(fight, leaving);
             await TerminarParaUnoAsync(SessionContext.Current, fight, gane: false, azulGana: blueWins);
             await BackOnTheMapAsync(SessionContext.Current);
@@ -14652,6 +14655,7 @@ namespace Jondo.Unity.Server.Handlers
             bool azulGana = fight.SigueVivo(FightInstance.Azules);
 
             var gente = Publico(fight);
+            await EpicMode.FightEndedAsync(fight);
             Managers.GargandiasWeek.Finish(fight, azulGana);
             PlanRewards(fight);
             await SettleSoulCapturesAsync(fight);
@@ -15068,7 +15072,7 @@ namespace Jondo.Unity.Server.Handlers
             // "Has perdido 2000 puntos de energía.", right behind that kub in the Pandala and
             // Dopeul defeats. With nothing lost -- the gauge already at its last point -- there is
             // no capture, and nothing is said.
-            if (defeat != null && defeat.EnergyLost > 0)
+            if (defeat != null && defeat.EnergyLost > 0 && !EpicMode.IsDead(GameState.CharacterId))
             {
                 await session.SendAsync(new Game.TextInformationEvent(Game.TextInformationType.TextInformationMessage,
                     InfoMessages.EnergyLost, [defeat.EnergyLost.ToString()]));

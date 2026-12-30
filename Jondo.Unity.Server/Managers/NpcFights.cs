@@ -184,6 +184,12 @@ namespace Jondo.Unity.Server.Managers
             public bool DefeatFree { get; init; }
 
             /// <summary>
+            /// Whether the character plays it as somebody else (<see cref="Incarnates"/>), as in most of
+            /// the guides' «combats tactiques». An Epic server says apart whether they kill for good.
+            /// </summary>
+            public bool Tactical => Incarnates > 0;
+
+            /// <summary>
             /// Whom the row is for («criterion», in the client's language), or empty for anybody.
             /// Rows of the same reply are tried in order and the first that holds is the fight:
             /// Skalo's recruits face the first prisoner of the formation's year the character has

@@ -42,6 +42,9 @@ internal sealed class GameEntryBackend : IGameEntryBackend
         return Managers.CharacterRemodel.Apply(session.AccountId, session.ServerId, characterId, model);
     }
 
+    public bool MustReplay(GameSession session, long characterId)
+        => Managers.EpicMode.HasEpicScreen(session.ServerId) && Managers.EpicMode.IsDead(characterId);
+
     public bool ResumeFight(GameSession session, long characterId)
     {
         var fight = FightHandler.FightToRejoin(characterId);
@@ -199,6 +202,7 @@ internal sealed class GameEntryBackend : IGameEntryBackend
 #if !JONDO_MODERN_PROTOCOL
         await GroundItemHandler.ShowAsync(session);
 #endif
+        await Managers.EpicMode.TellDeadAsync(session);
     }
 
     public Task<bool> TryNeighbourViewAsync(GameSession session, int mapId) => OpenWorldView.RequestAsync(session, mapId);
