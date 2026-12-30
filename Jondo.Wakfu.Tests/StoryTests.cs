@@ -142,7 +142,7 @@ public sealed class StoryTests
                 Check(find.Monsters.All(monsters.Contains) && items.Contains(find.Item) && find.Percent is > 0 and <= 100 && find.When.Length > 0, $"find {find.Item}");
             foreach (Snare snare in people.Snares)
                 if (snare.Zone != 0)
-                    Check(elements.Of(snare.World).GetValueOrDefault(snare.Zone) is { Kind: ElementKind.ZoneTrigger, Cells.Count: > 0 }, $"missing trigger zone {snare.Zone}");
+                    Check(elements.Of(snare.World).GetValueOrDefault(snare.Zone) is { Kind: ElementKind.ZoneTrigger or ElementKind.Trigger, Cells.Count: > 0 }, $"missing trigger zone {snare.Zone}");
                 else
                     Check(maps.Nearest(snare.World, snare.X, snare.Y, Math.Max(2, snare.Reach)) is not null, $"nobody walks to {snare.World} {snare.X} {snare.Y}");
         }

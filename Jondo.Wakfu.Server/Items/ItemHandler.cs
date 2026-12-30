@@ -10,6 +10,8 @@ public sealed partial class ItemHandler(IWakfuItems store, IWakfuBuilds builds, 
 {
     private const int UidsAtOnce = 50;
 
+    internal Func<WakfuConnection, long, int, Task> GrantedAsync { get; set; } = (_, _, _) => Task.CompletedTask;
+
     /// <summary>The items of the client; without its folder nobody has anything.</summary>
     public ItemBook? Book { get; private set; }
     public ItemEffects? Effects { get; private set; }
@@ -182,13 +184,19 @@ public sealed partial class ItemHandler(IWakfuItems store, IWakfuBuilds builds, 
             if (!belongings.Manufacture(new Dictionary<int, int>(), [(kind, quantity)], out var granted, out var pending))
                 return 0;
             if (granted.Count > 0)
+            {
                 await client.SendAsync(new InventoryChanges(granted, announced));
+                await GrantedAsync(client, belongings.Owner, kind);
+            }
             await WaitingItems.ShowAsync(client, pending);
             return quantity;
         }
         IReadOnlyList<ItemChange> news = belongings.Add(kind, quantity, out int left);
         if (news.Count > 0)
+        {
             await client.SendAsync(new InventoryChanges(news, announced));
+            await GrantedAsync(client, belongings.Owner, kind);
+        }
         if (news.Any(change => change is AccountItemChange))
             await SharedAsync(client);
         if (left <= 0)
@@ -207,7 +215,10 @@ public sealed partial class ItemHandler(IWakfuItems store, IWakfuBuilds builds, 
             return await GiveAsync(client, kind, quantity, announced);
         IReadOnlyList<ItemChange> news = belongings.Add(kind, quantity, out int left);
         if (news.Count > 0)
+        {
             await client.SendAsync(new InventoryChanges(news, announced) { CharacterId = character });
+            await GrantedAsync(client, character, kind);
+        }
         if (news.Any(change => change is AccountItemChange))
             await SharedAsync(client);
         return left <= 0 ? quantity : quantity - left + await GiveAsync(client, kind, left, announced);

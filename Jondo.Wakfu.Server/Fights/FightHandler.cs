@@ -424,7 +424,15 @@ public sealed partial class FightHandler(
     {
         if (client.Character is not { Place: var place } || IsFighting(client) || population.Monsters is not { } monsters)
             return;
-        IReadOnlyList<MonsterGroup> come = await monsters.BringAsync(new MonsterArea(place.World, place.X, place.Y, Beside, 1, kinds) { Passing = true, Together = true, Ally = how.Ally, Level = Experience.LevelAt(client.Character.Experience) }, place.Copy);
+        // Keep both teams on the cave floor. Random deployment can put Gobgob behind the cliff.
+        Placement? camp = place.World == 1138 && kinds is [4303]
+            ? new Placement(1138, 0, false, [(-4, -15), (-3, -15), (-2, -15), (-1, -15), (0, -15), (1, -15)], [(-2, -20)])
+                { Start = new Place(1138, -2, -15, -11) }
+            : null;
+        IReadOnlyList<MonsterGroup> come = await monsters.BringAsync(new MonsterArea(place.World, place.X, place.Y, Beside, 1, kinds)
+        {
+            Passing = true, Together = true, Ally = how.Ally, Level = Experience.LevelAt(client.Character.Experience), Placement = camp
+        }, place.Copy);
         foreach (MonsterGroup group in come)
         {
             // Those that the server plays only know how to hit.

@@ -71,6 +71,9 @@ public sealed class WakfuConnection(TcpClient client, ProtocolProfile profile)
     /// <summary>The states its character has outside of fights.</summary>
     public System.Collections.Concurrent.ConcurrentDictionary<int, World.WorldState> States { get; } = [];
 
+    internal (long Character, World.Place At, int Page)? TowerConversation { get; set; }
+    internal (long Character, World.Place At, int Page)? NeutralityOffer { get; set; }
+
     /// <summary>To whom, and where, the quest of the tears of Ogrest is being offered in a haven bag.</summary>
     internal (long Character, World.Place At)? ModuleOffer { get; set; }
 
@@ -158,6 +161,8 @@ public sealed class WakfuConnection(TcpClient client, ProtocolProfile profile)
     public void StepOut()
     {
         (Character, Belongings, Builds, Quests, Run, Emote) = (null, null, null, null, null, null);
+        NeutralityOffer = null;
+        TowerConversation = null;
         ModuleOffer = null;
         Boarding = null;
         ModeratorId = null;

@@ -434,6 +434,13 @@ public sealed partial class QuestHandler(
         who.Quests.Finished.ContainsKey(2170) && !who.Quests.Started.ContainsKey(LeavingAstrub)
             ? StartAsync(who, LeavingAstrub) : Task.CompletedTask;
 
+    private const int CompensationToken = 20025, CompensationQuest = 2798;
+
+    internal Task GrantedAsync(WakfuConnection client, long owner, int item) =>
+        item == CompensationToken && !client.SkipsStories
+            ? StartAsync(client, CompensationQuest, id => id == owner)
+            : Task.CompletedTask;
+
     private async Task ArrivedAsync(Doer client)
     {
         Place place = client.Character.Place;
@@ -444,6 +451,11 @@ public sealed partial class QuestHandler(
         if (client.Character.Nation != 0)
             await DoAsync(client, _ => [(Allegiance, 1)]);
         await OfferUlluAsync(client);
+        // A token may already be in the bag on entering the tavern, e.g. after reconnecting.
+        if (place.World == 544 && !client.Quests.Started.ContainsKey(CompensationQuest)
+            && !client.Quests.Finished.ContainsKey(CompensationQuest) && client.Bags?.Count(CompensationToken) > 0
+            && await StartAsync(client, CompensationQuest))
+            return;
         // Tour of Astrub spans levels 10 to 35. Older journals only offered it at 35
         // and credited the rescue on the first conversation with Pappy Pal.
         if (place.World == Astrub && Book?.Unlocked(TourOfAstrub, client.Quests) == true && await StartAsync(client, TourOfAstrub))
