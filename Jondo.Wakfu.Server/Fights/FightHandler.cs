@@ -383,8 +383,14 @@ public sealed partial class FightHandler(
         if (group is { After: null, Area.Passing: false })
             await Hunts(client, group);
         var run = Fight.RunFor(group, client.Run);
-        List<Challenger> friends = group.Ordeal.IsLesson ? [] : [.. FollowersOf(client)];
-        if (character.Place.World == 948 && starts is { Count: 4 })
+        // The Black Crow joins the active character via Ush's round-start passive.
+        List<Challenger> friends = Fight.SoloEncounter(group) ? [] : [.. FollowersOf(client)];
+        if (character.Place.World == 953 && starts is { Count: 5 })
+        {
+            for (int i = 0; i < friends.Count; i++)
+                friends[i] = friends[i] with { Place = character.Place with { X = -2 - i / 2, Y = i % 2 == 0 ? 1 : -2, Altitude = 0 } };
+        }
+        else if (character.Place.World == 948 && starts is { Count: 4 })
         {
             // Keep the party on the floor, off the single-file stairs.
             for (int i = 0; i < friends.Count; i++)
@@ -450,7 +456,9 @@ public sealed partial class FightHandler(
             : null;
         IReadOnlyList<MonsterGroup> come = await monsters.BringAsync(new MonsterArea(place.World, place.X, place.Y, Beside, 1, kinds)
         {
-            Passing = true, Together = true, Ally = how.Ally, Level = Experience.LevelAt(client.Character.Experience), Placement = camp
+            Passing = true, Together = true, Ally = how.Ally, Placement = camp,
+            // Ush uses his own level, above the usual level-scaling threshold.
+            Level = place.World == 954 && kinds is [3603] ? 0 : Experience.LevelAt(client.Character.Experience)
         }, place.Copy);
         foreach (MonsterGroup group in come)
         {

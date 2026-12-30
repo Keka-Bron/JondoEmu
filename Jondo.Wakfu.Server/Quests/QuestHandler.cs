@@ -131,6 +131,13 @@ public sealed partial class QuestHandler(
         if (Book is not { } book)
             return QuestSheet.Fresh;
         bool changed = Renew(book, quests).Count > 0;
+        // Old cave clicks completed the pickup without a shell. Let those characters retry the ambush.
+        if (quests.Started.ContainsKey(3227) && !quests.Finished.ContainsKey(3227)
+            && quests.Goals.Contains(6748) && !quests.Goals.Contains(6749) && !items.HasQuestItem(character, 21601))
+        {
+            quests.Goals.Remove(6748);
+            changed = true;
+        }
         // The cook used to record the hand-in on the first conversation, preventing all quest drops.
         if (quests.Started.ContainsKey(1640) && !quests.Finished.ContainsKey(1640)
             && !quests.Goals.Contains(3085) && quests.Goals.Remove(3086))
@@ -608,6 +615,10 @@ public sealed partial class QuestHandler(
                 continue;
             }
 
+            // Each eligible character needs their own shell to give to Mishell.
+            if (quest.Id == 3227 && goal == 6748 && client.Bags?.Count(21601) == 0
+                && await items.GiveToAsync(client.Client, character.Id, 21601, 1) != 1)
+                continue;
             if (how is { Items.Count: > 0 } && RequiresHandIn(client.IsHero, quest.Category, how, done?.Contains(goal) == true) && !await HandOverAsync(client, how.Items))
                 continue;
             if (!client.IsHero)

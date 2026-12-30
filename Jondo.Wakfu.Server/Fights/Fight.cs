@@ -137,6 +137,9 @@ public sealed partial class Fight
 
     /// <summary>The monsters of the world it is against; null in a duel.</summary>
     public MonsterGroup? Against { get; init; }
+
+    internal static bool SoloEncounter(MonsterGroup? group) =>
+        group is { Ordeal.IsLesson: true } or { Area.World: 954, Monsters: [{ Kind.Id: 3603 }] };
     internal Fighter? Ogrest => DungeonRun?.Dungeon.Id == 131
         ? _fighters.FirstOrDefault(f => f.Team == 1 && f.Summoner == null && f.Who.Breed == 4378) : null;
 
@@ -326,7 +329,7 @@ public sealed partial class Fight
         // Rift parties enter together. Their bonuses already reflect the admitted roster.
         if (_phase != FightPhase.Placement || RiftBattle is not null)
             return FightJoinError.OnlyDuringPlacement;
-        if (IsGame || Against?.Ordeal.IsLesson == true)
+        if (IsGame || SoloEncounter(Against))
             return FightJoinError.Full;                  // for one only, whose spells are those of the game
         if (_fighters.Find(fighter => fighter.Id == beside && fighter.Present) is not { } friend)
             return FightJoinError.NotInFight;
@@ -1244,7 +1247,9 @@ public sealed partial class Fight
             return true;
         }
 
-        bool Standing(int team) => _fighters.Any(each => each.Team == team && each.Present && (each.Summoner is null || each.ReleasedParasite) && !IsCryptGuardian(each) && !IsCrateCarrier(each));
+        // The alarm is an objective timer. Only the Raskaw guards keep the warehouse fight going.
+        bool IsAlarm(Fighter who) => Arena.World == 953 && who.Team == 1 && who.Who.Breed == 3602;
+        bool Standing(int team) => _fighters.Any(each => each.Team == team && each.Present && (each.Summoner is null || each.ReleasedParasite) && !IsCryptGuardian(each) && !IsCrateCarrier(each) && !IsAlarm(each));
         if (_phase == FightPhase.Over)
             return false;
         // Resolve final round effects before deciding survival, without

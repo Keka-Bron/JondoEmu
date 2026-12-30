@@ -74,6 +74,9 @@ public sealed partial class ItemHandler(IWakfuItems store, IWakfuBuilds builds, 
         await WaitingItems.ShowAsync(client, [.. belongings.Pending().Where(item => client.Waiting.All(each => each.Uid != item.Uid))]);
     }
 
+    internal bool HasQuestItem(long character, int kind) =>
+        store.Of(character).Any(item => item.Bag == OwnedItem.ForQuests && item.Kind == kind && item.Quantity > 0);
+
     public long Kamas(long account) => store.Kamas(account);
 
     public CharacterBuilds BuildsOf(WakfuCharacter character, Belongings? belongings) => new(character, builds, belongings) { Shared = () => FromGuild(character.Id), FromLands = () => FromLands(character.Nation), Dressed = worn => Dress(character, worn) };
