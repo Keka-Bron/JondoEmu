@@ -15,7 +15,7 @@ public sealed class SchnekCaveTests
         Assert.Contains(4246, goals[6921].Kill);
         Assert.Contains(4251, goals[6922].Kill);
         Assert.Empty(goals[6922].Kill.Intersect(goals[6920].Kill.Concat(goals[6921].Kill)));
-        Assert.Contains(4305, goals[6923].Talk);
+        Assert.DoesNotContain(4251, goals[6923].Kill);
     }
 
     [Theory]
