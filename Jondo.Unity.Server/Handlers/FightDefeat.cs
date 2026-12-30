@@ -56,9 +56,15 @@ namespace Jondo.Unity.Server.Handlers
         /// Whether losing this fight costs anything: the rulebook says, and a dream never does --
         /// "entrar a sueño nuevo nivel Sueño III-pelear-morir" loses its room's fight with the
         /// energy at 10000 and the life full, back in the dream (DreamHandler decides where).
+        /// Nor in the rooms of the guided tutorial: a beginner stays on the map he fought on. INFERRED, no
+        /// capture loses there; sent to the village's zaap he was out of it for good, its quests open.
         /// </summary>
         internal static bool DefeatCostsIn(FightInstance fight)
-            => fight != null && fight.Reglas.DefeatCosts && !fight.DefeatFree && !Dreams.IsDreamMap(fight.RoleplayMapId);
+            => fight != null && fight.Reglas.DefeatCosts && !fight.DefeatFree && !Dreams.IsDreamMap(fight.RoleplayMapId)
+               && MapManager.GetMapInfo(fight.RoleplayMapId)?.SubAreaId != GuidedTutorialSubarea;
+
+        /// <summary>«Incarnam (Guided Tutorial)», the seven rooms of the tutorial and their fight boards.</summary>
+        private const int GuidedTutorialSubarea = 536;
 
         /// <summary>
         /// The defeat, applied to the character of the session being served: the energy spent

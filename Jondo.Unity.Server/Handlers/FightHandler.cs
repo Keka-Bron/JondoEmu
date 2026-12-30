@@ -2334,7 +2334,7 @@ namespace Jondo.Unity.Server.Handlers
             {
                 Program.LogDebug($"[Tutorial] Premature attack {groupId} on {here}: waiting for its quest step.");
                 await session.SendAsync(new Game.TextInformationEvent(Game.TextInformationType.TextInformationMessage,
-                    Managers.InfoMessages.FreeText, ["Finish the current tutorial instruction before starting this fight."]));
+                    Managers.InfoMessages.FreeText, [CommandTexts.Get("tutorial.fight.later")]));
                 return;
             }
 

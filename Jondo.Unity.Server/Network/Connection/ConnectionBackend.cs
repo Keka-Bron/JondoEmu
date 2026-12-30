@@ -12,8 +12,8 @@ internal sealed class ConnectionBackend : IConnectionBackend
     public IdentificationSuccess Identify(long accountId)
     {
         var account = DatabaseManager.GetAccountById(accountId);
-        var servers = DatabaseManager.GetServers();
         var characters = DatabaseManager.GetCharactersByAccountId(accountId);
+        var servers = DatabaseManager.ServersShownTo(DatabaseManager.GetServers(), characters);
         Console.WriteLine($"[Connection Server] Account {accountId}: {servers.Count} server(s), {characters.Count} character(s).");
         return new IdentificationSuccess(accountId, account?.Nickname ?? "Jondo", GameServerProxy.BuildAccountTag(accountId),
             ConnectionAccountProjection.ServerList(servers, characters, DateTimeOffset.Now,

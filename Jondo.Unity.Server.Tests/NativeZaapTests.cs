@@ -33,6 +33,36 @@ public sealed class NativeZaapTests
     }
 
     [Fact]
+    public async Task A_desktop_notice_asked_of_the_launcher_ends_as_faded_and_not_as_an_unknown_method()
+    {
+        using var asked = new MemoryStream(); using var answered = new MemoryStream();
+        var ask = new TBinaryProtocol(new TStreamTransport(asked, asked, new TConfiguration()));
+        var none = CancellationToken.None;
+        await ask.WriteMessageBeginAsync(new("addNotification", Thrift.Protocol.Entities.TMessageType.Call, 7), none);
+        await ask.WriteFieldBeginAsync(new("gameSession", Thrift.Protocol.Entities.TType.String, 1), none);
+        await ask.WriteStringAsync("session", none);
+        await ask.WriteFieldBeginAsync(new("notificationParams", Thrift.Protocol.Entities.TType.Struct, 2), none);
+        await ask.WriteFieldBeginAsync(new("body", Thrift.Protocol.Entities.TType.String, 2), none);
+        await ask.WriteStringAsync("Your turn", none);
+        await ask.WriteFieldBeginAsync(new("id", Thrift.Protocol.Entities.TType.String, 1), none);
+        await ask.WriteStringAsync("notice-1", none);
+        await ask.WriteFieldStopAsync(none); await ask.WriteFieldStopAsync(none);
+        await ask.Transport.FlushAsync(none);
+        asked.Position = 0;
+
+        var answer = new TBinaryProtocol(new TStreamTransport(answered, answered, new TConfiguration()));
+        Assert.True(await ZaapServer.Processor().ProcessAsync(ask, answer, none));
+        answered.Position = 0;
+        var message = await answer.ReadMessageBeginAsync(none);
+        Assert.Equal((Thrift.Protocol.Entities.TMessageType.Reply, 7), (message.Type, message.SeqID));
+        Assert.Equal(0, (await answer.ReadFieldBeginAsync(none)).ID);   // success
+        Assert.Equal(1, (await answer.ReadFieldBeginAsync(none)).ID);
+        Assert.Equal("notice-1", await answer.ReadStringAsync(none));
+        Assert.Equal(2, (await answer.ReadFieldBeginAsync(none)).ID);
+        Assert.Equal(3, await answer.ReadI32Async(none));                // FADE: a click would bring the window up
+    }
+
+    [Fact]
     public async Task Local_emulator_never_requires_an_official_client_update()
         => Assert.False(await new ZaapHandler().updater_isUpdateAvailable("local-session"));
 

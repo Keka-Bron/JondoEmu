@@ -37,6 +37,12 @@ internal static class TutorialCombatGate
     private static readonly int[] GobballSteps = [3171, GobballStep];
 
     /// <summary>
+    /// «Discover the Professions Hall», the step in hand once Ganymede has asked which path is chosen:
+    /// «You can spend more time fighting gobballs if you like». From it on both can be fought again.
+    /// </summary>
+    internal const int TrainingStep = 3186;
+
+    /// <summary>
     /// The instructions each fight holds that only the client confirms (idw): start the fight,
     /// place, move, cast, end the turn.
     /// </summary>
@@ -87,6 +93,6 @@ internal static class TutorialCombatGate
         var quest = log?.Run(PuchQuest);
         if (quest?.Finished == true) return true;
         if (steps == PuchSteps && log?.Run(GanymedeQuest) is { Finished: false }) return false;
-        return quest is { Finished: false } && steps.Contains(quest.StepId);
+        return quest is { Finished: false } && (steps.Contains(quest.StepId) || quest.StepId >= TrainingStep);
     }
 }

@@ -415,6 +415,11 @@ namespace Jondo.Unity.Server.Network
             if (method == "POST" && path == "/json/Ankama/v5/Game/SelectServer")
                 return SelectServerResponse(accountId);
 
+            // The polls and the news of the game are lists: with an object in their place the client
+            // logs an error for each on every login. There are none here.
+            if (method == "GET" && (path == "/json/Ankama/v5/Cms/PollInGame/Get" || path == "/json/Ankama/v5/Cms/Items/GetFeeds"))
+                return "[]";
+
             // Return a tolerant empty JSON response for any other unhandled endpoint
             // (e.g. telemetries like SendEvent) to prevent client-side promise rejection crashes.
             return "{}";
@@ -537,7 +542,7 @@ namespace Jondo.Unity.Server.Network
             var characters = DatabaseManager.GetCharactersByAccountId(accountId);
 
             var servers = new List<object>();
-            foreach (var server in DatabaseManager.GetServers())
+            foreach (var server in DatabaseManager.ServersShownTo(DatabaseManager.GetServers(), characters))
             {
                 int charactersOnServer = 0;
                 foreach (var c in characters)

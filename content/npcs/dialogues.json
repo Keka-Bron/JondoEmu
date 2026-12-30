@@ -11330,12 +11330,12 @@
         {
           "message": 60411,
           "choices": [
-            { "reply": 83103, "params": [2192, [34, 1629]] },
+            { "reply": 83103, "startsQuest": 1629, "params": [2192, [34, 1629]], "stagings": [106] },
             { "reply": 83104, "startsQuest": 1629, "params": [2192, [34, 1629]], "stagings": [106] }
           ]
         }
       ],
-      "why": "Ganymed by the jalatós' pen, as the tutorial capture has him: after the fight (2502 on 3173) 57132 «Tus oponentes han mordido el polvo» with «Dar saltitos de impaciencia» (30 naming objective 19173, then 1142); the characteristic points still to share out (3184), the line on which element each characteristic masters; then 60411 «¿Has elegido tu vía?» with «Quedarte para entrenar» and «Unirte al maestro Curro», both showing 2192 and 34 for quest 1629, the second starting it."
+      "why": "Ganymed by the jalatós' pen, as the tutorial capture has him: after the fight (2502 on 3173) 57132 «Tus oponentes han mordido el polvo» with «Dar saltitos de impaciencia» (30 naming objective 19173, then 1142); the characteristic points still to share out (3184), the line on which element each characteristic masters; then 60411 «¿Has elegido tu vía?» with «Quedarte para entrenar» and «Unirte al maestro Curro», both showing 2192 and 34 for quest 1629. Both start it, as that 34 says of both: the client's own graph lets nobody on to the next room without it (Qa=1629), and the line sends to Master Hoboulo whichever is chosen. INFERRED for «Quedarte para entrenar», whose answer is in no capture. The puch and the jalatós can be fought again from this line on (Managers.TutorialCombatGate)."
     },
   {
       "npc": 2895,

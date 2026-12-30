@@ -78,6 +78,10 @@ namespace Jondo.Unity.Tests.Combat
 
             // A dream's room: its capture loses with the energy at 10000 and the life whole.
             Assert.False(FightHandler.DefeatCostsIn(new FightInstance(3, Dreams.MapaDeEntrada)));
+
+            // The gobballs' pen of the guided tutorial: sent to a zaap, the beginner could not go on with it.
+            Assert.False(FightHandler.DefeatCostsIn(new FightInstance(5, TutorialCombatGate.GobballMap)));
+            Assert.True(FightHandler.DefeatCostsIn(new FightInstance(6, FightHandler.IncarnamZaap)));
         }
 
         /// <summary>

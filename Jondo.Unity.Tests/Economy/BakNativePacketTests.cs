@@ -2,8 +2,8 @@
 // The native BaK packets (lrm, lqz, hea, hdy) are 3.6.10.10 messages.
 using Google.Protobuf;
 using Google.Protobuf.WellKnownTypes;
+using Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Protocol.Game.Wire;
-using Jondo.Unity.Server.Network;
 using Xunit;
 using Wire = Jondo.Unity.Protocol.Game.Wire.Messages;
 
@@ -11,6 +11,13 @@ namespace Jondo.Unity.Tests.Economy;
 
 public sealed class BakNativePacketTests
 {
+    /// <summary>The order a frame carries, or null: what the server's dispatch is handed.</summary>
+    private static KamaExchangeOrderRequest? Read(byte[] frame)
+    {
+        try { return new GameCodec().Decode(frame).Content as KamaExchangeOrderRequest; }
+        catch (System.Exception ex) when (ex is InvalidProtocolBufferException or GameConversionException) { return null; }
+    }
+
     [Fact]
     public void Native_offer_packet_is_decoded_from_the_real_protobuf_wire_shape()
     {
@@ -31,9 +38,9 @@ public sealed class BakNativePacketTests
             Fllm = new Wire.hdy { Fllg = any, Fllh = -1 }
         }.ToByteArray();
 
-        var decoded = Assert.IsType<BakNativePacket.Listing>(BakNativePacket.Read(frame));
+        var decoded = Assert.IsType<KamaExchangeOrderRequest>(Read(frame));
         Assert.Equal(650_000, decoded.Kamas);
-        Assert.Equal(4, decoded.Action);
+        Assert.Equal((KamaExchangeAction)4, decoded.Action);
         Assert.Equal(650, decoded.Rate);
         Assert.Equal(1_000, decoded.Ogrines);
     }
@@ -54,8 +61,8 @@ public sealed class BakNativePacketTests
             Value = ByteString.CopyFrom(request.ToByteArray())
         };
         var frame = new Wire.hea { Fllm = new Wire.hdy { Fllg = any, Fllh = -1 } };
-        var decoded = Assert.IsType<BakNativePacket.Listing>(BakNativePacket.Read(frame.ToByteArray()));
-        Assert.Equal(3, decoded.Action);
+        var decoded = Assert.IsType<KamaExchangeOrderRequest>(Read(frame.ToByteArray()));
+        Assert.Equal((KamaExchangeAction)3, decoded.Action);
         Assert.Equal(65_000, decoded.Kamas);
         Assert.Equal(100, decoded.Ogrines);
         Assert.Equal(650, decoded.Rate);
@@ -83,8 +90,8 @@ public sealed class BakNativePacketTests
                 Fllh = -1
             }
         };
-        var parsed = Assert.IsType<BakNativePacket.Listing>(BakNativePacket.Read(frame.ToByteArray()));
-        Assert.Equal(6, parsed.Action);
+        var parsed = Assert.IsType<KamaExchangeOrderRequest>(Read(frame.ToByteArray()));
+        Assert.Equal((KamaExchangeAction)6, parsed.Action);
         Assert.Equal(65_000, parsed.Kamas);
         Assert.Equal(650, parsed.Rate);
         Assert.Equal(100, parsed.Ogrines);
@@ -104,13 +111,13 @@ public sealed class BakNativePacketTests
                 Fllh = -1,
             }
         };
-        Assert.Null(BakNativePacket.Read(frame.ToByteArray()));
+        Assert.Null(Read(frame.ToByteArray()));
     }
 
     [Fact]
     public void Malformed_and_event_encoded_offers_are_rejected_without_processing()
     {
-        Assert.Null(BakNativePacket.Read([0x12, 0xFF]));
+        Assert.Null(Read([0x12, 0xFF]));
         var eventFrame = new Wire.hea
         {
             Flll = new Wire.hdx
@@ -122,7 +129,7 @@ public sealed class BakNativePacketTests
                     }.ToByteArray()) }
             }
         };
-        Assert.Null(BakNativePacket.Read(eventFrame.ToByteArray()));
+        Assert.Null(Read(eventFrame.ToByteArray()));
     }
 }
 #endif

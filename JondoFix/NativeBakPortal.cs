@@ -47,7 +47,7 @@ namespace JondoFix
         private static float _marketNextQuery;
         private static string _marketToken, _marketRate = "—";
         private static long? _marketKamas, _marketBufferKamas;
-        private static VisualElement _marketTemporaryContainer;
+        private const string RecoverActionName = "NativeBakPrivateRecoverAction";
         private static bool _recoverAllAfterOpen;
         private static bool _marketQuerying;
         private static int _marketRevision;
@@ -73,9 +73,10 @@ namespace JondoFix
             // this native header even with an empty reserve. Read the actual
             // escrow before exposing the recover action.
             var temporary = FindAnyNamed("ctr_kamasTemporaryAmount");
-            if (temporary != null && temporary != _marketTemporaryContainer)
+            // By name and not by the last container seen: two looks at the same element are two
+            // wrappers, never equal, and each look added one more button beside the others.
+            if (temporary != null && FindAny(temporary, RecoverActionName, 0) == null)
             {
-                _marketTemporaryContainer = temporary;
                 // The native "RÉCUPÉRER" button is disabled by the official
                 // client and cannot fire even with extra Clickable handlers.
                 // Keep the correct native header layout, replacing only this
@@ -84,7 +85,7 @@ namespace JondoFix
                 if (stockAction != null)
                     stockAction.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
                 var action = Button("RÉCUPÉRER", OpenNativeRecover);
-                action.name = "NativeBakPrivateRecoverAction";
+                action.name = RecoverActionName;
                 action.style.paddingTop = new StyleLength(2f);
                 action.style.paddingBottom = new StyleLength(2f);
                 action.style.paddingLeft = new StyleLength(8f);

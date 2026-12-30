@@ -1,7 +1,3 @@
-#if !JONDO_MODERN_PROTOCOL
-// The native BaK packets (lrm, lqz, hea, hdy) are 3.6.10.10 messages.
-using Google.Protobuf;
-using Google.Protobuf.WellKnownTypes;
 using Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Protocol.Game.Wire;
 using Jondo.Unity.Server;
@@ -9,12 +5,11 @@ using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 using Microsoft.Data.Sqlite;
 using Xunit;
-using Wire = Jondo.Unity.Protocol.Game.Wire.Messages;
 
 namespace Jondo.Unity.Tests.Economy;
 
 /// <summary>
-/// Two actual loopback GameSessions dispatch native lrm messages to the same
+/// Two actual loopback GameSessions dispatch the native orders to the same
 /// atomic marketplace. Each test owns a separate order book and account wallets.
 /// </summary>
 [Collection("forgemagic")]
@@ -29,28 +24,8 @@ public sealed class BakNativeInGameEconomyTests : IDisposable
     private const int UnitRate = 500;
 
     private static byte[] Packet(int action, long ogrines, int rate)
-    {
-        long kamas = checked(ogrines * rate);
-        var request = new Wire.lrm
-        {
-            Gcuc = kamas,
-            Gcud = (Wire.lqz)action,
-            Gcue = rate,
-            Gcuf = ogrines,
-        };
-        return new Wire.hea
-        {
-            Fllm = new Wire.hdy
-            {
-                Fllg = new Any
-                {
-                    TypeUrl = "type.ankama.com/lrm",
-                    Value = ByteString.CopyFrom(request.ToByteArray())
-                },
-                Fllh = -1
-            }
-        }.ToByteArray();
-    }
+        => new GameCodec().Encode(new(new KamaExchangeOrderRequest(checked(ogrines * rate),
+            (KamaExchangeAction)action, rate, ogrines), -1));
 
     public void Dispose()
     {
@@ -66,6 +41,7 @@ public sealed class BakNativeInGameEconomyTests : IDisposable
             DELETE FROM BakBuyReceipts WHERE ServerId=$server AND AccountId IN ($seller,$buyer);
             DELETE FROM BakSales WHERE ServerId=$server AND AccountId IN ($seller,$buyer);
             DELETE FROM BakBids WHERE ServerId=$server AND AccountId IN ($seller,$buyer);
+            DELETE FROM BankAccounts WHERE ServerId=$server AND AccountId IN ($seller,$buyer);
             DELETE FROM BakKamaBuffers WHERE ServerId=$server AND AccountId IN ($seller,$buyer);
             DELETE FROM BakLinkedOgrineLots WHERE AccountId IN ($seller,$buyer);
             DELETE FROM AccountShopWallets WHERE AccountId IN ($seller,$buyer);
@@ -98,11 +74,13 @@ public sealed class BakNativeInGameEconomyTests : IDisposable
         tx.Commit();
     }
 
-    private static async Task DispatchNative(ClientPipe pipe, int action, long ogrines, int rate = UnitRate)
+    private static Task DispatchNative(ClientPipe pipe, int action, long ogrines, int rate = UnitRate)
+        => Dispatch(pipe, Packet(action, ogrines, rate));
+
+    private static async Task Dispatch(ClientPipe pipe, byte[] packet)
     {
         using var context = SessionContext.Push(pipe.Session);
-        var result = await GameNodeProxy.DispatchPacketAsync(pipe.Session,
-            Packet(action, ogrines, rate),
+        var result = await GameNodeProxy.DispatchPacketAsync(pipe.Session, packet,
             new GameEntryService(pipe.Session, new GameEntryBackend()),
             () => throw new InvalidOperationException("Native BaK must never use legacy fallback."));
         Assert.Equal(GameEntryResult.Handled, result);
@@ -133,7 +111,7 @@ public sealed class BakNativeInGameEconomyTests : IDisposable
             // Action 6: the buyer pays Kamas from their LIVE character, not a
             // different account or its BaK Kama buffer.
             await DispatchNative(buyerPipe, action: 6, ogrines: 1000);
-            var updated = await buyerPipe.NextEvent<KamasUpdateEvent>();
+            var updated = await buyerPipe.Until<KamasUpdateEvent>();
             Assert.Equal(500_000, updated.Quantity);
             Assert.Equal(500_000, buyerPipe.Session.State.Kamas);
             Assert.Equal(500_000, BakExchangeStore.Live.CharacterKamas(BuyerAccount, _server, buyer));
@@ -144,7 +122,7 @@ public sealed class BakNativeInGameEconomyTests : IDisposable
 
             // Network retries may recover a recent receipt but never debit twice.
             await DispatchNative(buyerPipe, action: 6, ogrines: 1000);
-            var again = await buyerPipe.NextEvent<KamasUpdateEvent>();
+            var again = await buyerPipe.Until<KamasUpdateEvent>();
             Assert.Equal(500_000, again.Quantity);
             Assert.Equal(500_000, BakExchangeStore.Live.CharacterKamas(BuyerAccount, _server, buyer));
             Assert.Single(BakExchangeStore.Live.Purchases(BuyerAccount, _server));
@@ -186,7 +164,7 @@ public sealed class BakNativeInGameEconomyTests : IDisposable
             // Native action 3 makes a Kama listing, debited from the active
             // character, never from another account's wallet.
             await DispatchNative(buyerPipe, action: 3, ogrines: 1000);
-            Assert.Equal(500_000, (await buyerPipe.NextEvent<KamasUpdateEvent>()).Quantity);
+            Assert.Equal(500_000, (await buyerPipe.Until<KamasUpdateEvent>()).Quantity);
             var afterEscrow = await BakHttpApi.RespondAsync(
                 BakHttpApi.Prefix + "Server/GetCurrent", "GET", "",
                 new System.Collections.Specialized.NameValueCollection(),
@@ -264,5 +242,45 @@ public sealed class BakNativeInGameEconomyTests : IDisposable
             DatabaseManager.DeleteCharacter(character, account);
         }
     }
+
+    [Fact]
+    public async Task The_kamas_waiting_are_shown_on_opening_and_collected_by_the_button()
+    {
+        long account = SellerAccount;
+        long character = NewCharacter(account, "Bak-Collector", 1_000_000);
+        try
+        {
+            await using var pipe = await ClientPipe.OpenAsync(account, character, Map, "Bak-Collector", serverId: _server);
+            pipe.Session.State.Kamas = 1_000_000;
+            byte[] open = new GameCodec().Encode(new(new KamaExchangeBuffersRequest(), -1));
+            byte[] collect = new GameCodec().Encode(new(new KamaExchangeCollectRequest(), -1));
+
+            await Dispatch(pipe, open);
+            Assert.Empty((await pipe.NextEvent<KamaExchangeBuffersEvent>()).Buffers);
+
+            // An offer made is told to be made; called off, its kamas wait in the exchange.
+            await DispatchNative(pipe, action: 3, ogrines: 1000);
+            Assert.Equal(new KamaExchangeResultEvent(KamaExchangeAction.OfferKamas, KamaExchangeResult.Success),
+                await pipe.Until<KamaExchangeResultEvent>());
+            BakExchangeStore.Live.CancelBid(account, Assert.Single(BakExchangeStore.Live.AccountBids(account, "ACTIVE")).Id);
+            await Dispatch(pipe, open);
+            Assert.Equal(500_000, Assert.Single((await pipe.NextEvent<KamaExchangeBuffersEvent>()).Buffers).Amount);
+
+            // «... have been transferred to your bank»: the character's own purse does not change.
+            var bank = new AccountOnServer(account, _server);
+            Assert.Equal(0, Bank.KamasOf(bank));
+            await Dispatch(pipe, collect);
+            Assert.Equal(new KamaExchangeResultEvent(KamaExchangeAction.CollectKamas, KamaExchangeResult.Success),
+                await pipe.NextEvent<KamaExchangeResultEvent>());
+            Assert.Empty((await pipe.NextEvent<KamaExchangeBuffersEvent>()).Buffers);
+            Assert.Equal(500_000, Bank.KamasOf(bank));
+            Assert.Equal(500_000, BakExchangeStore.Live.CharacterKamas(account, _server, character));
+
+            // Nothing left: nothing is given twice.
+            await Dispatch(pipe, collect);
+            Assert.NotEqual(KamaExchangeResult.Success, (await pipe.NextEvent<KamaExchangeResultEvent>()).Result);
+            Assert.Equal(500_000, Bank.KamasOf(bank));
+        }
+        finally { DatabaseManager.DeleteCharacter(character, account); }
+    }
 }
-#endif

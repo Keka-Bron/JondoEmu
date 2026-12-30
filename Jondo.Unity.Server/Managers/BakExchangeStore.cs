@@ -410,6 +410,25 @@ internal sealed class BakExchangeStore
         return result;
     }
 
+    /// <summary>
+    /// Every kama waiting, into the account's bank: «The kamas you purchased via the Kama Exchange have been
+    /// transferred to your bank», says the client. What was moved, zero with nothing waiting.
+    /// </summary>
+    internal long CollectToBank(long account, int server)
+    {
+        Require(account, server);
+        Bank.EnsureTables();
+        using var db = Ready();
+        using var tx = db.BeginTransaction();
+        long amount = LoadBuffer(db, tx, account, server).Kamas;
+        if (amount <= 0) return 0;
+        DebitKamas(db, tx, account, server, amount);
+        if (!Bank.TryAddKamas(db, tx, new AccountOnServer(account, server), amount))
+            throw new ShopException(409, "kamas_limit");
+        tx.Commit();
+        return amount;
+    }
+
     internal BakBidSnapshot CreateBid(long account, long server, bool sellOgrines,
         long ogrines, long kamas, long rate, long payerCharacterId = 0)
     {

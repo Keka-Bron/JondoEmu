@@ -5695,6 +5695,85 @@
       "defaultOneofs": {},
       "kind": "event"
     },
+    "lrf": {
+      "name": "KamaExchangeBuffersRequest",
+      "fields": {},
+      "oneofs": {},
+      "ignoredStableMembers": [],
+      "defaultOnAbsence": [],
+      "defaultOneofs": {},
+      "kind": "request"
+    },
+    "lrg": {
+      "name": "KamaExchangeBuffersEvent",
+      "fields": {
+        "gcto": "Buffers"
+      },
+      "oneofs": {},
+      "ignoredStableMembers": [],
+      "defaultOnAbsence": [],
+      "defaultOneofs": {},
+      "kind": "event"
+    },
+    "lrt": {
+      "name": "KamaExchangeBuffer",
+      "fields": {
+        "gcvf": "Amount",
+        "gcvg": "Id"
+      },
+      "oneofs": {},
+      "ignoredStableMembers": [],
+      "defaultOnAbsence": [],
+      "defaultOneofs": {}
+    },
+    "lrr": {
+      "name": "KamaExchangeCollectRequest",
+      "fields": {},
+      "oneofs": {},
+      "ignoredStableMembers": [],
+      "defaultOnAbsence": [],
+      "defaultOneofs": {},
+      "kind": "request"
+    },
+    "lrm": {
+      "name": "KamaExchangeOrderRequest",
+      "fields": {
+        "gcuc": "Kamas",
+        "gcud": "Action",
+        "gcue": "Rate",
+        "gcuf": "Ogrines"
+      },
+      "oneofs": {},
+      "ignoredStableMembers": [],
+      "defaultOnAbsence": [],
+      "defaultOneofs": {},
+      "kind": "request"
+    },
+    "lrc": {
+      "name": "KamaExchangeResultEvent",
+      "fields": {
+        "gcsz": "Action",
+        "gcsy": "Result"
+      },
+      "oneofs": {},
+      "ignoredStableMembers": [],
+      "defaultOnAbsence": [],
+      "defaultOneofs": {},
+      "kind": "event"
+    },
+    "lrn": {
+      "name": "KamaExchangeBuyResultEvent",
+      "fields": {
+        "gcuk": "Outcome",
+        "gcuj": "Amount",
+        "gcul": "Text"
+      },
+      "oneofs": {},
+      "ignoredStableMembers": [],
+      "defaultOnAbsence": [],
+      "defaultOneofs": {},
+      "kind": "event"
+    },
     "lrd": {
       "name": "BakApiTokenRequest",
       "fields": {},
@@ -15765,6 +15844,39 @@
     }
   },
   "enums": {
+    "lqz": {
+      "name": "KamaExchangeAction",
+      "values": {
+        "fcrv": "Unknown",
+        "fcrw": "CollectKamas",
+        "fcrx": "CancelOffer",
+        "fcry": "OfferKamas",
+        "fcrz": "OfferOgrines",
+        "fcsa": "BuyKamas",
+        "fcsb": "BuyOgrines"
+      }
+    },
+    "lra": {
+      "name": "KamaExchangeResult",
+      "values": {
+        "fcsc": "Refused0",
+        "fcsd": "Refused1",
+        "fcse": "Refused2",
+        "fcsf": "Refused3",
+        "fcsg": "Refused4",
+        "fcsh": "Refused5",
+        "fcsi": "Refused6",
+        "fcsj": "Refused7",
+        "fcsk": "Refused8",
+        "fcsl": "Success",
+        "fcsm": "Refused10",
+        "fcsn": "Refused11",
+        "fcso": "Refused12",
+        "fcsp": "Refused13",
+        "fcsq": "Refused14",
+        "fcsr": "Refused15"
+      }
+    },
     "jbp": {
       "name": "DailyLotteryResult",
       "values": {

@@ -1,58 +1,53 @@
-using Google.Protobuf;
 using Jondo.Unity.Protocol.Game;
-using Jondo.Unity.Protocol.Game.Wire;
 using Jondo.Unity.Server.Managers;
-using Wire = Jondo.Unity.Protocol.Game.Wire.Messages;
 
 namespace Jondo.Unity.Server.Network;
 
 /// <summary>
-/// The native Unity BaK creates listings over its game socket, not HAAPI HTTP.
-/// Its 3.6.10.10 'lrm' message is not yet a stable generated GameRequest, so
-/// inspect the exact protobuf Any type and decode the known canonical fields.
+/// The native kama exchange (BaK) lists, buys and collects over the game socket, not over HAAPI HTTP.
 /// Keep this handler account-bound and under the existing session packet turn.
 /// </summary>
 internal static class BakNativePacket
 {
-    internal sealed record Listing(long Kamas, int Action, int Rate, long Ogrines);
-
-    internal static Listing? Read(byte[] payload)
+    /// <summary>The kamas of the account waiting in the exchange: a sale, or an offer called off.</summary>
+    internal static Task SendBuffersAsync(GameSession session)
     {
-        if (payload is null || payload.Length > 512) return null;
-        GameWireEnvelope envelope;
-        try { envelope = GameBindings.ReadEnvelope(payload); }
-        catch (Exception ex) when (ex is InvalidProtocolBufferException or GameConversionException)
-        { return null; }
-        if (envelope.Kind != GameMessageKind.Request || envelope.Uid is null || envelope.Alias != "lrm")
-            return null;
-#if JONDO_MODERN_PROTOCOL
-        // 'lrm' was verified on 3.6.10.10 only; the modern profiles do not carry it.
-        return null;
-#else
-        try
-        {
-            var wire = (Wire.lrm)GameBindings.DecodeRawPayload("lrm", envelope.Content.Value.Span);
-            return new(wire.Gcuc, (int)wire.Gcud, wire.Gcue, wire.Gcuf);
-        }
-        catch (Exception ex) when (ex is InvalidProtocolBufferException or GameConversionException)
-        { return null; }
-#endif
+        if (!session.IsAuthenticated || session.AccountId <= 0 || session.ServerId <= 0) return Task.CompletedTask;
+        var buffer = BakExchangeStore.Live.Buffer(session.AccountId, session.ServerId);
+        return session.SendAsync(new KamaExchangeBuffersEvent(
+            buffer.Kamas > 0 ? [new KamaExchangeBuffer(buffer.Id, buffer.Kamas)] : []));
     }
 
-    /// <summary>False for unrelated packets; true for every recognized native BaK listing request.</summary>
-    internal static async Task<bool> TryHandleAsync(GameSession session, byte[] payload)
+    /// <summary>Sends every kama waiting to the account's bank, and tells the client how it went.</summary>
+    internal static async Task CollectAsync(GameSession session)
     {
-        var request = Read(payload);
-        if (request is null) return false;
-
-        if (!session.IsAuthenticated || !session.IsInWorld || session.AccountId <= 0 ||
-            session.CharacterId <= 0 || session.ServerId <= 0 ||
-            !session.HasTransport || session.State.Trade is not null ||
-            session.State.Commission is not null || session.State.Barter is not null)
+        if (!Eligible(session)) return;
+        var result = KamaExchangeResult.Refused0;
+        try
         {
-            Program.LogDebug("[BaK] Listing refused: no active, eligible game session.");
-            return true;
+            if (BakExchangeStore.Live.CollectToBank(session.AccountId, session.ServerId) > 0)
+            {
+                result = KamaExchangeResult.Success;
+                await Handlers.BankHandler.RefreshWindowsAsync(new AccountOnServer(session.AccountId, session.ServerId), null);
+            }
         }
+        catch (ShopException ex) { Program.LogDebug($"[BaK] Collecting refused ({ex.Code})."); }
+        await session.SendAsync(new KamaExchangeResultEvent(KamaExchangeAction.CollectKamas, result));
+        await SendBuffersAsync(session);
+    }
+
+    private static bool Eligible(GameSession session)
+    {
+        if (session.IsAuthenticated && session.IsInWorld && session.AccountId > 0 && session.CharacterId > 0
+            && session.ServerId > 0 && session.HasTransport && session.State.Trade is null
+            && session.State.Commission is null && session.State.Barter is null) return true;
+        Program.LogDebug("[BaK] Refused: no active, eligible game session.");
+        return false;
+    }
+
+    internal static async Task HandleAsync(GameSession session, KamaExchangeOrderRequest request)
+    {
+        if (!Eligible(session)) return;
 
         // Verified live Dofus 3.6.10.10 packets:
         // 3 = create Kama offer, 4 = create Ogrine offer,
@@ -60,10 +55,10 @@ internal static class BakNativePacket
         // All four wire fields = [Kamas, action, rate, Ogrines].
         // Other action IDs, including an unverified reverse direct-buy ID,
         // are never guessed or charged.
-        if (request.Action is not (3 or 4 or 6))
+        if (request.Action is not (KamaExchangeAction.OfferKamas or KamaExchangeAction.OfferOgrines or KamaExchangeAction.BuyOgrines))
         {
             Program.LogDebug($"[BaK] Native action {request.Action} is unsupported.");
-            return true;
+            return;
         }
 
         if (request.Kamas < 1 || request.Kamas > BakExchangeStore.MaximumKamas
@@ -71,10 +66,12 @@ internal static class BakNativePacket
             || request.Rate < 1 || request.Rate > BakExchangeStore.MaximumRate)
         {
             Program.LogDebug("[BaK] Native request rejected: invalid quantities.");
-            return true;
+            return;
         }
 
-        bool spendingCharacterKamas = request.Action is 3 or 6;
+        var result = KamaExchangeResult.Refused0;
+        long bought = 0;
+        bool spendingCharacterKamas = request.Action is KamaExchangeAction.OfferKamas or KamaExchangeAction.BuyOgrines;
         try
         {
             long before = session.State.Kamas;
@@ -82,7 +79,7 @@ internal static class BakNativePacket
             {
                 // Instant purchases may execute below the user's limit price.
                 // Only a fixed Kama listing needs the full declared amount up front.
-                if (request.Action == 3 && before < request.Kamas)
+                if (request.Action == KamaExchangeAction.OfferKamas && before < request.Kamas)
                     throw new ShopException(402, "insufficient_kamas");
                 // The caller already owns this session's packet turn and SessionContext;
                 // DO NOT reenter it via BakExchangeService.TransferAsync.
@@ -91,9 +88,9 @@ internal static class BakNativePacket
             }
 
             var market = BakExchangeStore.Live;
-            if (request.Action is 3 or 4)
+            if (request.Action is KamaExchangeAction.OfferKamas or KamaExchangeAction.OfferOgrines)
             {
-                bool sellOgrines = request.Action == 4;
+                bool sellOgrines = request.Action == KamaExchangeAction.OfferOgrines;
                 var bid = market.CreateBid(session.AccountId, session.ServerId,
                     sellOgrines, request.Ogrines, request.Kamas, request.Rate,
                     payerCharacterId: spendingCharacterKamas ? session.CharacterId : 0);
@@ -105,6 +102,7 @@ internal static class BakNativePacket
                     buyOgrines: true, request.Ogrines, request.Kamas, request.Rate,
                     payerCharacterId: session.CharacterId);
                 Program.LogDebug($"[BaK] Native Ogrine purchase completed with {sales.Count} fill(s).");
+                bought = sales.Sum(s => s.BuyAmount);
             }
 
             if (spendingCharacterKamas)
@@ -128,6 +126,7 @@ internal static class BakNativePacket
                     throw new ShopException(503, "trade_committed_reconnect_required");
                 }
             }
+            result = KamaExchangeResult.Success;
         }
         catch (ShopException ex)
         {
@@ -137,6 +136,8 @@ internal static class BakNativePacket
         {
             Program.LogDebug("[BaK] Native request refused (amount_overflow).");
         }
-        return true;
+        if (session.HasTransport) await session.SendAsync(request.Action == KamaExchangeAction.BuyOgrines
+            ? new KamaExchangeBuyResultEvent(new(request.Action, result), bought, "")
+            : new KamaExchangeResultEvent(request.Action, result));
     }
 }

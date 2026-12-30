@@ -405,6 +405,7 @@ namespace Jondo.Unity.Server.Handlers
             ["alteres.bag"] = "Inventario · {0}",
             ["alteres.help"] = "Doble clic para añadir o quitar. Escribe .alteres seguido de los números del inventario para componer el equipo, o .alteres 0 para vaciarlo.",
             ["alteres.unknown"] = "Número desconocido. Escribe .alteres para ver los de tu inventario.",
+            ["tutorial.fight.later"] = "Termina la instrucción en curso del tutorial antes de empezar este combate.",
         };
 
         private static readonly IReadOnlyDictionary<string, string> En = new Dictionary<string, string>
@@ -800,6 +801,7 @@ namespace Jondo.Unity.Server.Handlers
             ["alteres.bag"] = "Inventory · {0}",
             ["alteres.help"] = "Double-click to add or remove one. Type .alteres followed by the numbers in your inventory to make up the team, or .alteres 0 to empty it.",
             ["alteres.unknown"] = "Unknown number. Type .alteres to see the ones in your inventory.",
+            ["tutorial.fight.later"] = "Finish the current tutorial instruction before starting this fight.",
         };
 
         private static readonly IReadOnlyDictionary<string, string> Fr = new Dictionary<string, string>
@@ -1195,6 +1197,7 @@ namespace Jondo.Unity.Server.Handlers
             ["alteres.bag"] = "Sac · {0}",
             ["alteres.help"] = "Double-clic pour ajouter ou retirer. .alteres suivi des numéros du sac pour composer l’équipe, .alteres 0 pour la vider.",
             ["alteres.unknown"] = "Numéro inconnu. Tape .alteres pour consulter le sac.",
+            ["tutorial.fight.later"] = "Termine l’instruction en cours du tutoriel avant de lancer ce combat.",
         };
 
         /// <summary>

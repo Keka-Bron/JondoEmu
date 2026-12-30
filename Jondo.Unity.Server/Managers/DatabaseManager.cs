@@ -2260,6 +2260,16 @@ namespace Jondo.Unity.Server
             return list;
         }
 
+        /// <summary>
+        /// The servers an account is told of: those that can be joined and those that hold a character of
+        /// its own. The rest are rows of the official list with nothing behind them, and the client may open
+        /// on one of those, offline and with a dead play button. All of them if none can be joined.
+        /// </summary>
+        internal static List<DbServer> ServersShownTo(IReadOnlyList<DbServer> servers, IReadOnlyList<DbCharacter> characters)
+            => servers.Any(s => s.Joinable)
+                ? servers.Where(s => s.Joinable || characters.Any(c => c.ServerId == s.Id)).ToList()
+                : servers.ToList();
+
         // Do not persist a second Joinable flag. SeedServers uses the single
         // persisted default as its migration source on subsequent boots.
         internal static void OfferLinkedClassic(List<DbServer> servers, int linked)

@@ -160,6 +160,9 @@ namespace Jondo.Unity.Server.Network
         public static bool IsRunning => _isRunning;
         private static CancellationTokenSource? _cts;
 
+        /// <summary>What answers a client's calls to its launcher.</summary>
+        internal static ZaapService.AsyncProcessor Processor() => new LauncherProcessor(new ZaapHandler());
+
         public static void Start(int port)
         {
             if (_isRunning) return;
@@ -210,8 +213,7 @@ namespace Jondo.Unity.Server.Network
                         {
                             try
                             {
-                                var handler = new ZaapHandler();
-                                var processor = new ZaapService.AsyncProcessor(handler);
+                                var processor = Processor();
                                 var transport = new TStreamTransport(pipeServer, pipeServer, new TConfiguration());
                                 var protocol = new TBinaryProtocol(transport);
 
@@ -405,7 +407,7 @@ namespace Jondo.Unity.Server.Network
                                             var outTransport = new TStreamTransport(outStream, outStream, new TConfiguration());
                                             var inProtocol = new TBinaryProtocol(inTransport);
                                             var outProtocol = new TBinaryProtocol(outTransport);
-                                            var processor = new ZaapService.AsyncProcessor(new ZaapHandler());
+                                            var processor = Processor();
 
                                             bool result = await processor.ProcessAsync(inProtocol, outProtocol, cancellationToken);
 
@@ -489,7 +491,7 @@ namespace Jondo.Unity.Server.Network
                     {
                         var transport = new TStreamTransport(combinedStream, stream, new TConfiguration());
                         var protocol = new TBinaryProtocol(transport);
-                        var processor = new ZaapService.AsyncProcessor(new ZaapHandler());
+                        var processor = Processor();
                         Console.WriteLine("[Zaap] Processing Thrift request...");
                         while (_isRunning)
                         {

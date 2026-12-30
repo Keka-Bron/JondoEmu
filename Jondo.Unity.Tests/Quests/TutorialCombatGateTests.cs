@@ -47,6 +47,10 @@ public sealed class TutorialCombatGateTests
         log.FinishStep(TutorialCombatGate.PuchQuest);
         Assert.Equal(TutorialCombatGate.GobballStep, run.StepId);
         Assert.True(TutorialCombatGate.CanAttack(TutorialCombatGate.GobballMap, [8017,2781], log));
+        // «You can spend more time fighting gobballs if you like», says Ganymede once his lessons are heard.
+        while (run.StepId != 3186) log.FinishStep(TutorialCombatGate.PuchQuest);
+        Assert.True(TutorialCombatGate.CanAttack(TutorialCombatGate.GobballMap, [8017,2781], log));
+        Assert.True(TutorialCombatGate.CanAttack(TutorialCombatGate.PuchMap, [2785], log));
     }
 
     [Fact]

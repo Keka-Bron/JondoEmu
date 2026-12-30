@@ -53,6 +53,38 @@ public sealed record BakApiKeyTwinEvent(string Token) : GameEvent;
 
 public sealed record BakApiTokenRequest() : GameRequest;
 
+/// <summary>
+/// What the kama exchange is asked to do. 1 and 2 are read in the client's own handling of a result (it
+/// says the kamas were transferred, or asks again for the lists), 3, 4 and 6 were seen on the wire.
+/// </summary>
+public enum KamaExchangeAction { Unknown, CollectKamas, CancelOffer, OfferKamas, OfferOgrines, BuyKamas, BuyOgrines }
+
+/// <summary>9 is the one result the client takes for a success; what each of the others says is not known.</summary>
+public enum KamaExchangeResult
+{
+    Refused0, Refused1, Refused2, Refused3, Refused4, Refused5, Refused6, Refused7, Refused8, Success,
+    Refused10, Refused11, Refused12, Refused13, Refused14, Refused15
+}
+
+/// <summary>Kamas of the account waiting to be collected in the exchange.</summary>
+public sealed record KamaExchangeBuffer(long Id, long Amount);
+
+/// <summary>Sent on opening the exchange: the kamas waiting.</summary>
+public sealed record KamaExchangeBuffersRequest() : GameRequest;
+
+public sealed record KamaExchangeBuffersEvent(IReadOnlyList<KamaExchangeBuffer> Buffers) : GameEvent;
+
+/// <summary>The button that sends the kamas waiting to the bank.</summary>
+public sealed record KamaExchangeCollectRequest() : GameRequest;
+
+public sealed record KamaExchangeOrderRequest(long Kamas, KamaExchangeAction Action, int Rate, long Ogrines) : GameRequest;
+
+/// <summary>How an order ended: a success makes the client ask again for the offers.</summary>
+public sealed record KamaExchangeResultEvent(KamaExchangeAction Action, KamaExchangeResult Result) : GameEvent;
+
+/// <summary>How a purchase ended, with what was bought.</summary>
+public sealed record KamaExchangeBuyResultEvent(KamaExchangeResultEvent Outcome, long Amount, string Text) : GameEvent;
+
 public sealed record BaseFightStatistics(int KillCount, int BlockedDamage, int DamageTaken, int HealDone, int DamageDone, int HealTaken, int AppliedShield);
 
 public sealed record BidExchangerObject(int ObjectUid, IReadOnlyList<ObjectEffect> Effects, int ObjectGid, IReadOnlyList<long> Prices);

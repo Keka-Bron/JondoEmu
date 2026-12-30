@@ -456,8 +456,6 @@ namespace Jondo.Unity.Server.Network
             GameEntryService entryService, Func<Game.GameFrame?, string?, Task> dispatchLegacy,
             Action<RejectedRequest>? diagnostic = null)
         {
-            if (await BakNativePacket.TryHandleAsync(session, payload))
-                return GameEntryResult.Handled;
             var frame = DecodeRequest(session, payload, out string? decodeFailure);
             var result = await DispatchTypedAsync(session, frame, entryService);
             if (result != GameEntryResult.Unhandled) return result;
@@ -617,6 +615,15 @@ namespace Jondo.Unity.Server.Network
                     break;
                 case Game.BakApiTokenRequest:
                     await ShopApiKeyHandler.ReplyAsync(session);
+                    break;
+                case Game.KamaExchangeBuffersRequest:
+                    await BakNativePacket.SendBuffersAsync(session);
+                    break;
+                case Game.KamaExchangeCollectRequest:
+                    await BakNativePacket.CollectAsync(session);
+                    break;
+                case Game.KamaExchangeOrderRequest order:
+                    await BakNativePacket.HandleAsync(session, order);
                     break;
                 case Game.TokenValidationRequest:
                     // The launcher token the client sends behind kvc on every login. The session
