@@ -377,6 +377,106 @@ public sealed class WebApiFlowTests : IDisposable
         finally { WebSessionStore.Current.Close(token); }
     }
 
+    /// <summary>An administrator of its own, signed in, for the time of a test.</summary>
+    private static async Task AsAdministrator(Func<string, long, Task> work)
+    {
+        string login = "adm" + Guid.NewGuid().ToString("N")[..12];
+        Assert.True(DatabaseManager.RegisterNewAccount(login, Password, login, "", out string error), error);
+        long id = DatabaseManager.AccountIdOf(login);
+        void Run(string sql)
+        {
+            using var db = new SqliteConnection(Paths.AuthConnectionString);
+            db.Open();
+            using var command = db.CreateCommand();
+            command.CommandText = sql;
+            command.Parameters.AddWithValue("$id", id);
+            command.ExecuteNonQuery();
+        }
+        try
+        {
+            Run("UPDATE Accounts SET Role = 5 WHERE Id = $id;");
+            await work(WebSessionStore.Current.Open(id, DateTimeOffset.UtcNow).Token, id);
+        }
+        finally
+        {
+            WebSessionStore.Current.CloseAll(id);
+            Run("DELETE FROM Accounts WHERE Id = $id;");
+        }
+    }
+
+    private static string? ErrorOf(JsonElement body) => body.GetProperty("error").GetString();
+
+    private JsonElement FromLauncher(string route, object body)
+        => JsonDocument.Parse(ControlApi.Responder(Contract.Prefijo + route, "POST", JsonSerializer.Serialize(body), "192.0.2.1")!.Value.Json).RootElement;
+
+    [Fact]
+    public async Task An_inactive_account_signs_in_nowhere_until_an_administrator_activates_it()
+    {
+        if (_account <= 0) return;
+        await AsAdministrator(async (admin, self) =>
+        {
+            string route = $"admin/accounts/{_account}/", token = await SignIn(), launcher = "launcher-" + _login;
+            DatabaseManager.SetLauncherToken(_account, launcher);
+            ClientLaunchRegistry.RegisterToken(_account, launcher);
+            Assert.Equal(403, (await Call("POST", route + "deactivate", token)).Status);
+            Assert.Equal(405, (await Call("GET", route + "deactivate", admin)).Status);
+
+            Assert.Equal(200, (await Call("POST", route + "deactivate", admin)).Status);
+            Assert.Equal(401, (await Call("GET", "me", token)).Status);
+            Assert.Equal(0, ClientLaunchRegistry.ResolveToken(launcher));
+            var (status, refused) = await Call("POST", "login", body: new { login = _login, password = Password });
+            Assert.Equal((403, "inactive"), (status, ErrorOf(refused)));
+            // Not said to whoever does not know the password.
+            (status, refused) = await Call("POST", "login", body: new { login = _login, password = "wrong" });
+            Assert.Equal((401, "credentials"), (status, ErrorOf(refused)));
+            Assert.False(FromLauncher("entrar", new { usuario = _login, clave = Password }).GetProperty("bien").GetBoolean());
+
+            Assert.False((await Call("GET", $"admin/accounts/{_account}", admin)).Body.GetProperty("active").GetBoolean());
+            var line = (await Call("GET", "admin/accounts", admin, query: "search=" + _login)).Body.GetProperty("accounts")[0];
+            Assert.False(line.GetProperty("active").GetBoolean());
+
+            Assert.Equal(200, (await Call("POST", route + "activate", admin)).Status);
+            await SignIn();
+            Assert.True(FromLauncher("entrar", new { usuario = _login, clave = Password }).GetProperty("bien").GetBoolean());
+
+            (status, refused) = await Call("POST", $"admin/accounts/{self}/deactivate", admin);
+            Assert.Equal((409, "protected-account"), (status, ErrorOf(refused)));
+        });
+    }
+
+    [Fact]
+    public async Task An_administrator_bans_an_account_and_lifts_it()
+    {
+        if (_account <= 0) return;
+        await AsAdministrator(async (admin, self) =>
+        {
+            string route = $"admin/accounts/{_account}", token = await SignIn();
+            try
+            {
+                Assert.False((await Call("GET", route, admin)).Body.TryGetProperty("ban", out _));
+                Assert.Equal(200, (await Call("POST", route + "/ban", admin)).Status);
+                Assert.True(Sanctions.IsBanned(_account));
+                Assert.Equal(401, (await Call("GET", "me", token)).Status);
+                var (status, refused) = await Call("POST", "login", body: new { login = _login, password = Password });
+                Assert.Equal((403, "banned"), (status, ErrorOf(refused)));
+                Assert.Equal(JsonValueKind.Object, (await Call("GET", route, admin)).Body.GetProperty("ban").ValueKind);
+                (status, refused) = await Call("POST", $"admin/accounts/{self}/ban", admin);
+                Assert.Equal((409, "protected-account"), (status, ErrorOf(refused)));
+
+                Assert.Equal(200, (await Call("POST", route + "/unban", admin)).Status);
+                await SignIn();
+
+                // One given in the game, with its end, closes the site too and is lifted here.
+                Sanctions.Add(_account, _login, TimeSpan.FromHours(1), 0);
+                Assert.True((await Call("GET", route, admin)).Body.GetProperty("ban").TryGetProperty("until", out var until)
+                    && until.GetDateTimeOffset() > DateTimeOffset.UtcNow);
+                Assert.Equal(200, (await Call("POST", route + "/unban", admin)).Status);
+                Assert.False(Sanctions.IsBanned(_account));
+            }
+            finally { Sanctions.Lift(_account); }
+        });
+    }
+
     [Fact]
     public async Task The_role_is_asked_each_time()
     {

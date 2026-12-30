@@ -983,6 +983,8 @@ namespace Jondo.Unity.Server
                     Console.WriteLine($"[DatabaseManager] {puestas} account(s) with no subscription date; " +
                                       $"they are given a year.");
 
+                EnsureActiveColumn(authConnection);
+
                 // The test account, keka / test, administrator, on every installation (kept on purpose,
                 // 04/10/2026 and 12/12/2026): the bundled demo characters belong to it, and with it
                 // whoever downloads the emulator can try the administration commands and the admin
@@ -1462,6 +1464,57 @@ namespace Jondo.Unity.Server
 
             /// <summary>What this account can do. See <see cref="Roles"/>.</summary>
             public int Role { get; set; } = Roles.PorDefecto;
+
+            /// <summary>Whether it may sign in. Only <see cref="AllAccounts"/> fills it; elsewhere, <see cref="IsAccountActive"/>.</summary>
+            public bool Active { get; set; } = true;
+        }
+
+        /// <summary>Whether each account may sign in. Those from before the column could, and still can.</summary>
+        internal static void EnsureActiveColumn(SqliteConnection connection)
+        {
+            using var look = connection.CreateCommand();
+            look.CommandText = "SELECT COUNT(*) FROM pragma_table_info('Accounts') WHERE name = 'Active';";
+            if ((long)look.ExecuteScalar()! > 0) return;
+            using var add = connection.CreateCommand();
+            add.CommandText = "ALTER TABLE Accounts ADD COLUMN Active INTEGER NOT NULL DEFAULT 1;";
+            add.ExecuteNonQuery();
+            Console.WriteLine("[DatabaseManager] Active column added to Accounts; every account is active.");
+        }
+
+        /// <summary>Whether an account may sign in. False only when the database says so.</summary>
+        public static bool IsAccountActive(long accountId)
+        {
+            if (accountId <= 0) return true;
+            try
+            {
+                using var connection = new SqliteConnection(AuthConnectionString);
+                connection.Open();
+                using var command = connection.CreateCommand();
+                command.CommandText = "SELECT Active FROM Accounts WHERE Id = $id;";
+                command.Parameters.AddWithValue("$id", accountId);
+                return command.ExecuteScalar() is not 0L;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[DatabaseManager] Could not read whether account {accountId} is active: {ex.Message}");
+                return true;
+            }
+        }
+
+        /// <summary>
+        /// Activates an account, or deactivates it and ends the launcher's and the game's stored sessions, in one write.
+        /// It throws when it cannot: whoever asked must not believe it was done.
+        /// </summary>
+        internal static void SetAccountActive(long accountId, bool active)
+        {
+            using var connection = new SqliteConnection(AuthConnectionString);
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = active
+                ? "UPDATE Accounts SET Active = 1 WHERE Id = $id;"
+                : "UPDATE Accounts SET Active = 0, LauncherToken = NULL, GameToken = NULL WHERE Id = $id;";
+            command.Parameters.AddWithValue("$id", accountId);
+            if (command.ExecuteNonQuery() != 1) throw new InvalidOperationException("No such account.");
         }
 
         public static bool ValidateAccountCredentials(string login, string password, string clientIp, out DbAccount? account, out string errorMessage)
@@ -1669,8 +1722,9 @@ namespace Jondo.Unity.Server
         /// belong to it. Zero, as for anybody who signs up, lets the table pick; one already taken
         /// does too.
         /// </param>
+        /// <param name="active">Whether it may sign in at once: <see cref="ServerSettings.NewAccountsActive"/> for somebody who signs up.</param>
         public static bool RegisterNewAccount(string login, string password, string nickname, string clientIp, out string errorMessage,
-                                              long id = 0)
+                                              long id = 0, bool active = true)
         {
             errorMessage = "";
 
@@ -1727,10 +1781,11 @@ namespace Jondo.Unity.Server
 
                 var insertCmd = connection.CreateCommand();
                 insertCmd.CommandText = id > 0
-                    ? "INSERT INTO Accounts (Id, Login, Password, Nickname, SubscriptionEnd) " +
-                      "VALUES ($id, $login, $pass, $nick, $hasta);"
-                    : "INSERT INTO Accounts (Login, Password, Nickname, SubscriptionEnd) " +
-                      "VALUES ($login, $pass, $nick, $hasta);";
+                    ? "INSERT INTO Accounts (Id, Login, Password, Nickname, SubscriptionEnd, Active) " +
+                      "VALUES ($id, $login, $pass, $nick, $hasta, $active);"
+                    : "INSERT INTO Accounts (Login, Password, Nickname, SubscriptionEnd, Active) " +
+                      "VALUES ($login, $pass, $nick, $hasta, $active);";
+                insertCmd.Parameters.AddWithValue("$active", active ? 1 : 0);
                 if (id > 0) insertCmd.Parameters.AddWithValue("$id", id);
                 insertCmd.Parameters.AddWithValue("$login", login);
                 insertCmd.Parameters.AddWithValue("$pass", Managers.Claves.Cifrar(password));
@@ -1890,10 +1945,10 @@ namespace Jondo.Unity.Server
             using var connection = new SqliteConnection(AuthConnectionString);
             connection.Open();
             using var command = connection.CreateCommand();
-            command.CommandText = "SELECT Id, Login, Nickname, Role FROM Accounts ORDER BY LOWER(Login);";
+            command.CommandText = "SELECT Id, Login, Nickname, Role, Active FROM Accounts ORDER BY LOWER(Login);";
             using var reader = command.ExecuteReader();
             while (reader.Read())
-                all.Add(new DbAccount { Id = reader.GetInt64(0), Login = reader.GetString(1), Nickname = reader.GetString(2), Role = reader.GetInt32(3) });
+                all.Add(new DbAccount { Id = reader.GetInt64(0), Login = reader.GetString(1), Nickname = reader.GetString(2), Role = reader.GetInt32(3), Active = reader.GetInt64(4) != 0 });
             return all;
         }
 

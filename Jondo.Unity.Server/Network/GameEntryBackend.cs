@@ -12,8 +12,10 @@ internal sealed class GameEntryBackend : IGameEntryBackend
     {
         if (!GameEntryDispatch.BindTicket(session, request)) return false;
         // A banned account's ticket is refused as an unknown one: the connection closes (".ban").
-        if (!Managers.Sanctions.IsBanned(session.AccountId)) return true;
-        Console.WriteLine($"[Entry] Account {session.AccountId} is banned: connection refused.");
+        // So is a ticket given just before its account was deactivated.
+        bool banned = Managers.Sanctions.IsBanned(session.AccountId);
+        if (!banned && DatabaseManager.IsAccountActive(session.AccountId)) return true;
+        Console.WriteLine($"[Entry] Account {session.AccountId} is {(banned ? "banned" : "not active")}: connection refused.");
         return false;
     }
 

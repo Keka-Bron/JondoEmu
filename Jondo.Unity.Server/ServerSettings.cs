@@ -273,6 +273,12 @@ namespace Jondo.Unity.Server
         /// </summary>
         public int CharacterSlots { get; set; } = 8;
 
+        /// <summary>
+        /// Whether an account somebody signs up for can be used at once. Off, it is created inactive and signs in nowhere
+        /// until an administrator activates it on the website. Accounts that exist keep their state.
+        /// </summary>
+        public bool NewAccountsActive { get; set; } = true;
+
         /// <summary>How many scrolled stats a player starts with.</summary>
         public int StartingScrollStats { get; set; } = Handlers.CharacterCreationHandler.ScrolledStat;
 

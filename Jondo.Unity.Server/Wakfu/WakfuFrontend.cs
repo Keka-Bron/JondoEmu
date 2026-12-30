@@ -24,6 +24,9 @@ public static class WakfuFrontend
     /// <summary>Whether the account has a Wakfu client connected.</summary>
     public static bool HasConnected(long accountId) => _server?.IsHere(accountId) == true;
 
+    /// <summary>Cuts the account's Wakfu client off, if it has one.</summary>
+    internal static void Disconnect(long accountId) => _server?.Disconnect(accountId);
+
     public static void Start()
     {
         if (Running) return;

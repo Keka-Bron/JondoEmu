@@ -191,6 +191,12 @@ docker compose cp server_settings.json jondo-server:/app/config/server_settings.
 docker compose restart jondo-server
 ```
 
+## Activating new accounts
+
+In `config/server_settings.json`, `"NewAccountsActive": false` creates the accounts people sign up for inactive: an
+administrator activates each one [on the website](web-api.md#inactive-and-banned-accounts). The default, `true`, leaves them
+usable at once. Restart to apply it.
+
 ## Zaap discovery
 
 In `config/server_settings.json`, `"RequireZaapDiscovery": true` (the default) makes ordinary Zaap

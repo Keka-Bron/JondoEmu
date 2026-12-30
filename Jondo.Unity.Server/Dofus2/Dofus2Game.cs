@@ -67,7 +67,8 @@ internal static partial class Dofus2Game
     private static async Task TicketAsync(Dofus2Connection connection, AuthenticationTicketMessage message)
     {
         var ticket = Dofus2Auth.RedeemTicket(message.Ticket);
-        if (ticket is null)
+        // Or the account was banned or deactivated since the ticket was given.
+        if (ticket is null || Managers.Sanctions.IsBanned(ticket.AccountId) || !DatabaseManager.IsAccountActive(ticket.AccountId))
         {
             await connection.SendAsync(new AuthenticationTicketRefusedMessage());
             connection.Close();

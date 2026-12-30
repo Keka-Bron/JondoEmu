@@ -121,6 +121,12 @@ internal static partial class Dofus2Auth
             await connection.SendAsync(banned);
             return;
         }
+        if (!DatabaseManager.IsAccountActive(account.Id))
+        {
+            Dofus2Log.Info(Tag, $"login refused: account {account.Id} is not active");
+            await FailAsync(connection, IdentificationFailureReasonEnum.EMAIL_UNVALIDATED);
+            return;
+        }
         if (string.IsNullOrEmpty(account.Nickname))
         {
             Waiting[connection] = (account, message);
