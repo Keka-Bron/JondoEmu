@@ -153,6 +153,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _crafts = new CraftHandler(storage.Crafts, _items, _quests, _travels, _population, looks, clock ?? TimeProvider.System, log);
         _crafts.AddTo(_handlers);
         _quests.CraftLevelOf = _crafts.LevelOf;
+        _quests.HarvestExperience = storage.Crafts.Of;
         _quests.HasCraftOf = _crafts.Has;
         var pets = new PetHandler(_items, looks, _population, clock ?? TimeProvider.System, log) { DressedAsync = _builds.TellAgainAsync };
         pets.AddTo(_handlers);
@@ -176,7 +177,6 @@ public sealed partial class WakfuServer : IAsyncDisposable
         world.GobgobOf = _gobgobs.Of;
         HeroHandler heroes = _heroes = new HeroHandler(characters, _items, _parties, world, log);
         heroes.AddTo(_handlers);
-        heroes.Joined = _builds.ArriveAsync;          // one that was cut off with its player in a dungeon has its own level again
         _fights.FollowersOf = client => [.. heroes.FightersOf(client), .. companions.FightersOf(client)];
         (_fights.HeroEarns, _fights.HeroWiser) = (heroes.Earn, heroes.RiseAsync);
         _fights.HeroBack = heroes.ComeBackAsync;
@@ -184,6 +184,11 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _items.GrantedAsync = _quests.GrantedAsync;
         (_quests.HeroesOf, _quests.HeroEarns, _quests.HeroWiser) = (heroes.With, heroes.Earn, heroes.RiseAsync);
         heroes.GuildOf = id => _guilds!.Of(id)?.Mark ?? Protocol.Messages.GuildMark.None;
+        heroes.Joined = async client =>
+        {
+            await _builds.ArriveAsync(client);
+            await _quests.HarvestAsync(client);
+        };
         _builds.HeroesOf = heroes.With;
         _builds.HeroChanged = (client, hero) => _parties.ChangeAsync(client, hero.Id, hero.Id, heroes.SheetOf(hero));
         _fights.FollowerEarnsAsync = companions.EarnAsync;
@@ -557,12 +562,16 @@ public sealed partial class WakfuServer : IAsyncDisposable
         AddHeroes(characters, pets, ladders);
         _bots = new SimulatedPlayers(settings, simulated, _population, _fights, storage, _items, tell)
         {
-            Minding = client => _minding.Value = client, Parties = _parties, Residents = _residents, Quests = _quests, Travels = _travels,
+            Minding = client => _minding.Value = client, Parties = _parties, Companions = _companions, Residents = _residents, Quests = _quests, Travels = _travels,
         };
         var staff = new StaffCommands(world, _walks, _items, log, _population, looks, settings.PreviewShop ? settings.Store : null) { PresentAsync = GivePresentAsync, Battle = battles.Begin, Fighting = _fights.IsFighting };
         new ChatHandler(_population, staff)
         {
-            SideOf = battles.SideOf, Recruit = _bots.RecruitAsync, Command = HeroCommandAsync,
+            SideOf = battles.SideOf, Recruit = _bots.RecruitAsync, Command = async (client, said) =>
+                await HeroCommandAsync(client, said) ||
+                said.StartsWith(".ascension", StringComparison.OrdinalIgnoreCase) && settings is { PreviewShop: true, Store: { Ascension: true } wallet } &&
+                await wallet.AscendAsync(client, said, _items, _builds, _quests, _companions,
+                    _fights.IsFighting(client) || _fights.IsWatching(client) || _fights.IsDead(client) || _exchanges.IsExchanging(client)),
         }.AddTo(_handlers);
         new LoginHandler(
                 settings, accounts, characters, choice, _key, new WorldTickets(clock ?? TimeProvider.System), log) { Moderates = staff.TakesTools }

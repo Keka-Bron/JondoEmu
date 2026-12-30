@@ -52,6 +52,10 @@ internal sealed class FightRewards(FightResult result)
         return (long)(total * percent / (100 * levels.Length));
     }
 
-    internal static long Earned(long share, DungeonRun? run, bool standing, bool rift) =>
-        standing || rift ? share * (run is null ? 100 : Stasis.Gain(run.Level, run.Competitive)) / 100 : 0;
+    // Potion bonuses add points to the dungeon rate, outside the wisdom and prospecting caps.
+    internal static int LootRate(Fighter winner, DungeonRun? run, int rate) =>
+        Math.Max(0, (run is null ? rate : Stasis.Gain(run.Level, run.Competitive)) + winner.Stat(FighterStat.FightLootBonus));
+
+    internal static long Earned(long share, DungeonRun? run, bool standing, bool rift, int bonus = 0) =>
+        standing || rift ? share * Math.Max(0, (run is null ? 100 : Stasis.Gain(run.Level, run.Competitive)) + bonus) / 100 : 0;
 }

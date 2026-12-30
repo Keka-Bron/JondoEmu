@@ -106,7 +106,13 @@ public sealed class CatalogHost : IDisposable
             if (route is ["Shop", "GetAccessTokenFromAnkamaApiKey"])
                 reply = JsonSerializer.Serialize(new { token = ShopRequest.ValidKey(key) ? key : "jondo-catalog-preview" });
             else if (route is [_, "shops", _, var resource])
-                reply = PreviewCatalog.Read(resource, request, art);
+            {
+                bool optional = (resource == "catalog-pages:get" || resource.StartsWith("articles", StringComparison.Ordinal)) &&
+                    (request.ValueKind != JsonValueKind.Object || !request.TryGetProperty("category_id", out var category) || category.ToString() is "" or "3") &&
+                    ShopRequest.ValidKey(key) && relay != null &&
+                    await relay(new(key)) is { Success: true, Payload: PreviewCatalog.SeedKey };
+                reply = PreviewCatalog.Read(resource, request, art, optional);
+            }
             if (reply == null && (lines[0].StartsWith("POST ", StringComparison.Ordinal) || route is ["Money", "OgrinsAmount"]))
                 reply = await checkout.Handle(key, route, request, art);
             var json = png ?? Encoding.UTF8.GetBytes(reply ?? "{}");

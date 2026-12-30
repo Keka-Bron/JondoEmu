@@ -176,20 +176,18 @@ public sealed class Population
     public Func<long, IReadOnlyDictionary<int, int>> ScoresOf { get; set; } = _ => new Dictionary<int, int>();
 
     private ActorSpawn Spawn(Member member) =>
-        new([new SpawnedActor(ActorKind.Player, member.Id, (WorldEntry.SheetOf(member.Client.Character!) with
+        new([new SpawnedActor(ActorKind.Player, member.Id, PetHandler.WithPets(WorldEntry.SheetOf(member.Client.Character!) with
         {
             Worn = member.Client.Builds?.Seen ?? [],
             LoweredLevel = member.Client.Builds?.Current.Level is int level && level > 0
                 && level < Data.Experience.LevelAt(member.Client.Character!.Experience) ? level : 0,
             Outfit = member.Client.Outfit,
-            Pet = PetHandler.Of(member.Client).Pet?.Pet,
-            Mount = PetHandler.Of(member.Client).Mount?.Pet,
             Rides = member.Client.Rides,
             Guild = member.Client.Guild,
             Pact = member.Client.Pact,
             Scores = member.Client.IsSimulated ? new Dictionary<int, int>() : ScoresOf(member.Id),
             Lineage = WorldEntry.LineageOf(member.Client.Character!, member.Client.Builds),
-        }).ForOthers())]);
+        }, member.Client.Builds).ForOthers())]);
 
     public static async Task TellAsync(IEnumerable<(WakfuConnection To, IToClient What)> news)
     {

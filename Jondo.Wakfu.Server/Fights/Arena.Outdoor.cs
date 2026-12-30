@@ -1,0 +1,47 @@
+using Jondo.Wakfu.Protocol.Messages;
+using Jondo.Wakfu.Server.World;
+
+namespace Jondo.Wakfu.Server.Fights;
+
+public sealed partial class Arena
+{
+    internal int Border { get; set; } = 0;
+    internal bool Outdoor { get; private set; }
+
+    private IEnumerable<Cell> Walking(Cell from) => Around(from).Where(next => IsStep(next, from));
+    internal bool Interior(Cell cell) => !IsEdge(cell) && Walking(cell).Count() == Ways.Length;
+
+    // Keep the walk between the two participants, including bends around obstacles.
+    // Grow from that path in layers. The size budget is a server tuning parameter.
+    internal bool ShapeOutdoor(Place first, Place second, int opponents)
+    {
+        Cell a = new(first.X, first.Y, first.Altitude), b = new(second.X, second.Y, second.Altitude);
+        if (At(a.X, a.Y) != a || At(b.X, b.Y) != b)
+            return false;
+        Dictionary<Cell, Cell> previous = new() { [a] = a };
+        Queue<Cell> pending = new([a]);
+        while (!previous.ContainsKey(b) && pending.TryDequeue(out var here))
+            foreach (var next in Walking(here))
+                if (previous.TryAdd(next, here))
+                    pending.Enqueue(next);
+        if (!previous.ContainsKey(b))
+            return false;
+
+        pending.Clear();
+        HashSet<Cell> kept = [];
+        for (Cell cell = b; kept.Add(cell); cell = previous[cell])
+            pending.Enqueue(cell);
+        int budget = Math.Clamp(72 + 12 * opponents + 3 * kept.Count, 80, 200);
+        if (kept.Count > budget)
+            return false;
+        while (kept.Count < budget && pending.TryDequeue(out var from))
+            foreach (var next in Walking(from))
+                if (kept.Count < budget && kept.Add(next))
+                    pending.Enqueue(next);
+        if (kept.Count < 50)
+            return false;
+        foreach (var cell in All.Except(kept).ToArray())
+            _ground.Remove((cell.X, cell.Y));
+        return Outdoor = All.Count(Interior) >= 2 * Math.Max(6, opponents);
+    }
+}

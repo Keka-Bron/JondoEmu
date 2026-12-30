@@ -67,7 +67,13 @@ public sealed class SqliteBuilds : IWakfuBuilds
         return (builds, inUse);
     }
 
-    public void Save(long characterId, Build build) => Run(
+    public void Save(long characterId, Build build)
+    {
+        using var db = Open();
+        Save(db, null, characterId, build);
+    }
+
+    internal static void Save(SqliteConnection db, SqliteTransaction? tx, long characterId, Build build) => Run(db, tx,
         """
         INSERT INTO WakfuBuilds (Owner, Build, Name, Level, Icon, Worn, Active, Passive, Mechanic, Points, Fixed)
         VALUES ($owner, $build, $name, $level, $icon, $worn, $active, $passive, $mechanic, $points, $fixed)
@@ -110,7 +116,13 @@ public sealed class SqliteBuilds : IWakfuBuilds
     private int Run(string text, params (string Name, object? Value)[] values)
     {
         using SqliteConnection db = Open();
+        return Run(db, null, text, values);
+    }
+
+    private static int Run(SqliteConnection db, SqliteTransaction? tx, string text, params (string Name, object? Value)[] values)
+    {
         using SqliteCommand command = db.CreateCommand();
+        command.Transaction = tx;
         command.CommandText = text;
         foreach (var (name, value) in values)
             command.Parameters.AddWithValue(name, value ?? DBNull.Value);

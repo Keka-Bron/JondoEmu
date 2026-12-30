@@ -13,6 +13,7 @@ public sealed partial class ShopWallet
 
     private readonly string _connection;
     private readonly bool _simulateReloads;
+    internal bool Ascension { get; }
     private readonly ConcurrentDictionary<string, Session> _sessions = new();
     private sealed record Session(WakfuConnection Client, long Account, long Visit, long Until)
     {
@@ -20,8 +21,9 @@ public sealed partial class ShopWallet
             && Client.Account is { IsSimulated: false } account && account.Id == Account && Client.ShopVisit == Visit;
     }
 
-    public ShopWallet(string connection, bool simulateReloads = false)
+    public ShopWallet(string connection, bool simulateReloads = false, bool ascension = false)
     {
+        Ascension = ascension;
         _connection = connection;
         _simulateReloads = simulateReloads;
         using var db = Open();
@@ -30,6 +32,7 @@ public sealed partial class ShopWallet
             CREATE TABLE IF NOT EXISTS ShopStones(Id INTEGER PRIMARY KEY AUTOINCREMENT, Owner INTEGER NOT NULL, Created INTEGER DEFAULT(unixepoch()),
                 Price INTEGER, Listed INTEGER, Buyer INTEGER, Sold INTEGER, Quantity INTEGER NOT NULL);
             CREATE INDEX IF NOT EXISTS ShopStonesPrice ON ShopStones(Price,Id) WHERE Buyer IS NULL;
+            CREATE TABLE IF NOT EXISTS ShopSeeds(Account INTEGER NOT NULL, Ticket TEXT NOT NULL, UsedBy INTEGER, PRIMARY KEY(Account,Ticket));
             CREATE TABLE IF NOT EXISTS ShopBenefits(Account INTEGER PRIMARY KEY, Slots INTEGER DEFAULT 0, Vault INTEGER DEFAULT 0, Until INTEGER DEFAULT 0);
             CREATE TABLE IF NOT EXISTS ShopBalances(Account INTEGER PRIMARY KEY, Amount INTEGER NOT NULL CHECK(Amount BETWEEN 0 AND 10000000));
             CREATE TABLE IF NOT EXISTS ShopReceipts(Account INTEGER, Ticket TEXT, Offer TEXT, Character INTEGER,
@@ -81,8 +84,8 @@ public sealed partial class ShopWallet
             return session.Client.Character?.AccountId == session.Account && request.Offer == null && request.Order == null
                 ? Stones(session, request.Stone) : null;
         if (request.Offer == null && request.Order == null)
-            return new(true, Credit(session.Account, 0));
-        if (session.Client.Character is not { } hero || hero.AccountId != session.Account ||
+            return new(true, Credit(session.Account, 0), Ascension ? PreviewCatalog.SeedKey : null);
+        if ((!Ascension && request.Offer == PreviewCatalog.SeedKey) || session.Client.Character is not { } hero || hero.AccountId != session.Account ||
             !Guid.TryParseExact(request.Order, "N", out var ticket) ||
             PreviewCatalog.Find(request.Offer) is not { Ogrines: int price } offer || (offer.Reload > 0 && !_simulateReloads))
             return null;
@@ -142,6 +145,11 @@ public sealed partial class ShopWallet
         }
         cmd.CommandText = "INSERT INTO ShopStones(Owner,Quantity) VALUES($account,3000)";
         for (int i = 0; i < offer.Stones; i++) cmd.ExecuteNonQuery();
+        if (offer == PreviewCatalog.Seed)
+        {
+            cmd.CommandText = "INSERT INTO ShopSeeds(Account,Ticket) VALUES($account,$ticket)";
+            cmd.ExecuteNonQuery();
+        }
         var contents = offer.Contents;
         if (contents.Length > 0)
         {
