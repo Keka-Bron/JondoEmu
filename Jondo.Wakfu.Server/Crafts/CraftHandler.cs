@@ -188,7 +188,7 @@ public sealed partial class CraftHandler(IWakfuCrafts store, ItemHandler items, 
         await population.TellAroundAsync(client, begins);
     }
 
-    /// <summary>Gets something of a monster that is about, or of the body of one: nobody else can until another one comes.</summary>
+    /// <summary>Gets something of a monster that is about, or of the body of one: the server checks availability again at the end.</summary>
     private async Task TrapAsync(WakfuConnection client, MonsterCollectRequest asked)
     {
         await LeaveAsync(client);
@@ -197,7 +197,7 @@ public sealed partial class CraftHandler(IWakfuCrafts store, ItemHandler items, 
             return;
         WorldMonster monster = group.Monsters.First(each => each.Id == asked.Monster);
         MonsterCollect trap = monster.Kind.Collects.FirstOrDefault(each => each.Id == asked.Collect && each.IsOf(monster.Fallen));
-        if (trap.Id == 0 || group.Fighting || monster.Taken.Contains(trap.Id) || !place.IsWith(monster.Place) || LevelOf(client, trap.Craft) < trap.Level
+        if (trap.Id == 0 || group.Fighting || population.Monsters!.IsSpent(monster, trap.Id) || !place.IsWith(monster.Place) || LevelOf(client, trap.Craft) < trap.Level
             || Math.Max(Math.Abs(place.X - monster.Place.X), Math.Abs(place.Y - monster.Place.Y)) > MonsterReach)
         {
             log($"character {character.Id} cannot get {asked.Collect} of monster {monster.Kind.Id}");
@@ -211,15 +211,9 @@ public sealed partial class CraftHandler(IWakfuCrafts store, ItemHandler items, 
     private async Task TrappedAsync(WakfuConnection client, MonsterGroup group, WorldMonster monster, MonsterCollect trap)
     {
         await population.TellAroundAsync(client, new MonsterCollectStarts(client.Character!.Id, monster.Id, trap.Id, 0) { State = Occupation.Ends });
-        lock (monster)
-        {
-            if (group.Fighting || !Within(client.Character.Place, monster.Place, MonsterReach)
-                || population.Monsters?.OfActor(monster.Id, monster.Fallen) != group)
-                return;
-            if (!monster.Taken.Add(trap.Id))
-                return;
-        }
-        await population.Monsters!.TellTrappedAsync(group, monster);
+        if (!Within(client.Character.Place, monster.Place, MonsterReach)
+            || !await population.Monsters!.HarvestAsync(group, monster, trap.Id, Rules().GrowthBonusPercent))
+            return;
         foreach (var (item, quantity) in _loot.GetValueOrDefault(trap.LootList)?.Draw(Random.Shared) ?? [])
             await items.GiveGatheredAsync(client, item, (await ShareAsync(client, item, More(client, trap.Craft, quantity))).Own, trap.Craft);
         await LearnAsync(client, trap.Craft, CraftExperience.Gain(LevelOf(client, trap.Craft), trap.Level, trap.Ratio));
