@@ -129,7 +129,8 @@ public sealed class Dofus2BotTests(ITestOutputHelper output) : IAsyncLifetime
         var (_, me) = await OneAsync();
         long first = me.MapId;
         Dofus2Bots.Orders = async (b, p) => { if (!await b.TravelAsync(p)) await b.StrollAsync(p); };
-        await UntilAsync(() => me.MapId != first && me.InWorld, 180, "it is on another map");
+        await UntilAsync(() => me.MapId != first && me.InWorld, 180, $"it is on another map than {first}, where it stood on {me.CellId}, "
+            + $"with ways out to {string.Join(", ", Dofus2BotPaths.WaysOut(first).Select(w => $"{w.To} by {w.Cells.Count(Dofus2Maps.Reachable(first, me.CellId).Contains)}"))}");
         Assert.True(Dofus2Maps.IsWalkable(me.MapId, me.CellId));
     }
 
@@ -276,7 +277,13 @@ public sealed class Dofus2BotTests(ITestOutputHelper output) : IAsyncLifetime
             var clock = Stopwatch.StartNew();
             var grounds = Dofus2Monsters.GroundsFor(level, dice);
             Assert.NotEmpty(grounds);
-            Assert.NotNull(Dofus2BotKit.PlaceFor(level, dice));
+            // Never where there is no street to leave by: in a cave it stayed for good.
+            for (int time = 0; time < 60; time++)
+            {
+                var (map, cell) = Assert.NotNull(Dofus2BotKit.PlaceFor(level, dice));
+                var reached = Dofus2Maps.Reachable(map, cell);
+                Assert.True(Dofus2BotPaths.WaysOut(map).Any(way => way.Cells.Any(reached.Contains)), $"no way out of {map} from {cell}");
+            }
             int matches = grounds.Take(30).Count(m => { var g = Dofus2Monsters.On(m); lock (g) return g.Any(x => Dofus2Bot.IsMatch(x, level)); });
             output.WriteLine($"level {level}: {grounds.Count} maps, {matches} of the first {Math.Min(30, grounds.Count)} with a group for it, {clock.ElapsedMilliseconds} ms");
         }

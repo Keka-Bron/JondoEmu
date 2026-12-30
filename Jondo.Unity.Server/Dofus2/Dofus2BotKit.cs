@@ -73,19 +73,24 @@ internal static class Dofus2BotKit
 
     // ----- where it appears -----------------------------------------------------------------------------------
 
-    private const int Crowd = 3, RoomToWalk = 60;
+    private const int Crowd = 3, RoomToWalk = 60, Tries = 40;
 
-    /// <summary>A town, or the fields of monsters it can fight, away from where others of them already are.</summary>
+    /// <summary>
+    /// A town, or the fields of monsters it can fight, away from where others of them already are. There has to be a street out
+    /// of it that it can walk to: a cave with none would keep it for good.
+    /// </summary>
     public static (long Map, int Cell)? PlaceFor(int level, Random dice)
     {
-        for (int attempt = 0; attempt < 12; attempt++)
+        for (int attempt = 0; attempt < Tries; attempt++)
         {
             long map = 0;
             if (dice.Next(100) < 35 && Dofus2Interactives.Zaaps is { Count: > 0 } zaaps) map = zaaps[dice.Next(zaaps.Count)].Map;
             else if (Dofus2Monsters.GroundsFor(level, dice) is { Count: > 0 } grounds) map = grounds[dice.Next(grounds.Count)];
             if (map == 0 || !Dofus2Maps.Exists(map) || Dofus2World.CountOn(map) >= Crowd) continue;
             int cell = Dofus2Maps.NearestWalkable(map, dice.Next(560));
-            if (Dofus2BotPaths.MayStop(map, cell) && Dofus2Maps.Reachable(map, cell).Count >= RoomToWalk) return (map, cell);
+            if (!Dofus2BotPaths.MayStop(map, cell)) continue;
+            var reached = Dofus2Maps.Reachable(map, cell);
+            if (reached.Count >= RoomToWalk && Dofus2BotPaths.WaysOut(map).Any(way => way.Cells.Any(reached.Contains))) return (map, cell);
         }
         return null;
     }
