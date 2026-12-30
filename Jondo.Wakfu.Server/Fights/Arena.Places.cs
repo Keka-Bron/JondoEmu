@@ -26,6 +26,8 @@ public sealed partial class Arena
     /// <returns>The middles of the two sides; null when this ground has not them, and then nothing is given.</returns>
     public (Cell First, Cell Second)? Share(Placement placement)
     {
+        _deployment ??= [.. placement.Players, .. placement.Monsters];
+        _edge?.ExceptWith(_deployment);
         Cell[] first = [.. placement.Players.Select(cell => At(cell.X, cell.Y)).OfType<Cell>()];
         Cell[] second = [.. placement.Monsters.Select(cell => At(cell.X, cell.Y)).OfType<Cell>()];
         if (first.Length == 0 || second.Length == 0)
