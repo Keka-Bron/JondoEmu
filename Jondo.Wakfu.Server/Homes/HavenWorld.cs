@@ -68,6 +68,8 @@ public sealed record HavenWorld(long Guild)
     /// <summary>The guild whose haven world a world is; null for all the others.</summary>
     public static long? GuildOf(long world) => world < 0 ? -world : null;
 
+    public static bool IsOne(long world) => GuildOf(world) is not null;
+
     public static HavenWorld New(long guild, DateTimeOffset now) => new(guild)
     {
         LastUid = 1,

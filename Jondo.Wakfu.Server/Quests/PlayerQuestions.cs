@@ -32,7 +32,26 @@ public sealed class PlayerQuestions(WakfuConnection client, QuestBook book, Ques
     public Func<int, bool> HasGuildBonus { get; init; } = _ => false;
     public Func<int> CompanyRank { get; init; } = () => 0;
     public Func<int> MeritRank { get; init; } = () => 0;
+
+    /// <summary>How full of wakfu it is, in hundredths; less than none is stasis (eQb and ePB).</summary>
+    public Func<int> Gauge { get; init; } = () => 0;
     public Func<int, bool> HasCosmetic { get; init; } = _ => false;
+
+    /// <summary>The territory it is in, if it is in one, and how whoever looks after it finds it.</summary>
+    public Func<Protector?> Territory { get; init; } = () => null;
+    public Func<Protector, Protocol.Messages.Satisfaction> Mood { get; init; } = _ => Protocol.Messages.Satisfaction.WantsNothing;
+    public Func<int, bool> HasCompanion { get; init; } = _ => false;
+    public Func<long, bool> IsHavenWorld { get; init; } = _ => false;
+    public Func<long, bool> IsBattleground { get; init; } = _ => false;
+
+    /// <summary>Told the name of what is asked and not known, which counts as zero.</summary>
+    public Action<string>? Unknown { get; init; }
+
+    private double NotKnown(string name)
+    {
+        Unknown?.Invoke(name);
+        return 0;
+    }
 
     /// <summary>What it has done for each nation, or against it.</summary>
     public Func<int, int> NationScore { get; init; } = _ => 0;
@@ -41,6 +60,8 @@ public sealed class PlayerQuestions(WakfuConnection client, QuestBook book, Ques
     private const int HavenBag = 9, AdminJail = 725, HighestLevel = 245;
 
     private const int Nothing = -1;
+
+    private const string CompanionsOn = "companions.enabled";
 
     /// <summary>How the conditions of conversations call who is talked to.</summary>
     private const string Target = "target";
@@ -119,6 +140,8 @@ public sealed class PlayerQuestions(WakfuConnection client, QuestBook book, Ques
             "getguildlevel" => client.Guild.Level,
             "hasguildbonus" => Yes(HasGuildBonus(first)),
             "getcompanyrank" => CompanyRank(),
+            "getwakfugauge" => Gauge(),
+            "getstasisgauge" => -Gauge(),
             "haspvprank" => Yes(MeritRank() >= first),   // or a better one (eQM)
             "hascosmeticid" => Yes(HasCosmetic(first)),
             "getcrimescore" => NationScore(given.Count > 0 ? first : character.Nation),
@@ -163,7 +186,17 @@ public sealed class PlayerQuestions(WakfuConnection client, QuestBook book, Ques
             "issex" => Yes(text == (character.Sex == 1 ? "female" : "male")),
             "hascraft" => Yes(HasCraft(first)),
             "isnewplayer" => Yes(level <= LastOfNew),
-            _ => 0,
+            "getlastinstanceid" => client.CameFrom ?? character.Place.World,
+            "ishavenworld" => Yes(IsHavenWorld(character.Place.World)),
+            "isbattleground" => Yes(IsBattleground(character.Place.World)),
+            "hasunlockedcompanion" => Yes(HasCompanion(first)),
+            "getterritoryid" => Territory()?.Zone ?? Nothing,
+            "getsatisfactionlevel" => Territory() is { } land ? (int)Mood(land) : Nothing,
+            "hasmonstersatisfaction" => Yes(Territory()?.Monsters.Any(each => each.Family == first) == true),   // what is wanted there (eQI, eQO)
+            "hasresourcesatisfaction" => Yes(Territory()?.Resources.Any(each => each.Family == first) == true),
+            "getbooleansystemconfiguration" => Yes(text == CompanionsOn),     // the client's own defaults: these are, and it is no server for trials
+            "isneoserver" => 0,
+            _ => NotKnown(name),
         };
     }
 

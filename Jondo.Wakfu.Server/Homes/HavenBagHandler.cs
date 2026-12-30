@@ -79,6 +79,7 @@ public sealed class HavenBagHandler(IWakfuHavenBags store, WorldEntry worlds, It
         handlers["LeaveHavenBagRequest"] = (client, _) => LeaveAsync(client);
         handlers["HavenBagKickRequest"] = (client, body) => KickAsync(client, body.Long());
         handlers["HavenBagLockRequest"] = (client, body) => LockAsync(client, body.Bool());
+        handlers["HavenRightsRequest"] = (client, body) => AllowAsync(client, HavenRightsRequest.Read(body).Rights);
         handlers["HavenBagStaysRequest"] = (client, body) =>
         {
             bool stays = body.Bool();
@@ -92,7 +93,7 @@ public sealed class HavenBagHandler(IWakfuHavenBags store, WorldEntry worlds, It
     }
 
     public static HavenBagSheet SheetOf(HavenBag bag, WakfuCharacter owner, long guild) =>
-        new(owner.AccountId, owner.Id, owner.Name, bag.Rooms) { Guild = guild, Locked = bag.Locked, Stays = bag.Stays, Look = bag.Look, Tune = bag.Tune };
+        new(owner.AccountId, owner.Id, owner.Name, bag.Rooms) { Guild = guild, Locked = bag.Locked, Rights = bag.Rights ?? HavenRights.Open, Stays = bag.Stays, Look = bag.Look, Tune = bag.Tune };
 
     /// <summary>The bag somebody is in; null when it is in none.</summary>
     private HavenBag? Around(WakfuConnection client) =>
@@ -100,7 +101,24 @@ public sealed class HavenBagHandler(IWakfuHavenBags store, WorldEntry worlds, It
 
     /// <summary>Whether a cell of a bag has floor, which the client's own map does not say.</summary>
     public bool? HasFloor(WakfuConnection client, Place cell) =>
-        cell.World == HavenBag.World && HavenBag.RoomAt(cell.X, cell.Y) is not null ? cell.Altitude == 0 && Around(client)?.HasFloor(cell.X, cell.Y) == true : null;
+        cell.World != HavenBag.World || HavenBag.RoomAt(cell.X, cell.Y) is null ? null
+        : cell.Altitude == 0 && Around(client) is { } bag && bag.HasFloor(cell.X, cell.Y) && (IsAtHome(client) || bag.Lets(client.Character!.Id, IsOfItsGuild(client, bag), cell.X, cell.Y));
+
+    /// <summary>The guild of a character, whether it is about or not; 0 is none.</summary>
+    public Func<long, long> GuildOf { get; set; } = _ => 0;
+
+    private bool IsOfItsGuild(WakfuConnection client, HavenBag bag) => client.Guild.Id != 0 && client.Guild.Id == GuildOf(bag.Owner);
+
+    /// <summary>The owner of a bag says in which rooms the others may be, and those who are in it hear of it.</summary>
+    private async Task AllowAsync(WakfuConnection client, HavenRights rights)
+    {
+        const int most = 25;                             // as its window says
+        if (!IsAtHome(client) || rights.People.Count > most || !await ChangeAsync(client, bag => bag with { Rights = rights }, null))
+            return;
+        HavenBag bag = store.Of(client.Character!.Id);
+        await Population.TellAsync(population.Everybody().Where(each => each != client && each.Character?.Place.IsWith(bag.Inside) == true)
+            .Select(each => (each, (IToClient)new HavenRightsNow(bag.Owner, rights, bag.Locked))));
+    }
 
     /// <summary>The floor of a cell of the rooms of a bag; null when they have none there.</summary>
     public short? FloorAt(Place cell) => store.Of(-cell.Copy) is var bag && bag.HasFloor(cell.X, cell.Y) && !bag.Growing.Any(each => (each.X, each.Y) == (cell.X, cell.Y)) ? (short)0 : null;

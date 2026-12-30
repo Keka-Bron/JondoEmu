@@ -104,6 +104,10 @@ public sealed record MonsterArea(long World, int X, int Y, int Radius, int Group
     [JsonIgnore]
     public int Border { get; init; }
 
+    /// <summary>What lies on the ground of its fights from the first turn on, by the number of the client's area, and on which cell.</summary>
+    [JsonIgnore]
+    public (int Area, int X, int Y)? Laid { get; init; }
+
     /// <summary>The cells its monsters never leave; null when they only keep near their place.</summary>
     [JsonIgnore]
     public Func<Place, bool>? Within { get; init; }

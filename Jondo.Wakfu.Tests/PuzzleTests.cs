@@ -10,6 +10,79 @@ namespace Jondo.Wakfu.Tests;
 public sealed class PuzzleTests
 {
     [Fact]
+    public void Kelba_warehouse_alarm_and_Ush_have_separate_victory_conditions()
+    {
+        if (MapTests.Client is not { } client)
+            return;
+        var kinds = Monster.All(client);
+        var content = NpcContent.Load(new Jondo.Wakfu.Server.WakfuSettings().ContentFolder);
+        var guards = Assert.Single(content.Snares, s => s.World == 953 && s.Deed.Fight == 3604).Deed;
+        Assert.Equal(new[] { 3604, 3604, 3602 }, guards.With);
+        Assert.Equal(5, guards.Starts.Count);
+        var ush = Assert.Single(content.Snares, s => s.World == 954 && s.Deed.Fight == 3603).Deed;
+        Assert.Equal(2, ush.Starts.Count);
+        Assert.Equal(1800, kinds[3603].MinLevel);
+        MonsterGroup Encounter(int world, int kind) => new(-2, new MonsterArea(world, 0, 0, 1, 1, [kind]),
+            [new WorldMonster(-1, kinds[kind], kinds[kind].MinLevel, new Place(world, 0, 0, 0))]);
+        Assert.True(Fight.SoloEncounter(Encounter(954, 3603)));
+        Assert.False(Fight.SoloEncounter(Encounter(953, 3603)));
+        Assert.False(Fight.SoloEncounter(Encounter(954, 3604)));
+    }
+
+    [Fact]
+    public void Mishell_requires_the_shell_after_the_cave_fight()
+    {
+        if (MapTests.Client is not { } client)
+            return;
+        var shell = new WorldElements(client).Of(1138)[27548];
+        var step = Activable.All(client)[int.Parse(shell.Parameter)].Actions.SelectMany(a => a.Groups)
+            .SelectMany(g => g.Steps).Single(s => s.Id == 2793);
+        Assert.Equal(new[] { 6748 }, Jondo.Wakfu.Server.Quests.DeviceHandler.GuardedGoals(step));
+        var quests = Jondo.Wakfu.Server.Quests.QuestContent.Load(new Jondo.Wakfu.Server.WakfuSettings().ContentFolder);
+        Assert.False(quests.Ends.ContainsKey(9717));
+        Assert.Equal(6749, quests.Ends[9670]);
+        Assert.True(quests.Goals[6749].IndividualHandIn);
+        Assert.Equal(1, quests.Goals[6749].Items[21601]);
+    }
+
+    [Fact]
+    public void Hadibals_barrels_only_defeat_the_matching_guard_inside_the_ring()
+    {
+        if (MapTests.Client is not { } client)
+            return;
+        var kinds = Monster.All(client);
+        var spells = new FightSpells(new SpellBook(client), kinds);
+        Place at = new(948, 7, -15, 0);
+        var player = new Challenger(1, ActorKind.Player, 1, 65, at) { Health = 600 };
+        var deed = Assert.Single(NpcContent.Load(new Jondo.Wakfu.Server.WakfuSettings().ContentFolder).Snares, s => s.World == 948 && s.Zone == 25149).Deed;
+        int[] breeds = [deed.Fight, .. deed.With];
+        Assert.Equal(new[] { 3595, 3596, 3597 }, breeds);
+        var enemies = breeds.Select((kind, i) => spells.Of(kinds[kind], 70, -1 - i,
+            at with { X = deed.Starts[i + 1][0], Y = deed.Starts[i + 1][1] })).ToList();
+        var fight = new Fight(1, new Arena(at, new WorldMaps(client)), [player], enemies, new HandClock(), _ => Task.CompletedTask, startsInPlace: true)
+        {
+            Against = new MonsterGroup(-4, new MonsterArea(948, 7, -15, 1, 1, breeds), [])
+                { Ordeal = new Ordeal { Starts = deed.Starts } }
+        };
+        var hero = fight.Fighters[0];
+        fight.OpenHideout();
+        void Hit(Fighter target) => fight.Hurt(hero, target, Puzzle.Marking, 9999, new Happening(new HashSet<int>(), hero, target));
+        for (int i = 0; i < 3; i++)
+        {
+            var guard = fight.Fighters.Single(f => f.Who.Breed == breeds[i]);
+            var barrel = fight.Zones.Single(z => z.Row.Id == 903 + 2 * i);
+            Hit(guard);
+            Hit(barrel.Body);
+            Assert.True(guard.Alive);
+            Assert.Contains(barrel, fight.Zones);
+            guard.Cell = new(barrel.Cell.X + 1, barrel.Cell.Y + 1, 0);
+            new SpellRun(fight, spells.Of([4775], 65).Single()).Go(hero, barrel.Cell);
+            Assert.False(guard.Alive);
+            Assert.DoesNotContain(barrel, fight.Zones);
+        }
+    }
+
+    [Fact]
     public void Quarantine_requires_three_separate_rounds_of_nearby_beer()
     {
         if (MapTests.Client is not { } client)

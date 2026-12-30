@@ -133,10 +133,11 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         zone.Row.Effects.Select(spell.EffectOf).Any(row => row is not null && row.Criterion.Contains($"{effect})", StringComparison.Ordinal));
 
     /// <summary>Something left on the ground acts on somebody.</summary>
-    public void Act(Zone zone, Fighter fighter)
+    /// <param name="at">Where, when it is neither where it always acts nor where that one is.</param>
+    public void Act(Zone zone, Fighter fighter, Cell? at = null)
     {
         foreach (SpellEffect effect in zone.Row.Effects.Select(spell.EffectOf).OfType<SpellEffect>())
-            Run(effect, new Scene(zone.Caster, zone.ActsWhereItIs ? zone.Cell : fighter.Cell, fighter, zone.Level, From: zone), Deepest);
+            Run(effect, new Scene(zone.Caster, at ?? (zone.ActsWhereItIs ? zone.Cell : fighter.Cell), fighter, zone.Level, From: zone), Deepest);
     }
 
     private Outcome Run(SpellEffect effect, Scene scene, int deep, bool certain = false, bool screened = false, bool due = false)
@@ -228,8 +229,9 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         bool CanGo(Fighter target) => effect.Waits || screened && target == scene.Target || Allows(effect, scene, target);
         EffectTargets who = effect.Targets & ~EffectTargets.EvenHidden;
         // A state on an object (and its listeners) belongs to that object alone,
-        // even if someone can stand on its cell. Ordinary area hits still reach occupants.
-        if (scene.Target is { Who.Kind: ActorKind.Ground } body && who == EffectTargets.InArea
+        // even if someone can stand on its cell. Ordinary area hits still reach occupants. And so does what comes to somebody that its spell
+        // has just brought there and acts for: whoever Vampyrmortis takes to the platform.
+        if (scene.Target is { Who.Kind: ActorKind.Ground } body && !(scene.IsHanded && scene.Caster is { Who.Kind: not ActorKind.Ground } brought && brought.Cell == body.Cell) && who == EffectTargets.InArea
             && effect.Area == AreaShape.Point && (effect.Action == EffectAction.PutState || effect.Waits && scene.State?.Holder == body
                 // An aura is always where its bearer is: what is grouped for the aura is not done once more for the bearer.
                 || EffectAction.Gathers(effect.Action) && fight.Zones.Any(zone => zone.Body == body && zone.Carrier is not null)))
@@ -317,6 +319,7 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
             && !(Has(EffectTargets.AreaOwner) && scene.From?.Caster != fighter)
             && !(Has(EffectTargets.NotAreaOwner) && (scene.From is not { } from || from.Caster == fighter))
             && !(Has(EffectTargets.KnockedOut) && fighter.Alive)
+            && !(Has(EffectTargets.OnTheGround) && area && fight.ZoneOf(fighter) is not ({ Blocks: true } or { Hides: true }))
             && !(Has(EffectTargets.InPlay) && (area || !fighter.Present))
             && !(Has(EffectTargets.OriginalController) && fighter != FightQuestions.Player(caster))
             && !Has(EffectTargets.OnlySomethingElse);
@@ -544,7 +547,7 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
     private bool Eligible(SpellEffect effect, Fighter target) => !target.Gone
         && (target.Alive || EffectAction.Gathers(effect.Action) || effect.Action is EffectAction.Raise or EffectAction.Capture)
         && (target.Who.Kind != ActorKind.Ground || EffectAction.IsForAreas(effect.Action)
-            || effect.DamageElement != null && fight.Zones.Any(z => z.Row.Id == 630 && z.Body == target));
+            || effect.DamageElement != null && (fight.ZoneOf(target) is { CanBeBroken: true } || fight.Arena.World == 948 && fight.ZoneOf(target)?.Row.Id is 903 or 905 or 907));
 
     /// <summary>The first of the steps of <see cref="OnTarget"/>: what comes before an effect is worked out, and how much it is. Nothing when it is not for that target.</summary>
     private Happening? WorkedOut(SpellEffect effect, Scene scene, Fighter target)
@@ -787,6 +790,14 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
                 return fight.ShowSet(caster, target, effect, target.Health, false);
             case EffectAction.PlaysItself or EffectAction.Link or EffectAction.DeathScript:
                 Keep(effect, scene, target, effect.Action == EffectAction.PlaysItself ? Math.Sign(Math.Max(0, amount)) : amount, turns);
+                return 0;
+            case EffectAction.OrderAboutCell or EffectAction.OrderAboutSomebody:
+                // One that is not for so many turns is for the one being played.
+                fight.Stay(new Lasting(fight.NextNumber(), effect, caster, target, turns == 0 ? 1 : turns)
+                {
+                    Value = amount, Source = scene.State, From = scene.From, EndsWithTurn = effect.EndsWithTurn || turns == 0, Level = scene.Level, Shown = false,
+                    Goal = effect.Action == EffectAction.OrderAboutCell ? scene.Cell : null,
+                });
                 return 0;
             case EffectAction.LendSpell when spell.SpellOf(ValueOf(effect, 2, scene.Level) ?? 0, ValueOf(effect, 3, scene.Level) is > 0 and var given ? given : target.Who.Level) is { } lent:
                 Keep(effect, scene, target, amount, turns, lent with { Uid = lent.Id },

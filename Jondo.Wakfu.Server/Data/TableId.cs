@@ -7,6 +7,7 @@ public enum TableId
     AchievementVariable = 2,
     AreaEffect = 4,
     Boat = 8,
+    BoatLink = 9,
     LevelGain = 16,
     Offering = 22,
     ClientEvent = 18,

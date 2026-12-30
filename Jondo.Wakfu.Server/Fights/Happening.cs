@@ -114,6 +114,15 @@ public static class FightEvent
     /// <summary>Somebody pushed is stopped by something, and what it loses for it.</summary>
     public const int Collision = 204, LossByCollision = 2254;
 
+    /// <summary>
+    /// Something is put down on the ground; what has a body is broken by blows; and anything goes from it, once it is no longer there. The client only has their numbers: what
+    /// they are is told by the rows that wait for them (Vampyrmortis lets go when its platform is broken, and Robowl goes on when none of his glyphs is left).
+    /// </summary>
+    public const int PutDown = 1035, Broken = 1033, Cleared = 1036;
+
+    /// <summary>Somebody comes back from being knocked out.</summary>
+    public const int ComesBack = 1011;
+
     /// <summary>The fight begins, before its first round; somebody has fallen, and somebody will not come back.</summary>
     public const int FightStart = 1028, KnockedOut = 1013, OutOfPlay = 1012;
 

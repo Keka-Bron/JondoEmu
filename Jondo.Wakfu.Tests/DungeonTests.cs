@@ -321,6 +321,49 @@ public sealed class DungeonTests : IAsyncLifetime
         Assert.False(_server.Doors.Lets(side, [side.Character.Place, side.Character.Place with { Y = -12 }, side.Character.Place with { Y = -13 }]));
     }
 
+    /// <summary>The curse of the Soft Oak goes from its trunk to its arms and back: without them it could not be lifted. In the other rooms they come by lot.</summary>
+    [Theory]
+    [InlineData(202, 4874)]
+    [InlineData(1454, 5800)]
+    public void The_Soft_Oak_has_its_two_arms_and_nobody_else(long world, int trunk)
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        var areas = new Dungeons(folder, new WorldMaps(folder), Monster.All(folder), new WakfuSettings().ContentFolder).AreasOf(world);
+        Assert.Equal([trunk, trunk + 1, trunk + 2], areas[^1].Monsters);
+        Assert.True(areas[^1].Together);
+        Assert.All(areas.SkipLast(1), area => Assert.True(area.Monsters.Count > 1 && !area.Together));
+    }
+
+    /// <summary>"To gain access to the next room, all players must stay alive": whoever does not manage it finds the room as it was.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_room_of_the_castle_of_Wagnar_only_lets_go_on_whoever_keeps_everybody_alive(bool alive)
+    {
+        const long castle = 330;
+        const int scene = 1349, kept = 10184, broken = 10181;
+        if (MapTests.Client is not { } folder)
+            return;
+        using FakeClient client = await EnterAsync(folder, castle, competitive: false);
+        WakfuConnection side = _server.Parts.Population.Everybody().Single();
+        Place place = side.Character!.Place;
+        MonsterGroups monsters = _server.Parts.Population.Monsters!;
+        DungeonPlan plan = monsters.Dungeons!.PlanOf(castle)!;
+        MonsterGroup Of(bool first) => monsters.With(place).First(group => group.Area.Room == plan.Entrances[0] == first);
+        MonsterGroup met = Of(first: true), next = Of(first: false);
+        client.Heard.Clear();
+        await _server.Parts.Fights.AttackAsync(side, next.Monsters[0].Id);
+        await client.WaitForAsync("VicinityChat");       // it is told why nothing happens
+        met.SomebodyFell = !alive;
+        await monsters.BeatenAsync(met);
+        WireReader told = await client.WaitForAsync("SceneMoment");
+        told.Bool();
+        Assert.Equal((alive ? kept : broken, scene), (told.Int(), told.Int()));
+        Assert.Equal(alive, _server.Doors.CanFight(next));
+        Assert.Equal(alive ? 0 : 1, monsters.With(place).Count(group => group.Area.Room == plan.Entrances[0]));
+    }
+
     /// <summary>Some gates have a picture of being open, and others nothing but the bars down in all their states.</summary>
     [Fact]
     public void Open_gates_are_seen_open_when_the_client_can_draw_it()

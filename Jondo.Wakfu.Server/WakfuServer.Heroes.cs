@@ -31,6 +31,29 @@ public sealed partial class WakfuServer
         await client.SendAsync(new KnownDungeonChests(month, _seasons.PlacesOf(own.AccountId, month)));
     }
 
+    /// <summary>
+    /// Whoever comes into the game has with it those it had when it left. The client asks for nothing and keeps nothing of it: it has a party
+    /// when it is told of one, as when a hero is taken along (cMn.addHeroToParty is only of its buttons).
+    /// </summary>
+    private async Task RejoinAsync(WakfuConnection client, IWakfuTraits traits, Companions.CompanionHandler companions)
+    {
+        if (client is not { IsSimulated: false, Greeted: false, Character: { } character })
+            return;
+        foreach (long member in traits.Starting(character.Id, Trait.With).OrderBy(each => each.Key, StringComparer.Ordinal).Select(each => each.Value).ToList())
+            if (!await companions.ComeBackAsync(client, member))
+                await _heroes.ComeBackAsync(client, member);
+    }
+
+    private static void Remember(WakfuConnection client, IReadOnlyList<long> with, IWakfuTraits traits)
+    {
+        if (client is not { IsSimulated: false, Character: { } character })
+            return;
+        foreach (string old in traits.Starting(character.Id, Trait.With).Keys)
+            traits.Forget(character.Id, old);
+        for (int place = 0; place < with.Count; place++)
+            traits.Set(character.Id, $"{Trait.With}{place}", with[place]);
+    }
+
     private void AddHeroes(IWakfuCharacters characters, PetHandler pets, LadderHandler ladders)
     {
         _lead = async (client, id) =>
@@ -70,7 +93,12 @@ public sealed partial class WakfuServer
             return false;
         IReadOnlyList<WakfuCharacter> with = _heroes.With(client);
         if (words.Length == 2 && with.FirstOrDefault(each => each.Name.Equals(words[1], StringComparison.OrdinalIgnoreCase)) is { } hero)
+        {
             await _lead(client, hero.Id);
+            // Its own buttons note the new one as the leader before they ask (SwitchHeroCommand.ix), and until then it does not hear of the
+            // guild of another, which its screen waits for (bmW.a, dcS): led from the chat it stayed dark. It notes it when it is on screen.
+            client.AsksAgain |= client.Changes;
+        }
         else
             await StaffCommands.SayAsync(client, with.Count == 0 ? Texts.NoHeroes(client.Language)
                 : Texts.HeroUsage(client.Language, string.Join(", ", with.Select(each => each.Name))));

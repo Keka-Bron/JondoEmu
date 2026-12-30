@@ -19,6 +19,19 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
 
     public WorldCopies Copies { get; } = new();
 
+    /// <summary>What is kept of each character, and so where it came from.</summary>
+    public IWakfuTraits? Traits { get; set; }
+
+    /// <summary>Ours: a bag is opened wherever one is, so that going into it or out of it is not coming from another world.</summary>
+    private void Note(WakfuConnection client, WakfuCharacter character, Place next)
+    {
+        if (character.Place.World == Homes.HavenBag.World || next.World == Homes.HavenBag.World)
+            return;
+        client.CameFrom = character.Place.World;
+        if (!client.IsSimulated)
+            Traits?.Set(character.Id, Trait.CameFrom, character.Place.World);
+    }
+
     /// <summary>The ground of the worlds, for whoever plays against the server from the same program.</summary>
     internal WorldMaps? Maps { get; set; }
 
@@ -47,6 +60,29 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
     public Func<long, int> PhoenixOf { get; set; } = _ => -1;
     public Func<long, IReadOnlyDictionary<int, Shortcut>> ShortcutsOf { get; set; } = _ => new Dictionary<int, Shortcut>();
     public Func<long, bool> LearnsFaster { get; set; } = _ => true;
+
+    /// <summary>How much somebody has made of life, less what it has destroyed.</summary>
+    public int GaugeOf(long character) => (int)(Traits?.Of(character, Trait.Gauge) ?? 0);
+
+    /// <summary>A player has made something live, or destroyed it, and its heroes with it when they were there too.</summary>
+    public async Task WeighAsync(WakfuConnection client, int change, IEnumerable<WakfuCharacter> heroes)
+    {
+        if (client.Character is not { } own || Traits is not { } traits || change == 0)
+            return;
+        foreach (WakfuCharacter each in heroes.Prepend(own))
+        {
+            int before = GaugeOf(each.Id), now = before;
+            for (int act = 0; act < Math.Abs(change); act++)
+                now = WakfuGauge.After(now, Math.Sign(change));
+            if (now == before)
+                continue;
+            traits.Set(each.Id, Trait.Gauge, now);
+            var told = new WakfuGaugeNow(each.Id, now);
+            await client.SendAsync(told);
+            if (each.Id == own.Id)
+                await population.TellAroundAsync(client, told);
+        }
+    }
     public Func<WakfuCharacter, Place> Back { get; set; } = character => character.Place;
 
     /// <summary>Where a character still is, when a fight has kept its place while its player was away; null when none has.</summary>
@@ -112,6 +148,7 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
     public async Task EnterAsync(WakfuConnection client, WakfuCharacter character)
     {
         client.IsWelcome = false;
+        client.CameFrom = client.IsSimulated ? null : Traits?.Of(character.Id, Trait.CameFrom);
         if (character.IsNew)
         {
             character = character with { IsNew = false };
@@ -137,7 +174,7 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
                 characters.Save(character);
             }
         }
-        CharacterSheet sheet = Complete(character, client.Belongings, builds) with { Outfit = client.Outfit, Quests = quests.Open(client, character.Id), Scores = ScoresOf(character.Id), Rank = RankOf(character), Ballot = BallotOf(character) };
+        CharacterSheet sheet = Complete(character, client.Belongings, builds) with { Outfit = client.Outfit, Quests = quests.Open(client, character.Id), Scores = ScoresOf(character.Id), Rank = RankOf(character), Ballot = BallotOf(character), CameFrom = client.CameFrom };
         sheet = sheet with { Pet = PetHandler.Of(client).Pet?.Pet, Mount = PetHandler.Of(client).Mount?.Pet };
         await client.SendAsync(ClockOf(Rules().Calendar));
         await client.SendAsync(new AccountKamas(items.Kamas(character.AccountId)));
@@ -154,7 +191,7 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
     /// <summary>A character with all that it carries, wears and knows.</summary>
     private CharacterSheet Complete(WakfuCharacter character, Belongings? belongings, CharacterBuilds builds)
     {
-        CharacterSheet sheet = SheetOf(character) with { Bags = belongings?.Sheets ?? [], QuestItems = belongings?.QuestItems ?? new Dictionary<int, int>(), Worn = builds.Seen, Outfit = OutfitOf(character), HavenBag = HavenBagOf(character), Gobgob = GobgobOf(character)?.Sheet, Phoenix = PhoenixOf(character.Id), Shortcuts = ShortcutsOf(character.Id), LearnsFaster = LearnsFaster(character.Id), DungeonRecords = RecordsOf(character.Id), Lineage = LineageOf(character, builds, quests.LogOf(character.Id)) };
+        CharacterSheet sheet = SheetOf(character) with { WakfuGauge = GaugeOf(character.Id), MapMarks = quests.MapMarksOf(character.Id), Bags = belongings?.Sheets ?? [], QuestItems = belongings?.QuestItems ?? new Dictionary<int, int>(), Worn = builds.Seen, Outfit = OutfitOf(character), HavenBag = HavenBagOf(character), Gobgob = GobgobOf(character)?.Sheet, Phoenix = PhoenixOf(character.Id), Shortcuts = ShortcutsOf(character.Id), LearnsFaster = LearnsFaster(character.Id), DungeonRecords = RecordsOf(character.Id), Lineage = LineageOf(character, builds, quests.LogOf(character.Id)) };
         if (Challengers is { } challengers)
             sheet = sheet with { Health = challengers.HealthOf(character, builds) };
         return Spells is { } book ? sheet with { Spells = SpellDeck.Of(book, character.Breed, LevelOf(character), builds.All, PlayerQuestions.LineagesOf(quests.LogOf(character.Id))) } : sheet;
@@ -163,6 +200,7 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
     /// <summary>What the others see of a character that is not the one its player leads.</summary>
     public CharacterSheet LookOf(WakfuCharacter character, CharacterBuilds builds) => SheetOf(character) with
     {
+        WakfuGauge = GaugeOf(character.Id),
         Worn = builds.Seen, Outfit = OutfitOf(character), LoweredLevel = builds.Current.Level is int level && level > 0 && level < LevelOf(character) ? level : 0,
         Pet = PetHandler.Of(builds).Pet?.Pet, Mount = PetHandler.Of(builds).Mount?.Pet, Lineage = LineageOf(character, builds),
     };
@@ -225,6 +263,7 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
         if (!sameWorld)
         {
             client.DigSite = null;
+            Note(client, character, place);
             Remember(client);
             await Parting(client);
             await population.LeaveAsync(client, stays: true);
@@ -260,7 +299,7 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
             }
             await LowerAsync(client);
             client.AwaitingWorldLoad = true;
-            await client.SendAsync(new EnterWorld(SheetOf(character).ForItsPosition()) { Difficulty = client.Run?.Sheet ?? new(), Protectors = ProtectorsIn(character.Place.World) });
+            await client.SendAsync(new EnterWorld((SheetOf(character) with { CameFrom = client.CameFrom }).ForItsPosition()) { Difficulty = client.Run?.Sheet ?? new(), Protectors = ProtectorsIn(character.Place.World) });
         }
     }
 

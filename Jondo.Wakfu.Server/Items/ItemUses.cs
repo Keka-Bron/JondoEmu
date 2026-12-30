@@ -16,7 +16,7 @@ public sealed partial class ItemUses(ItemHandler items, LooksHandler looks, Ques
     /// <summary>What an item does, by the client's numbers. Those that are not here nobody does yet.</summary>
     internal static class Use
     {
-        public const int Seed = 2, Kamas = 8, Teleport = 9, Title = 10, Emote = 13, DoEmote = 17, Quest = 18, Merge = 20, HavenBagLook = 21, Experience = 23, SplitSet = 26,
+        public const int Seed = 2, Scene = 7, Kamas = 8, Teleport = 9, Title = 10, Emote = 13, DoEmote = 17, Quest = 18, Merge = 20, HavenBagLook = 21, Experience = 23, SplitSet = 26,
             LootList = 28, Home = 31, Restat = 33, Dig = 34, Items = 36, Bomb = 38, Companion = 39, Change = 43, Recipe = 53, Recipes = 55, Convert = 57, Cosmetic = 59, Furniture = 61, Creature = 62, RanchBuilding = 63;
     }
 
@@ -25,6 +25,12 @@ public sealed partial class ItemUses(ItemHandler items, LooksHandler looks, Ques
 
     private IReadOnlyDictionary<int, LootList> _loot = new Dictionary<int, LootList>();
     private IReadOnlyDictionary<int, Recipe> _recipes = new Dictionary<int, Recipe>();
+
+    /// <summary>The scene of the scrolls that leave a nation: its script says what for, and its second moment tells the player.</summary>
+    private const int Neutral = 2318, IsNeutral = 19332;
+
+    /// <summary>Makes somebody neutral again.</summary>
+    public Func<WakfuConnection, Task> LeaveNation { get; set; } = _ => Task.CompletedTask;
 
     /// <summary>Takes somebody to the statue it comes back to life at.</summary>
     public Func<WakfuConnection, Task> GoHome { get; init; } = _ => Task.CompletedTask;
@@ -102,6 +108,11 @@ public sealed partial class ItemUses(ItemHandler items, LooksHandler looks, Ques
         int first = numbers.FirstOrDefault();
         return action.Kind switch
         {
+            Use.Scene when first == Neutral && user == client.Character?.Id && client.Character.Nation != 0 && Holds(client, kind.ToUse) => async () =>
+            {
+                await LeaveNation(client);
+                await client.SendAsync(new SceneMoment(Neutral, IsNeutral));
+            },
             Use.Kamas when first > 0 => () => items.PayAsync(client, first),
             Use.Teleport when Place.Read(action.Values) is { } place => () => worlds.TravelAsync(client, place),
             Use.Title when !looks.Knows(client, CosmeticKind.Title, first) => () => looks.LearnAsync(client, CosmeticKind.Title, first),

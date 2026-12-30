@@ -25,7 +25,7 @@ public static class WakfuMove
 
     /// <summary>Tables of the accounts, where what is already there stays.</summary>
     private static readonly string[] OfAccounts =
-        ["WakfuCrafts", "WakfuArtisans", "WakfuChestTabs", "WakfuContacts", "WakfuContactNotes", "WakfuLessons", "WakfuUnseen", "WakfuPresets", "WakfuPacts", "WakfuSecured", "WakfuRanches"];
+        ["WakfuCrafts", "WakfuArtisans", "WakfuCraftFees", "WakfuChestTabs", "WakfuContacts", "WakfuContactNotes", "WakfuLessons", "WakfuUnseen", "WakfuPresets", "WakfuPacts", "WakfuSecured", "WakfuRanches"];
 
     /// <returns>How many characters came; none when that world had been brought before or had nobody.</returns>
     public static int Bring(string fromConnection, string toConnection)

@@ -44,6 +44,9 @@ public sealed partial class NationHandler : IAsyncDisposable
 
     public Func<long, (long Id, string Name)> GuildOf { get; set; } = _ => (0, "");
 
+    /// <summary>How somebody is between stasis and wakfu, from -1 to 1.</summary>
+    public Func<long, double> GaugeOf { get; set; } = _ => 0;
+
     /// <summary>When the last election of a nation began: they go by a date of ours, or by when its last governor was put out.</summary>
     private DateTimeOffset ElectionAt(int nation)
     {
@@ -135,7 +138,7 @@ public sealed partial class NationHandler : IAsyncDisposable
         if (characters.Find(id) is not { } character)
             return null;
         var (guild, name) = GuildOf(id);
-        return new Citizen(id, character.Name, character.Breed, character.Sex, character.Appearance) { Guild = guild, GuildName = name, Score = store.ScoresOf(id).GetValueOrDefault(nation) };
+        return new Citizen(id, character.Name, character.Breed, character.Sex, character.Appearance) { Guild = guild, GuildName = name, Score = store.ScoresOf(id).GetValueOrDefault(nation), Gauge = (float)GaugeOf(id) };
     }
 
     private Candidate[] CandidatesOf(int nation) =>
@@ -297,6 +300,44 @@ public sealed partial class NationHandler : IAsyncDisposable
         log($"character {character.Id} is a citizen of {nation} now");
         await ArriveAsync(client);
         await Joined(client);
+    }
+
+    /// <summary>What else somebody loses with its nation.</summary>
+    public Func<WakfuConnection, Task> Lost { get; set; } = _ => Task.CompletedTask;
+
+    /// <summary>
+    /// Somebody is neutral again, to stay so or to choose another nation at the board. As who does the papers says in the client, it loses all
+    /// that it has done for the nations. Ours: whoever governs leaves that too, and who had the most votes after it, if anybody, follows it.
+    /// </summary>
+    public async Task LeaveAsync(WakfuConnection client)
+    {
+        if (client.Character is not { Nation: not 0 and var nation } character)
+            return;
+        client.Character = character = character with { Nation = 0 };
+        characters.Save(character);
+        await LeftAsync(client, nation);
+    }
+
+    /// <summary>What comes with it for whoever has left a nation already.</summary>
+    public async Task LeftAsync(WakfuConnection client, int nation)
+    {
+        if (client.Character is not { } character)
+            return;
+        long rank = RankOf(character with { Nation = nation });
+        store.Leave(nation, character.Id);
+        log($"character {character.Id} leaves nation {nation}");
+        await Lost(client);
+        var now = new CitizenScore(character.Id, store.ScoresOf(character.Id));
+        await client.SendAsync(now);
+        await population.TellAroundAsync(client, now);
+        await Joined(client);                            // first, or its client takes what the nations are to one another for news of its own
+        await ArriveAsync(client);
+        if (rank == 0)
+            return;
+        if (rank != Minister.Governor)
+            await TellAsync(nation, new MinisterGone(character.Id, character.Name, rank));
+        await TellAsync(nation, NationsNow);
+        await TellAsync(nation, GovernmentOf(nation));
     }
 
     /// <summary>Tells a player how the nations are.</summary>

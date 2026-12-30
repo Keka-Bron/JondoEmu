@@ -58,6 +58,9 @@ public sealed class Lasting(long uid, SpellEffect effect, Fighter caster, Fighte
     /// <summary>What the clients are told of it besides its amount.</summary>
     public IReadOnlyList<(int Field, long Value)> Detail { get; init; } = [];
 
+    /// <summary>The cell an order is about.</summary>
+    internal Jondo.Wakfu.Protocol.Messages.Cell? Goal { get; init; }
+
     /// <summary>What it keeps on the ground, if it does.</summary>
     internal Zone? Zone { get; init; }
 

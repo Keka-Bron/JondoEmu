@@ -51,18 +51,21 @@ public sealed record Citizen(long Id, string Name, int Breed, byte Sex, byte[] A
     /// <summary>What it has done for its nation.</summary>
     public int Score { get; init; }
 
+    /// <summary>Its gauge between stasis and wakfu, from -1 to 1: voters see it.</summary>
+    public float Gauge { get; init; }
+
     internal static void Text(WireWriter writer, string text)
     {
         byte[] bytes = Encoding.UTF8.GetBytes(text);
         writer.Short(bytes.Length).Raw(bytes);
     }
 
-    /// <summary>What comes after its guild; nobody fights for a nation yet.</summary>
+    /// <summary>What comes after its class.</summary>
     internal void WriteRest(WireWriter writer)
     {
         writer.Long(Guild);
         Text(writer, GuildName);
-        writer.Int(Score).Float(0).Short(Appearance.Length).Raw(Appearance);
+        writer.Int(Score).Float(Gauge).Short(Appearance.Length).Raw(Appearance);
     }
 }
 

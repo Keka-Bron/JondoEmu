@@ -67,6 +67,9 @@ public interface IWakfuNations
     /// <summary>The government and what was thought of it are over.</summary>
     void Dissolve(int nation);
 
+    /// <summary>Somebody is of no nation any more: all that it had done for any is forgotten, and it governs and stands no longer.</summary>
+    void Leave(int nation, long characterId);
+
     /// <summary>What a nation is or wants to be with others, which are its enemies when nothing is said: 1 allies.</summary>
     /// <param name="wanted">What it has asked for, or what there is.</param>
     IReadOnlyDictionary<int, int> Links(int nation, bool wanted);
@@ -251,6 +254,14 @@ public sealed class SqliteNations : IWakfuNations
         tx.Commit();
         return removed;
     }
+
+    public void Leave(int nation, long characterId) => Run("""
+        DELETE FROM WakfuMinisters WHERE Nation = $nation AND (Character = $character OR EXISTS (SELECT 1 FROM WakfuGovernors WHERE Nation = $nation AND Character = $character));
+        DELETE FROM WakfuOpinions WHERE Nation = $nation AND EXISTS (SELECT 1 FROM WakfuGovernors WHERE Nation = $nation AND Character = $character);
+        DELETE FROM WakfuGovernors WHERE Nation = $nation AND Character = $character;
+        DELETE FROM WakfuCandidates WHERE Nation = $nation AND Character = $character;
+        DELETE FROM WakfuCitizens WHERE Character = $character;
+        """, ("$nation", nation), ("$character", characterId));
 
     public void Dissolve(int nation) =>
         Run("DELETE FROM WakfuMinisters WHERE Nation = $nation; DELETE FROM WakfuOpinions WHERE Nation = $nation", ("$nation", nation));

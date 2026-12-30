@@ -175,6 +175,16 @@ public sealed class CompanionHandler(IWakfuCompanions store, IWakfuCharacters ch
         await client.SendAsync(new FollowerAnswer(error));
     }
 
+    /// <summary>One that went with its player when it left the game goes with it again.</summary>
+    /// <returns>False when it is none of its companions.</returns>
+    public async Task<bool> ComeBackAsync(WakfuConnection client, long member)
+    {
+        if (client.Character is not { } character || store.Of(character.AccountId).FirstOrDefault(each => each.MemberId == member) is not { } companion)
+            return false;
+        await parties.FollowAsync(client, member, PartyMember.Pack(SheetOf(client, companion)));
+        return true;
+    }
+
     /// <summary>Those who go to fight beside a player.</summary>
     public IReadOnlyList<Challenger> FightersOf(WakfuConnection client)
     {

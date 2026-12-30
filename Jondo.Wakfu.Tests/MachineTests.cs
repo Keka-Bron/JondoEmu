@@ -73,6 +73,56 @@ public sealed class MachineTests : IAsyncLifetime
             Assert.True(exchange.Wants.All(each => each.Quantity >= 0) && exchange.Gives.All(each => each.Quantity > 0) && exchange.Kamas >= 0, $"{exchange.Id}"));
     }
 
+    /// <summary>One thing is bought at each of the machines that stand somewhere, by somebody who has what it asks for.</summary>
+    [Fact]
+    public async Task Something_can_be_bought_at_every_machine_that_stands_somewhere()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        const int account = 3, rich = 1_000_000_000;
+        var elements = new WorldElements(folder);
+        var machines = ExchangeMachine.All(folder);
+        var standing = elements.Worlds().SelectMany(world => elements.Of(world).Values.Where(each => each.Kind == ElementKind.ExchangeMachine && Scenery.IsShown(each) && each.Usable)
+            .Select(each => (World: world, Element: each, Machine: machines.GetValueOrDefault(int.Parse(each.Parameter))))).Where(each => each.Machine is not null).DistinctBy(each => each.Machine!.Id)
+            .Where(each => !each.Machine!.Exchanges.Values.All(offer => offer.When.Contains("beta.mode") || offer.When.Contains("GetNationId()"))).ToList();   // of the trials and of the staff, and of the citizens
+        Assert.True(standing.Count > 60, $"only {standing.Count}");
+        long id = _store.Add(new WakfuCharacter(0, account, "Selmaris", 8, [1, 2], new Place(Tavern, 72, -11, 0)) { IsNew = false, Experience = Experience.Of(230) })!.Id;
+        _store.Storage.Items.Pay(account, rich);
+        (FakeClient client, _) = await FakeClient.ArriveAsync(_server.Port, "one");
+        using (client)
+        {
+            await client.SayAsync("CharacterSelectionRequest", Channel, new WireWriter().Long(id).LongText("Selmaris").ToArray());
+            await client.WaitForAsync("EnterWorld");
+            await client.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+            await client.WaitForAsync("ActorSpawnPhase");
+            await client.WaitForAsync("ActorSpawnPhase");             // once it is all told
+            WakfuConnection player = _server.Parts.Population.Everybody().Single(each => each.Character?.Id == id);
+            List<string> dead = [];
+            foreach (var (world, element, machine) in standing)
+            {
+                // Those that ask for a rank, a quest or a nation have their own tests; here only what anybody could have.
+                if (machine!.Exchanges.Values.Where(each => _server.Parts.Quests.QuestionsOf(player)!.Holds(each.When) && each.Gives.Count > 0).MinBy(each => each.Wants.Sum(want => want.Quantity)) is not { } offer)
+                {
+                    dead.Add($"{machine.Id} asks for {machine.Exchanges.Values.First().When}");
+                    continue;
+                }
+                player.Character = player.Character! with { Place = new Place(world, element.X, element.Y, element.Altitude) };
+                foreach (OwnedItem old in player.Belongings!.Bags.SelectMany(bag => player.Belongings.In(bag.Uid)).ToList())
+                    player.Belongings.Remove(old.Uid);
+                foreach (var (kind, quantity) in offer.Wants.Where(each => each.Quantity > 0))
+                    player.Belongings.Add(kind, quantity, out _);
+                int[] had = [.. offer.Gives.Select(each => player.Belongings.Count(each.Item))];
+                bool Got() => offer.Gives.Zip(had).All(each => player.Belongings.Count(each.First.Item) > each.Second);
+                await client.SayAsync("MachineExchangeRequest", WorldChannel, new WireWriter().Int(machine.Id).Long(element.Id).Int(offer.Id).Short(1).Long(id).ToArray());
+                for (int wait = 0; wait < 50 && !Got(); wait++)
+                    await Task.Delay(10);
+                if (!Got())
+                    dead.Add($"{machine.Id} in {world} at {element.X},{element.Y} does not give {string.Join(',', offer.Gives.Select(each => each.Item))} for {string.Join(',', offer.Wants)} [{offer.When}] {offer.Kamas}");
+            }
+            Assert.True(dead.Count == 0, string.Join("\n", dead));
+        }
+    }
+
     /// <summary>What machines ask of the guild, of the troupe, of the fights between players and of the wardrobe; each used to be answered no.</summary>
     [Fact]
     public async Task Machines_ask_about_guild_troupe_merit_and_cosmetics()
@@ -85,7 +135,7 @@ public sealed class MachineTests : IAsyncLifetime
         _store.Storage.Guilds.Save(new Guild(1, "The Loose Cogs", 7)
         {
             Ranks = [new GuildRankSheet(1_001, "Best", 0, 0), new GuildRankSheet(1_002, "Worst", 0, 1)], Members = [new GuildMemberSheet(id, account, "Selmaris", 1_001, 0, 0, 8, false)],
-            Bonuses = [new GuildBonusSheet(standards, 1, 1), new GuildBonusSheet(notLearnt, 1, 0)],
+            Bonuses = [new GuildBonusSheet(standards, 1, 1), new GuildBonusSheet(notLearnt, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), 0)],
         });
         _store.Storage.Pacts.Save(new MeritRecord(id) { Merit = second, Name = "Selmaris" });
         _store.Storage.Looks.Learn(account, Lesson.Cosmetic + (int)CosmeticKind.Finisher, finisher);

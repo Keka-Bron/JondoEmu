@@ -13,9 +13,13 @@ public sealed partial class Travels(WorldEntry worlds, WalkHandler walks, Scener
 
     private readonly Dictionary<ElementKind, IReadOnlyDictionary<int, Station>> _stations = [];
 
-    /// <summary>What takes money, and things, from a player.</summary>
-    public Func<WakfuConnection, int, Task<bool>>? PayAsync { get; set; }
-    public Func<WakfuConnection, int, int, Task>? TakeAsync { get; set; }
+    private IReadOnlyList<BoatLink> _sailings = [];
+
+    /// <summary>What takes money, and things, from a player: for each of those that it leads.</summary>
+    public Items.ItemHandler? Items { get; init; }
+
+    /// <summary>Whether somebody meets a condition of the client's tables.</summary>
+    public Func<WakfuConnection, string, bool> Meets { get; set; } = (_, _) => true;
 
     /// <summary>Told of whoever goes through a teleporter, by its number.</summary>
     public Func<WakfuConnection, long, Task>? UsedAsync { get; set; }
@@ -26,6 +30,7 @@ public sealed partial class Travels(WorldEntry worlds, WalkHandler walks, Scener
         _stations[ElementKind.Zaap] = Station.Zaaps(folder).ToDictionary(station => station.Id);
         _stations[ElementKind.Drago] = Station.Dragos(folder).ToDictionary(station => station.Id);
         _stations[ElementKind.Boat] = Station.Boats(folder).ToDictionary(station => station.Id);
+        _sailings = [.. BoatLink.All(folder)];
         _teleporters = Teleporter.All(folder);
     }
 
@@ -102,7 +107,8 @@ public sealed partial class Travels(WorldEntry worlds, WalkHandler walks, Scener
             return;
         }
 
-        if (exit.Item > 0 && (client.Belongings?.Count(exit.Item) ?? 0) < exit.Quantity)
+        var asked = exit is { Item: > 0, Quantity: > 0 } ? Items?.ForAll(client, exit.Item, exit.Quantity) : [];
+        if (asked is null)
         {
             log($"character {client.Character?.Id} has no {exit.Quantity} of item {exit.Item} to go through {request.ElementId}");
             return;
@@ -120,10 +126,10 @@ public sealed partial class Travels(WorldEntry worlds, WalkHandler walks, Scener
             await StaffCommands.SayAsync(client, Texts.NoWayBack(client.Language));
             return;
         }
-        if (exit.Kamas > 0 && PayAsync is { } pay && !await pay(client, exit.Kamas))
+        if (exit.Kamas > 0 && Items is { } purse && !await purse.PayAsync(client, -exit.Kamas * Math.Max(1, purse.AllOf(client).Count())))
             return;
-        if (exit is { Item: > 0, TakesItem: true } && TakeAsync is { } take)
-            await take(client, exit.Item, exit.Quantity);
+        if (exit.TakesItem && Items is { } items)
+            await items.TakeAsync(client, asked);
         if (UsedAsync is { } used)
             await used(client, element.Id);
         await LandAsync(client, destination, request);
@@ -158,6 +164,12 @@ public sealed partial class Travels(WorldEntry worlds, WalkHandler walks, Scener
             return Task.CompletedTask;
         }
 
+        if (!MayTravel(client, from, stations.GetValueOrDefault((int)from.Id), to))
+        {
+            log($"character {client.Character?.Id} may not travel from {request.FromId} to {request.ToId}");
+            return Task.CompletedTask;
+        }
+
         long world = to.World ?? client.Character!.Place.World;
         if (scenery.Elements?.Of(world).GetValueOrDefault(to.Id) is not { } station)
         {
@@ -167,6 +179,17 @@ public sealed partial class Travels(WorldEntry worlds, WalkHandler walks, Scener
 
         return LandAsync(client, new Place(world, to.X, to.Y, station.Altitude));
     }
+
+    /// <summary>
+    /// Whether somebody can make a trip, as its client has it (bUa, bUd and bUf): there are only boats between those that a link joins, which
+    /// has its conditions; a zaap asks whoever comes to it, and a drago whoever leaves from it.
+    /// </summary>
+    private bool MayTravel(WakfuConnection client, WorldElement from, Station? here, Station to) => from.Kind switch
+    {
+        ElementKind.Boat => _sailings.Any(link => link.Joins(from.Id, to.Id) && Meets(client, link.Criterion) && Meets(client, link.Shown)),
+        ElementKind.Drago => Meets(client, here?.Criterion ?? ""),
+        _ => Meets(client, to.Criterion),
+    };
 
     /// <summary>Ours: a few worlds of games and quests only let out by their own rules, so nobody is let in for now.</summary>
     private bool HasWayOut(long world) => scenery.Elements!.Of(world).Values.Any(element => element.Kind is not (ElementKind.Activable or ElementKind.CraftTable or ElementKind.Phoenix) && Scenery.IsShown(element) && CanBeUsed(element));

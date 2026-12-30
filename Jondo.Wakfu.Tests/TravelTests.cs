@@ -76,7 +76,7 @@ public sealed class TravelTests : IAsyncLifetime
     {
         if (MapTests.Client is null)
             return;
-        const long astrub = 527, road = 947, village = 1157, house = 312;
+        const long astrub = 527, shut = 9, road = 947, village = 1157, house = 312;
         const int attackedOnTheRoad = 2537;
         WorldMaps maps = _server.World.Maps!;
         async Task<Place> ComesInAsync(Place place, int quest = 0)
@@ -95,7 +95,8 @@ public sealed class TravelTests : IAsyncLifetime
         }
 
         Place onTheRoad = maps.Nearest(road, -8, -4)!.Value, inTheVillage = maps.Nearest(village, -31, -27)!.Value, hall = maps.Nearest(house, 4, 1)!.Value, indoors = new(astrub, -53, 34, 8);
-        Assert.Equal(astrub, (await ComesInAsync(onTheRoad)).World);
+        Assert.Equal(astrub, (await ComesInAsync(maps.Nearest(shut, 0, 0)!.Value)).World);
+        Assert.Equal(onTheRoad, await ComesInAsync(onTheRoad));                   // one walks back from it, whatever its story says
         Assert.Equal(onTheRoad, await ComesInAsync(onTheRoad, attackedOnTheRoad));
         Assert.Equal(inTheVillage, await ComesInAsync(inTheVillage));             // nothing leads out but who keeps its gate
         Assert.Equal(hall, await ComesInAsync(hall));

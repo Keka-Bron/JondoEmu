@@ -3,6 +3,9 @@ namespace Jondo.Wakfu.Server.Pacts;
 /// <summary>What fighting others is worth.</summary>
 public static class Merit
 {
+    /// <summary>The orbs of glory of the battles.</summary>
+    internal const int Orb = 24268;
+
     /// <summary>The client's: each rank takes so many points more, and only some fit in the last ones, counted from the top.</summary>
     private const int PerRank = 2000, Ranks = 10;
     private static readonly IReadOnlyDictionary<int, int> Room = new Dictionary<int, int> { [9] = 1, [8] = 1 + 7, [7] = 1 + 7 + 42 };

@@ -153,13 +153,19 @@ public sealed record Snare(long World, int X, int Y, int Reach, string When, Dee
 
     /// <summary>Whether it is there as well for whoever comes from another world right to it.</summary>
     public bool Arriving { get; init; }
+
+    /// <summary>Walking back onto the entry cell leaves the instance without taking the quest action.</summary>
+    public bool WalkBack { get; init; }
+    internal bool IsWalkBack => WalkBack && !Arriving && Reach == 0 && Zone == 0 && Door == 0 && Emote == 0
+        && When.Length == 0 && Deed is { When.Length: 0, Pays: 0, Takes.Count: 0, Travel: [var destination, _, _, _] }
+        && destination != World;
     public long Door { get; init; }
     public bool AlongPath { get; init; }
     public long Zone { get; init; }
 
     internal bool Covers(Place cell, WorldElements? elements) => Zone == 0
         ? Math.Max(Math.Abs(X - cell.X), Math.Abs(Y - cell.Y)) <= Reach
-        : elements?.Of(World).GetValueOrDefault(Zone) is { Kind: ElementKind.ZoneTrigger } trigger
+        : elements?.Of(World).GetValueOrDefault(Zone) is { Kind: ElementKind.ZoneTrigger or ElementKind.Trigger } trigger
             && trigger.Cells.Contains((cell.X, cell.Y, cell.Altitude));
 }
 
@@ -274,7 +280,9 @@ public sealed partial class Residents(NpcContent content, QuestHandler quests, A
     /// <summary>What the client asks of a kind of person from wherever the player sees it, as the testimony of a suspect in a court.</summary>
     internal IReadOnlySet<(int Kind, long Action)> FromAfar { get; set; } = new HashSet<(int, long)>();
 
-    /// <summary>What they say. Until the client's folder is at hand there is nothing, and nobody is there.</summary>
+    /// <summary>Somebody has paid to be of no nation any more, and this is the one it was of.</summary>
+    internal Func<WakfuConnection, int, Task> NationLeft { get; set; } = (_, _) => Task.CompletedTask;
+
     /// <summary>Somebody learns a craft from its master.</summary>
     public Func<WakfuConnection, int, Task> TeachAsync { get; set; } = (_, _) => Task.CompletedTask;
 
@@ -528,8 +536,9 @@ public sealed partial class Residents(NpcContent content, QuestHandler quests, A
 
     internal bool HasStoryReturn(WakfuConnection client, Place at) =>
         !client.SkipsStories && _dialogs.Count > 0 && content.Snares.Any(snare =>
-            snare.Arriving && snare.Emote == 0 && snare.World == at.World && snare.X == at.X && snare.Y == at.Y
-            && ReturnsFrom(snare.Deed, at.World) && quests.QuestionsOf(client)?.Holds(snare.When) == true);
+            snare.World == at.World && snare.X == at.X && snare.Y == at.Y
+            && (snare.IsWalkBack || snare.Arriving && snare.Emote == 0 && ReturnsFrom(snare.Deed, at.World)
+                && quests.QuestionsOf(client)?.Holds(snare.When) == true));
 
     /// <summary>
     /// Whether some quest of a player goes on in a world: one it is at has something left to do there, by the client's own table, or
@@ -807,6 +816,8 @@ public sealed partial class Residents(NpcContent content, QuestHandler quests, A
             return;
         }
 
+        client.NeutralityOffer = null;
+        client.TowerConversation = null;
         client.TalksTo = new Place(npc.World, npc.X, npc.Y, npc.Altitude);
         if (npc.Acts.TryGetValue(action, out Deed? act))
         {
@@ -820,7 +831,13 @@ public sealed partial class Residents(NpcContent content, QuestHandler quests, A
             return;
         }
 
+        if (npc.Kind == 1709)
+            await quests.RenewAsync(client);
         int dialog = npc.Actions.TryGetValue(action, out int asked) ? asked : Beginning(client, npc);
+        if (npc.Kind == 4669 && npc.World == 1201 && dialog == 4108)
+            client.TowerConversation = (client.Character.Id, client.TalksTo with { Copy = place.Copy }, dialog);
+        if (npc.Kind == 1709 && dialog == 2437)
+            client.NeutralityOffer = (client.Character.Id, client.TalksTo with { Copy = place.Copy }, dialog);
         if (npc.Kind == 4399 && npc.World == 9 && !client.IsSimulated)
         {
             await quests.RenewAsync(client);
@@ -862,6 +879,19 @@ public sealed partial class Residents(NpcContent content, QuestHandler quests, A
         DialogReplyRequest request = DialogReplyRequest.Read(body);
         DialogReply? reply = _dialogs.GetValueOrDefault(request.DialogId)?.Replies.FirstOrDefault(each => each.Id == request.ReplyId);
         bool allowed = reply is not null && quests.QuestionsOf(client)?.Holds(reply.Criterion) != false;
+        var tower = client.TowerConversation;
+        client.TowerConversation = null;
+        if (request.DialogId is >= 4108 and <= 4114)
+        {
+            allowed &= tower is { } visit && visit.Page == request.DialogId
+                && client.Character is { } visitor && visitor.Id == visit.Character
+                && visitor.Place.World == visit.At.World && visitor.Place.Copy == visit.At.Copy
+                && Math.Abs(visitor.Place.X - visit.At.X) <= Earshot && Math.Abs(visitor.Place.Y - visit.At.Y) <= Earshot;
+            if (allowed && tower is { } prior && content.Replies.GetValueOrDefault(request.ReplyId) is >= 4109 and <= 4114)
+                client.TowerConversation = (prior.Character, prior.At, content.Replies[request.ReplyId]);
+        }
+        var neutrality = client.NeutralityOffer;
+        client.NeutralityOffer = null;
         var boarding = client.Boarding;
         client.Boarding = null;
         if (allowed && request.DialogId is 1729 or 3206 or 3207 or 3212)
@@ -885,6 +915,35 @@ public sealed partial class Residents(NpcContent content, QuestHandler quests, A
 
         var module = client.ModuleOffer;
         client.ModuleOffer = null;
+        if (request.ReplyId is 10309 or 10310 or 10314 or 10312)
+        {
+            int page = DialogStep.End;
+            if (allowed && neutrality is { } ticket && ticket.Page == request.DialogId
+                && client.Character is { Nation: > 0 } citizen && citizen.Id == ticket.Character
+                && citizen.Place.World == ticket.At.World && citizen.Place.Copy == ticket.At.Copy
+                && Math.Abs(citizen.Place.X - ticket.At.X) <= Earshot && Math.Abs(citizen.Place.Y - ticket.At.Y) <= Earshot)
+            {
+                switch (request.ReplyId)
+                {
+                    case 10309: page = 4128; break;
+                    case 10314: page = 4129; break;
+                    case 10310: await quests.StartAsync(client, 1323, id => id == citizen.Id); break;
+                    case 10312:
+                        if (await quests.RenounceAsync(client))
+                        {
+                            await NationLeft(client, citizen.Nation);
+                            await client.SendAsync(new DialogStep(4130));
+                            return;
+                        }
+
+                        break;
+                }
+                if (page != DialogStep.End)
+                    client.NeutralityOffer = (ticket.Character, ticket.At, page);
+            }
+            await client.SendAsync(new DialogStep(page));
+            return;
+        }
         if (request is { DialogId: 4105, ReplyId: 10270 })
         {
             if (allowed && client.Character is { } who && module is { } pending && pending.Character == who.Id

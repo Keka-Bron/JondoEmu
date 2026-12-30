@@ -33,13 +33,26 @@ internal sealed class Zone(long uid, GroundArea row, Cell cell, Fighter caster, 
         return writer;
     }
 
-    /// <summary>Its health, now and at most: nothing here loses any before it goes.</summary>
+    /// <summary>Its health, now and at most.</summary>
     private byte[] Lives(int at)
     {
-        float More(int index) => Row.Values.Count > index ? Row.Values[index] : 0;
-        int most = (int)Math.Clamp(More(at) + Level * More(at + 1), 1, int.MaxValue / 2);
-        return new WireWriter().Int(most).Int(most).ToArray();
+        int most = HealthOf(Row, Level, at);
+        return new WireWriter().Int(CanBeBroken ? Body.Health : most).Int(most).ToArray();
     }
+
+    private static int HealthOf(GroundArea row, int level, int at)
+    {
+        float More(int index) => row.Values.Count > index ? row.Values[index] : 0;
+        return (int)Math.Clamp(More(at) + level * More(at + 1), 1, int.MaxValue / 2);
+    }
+
+    /// <summary>
+    /// A wall, or a thing with a body, has health of its own by its row, and goes when it has none left: the platform of Vampyro, the totems, the casks. A
+    /// thing whose row says -1 has none, and no blow does anything to it (ffs.aPt and ffl.aPt of the client, and fbI.c for the blow).
+    /// </summary>
+    public bool CanBeBroken => Breaks(Row);
+
+    private static bool Breaks(GroundArea row) => row.IsTarget && (row.Kind == "WALL" || row.Kind == "FAKE_FIGHTER" && row.Values.Count > 2 && row.Values[1] != -1);
 
     /// <summary>The way it was told to look, when it was told one.</summary>
     public int? Faces { get; init; }
@@ -83,7 +96,25 @@ internal sealed class Zone(long uid, GroundArea row, Cell cell, Fighter caster, 
     public bool Blocks => Says(Row.Kind == "WALL" ? 2 : 3);
     public bool Hides => Says(Row.Kind == "WALL" ? 3 : 4) && !Has(SeenThrough);
 
-    private const int SparesFriends = 1, SeenThrough = 10;
+    private const int SparesFriends = 1, KeptOff = 2, HarmlessForMonsters = 3, EndsTurnHere = 6, SeenThrough = 10;
+
+    /// <summary>
+    /// Whether whoever the server plays keeps off it, by what the client says of areas for that (ffD): "the AI avoids going on the area", "not negative for
+    /// the red team", which is that of the monsters, and of the edges, that all but those who love them take for negative (fjt, 113). It takes for negative what
+    /// is of the other side or of nobody; that a glyph of its own is not is ours, and so is that it looks at no aura, which moves.
+    /// </summary>
+    /// <param name="red">Whether it is of the side of the monsters.</param>
+    public bool IsKeptOffBy(Fighter who, bool red)
+    {
+        if (Row.Kind is not ("GLYPH" or "BATTLEGROUND_BORDER" or "TRAP") || Row.SetOffBy.Count == 0 && !Has(KeptOff) || SparesAllies && who.Team == Caster.Team)
+            return false;
+        if (Row.Kind == "TRAP" && !who.Has(FightProperty.SeesTraps) && Caster.Team != who.Team || Row.Kind == "BATTLEGROUND_BORDER" && who.Has(FightProperty.LovesBorder) || red && Has(HarmlessForMonsters))
+            return false;
+        return Has(KeptOff) || Caster.Team != who.Team;
+    }
+
+    /// <summary>"The AI tries to end its turn on this area."</summary>
+    public bool IsSoughtBy(Fighter who) => Has(EndsTurnHere) && !(SparesAllies && who.Team == Caster.Team);
 
     /// <summary>What it can do, or cannot, of its own or because something says so (ffD of the client).</summary>
     public bool Has(int property) => Row.Properties.Contains(property)
@@ -104,7 +135,7 @@ internal sealed class Zone(long uid, GroundArea row, Cell cell, Fighter caster, 
 
     /// <summary>What stands for it where an effect asks for a target: there are states that are put on the ground.</summary>
     public Fighter Body { get; } = caster.Id == uid ? caster : new(
-        new Challenger(uid, ActorKind.Ground, 0, level, new World.Place(0, cell.X, cell.Y, cell.Altitude)) { Health = 1 }, caster.Team, cell);
+        new Challenger(uid, ActorKind.Ground, 0, level, new World.Place(0, cell.X, cell.Y, cell.Altitude)) { Health = Breaks(row) ? HealthOf(row, level, row.Kind == "WALL" ? 0 : 1) : 1 }, caster.Team, cell);
 
     /// <summary>How many times more it acts; below zero there is no end.</summary>
     public int Times { get; set; } = row.Times;

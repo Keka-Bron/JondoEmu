@@ -74,6 +74,62 @@ public sealed partial class HeroTests : IAsyncLifetime
         return client;
     }
 
+    /// <summary>Who comes into the game has with it the heroes it had when it left, told as when they were taken along, and none that it had left.</summary>
+    [Fact]
+    public async Task The_heroes_one_had_are_there_on_coming_back()
+    {
+        if (MapTests.Client is null)
+            return;
+        long third = Keep(Player, "Reselda", 7, 100_000, Here);
+        using (FakeClient client = await EnterWithHeroAsync())
+        {
+            await client.SayAsync("HeroFollowRequest", WorldChannel, new WireWriter().Long(third).ToArray());
+            Assert.Equal(FollowerAnswer.Ok, (await client.WaitForAsync("FollowerAnswer")).Byte());
+        }
+
+        await GoneAsync();
+        using (FakeClient client = await EnterAsync("one", _first, "Belnador"))
+        {
+            Assert.Equal([_hero, third], With());
+            Assert.Equal(2, client.Heard.Count(each => each.Name == "HeroInformation"));
+            Assert.Contains(client.Heard, each => each.Name == "PartyUpdate");
+            await client.SayAsync("PartyExcludeRequest", WorldChannel, new WireWriter().Long(0).Long(_hero).ToArray());
+            await SettleAsync(client);
+            Assert.Equal([third], With());
+        }
+
+        await GoneAsync();
+        using (await EnterAsync("one", _first, "Belnador"))
+            Assert.Equal([third], With());
+        await GoneAsync();
+        using (await EnterAsync("one", third, "Reselda"))           // the hero, played by itself, had nobody
+            Assert.Empty(_server.Parts.Population.Everybody().Where(each => each.Character?.Id == third).SelectMany(_server.Parts.Fights.FollowersOf));
+
+        long[] With() => [.. _server.Parts.Fights.FollowersOf(_server.Parts.Population.Everybody().Single(each => each.Character?.Id == _first)).Select(each => each.Id)];
+        async Task GoneAsync()
+        {
+            for (int wait = 0; wait < 100 && _server.Parts.Population.Everybody().Any(each => each.Account?.Id == Player); wait++)
+                await Task.Delay(20);
+        }
+    }
+
+    /// <summary>One that was cut off with its player in a dungeon of a lower level is not of that level any more when it comes along again outside.</summary>
+    [Fact]
+    public async Task A_hero_that_was_lowered_has_its_own_level_again_when_it_comes_along()
+    {
+        if (MapTests.Client is null)
+            return;
+        var builds = _store.Storage.Builds;
+        builds.Save(_hero, new Build(0, "Tilvena"));
+        builds.Save(_hero, new Build(1, "") { Level = 20, IsFixed = true });
+        builds.Use(_hero, 1);
+        builds.Remember(_hero, 0);
+        using FakeClient client = await EnterWithHeroAsync();
+        await SettleAsync(client);
+        Assert.Null(builds.Before(_hero));
+        Assert.Equal(0, builds.Of(_hero).InUse);
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -1108,6 +1164,8 @@ public sealed partial class HeroTests : IAsyncLifetime
         Assert.Equal(_hero, (await client.WaitForAsync("OwnGuild")).Long());
         Assert.Equal(HeroLeadAnswer.Ok, await AnswerAsync(client, _hero));
         await client.SayAsync("ChallengeRequest", WorldChannel, new WireWriter().Long(_hero).ToArray());
+        Assert.Equal(HeroLeadAnswer.AlreadyLeads, await AnswerAsync(client, _hero));     // so that it notes who leads now, which its own buttons do before
+        Assert.Equal(_hero, (await client.WaitForAsync("OwnGuild")).Long());              // and only then does it take this, without which it stays dark
         await SettleAsync(client);
         Assert.Equal(_hero, Of(Player).Character!.Id);
     }

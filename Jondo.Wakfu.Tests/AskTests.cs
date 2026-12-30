@@ -3,8 +3,10 @@ using Jondo.Wakfu.Protocol.Messages;
 using Jondo.Wakfu.Protocol.Wire;
 using Jondo.Wakfu.Server;
 using Jondo.Wakfu.Server.Characters;
+using Jondo.Wakfu.Server.Crafts;
 using Jondo.Wakfu.Server.Data;
 using Jondo.Wakfu.Server.Homes;
+using Jondo.Wakfu.Server.Items;
 using Jondo.Wakfu.Server.World;
 using Xunit;
 
@@ -328,6 +330,172 @@ public sealed class AskTests : IAsyncLifetime
             await SettleAsync(guest);
             Assert.Equal(527, SideOf(guestId).Character!.Place.World);
         }
+    }
+
+    /// <summary>The client of a visitor only walks where the bag says that it may: with nothing said it stayed at the door.</summary>
+    [Fact]
+    public async Task A_visitor_may_be_in_the_rooms_that_the_owner_lets_it()
+    {
+        if (MapTests.Client is null)
+            return;
+        const byte east = 1, west = 5;
+        (FakeClient host, long hostId) = await EnterAsync("one", 3, "Belnador");
+        (FakeClient guest, long guestId) = await EnterAsync("other", 5, "Selmaris");
+        using (host)
+        using (guest)
+        {
+            foreach (FakeClient each in new[] { host, guest })
+            {
+                await each.SayAsync("EnterHavenBagRequest", WorldChannel, new WireWriter().Long(hostId).ToArray());
+                if (each == guest)
+                    Assert.Contains([(byte)0, 0, 1, 0, byte.MaxValue, 0, 0], Windows((await each.WaitForAsync("HavenBagEntered")).Rest()));      // open, one group: everybody, in all of them
+                await each.WaitForAsync("EnterWorld");
+                await each.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+                await SettleAsync(each);
+            }
+
+            Place door = HavenBag.Door;
+            await WalkAsync(door.X, east, 3);
+            Assert.Equal(0, SideOf(guestId).Character!.Place.X);                       // the first cell of the first room
+            await WalkAsync(0, west, 1);
+            var shut = new HavenRights(0, null, [new HavenGuest(guestId + 1, "Somebody", byte.MaxValue)]);
+            await SayAsync(shut);
+            await WalkAsync(-1, east, 1);
+            Assert.Equal(-1, SideOf(guestId).Character!.Place.X);
+            Assert.False(_store.Storage.HavenBags.Of(hostId).Lets(guestId, sameGuild: true, 0, 2));
+            await SayAsync(shut with { People = [new HavenGuest(guestId, "Selmaris", 1)] });
+            await WalkAsync(-1, east, 1);
+            Assert.Equal(0, SideOf(guestId).Character!.Place.X);
+
+            async Task SayAsync(HavenRights rights)
+            {
+                var form = new WireWriter();
+                rights.Write(form, locked: false);
+                await host.SayAsync("HavenRightsRequest", WorldChannel, new WireWriter().Block(form.ToArray()).ToArray());
+                WireReader now = await guest.WaitForAsync("HavenRightsNow");
+                Assert.Equal(hostId, now.Long());
+                Assert.Equal(form.ToArray(), now.Block());
+            }
+
+            async Task WalkAsync(int from, byte way, int steps)
+            {
+                WireWriter walk = new WireWriter().Int(1).Int(from).Int(door.Y).Short(0).Byte(steps);
+                for (int step = 0; step < steps; step++)
+                    walk.Byte(way).Byte(0);
+                await guest.SayAsync("WalkRequest", WorldChannel, walk.ToArray());
+                await SettleAsync(guest);
+                await Task.Delay(400 * steps);
+            }
+        }
+
+        static IEnumerable<byte[]> Windows(byte[] all) => Enumerable.Range(0, all.Length - 6).Select(at => all[at..(at + 7)]);
+    }
+
+    /// <summary>Somebody by its number goes before its guild, and that before everybody.</summary>
+    [Fact]
+    public void Rights_go_from_somebody_to_its_guild_and_to_everybody()
+    {
+        HavenRights rights = new(0b001, 0b010, [new HavenGuest(9, "Somebody", 0b100)]);
+        Assert.Equal((true, false), (rights.Allow(1, false, 0), rights.Allow(1, false, 1)));
+        Assert.Equal((false, true), (rights.Allow(1, true, 0), rights.Allow(1, true, 1)));
+        Assert.Equal((false, false, true), (rights.Allow(9, true, 0), rights.Allow(9, true, 1), rights.Allow(9, true, 2)));
+        Assert.True((rights with { Guild = null }).Allow(1, true, 0));
+    }
+
+    /// <summary>At the table of another its owner makes things of what one brings, for what it asks, and it is the one who learns.</summary>
+    [Fact]
+    public async Task Things_are_made_at_the_table_of_another_for_what_it_asks()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        const int hostAccount = 3, guestAccount = 5, purse = 1_000, equipment = 70, other = 60, own = 25;
+        const long tableId = 1L << 50;
+        var models = ElementModel.All(folder);
+        var tables = CraftTable.All(folder);
+        var recipes = Recipe.All(folder);
+        var (item, recipe) = ItemUses.FurnitureOf(new ItemBook(folder).Items.Values)
+            .Where(each => models.GetValueOrDefault(each.Value) is { Kind: (ElementKind)33 } model && tables.ContainsKey(int.Parse(model.Parameter)))
+            .Select(each => (each.Key, Recipe: recipes.Values.FirstOrDefault(made => tables[int.Parse(models[each.Value].Parameter)] is var table && made.Craft == table.Craft && (table.Recipes.Count == 0 || table.Recipes.Contains(made.Id))
+                && made is { When: "", Luck: 100, Level: > 0 and <= 20, Milliseconds: < 5_000, Products.Count: > 0, Ingredients.Count: > 0 })))
+            .First(each => each.Recipe is not null);
+        (FakeClient host, long hostId) = await EnterAsync("one", hostAccount, "Belnador");
+        (FakeClient guest, long guestId) = await EnterAsync("other", guestAccount, "Selmaris");
+        using (host)
+        using (guest)
+        {
+            Place inside = new HavenBag(hostId).Inside;
+            _store.Storage.Furniture.Save(inside.World, inside.Copy, [new PlacedFurniture(tableId, item, inside.X + 1, inside.Y, 0, 1)]);
+            _store.Storage.Crafts.Add(hostAccount, recipe!.Craft, CraftExperience.Of(20));
+            _store.Storage.Items.Pay(guestAccount, purse);
+            long hostHad = _store.Storage.Items.Kamas(hostAccount), guestHad = _store.Storage.Items.Kamas(guestAccount), learnt = _store.Storage.Crafts.Of(hostAccount)[recipe.Craft];
+            foreach (FakeClient each in new[] { host, guest })
+            {
+                await each.SayAsync("EnterHavenBagRequest", WorldChannel, new WireWriter().Long(hostId).ToArray());
+                await each.WaitForAsync("EnterWorld");
+                await each.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+            }
+
+            WireReader craftsman = await guest.WaitForAsync("CraftsmanHere");
+            Assert.Equal(hostAccount, craftsman.Long());
+            var knows = new ProtoReader(craftsman.Block());
+            Assert.Equal((recipe.Craft, 20L), (knows.Messages(1).Select(each => (int)each.Number(1)!.Value).Single(), knows.Messages(1).Single().Messages(2).Single().Number(1)!.Value));
+
+            // The owner sets a price for all up to level 20, and then one for this recipe alone.
+            CraftFees asks = CraftFees.None with { Brackets = new Dictionary<int, CraftFee> { [1] = new(equipment, other) }, FreeForGuild = false, FromBelow = true };
+            await SetAsync(asks);
+            int bracket = new ItemBook(folder) is var book && book.Types[book.Items[recipe.Products[0].Item].Type].IsEquipment ? equipment : other;
+            await AskAsync(bracket - 1);
+            Assert.Equal(MakingAnswer.Unknown, (await guest.WaitForAsync("MakingAnswer")).Byte());                  // that is not the price
+            await guest.SayAsync("MakeRequest", WorldChannel, new WireWriter().Long(tableId).Int(recipe.Id).Int(1).ToArray());
+            Assert.Equal(MakingAnswer.Unknown, (await guest.WaitForAsync("MakingAnswer")).Byte());                  // nor is it for free
+            await SetAsync(asks with { Recipes = new Dictionary<int, int> { [recipe.Id] = own } });
+            foreach (var (kind, quantity) in recipe.Ingredients)
+                SideOf(guestId).Belongings!.Add(kind, quantity * 2, out _);
+            await AskAsync(own, times: 2);
+            await guest.WaitForAsync("MakingBegins");
+            await Task.Delay((int)recipe.Milliseconds);
+            await guest.SayAsync("OccupationEndRequest", WorldChannel, new WireWriter().Byte(OccupationEndRequest.Done).Short(Occupation.Making).ToArray());
+            WireReader made = await host.WaitForAsync("MadeForAnother");
+            Assert.Equal((recipe.Craft, recipe.Id, true, (short)2, "Selmaris"), (made.Int(), made.Int(), made.Bool(), made.Short(), made.ShortText()));
+            Assert.Equal(MakingAnswer.Fine, (await guest.WaitForAsync("MakingAnswer")).Byte());
+            await SettleAsync(guest);
+            await SettleAsync(host);
+            Assert.Equal(recipe.Products[0].Quantity * 2, SideOf(guestId).Belongings!.Count(recipe.Products[0].Item));
+            Assert.Equal((guestHad - own * 2, hostHad + own * 2), (_store.Storage.Items.Kamas(guestAccount), _store.Storage.Items.Kamas(hostAccount)));
+            Assert.True(_store.Storage.Crafts.Of(hostAccount)[recipe.Craft] > learnt);
+            Assert.DoesNotContain(recipe.Craft, _store.Storage.Crafts.Of(guestAccount).Keys);
+
+            Assert.Equal(own, _store.Storage.Crafts.FeesOf(hostAccount).Recipes[recipe.Id]);                        // kept for the next time
+
+            async Task SetAsync(CraftFees fees)
+            {
+                await host.SayAsync("CraftFeesRequest", WorldChannel, new WireWriter().Block(fees.Pack()).ToArray());
+                WireReader now = await guest.WaitForAsync("CraftFeesNow");
+                Assert.Equal(hostId, now.Long());
+                Assert.Equal(fees.Pack(), now.Block());
+            }
+
+            Task AskAsync(long fee, int times = 1) => guest.SayAsync("PaidMakeRequest", WorldChannel, new WireWriter().Long(tableId).Int(recipe.Id).Long(fee).Int(times).ToArray());
+        }
+    }
+
+    /// <summary>A bracket goes by its highest level, and one with no price may have that of the nearest one below.</summary>
+    [Theory]
+    [InlineData(20, 1)]
+    [InlineData(21, 2)]
+    [InlineData(35, 2)]
+    [InlineData(36, 3)]
+    [InlineData(230, 15)]
+    [InlineData(245, 16)]
+    public void What_is_asked_for_goes_by_brackets_of_levels(int level, int bracket)
+    {
+        Assert.Equal(bracket, CraftFees.BracketOf(level));
+        CraftFees fees = new(new Dictionary<int, CraftFee> { [1] = new(5, 3), [bracket] = new(9, 7) }, new Dictionary<int, int> { [44] = 11 }, FreeForGuild: true, FromBelow: true);
+        Assert.Equal((9, 7, 11, 0), (fees.For(1, level, true, false), fees.For(1, level, false, false), fees.For(44, level, true, false), fees.For(44, level, true, sameGuild: true)));
+        CraftFees low = fees with { Brackets = new Dictionary<int, CraftFee> { [1] = new(5, 3) } };
+        Assert.Equal((5, bracket == 1 ? 5 : 0), (low.For(1, level, true, false), (low with { FromBelow = false }).For(1, level, true, false)));
+        CraftFees again = CraftFees.Read(fees.Pack());
+        Assert.Equal((fees.Brackets[bracket], 11, true, true), (again.Brackets[bracket], again.Recipes[44], again.FreeForGuild, again.FromBelow));
     }
 
     [Theory]

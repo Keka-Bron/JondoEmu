@@ -35,6 +35,19 @@ public sealed class QuestTests : IAsyncLifetime
     private static QuestBook Book(string client) => new(Quest.All(client), Quest.Variables(client), QuestContent.Load(new WakfuSettings().ContentFolder));
 
     [Fact]
+    public void Compensation_requires_the_token_and_the_basement_machine()
+    {
+        if (MapTests.Client is not { } client)
+            return;
+        var book = Book(client);
+        Assert.Contains("GetItemQuantity(20025)", book.Quests[2798].When);
+        Assert.DoesNotContain(5651, book.ByWorld[527]);
+        Assert.Contains(5651, book.ByWorld[544]);
+        Assert.Equal(1, book.Content.Goals[5651].Reach);
+        Assert.Equal(ElementKind.ExchangeMachine, new WorldElements(client).Of(544)[19078].Kind);
+    }
+
+    [Fact]
     public void Rii_class_change_reminder_ends_at_level_thirty_without_a_fight()
     {
         if (MapTests.Client is not { } client)
@@ -1014,9 +1027,79 @@ public sealed class QuestTests : IAsyncLifetime
         Assert.Equal(4240, Assert.Single(content.Goals[6731].Kill));
         Assert.DoesNotContain(9672, content.Ends.Keys);
         Assert.Equal(3806, people.Replies[9648]);
+        Assert.Equal(3807, people.Replies[9651]);
+        Assert.Equal(3826, people.Replies[9656]);
+        Assert.Equal(3808, people.Replies[9687]);
+        Assert.Equal(3829, people.Replies[9657]);
+        Assert.DoesNotContain(9682, content.Ends.Keys);
+        Assert.DoesNotContain(6741, content.Goals.Keys);
+        Assert.DoesNotContain(6745, content.Goals.Keys);
+        var cave = Assert.Single(people.Snares, s => s.World == 1138 && s.Zone == 27577);
+        Assert.True(cave.AlongPath);
+        Assert.Equal(4303, cave.Deed.Fight);
+        Assert.Contains(6745, cave.Deed.Won!.Goals);
         Assert.Equal(6732, content.Ends[9649]);
         Assert.True(content.Goals[6732].IndividualHandIn);
         Assert.Equal(1, content.Goals[6732].Items[21600]);
+    }
+
+    [Fact]
+    public void Kelba_convoy_requires_both_escorts_and_explicit_return_steps()
+    {
+        var people = NpcContent.Load(new WakfuSettings().ContentFolder);
+        foreach (int world in new[] { 946, 947 })
+        {
+            var exit = Assert.Single(people.Snares, s => s.World == world && s.WalkBack);
+            Assert.True(exit.IsWalkBack);
+            Assert.False((exit with { When = "False" }).IsWalkBack);
+            Assert.False((exit with { Arriving = true }).IsWalkBack);
+            Assert.False((exit with { Deed = exit.Deed with { Travel = [world, 1, 2, 0] } }).IsWalkBack);
+            Assert.False((exit with { Deed = exit.Deed with { Pays = 1 } }).IsWalkBack);
+        }
+        var departure = Assert.Single(people.Npcs, n => n.World == 946 && n.Kind == 3588).Acts[687];
+        Assert.Contains(5035, departure.Goals);
+        var first = Assert.Single(people.Npcs, n => n.World == 947 && n.Kind == 3589).Acts[686];
+        var second = Assert.Single(people.Npcs, n => n.World == 947 && n.Kind == 3711).Acts[692];
+        foreach (var fight in new[] { first, second })
+        {
+            Assert.Equal(3700, fight.Ally);
+            Assert.Equal(6, fight.With.Count);
+            Assert.Empty(fight.Lost!.Goals);
+        }
+        Assert.Empty(first.Won!.Goals);
+        Assert.Equal(1, first.Won.Notes["kelbaConvoy"]);
+        Assert.Contains(5036, second.Won!.Goals);
+    }
+
+    [Fact]
+    public void Miranda_requires_the_map_question_then_an_explicit_convoy_agreement()
+    {
+        if (MapTests.Client is not { } folder) return;
+        var content = Book(folder).Content;
+        Assert.Empty(content.Goals[5088].Talk);
+        Assert.Empty(content.Goals[5092].Talk);
+        Assert.Equal(5088, content.Ends[7671]);
+        Assert.Equal(5092, content.Ends[7843]);
+        Assert.DoesNotContain(7666, content.Ends.Keys);
+        var replies = Dialog.All(folder)[3081].Replies;
+        Assert.Equal("IsAchievementRunning(2570)", replies.Single(r => r.Id == 7671).Criterion);
+        Assert.Equal("IsAchievementRunning(2573)", replies.Single(r => r.Id == 7843).Criterion);
+    }
+
+    [Fact]
+    public void Mishell_requires_the_royal_shark_and_an_egg_from_each_hero()
+    {
+        if (MapTests.Client is not { } folder) return;
+        var content = Book(folder).Content;
+        Assert.Equal(4244, Assert.Single(content.Goals[6736].Kill));
+        Assert.Empty(content.Goals[6736].Use);
+        Assert.Contains(Monster.All(folder)[4244].Drops, d => d.Item == 21694 && d.Rate == 1);
+        Assert.Empty(content.Goals[6737].Talk);
+        Assert.DoesNotContain(9674, content.Ends.Keys);
+        Assert.DoesNotContain(9658, content.Ends.Keys);
+        Assert.Equal(6737, content.Ends[9659]);
+        Assert.True(content.Goals[6737].IndividualHandIn);
+        Assert.Equal(1, content.Goals[6737].Items[21694]);
     }
 
     [Theory]
@@ -1040,6 +1123,15 @@ public sealed class QuestTests : IAsyncLifetime
     {
         if (MapTests.Client is not { } folder) return;
         var book = Book(folder);
+        var tower = NpcContent.Load(new WakfuSettings().ContentFolder);
+        Assert.Contains(tower.Npcs, n => n.Kind == 4669 && n.World == 1201 && n.Dialog == 4108);
+        Assert.DoesNotContain(8323, book.ByTalk[4669]);
+        for (int reply = 10275; reply < 10281; reply++)
+        {
+            Assert.Equal(4109 + reply - 10275, tower.Replies[reply]);
+            Assert.DoesNotContain(reply, book.Content.Ends.Keys);
+        }
+        Assert.Equal(8323, book.Content.Ends[10281]);
         Assert.True(book.Content.Goals[8322].TalkAtMarker);
         Assert.Contains(8322, book.ByTalk[4671]);
         var marker = Assert.Single(book.Goals[8322].Places);

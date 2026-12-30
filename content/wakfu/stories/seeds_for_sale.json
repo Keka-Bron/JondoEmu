@@ -1,0 +1,27 @@
+{
+  "about": "Ours: what the one who looks after the trees sells, five of each for 5,000 kamas, as its own replies say. The client only lets one buy what the territory wants to have.",
+  "replies": {
+    "9210": 3647
+  },
+  "deeds": {
+    "9189": {"pays": 5000, "gives": {"17374": 5}},
+    "9190": {"pays": 5000, "gives": {"7361": 5}},
+    "9191": {"pays": 5000, "gives": {"7358": 5}},
+    "9192": {"pays": 5000, "gives": {"17075": 5}},
+    "9193": {"pays": 5000, "gives": {"20669": 5}},
+    "9194": {"pays": 5000, "gives": {"14789": 5}},
+    "9195": {"pays": 5000, "gives": {"20670": 5}},
+    "9196": {"pays": 5000, "gives": {"8063": 5}},
+    "9197": {"pays": 5000, "gives": {"8064": 5}},
+    "9198": {"pays": 5000, "gives": {"11439": 5}},
+    "9199": {"pays": 5000, "gives": {"8065": 5}},
+    "9200": {"pays": 5000, "gives": {"1752": 5}},
+    "9201": {"pays": 5000, "gives": {"4335": 5}},
+    "9202": {"pays": 5000, "gives": {"9269": 5}},
+    "9203": {"pays": 5000, "gives": {"1750": 5}},
+    "9204": {"pays": 5000, "gives": {"4275": 5}},
+    "9205": {"pays": 5000, "gives": {"11452": 5}},
+    "9206": {"pays": 5000, "gives": {"4440": 5}},
+    "9207": {"pays": 5000, "gives": {"11453": 5}}
+  }
+}

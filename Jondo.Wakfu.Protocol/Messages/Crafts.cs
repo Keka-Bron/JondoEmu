@@ -169,6 +169,9 @@ public sealed record KnownCrafts(IReadOnlyDictionary<int, long> Experience, ILoo
     public bool WorksForOthers { get; init; }
     public IReadOnlyDictionary<int, ArtisanRule> Rules { get; init; } = new Dictionary<int, ArtisanRule>();
 
+    /// <summary>What it asks of those who come to its haven bag to have things made.</summary>
+    public CraftFees Fees { get; init; } = CraftFees.None;
+
     /// <summary>The place of this among all that the client keeps with the account.</summary>
     private const int CraftsBlock = 14;
 
@@ -187,7 +190,7 @@ public sealed record KnownCrafts(IReadOnlyDictionary<int, long> Experience, ILoo
         ProtoWriter service = new ProtoWriter().Number(1, WorksForOthers ? 1 : 0);
         foreach (var (craft, rule) in Rules)
             service.Message(2, new ProtoWriter().Number(1, craft).Message(2, new ProtoWriter().Number(1, rule.Works ? 1 : 0).Number(2, rule.FromLevel)));
-        all.Message(2, service);
+        all.Message(2, service).Bytes(3, Fees.Pack());
         writer.Int(1).Int(CraftsBlock).Block(all.ToArray());
     }
 }
@@ -220,7 +223,8 @@ public sealed record MakingBegins(long TableId, int Recipe, long Milliseconds) :
 /// <param name="Quantity">How many of those that were asked for are over with, well or not.</param>
 public sealed record MakingAnswer(byte Result, int Craft, int Quantity) : IToClient
 {
-    public const byte Fine = 0, UnknownRecipe = 3, TooFar = 7, NotOnThisTable = 8, BadIngredients = 10, TooEarly = 12, Failed = 13;
+    public const byte Fine = 0, UnknownRecipe = 3, TooFar = 7, NotOnThisTable = 8, BadIngredients = 10, TooEarly = 12, Failed = 13,
+        Unknown = 18, CraftsmanAbsent = 19, NotInABag = 20, NotEnoughKamas = 22;
 
     public void Write(WireWriter writer) => writer.Byte(Result).Int(Craft).Short(Quantity);
 }

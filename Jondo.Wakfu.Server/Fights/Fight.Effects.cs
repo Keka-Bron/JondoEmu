@@ -80,7 +80,9 @@ public sealed partial class Fight
 
     internal int Hurt(Fighter caster, Fighter target, SpellEffect effect, int amount, Happening hit)
     {
-        if (!target.Alive || amount <= 0 || target == _patient || IsCryptGuardian(target))
+        if (!target.Alive || amount <= 0 || target == _patient || IsCryptGuardian(target) || IsHideoutGuard(target))
+            return 0;
+        if (StrikeHideoutBarrel(caster, target))
             return 0;
         // A death reaction may cause another blow before this one returns.
         if (hit.Blocked)
@@ -97,6 +99,11 @@ public sealed partial class Fight
             Show(caster, target, effect, taken);
         if (!target.Alive && _patient != null && _zones.Find(z => z.Row.Id == 630 && z.Body == target) is { } barrel)
             BreakBarrel(barrel);
+        else if (!target.Alive && target.Who.Kind == ActorKind.Ground)
+        {
+            if (ZoneOf(target) is { } broken)
+                Break(broken, caster);
+        }
         else if (!target.Alive)
             Dies(caster, target);
         return taken;
@@ -105,7 +112,7 @@ public sealed partial class Fight
     /// <param name="quiet">Whether nothing that waits for somebody to be knocked out hears of it.</param>
     internal void Kill(Fighter caster, Fighter target, SpellEffect effect, bool quiet = false)
     {
-        if (!target.Alive || IsCryptGuardian(target) || target == _patient && effect.Id != 107114)
+        if (!target.Alive || IsCryptGuardian(target) || BlocksHideoutKill(target, effect.Id) || target == _patient && effect.Id != 107114)
             return;
         target.Fall();
         Show(caster, target, effect, 0);
@@ -235,6 +242,8 @@ public sealed partial class Fight
                     new SpellRun(this, passive).Stand(target);
         if (target.Present)
             Moved(target, null);
+        if (target.Present)
+            Raise(FightEvent.ComesBack, caster, target);
         return restored;
     }
 

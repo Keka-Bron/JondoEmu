@@ -10,6 +10,8 @@ public sealed partial class ItemHandler(IWakfuItems store, IWakfuBuilds builds, 
 {
     private const int UidsAtOnce = 50;
 
+    internal Func<WakfuConnection, long, int, Task> GrantedAsync { get; set; } = (_, _, _) => Task.CompletedTask;
+
     /// <summary>The items of the client; without its folder nobody has anything.</summary>
     public ItemBook? Book { get; private set; }
     public ItemEffects? Effects { get; private set; }
@@ -71,6 +73,9 @@ public sealed partial class ItemHandler(IWakfuItems store, IWakfuBuilds builds, 
         // Its client keeps them from one world to the next, and would add again those it is told of twice.
         await WaitingItems.ShowAsync(client, [.. belongings.Pending().Where(item => client.Waiting.All(each => each.Uid != item.Uid))]);
     }
+
+    internal bool HasQuestItem(long character, int kind) =>
+        store.Of(character).Any(item => item.Bag == OwnedItem.ForQuests && item.Kind == kind && item.Quantity > 0);
 
     public long Kamas(long account) => store.Kamas(account);
 
@@ -182,13 +187,19 @@ public sealed partial class ItemHandler(IWakfuItems store, IWakfuBuilds builds, 
             if (!belongings.Manufacture(new Dictionary<int, int>(), [(kind, quantity)], out var granted, out var pending))
                 return 0;
             if (granted.Count > 0)
+            {
                 await client.SendAsync(new InventoryChanges(granted, announced));
+                await GrantedAsync(client, belongings.Owner, kind);
+            }
             await WaitingItems.ShowAsync(client, pending);
             return quantity;
         }
         IReadOnlyList<ItemChange> news = belongings.Add(kind, quantity, out int left);
         if (news.Count > 0)
+        {
             await client.SendAsync(new InventoryChanges(news, announced));
+            await GrantedAsync(client, belongings.Owner, kind);
+        }
         if (news.Any(change => change is AccountItemChange))
             await SharedAsync(client);
         if (left <= 0)
@@ -207,7 +218,10 @@ public sealed partial class ItemHandler(IWakfuItems store, IWakfuBuilds builds, 
             return await GiveAsync(client, kind, quantity, announced);
         IReadOnlyList<ItemChange> news = belongings.Add(kind, quantity, out int left);
         if (news.Count > 0)
+        {
             await client.SendAsync(new InventoryChanges(news, announced) { CharacterId = character });
+            await GrantedAsync(client, character, kind);
+        }
         if (news.Any(change => change is AccountItemChange))
             await SharedAsync(client);
         return left <= 0 ? quantity : quantity - left + await GiveAsync(client, kind, left, announced);
@@ -237,6 +251,29 @@ public sealed partial class ItemHandler(IWakfuItems store, IWakfuBuilds builds, 
             return false;
         await client.SendAsync(new InventoryChanges(news, Announced: true));
         return true;
+    }
+
+    /// <summary>
+    /// What a way asks of all that a player leads, as its client counts it (fqj): an item for each of them, out of the bags of any; one of a
+    /// quest, each has to have its own; and one of the quests of the account, once.
+    /// </summary>
+    internal IReadOnlyList<(Belongings Bags, int Kind, int Quantity)>? ForAll(WakfuConnection client, int kind, int each)
+    {
+        Belongings[] all = [.. AllOf(client)];
+        if (client.Belongings is not { } own || Book?.Items.GetValueOrDefault(kind) is not { } item)
+            return null;
+        if (item.IsForAccountQuests)
+            return own.Count(kind) >= each ? [(own, kind, each)] : null;
+        if (item.IsForQuests)
+            return all.All(bags => bags.Count(kind) >= each) ? [.. all.Select(bags => (bags, kind, each))] : null;
+        return Among(client, new Dictionary<int, int> { [kind] = each * all.Length });
+    }
+
+    internal async Task TakeAsync(WakfuConnection client, IEnumerable<(Belongings Bags, int Kind, int Quantity)> from)
+    {
+        foreach (var (bags, kind, quantity) in from)
+            if (bags.Take(kind, quantity) is { } news)
+                await client.SendAsync(new InventoryChanges(news, Announced: true) { CharacterId = bags.Owner });
     }
 
     /// <summary>Takes an item out of the bags of a player to keep it somewhere else.</summary>

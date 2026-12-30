@@ -125,6 +125,9 @@ public sealed partial class FightHandler(
     public Func<WakfuConnection, IReadOnlyList<WakfuConnection>> PartyOf { get; set; } = client => [client];
 
     /// <summary>Whether somebody may attack another without asking, and what comes of it for both sides.</summary>
+    /// <summary>A fight against a group begins.</summary>
+    public Func<MonsterGroup, Task> Begun { get; set; } = _ => Task.CompletedTask;
+
     public Func<WakfuConnection, MonsterGroup, bool> MayHunt { get; set; } = (_, _) => true;
 
     /// <summary>Somebody has gone against monsters that live there.</summary>
@@ -339,7 +342,12 @@ public sealed partial class FightHandler(
         }
 
         if (!MayHunt(client, group))
+        {
+            if (group.Area.Dungeon > 0)                  // the client has no words for it, and a click that does nothing tells nobody why
+                await StaffCommands.SayAsync(client, Texts.RoomNotDone(client.Language));
             return;
+        }
+
         WorldMonster attacked = group.Monsters.First(monster => monster.Id == target);
         if (!character.Place.IsWith(attacked.Place)
             || Math.Max(Math.Abs(character.Place.X - attacked.Place.X), Math.Abs(character.Place.Y - attacked.Place.Y)) > Reach)
@@ -383,8 +391,33 @@ public sealed partial class FightHandler(
         if (group is { After: null, Area.Passing: false })
             await Hunts(client, group);
         var run = Fight.RunFor(group, client.Run);
-        List<Challenger> friends = group.Ordeal.IsLesson ? [] : [.. FollowersOf(client)];
-        if (character.Place.World == 1098 && group.Ordeal is { Ally: 4152, Rounds: > 0 } && starts is not null)
+        // The Black Crow joins the active character via Ush's round-start passive.
+        List<Challenger> friends = Fight.SoloEncounter(group) ? [] : [.. FollowersOf(client)];
+        if (character.Place.World == 953 && starts is { Count: 5 })
+        {
+            for (int i = 0; i < friends.Count; i++)
+                friends[i] = friends[i] with { Place = character.Place with { X = -2 - i / 2, Y = i % 2 == 0 ? 1 : -2, Altitude = 0 } };
+        }
+        else if (character.Place.World == 948 && starts is { Count: 4 })
+        {
+            // Keep the party on the floor, off the single-file stairs.
+            for (int i = 0; i < friends.Count; i++)
+                friends[i] = friends[i] with { Place = character.Place with { X = i % 2 == 0 ? 5 - i / 2 : 9 + i / 2, Y = -15, Altitude = 0 } };
+        }
+        else if (character.Place.World == 947 && group.Ordeal.Ally == 3700 && starts is not null
+            && challengers.KindOf(3700) is { } mercenary)
+        {
+            for (int i = 0; i < friends.Count; i++)
+                friends[i] = friends[i] with { Place = character.Place with { X = -4 + i, Y = -6, Altitude = 0 } };
+            foreach (int guardX in new[] { -5, -1 })
+            {
+                if (friends.Count + 1 >= Fight.MostPlayers)
+                    break;
+                var cell = character.Place with { X = guardX, Y = -7, Altitude = 0 };
+                friends.Add(challengers.Of(new WorldMonster(monsters.NextId(), mercenary, mercenary.MinLevel, cell)) with { FromWave = true });
+            }
+        }
+        else if (character.Place.World == 1098 && group.Ordeal is { Ally: 4152, Rounds: > 0 } && starts is not null)
         {
             // Reserve the lever for Milo. The two guards stand on the corridor side
             // of the lock, leaving the nearby cells free for the player's heroes.
@@ -414,7 +447,7 @@ public sealed partial class FightHandler(
             clock, EndAsync, startsInPlace: starts is not null, placement: placement)
             { Log = log, Elsewhere = Ask, Bonuses = challengers.SpeedBonuses, BonusOf = challengers.SpeedBonus,
                 NestLesson = group.Area is { World: 728, Staged: true } && attacked.Kind.Id == Fight.NannyLarva ? challengers.NestLesson : null,
-                Against = group, Border = challengers.BorderOf(group), DungeonRun = run, Challenges = challengers.Challenges, Watch = WatchOf(group) });
+                Against = group, Border = challengers.BorderOf(group), Laid = challengers.LaidIn(group), DungeonRun = run, Challenges = challengers.Challenges, Watch = WatchOf(group) });
     }
 
     /// <summary>A player fights somebody that was not about, and that goes again afterwards.</summary>
@@ -424,7 +457,17 @@ public sealed partial class FightHandler(
     {
         if (client.Character is not { Place: var place } || IsFighting(client) || population.Monsters is not { } monsters)
             return;
-        IReadOnlyList<MonsterGroup> come = await monsters.BringAsync(new MonsterArea(place.World, place.X, place.Y, Beside, 1, kinds) { Passing = true, Together = true, Ally = how.Ally, Level = Experience.LevelAt(client.Character.Experience) }, place.Copy);
+        // Keep both teams on the cave floor. Random deployment can put Gobgob behind the cliff.
+        Placement? camp = place.World == 1138 && kinds is [4303]
+            ? new Placement(1138, 0, false, [(-4, -15), (-3, -15), (-2, -15), (-1, -15), (0, -15), (1, -15)], [(-2, -20)])
+                { Start = new Place(1138, -2, -15, -11) }
+            : null;
+        IReadOnlyList<MonsterGroup> come = await monsters.BringAsync(new MonsterArea(place.World, place.X, place.Y, Beside, 1, kinds)
+        {
+            Passing = true, Together = true, Ally = how.Ally, Placement = camp,
+            // Ush uses his own level, above the usual level-scaling threshold.
+            Level = place.World == 954 && kinds is [3603] ? 0 : Experience.LevelAt(client.Character.Experience)
+        }, place.Copy);
         foreach (MonsterGroup group in come)
         {
             // Those that the server plays only know how to hit.
@@ -521,6 +564,8 @@ public sealed partial class FightHandler(
             await EnterFightAsync(client);
         List<WakfuConnection> around = [.. fight.Fighters.Select(fighter => fighter.Who.Client).OfType<WakfuConnection>().SelectMany(population.Around).Distinct()];
         await fight.StartAsync();
+        if (fight.Against is { } against)
+            await Begun(against);
         _going[fight.Id] = fight;
         foreach (WakfuConnection client in around)
             await LookAsync(client);
@@ -821,6 +866,7 @@ public sealed partial class FightHandler(
 
         if (group is not null)
         {
+            group.SomebodyFell = fight.Fighters.Any(fighter => fighter.Team == winner && fighter.Summoner is null && fighter.Who.Kind == ActorKind.Player && (!fighter.Alive || fighter.Raised));
             await (won || group.After is not null ? population.Monsters!.BeatenAsync(group) : population.Monsters!.FreeAsync(group));
             if (won)
                 await population.Monsters!.LeaveBodiesAsync(group);

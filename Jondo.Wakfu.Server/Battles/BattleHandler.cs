@@ -105,6 +105,9 @@ public sealed partial class BattleHandler(
     public IReadOnlyList<WakfuConnection> SideOf(WakfuConnection client) =>
         Of(client) is { } battle && battle.Inside.TryGetValue(client, out BattlePlayer? player) ? [.. battle.Inside.Where(each => each.Value.Side == player.Side).Select(each => each.Key)] : [];
 
+    /// <summary>Whether a world is a field of these battles.</summary>
+    public bool IsField(long world) => _worlds.Contains(world);
+
     public bool IsIn(WakfuConnection client) => client.Character is { } character && _worlds.Contains(character.Place.World) && Of(client) is not null;
 
     private BattleRoads RoadsOf(BattleField field) => _roads.GetOrAdd(field.World, _ =>
