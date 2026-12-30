@@ -615,6 +615,9 @@ public sealed class FightReturnTests : IAsyncLifetime
             offer.Int();
             long who = offer.Long();
             Assert.Equal(now == first ? firstId : secondId, who);
+            WireReader seen = await (now == first ? second : first).WaitForAsync("SpeedBonusOffer"); // the others see it choose
+            seen.Int();
+            Assert.Equal(who, seen.Long());
             IReadOnlyList<int> bonuses = Jondo.Wakfu.Server.Data.SpeedBonus.ForAll(MapTests.Client);
             Assert.Equal(6, bonuses.Count);
             await now.SayAsync("SpeedBonusRequest", WorldChannel, new WireWriter().Long(who).Int(bonuses[0]).ToArray());

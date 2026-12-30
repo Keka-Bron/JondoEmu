@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Jondo.Wakfu.Protocol;
 using Jondo.Wakfu.Protocol.Messages;
 using Jondo.Wakfu.Server.Companions;
 using Jondo.Wakfu.Server.Crafts;
@@ -16,7 +17,7 @@ public sealed partial class ItemUses(ItemHandler items, LooksHandler looks, Ques
     /// <summary>What an item does, by the client's numbers. Those that are not here nobody does yet.</summary>
     internal static class Use
     {
-        public const int Seed = 2, Scene = 7, Kamas = 8, Teleport = 9, Title = 10, Emote = 13, DoEmote = 17, Quest = 18, Merge = 20, HavenBagLook = 21, Experience = 23, SplitSet = 26,
+        public const int Seed = 2, Script = 3, Scene = 7, Kamas = 8, Teleport = 9, Title = 10, Emote = 13, DoEmote = 17, Quest = 18, Merge = 20, HavenBagLook = 21, Experience = 23, SplitSet = 26,
             LootList = 28, Home = 31, Restat = 33, Dig = 34, Items = 36, Bomb = 38, Companion = 39, Change = 43, Recipe = 53, Recipes = 55, Convert = 57, Cosmetic = 59, Furniture = 61, Creature = 62, RanchBuilding = 63;
     }
 
@@ -25,6 +26,10 @@ public sealed partial class ItemUses(ItemHandler items, LooksHandler looks, Ques
 
     private IReadOnlyDictionary<int, LootList> _loot = new Dictionary<int, LootList>();
     private IReadOnlyDictionary<int, Recipe> _recipes = new Dictionary<int, Recipe>();
+    private IReadOnlySet<int> _scripts = new HashSet<int>();
+
+    /// <summary>Tells something to those who see somebody.</summary>
+    public Func<WakfuConnection, IToClient, Task> TellAround { get; init; } = (_, _) => Task.CompletedTask;
 
     /// <summary>The scene of the scrolls that leave a nation: its script says what for, and its second moment tells the player.</summary>
     private const int Neutral = 2318, IsNeutral = 19332;
@@ -50,7 +55,23 @@ public sealed partial class ItemUses(ItemHandler items, LooksHandler looks, Ques
         LookChange.Everything, LookChange.NewBreed, LookChange.Sex | LookChange.Colour | LookChange.Look, LookChange.Colour | LookChange.Look, LookChange.Colour, LookChange.Name,
     ];
 
-    public void UseClient(string folder) => (_loot, _recipes) = (LootList.All(folder), Recipe.All(folder));
+    public void UseClient(string folder) => (_loot, _recipes, _scripts) = (LootList.All(folder), Recipe.All(folder), Activable.Scripts(folder, Activable.OfItems));
+
+    /// <summary>
+    /// A firework, a balloon, a smoke bomb: a script of the client that waits for the server, and whose row says whether all around see it. It
+    /// has the cell it goes off at by name: the one the player has chosen, or its own when it is not asked for one or that is out of sight.
+    /// </summary>
+    private async Task ScriptAsync(WakfuConnection client, ItemAction action, (int X, int Y, short Altitude)? chosen)
+    {
+        if (client.Character is not { Place: var at } character)
+            return;
+        if (chosen is { } there && Population.InSight(at, at with { X = there.X, Y = there.Y }))
+            at = at with { X = there.X, Y = there.Y, Altitude = there.Altitude };
+        var script = new ItemScript(action.Id, character.Id, (at.X, at.Y, at.Altitude));
+        await client.SendAsync(script);
+        if (action.Values is [var around, ..] && bool.TryParse(around, out bool all) && all)
+            await TellAround(client, script);
+    }
 
     public void AddTo(Dictionary<string, WakfuHandler> handlers) => handlers["ItemUseRequest"] = (client, body) => UseAsync(client, ItemUseRequest.Read(body));
 
@@ -83,7 +104,7 @@ public sealed partial class ItemUses(ItemHandler items, LooksHandler looks, Ques
             return;
         }
 
-        if ((Prepare(client, belongings.Owner, item, kind, action) ?? (quests.Wants(client, kind.Id) ? () => Task.CompletedTask : null)) is not { } use)
+        if ((Prepare(client, belongings.Owner, item, kind, action, asked.At) ?? (quests.Wants(client, kind.Id) ? () => Task.CompletedTask : null)) is not { } use)
         {
             log($"character {character.Id}: use {action.Kind} of item {kind.Id} does nothing");
             return;
@@ -102,7 +123,8 @@ public sealed partial class ItemUses(ItemHandler items, LooksHandler looks, Ques
 
     /// <summary>What a use would do; null when it would do nothing, and then the item stays.</summary>
     /// <param name="user">Which of the characters of the player uses it.</param>
-    private Func<Task>? Prepare(WakfuConnection client, long user, OwnedItem item, Item kind, ItemAction action)
+    /// <param name="chosen">Where, when it asks for a cell.</param>
+    private Func<Task>? Prepare(WakfuConnection client, long user, OwnedItem item, Item kind, ItemAction action, (int X, int Y, short Altitude)? chosen)
     {
         int[] numbers = [.. NumbersOf(action)];
         int first = numbers.FirstOrDefault();
@@ -113,6 +135,7 @@ public sealed partial class ItemUses(ItemHandler items, LooksHandler looks, Ques
                 await LeaveNation(client);
                 await client.SendAsync(new SceneMoment(Neutral, IsNeutral));
             },
+            Use.Script when _scripts.Contains(action.Id) => () => ScriptAsync(client, action, chosen),
             Use.Kamas when first > 0 => () => items.PayAsync(client, first),
             // Its client says so of the pacts: no items that take one somewhere, but for the potion that takes it home, which is another use.
             Use.Teleport when client.Pact == Pact.None && Place.Read(action.Values) is { } place => () => worlds.TravelAsync(client, place),

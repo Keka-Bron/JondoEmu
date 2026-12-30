@@ -249,6 +249,20 @@ public sealed record ElementScript(long ElementId, int StepId, long? UserId = nu
     }
 }
 
+/// <summary>Run what the client has for the use of an item, with who uses it and where it goes off.</summary>
+public sealed record ItemScript(int Use, long UserId, (int X, int Y, int Altitude) At) : IToClient
+{
+    private const byte Item = 0;
+
+    public void Write(WireWriter writer)
+    {
+        (string Name, long Value)[] named = [("user", UserId), ("castCellX", At.X), ("castCellY", At.Y), ("castCellZ", At.Altitude)];
+        writer.Long(0).Int(Use).Byte(Item).Int(named.Length);
+        foreach (var (name, value) in named)
+            writer.LongText(name).Long(value);
+    }
+}
+
 /// <summary>The player goes through a teleporter, by the exit it chose or the only one there is.</summary>
 public sealed record TeleporterUseRequest(long ElementId, int ExitId)
 {

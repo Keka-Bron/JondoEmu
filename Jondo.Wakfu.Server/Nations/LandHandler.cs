@@ -89,6 +89,13 @@ public sealed class LandHandler(IWakfuLands store, NationHandler nations, ItemHa
         };
         handlers["SpeciesRequest"] = (client, body) => CareAsync(client, body.Int(), (SpeciesAction)body.Byte(), body.Int());
         handlers["ProtectorTaxesNowRequest"] = (client, body) => nations.ProtectorOf(body.Int()) is { Nation: not 0 } protector ? client.SendAsync(new ProtectorTaxes(SheetOf(protector))) : Task.CompletedTask;
+        // The map asks as it opens and every half a minute while it is open (dbr and ddC). The one message that has it drawn again is that of
+        // those who look after the territories (ckZ, bNj.egz), whose nations colour it.
+        handlers["MapRefreshRequest"] = async (client, _) =>
+        {
+            if (client.Character is { Place.World: var world } && SheetsIn(world) is { Count: > 0 } sheets)
+                await client.SendAsync(new ProtectorList(sheets));
+        };
         handlers["ProtectorInformationRequest"] = (client, body) => TellAsync([client], body.Int());
     }
 

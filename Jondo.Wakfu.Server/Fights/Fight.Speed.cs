@@ -42,10 +42,14 @@ public sealed partial class Fight
         return end with { Points = points, Seconds = (int)taken.TotalSeconds };
     }
 
+    /// <summary>
+    /// The client opens the same window for a fighter that is not its own, with nothing to press and no sound (dfU.a), and once the choice is
+    /// told lights up the one taken and slides the window away, for which it holds the fight a second and a half (aVv.cbc). So all are told.
+    /// </summary>
     private void OfferBonus(Fighter fighter)
     {
         if (_speed.GetValueOrDefault(fighter.Id).Chooses)
-            Tell(new SpeedBonusOffer(Id, fighter.Id, (long)_turnTime.TotalMilliseconds), only: fighter.Who.Client);
+            Tell(new SpeedBonusOffer(Id, fighter.Id, (long)_turnTime.TotalMilliseconds));
     }
 
     /// <param name="bonus">The one it takes, or <see cref="SpeedBonusTaken.None"/>.</param>

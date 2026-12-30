@@ -274,5 +274,14 @@ public sealed record PresetFillRequest(int Id, CosmeticPreset Preset)
 /// <param name="Cell">Where, for those that are used somewhere.</param>
 public sealed record ItemUseRequest(int Action, long Uid, (int X, int Y) Cell)
 {
-    public static ItemUseRequest Read(WireReader body) => new(body.Int(), body.Long(), body.Left >= 8 ? (body.Int(), body.Int()) : default);
+    /// <summary>The cell that the player has picked for what is thrown somewhere, a firework for one; null for all the others.</summary>
+    public (int X, int Y, short Altitude)? At { get; init; }
+
+    /// <summary>What asks for a cell has a mark first, whether there is one, and its floor last (bJy.aF): the rest is even, and without any mark.</summary>
+    public static ItemUseRequest Read(WireReader body)
+    {
+        var (action, uid) = (body.Int(), body.Long());
+        (int, int, short)? at = body.Left % 2 != 0 && body.Bool() ? (body.Int(), body.Int(), body.Short()) : null;
+        return new(action, uid, body.Left >= 8 ? (body.Int(), body.Int()) : default) { At = at };
+    }
 }

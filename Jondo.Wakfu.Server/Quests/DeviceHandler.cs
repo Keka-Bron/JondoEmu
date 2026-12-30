@@ -1,4 +1,6 @@
+using System.Collections.Concurrent;
 using System.Globalization;
+using Jondo.Wakfu.Protocol;
 using Jondo.Wakfu.Protocol.Messages;
 using Jondo.Wakfu.Server.Characters;
 using Jondo.Wakfu.Server.Data;
@@ -12,6 +14,16 @@ public sealed class DeviceHandler(QuestHandler quests, ItemHandler items, Travel
 {
     private IReadOnlyDictionary<int, Activable> _activables = new Dictionary<int, Activable>();
     private IReadOnlyDictionary<int, LootList> _loot = new Dictionary<int, LootList>();
+    private IReadOnlySet<int> _scripts = new HashSet<int>();
+    private readonly ConcurrentDictionary<long, byte> _leaving = new();
+
+    /// <summary>Tells something to those who see somebody.</summary>
+    public Func<WakfuConnection, IToClient, Task> TellAround { get; set; } = (_, _) => Task.CompletedTask;
+
+    /// <summary>Puts a state on somebody out of a fight.</summary>
+    public Func<WakfuConnection, int, Task> PutState { get; set; } = (_, _) => Task.CompletedTask;
+
+    public TimeProvider Clock { get; init; } = TimeProvider.System;
 
     /// <summary>What is looked into with a window of its own: who is told that a player opens it, or closes it.</summary>
     public Dictionary<ElementKind, Func<WakfuConnection, bool, Task>> Browsed { get; } = [];
@@ -32,7 +44,7 @@ public sealed class DeviceHandler(QuestHandler quests, ItemHandler items, Travel
     internal Func<WakfuConnection, IReadOnlyList<int>, Fights.Ordeal, Func<WakfuConnection, bool, Task>, Task> MeetAsync { get; set; }
         = (_, _, _, _) => Task.CompletedTask;
 
-    public void UseClient(string folder) => (_activables, _loot) = (Activable.All(folder), LootList.All(folder));
+    public void UseClient(string folder) => (_activables, _loot, _scripts) = (Activable.All(folder), LootList.All(folder), Activable.Scripts(folder));
 
     public void AddTo(Dictionary<string, WakfuHandler> handlers)
     {
@@ -59,6 +71,8 @@ public sealed class DeviceHandler(QuestHandler quests, ItemHandler items, Travel
     private async Task ActAsync(WakfuConnection client, ElementActionRequest asked)
     {
         const int uses = 0, opens = 12, closes = 13, reads = 28;
+        if (client.Character is { } on && _leaving.ContainsKey(on.Id))
+            return;                                      // it is being taken somewhere by the last thing it used
         if (await Furniture(client, asked.ElementId, asked.Action) || travels.AtHand(client, asked.ElementId) is not null && await Story(client, asked.ElementId, asked.Action))
             return;
         if (asked.Action == uses && travels.AtHand(client, asked.ElementId) is { Kind: ElementKind.Phoenix } phoenix)
@@ -147,8 +161,7 @@ public sealed class DeviceHandler(QuestHandler quests, ItemHandler items, Travel
         if (!await Pay())
             return null;
 
-        double drawn = Random.Shared.NextDouble() * groups.Sum(group => group.Weight);
-        ActivableGroup chosen = groups.FirstOrDefault(group => (drawn -= group.Weight) <= 0) ?? groups[^1];
+        ActivableGroup chosen = Draw(groups);
         log($"character {character.Id} does action {action.Id}");
         // A shared action has one visual effect and one price. The conditions of its quests are looked at
         // for each character apart: the leader may have done before what a hero has still to do.
@@ -163,7 +176,7 @@ public sealed class DeviceHandler(QuestHandler quests, ItemHandler items, Travel
                 && !quests.AskHeroes(client, own => own.Holds("IsAchievementObjectiveComplete(4274)")).Values.Any(ready => ready))
                 return null;
             foreach (var animation in keen.Where(step => step.Effect == ActivableEffect.Script))
-                await client.SendAsync(new ElementScript(elementId, animation.Id, character.Id));
+                await ScriptAsync(client, elementId, animation);
             await MeetAsync(client, Guards(ambush), default, (fighter, won) => won ? quests.DoneAsync(fighter, GuardedGoals(ambush)) : Task.CompletedTask);
             return action;
         }
@@ -172,7 +185,7 @@ public sealed class DeviceHandler(QuestHandler quests, ItemHandler items, Travel
         if (quests.Book?.Quests.GetValueOrDefault(chosen.Treasure) is { Goals: [var found] })
         {
             foreach (ActivableStep step in steps)
-                await client.SendAsync(new ElementScript(elementId, step.Id));
+                await ScriptAsync(client, elementId, step);
             await quests.DoneAsync(client, [found.Id], who => (who == character.Id ? steps : ofHeroes.GetValueOrDefault(who))?.Any(step => step.Asks is { Achievement: > 0, Done: false }) == true);
             return action;
         }
@@ -249,19 +262,68 @@ public sealed class DeviceHandler(QuestHandler quests, ItemHandler items, Travel
     // mentions the objective. It must never count as a successful inspection.
     private static bool IsInspectionFallback(int id) => id is >= 2638 and <= 2641;
 
-    /// <summary>The script that opens the window of the orchestrion of the haven bags.</summary>
-    private const int Orchestrion = 3241;
-
     /// <summary>
-    /// What only opens a page to read, by a script of the client that waits for the server to ask for it (genericIEActions, UI.displayBackground):
-    /// the rules of each rift, which "Consult" shows on its altar, and the boards and books of the world.
+    /// The client shows what comes of a thing by a script of its own, and only when the server asks for it: how a chest opens, a gesture, a
+    /// bubble, a page to read, a line in the chat. The two names are all that any of them wants (czd, genericIEActions).
     /// </summary>
-    internal static bool IsPage(int step) => step is 3294 or 3302 or 3303 or 3304 or 3314 or 3315 or 3347 or 3297 or 3300 or 3346
-        or 105 or 267 or 287 or 288 or 297 or (>= 321 and <= 324) or 394 or 401 or 410 or 411
-        or 3307 or 3334 or 3336 or 3337 or 3338 or 3340 or 3343 or 3379 or 3405 or 3411 or 3440 or 3515 or 3660;
+    private async Task ScriptAsync(WakfuConnection client, long elementId, ActivableStep step)
+    {
+        if (step.Effect != ActivableEffect.Script || client.Character is not { } character || !_scripts.Contains(step.Id))
+            return;
+        var script = new ElementScript(elementId, step.Id, character.Id);
+        await client.SendAsync(script);
+        if (step.IsForAll)
+            await TellAround(client, script);
+    }
 
-    /// <summary>The bubble of who has no key for one of the hard rifts.</summary>
-    internal static bool IsLackOfKey(int step) => step is 3295 or 3298 or 3344;
+    /// <summary>Shows what the client has for using something, and does nothing else: a story does the rest in its own way.</summary>
+    internal async Task ShowAsync(WakfuConnection client, long elementId, int asked)
+    {
+        if (travels.AtHand(client, elementId) is not { Kind: ElementKind.Activable } element || ActionsOf(element) is not { } actions
+            || quests.QuestionsOf(client) is not { } questions)
+            return;
+        int wanted = ActionOf(element, asked);
+        ActivableAction? action = actions.FirstOrDefault(each => each.Id == wanted && GroupsFor(client, each).Any()) ?? actions.FirstOrDefault(each => GroupsFor(client, each).Any());
+        if (action is not null && Draw([.. GroupsFor(client, action)]) is { } group)
+            foreach (ActivableStep step in group.Steps.Where(step => questions.Holds(step.When)).ToList())
+                await ScriptAsync(client, elementId, step);
+    }
+
+    private static ActivableGroup Draw(IReadOnlyList<ActivableGroup> groups)
+    {
+        double drawn = Random.Shared.NextDouble() * groups.Sum(group => group.Weight);
+        return groups.FirstOrDefault(group => (drawn -= group.Weight) <= 0) ?? groups[^1];
+    }
+
+    private async Task TravelAsync(WakfuConnection client, long elementId, ActivableStep step, Place place)
+    {
+        await worlds.TravelAsync(client, place);
+        // Only the inward crossing of the Wild Camp barrier uses this step.
+        if (elementId == 27540 && step.Id == 2787 && client.Character?.Place is { World: 1118, X: 1, Y: -99 })
+            await quests.DoneAsync(client, [6741]);
+    }
+
+    /// <summary>Takes somebody away once the script of the journey has shown it go; meanwhile it uses nothing else.</summary>
+    private async Task TravelLaterAsync(WakfuConnection client, long elementId, ActivableStep step, Place place)
+    {
+        if (client.Character is not { } character || !_leaving.TryAdd(character.Id, 0))
+            return;
+        (Place from, long visit) = (character.Place, client.Visit);
+        try
+        {
+            await Task.Delay(step.Delay, Clock);
+            if (client.Character?.Id == character.Id && client.Visit == visit && client.Character.Place.IsWith(from) && !items.IsBusy(client))
+                await TravelAsync(client, elementId, step, place);
+        }
+        catch (Exception e) when (e is IOException or ObjectDisposedException or InvalidOperationException)
+        {
+            log($"character {character.Id} is gone before it gets to {place}");
+        }
+        finally
+        {
+            _leaving.TryRemove(character.Id, out _);
+        }
+    }
 
     private static int Number(ActivableStep step, int at) =>
         at < step.Parameters.Count && double.TryParse(step.Parameters[at], CultureInfo.InvariantCulture, out double number) ? (int)number : 0;
@@ -273,21 +335,13 @@ public sealed class DeviceHandler(QuestHandler quests, ItemHandler items, Travel
         switch (step.Effect)
         {
             case ActivableEffect.Script:
-                if (step.Id is 1535 or 1539 or 1540 or 1541 or 1547 or 1549 or 1550 or 1553 or 1554 or 1555 or 1557 or 1558 or 1559 or 1561 or 1562 or 1565 or 1566 or 1567 or 1570 or 1571 or 1572 or 1576 or 1580)
-                    await client.SendAsync(new ElementScript(elementId, step.Id, client.Character!.Id));
-                if (IsPage(step.Id) || IsLackOfKey(step.Id))
-                    await client.SendAsync(new ElementScript(elementId, step.Id, client.Character!.Id));
-                if (step.Id == Orchestrion)
-                    await client.SendAsync(new ElementScript(elementId, step.Id));
-                // The sanctuary frescos and Astrub guard post bubbles use no server parameters.
-                if (step.Id is 442 or 445 or (>= 450 and <= 463) or 467 or 470 or 471 or 479 or 480 or 482 or 483 or 1460 or 1461 or 1506 or 1509 or 1512 or 1515 or 2428 or 2429 or 2430 || IsInspectionFallback(step.Id))
-                    await client.SendAsync(new ElementScript(elementId, step.Id));
+                await ScriptAsync(client, elementId, step);
                 break;
             case ActivableEffect.Teleport when Place.Read(step.Parameters) is { } place:
-                await worlds.TravelAsync(client, place);
-                // Only the inward crossing of the Wild Camp barrier uses this step.
-                if (elementId == 27540 && step.Id == 2787 && client.Character?.Place is { World: 1118, X: 1, Y: -99 })
-                    await quests.DoneAsync(client, [6741]);
+                if (step.Delay > TimeSpan.Zero)
+                    _ = TravelLaterAsync(client, elementId, step, place);
+                else
+                    await TravelAsync(client, elementId, step, place);
                 break;
             case ActivableEffect.LootList when _loot.GetValueOrDefault(Number(0)) is { } list:
                 foreach (var (item, quantity) in list.Draw(Random.Shared))
@@ -300,7 +354,10 @@ public sealed class DeviceHandler(QuestHandler quests, ItemHandler items, Travel
             case ActivableEffect.Emote:
                 await quests.LearnEmoteAsync(client, Number(0));
                 break;
-            case ActivableEffect.Contracts or ActivableEffect.Quest:
+            case ActivableEffect.State:
+                await PutState(client, Number(0));
+                break;
+            case ActivableEffect.Contracts or ActivableEffect.Quest or ActivableEffect.MapOfTheWorld:
                 break;
             case ActivableEffect.Bridge:
                 await BridgeAsync(client, Number(0));

@@ -73,7 +73,7 @@ public sealed class FirstIslandTests : IAsyncLifetime
                 Assert.Equal(element, page.Long());
                 Assert.Equal(step, page.Int());
                 Assert.Equal(1, page.Byte());
-                Assert.Equal(1, page.Int());
+                Assert.Equal(2, page.Int());          // and who reads it comes after, which this page makes no use of
                 Assert.Equal("elementId", page.LongText());
                 Assert.Equal(element, page.Long());
             }

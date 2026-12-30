@@ -264,6 +264,15 @@ public sealed class SteleTests : IAsyncLifetime
                 new WireWriter().Long(Stone).Short(1).Int(stele.Trials[0].Id).Short(1).Int(stele.Tiers[0].Choose[0].Id).ToArray());
             Assert.Equal(stone.Id, (await client.WaitForAsync("ElementChanges")).Long());
             Assert.Equal((Stone, true), Active(await client.WaitForAsync("SteleSheet")));
+
+            // Whoever comes into the room later finds it awake.
+            byte[] awake = new ElementState(stone.Id, 1) { Usable = true, Blocks = stone.Blocks, Direction = stone.Direction }.Pack();
+            client.Heard.Clear();
+            await _server.Parts.Scenery.ArriveAsync(_server.Parts.Population.Everybody().Single());
+            await client.SayAsync("ServerPingRequest", WorldChannel, new WireWriter().Byte(1).Int(1).Long(0).ToArray());
+            await client.WaitForAsync("PingResult");
+            Assert.Contains(client.Heard.ToList(), each => each.Name == FakeClient.HeardAs("ElementsAppear") && each.Body.AsSpan().IndexOf(awake) >= 0
+                && each.Body.AsSpan().IndexOf(new WireWriter().Long(stone.Id).ToArray()) >= 0);
         }
 
         static (int, bool) Active(WireReader body)

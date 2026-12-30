@@ -623,6 +623,9 @@ public sealed partial class Residents(NpcContent content, QuestHandler quests, A
             await DoAsync(client, done.Deed, afterFight: what == "fight", noteCriterion: done.When);
     }
 
+    /// <summary>Shows what the client has for something that is used, and nothing else.</summary>
+    internal Func<WakfuConnection, long, int, Task> ShowTouchAsync { get; set; } = (_, _, _) => Task.CompletedTask;
+
     /// <summary>A player uses something of a world; false when that does nothing for it.</summary>
     public async Task<bool> TouchAsync(WakfuConnection client, long element, int action = 0)
     {
@@ -630,6 +633,9 @@ public sealed partial class Residents(NpcContent content, QuestHandler quests, A
             && (touch.Action is null || touch.Action == action)
             && (touch.World == 0 || touch.World == client.Character?.Place.World) && quests.QuestionsOf(client)?.Holds(touch.When) == true) is not { } what)
             return false;
+        // What the client shows for using the thing goes with the story, unless this has a scene, a talk or a journey of its own.
+        if (what.Deed is { Scene.Count: 0, Dialog: 0, Travel.Count: 0 })
+            await ShowTouchAsync(client, element, action);
         await DoAsync(client, what.Deed, noteCriterion: what.When);
         return true;
     }

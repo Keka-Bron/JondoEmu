@@ -19,6 +19,9 @@ public sealed class SteleHandler(ItemHandler items, Travels travels, Population 
 {
     private const short Awake = 1;
 
+    /// <summary>Keeps how something is in a copy of a world, for whoever comes near it later.</summary>
+    public Action<Place, ElementState> Keep { get; init; } = (_, _) => { };
+
     private IReadOnlyDictionary<int, Stele> _steles = new Dictionary<int, Stele>();
 
     public void UseClient(string folder) => _steles = Stele.All(folder);
@@ -156,6 +159,7 @@ public sealed class SteleHandler(ItemHandler items, Travels travels, Population 
                 && each.Run?.Dungeon.Id == run.Dungeon.Id).ToArray();
             foreach (var each in players)
                 each.Run = each.Run! with { Stele = awake };
+            Keep(character.Place, now);
             await Population.TellAsync([(client, new InventoryChanges(changes, Announced: true))]);
             log($"character {character.Id} wakes stele {stele.Id}");
             await Population.TellAsync(players.Select(each => (each, (IToClient)new ElementChanges(now))));

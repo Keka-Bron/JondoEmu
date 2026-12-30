@@ -148,7 +148,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _travels = new Travels(world, _walks, _scenery, log) { Items = _items };
         _travels.AddTo(_handlers);
         _travels.UsedAsync = _quests.UsedAsync;
-        _devices = new DeviceHandler(_quests, _items, _travels, world, log);
+        _devices = new DeviceHandler(_quests, _items, _travels, world, log) { Clock = clock ?? TimeProvider.System, TellAround = _population.TellAroundAsync };
         _devices.AddTo(_handlers);
         _crafts = new CraftHandler(storage.Crafts, _items, _quests, _travels, _population, looks, clock ?? TimeProvider.System, log);
         _crafts.AddTo(_handlers);
@@ -200,6 +200,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         {
             GoHome = client => _deaths is { } deaths && client.Character is { } character ? world.TravelAsync(client, deaths.PlaceOf(character)) : Task.CompletedTask,
             GivePointsBack = _builds.PointsBack,
+            TellAround = _population.TellAroundAsync,
             Blast = (client, cells) => _population.Monsters is { } monsters && client.Character is { } character ? monsters.BlastAsync(character.Place, cells) : Task.CompletedTask,
         };
         _uses.AddTo(_handlers);
@@ -282,7 +283,11 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _quests.EarnForGuildAsync = _guilds.EarnAsync;
         MachineHandler machines = _machines = new MachineHandler(_items, _quests, _travels, _scenery, _population, clock ?? TimeProvider.System, log);
         machines.AddTo(_handlers);
-        SteleHandler steles = _steles = new SteleHandler(_items, _travels, _population, log, clock);
+        SteleHandler steles = _steles = new SteleHandler(_items, _travels, _population, log, clock)
+        {
+            // Those of everybody's world have no copy that ends: only the runs keep theirs awake.
+            Keep = (place, now) => { if (place.Copy != 0) _scenery.Changed[(now.Id, place.Copy)] = now; },
+        };
         steles.AddTo(_handlers);
         _devices.Browsed[ElementKind.Stele] = (client, opens) => opens ? steles.ShowAsync(client) : Task.CompletedTask;
         new ArtisanHandler(storage.Crafts, _population, log).AddTo(_handlers);
@@ -323,6 +328,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _travels.MayTakeExit = (client, condition) => _quests.QuestionsOf(client)?.AllowsStoryExit(condition) ?? false;
         world.Parting = _residents.PartAsync;
         _devices.Story = _residents.TouchAsync;
+        _residents.ShowTouchAsync = _devices.ShowAsync;
         _scenery.Reveals = _residents.Reveals;
         _scenery.Stages(people.Reveals);
         _scenery.Clock = clock ?? TimeProvider.System;
@@ -395,6 +401,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _decks = new DeckHandler(_fights, _builds, log);
         _decks.AddTo(_handlers);
         new ReportHandler(_population, log).AddTo(_handlers);
+        _devices.PutState = (client, state) => _states.PutAsync(client, state, WorldStates.AnyRow);
         DeathHandler deaths = _deaths = new DeathHandler(characters, storage.Traits, _items, world, _population, _scenery, _walks, _states, log) { Start = settings.Start };
         deaths.AddTo(_handlers);
         (world.PhoenixOf, _devices.LinkAsync) = (deaths.PhoenixOf, deaths.LinkAsync);
@@ -614,7 +621,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
     internal Residents Residents => _residents;
     internal Travels Travels => _travels;
     internal WorldEntry World => _world;
-    internal (QuestHandler Quests, Population Population, FightHandler Fights, Residents Residents, NationHandler Nations, WorldEntry World) Parts => (_quests, _population, _fights, _residents, _nations, _world);
+    internal (QuestHandler Quests, Population Population, FightHandler Fights, Residents Residents, NationHandler Nations, WorldEntry World, Scenery Scenery) Parts => (_quests, _population, _fights, _residents, _nations, _world, _scenery);
     internal WorldStates States => _states;
     internal RanchHandler Ranches => _ranches!;
 
