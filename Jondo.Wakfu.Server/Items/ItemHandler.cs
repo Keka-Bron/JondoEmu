@@ -8,6 +8,8 @@ namespace Jondo.Wakfu.Server.Items;
 /// <summary>Gives each player its belongings and does what it asks for with them.</summary>
 public sealed partial class ItemHandler(IWakfuItems store, IWakfuBuilds builds, Action<string> log)
 {
+    internal Func<WakfuConnection, int>? SharedSeeds { get; set; }
+
     private const int UidsAtOnce = 50;
 
     internal Func<WakfuConnection, long, int, Task> GrantedAsync { get; set; } = (_, _, _) => Task.CompletedTask;
@@ -67,7 +69,10 @@ public sealed partial class ItemHandler(IWakfuItems store, IWakfuBuilds builds, 
     {
         if (client.Belongings is not { } belongings)
             return;
-        await client.SendAsync(new KnownAccountItems(belongings.SharedItems));
+        var shared = belongings.SharedItems.ToDictionary();
+        if (SharedSeeds?.Invoke(client) is > 0 and var count)
+            shared[Shop.ShopWallet.SeedIcon] = count;
+        await client.SendAsync(new KnownAccountItems(shared));
         if (client.Belongings != belongings || client.Character?.Id != belongings.Owner || client.IsSimulated)
             return;
         // Its client keeps them from one world to the next, and would add again those it is told of twice.

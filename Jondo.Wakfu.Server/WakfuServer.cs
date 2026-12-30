@@ -366,6 +366,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         if (settings.PreviewShop && settings.Store is { } shop)
         {
             shop.ServerId = settings.ServerId;
+            if (shop.Ascension) _items.SharedSeeds = shop.InventorySeeds;
             shop.BaseSlots = () => settings.Rules().CharactersPerAccount;
             shop.Online = account => _population.Everybody().FirstOrDefault(each => !each.IsSimulated && each.Account?.Id == account);
             _chests.ExtraTabs = account => shop.Benefits(account).Vault;

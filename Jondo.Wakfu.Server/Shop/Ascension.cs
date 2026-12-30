@@ -42,6 +42,27 @@ public sealed partial class ShopWallet
 
     // ShopSeeds is the ledger. A reward is a view of one unclaimed receipt, including older purchases.
     // 9710 is the client icon used by the shop. Never mint the unrelated plantable resource.
+    internal const int SeedIcon = 9710;
+
+    internal int InventorySeeds(WakfuConnection client)
+    {
+        if (!Ascension || client.Account is not { IsSimulated: false } account ||
+            client.Character?.AccountId != account.Id) return 0;
+        using var db = Open();
+        return ClaimedSeeds(db, account.Id);
+    }
+
+    internal static int ClaimedSeeds(SqliteConnection db, long account)
+    {
+        using var cmd = db.CreateCommand();
+        cmd.Parameters.AddWithValue("$a", account);
+        cmd.CommandText = """
+            SELECT count(*) FROM ShopSeeds s JOIN ShopSeedClaims c USING(Account,Ticket)
+            WHERE s.Account=$a AND s.UsedBy IS NULL
+            """;
+        return (int)Math.Min(short.MaxValue, (long)cmd.ExecuteScalar()!);
+    }
+
     private const long SeedBase = 1L << 44;
     internal IReadOnlyList<Prize> PendingSeeds(WakfuConnection client)
     {
@@ -57,7 +78,7 @@ public sealed partial class ShopWallet
         List<Prize> result = [];
         using var rows = cmd.ExecuteReader();
         while (rows.Read())
-            result.Add(new Prize(SeedBase + rows.GetInt64(0), hero.Id, PrizeOrigin.Staff, 9710, [(9710, 1)]));
+            result.Add(new Prize(SeedBase + rows.GetInt64(0), hero.Id, PrizeOrigin.Staff, SeedIcon, [(SeedIcon, 1)]));
         return result;
     }
 
@@ -101,7 +122,7 @@ public sealed partial class ShopWallet
             int pending = PendingSeeds(client).Count;
             message += $" Graine(s) d’ascension : {seeds}.";
             if (pending > 0) message += $" À récupérer dans Récompenses : {pending} (Graine de Wakfuli).";
-            if (seeds > pending) message += " Tapez .ascension sur le personnage choisi.";
+            if (seeds > pending) message += " Inventaire > Objets du compte : Graine de Wakfuli. Tapez .ascension sur le personnage choisi.";
         }
         await StaffCommands.SayAsync(client, message);
         return true;
@@ -207,6 +228,7 @@ public sealed partial class ShopWallet
             return await Reply("Inventaire ou progression modifiés. Vérifiez votre personnage avant de réessayer.");
         client.Character = next;
         client.Belongings = items.Of(next);
+        await client.SendAsync(new AccountItemChanged(new AccountItemChange(SeedIcon, -1)));
         client.Builds = items.BuildsOf(next, client.Belongings);
         await quests.Learning.TellAsync(client, next, next.Experience - hero.Experience);
 

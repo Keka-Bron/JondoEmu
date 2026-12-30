@@ -55,9 +55,13 @@ public sealed class AscensionTests
         Assert.False(Try(21,100));
         Assert.False(Try(11,120));
         Assert.True(Try(11,100,false));
+        Assert.Equal(2, ShopWallet.ClaimedSeeds(db, 1));
+        Assert.Equal(0, ShopWallet.ClaimedSeeds(db, 2));
         Assert.True(Try(11,100));
+        Assert.Equal(1, ShopWallet.ClaimedSeeds(db, 1));
         Assert.False(Try(11,Experience.Of(WakfuRules.MostLevel)));
         Assert.True(Try(12,100));
+        Assert.Equal(0, ShopWallet.ClaimedSeeds(db, 1));
         Assert.False(Try(12,100));
         cmd.CommandText = "SELECT Experience FROM WakfuCharacters WHERE Id=11";
         Assert.Equal(Experience.Of(WakfuRules.MostLevel), (long)cmd.ExecuteScalar()!);
