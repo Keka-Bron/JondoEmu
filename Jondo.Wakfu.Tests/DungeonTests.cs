@@ -60,6 +60,35 @@ public sealed class DungeonTests : IAsyncLifetime
         }
     }
 
+    [Fact]
+    public void Excavation_requires_three_Bwork_groups_before_the_temple()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        Dungeons dungeons = Load(folder);
+        Assert.Null(dungeons.Of(717));
+        DungeonPlan plan = dungeons.PlanOf(717)!;
+        var groups = dungeons.AreasOf(717);
+        Assert.Equal(3, groups.Count);
+        HashSet<int> beaten = [];
+        int[] doors = [20563, 20566, 20567, 20568];
+        foreach (var group in groups)
+        {
+            Assert.Equal(beaten.Count, group.Room);
+            Assert.True(group.Together);
+            Assert.Equal(0, group.Boss);
+            Assert.Equal(Enumerable.Repeat(2802, 4 + group.Room), group.Monsters);
+            var open = plan.Open(beaten).Gates;
+            foreach (var door in doors)
+            {
+                var gate = Assert.Single(plan.GatesOf(door));
+                Assert.Equal(beaten.Contains(gate.From), open.Contains(gate.Id));
+            }
+            beaten.Add(group.Room);
+        }
+        Assert.All(doors, door => Assert.Contains(Assert.Single(plan.GatesOf(door)).Id, plan.Open(beaten).Gates));
+    }
+
     private static Dungeons Load(string folder) => new(folder, new WorldMaps(folder), Monster.All(folder), new WakfuSettings().ContentFolder);
 
     /// <summary>Beats the rooms of every dungeon in every order there is: nobody gets to the boss before its time, nor is left inside.</summary>

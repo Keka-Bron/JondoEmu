@@ -158,7 +158,7 @@
    "x": -14,
    "y": 59,
    "reach": 2,
-   "when": "IsAchievementRunning(1684) and not IsAchievementObjectiveComplete(3165)",
+   "when": "IsAchievementRunning(1684) and IsAchievementObjectiveComplete(3164) and not IsAchievementObjectiveComplete(3165)",
    "deed": {
     "gives": {
      "17885": 1
@@ -279,7 +279,7 @@
   "3089": {"requiresGoal": 3088, "use": [20568]},
   "3055": {"times": 10},
   "3115": {},
-  "3165": {},
+  "3165": {"requiresGoal": 3164},
   "3170": {
    "world": 711
   },
