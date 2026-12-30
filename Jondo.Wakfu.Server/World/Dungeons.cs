@@ -225,6 +225,26 @@ public sealed class Dungeons
         return [.. areas.OrderBy(area => area.Boss != 0)];
     }
 
+    // The altar reuses the boss room, but the party starts on the nest.
+    // Measured from the raised 3x3 platform in the supplied placement views.
+    public static MonsterArea AltarGroup(DungeonPlan plan, MonsterArea area)
+    {
+        if (area is not { World: 1087, Leader: 4101, Passing: true } || plan.Dungeon.World != area.World)
+            return area;
+        var placement = new Placement(area.World, plan.Last, true,
+            [(34, -13), (34, -12), (34, -11), (35, -13), (35, -12), (35, -11)],
+            [(41, -11), (37, -16), (39, -17), (38, -12), (40, -14), (38, -9), (43, -14), (40, -9)])
+            { FirstMonster = area.Leader };
+        if (CellNear(plan.Rooms[plan.Last], placement.Middle) is not { } start)
+            return area;
+        return area with
+        {
+            Placement = placement with { Start = start },
+            Together = true, Monsters = [4101, 704, 704, 5, 5, 4, 4, 6],
+            Smallest = 8, Biggest = 8
+        };
+    }
+
     /// <summary>The cell of a room nearest to a place on the map, the lowest of them where there are floors over floors.</summary>
     private static Place? CellNear(DungeonRoom room, (int X, int Y) at) => room.Cells.Keys
         .OrderBy(cell => Math.Abs(cell.X - at.X) + Math.Abs(cell.Y - at.Y)).ThenBy(cell => cell.Altitude).ThenBy(cell => cell.X).ThenBy(cell => cell.Y)

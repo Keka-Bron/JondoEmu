@@ -241,11 +241,12 @@ public sealed class DungeonDoors(Scenery scenery, Population population, Action<
         int boss = Dungeons.BossOf(plan.Dungeon);
         int[] others = [.. plan.Dungeon.Monsters.Where(kind => kind != boss && kind != archmonster.Id && monsters.KindOf(kind) is { Rank: MonsterRank.Common or MonsterRank.Dominant })];
         Place[] ground = [.. plan.Rooms[plan.Last].Cells.Keys.Where(cell => Math.Max(Math.Abs(cell.X - element.X), Math.Abs(cell.Y - element.Y)) is > 1 and <= BesideAltar)];
-        await monsters.BringAsync(new MonsterArea(place.World, element.X, element.Y, BesideAltar, 1, others.Length > 0 ? others : [archmonster.Id])
+        var encounter = new MonsterArea(place.World, element.X, element.Y, BesideAltar, 1, others.Length > 0 ? others : [archmonster.Id])
         {
             Name = $"Archmonster of dungeon {plan.Dungeon.Id}", Dungeon = plan.Dungeon.Id, Border = monsters.Dungeons?.BorderOf(place.World) ?? 0, Passing = true, Leader = archmonster.Id, Ground = ground, Within = cell => plan.RoomOf(cell) == plan.Last,
             Smallest = Math.Min(WithArchmonster, others.Length + 1), Biggest = Math.Min(WithArchmonster, others.Length + 1),
-        }, place.Copy);
+        };
+        await monsters.BringAsync(Jondo.Wakfu.Server.World.Dungeons.AltarGroup(plan, encounter), place.Copy);
         log($"character {client.Character.Id} calls archmonster {archmonster.Id} in dungeon {plan.Dungeon.Id}");
         if (StateOf(place, element) is { } spent)
             await scenery.ChangeAsync(place, element, spent, appears: false);

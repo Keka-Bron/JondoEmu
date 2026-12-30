@@ -14,6 +14,36 @@ public sealed class PlacementTests
     private static Dungeons Load(string folder) => new(folder, new WorldMaps(folder), Monster.All(folder), new WakfuSettings().ContentFolder);
 
     [Fact]
+    public void The_Tofu_altar_reverses_the_sides_and_places_Claud_Sharpe_below_the_nest()
+    {
+        if (MapTests.Client is not { } folder) return;
+        var dungeons = Load(folder);
+        var plan = dungeons.PlanOf(1087)!;
+        int leader = dungeons.ArchmonsterOf(plan.Dungeon)!.Id;
+        var source = new MonsterArea(1087, 38, -12, 3, 1, [4, 5]) { Leader = leader, Passing = true };
+        var area = Dungeons.AltarGroup(plan, source);
+        Assert.True(area.Together);
+        Assert.Equal(8, area.Monsters.Count);
+        Assert.Equal(4101, area.Monsters[0]);
+        Assert.Single(area.Monsters, id => id == leader);
+        var placement = Assert.IsType<Placement>(area.Placement);
+        var arena = Arena.Of(placement, new WorldMaps(folder));
+        Assert.NotNull(arena.Share(placement));
+        Assert.Equal(6, arena.All.Count(c => arena.SideOf(c) == 0));
+        Assert.Equal(8, arena.All.Count(c => arena.SideOf(c) == 1));
+        Assert.All(placement.Players, c => Assert.Equal(-8, arena.At(c.X, c.Y)!.Value.Altitude));
+        var player = new Challenger(1, ActorKind.Player, 1, 20, placement.Start);
+        Challenger[] enemies = [.. area.Monsters.Select((id, i) =>
+            new Challenger(-1 - i, ActorKind.Monster, id, 23, placement.Start))];
+        var fight = new Fight(1, arena, [player], enemies, new HandClock(), _ => Task.CompletedTask, placement: placement);
+        var boss = fight.Fighters.Single(f => f.Who.Breed == 4101);
+        Assert.Equal((41, -11), (boss.Cell.X, boss.Cell.Y));
+        Assert.Equal(1259, dungeons.AreasOf(1087).Single(a => a.Boss != 0).Placement!.FirstMonster);
+        var outdoor = source with { World = 527 };
+        Assert.Same(outdoor, Dungeons.AltarGroup(plan, outdoor));
+    }
+
+    [Fact]
     public void Royal_Tofu_keeps_the_raised_cell_even_when_listed_last()
     {
         if (MapTests.Client is not { } folder) return;
