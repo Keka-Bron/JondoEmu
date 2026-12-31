@@ -22,6 +22,7 @@ internal sealed class WakfuRulesView(Language language, GameSettings<WakfuRules>
             Percent("Kamas", r.KamasBonusPercent, v => Edited = Edited with { KamasBonusPercent = v }),
             Percent("Growth", r.GrowthBonusPercent, v => Edited = Edited with { GrowthBonusPercent = v }),
             CardHint("RatesHint"),
+            Toggle("PlantsComeBack", "PlantsComeBackHint", r.PlantsComeBack, v => Edited = Edited with { PlantsComeBack = v }),
             Number("RareResources", "RareResourcesHint", r.RareResourcePercent, 0, 100, 1, "%", v => Edited = Edited with { RareResourcePercent = (int)v }),
             Number("RareFish", "RareFishHint", r.RareFishPercent, 0, 100, 1, "%", v => Edited = Edited with { RareFishPercent = (int)v })));
         yield return ("Characters", () => Card("Characters",

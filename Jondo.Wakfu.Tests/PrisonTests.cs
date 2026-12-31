@@ -230,7 +230,7 @@ public sealed class PrisonTests : IAsyncLifetime
         Assert.Empty(nations.Ministers(Bonta));
         Assert.Equal(0, Assert.Single(_store.Storage.Pacts.Ladder()).Merit);
         Assert.Contains(papers, _store.Storage.Quests.Of(id).Finished.Keys);
-        Assert.Contains(client.Heard, each => each.Name == "CitizenScore");
+        Assert.Contains(client.Heard, each => each.Name == FakeClient.HeardAs("CitizenScore"));
         Assert.Equal(0, _server.Parts.Population.Everybody().Single(each => each.Character?.Id == id).Belongings!.Count(orbs));
 
         await client.SayAsync("NationJoinRequest", WorldChannel, new WireWriter().Int(33).Short(0).ToArray());
@@ -280,6 +280,25 @@ public sealed class PrisonTests : IAsyncLifetime
         Assert.Null(nations.Governor(Bonta));
         Assert.Empty(nations.Ministers(Bonta));
         Assert.Equal(next, Assert.Single(nations.Candidates(Bonta, election)).CharacterId);
+    }
+
+    /// <summary>Its time only counts while it is there; what it has served does not go with a server that is stopped.</summary>
+    [Fact]
+    public async Task What_has_been_served_is_written_down_when_the_server_stops()
+    {
+        if (MapTests.Client is null)
+            return;
+        long id = _store.Add(new WakfuCharacter(0, 3, "Belnador", 8, [1, 2], ThePrison.Cell) { IsNew = false, Nation = Bonta })!.Id;
+        _store.Storage.Nations.AddScore(id, Bonta, -100);
+        _store.Storage.Traits.Set(id, Trait.Prison, Bonta);
+        using (FakeClient client = await ComeAsync("one", id, "Belnador"))
+        {
+            _clock.Ahead += TimeSpan.FromSeconds(10 * 6 + 3);
+            await _server.DisposeAsync();
+            Assert.Equal(-90, Score(id));
+        }
+
+        await InitializeAsync();
     }
 
     [Fact]

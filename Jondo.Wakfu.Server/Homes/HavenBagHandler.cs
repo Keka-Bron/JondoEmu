@@ -51,12 +51,12 @@ public sealed class HavenBagHandler(IWakfuHavenBags store, WorldEntry worlds, It
         var (kept, changed) = (fields.Kept, fields.Changed);
         fields.OwnSoil = cell => IsBag(cell) ? store.Of(-cell.Copy).SoilAt(cell.X, cell.Y) : null;
         fields.Kept = place => !IsBag(place) ? kept(place)
-            : [.. store.Of(-place.Copy).Growing.Select(each => fields.Restore(each.Kind, place with { X = each.X, Y = each.Y, Altitude = 0 }, each.Step, each.GrowsAt, each.Planted)).OfType<GrowingResource>()];
+            : [.. store.Of(-place.Copy).Growing.Select(each => fields.Restore(each.Kind, place with { X = each.X, Y = each.Y, Altitude = 0 }, each.Step, each.GrowsAt, each.Planted, each.Rolled)).OfType<GrowingResource>()];
         fields.Changed = (place, all) =>
         {
             if (IsBag(place))
                 lock (_gate)
-                    store.Save(store.Of(-place.Copy) with { Growing = [.. all.Select(each => new RanchGrowth(each.Kind.Id, each.Step, each.Place.X, each.Place.Y, each.GrowsAt, each.Planted))] });
+                    store.Save(store.Of(-place.Copy) with { Growing = [.. all.Select(each => new RanchGrowth(each.Kind.Id, each.Step, each.Place.X, each.Place.Y, each.GrowsAt, each.Planted, each.Rolled))] });
             else
                 changed(place, all);
         };

@@ -80,6 +80,27 @@ public sealed class ElectionTests : IAsyncLifetime
         Assert.Equal((id, "Peace", 1), (standing.CharacterId, standing.Slogan, standing.Votes));
     }
 
+    /// <summary>A server that is off for weeks: whoever had been voted governs all the same, in the middle of another election or after it.</summary>
+    [Theory]
+    [InlineData(5)]
+    [InlineData(15)]
+    [InlineData(20)]
+    [InlineData(40)]
+    public async Task The_votes_are_counted_when_the_server_was_off_at_the_end(int days)
+    {
+        long id = _store.Add(new WakfuCharacter(0, 1, "Belnador", 8, [], new Place(527, 8, 53, 0)) { IsNew = false, Nation = Bonta })!.Id;
+        var election = new DateTimeOffset(2026, 12, 24, 0, 0, 0, TimeSpan.Zero);
+        IWakfuNations nations = _store.Storage.Nations;
+        Assert.True(nations.Stand(Bonta, election, id, "Peace") && nations.Vote(Bonta, election, 1, id));
+        await _server.Parts.Nations.SettleAsync();
+        Assert.Null(nations.Governor(Bonta));
+        await _server.DisposeAsync();
+        _clock.Now = _clock.Now.AddDays(days);
+        await InitializeAsync();
+        await _server.Parts.Nations.SettleAsync();
+        Assert.Equal((id, election), (nations.Governor(Bonta)!.CharacterId, nations.Governor(Bonta)!.Since));
+    }
+
     private async Task<(FakeClient Client, long Id)> EnterAsync(string login, string name, int nation)
     {
         long account = login.Length;

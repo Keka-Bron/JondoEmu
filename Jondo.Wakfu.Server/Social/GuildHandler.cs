@@ -549,7 +549,7 @@ public sealed partial class GuildHandler : IAsyncDisposable
                 double learning = bonus.Learning * (Has(guild, GuildBonusKind.FasterLearning) ? 0.9 : 1);
                 if (each.Active == 0 && Now >= each.Bought + (long)TimeSpan.FromMinutes(learning).TotalMilliseconds)
                 {
-                    GuildBonusSheet learnt = each with { Active = Now };
+                    GuildBonusSheet learnt = each with { Active = each.Bought + (long)TimeSpan.FromMinutes(learning).TotalMilliseconds };    // the server may have been off then
                     now = now.With(learnt);
                     List<GuildChange> changes = [new GuildBonusChanged(learnt)];
                     if (bonus.Kind == GuildBonusKind.Level)

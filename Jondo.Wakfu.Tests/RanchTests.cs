@@ -267,14 +267,14 @@ public sealed class RanchTests : IAsyncLifetime
             await client.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
             await client.WaitForAsync("ActorSpawnPhase");
 
-            // Ten days alone: it lives three cycles, the first of them with somebody's care, and then waits for its owner.
+            // Ten days alone: it lives the cycles of the first two, the first of them with somebody's care, and is then in the reserve.
             _clock.Later = TimeSpan.FromDays(10);
             await client.SayAsync("RanchEnterRequest", WorldChannel, new WireWriter().Int(1).ToArray());
             await client.WaitForAsync("RanchComing");
             await client.WaitForAsync("EnterWorld");
             creature = _store.Storage.Ranches.Of(account).Creatures.Single();
-            Assert.Equal((3, WellBeing.Of(food.Quality, false, false, false), true), (creature.Cycles, creature.Mood, creature.Alive));
-            Assert.True(creature.Dirty);
+            Assert.Equal((2, WellBeing.Of(food.Quality, false, false, false), true, null), (creature.Cycles, creature.Mood, creature.Alive, creature.Ranch));
+            Assert.Equal(Enumerable.Range(0, 2).Any(cycle => WellBeing.GetsDirty(creature with { Cycles = cycle })), creature.Dirty);
             Assert.Empty(creature.Done);
             Ranch ranch = _store.Storage.Ranches.Of(account).Ranches[1];
             Assert.All(ranch.Rewards, reward => Assert.Equal(creature.Uid, reward.Creature));
@@ -284,8 +284,10 @@ public sealed class RanchTests : IAsyncLifetime
             await client.WaitForAsync("RanchRewards");
             Assert.Empty(_store.Storage.Ranches.Of(account).Ranches[1].Rewards);
 
-            // It goes back to the reserve, into the paddock again, and from there it is let go.
+            // It goes into the paddock, back to the reserve, into the paddock again, and from there it is let go.
             byte[] spot = new WireWriter().Long(creature.Uid).Int(corner.X + 2).Int(corner.Y + 2).ToArray();
+            await client.SayAsync("CreaturePutRequest", WorldChannel, spot);
+            await client.WaitForAsync("CreaturePut");
             await client.SayAsync("CreatureTakeRequest", WorldChannel, new WireWriter().Long(creature.Uid).ToArray());
             WireReader back = await client.WaitForAsync("CreatureTaken");
             Assert.Equal((1440L, (short)1, creature.Uid), (back.Long(), back.Short(), back.Long()));
@@ -300,6 +302,131 @@ public sealed class RanchTests : IAsyncLifetime
             Assert.Empty(_store.Storage.Ranches.Of(account).Creatures);
             Assert.Equal(CreatureEnd.Freed, _store.Storage.Ranches.Of(account).Gone.Single().How);
         }
+    }
+
+    private async Task BeginAgainAsync(TimeSpan later)
+    {
+        await _server.DisposeAsync();
+        _clock.Later += later;
+        await InitializeAsync();
+    }
+
+    /// <summary>A creature as the client reads it: how old it is, how much of its cycle has gone by, and which ranch it is in; -1 for the reserve.</summary>
+    private static async Task<(int Age, TimeSpan Elapsed, int Ranch)> CreatureAsync(FakeClient client)
+    {
+        const int ranches = 18;
+        WireReader known;
+        do
+            (known = await client.WaitForAsync("KnownRanches")).Int();
+        while (known.Int() != ranches);                      // the other things of an account come in the same way
+        WireReader sheet = new(known.Block());
+        Assert.Equal(1, sheet.Int());
+        sheet.Raw(4 + 8 + 8);
+        int age = 0;
+        for (int left = sheet.Short(); left > 0; left--)
+            if ((sheet.Int(), sheet.Int()) is (WellBeing.Age, var years))
+                age = years;
+        sheet.ShortText();
+        sheet.Float();
+        sheet.Bool();
+        int ranch = sheet.Int();
+        sheet.Raw(8 + 4 + 4 + 2);
+        return (age, TimeSpan.FromMilliseconds(sheet.Long()), ranch);
+    }
+
+    /// <summary>A server that is only on when its owner plays: the creatures live by the clock, and not by how long it has been on.</summary>
+    [Fact]
+    public async Task A_creature_gets_older_with_the_server_off_and_goes_back_to_the_reserve_after_two_days_alone()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        const long cat = 503;
+        long account = FakeAccounts.Staff.Length;
+        long id = _store.Add(new WakfuCharacter(0, account, "Belnador", 8, [1, 2], new Place(527, 8, 53, 0)) { IsNew = false })!.Id;
+        RanchCreature sort = RanchCreature.All(folder)[8];
+        Assert.Equal(24 * 60 * 60, sort.Cycle);
+        RanchBook book = _store.Storage.Ranches.Of(account);
+        Ranch ranch = book.Ranches[1] = new Ranch { Littered = _clock.GetUtcNow() };
+        foreach (var (cell, at) in Square((8, 8)).Where(cell => cell.X is 8 or 12 || cell.Y is 8 or 12).Select((cell, at) => (cell, at)))
+            ranch.Buildings.Add(new PlacedBuilding(at + 1, Fence, 1, true, 0, cell.X, cell.Y));
+        book.Creatures.Add(new Creature(cat, sort.Id, _clock.GetUtcNow(), "Minou"));
+        _store.Storage.Ranches.Save(book);
+        Creature Cat() => _store.Storage.Ranches.Of(account).Creatures.Single();
+
+        // It comes in, sees its creature as the server tells it at once, and goes into the ranch to do something there.
+        async Task<(int Age, double Hours, int Ranch)> VisitAsync(params (string What, byte[] Body, string Then)[] deeds)
+        {
+            using (FakeClient client = await FakeClient.EnterAsync(_server.Port, FakeAccounts.Staff))
+            {
+                var (age, elapsed, where) = await CreatureAsync(client);
+                await client.WaitForAsync("CharacterList");
+                await client.SayAsync("CharacterSelectionRequest", Channel, new WireWriter().Long(id).LongText("Belnador").ToArray());
+                await client.WaitForAsync("EnterWorld");
+                await client.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+                await client.WaitForAsync("ActorSpawnPhase");
+                if (deeds.Length > 0)
+                {
+                    await client.SayAsync("VicinityChatRequest", WorldChannel, new WireWriter().Text($".item {KeyOfTheFirst} 1").ToArray());
+                    await client.WaitForItemAsync();
+                    await client.SayAsync("RanchEnterRequest", WorldChannel, new WireWriter().Int(1).ToArray());
+                    await client.WaitForAsync("EnterWorld");
+                    await client.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+                    await client.WaitForAsync("ActorSpawnPhase");
+                    foreach (var (what, body, then) in deeds)
+                    {
+                        await client.SayAsync(what, WorldChannel, body);
+                        await client.WaitForAsync(then);
+                    }
+                }
+
+                return (age, Math.Round(elapsed.TotalHours, 1), where);
+            }
+        }
+
+        var put = ("CreaturePutRequest", new WireWriter().Long(cat).Int(10).Int(11).ToArray(), "CreaturePut");
+        var take = ("CreatureTakeRequest", new WireWriter().Long(cat).ToArray(), "CreatureTaken");
+        var leave = ("RanchLeaveRequest", new WireWriter().Bool(false).ToArray(), "EnterWorld");
+        Assert.Equal((0, 0.0, -1), await VisitAsync(put, leave));
+
+        await BeginAgainAsync(TimeSpan.FromHours(46));                          // two nights with the server off
+        Assert.Equal((1, 22.0, 1), await VisitAsync());
+        await BeginAgainAsync(TimeSpan.FromHours(1));
+        Assert.Equal((1, 23.0, 1), await VisitAsync(leave));                      // from here on it waits for its owner again
+
+        await BeginAgainAsync(TimeSpan.FromHours(47));                          // it is 94 hours old, and it is 47 since anybody came
+        Assert.Equal((3, 22.0, 1), await VisitAsync());
+        await BeginAgainAsync(TimeSpan.FromHours(100));                         // and with nobody for two days, it gets no older
+        Assert.Equal((3, 23.0, -1), await VisitAsync());
+        await BeginAgainAsync(TimeSpan.FromHours(100));
+        Assert.Equal((3, 23.0, -1), await VisitAsync(put, leave));                // back in its paddock it goes on from there
+
+        await BeginAgainAsync(TimeSpan.FromHours(2));
+        Assert.Equal((4, 1.0, 1), await VisitAsync(take, put, leave));            // moving it takes nothing from it either
+        await BeginAgainAsync(TimeSpan.FromHours(24));
+        Assert.Equal((5, 1.0, 1), await VisitAsync());
+        Assert.Equal(5, Cat().Cycles);
+    }
+
+    /// <summary>What was kept before the visits were: how many cycles a creature had been alone.</summary>
+    [Fact]
+    public async Task A_ranch_of_before_goes_on_from_the_last_visit_that_is_known()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        const long cat = 503;
+        long account = FakeAccounts.Staff.Length;
+        DateTimeOffset now = _clock.GetUtcNow();
+        RanchBook book = _store.Storage.Ranches.Of(account);
+        book.Ranches[1] = new Ranch { Littered = now - TimeSpan.FromHours(40) };
+        book.Creatures.Add(new Creature(cat, RanchCreature.All(folder)[8].Id, now - TimeSpan.FromDays(9), "Minou") { Ranch = 1, X = 10, Y = 11, Since = now - TimeSpan.FromHours(47), Cycles = 4, Alone = 1 });
+        _store.Storage.Ranches.Save(book);
+        using (FakeClient client = await FakeClient.EnterAsync(_server.Port, FakeAccounts.Staff))
+        {
+            var (age, elapsed, where) = await CreatureAsync(client);
+            Assert.Equal((5, 23.0, 1), (age, Math.Round(elapsed.TotalHours, 1), where));
+        }
+
+        Assert.Equal(now - TimeSpan.FromHours(40), _store.Storage.Ranches.Of(account).Ranches[1].Visited);
     }
 
     [Fact]

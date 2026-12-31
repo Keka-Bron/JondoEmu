@@ -18,12 +18,145 @@ public sealed class GrowthTests
     private const int World = 527, Hazel = 15;
 
     private readonly HandClock _clock = new();
+    private WakfuRules _rules = new();
 
-    private ResourceFields FieldsOf(string folder, Population population, IReadOnlyList<OreStands>? unmarked = null)
+    private ResourceFields FieldsOf(string folder, Population population, IReadOnlyList<OreStands>? unmarked = null, IWakfuGround? ground = null)
     {
         var maps = new WorldMaps(folder);
         IReadOnlyDictionary<int, Monster> kinds = Monster.All(folder);
-        return new ResourceFields(folder, maps, new WorldElements(folder), new Territories(folder, maps, kinds, new Dungeons(folder, maps, kinds)), population, _clock) { Unmarked = unmarked ?? [] };
+        return new ResourceFields(folder, maps, new WorldElements(folder), new Territories(folder, maps, kinds, new Dungeons(folder, maps, kinds)), population, _clock) { Unmarked = unmarked ?? [], Ground = ground, Rules = () => _rules };
+    }
+
+    /// <summary>Goes on, a look at a time, until something has come of it: how fast the machine is does not matter.</summary>
+    private async Task UntilAsync(Func<bool> done)
+    {
+        for (int looks = 0; !done(); looks++)
+        {
+            Assert.True(looks < 3000, "nothing came of it");
+            _clock.Advance(TimeSpan.FromSeconds(5));
+            await Task.Delay(10);
+        }
+    }
+
+    /// <summary>Lets some time go by, until the ore that is taken at its beginning is there again: all are looked at in the same go.</summary>
+    private async Task PassAsync(ResourceFields fields, TimeSpan time)
+    {
+        GrowingResource ore = fields.In(World).First(each => each.Kind.Kind == ResourceKind.Ore && each.Step != Resource.Taken);
+        await fields.LetGoAsync(ore, taken: true);
+        _clock.Ahead += time;
+        await UntilAsync(() => fields.At(ore.Place)!.Step != Resource.Taken);  // it answers once all have been looked at
+    }
+
+    /// <summary>"If you destroy monsters and resources in this area, they won't just reappear by themselves", says the client, and has a mark for those that do.</summary>
+    [Fact]
+    public async Task What_is_cut_does_not_come_back_unless_the_server_says_so()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        const long firstIsland = 1385;
+        await using ResourceFields fields = FieldsOf(folder, new Population());
+        GrowingResource First(long world, ResourceKind kind) => fields.In(world).First(each => each.Kind.Kind == kind);
+        GrowingResource[] cut = [First(World, ResourceKind.Tree), First(World, ResourceKind.Crop), First(World, ResourceKind.Plant)];
+        GrowingResource[] back = [First(World, ResourceKind.Ore), First(World, ResourceKind.Fish), First(firstIsland, ResourceKind.Plant)];
+        foreach (GrowingResource each in cut.Concat(back))
+            await fields.LetGoAsync(each, taken: true);
+        (int, int) tree = (cut[0].Place.X, cut[0].Place.Y);
+        Assert.True(cut[0].Kind.Blocks);
+        Assert.Contains(tree, fields.InTheWay(cut[0].Place));                   // while it falls
+        for (int time = 0; time < 3; time++)
+        {
+            await PassAsync(fields, TimeSpan.FromMinutes(10));
+            Assert.All(cut, each => Assert.Equal(Resource.Taken, each.Step));
+            Assert.All(back, each => Assert.NotEqual(Resource.Taken, each.Step));
+        }
+
+        Assert.DoesNotContain(tree, fields.InTheWay(cut[0].Place));
+        _rules = _rules with { PlantsComeBack = true };
+        await PassAsync(fields, TimeSpan.FromMinutes(10));
+        Assert.All(cut, each => Assert.NotEqual(Resource.Taken, each.Step));
+        Assert.False(new WakfuRules().PlantsComeBack);
+    }
+
+    /// <summary>The server of a player is off most of the day: what he has cut is not there the next day, and what he has sown has gone on growing.</summary>
+    [Fact]
+    public async Task What_has_been_cut_and_sown_is_so_after_a_night_with_the_server_off()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        using var store = new CharacterStore();
+        Place where, spot;
+        int many;
+        await using (ResourceFields fields = FieldsOf(folder, new Population(), ground: store.Storage.Ground))
+        {
+            GrowingResource[] wild = [.. fields.In(World).Where(each => each.Kind.Kind == ResourceKind.Tree && each.Kind.Id != Hazel && fields.ChanceAt(Hazel, each.Place) > 0).Take(3)];
+            many = fields.In(World).Count(each => each.Kind.Kind == ResourceKind.Tree && each.Step != Resource.Taken);
+            foreach (GrowingResource each in wild)
+                await fields.LetGoAsync(each, taken: true);
+            (where, spot) = (wild[0].Place, wild[1].Place);
+            Assert.NotNull(await fields.PlantAsync(Hazel, spot));
+            await fields.ClearAsync([(await fields.PlantAsync(Hazel, wild[2].Place))!]);
+            Assert.Single(await fields.ScatterAsync(Hazel, 1, [.. Enumerable.Range(2, 6).Select(x => fields.FloorAt(where with { X = where.X + x })).OfType<Place>()], 1, new Random(1)));     // of an event, for a while
+        }
+
+        _clock.Ahead += TimeSpan.FromHours(9);
+        await using (ResourceFields fields = FieldsOf(folder, new Population(), ground: store.Storage.Ground))
+        {
+            Assert.Equal(Resource.Taken, fields.At(where)!.Step);
+            Assert.Equal(many - 3 + 1, fields.In(World).Count(each => each.Kind.Kind == ResourceKind.Tree && each.Step != Resource.Taken));
+            GrowingResource sown = fields.At(spot)!;
+            Assert.Equal((Hazel, 1), (sown.Kind.Id, sown.Step));
+            await UntilAsync(() => fields.At(spot)!.Step != 1);
+            Assert.InRange(sown.Step, 3, 5);                                    // all it had time for, at once
+            await fields.LetGoAsync(sown, taken: true);
+        }
+
+        await using ResourceFields last = FieldsOf(folder, new Population(), ground: store.Storage.Ground);
+        Assert.Equal((false, Resource.Taken), (last.At(spot)!.Planted, last.At(spot)!.Step));
+    }
+
+    /// <summary>Of a few players: a kind that they have used up would never be there again for anybody.</summary>
+    [Fact]
+    public async Task A_protector_sows_some_of_what_its_land_has_lost()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        using var store = new CharacterStore();
+        await using ResourceFields fields = FieldsOf(folder, new Population(), ground: store.Storage.Ground);
+        Territory land = Territory.All(folder).First(each => each.Id == 75701);           // the fields of Astrub
+        GrowingResource[] Alive(int kind) => [.. fields.In(World).Where(each => each.Kind.Id == kind && land.Has(each.Place) && each.Step != Resource.Taken)];
+        const int wheat = 23;
+        GrowingResource[] all = Alive(wheat);
+        Assert.True(all.Length > 12);
+        foreach (GrowingResource each in all.Skip(1))
+            await fields.LetGoAsync(each, taken: true);
+        await PassAsync(fields, TimeSpan.FromHours(5));
+        Assert.Same(all[0], Assert.Single(Alive(wheat)));                       // while there is one left it is for the players
+        await fields.LetGoAsync(all[0], taken: true);
+        await PassAsync(fields, TimeSpan.FromMinutes(50));
+        Assert.Empty(Alive(wheat));
+        await PassAsync(fields, TimeSpan.FromMinutes(20));
+        GrowingResource[] sown = Alive(wheat);
+        Assert.Equal(Math.Max(3, all.Length / 4), sown.Length);
+        Assert.All(sown, each => Assert.True(each.Planted && fields.ChanceAt(wheat, each.Place) > 0));
+        await UntilAsync(() => store.Storage.Ground.Of(World).Count(each => each.Sown) == sown.Length);
+        await PassAsync(fields, TimeSpan.FromHours(5));
+        Assert.Equal(sown.Length, Alive(wheat).Length);
+    }
+
+    /// <summary>The garden of somebody's own is only looked at when it is there: what grew meanwhile has grown.</summary>
+    [Fact]
+    public async Task A_garden_grows_while_nobody_sees_it()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        await using ResourceFields fields = FieldsOf(folder, new Population());
+        Place own = fields.In(World).First(each => each.Kind.Kind == ResourceKind.Tree).Place with { Copy = -7 };
+        List<int> told = [];
+        fields.Kept = _ => [fields.Restore(Hazel, own, 1, _clock.GetUtcNow() - TimeSpan.FromDays(2), planted: true)!];
+        fields.Changed = (_, all) => told.Add(all.Single().Step);
+        Assert.Equal(1, fields.At(own)!.Step);
+        await UntilAsync(() => told.Count > 0);
+        Assert.InRange(told[0], 3, 5);
     }
 
     /// <summary>The client draws a resource one below what it is told, and it stands on its floor: ore on the top of its rock.</summary>
@@ -153,6 +286,7 @@ public sealed class GrowthTests
     {
         if (MapTests.Client is not { } folder)
             return;
+        _rules = _rules with { PlantsComeBack = true };
         await using ResourceFields fields = FieldsOf(folder, new Population());
         ResourceKind[] sorts = [ResourceKind.Ore, ResourceKind.Fish, ResourceKind.Tree, ResourceKind.Crop, ResourceKind.Plant];
         foreach (GrowingResource one in sorts.Select(kind => fields.In(World).First(each => each.Kind.Kind == kind)).ToList())
@@ -189,8 +323,11 @@ public sealed class GrowthTests
         }
 
         await fields.LetGoAsync(sown, taken: true);
-        Assert.Same(wild, fields.At(wild.Place));                    // and then the one of before comes back
-        await LaterAsync(TimeSpan.FromSeconds(95));
-        Assert.Equal(1, wild.Step);
+        Assert.Same(wild, fields.At(wild.Place));                    // and then the one of before comes back, where they do
+        await PassAsync(fields, TimeSpan.FromSeconds(95));
+        Assert.Equal(Resource.Taken, wild.Step);
+        _rules = _rules with { PlantsComeBack = true };
+        await PassAsync(fields, TimeSpan.FromSeconds(95));
+        Assert.NotEqual(Resource.Taken, wild.Step);
     }
 }

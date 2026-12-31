@@ -23,6 +23,12 @@ public sealed record WakfuRules
     /// <summary>How much faster the resources of the world grow, in percent: with 100 they take half the time.</summary>
     public int GrowthBonusPercent { get; init; }
 
+    /// <summary>
+    /// Whether the trees, crops and plants of the world come back by themselves where they were taken. In the game they do not: "they won't just
+    /// reappear by themselves", says the client, and asks for them to be replanted. The ores and the fish always do.
+    /// </summary>
+    public bool PlantsComeBack { get; init; }
+
     /// <summary>How many of each hundred resources of the world come up rare, and how many fish; 0 leaves it as the game has it.</summary>
     public int RareResourcePercent { get; init; }
     public int RareFishPercent { get; init; }

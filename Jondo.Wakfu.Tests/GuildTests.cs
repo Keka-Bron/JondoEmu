@@ -217,6 +217,9 @@ public sealed class GuildTests : IAsyncLifetime
             await server.LookAtGuildsAsync();
             Assert.Equal(1, (await client.WaitForAsync("GuildBonusLearnt")).Int());
             Assert.True(_store.Storage.Guilds.All().Single().Active(1));
+            // Two hours after it was asked for, whenever somebody looked: what lasts a while is not longer for a server that was off.
+            GuildBonusSheet learnt = _store.Storage.Guilds.All().Single().Bonuses.Single(each => each.Id == 1);
+            Assert.Equal(TimeSpan.FromMinutes(GuildBonus.All[1].Learning), TimeSpan.FromMilliseconds(learnt.Active - learnt.Bought));
         }
     }
 

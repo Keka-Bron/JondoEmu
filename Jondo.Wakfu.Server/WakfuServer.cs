@@ -71,6 +71,8 @@ public sealed partial class WakfuServer : IAsyncDisposable
     private readonly ConcurrentDictionary<WakfuConnection, byte> _open = new();
     private readonly LooksHandler _looks;
     private readonly Nations.IWakfuLands _living;
+    private readonly IWakfuGround _ground;
+    private readonly TimeProvider _clock;
     private readonly QuestHandler _quests;
     private readonly ChallengeHandler _challenges;
     private readonly EcosystemHandler _ecosystems;
@@ -129,7 +131,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         if (storage.Feats is SqliteFeats ladder) _quests.Calm = ladder.Calm;
         _quests.AddTo(_handlers);
         looks.Emoted = _quests.EmotedAsync;
-        _living = storage.Lands;
+        (_living, _ground, _clock) = (storage.Lands, storage.Ground, clock ?? TimeProvider.System);
         _challenges = new ChallengeHandler(_population, _quests, _items, clock ?? TimeProvider.System, log, storage.Lands);
         _challenges.AddTo(_handlers);
         _ecosystems = new EcosystemHandler(_population, clock ?? TimeProvider.System);
@@ -663,13 +665,12 @@ public sealed partial class WakfuServer : IAsyncDisposable
                 _callings.Forget(world, copy);
             },
         };
-        var fields = new ResourceFields(folder, _walks.Maps, _scenery.Elements!, territories, _population) { OfQuests = NpcContent.Load(_content).Growths, Unmarked = OreStands.In(_content), Hatched = _population.Monsters.HatchAsync, TemperatureAt = _weather.TemperatureAt, RainAt = _weather.RainAt, Rules = _settings.Rules, HasSquareOf = _scenery.HasSquareOf };
+        var fields = new ResourceFields(folder, _walks.Maps, _scenery.Elements!, territories, _population, _clock) { Ground = _ground, OfQuests = NpcContent.Load(_content).Growths, Unmarked = OreStands.In(_content), Hatched = _population.Monsters.HatchAsync, TemperatureAt = _weather.TemperatureAt, RainAt = _weather.RainAt, Rules = _settings.Rules, HasSquareOf = _scenery.HasSquareOf };
         _residents.UseTerritories(territories, _walks.Maps, Keepers.Of(folder, [.. territories.All.Select(each => each.Protector.Id)], kinds),
             new ItemNames(folder, ItemNames.Monsters) is var people ? kind => people.Of(kind, "en") : null);
         _world.ProtectorsIn = _lands.SheetsIn;
         _crafts.UseClient(folder, fields);
-        // Also those that are gathered: whoever saw them fall still has them in the way (bQX.bcg), and they grow back.
-        _walks.Growing = place => fields.In(place).Where(each => each.Kind.Blocks).Select(each => (each.Place.X, each.Place.Y));
+        _walks.Growing = fields.InTheWay;
         _crafts.Collected = async (client, resource) =>
         {
             await _challenges.CollectedAsync(client, resource);
@@ -923,6 +924,8 @@ public sealed partial class WakfuServer : IAsyncDisposable
     {
         _shop?.Dispose();
         await _bots.DisposeAsync();                      // they say goodbye while there is somebody to hear it
+        foreach (WakfuConnection client in _open.Keys)
+            _prisons.Quit(client);                       // what they have served is not lost with the server
         await _stop.CancelAsync();
         _listener.Stop();
         await _accepting;

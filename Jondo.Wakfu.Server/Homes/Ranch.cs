@@ -17,12 +17,16 @@ public sealed record Creature(long Uid, int Kind, DateTimeOffset Born, string Na
 
     public bool Alive { get; init; } = true;
 
-    /// <summary>When the cycle it is in began.</summary>
+    /// <summary>When the cycle it is in began, for one that is in a ranch.</summary>
     public DateTimeOffset Since { get; init; }
 
-    /// <summary>How many cycles it has lived, and how many of them since its owner last came.</summary>
+    /// <summary>How much of its cycle one of the reserve had lived when it came there: it goes on from there in its next paddock.</summary>
+    public TimeSpan Grown { get; init; }
+
+    /// <summary>How many cycles it has lived.</summary>
     public int Cycles { get; init; }
 
+    /// <summary>What was kept before <see cref="Ranch.Visited"/>: how many cycles since its owner last came.</summary>
     public int Alone { get; init; }
 
     /// <summary>Whether somebody has looked after it in this cycle in a way that it likes.</summary>
@@ -49,7 +53,8 @@ public sealed record PlacedBuilding(long Uid, int Kind, int Sector, bool Joined,
 }
 
 /// <summary>Something that grows in a ranch, or that lies there.</summary>
-public sealed record RanchGrowth(int Kind, int Step, int X, int Y, DateTimeOffset GrowsAt, bool Planted);
+/// <param name="Rolled">Whether it has had its chance of coming up rare.</param>
+public sealed record RanchGrowth(int Kind, int Step, int X, int Y, DateTimeOffset GrowsAt, bool Planted, bool Rolled = false);
 
 /// <summary>One of the ranches of an account, as it is.</summary>
 public sealed record Ranch
@@ -61,6 +66,9 @@ public sealed record Ranch
 
     /// <summary>When weeds and rocks last came to it; null when nobody has been there.</summary>
     public DateTimeOffset? Littered { get; set; }
+
+    /// <summary>When its owner was last in it; null for one kept from before this was.</summary>
+    public DateTimeOffset? Visited { get; set; }
 }
 
 /// <summary>All that an account has to do with ranches.</summary>

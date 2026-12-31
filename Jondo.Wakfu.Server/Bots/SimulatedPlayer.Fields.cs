@@ -12,7 +12,7 @@ internal sealed partial class SimulatedPlayer
     private long _fieldAt;
     private const int Restock = 4;
 
-    // A worker can take a risk on public regrowing stock, never on a player's
+    // A worker can take a risk on what grows wild, which may not come back, never on a player's
     // planting or the last few specimens. A ranger doesn't break a law to do so.
     internal static bool MayCut(HarvestConditions local, bool poacher, int points, int roll)
     {

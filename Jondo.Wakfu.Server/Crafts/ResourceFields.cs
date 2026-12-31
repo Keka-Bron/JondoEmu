@@ -23,11 +23,19 @@ public sealed class GrowingResource(Resource kind, Place place, int step)
     } = step;
     internal bool Rolled { get; set; }
 
-    /// <summary>Whether it was not there before its step of now.</summary>
-    internal bool ComesBack { get; private set; }
+    /// <summary>Whether it was not there before its step of now, or before those that it has gone through at once.</summary>
+    internal bool ComesBack { get; set; }
 
-    /// <summary>What grew there by itself before somebody planted this one, and will again after it.</summary>
+    /// <summary>What grew there by itself before somebody planted this one.</summary>
     internal GrowingResource? Before { get; init; }
+
+    /// <summary>A tree, a crop or a plant that was there when the world was made: once taken it only comes back where the server says so.</summary>
+    internal bool Wild { get; init; }
+
+    /// <summary>Sown to stay, and kept from one day to the next; not so what an event brings for a while.</summary>
+    internal bool Sown { get; init; }
+
+    internal static bool IsOfTheLand(ResourceKind kind) => kind is ResourceKind.Tree or ResourceKind.Crop or ResourceKind.Plant;
     internal long Keeper { get; private set; }
     internal DateTimeOffset ProtectedUntil { get; private set; }
 
@@ -37,7 +45,7 @@ public sealed class GrowingResource(Resource kind, Place place, int step)
     /// <summary>What somebody has planted is for that account alone for a while.</summary>
     internal void Protect(long owner, DateTimeOffset now)
     {
-        if (owner == 0 || Always != 0 || Kind.Kind is not (ResourceKind.Tree or ResourceKind.Crop or ResourceKind.Plant))
+        if (owner == 0 || Always != 0 || !IsOfTheLand(Kind.Kind))
             return;
         Keeper = owner;
         ProtectedUntil = now + Protection;
@@ -53,7 +61,7 @@ public sealed class GrowingResource(Resource kind, Place place, int step)
     /// <summary>Somebody put it there: once taken it is gone.</summary>
     public bool Planted { get; init; }
 
-    /// <summary>Whether it has been taken and will grow again by itself.</summary>
+    /// <summary>Whether it has been taken from where it grew by itself, whether it comes back or not.</summary>
     internal bool IsAway => Step == Resource.Taken && Always == 0 && !Planted && GrowsAt != DateTimeOffset.MaxValue;
 
     /// <summary>The step it is always at, when it is there for a quest; 0 for those that grow.</summary>
@@ -89,7 +97,10 @@ public sealed record OreStands(long World, int Resource, IReadOnlyList<IReadOnly
 
 /// <summary>
 /// The resources of the worlds. The client says what grows in each territory and in which kinds of ground, cell by cell;
-/// its protector, how many trees, crops and plants it wants. They grow by themselves, and again once taken.
+/// its protector, how many trees, crops and plants it wants. The ores and the fish grow again once taken. The trees, crops and
+/// plants grow once, when the world is made, and then it is for the players to sow them, unless <see cref="WakfuRules.PlantsComeBack"/>
+/// says so: the client counts them for each territory, asks for them to be replanted when they are few, calls a kind extinct when
+/// none is left, and has a mark (autoRespawn) for the resources that do come back.
 /// </summary>
 public sealed class ResourceFields : IAsyncDisposable
 {
@@ -134,7 +145,7 @@ public sealed class ResourceFields : IAsyncDisposable
     /// </summary>
     private static bool HasSpots(Resource kind) => kind.Family == 0 && kind.Kind is ResourceKind.Ore or ResourceKind.Fish;
 
-    /// <summary>Ours: how many a territory has of the other sorts its protector says nothing of.</summary>
+    /// <summary>Ours: how many a territory has of the sorts that neither its protector nor the list of worlds says anything of.</summary>
     private const int Untold = 24;
 
     /// <summary>How far they are from each other and from other things, where there is this many times more room than they need.</summary>
@@ -148,6 +159,9 @@ public sealed class ResourceFields : IAsyncDisposable
 
     /// <summary>What to do when monsters come out of the ground.</summary>
     public Func<int, Place, Task> Hatched { get; init; } = (_, _) => Task.CompletedTask;
+
+    /// <summary>Where the worlds of everybody are kept, as far as they are not as they were made; null to keep nothing.</summary>
+    public IWakfuGround? Ground { get; init; }
 
     /// <summary>What there was in a world of somebody's own, and what to do when that changes.</summary>
     public Func<Place, IEnumerable<GrowingResource>> Kept { get; set; } = _ => [];
@@ -234,22 +248,53 @@ public sealed class ResourceFields : IAsyncDisposable
     {
         if (!WouldGrow(kind, cell) || !_all.TryGetValue(kind, out Resource? what))
             return null;
-        GrowingResource made;
+        GrowingResource? made;
         lock (_gate)
-        {
-            if (!HasRoom(cell))
+            if ((made = Sow(what, cell)) is null)
                 return null;
-            made = new GrowingResource(what, cell, what.Steps.Keys.Where(step => step != Resource.Taken).DefaultIfEmpty(1).Min())
-            {
-                Planted = true, Before = At(cell), GrowsAt = what.StaysAsLeft ? DateTimeOffset.MaxValue : _clock.GetUtcNow() + GrowthOf(what, cell),
-            };
-            made.Protect(owner, _clock.GetUtcNow());
-            Of(cell)[(cell.X, cell.Y)] = made;
-        }
+            else
+                made.Protect(owner, _clock.GetUtcNow());
 
         Tell(cell);
+        Keep([made]);
         await AppearAsync(made);
         return made;
+    }
+
+    private GrowingResource? Sow(Resource what, Place cell)
+    {
+        if (!HasRoom(cell))
+            return null;
+        return Of(cell)[(cell.X, cell.Y)] = new GrowingResource(what, cell, what.Steps.Keys.Where(step => step != Resource.Taken).DefaultIfEmpty(1).Min())
+        {
+            Planted = true, Sown = true, Before = At(cell), GrowsAt = what.StaysAsLeft ? DateTimeOffset.MaxValue : _clock.GetUtcNow() + GrowthOf(what, cell),
+        };
+    }
+
+    /// <summary>Writes down those of a world of everybody that have changed: what is wild and gone, and what is sown and there.</summary>
+    private void Keep(IReadOnlyCollection<GrowingResource> changed)
+    {
+        if (Ground is null)
+            return;
+        List<KeptGrowth> kept = [], forgotten = [];
+        lock (_gate)
+            foreach (GrowingResource each in changed.Where(each => (each.Wild || each.Sown) && KeyOf(each.Place).Copy == 0).Distinct())
+                ((each.Wild ? each.Step == Resource.Taken : At(each.Place) == each) ? kept : forgotten)
+                    .Add(new KeptGrowth(each.Kind.Id, each.Place with { Copy = 0 }, each.Sown, each.Step, each.GrowsAt, each.Rolled));
+        Ground.Save(kept, forgotten);
+    }
+
+    /// <summary>Whether something that has been taken comes back by itself. On the first island it does, where everybody begins with nothing to sow.</summary>
+    private bool ComesBack(GrowingResource taken) => !taken.Wild || taken.Place.World == Territories.FirstIsland || Rules().PlantsComeBack;
+
+    /// <summary>
+    /// The cells of the resources that nobody goes through. One that has been taken is in the way of whoever sees it fall (bQX.bcg) until the
+    /// client takes it away (bRj.b): it is counted for as long as it would take to come back.
+    /// </summary>
+    public IEnumerable<(int X, int Y)> InTheWay(Place place)
+    {
+        DateTimeOffset now = _clock.GetUtcNow();
+        return In(place).Where(each => each.Kind.Blocks && (each.Step != Resource.Taken || each.GrowsAt > now || ComesBack(each))).Select(each => (each.Place.X, each.Place.Y));
     }
 
     /// <summary>Puts some of a kind here and there, that do not grow; once taken they are gone.</summary>
@@ -279,7 +324,7 @@ public sealed class ResourceFields : IAsyncDisposable
 
     private Task AppearAsync(GrowingResource made) => TellAsync([made], isNew: true);
 
-    /// <summary>One is gone for good: what grew there before it takes its time to come back.</summary>
+    /// <summary>One is gone for good: what grew there before it takes its time to come back, if it does.</summary>
     private void Remove(GrowingResource resource)
     {
         Dictionary<(int, int), GrowingResource> field = Of(resource.Place);
@@ -326,6 +371,7 @@ public sealed class ResourceFields : IAsyncDisposable
 
         foreach (GrowingResource resource in gone.DistinctBy(each => KeyOf(each.Place)))
             Tell(resource.Place);
+        Keep(gone);
         await TellAsync(gone);
     }
 
@@ -366,6 +412,7 @@ public sealed class ResourceFields : IAsyncDisposable
         }
 
         Tell(resource.Place);
+        Keep([resource]);
         await TellAsync([resource]);
     }
 
@@ -382,8 +429,8 @@ public sealed class ResourceFields : IAsyncDisposable
     }
 
     /// <summary>A resource as it was left.</summary>
-    public GrowingResource? Restore(int kind, Place cell, int step, DateTimeOffset growsAt, bool planted) =>
-        _all.TryGetValue(kind, out Resource? what) && FloorAt(cell) is { } floor ? new GrowingResource(what, floor, step) { Planted = planted, GrowsAt = growsAt } : null;
+    public GrowingResource? Restore(int kind, Place cell, int step, DateTimeOffset growsAt, bool planted, bool rolled = false) =>
+        _all.TryGetValue(kind, out Resource? what) && FloorAt(cell) is { } floor ? new GrowingResource(what, floor, step) { Planted = planted, GrowsAt = growsAt, Rolled = rolled } : null;
 
     private Dictionary<(int X, int Y), GrowingResource> Of(Place place)
     {
@@ -404,8 +451,68 @@ public sealed class ResourceFields : IAsyncDisposable
         foreach (Territory land in _lands[world])        // also those with no protector, such as the mines
             FillSpots(field, kept, land);
         FillUnmarked(field, kept, world);
-        if (!_territories.Worlds.Contains(world))
-            return field;
+        if (_territories.Worlds.Contains(world))
+            FillLand(field, kept, world);
+        // As the players have left it: first what they have taken, and over it what they have sown.
+        foreach (KeptGrowth each in (Ground?.Of(world) ?? []).OrderBy(each => each.Sown))
+        {
+            GrowingResource? there = field.GetValueOrDefault((each.Place.X, each.Place.Y));
+            if (!each.Sown)
+            {
+                if (there is { Wild: true } && there.Kind.Id == each.Kind)
+                    (there.Step, there.GrowsAt) = (Resource.Taken, each.GrowsAt);
+            }
+            else if (there is null or { IsAway: true } && _all.TryGetValue(each.Kind, out Resource? what))
+                field[(each.Place.X, each.Place.Y)] = new GrowingResource(what, each.Place, each.Step) { Planted = true, Sown = true, Before = there, GrowsAt = each.GrowsAt, Rolled = each.Rolled };
+        }
+
+        return field;
+    }
+
+    /// <summary>All that there is of a kind that grew by itself in a territory, and when some of it was last seen there.</summary>
+    private sealed record Stock(Territory Land, Resource Kind, IReadOnlyList<GrowingResource> Wild)
+    {
+        public DateTimeOffset? Seen { get; set; }
+    }
+
+    private readonly List<Stock> _stocks = [];
+
+    /// <summary>
+    /// Ours, for a server of a few players: how long a territory is without any of a kind that it had before its protector sows some again, and how
+    /// many. In the client some of them say that they do so in theirs ("I have to replant them myself"), and that elsewhere nobody will.
+    /// </summary>
+    internal static readonly TimeSpan Extinct = TimeSpan.FromHours(1);
+    private const int FewestSown = 3, SownOfEach = 4;
+
+    /// <summary>The protectors sow a few of the kinds that have been lost, anywhere they would grow in their territory.</summary>
+    private List<GrowingResource> Resow(DateTimeOffset now)
+    {
+        List<GrowingResource> sown = [];
+        foreach (Stock stock in _stocks)
+        {
+            if (stock.Wild.Any(each => each.Step != Resource.Taken) || ComesBack(stock.Wild[0]))
+                continue;
+            var place = new Place(stock.Land.World, 0, 0, 0);
+            if (Of(place).Values.Any(each => each.Kind == stock.Kind && each.Step != Resource.Taken && stock.Land.Has(each.Place)))
+            {
+                stock.Seen = now;
+                continue;
+            }
+
+            if (now < (stock.Seen ?? stock.Wild.Max(each => each.GrowsAt)) + Extinct)
+                continue;
+            Place[] ground = [.. CellsOf(stock.Land).Where(each => Grows(stock.Kind, each.Soil)).Select(each => each.Cell)];
+            Random.Shared.Shuffle(ground);
+            sown.AddRange(ground.Select(cell => Sow(stock.Kind, cell)).OfType<GrowingResource>().Take(Math.Max(FewestSown, stock.Wild.Count / SownOfEach)));
+            stock.Seen = now;
+        }
+
+        return sown;
+    }
+
+    /// <summary>The trees, crops and plants of a world as it is made.</summary>
+    private void FillLand(Dictionary<(int, int), GrowingResource> field, HashSet<(int, int)> kept, long world)
+    {
         foreach (var (protector, _) in _territories.Of(world))
         {
             Territory land = _territories.LandOf(protector);
@@ -415,13 +522,12 @@ public sealed class ResourceFields : IAsyncDisposable
             {
                 Resource[] kinds = [.. sort];
                 Wanted? asked = protector.Resources.Select(each => (Wanted?)each).FirstOrDefault(each => each!.Value.Family == (int)sort.Key);
-                int count = asked is { } wanted ? (wanted.Fewest + wanted.Most) / 2 : Untold;
+                int count = asked is { } wanted ? (wanted.Fewest + wanted.Most) / 2 : land.Amounts.GetValueOrDefault((int)sort.Key) is { Most: > 0 } own ? (own.Fewest + own.Most) / 2 : Untold;
                 foreach (Resource kind in kinds)
-                    Plant(field, kept, [.. cells.Where(soil => Grows(kind, soil.Key)).SelectMany(soil => soil)], luck, kind, Math.Max(1, count / kinds.Length));
+                    if (Plant(field, kept, [.. cells.Where(soil => Grows(kind, soil.Key)).SelectMany(soil => soil)], luck, kind, Math.Max(1, count / kinds.Length)) is { Count: > 0 } wild && wild[0].Wild)
+                        _stocks.Add(new Stock(land, kind, wild));
             }
         }
-
-        return field;
     }
 
     private bool Grows(Resource kind, int soil) => _soils.TryGetValue(soil, out Soil? ground) && ground.For(kind) > 0;
@@ -514,11 +620,12 @@ public sealed class ResourceFields : IAsyncDisposable
     private GrowingResource Grown(Resource kind, Place cell, Random luck)
     {
         int[] steps = [.. kind.Steps.Keys.Where(step => step != Resource.Taken && step != kind.RareStep).DefaultIfEmpty(1)];
-        return new GrowingResource(kind, cell, steps[luck.Next(steps.Length)]) { GrowsAt = _clock.GetUtcNow() + Growing * luck.NextDouble() };
+        return new GrowingResource(kind, cell, steps[luck.Next(steps.Length)]) { GrowsAt = _clock.GetUtcNow() + Growing * luck.NextDouble(), Wild = GrowingResource.IsOfTheLand(kind.Kind) };
     }
 
-    private void Plant(Dictionary<(int, int), GrowingResource> field, HashSet<(int, int)> kept, Place[] ground, Random luck, Resource kind, int count)
+    private List<GrowingResource> Plant(Dictionary<(int, int), GrowingResource> field, HashSet<(int, int)> kept, Place[] ground, Random luck, Resource kind, int count)
     {
+        List<GrowingResource> wild = [];
         luck.Shuffle(ground);
         int apart = ground.Length > count * Wide ? Apart : 0;
         foreach (Place cell in ground)
@@ -527,12 +634,14 @@ public sealed class ResourceFields : IAsyncDisposable
                 break;
             if (kept.Contains((cell.X, cell.Y)))
                 continue;
-            field[(cell.X, cell.Y)] = Grown(kind, cell, luck);
+            wild.Add(field[(cell.X, cell.Y)] = Grown(kind, cell, luck));
             count--;
             for (int dx = -apart; dx <= apart; dx++)
                 for (int dy = -apart; dy <= apart; dy++)
                     kept.Add((cell.X + dx, cell.Y + dy));
         }
+
+        return wild;
     }
 
     /// <summary>How many resources of each sort there are in a territory; none, of a sort of its own that has all been taken: its client shuts the window of whoever has no sort at all.</summary>
@@ -569,21 +678,43 @@ public sealed class ResourceFields : IAsyncDisposable
                     return count >= wish.Fewest && count <= wish.Most;
                 }
 
-                List<GrowingResource> grown = [], hatched = [];
+                List<GrowingResource> grown = [], hatched = [], changed = [], sown;
                 DateTimeOffset now = _clock.GetUtcNow();
                 lock (_gate)
+                {
                     foreach (GrowingResource resource in _worlds.Values.SelectMany(field => field.Values))
-                        if (resource.Taker is null && resource.GrowsAt <= now && resource.Kind.Family != 0 && resource.Step == resource.Kind.LastStep)
-                            hatched.Add(resource);
-                        else if (resource.Taker is null && resource.GrowsAt <= now && NextOf(resource, Balanced, Random.Shared.NextDouble, Rules()) is { } next)
+                    {
+                        if (resource.Taker is not null || resource.GrowsAt > now)
+                            continue;
+                        bool wasAway = resource.Step == Resource.Taken;
+                        if (wasAway && !ComesBack(resource))
+                            continue;
+                        // As many steps as there has been time for: with the server off, it has gone on growing.
+                        (int before, bool rolled) = (resource.Step, resource.Rolled);
+                        while (resource.GrowsAt <= now && !(resource.Kind.Family != 0 && resource.Step == resource.Kind.LastStep)
+                            && NextOf(resource, Balanced, Random.Shared.NextDouble, Rules()) is { } next)
+                            (resource.Step, resource.GrowsAt) = (next, resource.GrowsAt + GrowthOf(resource.Kind, resource.Place));
+                        if (resource.Step != before)
                         {
-                            (resource.Step, resource.GrowsAt) = (next, now + GrowthOf(resource.Kind, resource.Place));
+                            resource.ComesBack = wasAway;
                             grown.Add(resource);
                         }
 
-                foreach (GrowingResource resource in grown.DistinctBy(each => KeyOf(each.Place)))
+                        // Of the wild ones only their coming back is written down; the others are as they were made.
+                        if (resource.Wild ? wasAway : resource.Step != before || resource.Rolled != rolled)
+                            changed.Add(resource);
+                        if (resource.GrowsAt <= now && resource.Kind.Family != 0 && resource.Step == resource.Kind.LastStep)
+                            hatched.Add(resource);
+                    }
+
+                    sown = Resow(now);
+                }
+
+                foreach (GrowingResource resource in changed.DistinctBy(each => KeyOf(each.Place)))
                     Tell(resource.Place);
+                Keep([.. changed, .. sown]);
                 await TellAsync(grown);
+                await TellAsync(sown, isNew: true);
                 await ClearAsync(hatched);
                 foreach (GrowingResource resource in hatched)
                     await Hatched(resource.Kind.Family, resource.Place);

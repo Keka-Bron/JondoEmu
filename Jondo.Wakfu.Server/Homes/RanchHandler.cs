@@ -13,10 +13,19 @@ namespace Jondo.Wakfu.Server.Homes;
 /// <summary>The haven places: islands where one puts fences, kennels and feeders, and breeds creatures that give things.</summary>
 public sealed partial class RanchHandler(IWakfuRanches store, WorldEntry worlds, ItemHandler items, Population population, TimeProvider clock, Action<string> log) : IAsyncDisposable
 {
-    /// <summary>The client's own limits, by the names of its settings: how many creatures fit in an island and in the reserve, how many cycles they live without their owner, and how often they do something.</summary>
-    private const int InAnIsland = 5, InReserve = 100, CyclesAlone = 3;
+    /// <summary>The client's own limits, by the names of its settings: how many creatures fit in an island and in the reserve, and how often they do something.</summary>
+    private const int InAnIsland = 5, InReserve = 100;
 
     private static readonly TimeSpan Between = TimeSpan.FromSeconds(15);
+
+    /// <summary>
+    /// How long the creatures of a ranch stay in it with its owner away before they go back to the reserve, where they get no older: "about two
+    /// days" without a visit, in the words of its makers. The client has a limit of 3 idle cycles among its settings, and does nothing with it.
+    /// </summary>
+    internal static readonly TimeSpan Unvisited = TimeSpan.FromDays(2);
+
+    /// <summary>How often a visit that goes on is written down.</summary>
+    private static readonly TimeSpan VisitKept = TimeSpan.FromMinutes(5);
 
     /// <summary>Ours: how many cycles a creature lives.</summary>
     private const int Lifetime = 30;
@@ -71,7 +80,7 @@ public sealed partial class RanchHandler(IWakfuRanches store, WorldEntry worlds,
     {
         _fields = fields;
         fields.Kept = place => KindAt(place) is { } kind && store.Of(-place.Copy).Ranches.GetValueOrDefault(kind.Id) is { } ranch
-            ? [.. ranch.Growing.Select(each => fields.Restore(each.Kind, place with { X = each.X, Y = each.Y }, each.Step, each.GrowsAt, each.Planted)).OfType<GrowingResource>()] : [];
+            ? [.. ranch.Growing.Select(each => fields.Restore(each.Kind, place with { X = each.X, Y = each.Y }, each.Step, each.GrowsAt, each.Planted, each.Rolled)).OfType<GrowingResource>()] : [];
         fields.Changed = KeepGrowing;
         (_ranches, _buildings, _creatures, _shapes, _loot) = (RanchKind.All(folder), RanchBuilding.All(folder), RanchCreature.All(folder), BuildingShape.All(folder), LootList.All(folder));
         _maps = maps;
@@ -213,8 +222,24 @@ public sealed partial class RanchHandler(IWakfuRanches store, WorldEntry worlds,
     private static bool HasKey(WakfuConnection client, RanchKind kind) =>
         Key().Match(kind.Needs) is not { Success: true } match || client.Belongings?.Count(int.Parse(match.Groups[1].Value)) > 0;
 
-    private Task LeaveAsync(WakfuConnection client) =>
-        IsIn(client) ? worlds.TravelAsync(client, Outside(client.Character!.AccountId)) : Task.CompletedTask;
+    private Task LeaveAsync(WakfuConnection client)
+    {
+        if (!IsIn(client))
+            return Task.CompletedTask;
+        long account = client.Character!.AccountId;
+        if (IsAtHome(client, out RanchKind kind))
+            lock (_gate)
+            {
+                RanchBook book = store.Of(account);
+                if (book.Ranches.GetValueOrDefault(kind.Id) is { } ranch)
+                {
+                    ranch.Visited = clock.GetUtcNow();
+                    store.Save(book);
+                }
+            }
+
+        return worlds.TravelAsync(client, Outside(account));
+    }
 
     private Place Outside(long account) => store.Of(account).Outside is { } outside && !IsRanch(outside.World) ? outside : new WakfuSettings().Start;
 
@@ -284,7 +309,7 @@ public sealed partial class RanchHandler(IWakfuRanches store, WorldEntry worlds,
         return new CreatureSheet(creature.Kind, creature.Uid, creature.Born.ToUnixTimeMilliseconds(), creature.Name)
         {
             Traits = TraitsOf(creature), Alive = creature.Alive, Home = creature.Ranch is { } home ? (home, paddock) : null, X = creature.X, Y = creature.Y, Altitude = altitude,
-            Elapsed = creature is { Ranch: not null, Alive: true } ? (long)(clock.GetUtcNow() - creature.Since).TotalMilliseconds : 0,
+            Elapsed = !creature.Alive ? 0 : (long)(creature.Ranch is null ? creature.Grown : clock.GetUtcNow() - creature.Since).TotalMilliseconds,
         };
     }
 
@@ -376,7 +401,7 @@ public sealed partial class RanchHandler(IWakfuRanches store, WorldEntry worlds,
             RanchBook book = store.Of(-place.Copy);
             Ranch ranch = book.Ranches.TryGetValue(kind.Id, out Ranch? known) ? known : book.Ranches[kind.Id] = new Ranch();
             ranch.Growing.Clear();
-            ranch.Growing.AddRange(all.Select(each => new RanchGrowth(each.Kind.Id, each.Step, each.Place.X, each.Place.Y, each.GrowsAt, each.Planted)));
+            ranch.Growing.AddRange(all.Select(each => new RanchGrowth(each.Kind.Id, each.Step, each.Place.X, each.Place.Y, each.GrowsAt, each.Planted, each.Rolled)));
             store.Save(book);
         }
     }
@@ -394,7 +419,7 @@ public sealed partial class RanchHandler(IWakfuRanches store, WorldEntry worlds,
             (count, most) = ranch.Littered is null ? (AtFirst, AtFirst) : (days * EachDay, AtMost);
             if (count == 0)
                 return;
-            ranch.Littered = clock.GetUtcNow();
+            ranch.Littered = ranch.Littered is { } before ? before + TimeSpan.FromDays(days) : clock.GetUtcNow();     // the rest of the day still counts
             store.Save(book);
             // Nothing grows by itself inside of a paddock: what its creatures leave there is another matter.
             kept = [.. ranch.Buildings.SelectMany(CellsOf), .. book.Creatures.Where(each => each.Ranch == kind.Id).Select(each => (each.X, each.Y)),
@@ -664,7 +689,8 @@ public sealed partial class RanchHandler(IWakfuRanches store, WorldEntry worlds,
                 || ranch.Buildings.Any(building => CellsOf(building).Contains((x, y))) || book.Creatures.Any(each => each.Ranch == kind.Id && (each.X, each.Y) == (x, y))
                 || book.Creatures.Count(each => each.Ranch == kind.Id && SectorAt(kind, each.X, each.Y) == sector) >= InAnIsland)
                 return;
-            book.Creatures[at] = creature = creature with { Ranch = kind.Id, X = x, Y = y, Since = clock.GetUtcNow(), Alone = 0, Cared = false, Done = [] };
+            ranch.Visited = clock.GetUtcNow();
+            book.Creatures[at] = creature = creature with { Ranch = kind.Id, X = x, Y = y, Since = clock.GetUtcNow() - creature.Grown, Grown = TimeSpan.Zero, Alone = 0 };
             store.Save(book);
             sheet = SheetOf(book, creature);
         }
@@ -686,7 +712,7 @@ public sealed partial class RanchHandler(IWakfuRanches store, WorldEntry worlds,
                 result = book.Creatures[at].Alive ? CreatureBack.Done : CreatureBack.Dead;
             if (result == CreatureBack.Done)
             {
-                book.Creatures[at] = book.Creatures[at] with { Ranch = null, X = 0, Y = 0 };
+                book.Creatures[at] = InTheReserve(book.Creatures[at], clock.GetUtcNow());
                 store.Save(book);
             }
         }
@@ -694,6 +720,10 @@ public sealed partial class RanchHandler(IWakfuRanches store, WorldEntry worlds,
         var news = new CreatureTaken(kind.World, result, uid);
         await (result == CreatureBack.Done ? TellAsync(kind, account, news) : client.SendAsync(news));
     }
+
+    /// <summary>A creature out of its paddock, where it gets no older; what it had lived of its cycle is not lost.</summary>
+    private static Creature InTheReserve(Creature creature, DateTimeOffset from) =>
+        creature with { Ranch = null, X = 0, Y = 0, Alone = 0, Grown = from > creature.Since ? from - creature.Since : TimeSpan.Zero };
 
     private async Task RenameAsync(WakfuConnection client, long uid, string name)
     {
@@ -840,7 +870,16 @@ public sealed partial class RanchHandler(IWakfuRanches store, WorldEntry worlds,
 
     // Time
 
-    /// <summary>Goes through the cycles that have ended since the last time: the creatures eat, drink, feel some way and give something for it.</summary>
+    /// <summary>When the owner of a ranch was last in it, for one kept before that was written down: at the latest of what is known to have been then.</summary>
+    private DateTimeOffset LastVisitTo(RanchBook book, RanchKind kind, Ranch ranch) =>
+        book.Creatures.Where(creature => creature.Ranch == kind.Id && _creatures.ContainsKey(creature.Kind))
+            .Select(creature => creature.Since - TimeSpan.FromSeconds(_creatures[creature.Kind].Cycle) * creature.Alone)
+            .Append(ranch.Littered ?? DateTimeOffset.MinValue).Max();
+
+    /// <summary>
+    /// Goes through the cycles that have ended since the last time, by the moments that are kept and whether the server was on or not: the creatures
+    /// eat, drink, feel some way and give something for it. Those whose owner has been away for too long are in the reserve since then.
+    /// </summary>
     /// <param name="comes">Whether their owner is with them.</param>
     private List<IToClient> Settle(RanchBook book, RanchKind kind, bool comes)
     {
@@ -848,6 +887,14 @@ public sealed partial class RanchHandler(IWakfuRanches store, WorldEntry worlds,
         if (book.Ranches.GetValueOrDefault(kind.Id) is not { } ranch)
             return news;
         DateTimeOffset now = clock.GetUtcNow();
+        ranch.Visited ??= LastVisitTo(book, kind, ranch);
+        if (ranch.Visited > now)                         // the clock of the machine has gone back
+            ranch.Visited = now;
+        DateTimeOffset until = ranch.Visited.Value + Unvisited;
+        bool forsaken = until <= now;
+        DateTimeOffset end = forsaken ? until : now;
+        if (comes)
+            ranch.Visited = now;
         List<RanchReward> gifts = [];
         List<(Creature Creature, int Leaves)> dirty = [];
         for (int at = 0; at < book.Creatures.Count; at++)
@@ -856,7 +903,9 @@ public sealed partial class RanchHandler(IWakfuRanches store, WorldEntry worlds,
             if (creature is not { Alive: true } || creature.Ranch != kind.Id || !_creatures.TryGetValue(creature.Kind, out RanchCreature? sort))
                 continue;
             TimeSpan cycle = TimeSpan.FromSeconds(Math.Max(1, sort.Cycle));
-            while (creature.Alive && creature.Since + cycle <= now && creature.Alone < CyclesAlone)
+            if (creature.Since > now)
+                creature = creature with { Since = now };
+            while (creature.Alive && creature.Since + cycle <= end)
             {
                 int mood = Feel(kind, ranch, creature, sort, news);
                 DateTimeOffset when = creature.Since + cycle;
@@ -866,16 +915,19 @@ public sealed partial class RanchHandler(IWakfuRanches store, WorldEntry worlds,
                     creature.Gave[item] = creature.Gave.GetValueOrDefault(item) + quantity;
                 }
 
-                creature = creature with { Since = when, Cycles = creature.Cycles + 1, Alone = creature.Alone + 1, Cared = false, Done = [], Dirty = creature.Dirty || WellBeing.GetsDirty(creature), Mood = mood, Alive = creature.Cycles + 1 < Lifetime };
+                creature = creature with { Since = when, Cycles = creature.Cycles + 1, Cared = false, Done = [], Dirty = creature.Dirty || WellBeing.GetsDirty(creature), Mood = mood, Alive = creature.Cycles + 1 < Lifetime };
                 news.Add(TraitNews(kind, creature));
                 dirty.Add((creature, mood > 1 ? Dung : Vomit));
                 if (!creature.Alive)
                     news.Add(new CreatureDies(kind.World, creature.Uid));
             }
 
-            if (creature.Since + cycle <= now)
-                creature = creature with { Since = now };    // nobody came for too long: the rest of the time does not count
-            book.Creatures[at] = comes ? creature with { Alone = 0 } : creature;
+            if (forsaken && creature.Alive)
+            {
+                creature = InTheReserve(creature, end);
+                news.Add(new CreatureTaken(kind.World, CreatureBack.Done, creature.Uid));
+            }
+            book.Creatures[at] = creature;
         }
 
         ranch.Rewards.AddRange(gifts);
@@ -941,8 +993,11 @@ public sealed partial class RanchHandler(IWakfuRanches store, WorldEntry worlds,
         lock (_gate)
         {
             RanchBook book = store.Of(account);
-            news = Settle(book, kind, comes: true);
-            if (news.Count > 0)
+            // Those who are visiting do not count: it is its owner that the creatures wait for.
+            bool isHome = In(kind, account).Any(client => client.Account?.Id == account);
+            DateTimeOffset? before = book.Ranches.GetValueOrDefault(kind.Id)?.Visited;
+            news = Settle(book, kind, comes: isHome);
+            if (news.Count > 0 || isHome && !(clock.GetUtcNow() - before < VisitKept))
                 store.Save(book);
             all = [.. book.Creatures.Where(creature => creature.Ranch == kind.Id && creature.Alive && !IsBusy(creature.Uid))];
         }

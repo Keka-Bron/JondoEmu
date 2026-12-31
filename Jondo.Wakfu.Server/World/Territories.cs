@@ -15,7 +15,7 @@ public sealed class Territories
     /// The Celestial Island, where everybody begins at level 1 and alone, and the most that go together there. Ours: the client says nothing of it, and with the usual sizes
     /// eight of its ten groups were of three to seven, for somebody of 60 health who takes six from them in a turn.
     /// </summary>
-    private const long FirstIsland = 1385;
+    internal const long FirstIsland = 1385;
     private const int MostForBeginners = 2;
 
     /// <summary>Whoever is this much above the lowest of its family is another boss of its dungeon.</summary>

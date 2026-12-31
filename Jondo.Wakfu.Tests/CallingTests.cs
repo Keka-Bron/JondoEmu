@@ -335,8 +335,13 @@ public sealed class CallingTests : IAsyncLifetime
         await client.WaitForAsync("PlantEnds");
         await Until(() => fields.At(soil) is { Planted: true });
         MonsterGroup[] Out() => [.. Monsters.With(here).Where(group => !before.Contains(group.Id) && group.Area is { Passing: true, Leader: 0 } area && (area.X, area.Y) == (soil.X, soil.Y))];   // a horde may come meanwhile
-        for (int left = 150; left > 0 && Out().Length == 0; left--)
-            await Task.Delay(100);                        // what grows goes by the clock of the machine
+        for (int looks = 300; looks > 0 && Out().Length == 0; looks--)
+        {
+            _clock.Ahead += TimeSpan.FromSeconds(1);
+            _clock.Advance(TimeSpan.FromSeconds(5));      // when what grows is looked at
+            await Task.Delay(50);
+        }
+
         MonsterGroup group = Assert.Single(Out());
         Assert.InRange(group.Monsters.Count, 1, 2);
         Assert.All(group.Monsters, monster => Assert.Equal((family, MonsterRank.Common), (monster.Kind.Family, monster.Kind.Rank)));

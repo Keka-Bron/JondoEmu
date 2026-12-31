@@ -15,6 +15,9 @@ public sealed record Territory(int Id, long World, int MinLevel, int MaxLevel)
 
     public IReadOnlyList<int> Families { get; init; } = [];
 
+    /// <summary>How many it has of each kind of resources, at the fewest and at the most ("resourceBalancing" is what the client calls it).</summary>
+    public IReadOnlyDictionary<int, (int Fewest, int Most)> Amounts { get; init; } = new Dictionary<int, (int, int)>();
+
     /// <summary>All of them, from the client's list of worlds (<c>contents/maps/data.jar</c>, <c>worlds.lib</c>).</summary>
     public static IReadOnlyList<Territory> All(string clientFolder)
     {
@@ -50,20 +53,19 @@ public sealed record Territory(int Id, long World, int MinLevel, int MaxLevel)
         {
             int id = reader.ReadInt32();
             Skip(reader, 1 + 1);
-            for (int list = 0; list < 2; list++)
-            {
-                Skip(reader, 2 + 2);
-                Skip(reader, reader.ReadByte() * 3 * 4);
-            }
+            Skip(reader, 2 + 2);                         // the most of all of them together, and from how many on it is stasis
+            var amounts = Many(reader.ReadByte(), () => (Kind: reader.ReadInt32(), (reader.ReadInt32(), reader.ReadInt32())));
+            Skip(reader, 2 + 2);                         // and the same of its monsters
+            Skip(reader, reader.ReadByte() * 3 * 4);
 
             var parts = Many(reader.ReadInt32(), () =>
             {
                 reader.ReadInt32();
                 return (Resources: Many(reader.ReadInt32(), reader.ReadInt32), Families: Many(reader.ReadInt32(), reader.ReadInt32));
             });
-            return (id, Resources: parts.SelectMany(part => part.Resources).Distinct().ToArray(), Families: parts.SelectMany(part => part.Families).Distinct().ToArray());
+            return (id, Amounts: amounts.GroupBy(each => each.Kind).ToDictionary(same => same.Key, same => same.First().Item2), Resources: parts.SelectMany(part => part.Resources).Distinct().ToArray(), Families: parts.SelectMany(part => part.Families).Distinct().ToArray());
         }).ToDictionary(each => each.id);
-        return own.Select(each => lives.TryGetValue(each.Id, out var life) ? each with { Resources = life.Resources, Families = life.Families } : each);
+        return own.Select(each => lives.TryGetValue(each.Id, out var life) ? each with { Resources = life.Resources, Families = life.Families, Amounts = life.Amounts } : each);
     }
 
     private static void Skip(BinaryReader reader, int count) => reader.BaseStream.Position += count;

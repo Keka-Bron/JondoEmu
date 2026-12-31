@@ -33,8 +33,10 @@ public sealed record CharacterSheet(long Id, long OwnerId, string Name, int Bree
     public IReadOnlyList<BagSheet> Bags { get; init; } = [];
     public QuestSheet Quests { get; init; } = QuestSheet.Fresh;
 
-    /// <summary>What it has for quests, by its kind.</summary>
+    /// <summary>Whether its account has the amulet to swim with.</summary>
     public bool CanSwim { get; init; }
+
+    /// <summary>What it has for quests, by its kind.</summary>
     public IReadOnlyDictionary<int, int> QuestItems { get; init; } = new Dictionary<int, int>();
     public GuildMark Guild { get; init; } = GuildMark.None;
 

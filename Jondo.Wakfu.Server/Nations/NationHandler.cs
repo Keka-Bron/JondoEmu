@@ -50,8 +50,23 @@ public sealed partial class NationHandler : IAsyncDisposable
     /// <summary>When the last election of a nation began: they go by a date of ours, or by when its last governor was put out.</summary>
     private DateTimeOffset ElectionAt(int nation)
     {
-        var anchor = store.Recall(nation) ?? new DateTimeOffset(2026, 12, 24, 0, 0, 0, TimeSpan.Zero);
+        DateTimeOffset anchor = FirstOf(nation);
         return anchor + _mandate * Math.Floor((clock.GetUtcNow() - anchor) / _mandate);
+    }
+
+    private DateTimeOffset FirstOf(int nation) => store.Recall(nation) ?? new DateTimeOffset(2026, 12, 24, 0, 0, 0, TimeSpan.Zero);
+
+    /// <summary>
+    /// The last election that is over, had somebody standing and has not been counted: with the server off, whole mandates may have gone by since
+    /// then. Nobody stands in the one that is told when there is none.
+    /// </summary>
+    private (DateTimeOffset Began, IReadOnlyList<Standing> Candidates) LastOver(int nation, InOffice? old)
+    {
+        DateTimeOffset now = ElectionAt(nation), first = FirstOf(nation);
+        for (DateTimeOffset each = VotingNow(nation) ? now - _mandate : now; each >= first && (each == now || !(each <= old?.Since)); each -= _mandate)
+            if (each != old?.Since && store.Candidates(nation, each) is { Count: > 0 } standing)
+                return (each, standing);
+        return (now, []);
     }
 
     private bool VotingNow(int nation) => clock.GetUtcNow() < ElectionAt(nation) + _voting;
@@ -105,17 +120,15 @@ public sealed partial class NationHandler : IAsyncDisposable
         foreach (int nation in All)
         {
             await VacateAsync(nation);
-            if (VotingNow(nation)) continue;
-            var election = ElectionAt(nation);
             InOffice? old = store.Governor(nation);
-            IReadOnlyList<Standing> candidates = store.Candidates(nation, election);
-            if (old?.Since == election || WinnerOf(candidates, old) is not { } winner)
+            var (election, candidates) = LastOver(nation, old);
+            if (WinnerOf(candidates, old) is not { } winner)
                 continue;
             store.Govern(nation, old?.CharacterId == winner.CharacterId ? old with { Since = election } : new InOffice(winner.CharacterId, election, "", InOffice.NoTitle));
             if (old?.CharacterId != winner.CharacterId)
                 store.Dissolve(nation);
             log($"character {winner.CharacterId} governs nation {nation} with {winner.Votes} votes");
-            await TellAsync(nation, new VoteEnds(election, election + _mandate, _voting, candidates.Count > 1 || old?.CharacterId != winner.CharacterId,
+            await TellAsync(nation, new VoteEnds(election, ElectionAt(nation) + _mandate, _voting, candidates.Count > 1 || old?.CharacterId != winner.CharacterId,
                 characters.Find(winner.CharacterId)?.Name, old is null ? null : characters.Find(old.CharacterId)?.Name));
             await TellNationsAsync();
             // Whoever governs now, and whoever did, have other rights from this moment.
