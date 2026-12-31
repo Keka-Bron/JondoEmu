@@ -47,11 +47,14 @@ namespace Jondo.Unity.Tests.Combat
             var session = new GameSession(new GameCodec(), _ => Task.CompletedTask);
             session.State.CharacterId = player.Id;
             session.State.EquipmentItems[1] = new Equipment.Item { Uid = 1, Template = 29135, Position = 9 };
-            using var context = SessionContext.Push(session);
-            Assert.Equal(1, FightHandler.CastingGradeOf(player, Verdant));
-            Assert.Equal(4, FightHandler.ReachOf(fight, player, Verdant).Max);
+            var other = GameSession.SinSocket();
+            other.State.CharacterId = player.Id + 1;
+            using var context = SessionContext.Push(other);
+            Assert.Equal(1, FightHandler.CastingGradeOf(session, player, Verdant));
+            Assert.Equal(4, FightHandler.ReachOf(session, fight, player, Verdant).Max);
+            Assert.NotEqual(1, FightHandler.CastingGradeOf(session, boss, Verdant));
             session.State.EquipmentItems[1].Position = Equipment.Bag;
-            Assert.NotEqual(1, FightHandler.CastingGradeOf(player, Verdant));
+            Assert.NotEqual(1, FightHandler.CastingGradeOf(session, player, Verdant));
         }
 
         [Fact]

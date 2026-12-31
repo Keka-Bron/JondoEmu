@@ -2,7 +2,6 @@ using System.Threading.Tasks;
 using Jondo.Unity.Server;
 using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Managers;
-using Jondo.Unity.Server.Network;
 using Jondo.Unity.World.Fights;
 using Xunit;
 
@@ -38,26 +37,10 @@ namespace Jondo.Unity.Tests.Combat
         [Fact]
         public async Task A_bare_handed_punch_hurts()
         {
-            var hand = FightHandler.ArmaEnLaMano;
-            var session = GameSession.SinSocket();
-            session.State.CharacterId = Wielder;
-            try
-            {
-                FightHandler.ArmaEnLaMano = _ => null;
-                using (SessionContext.Push(session))
-                {
-                    var (fight, caster, monster) = Board();
-                    int before = monster.CurrentHP;
-
-                    await FightHandler.HurtAsync(null, fight, caster, 0, 0, monster, 301);
-
-                    Assert.True(monster.CurrentHP < before, "the punch took no life");
-                }
-            }
-            finally
-            {
-                FightHandler.ArmaEnLaMano = hand;
-            }
+            var (fight, caster, monster) = Board();
+            int before = monster.CurrentHP;
+            await FightHandler.HurtAsync(null, fight, caster, 0, 0, monster, 301);
+            Assert.True(monster.CurrentHP < before, "the punch took no life");
         }
 
         [Fact]
@@ -71,28 +54,12 @@ namespace Jondo.Unity.Tests.Combat
         [Fact]
         public async Task A_punch_grows_with_strength()
         {
-            var hand = FightHandler.ArmaEnLaMano;
-            var session = GameSession.SinSocket();
-            session.State.CharacterId = Wielder;
-            try
-            {
-                FightHandler.ArmaEnLaMano = _ => null;
-                using (SessionContext.Push(session))
-                {
-                    var (fight, caster, monster) = Board();
-                    caster.Chance = 1283;
-                    int before = monster.CurrentHP;
-
-                    await FightHandler.HurtAsync(null, fight, caster, 0, 0, monster, 301);
-
-                    // 6-7 at 100 strength is 12-14; with the chance it came out at 80-97.
-                    Assert.InRange(before - monster.CurrentHP, 12, 14);
-                }
-            }
-            finally
-            {
-                FightHandler.ArmaEnLaMano = hand;
-            }
+            var (fight, caster, monster) = Board();
+            caster.Chance = 1283;
+            int before = monster.CurrentHP;
+            await FightHandler.HurtAsync(null, fight, caster, 0, 0, monster, 301);
+            // 6-7 at 100 strength is 12-14; with the chance it came out at 80-97.
+            Assert.InRange(before - monster.CurrentHP, 12, 14);
         }
 
         [Fact]

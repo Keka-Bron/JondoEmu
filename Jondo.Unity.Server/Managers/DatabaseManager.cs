@@ -5167,6 +5167,9 @@ namespace Jondo.Unity.Server
         /// weapon or carries nothing a hit does.
         /// </summary>
         internal static SpellCombatData? WeaponFromTemplate(int templateId, string? rawEffects)
+            => WeaponFromEffects(templateId, Managers.Equipment.ParseEffects(rawEffects));
+
+        internal static SpellCombatData? WeaponFromEffects(int templateId, IReadOnlyList<Managers.Equipment.ItemEffect> effects)
         {
             using var connection = new SqliteConnection(WorldConnectionString);
             connection.Open();
@@ -5226,8 +5229,7 @@ namespace Jondo.Unity.Server
             // ALL the damage effects, the weapon was left with zero, and GolpeDelArma returned an
             // empty list: that is why attacking with the sword came out as a punch.
             //
-            // It is read from RawEffects, which is the json as it came, with the same parser that
-            // already knows its shape.
+            // Both the live equipment and the parsed RawEffects preserve the dice.
             //
             // And ALL the lines are kept, not only the one doing most damage. There used to be an
             // «if (maximo <= data.BaseDamageMax) continue;» that kept the largest and threw away the
@@ -5241,7 +5243,7 @@ namespace Jondo.Unity.Server
             // The loose fields -- Element, BaseDamageMin and BaseDamageMax -- are still filled with
             // the biggest line, because they are the ones the AI looks at to estimate damage and the
             // largest is fine for that.
-            foreach (var efecto in Managers.Equipment.ParseEffects(rawEffects))
+            foreach (var efecto in effects)
             {
                 // 91 to 100, and the best and worst element's damage, which Cocobur, Garra de
                 // Gargandias and Fervor de Amayiro hit with: left out, they had no damage at all.

@@ -742,7 +742,7 @@ namespace Jondo.Unity.Server.Network
             var session = TestSessionOnline();
             var fight = session == null ? null : FightHandler.FightOf(session.State.CharacterId);
             if (session == null || fight == null) return Mal(409, "no-fight");
-            var (me, _, error) = ActingAs(session, fight, cuerpo, toItsTurn: false);
+            var (me, driver, error) = ActingAs(session, fight, cuerpo, toItsTurn: false);
             if (error.Length > 0 && error != "not-played-here") return Mal(409, error);
             int spell = (int)Numero(cuerpo, "spell");
             long targetId = Numero(cuerpo, "target");
@@ -750,14 +750,15 @@ namespace Jondo.Unity.Server.Network
             if (me == null || target < 0) return Mal(404, "target");
 
             var board = FightHandler.BoardOf(fight);
-            var reach = FightHandler.ReachOf(fight, me, spell);
+            var reach = FightHandler.ReachOf(driver ?? session, fight, me, spell);
+            var limits = FightHandler.LimitesDelQueLanza(driver ?? session, me, spell);
             // A spell with no reach (0 to 0) is cast on the caster's own cell. Its blow around him --
             // Palabra Entretenida's cross of three -- wants a foe inside: the nearest one is put
             // on the nearest free cell of that zone, or the blow is never seen.
             if (reach.Max <= 0)
             {
                 var stageLines = new List<string>();
-                var blow = SpellEffects.De(spell, FightHandler.CastingGradeOf(me, spell))
+                var blow = SpellEffects.De(spell, limits.Grade)
                     .FirstOrDefault(e => Managers.EffectEngine.EsDeDano(e.EffectId) && e.TargetMask.Split(',').Contains("A"));
                 var nearestFoe = fight.Todos.Where(f => f.IsAlive && f.TeamId != me.TeamId && !f.EsInvocado)
                                             .OrderBy(f => Jondo.Unity.World.Maps.MapGeometry.Distance(f.CellId, me.CellId)).FirstOrDefault();
@@ -780,7 +781,7 @@ namespace Jondo.Unity.Server.Network
             // A ring that leaves its centre out (O, Q): aimed at a free cell with the target on
             // the ring, or the target is the one fighter it never hits -- unless the spell wants
             // somebody on the cell it is cast at (Palabra Entretenida's attracting cross).
-            var hollow = SpellEffects.De(spell, FightHandler.CastingGradeOf(me, spell))
+            var hollow = SpellEffects.De(spell, limits.Grade)
                 .Where(e => e.Forma is 'O' or 'Q' or '#' && e.Tamano > 0 && e.TargetMask.Contains('A'))
                 .Select(e => ((char)e.Forma, e.Tamano)).DefaultIfEmpty((' ', 0)).First();
             int ring = hollow.Item2;
@@ -820,11 +821,11 @@ namespace Jondo.Unity.Server.Network
             int wanted = Math.Clamp(3, min, max);
             // A push wants room behind the target, away from the caster: without it the target
             // only crashes, and whether it is pushed the cells it should go is never seen.
-            int push = SpellEffects.De(spell, FightHandler.CastingGradeOf(me, spell))
+            int push = SpellEffects.De(spell, limits.Grade)
                 .Where(e => e.EffectId is Jondo.Unity.World.Combat.EffectSupport.Push or Jondo.Unity.World.Combat.EffectSupport.PushWithoutDamage
                             or Jondo.Unity.World.Combat.EffectSupport.StepBack)
                 .Select(e => Math.Max(1, e.DiceNum)).DefaultIfEmpty(0).Max();
-            int pull = SpellEffects.De(spell, FightHandler.CastingGradeOf(me, spell))
+            int pull = SpellEffects.De(spell, limits.Grade)
                 .Where(e => e.EffectId is Jondo.Unity.World.Combat.EffectSupport.Pull).Select(e => Math.Max(1, e.DiceNum)).DefaultIfEmpty(0).Max();
             bool RoomBetween(int from)
             {
@@ -857,8 +858,8 @@ namespace Jondo.Unity.Server.Network
                 }
                 return true;
             }
-            int best = StageCell(fight, me, spell, FightHandler.LimitesDelQueLanza(me, spell).Flags, target, min, max, wanted, RoomBehind,
-                                 TargetInsideTheCastersHalo(fight, me, SpellEffects.De(spell, FightHandler.CastingGradeOf(me, spell)),
+            int best = StageCell(fight, me, spell, limits.Flags, target, min, max, wanted, RoomBehind,
+                                 TargetInsideTheCastersHalo(fight, me, SpellEffects.De(spell, limits.Grade),
                                                             target, SpellHalos.Covers));
             if (best < 0) return Mal(409, $"no cell within {min}-{max} of {target} that sees it");
             var lines = best == me.CellId ? new List<string>()
@@ -1318,7 +1319,7 @@ namespace Jondo.Unity.Server.Network
             var statesBefore = fight.Todos.ToDictionary(f => f.Id, f => f.Buffs.Puestos.Where(r => r.Estado != 0).Select(r => r.Estado).ToHashSet());
             var glyphsBefore = fight.Glifos.Select(g => g.Id).ToHashSet();
             int round = fight.RoundNumber;
-            int grade = FightHandler.CastingGradeOf(me, spell);
+            int grade = FightHandler.CastingGradeOf(driver, me, spell);
             var aimedAt = fight.Todos.FirstOrDefault(f => f.IsAlive && f.CellId == cell);
             var snapshot = Managers.FightInvariants.Snapshot(fight, me, spell);
             // The halos and counters as the cast finds them, which its masks are judged by.

@@ -560,8 +560,8 @@ public sealed class FrigostReviewMigrationTests(FrigostReviewFixture world) : IC
             MonsterLentSpells.OnFightStarts(fight);
             Assert.Equal(suit - 13964, Assert.Single(wearer.GrantedSpells, s => s.Spell == 3449).Grade);
             Assert.Equal(1, Assert.Single(helper.GrantedSpells, s => s.Spell == 3449).Grade);
-            Assert.Equal(suit - 13964, FightHandler.LimitesDelQueLanza(wearer, 3449).Grade);
-            Assert.Equal(1, FightHandler.LimitesDelQueLanza(helper, 3449).Grade);
+            Assert.Equal(suit - 13964, FightHandler.LimitesDelQueLanza(pipe.Session, wearer, 3449).Grade);
+            Assert.Equal(1, FightHandler.LimitesDelQueLanza(other.Session, helper, 3449).Grade);
         });
 
     [Fact]

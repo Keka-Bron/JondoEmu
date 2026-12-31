@@ -245,7 +245,7 @@ namespace Jondo.Unity.Tests.Combat
             Assert.Equal(load.Id, b.Panda.Carrying);
             Assert.True(b.Panda.Buffs.TieneEstado(EffectSupport.CarryingState));
             Assert.True(load.Buffs.TieneEstado(EffectSupport.CarriedState));
-            Assert.True(SpellCriteria.Allows(b.Panda, thrower, FightHandler.CastingGradeOf(b.Panda, thrower)), "the throw is not his to cast");
+            Assert.True(SpellCriteria.Allows(b.Panda, thrower, FightHandler.CastingGradeOf(b.PandaPipe.Session, b.Panda, thrower)), "the throw is not his to cast");
             Assert.Equal(ally ? 1 : 0, Vertigos(load));
             Assert.Equal(ally, load.Buffs.TieneEstado(Vertigo));
             var news = await b.NewsAsync();

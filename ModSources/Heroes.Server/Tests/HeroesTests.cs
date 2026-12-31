@@ -1684,7 +1684,7 @@ namespace Jondo.Unity.Tests.World
                 var fight = await OpenFightAsync(pipe);
                 var xelor = Assert.Single(fight.Azul, f => f.Id == hero);
                 Assert.Contains(xelor.HechizosDeInvocado, s => s.Spell == Teleportation);
-                Assert.Equal(1, FightHandler.LimitesDelQueLanza(xelor, Teleportation).EsperaInicial);
+                Assert.Equal(1, FightHandler.LimitesDelQueLanza(pipe.Session, xelor, Teleportation).EsperaInicial);
 
                 await StartFightAsync(pipe, fight);
 

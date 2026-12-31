@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using Jondo.Unity.Server;
 using Jondo.Unity.Server.Handlers;
+using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 using Jondo.Unity.World.Fights;
 using Xunit;
@@ -18,7 +19,7 @@ namespace Jondo.Unity.Tests.Combat
     {
         private const long Master = 9_970_511;
         private const long Hero = 9_970_512;
-        private const int Sword = 44;
+        private const int DaggerTemplate = 18017;
 
         private static (FightInstance Fight, Fighter Hero, Fighter Monster) Board()
         {
@@ -41,56 +42,76 @@ namespace Jondo.Unity.Tests.Combat
         [Fact]
         public async Task A_hero_played_from_its_masters_session_hits_with_its_own_weapon()
         {
-            var hand = FightHandler.ArmaEnLaMano;
-            var held = FightHandler.ArmaDeLaBase;
+            var held = FightHandler.WeaponWornBy;
             var asked = new List<long>();
             var session = GameSession.SinSocket();
             session.State.CharacterId = Master;
             try
             {
-                FightHandler.ArmaEnLaMano = id => { asked.Add(id); return null; };
-                FightHandler.ArmaDeLaBase = id => id == Hero ? Sword : 0;
-                using (SessionContext.Push(session))
+                session.State.EquipmentItems[1] = new Equipment.Item { Uid = 1, Template = 19986, Position = 1 };
+                FightHandler.WeaponWornBy = id =>
                 {
-                    var (fight, hero, monster) = Board();
-
-                    await FightHandler.HurtAsync(null, fight, hero, 0, 0, monster, 301);
-
-                    Assert.Contains(Hero, asked);
-                    Assert.Equal(Sword, FightHandler.ArmaEquipada(hero));
-                    Assert.Equal(0, FightHandler.ArmaEquipada(monster));
-                }
+                    asked.Add(id);
+                    return new Equipment.Item { Uid = 2, Template = DaggerTemplate, Position = 1,
+                        Effects = { new Equipment.ItemEffect(96, 0, 30, 30) } };
+                };
+                using var context = SessionContext.Push(session);
+                var (fight, hero, monster) = Board();
+                FightHandler.AssignAllyController(hero, Master);
+                var hit = FightHandler.WeaponFor(session, hero);
+                Assert.Equal(DaggerTemplate, hit.Template);
+                await FightHandler.HurtAsync(null, fight, hero, 0, 0, monster, 301, weapon: hit);
+                Assert.Equal(Hero, Assert.Single(asked));
+                Assert.Equal(39970, monster.CurrentHP);
+                Assert.Equal(30, fight.StatisticsOf(Hero).BestWeaponHits[DaggerTemplate]);
             }
             finally
             {
-                FightHandler.ArmaEnLaMano = hand;
-                FightHandler.ArmaDeLaBase = held;
+                FightHandler.WeaponWornBy = held;
             }
         }
 
         [Fact]
-        public async Task A_monster_hitting_bare_handed_is_never_looked_up()
+        public void A_live_move_overrides_the_cached_weapon_even_when_the_slot_is_now_empty()
         {
-            var hand = FightHandler.ArmaEnLaMano;
-            var asked = new List<long>();
+            var session = GameSession.SinSocket();
+            session.State.CharacterId = Hero;
+            session.State.SetInventory([new PlayerItem { Uid = 2, Position = 1, ItemId = DaggerTemplate, RawEffects = "[[96,0,20,25]]" }]);
+            var other = GameSession.SinSocket();
+            other.State.CharacterId = Master;
+            using var context = SessionContext.Push(other);
+            var (_, hero, _) = Board();
+            var cached = FightHandler.WeaponFor(session, hero);
+            Assert.Equal(25, cached.Data!.BaseDamageMax);
+            session.State.EquipmentItems[2] = new Equipment.Item { Uid = 2, Template = DaggerTemplate, Position = 1,
+                Effects = { new Equipment.ItemEffect(96, 0, 31, 32) } };
+            Assert.Equal(32, FightHandler.WeaponFor(session, hero).Data!.BaseDamageMax);
+            session.State.EquipmentItems[2].Position = Equipment.Bag;
+            Assert.Equal(default, FightHandler.WeaponFor(session, hero));
+        }
+
+        [Fact]
+        public void Non_wielders_never_inherit_the_controllers_hand_or_load_a_persisted_one()
+        {
+            var held = FightHandler.WeaponWornBy;
             var session = GameSession.SinSocket();
             session.State.CharacterId = Master;
+            session.State.EquipmentItems[1] = new Equipment.Item { Uid = 1, Template = DaggerTemplate, Position = 1 };
             try
             {
-                FightHandler.ArmaEnLaMano = id => { asked.Add(id); return null; };
-                using (SessionContext.Push(session))
+                FightHandler.WeaponWornBy = _ => throw new System.InvalidOperationException("Unexpected weapon lookup");
+                using var context = SessionContext.Push(session);
+                foreach (var actor in new Fighter[] { new() { IsMonster = true }, new() { Invocador = Master },
+                    new() { IsBot = true }, new() { CompanionId = 1 }, new() { IncarnatedMonster = 8350 }, new() { EsIlusion = true } })
                 {
-                    var (fight, hero, monster) = Board();
-
-                    await FightHandler.HurtAsync(null, fight, monster, 0, 0, hero, 300);
-
-                    Assert.DoesNotContain(monster.Id, asked);
+                    actor.Id = Master;
+                    Assert.Equal(default, FightHandler.WeaponFor(session, actor));
+                    actor.Id = Hero;
+                    FightHandler.AssignAllyController(actor, Master);
+                    Assert.Equal(default, FightHandler.WeaponFor(session, actor));
                 }
             }
-            finally
-            {
-                FightHandler.ArmaEnLaMano = hand;
-            }
+            finally { FightHandler.WeaponWornBy = held; }
         }
         /// <summary>
         /// The client checks the weapon cell's range with the item in its own weapon slot, the

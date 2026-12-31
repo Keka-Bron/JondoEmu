@@ -2460,7 +2460,7 @@ namespace Jondo.Unity.Server.Handlers
 
         /// <summary>A blow landed: written down for whoever dealt it and for whoever took it.</summary>
         private static void AnotarElGolpe(FightInstance fight, Fighter author, Fighter victim, int amount,
-                                          bool fromTurnTrigger = false, bool push = false, int spell = -1)
+                                          bool fromTurnTrigger = false, bool push = false, int spell = -1, int weaponTemplate = 0)
         {
             if (amount <= 0) return;
 
@@ -2478,7 +2478,7 @@ namespace Jondo.Unity.Server.Handlers
             else if (fight.CurrentDamageSource == Jondo.Unity.World.Fights.DamageSource.Glyph) dealt.GlyphDamage += amount;
             else dealt.DirectDamage += amount;
 
-            if (spell >= 0) NoteBestHit(fight, author, spell, amount, fromTurnTrigger);
+            if (spell >= 0) NoteBestHit(fight, author, spell, amount, fromTurnTrigger, weaponTemplate);
         }
 
         /// <summary>A heal landed: given by one, received by the other.</summary>
@@ -2548,11 +2548,11 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         /// <summary>The grade a fighter casts a spell at, as the cast reads it (for the test harness).</summary>
-        internal static int CastingGradeOf(Fighter caster, int spell) => LimitesDelQueLanza(caster, spell).Grade;
+        internal static int CastingGradeOf(GameSession session, Fighter caster, int spell) => LimitesDelQueLanza(session, caster, spell).Grade;
 
-        internal static (int Min, int Max, bool FreeCell, bool TakenCell) ReachOf(FightInstance fight, Fighter caster, int spell)
+        internal static (int Min, int Max, bool FreeCell, bool TakenCell) ReachOf(GameSession session, FightInstance fight, Fighter caster, int spell)
         {
-            var limites = LimitesDelQueLanza(caster, spell);
+            var limites = LimitesDelQueLanza(session, caster, spell);
             int minimo = limites.AlcanceMinimo
                        + caster.Buffs.DelHechizo(spell, Jondo.Unity.World.Fights.SpellAspect.AlcanceMinimo, fight.RoundNumber);
             int maximo = spell == 0 ? limites.AlcanceMaximo
@@ -2564,9 +2564,12 @@ namespace Jondo.Unity.Server.Handlers
             return (min, max, needFree, needTaken);
         }
 
-        internal static LimitesDelHechizo LimitesDelQueLanza(Fighter caster, int spell)
+        internal static LimitesDelHechizo LimitesDelQueLanza(GameSession session, Fighter caster, int spell)
+            => spell == 0 ? WeaponLimits(caster, WeaponFor(session, caster).Data)
+                          : SpellLimits(EquipmentOwner(session, caster), caster, spell);
+
+        private static LimitesDelHechizo SpellLimits(GameSession? owner, Fighter caster, int spell)
         {
-            if (spell == 0) return WeaponLimits(caster);
             if (caster.IncarnatedMonster != 0)
             {
                 foreach (var (suyo, grado) in IncarnationCasts(caster))
@@ -2588,7 +2591,7 @@ namespace Jondo.Unity.Server.Handlers
             // The grade announced in the fight bar is authoritative for equipment-lent spells.
             // Some spells have higher grades reserved for their own triggered sub-casts.
             // Never use another character's equipment while resolving a summoned/AI caster.
-            if (!caster.IsMonster && SessionContext.Actual is { } owner && owner.CharacterId == caster.Id)
+            if (owner != null)
             {
                 foreach (var (lent, grade) in Managers.ItemLentSpells.OfWornItems(owner))
                 {
@@ -2606,9 +2609,8 @@ namespace Jondo.Unity.Server.Handlers
         /// critical ("GASTA PA -5" in both of its captured hits). Without a weapon it is still the
         /// bare hand.
         /// </summary>
-        private static LimitesDelHechizo WeaponLimits(Fighter caster)
+        private static LimitesDelHechizo WeaponLimits(Fighter caster, SpellCombatData? arma)
         {
-            var arma = ArmaDe(caster);
             if (arma == null) return LimitesDe(0, caster.Level);
             // And its diagonal: the Hacha Jazo's 1 to 1 "en línea" and "en diagonal" takes in the four
             // diagonal neighbours, which the client offers and the range check refused at two steps.
@@ -3349,7 +3351,7 @@ namespace Jondo.Unity.Server.Handlers
             // On whichever team, for the same reason: in a challenge the watcher can be on red and
             // was left without his initial cooldowns.
             var yoMismo = fight.Buscar(me);
-            if (yoMismo != null) BornWithInitialCooldowns(yoMismo, spells);
+            if (yoMismo != null) BornWithInitialCooldowns(session, yoMismo, spells);
 
             await session.SendAsync(SpellCooldowns(me, yoMismo));
 
@@ -3412,11 +3414,11 @@ namespace Jondo.Unity.Server.Handlers
         /// casts them at (<see cref="LimitesDelQueLanza"/>: a monster he fights as at its spells'
         /// own grades, a played character at his own).
         /// </summary>
-        private static void BornWithInitialCooldowns(Fighter fighter, IEnumerable<(int Spell, int Grade)> spells)
+        private static void BornWithInitialCooldowns(GameSession session, Fighter fighter, IEnumerable<(int Spell, int Grade)> spells)
         {
             foreach (var (hechizo, _) in spells)
             {
-                int espera = LimitesDelQueLanza(fighter, hechizo).EsperaInicial;
+                int espera = LimitesDelQueLanza(session, fighter, hechizo).EsperaInicial;
                 if (espera > 0) fighter.Recarga[hechizo] = espera;
             }
         }
@@ -3438,7 +3440,7 @@ namespace Jondo.Unity.Server.Handlers
                 if (!fighter.IsPlayedAlly || !fighter.IsCharacter
                     || !_controlledCharacters.TryGetValue(fighter, out var controlled))
                     continue;
-                BornWithInitialCooldowns(fighter, controlled.Layout.Spells);
+                BornWithInitialCooldowns(controlled.Session, fighter, controlled.Layout.Spells);
             }
         }
 
@@ -5739,7 +5741,7 @@ namespace Jondo.Unity.Server.Handlers
             }
             using var context = SessionContext.Push(controller); // Downstream effects and turn handling still use the requesting client.
             var stream = controller.Stream;
-            var owner = _controlledCharacters.TryGetValue(caster, out var participant) ? participant.Session : controller;
+            var owner = EquipmentOwner(controller, caster);
             if (!OsatopiaDeck.Allowed(fight, caster, spell, out var form, out var variant))
             {
                 Program.LogDebug($"[Osatopia] Refused spell {spell} before paying AP.");
@@ -5813,16 +5815,18 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
 
-            int trainerGrade = OsatopiaTrainers.Grade(owner.State.Breed, caster.Level, spell);
+            int trainerGrade = owner == null ? 0 : OsatopiaTrainers.Grade(owner.State.Breed, caster.Level, spell);
             if (spell == WithdrawSpell && !MayWithdraw(fight, caster))
             {
                 await refused(CastRefusal.NotNow);
                 return;
             }
-            var limites = spell == WithdrawSpell ? LimitesDeGrado(spell, 1) :
+            var weapon = spell == 0 ? WeaponFor(controller, caster) : default;
+            var limites = spell == 0 ? WeaponLimits(caster, weapon.Data) :
+                spell == WithdrawSpell ? LimitesDeGrado(spell, 1) :
                 trainerGrade>0 ? LimitesDeGrado(spell,trainerGrade) :
                 form != null ? LimitesDeGrado(spell, form.At(caster.Level).Rank) :
-                dreamGrade > 0 ? LimitesDeGrado(spell, dreamGrade) : LimitesDelQueLanza(caster, spell);
+                dreamGrade > 0 ? LimitesDeGrado(spell, dreamGrade) : SpellLimits(owner, caster, spell);
             int cost = limites.Cost, spellLevel = limites.LevelId, grade = limites.Grade;
 
             // RANGE, which was not checked anywhere along the live path: anything could be cast at
@@ -5948,7 +5952,7 @@ namespace Jondo.Unity.Server.Handlers
                 await refused(CastRefusal.NotNow);
                 return;
             }
-            bool netCast = !caster.IsMonster && Managers.RideCapture.IsDomestication(spell)
+            bool netCast = owner != null && Managers.RideCapture.IsDomestication(spell)
                            && Managers.RideCapture.SpellOfEquippedNet(owner) == spell;
             Func<int, bool>? netStates = leash ? state => state==5012 : treat != null
                 ? state => state == (treat.Kroma ? 5161 : 5118)
@@ -6122,7 +6126,7 @@ namespace Jondo.Unity.Server.Handlers
             // He spent AP (CAP): Rey del Silencio's "792 on A" waits on its bearer doing so.
             if (cost > 0) await DispararAsync(stream, fight, caster, "CAP");
             // A capture net's spell spends the net and marks the wild rides it reaches (RideCapture).
-            if (Managers.RideCapture.IsDomestication(spell))
+            if (owner != null && Managers.RideCapture.IsDomestication(spell))
                 await Managers.RideCapture.CastAsync(owner, fight, caster, spell, cell);
             if (aQuien != 0) caster.LanzadosPorObjetivo[(spell, aQuien)] = sobreEse + 1;
             // Casting gives an invisible one away: his enemies see where the spell came from.
@@ -6159,7 +6163,7 @@ namespace Jondo.Unity.Server.Handlers
 
             // A weapon's blow always counts its hits this turn (f4 f2, 1 or 2 in every capture); a
             // punch counts nothing.
-            int armaDelGolpe = spell == 0 ? ArmaEquipada(caster) : 0;
+            int armaDelGolpe = weapon.Template;
             await CastToAllAsync(fight, caster, spell, spellLevel, armaDelGolpe, chained: false,
                 CombatActions.Cast(caster.Id, aQuien, cell, spell, spellLevel, critico,
                     targetCount: porObjetivo > 0 ? sobreEse + 1 : 0,
@@ -6223,10 +6227,10 @@ namespace Jondo.Unity.Server.Handlers
                 }
                 else
                 {
-                    await CastEffectsAsync(stream, fight, caster, spell, grade, victim, cell, critico, tirada);
+                    await CastEffectsAsync(stream, fight, caster, spell, grade, victim, cell, critico, tirada, weapon);
 
                     // A weapon's own: what its hit does besides the damage.
-                    if (spell == 0) await WeaponSideLinesAsync(stream, fight, caster, victim, cell, critico);
+                    if (weapon.Data != null) await WeaponSideLinesAsync(stream, fight, caster, victim, cell, critico, weapon.Data);
                 }
             }
             finally
@@ -6449,15 +6453,11 @@ namespace Jondo.Unity.Server.Handlers
             int active = UsedSummonCapacity(fight, quienInvoca);
             if (limit > 0 && receta.SummonCost > 0 && active + receta.SummonCost > limit)
             {
-                // Only to the summoner, and only if he is the player. This is also reached from the
-                // monster's turn and from a summon casting its own spell, and through those roads the
-                // notice would go out through the player's socket anyway: it would tell him he has
-                // reached a cap that is not his.
-                if (quienInvoca.Id == GameState.CharacterId)
-                {
-                    await SendSummonLimitWarningAsync(
-                        SessionContext.Current.SendAsync, limit);
-                }
+                // Delayed effects can fire during somebody else's turn. Only a character's own
+                // capacity warrants a warning, delivered to the client playing that character.
+                if (!quienInvoca.IsMonster && !quienInvoca.EsInvocado && !quienInvoca.IsCompanion && !quienInvoca.IsBot
+                    && ClientPlaying(quienInvoca) is { } recipient && StillParticipating(recipient, PlayerOf(quienInvoca), fight))
+                    await SendSummonLimitWarningAsync(recipient.SendAsync, limit);
 
                 Program.LogDebug($"[Fight] Fighter {quienInvoca.Id} already controls {active} " +
                                  $"summon(s), at capacity {limit}; template {plantilla} was not summoned.");
@@ -7507,7 +7507,7 @@ namespace Jondo.Unity.Server.Handlers
         /// </summary>
         internal static async Task CastEffectsAsync(NetworkStream stream, FightInstance fight, Fighter caster,
                                                     int spell, int grade, Fighter victim, int cell, bool critico,
-                                                    IReadOnlyList<Managers.SpellEffect> tirada)
+                                                    IReadOnlyList<Managers.SpellEffect> tirada, WeaponHit weapon = default)
         {
             // Bond's animation starts with the cast frame above. Give it the floor before the
             // teleport row moves the caster, or the jump is cut off before it is seen.
@@ -7524,7 +7524,7 @@ namespace Jondo.Unity.Server.Handlers
                 tirada = await BoostsFirstAsync(stream, fight, caster, spell, grade, victim, cell, critico, tirada);
                 int blowsAt;
                 (tirada, blowsAt) = await TeleportsFirstAsync(stream, fight, caster, spell, grade, victim, cell, critico, tirada);
-                await HurtAsync(stream, fight, caster, spell, grade, victim, blowsAt, critico, tirada);
+                await HurtAsync(stream, fight, caster, spell, grade, victim, blowsAt, critico, tirada, weapon: weapon);
                 await AplicarEfectosAsync(stream, fight, caster, spell, grade, victim,
                                           Managers.EffectEngine.AlLanzar, cell, critico, tirada);
             }
@@ -11665,7 +11665,7 @@ namespace Jondo.Unity.Server.Handlers
                                             int celdaApuntada = -1, bool critico = false,
                                             IReadOnlyList<Managers.SpellEffect> tirada = null,
                                             string disparador = Managers.EffectEngine.AlLanzar,
-                                            bool soloAlObjetivo = false)
+                                            bool soloAlObjetivo = false, WeaponHit weapon = default)
         {
             // An area spell hits even if there is nobody EXACTLY on the aimed cell, so it is no
             // longer possible to leave here for lack of a direct target.
@@ -11685,8 +11685,8 @@ namespace Jondo.Unity.Server.Handlers
             var golpes = spell != 0
                 ? Managers.EffectEngine.Golpes(fight, caster, spell, grade, target, celdaApuntada, critico, tirada,
                                                disparador, soloAlObjetivo)
-                : ArmaDe(caster) != null
-                    ? GolpeDelArma(fight, caster, target, celdaApuntada, critico)
+                : weapon.Data != null
+                    ? GolpeDelArma(fight, caster, target, celdaApuntada, critico, weapon.Data)
                     : Managers.EffectEngine.Golpes(fight, caster, 0, PunchGrade, target, celdaApuntada, critico,
                                                    null, disparador, soloAlObjetivo);
             if (golpes.Count == 0) return;
@@ -11720,7 +11720,7 @@ namespace Jondo.Unity.Server.Handlers
                                    sacado, lejos, critico,
                                    fromTurnTrigger: !string.Equals(disparador, Managers.EffectEngine.AlLanzar,
                                                                    StringComparison.OrdinalIgnoreCase),
-                                   turnTrigger: disparador);
+                                   turnTrigger: disparador, weaponTemplate: weapon.Template);
             }
 
             foreach (var estado in vidasAntes.Values)
@@ -11751,40 +11751,15 @@ namespace Jondo.Unity.Server.Handlers
         private const int PunchGrade = 1;
 
         /// <summary>
-        /// The template of the weapon worn, or zero if bare-handed.
-        ///
-        /// It is what the client reads to say what you hit with. Without this every hit came out as
-        /// «Puñetazo» (Punch) even though the damage and the element were the sword's.
-        /// </summary>
-        internal static int ArmaEquipada(Fighter caster)
-        {
-            const int CasillaDelArma = 1;
-            // A hero the session plays (Heroes mod) holds its own weapon, out of the base.
-            if (caster == null || caster.Id != GameState.CharacterId)
-                return EmpunaArma(caster) ? ArmaDeLaBase(caster.Id) : 0;
-
-            // The same slot GetEquippedWeaponAsSpell looks at: 1 is the hand. Out of the live
-            // inventory (Equipment), which every equip goes through, and the login's list only
-            // when that one does not have it: a hammer equipped after logging in was missing
-            // from the second, and its hit went out as «Puñetazo» with the hammer's damage.
-            var enLaMano = Managers.Equipment.InSlot(SessionContext.Current, CasillaDelArma);
-            if (enLaMano != null) return enLaMano.Template;
-            foreach (var pieza in GameState.GetInventoryCopy())
-                if (pieza.Position == CasillaDelArma) return pieza.ItemId;
-            return 0;
-        }
-
-        /// <summary>
         /// What the weapon's hit does besides the damage (SpellCombatData.WeaponSideLines), on
         /// everybody in its type's zone but its wielder, through the effects engine like any
         /// spell's row: the points it takes or steals for the target's turn, its push or pull, its
         /// heal.
         /// </summary>
         internal static async Task WeaponSideLinesAsync(NetworkStream stream, FightInstance fight, Fighter caster,
-                                                       Fighter target, int celdaApuntada, bool critico)
+                                                       Fighter target, int celdaApuntada, bool critico, SpellCombatData arma)
         {
-            var arma = ArmaDe(caster);
-            if (arma == null || arma.WeaponSideLines.Count == 0) return;
+            if (arma.WeaponSideLines.Count == 0) return;
             var zona = Managers.WeaponZones.Of(arma.WeaponType);
             // A critical hit's bonus goes on the heals too, as on the damage.
             int bonus = critico ? arma.CriticalHitBonus : 0;
@@ -11809,43 +11784,16 @@ namespace Jondo.Unity.Server.Handlers
         /// <summary>«#1 a #2 de curas de fuego» (108), a healing weapon's line.</summary>
         private const int HealingWeaponLine = 108;
 
-        /// <summary>
-        /// The weapon in a fighter's hand, as a spell, out of the base
-        /// (DatabaseManager.GetEquippedWeaponAsSpell). One source for the hit's limits, its damage
-        /// and the rest of its lines.
-        /// </summary>
-        internal static Func<long, SpellCombatData?> ArmaEnLaMano = DatabaseManager.GetEquippedWeaponAsSpell;
-
-        /// <summary>The template in a character's hand (slot 1), out of the base; zero if bare-handed.</summary>
-        internal static Func<long, int> ArmaDeLaBase = id =>
-            DatabaseManager.LoadInventory(id).FirstOrDefault(i => i.Position == 1)?.ItemId ?? 0;
-
-        /// <summary>
-        /// Who fights with the weapon in their own hand: the character in session, and a character
-        /// fighting beside it that the session plays (a hero of the Heroes mod, played from the
-        /// master's session: only the master's hand was read, and the hero hit with its bare fist
-        /// whatever it held). Monsters, summons, companions, incarnations and the Koliseo's bots hit
-        /// with what their spells say.
-        /// </summary>
-        private static bool EmpunaArma(Fighter caster)
-            => caster != null && (caster.Id == GameState.CharacterId
-                                  || (caster.Id > 0 && !caster.IsMonster && !caster.EsInvocado && !caster.IsBot
-                                      && !caster.IsCompanion && caster.IncarnatedMonster == 0));
-
-        private static SpellCombatData? ArmaDe(Fighter caster)
-            => EmpunaArma(caster) ? ArmaEnLaMano(caster.Id) : null;
-
         /// <summary>The equipped weapon's hit, which still comes from the usual summary.</summary>
         /// <remarks>
         /// Every damage line hits each fighter in the weapon's zone except the wielder.
         /// The weapon's critical bonus and the zone's damage falloff apply to each line.
         /// </remarks>
         private static List<(Managers.SpellEffect Efecto, int Elemento, Fighter Sobre, int Lejos)>
-            GolpeDelArma(FightInstance fight, Fighter caster, Fighter target, int celdaApuntada, bool critico)
+            GolpeDelArma(FightInstance fight, Fighter caster, Fighter target, int celdaApuntada, bool critico, SpellCombatData arma)
         {
             var fuera = new List<(Managers.SpellEffect, int, Fighter, int)>();
-            var arma = ArmaDe(caster);
-            if (arma == null || (arma.BaseDamageMin <= 0 && arma.BaseDamageMax <= 0)) return fuera;
+            if (arma.BaseDamageMin <= 0 && arma.BaseDamageMax <= 0) return fuera;
 
             int centro = celdaApuntada >= 0 ? celdaApuntada : target?.CellId ?? -1;
             if (centro < 0) return fuera;
@@ -11930,7 +11878,7 @@ namespace Jondo.Unity.Server.Handlers
                                                bool critical, int? capturedSpellBonus = null,
                                                bool fulmina = false, bool fromTurnTrigger = false,
                                                string turnTrigger = null, bool ignoreReappliedShield = false,
-                                               int? networkCombo = null)
+                                               int? networkCombo = null, int weaponTemplate = 0)
         {
             Fighter selectedTarget = target;
             // A copy goes at the first point of damage and takes none; a poison, which arrives
@@ -12330,7 +12278,7 @@ namespace Jondo.Unity.Server.Handlers
             }
 
             target.TakeDamage(aplicado);
-            AnotarElGolpe(fight, caster, target, aplicado, fromTurnTrigger, spell: spell);
+            AnotarElGolpe(fight, caster, target, aplicado, fromTurnTrigger, spell: spell, weaponTemplate: weaponTemplate);
             if (caster.IncarnatedMonster == 8350 || caster.EsInvocado)
                 await DofousseProgress.Hit(fight, caster, target, spell, aplicado);
 

@@ -157,6 +157,37 @@ public sealed class FightStartupTests
     }
 
     [Fact]
+    public async Task A_delayed_summon_warning_goes_to_the_heroes_controller_only_for_the_heroes_own_cap()
+    {
+        var sent = new List<(long Recipient, GameEvent Event)>();
+        using var master = new Client(9_300_901, sent);
+        using var other = new Client(9_300_902, sent);
+        var fight = new FightInstance(FightId, Arena - 1, Arena);
+        fight.AddPlayer(Player(master, 200, 1000));
+        fight.AddOpponent(Player(other, 300, 500));
+        var hero = new Fighter { Id = 9_300_904, Breed = 8, MaxHP = 100, CurrentHP = 100 };
+        FightHandler.AssignAllyController(hero, master.Session.CharacterId);
+        fight.AddPlayer(hero);
+        var summon = new Fighter { Id = -2, Invocador = hero.Id, SummonCost = 1, CurrentHP = 100, MaxHP = 100 };
+        FightHandler.AssignAllyController(summon, master.Session.CharacterId);
+        fight.AddPlayer(summon);
+        fight.AddPlayer(new Fighter { Id = -3, Invocador = summon.Id, SummonCost = 1, CurrentHP = 100, MaxHP = 100 });
+        Assert.True(Active.TryAdd(FightId, fight));
+        try
+        {
+            using var ambient = SessionContext.Push(other.Session);
+            Assert.Null(await FightHandler.SummonAsync(null!, fight, hero, 849, 1, 202));
+            var warning = Assert.Single(sent);
+            Assert.Equal(master.Session.CharacterId, warning.Recipient);
+            Assert.Equal(Server.Managers.InfoMessages.SummonLimitReached, Assert.IsType<TextInformationEvent>(warning.Event).MessageId);
+            sent.Clear();
+            Assert.Null(await FightHandler.SummonAsync(null!, fight, summon, 849, 1, 202));
+            Assert.Empty(sent);
+        }
+        finally { Active.TryRemove(FightId, out _); }
+    }
+
+    [Fact]
     public async Task One_sessions_lock_does_not_stop_another_fights_confirmation_or_clock()
     {
         using var first = new Client(9_300_901, []);

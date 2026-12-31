@@ -45,6 +45,41 @@ public static partial class FightHandler
     internal static Func<long, Equipment.Item?> WeaponWornBy = id =>
         Equipment.WornItemsOf(id).FirstOrDefault(item => item.Position == 1);
 
+    private static bool UsesCharacterEquipment(Fighter fighter)
+        => fighter.Id > 0 && !fighter.IsMonster && !fighter.EsInvocado && !fighter.EsIlusion
+            && !fighter.IsBot && !fighter.IsCompanion && fighter.IncarnatedMonster == 0;
+
+    // The controller receives the packets. Only the fighter's own session can supply equipment.
+    private static GameSession? EquipmentOwner(GameSession controller, Fighter fighter)
+    {
+        if (!UsesCharacterEquipment(fighter)) return null;
+        var owner = _controlledCharacters.TryGetValue(fighter, out var hero) ? hero.Session : controller;
+        return owner.CharacterId == fighter.Id ? owner : null;
+    }
+
+    private static Equipment.Item? WeaponInHand(GameSession controller, Fighter fighter)
+    {
+        var owner = EquipmentOwner(controller, fighter);
+        // A played character without a loaded inventory can still have a persisted hand.
+        if (owner == null) return fighter.IsPlayedAlly && UsesCharacterEquipment(fighter) ? WeaponWornBy(fighter.Id) : null;
+        if (Equipment.InSlot(owner, 1) is { } live) return live;
+        var inventory = owner.State.GetInventoryCopy();
+        if (fighter.IsPlayedAlly && inventory.Count == 0 && owner.State.EquipmentItems.Count == 0) return WeaponWornBy(fighter.Id);
+        var cached = inventory.FirstOrDefault(item => item.Position == 1);
+        if (cached == null) return null;
+        // A live move to the bag takes precedence over the login snapshot.
+        if (Equipment.ByUid(owner, cached.Uid) != null) return null;
+        var weapon = new Equipment.Item { Uid = cached.Uid, Template = cached.ItemId, Position = 1 };
+        weapon.Effects.AddRange(Equipment.ParseEffects(cached.RawEffects));
+        return weapon;
+    }
+
+    internal readonly record struct WeaponHit(int Template, SpellCombatData? Data);
+
+    internal static WeaponHit WeaponFor(GameSession controller, Fighter fighter)
+        => WeaponInHand(controller, fighter) is { } item
+            ? new(item.Template, DatabaseManager.WeaponFromEffects(item.Template, item.Effects)) : default;
+
     /// <summary>
     /// The messages that take a client from what it shows (<paramref name="shown"/>; null, its
     /// own weapon) to the weapon of <paramref name="hero"/> (null, the master's own again), and
@@ -86,24 +121,25 @@ public static partial class FightHandler
                   : playing.IsPlayedAlly && playing.IsCharacter && playing.Id > 0 && !playing.IsBot ? playing.Id
                   : -1;
         if (hero < 0) return;
-        await SwapHeroWeaponAsync(session, master, hero);
+        await SwapHeroWeaponAsync(session, master, hero == 0 ? null : playing);
     }
 
     /// <summary>The master's own weapon back in its client's slot, if a hero's was shown there.</summary>
     internal static Task GiveMasterWeaponBackAsync(GameSession session)
     {
         long master = session.State.CharacterId;
-        return master > 0 && _heroWeaponShown.TryGetValue(session, out _) ? SwapHeroWeaponAsync(session, master, 0) : Task.CompletedTask;
+        return master > 0 && _heroWeaponShown.TryGetValue(session, out _) ? SwapHeroWeaponAsync(session, master, null) : Task.CompletedTask;
     }
 
-    private static async Task SwapHeroWeaponAsync(GameSession session, long master, long hero)
+    private static async Task SwapHeroWeaponAsync(GameSession session, long master, Fighter? playing)
     {
+        long hero = playing?.Id ?? 0;
         var shown = _heroWeaponShown.TryGetValue(session, out var box) && box.Value.Master == master ? box.Value.Shown : null;
         if (hero == 0 && shown == null) return;
         long masterWeapon = shown == null
             ? session.State.EquipmentItems.Values.FirstOrDefault(item => item.Position == 1)?.Uid ?? 0
             : 0;
-        var heroWeapon = hero != 0 && shown?.Hero != hero ? WeaponWornBy(hero) : null;
+        var heroWeapon = playing != null && shown?.Hero != hero ? WeaponInHand(session, playing) : null;
         string language = session.State.Language;
         var (messages, now) = HeroWeaponSwap(shown, masterWeapon, hero, heroWeapon,
             item => InventoryMessages.FromCatalogue.InventoryItem(item, language));

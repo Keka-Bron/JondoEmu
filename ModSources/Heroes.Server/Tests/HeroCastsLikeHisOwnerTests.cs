@@ -230,7 +230,7 @@ public sealed class HeroCastsLikeHisOwnerTests : IDisposable
         await using var t = await OpenAsync(Iop);
         Fighter who = hero ? t.Hero : t.Owner, other = hero ? t.Owner : t.Hero;
         var known = t.Hero.HechizosDeInvocado.Select(s => s.Spell).Where(s => SharedCasts.Limits(s).Total == 0)
-            .Select(s => (Spell: s, Is: FightHandler.LimitesDelQueLanza(t.Hero, s))).ToList();
+            .Select(s => (Spell: s, Is: FightHandler.LimitesDelQueLanza(t.Pipe.Session, t.Hero, s))).ToList();
         int A(Func<FightHandler.LimitesDelHechizo, bool> like) => known.First(s => like(s.Is)).Spell;
         const int Line = SpellLevelFlags.CastInLine, Diagonal = SpellLevelFlags.CastInDiagonal, Sees = SpellLevelFlags.CastTestLos;
         async Task Ready()
@@ -241,7 +241,7 @@ public sealed class HeroCastsLikeHisOwnerTests : IDisposable
 
         int near = A(l => l.AlcanceMinimo <= 1 && l.AlcanceMaximo is > 1 and < 5 && !l.NeedFreeCell);
         await Ready(); who.CurrentAP = 1;
-        Assert.Equal((170, $"1,{FightHandler.LimitesDelQueLanza(who, near).Cost}"), await t.Refused(who, near, t.Row[2]));
+        Assert.Equal((170, $"1,{FightHandler.LimitesDelQueLanza(t.Pipe.Session, who, near).Cost}"), await t.Refused(who, near, t.Row[2]));
         await Ready();
         var far = await t.Refused(who, near, t.Row[^1]);
         Assert.True(far.Id == 171 && far.Words.EndsWith(",7"), $"{far}");
@@ -254,7 +254,7 @@ public sealed class HeroCastsLikeHisOwnerTests : IDisposable
         int straight = A(l => (l.Flags & (Line | Diagonal)) == Line && l.AlcanceMaximo >= 3 && l.AlcanceMinimo <= 3);
         int aside = Enumerable.Range(1, 559).First(c => MapGeometry.CellToPoint(c) is var p && MapGeometry.CellToPoint(t.Row[0]) is var from
             && p.Item1 != from.Item1 && p.Item2 != from.Item2
-            && Math.Abs(p.Item1 - from.Item1) + Math.Abs(p.Item2 - from.Item2) == Math.Max(3, FightHandler.LimitesDelQueLanza(who, straight).AlcanceMinimo)
+            && Math.Abs(p.Item1 - from.Item1) + Math.Abs(p.Item2 - from.Item2) == Math.Max(3, FightHandler.LimitesDelQueLanza(t.Pipe.Session, who, straight).AlcanceMinimo)
             && Math.Abs(p.Item1 - from.Item1) != Math.Abs(p.Item2 - from.Item2));
         who.Range = 6;
         var line = await t.Refused(who, straight, aside);

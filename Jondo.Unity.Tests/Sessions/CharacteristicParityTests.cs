@@ -59,6 +59,8 @@ public sealed class CharacteristicParityTests
         hero.State.CharacterLevel = 100;
         hero.State.Breed = 8;
         Add(hero, 1, 0, 0, (118, 72));
+        Add(controller, 2, 19986, 1, (96, 60));
+        Add(hero, 3, 18017, 1, (96, 30));
         var fight = new FightInstance(987_003, 191105026);
         fight.SetPlacementCells([300, 301], [310]);
         fight.AddPlayer(new Fighter { Id = controller.CharacterId, MaxHP = 100, CurrentHP = 100 });
@@ -69,6 +71,10 @@ public sealed class CharacteristicParityTests
             var fighter = Assert.Single(FightHandler.AdmitJoiningParticipants(fight, controller, FightInstance.Azules));
             Assert.Equal(hero.CharacterId, fighter.Id);
             Assert.Equal(controller.CharacterId, fighter.DrivenBy);
+            var hit = FightHandler.WeaponFor(controller, fighter);
+            Assert.Equal(18017, hit.Template);
+            Assert.Equal(30, hit.Data!.BaseDamageMax);
+            Assert.Equal(hit.Data.APCost, FightHandler.LimitesDelQueLanza(controller, fighter, 0).Cost);
             Assert.Equal(72, fighter.Strength);
             Assert.Equal(100, fighter.Level);
             Assert.Equal(8, fighter.Breed);
