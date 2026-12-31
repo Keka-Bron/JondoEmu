@@ -24,7 +24,8 @@ public sealed partial class Fight
     internal void Play(Fighter caster, Fighter? target, SpellEffect effect, Cell cell, IReadOnlyList<(int Field, long Value)>? detail = null)
     {
         if (effect.Script > 0 || effect.PlaysOnce)
-            Tell(new EffectExecution(Id, NextNumber(), effect.Action, effect.Id, caster.Id, target is null || target.Who.Kind == ActorKind.Ground ? EffectExecution.Nobody : target.Id, 0) { At = cell, Detail = detail ?? [] });
+            Tell(new EffectExecution(Id, NextNumber(), effect.Action, effect.Id, caster.Id, target is null || target.Who.Kind == ActorKind.Ground ? EffectExecution.Nobody : target.Id, 0)
+                { At = cell, Detail = detail ?? [], SetOff = effect.Waits });
     }
 
     /// <summary>Tells of a characteristic that is so much from now on.</summary>
@@ -566,7 +567,8 @@ public sealed partial class Fight
         if (!what.Shown)
             return what;
         Tell(new EffectApplication(Of(what)));
-        Tell(Of(what));
+        if (!what.Waits)                                 // it is there, but it has not happened yet
+            Tell(Of(what));
         return what;
     }
 

@@ -102,7 +102,7 @@ public sealed class FightToldTests
     [InlineData(false, true, 0)]
     public void A_picture_is_told_when_it_ends_by_itself(bool once, bool pictured, int times)
     {
-        SpellEffect shows = Does(EffectAction.Nothing, EffectTargets.Caster) with { Id = 77, PlaysOnce = once, IsPictured = once || pictured };
+        SpellEffect shows = Does(EffectAction.Nothing, EffectTargets.Caster) with { Id = 77, PlaysOnce = once, Picture = once || pictured ? "start|1|end|12|type|2|data|1|broadcast|false" : "" };
         var (fight, me, _, _, told) = Heard();
         new SpellRun(fight, Spell(shows)).Go(me, me.Cell);
         Assert.Equal(times, told.OfType<EffectExecution>().Count(each => each.EffectUid == 77));

@@ -51,7 +51,7 @@ public sealed record SpellState(int Id, int MaxLevel)
         bool endsWithTurn = row.Bool();
         row.Bool();
         bool replaceable = row.Bool(), outlives = row.Bool();
-        row.Text();
+        row.Text();                                      // what the client draws on whoever is in it: it does so by itself
         row.Text();
         bool cumulative = row.Bool(), countsCasterTurns = row.Bool();
         row.Bool();

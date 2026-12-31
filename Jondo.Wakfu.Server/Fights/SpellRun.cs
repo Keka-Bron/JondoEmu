@@ -167,8 +167,7 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         {
             int kind = ValueOf(effect, 0, scene.Level) ?? -1;
             List<Zone> gone = [.. fight.Zones.Where(zone => (kind < 0 || zone.Row.Id == kind) && Allows(effect, scene, zone.Body))];
-            gone.ForEach(zone => fight.Clear(zone));
-            return new Outcome(gone.Count > 0);
+            return Cleared(effect, scene, gone);
         }
 
         if (EffectAction.IsOnCells(effect) && !effect.Waits)
@@ -236,7 +235,10 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         fight.Stay(new Lasting(fight.NextNumber(), effect, scene.Caster, effect.StaysOnCaster ? scene.Caster : target, turns)
         {
             Target = target, Level = scene.Level, Container = scene.Container, Source = scene.State, From = scene.From, EndsWithTurn = effect.EndsWithTurn, Run = this,
-            Times = effect.Times.Whole(scene.Level), Shown = false,
+            Times = effect.Times.Whole(scene.Level),
+            // Nobody is told of what only waits, but for what has something to draw from then on, such as the venom of an Arachnee. Ours: not for a row that has been
+            // put out of use with a condition that never holds, as the one of the bombs of the Rogue; the client would draw it all the same.
+            Shown = effect.DrawsFromTheStart && !Never.IsMatch(effect.Criterion) && !scene.IsOwn && (effect.StaysOnCaster ? scene.Caster : target).Who.Kind != ActorKind.Ground,
         });
         return new Outcome(true);
     }
@@ -267,7 +269,9 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         // spell came to by the mark it has left on it: the Voodoll's Totemic Ritual, for the armor around the tree.
         if (who == EffectTargets.Anybody && scene.IsTurnedTo && !effect.Waits && AsksForMark.IsMatch(effect.Criterion) && !CanGo(scene.Target!))
             return fight.Fighters.Where(each => each.Present && CanGo(each));
-        if (who == EffectTargets.Anybody && scene.Target is { } given)
+        // What says that it looks in some cells and has none to look in is for whoever it has come to: a state does all of its own to who is in it, and a group
+        // to whom it has found, and neither looks for anybody (fdz.c, fcv.a and Qj.a of the client). The look of the Dragon Form of the Osamodas is so.
+        if ((who == EffectTargets.Anybody || who == EffectTargets.InArea && effect.Area == AreaShape.Nothing) && scene.Target is { } given)
             return CanGo(given) ? [given] : [];
         // What has come beneath its caster shares the cell with it until it takes it up: each has only what is its own.
         if (scene.Target is { Who.Kind: not ActorKind.Ground, CarriedBy: null } sharing && who == EffectTargets.InArea && effect.Area == AreaShape.Point
@@ -304,6 +308,9 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
 
     [System.Text.RegularExpressions.GeneratedRegex("""^\s*IsSpecificArea\(\d+\)\s*$""", System.Text.RegularExpressions.RegexOptions.IgnoreCase)]
     private static partial System.Text.RegularExpressions.Regex OnlyAKindOfArea { get; }
+
+    [System.Text.RegularExpressions.GeneratedRegex("""(^|\band)\s*False\s*$""", System.Text.RegularExpressions.RegexOptions.IgnoreCase)]
+    private static partial System.Text.RegularExpressions.Regex Never { get; }
 
     [System.Text.RegularExpressions.GeneratedRegex("""^\s*HasEffectWithSpecificId\("target",""", System.Text.RegularExpressions.RegexOptions.IgnoreCase)]
     private static partial System.Text.RegularExpressions.Regex AsksForMark { get; }
@@ -465,19 +472,16 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
                 return new Outcome(true, Created: effect.Action == EffectAction.LeaveThing ? placed.Body : null);
             case EffectAction.ClearGround:
                 int kind = ValueOf(effect, 0, scene.Level) ?? -1;
-                foreach (Zone zone in fight.Zones.Where(zone => (kind < 0 || zone.Row.Id == kind) && zone.Cell == scene.Cell).ToList())
-                    fight.Clear(zone);
+                Cleared(effect, scene, [.. fight.Zones.Where(zone => (kind < 0 || zone.Row.Id == kind) && zone.Cell == scene.Cell)]);
                 break;
             case EffectAction.ClearBlock:
                 int blocks = ValueOf(effect, 0, scene.Level) ?? -1;
                 HashSet<(int, int)> within = [.. AreaOf(effect, scene)];
-                foreach (Zone zone in fight.Zones.Where(zone => zone.Stands && (blocks < 0 || zone.Row.Id == blocks) && (effect.Area == AreaShape.Nothing || within.Contains((zone.Cell.X, zone.Cell.Y)))).ToList())
-                    fight.Clear(zone);
+                Cleared(effect, scene, [.. fight.Zones.Where(zone => zone.Stands && (blocks < 0 || zone.Row.Id == blocks) && (effect.Area == AreaShape.Nothing || within.Contains((zone.Cell.X, zone.Cell.Y))))]);
                 break;
             case EffectAction.ClearKindOnGround or EffectAction.ClearCell:
                 int which = ValueOf(effect, 0, scene.Level) ?? -1;
-                foreach (Zone zone in fight.Zones.Where(zone => (which < 0 || zone.Row.Id == which) && (effect.Action == EffectAction.ClearKindOnGround || zone.Covers(scene.Cell))).ToList())
-                    fight.Clear(zone);
+                Cleared(effect, scene, [.. fight.Zones.Where(zone => (which < 0 || zone.Row.Id == which) && (effect.Action == EffectAction.ClearKindOnGround || zone.Covers(scene.Cell)))]);
                 break;
             case EffectAction.GroupInSymmetry:
                 return Faced(effect, scene) is { } faced ? Children(effect, scene with { Cell = faced, Target = fight.StandingAt(faced) }, deep) : default;
@@ -497,12 +501,28 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
                 {
                     Cell[] around = [.. AreaOf(effect, scene).Select(at => fight.Arena.At(at.X, at.Y)).OfType<Cell>()];
                     Scene there = scene with { Target = null, FoundBy = effect.Area is AreaShape.Point or AreaShape.Nothing ? scene.FoundBy : effect };
-                    return LevelOf(effect, there, null) is { } own ? Children(effect, there with { Level = own }, deep, own: true, around) : Children(effect, there, deep, cells: around);
+                    Outcome done = LevelOf(effect, there, null) is { } own ? Children(effect, there with { Level = own }, deep, own: true, around) : Children(effect, there, deep, cells: around);
+                    if (done.Done)
+                        fight.Play(scene.Caster, null, effect, scene.Cell);
+                    return done;
                 }
                 break;
         }
 
         return new Outcome(true);
+    }
+
+    /// <summary>Takes things away from the ground, with what is seen where each one was: the portals of the Exodus of the Eliotrope.</summary>
+    private Outcome Cleared(SpellEffect effect, Scene scene, IReadOnlyList<Zone> gone)
+    {
+        foreach (Zone zone in gone)
+        {
+            Cell cell = zone.Cell;
+            fight.Clear(zone);
+            fight.Play(scene.Caster, null, effect, cell);
+        }
+
+        return new Outcome(gone.Count > 0);
     }
 
     internal Challenger? SummonedBy(Fighter caster, SpellEffect effect, int? at = null)
@@ -658,7 +678,13 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         else if (EffectAction.Gathers(effect.Action) || effect.Action is EffectAction.GroupOnTargets or EffectAction.GroupByLot
                 or EffectAction.GroupByDistance or EffectAction.GroupSomeByLot or EffectAction.GroupTimes or EffectAction.OneAfterAnother
                 or EffectAction.GroupForEachAlly or EffectAction.GroupByPowers or EffectAction.GroupByDifficulty or EffectAction.GroupByDungeon)
+        {
             outcome = Gather(effect, Come(scene, effect, target), target, deep);
+            // A group may have something to show of its own, such as what is seen when a Drhellzerker of the Enutrof ends. Told that it has been
+            // done, the client only shows it, and does nothing of what is inside (aVD.cYv and fcv.c).
+            if (outcome.Done)
+                fight.Play(caster, target, effect, target.Cell);
+        }
         else
             outcome = new Outcome(true, Do(effect, scene, target, what, deep));
         // A vetoed state change or an empty transfer cannot spend a finite reaction.
@@ -898,7 +924,7 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
                     fight.Play(caster, target, effect, target.Cell);
                 return TakeState(target, amount, ValueOf(effect, 1, scene.Level) ?? 0);
             case EffectAction.ClearGround when fight.Zones.FirstOrDefault(zone => zone.Body == target) is { } zone && (amount < 0 || zone.Row.Id == amount):
-                fight.Clear(zone);
+                Cleared(effect, scene, [zone]);
                 return 0;
             case EffectAction.Dispel:
                 bool byAction = effect.Values.Count > 1;

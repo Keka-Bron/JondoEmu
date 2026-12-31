@@ -69,6 +69,13 @@ public sealed class ItemEffects(ItemBook items, SpellBook effects)
                 AddAt(all, row, 1);
     }
 
+    /// <summary>
+    /// Whether what an item does as it is worn goes on in fights, by itself or in the state it puts on: each Dofus, the emblems of the Clockmaker and the Eternal
+    /// Sword among others. A state that only shows something is not for them, for the client draws by itself what the costumes that are worn look like (bgZ.l).
+    /// </summary>
+    private bool Works(SpellEffect effect) => effect.Waits || effect.Action == EffectAction.PutState && effect.Values.Count > 0
+        && effects.State(effect.Values[0].Rounded(1)) is { } state && state.Effects.Select(effects.Effect).Any(row => row is not null && row.Action != EffectAction.Nothing);
+
     public void AddTo(Bonuses all, IEnumerable<OwnedItem> worn)
     {
         // A pet is as good as it has grown, and no good when it is ill or asleep.
@@ -77,6 +84,8 @@ public sealed class ItemEffects(ItemBook items, SpellBook effects)
         foreach (var (owned, kind) in each)
             AddEnchanted(all, owned, kind);
         foreach (var (owned, kind) in each)
+        {
+            List<SpellEffect> working = [];
             foreach (SpellEffect effect in EffectsOf(kind))
                 if (effect.Action is Bonuses.SomeMastery or Bonuses.SomeResistance)
                 {
@@ -86,12 +95,19 @@ public sealed class ItemEffects(ItemBook items, SpellBook effects)
                         if ((marks & 1 << (int)Four[element]) != 0)
                             all.Add(ofFire + element, effect.Values[0].Rounded(kind.Level));
                 }
-                else
-                    all.Add(effect, LevelOf(owned, kind), effects.Within);
+                else if (!all.Add(effect, LevelOf(owned, kind), effects.Within) && Works(effect))
+                    working.Add(effect);
+            if (working.Count > 0)
+                all.Passives.Add(new Fights.FightSpell(kind.Id, kind.Id, LevelOf(owned, kind), 0, 0, 0, working));
+        }
 
         foreach (var set in each.Where(item => item.Kind.Set != 0).DistinctBy(item => item.Kind.Id).GroupBy(item => item.Kind.Set))
             if (items.Sets.GetValueOrDefault(set.Key) is { } made)
-                foreach (SpellEffect effect in made.ByCount.Where(more => more.Key <= set.Count()).SelectMany(more => more.Value).Select(effects.Effect).OfType<SpellEffect>())
-                    all.Add(effect, 1, effects.Within);
+            {
+                List<SpellEffect> working = [.. made.ByCount.Where(more => more.Key <= set.Count()).SelectMany(more => more.Value).Select(effects.Effect).OfType<SpellEffect>()
+                    .Where(effect => !all.Add(effect, 1, effects.Within) && Works(effect))];
+                if (working.Count > 0)
+                    all.Passives.Add(new Fights.FightSpell(set.Key, set.Key, 1, 0, 0, 0, working));
+            }
     }
 }

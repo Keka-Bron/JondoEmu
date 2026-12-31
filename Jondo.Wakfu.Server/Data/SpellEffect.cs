@@ -224,11 +224,19 @@ public sealed record SpellEffect(int Id, int Action, int Parent)
     /// <summary>What the client plays when it is told of it, such as somebody coming into sight again; 0 is nothing.</summary>
     public int Script { get; init; }
 
+    /// <summary>What its row has for the client to draw, as it is written there.</summary>
+    public string Picture { get; init; } = "";
+
     /// <summary>Whether its row has something for the client to draw while it lasts or when it happens: the ring under who is stabilized, for one.</summary>
-    public bool IsPictured { get; init; }
+    public bool IsPictured => Picture.Length > 0;
 
     /// <summary>Whether what its row has to draw is played once and ends by itself: the animation of many a spell, such as the Revitalization of the Eniripsa.</summary>
     public bool PlaysOnce { get; init; }
+
+    /// <summary>Whether some of what its row has to draw is there from when it is put on, and not only once it happens (bey.a and bgZ.b of the client).</summary>
+    public bool DrawsFromTheStart => Picture.Split('~').Any(each => each.StartsWith(FromTheStart, StringComparison.Ordinal));
+
+    private const string FromTheStart = "start|0|";
 
     /// <summary>The client's number for a drawing that ends by itself; the others last until the effect goes (bey.a of the client).</summary>
     private const string EndsByItself = "|end|10|";
@@ -322,7 +330,7 @@ public sealed record SpellEffect(int Id, int Action, int Parent)
             Criterion = criterion,
             Marks = marks,
             Script = script,
-            IsPictured = picture.Length > 0,
+            Picture = picture,
             PlaysOnce = picture.Length > 0 && picture.Split('~').All(each => each.Contains(EndsByItself, StringComparison.Ordinal)),
         };
     }
