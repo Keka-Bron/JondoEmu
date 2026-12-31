@@ -117,6 +117,30 @@ namespace Jondo.Unity.Tests.Content
             }
         }
 
+        /// <summary>Also on a map where no NPC has a criterion of its own (#558).</summary>
+        [Fact]
+        public void An_npc_that_has_walked_off_is_not_on_its_map()
+        {
+            var session = new GameSession(new Jondo.Unity.Protocol.Game.Wire.GameCodec(), _ => Task.CompletedTask);
+            session.State.CharacterId = 991008;
+            using var context = SessionContext.Push(session);
+            const long map = 990000558;
+            try
+            {
+                const int npc = 2239;
+                Npcs.PonerDelSueno(map, npc, 300, 1);
+                NpcSulks.Start(991008, npc, 5, leaves: true);
+                Assert.DoesNotContain(Npcs.OnMap(map), s => s.NpcId == npc);
+                NpcSulks.Forget();
+                Assert.Contains(Npcs.OnMap(map), s => s.NpcId == npc);
+                Npcs.QuitarDelSueno(map, npc);
+            }
+            finally
+            {
+                NpcSulks.Forget();
+            }
+        }
+
         [Fact]
         public void An_npc_that_walks_off_is_back_once_the_minutes_are_over()
         {
