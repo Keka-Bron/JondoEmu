@@ -150,7 +150,7 @@ namespace Jondo.Unity.Launcher.UI
 
             PrepararSelectorDeVersion();
 
-            Fondo.Source = LauncherSkin.LoadImage("dofus_bg_upscaled.jpg");
+            ShowBackground();
             _reloj.Tick += (_, _) => MirarElEstado();
         }
 
@@ -502,6 +502,7 @@ namespace Jondo.Unity.Launcher.UI
             DescGeneral.Text = Textos.DescGeneral(_idioma);
             RotuloIdioma.Text = Textos.Idioma(_idioma);
             RotuloIdiomaJuego.Text = Textos.IdiomaDelJuego(_idioma);
+            ShowBackground();
             RotuloCliente.Text = Textos.Cliente(_idioma);
             DescCliente.Text = Textos.DescCliente(_idioma);
             DescServidor.Text = Textos.DescServidor(_idioma);
@@ -1006,6 +1007,35 @@ namespace Jondo.Unity.Launcher.UI
             {
                 _rellenandoIdiomas = false;
             }
+        }
+
+        /// <summary>The picture chosen, its name in the language of the launcher and whose it is.</summary>
+        private void ShowBackground()
+        {
+            var chosen = LauncherBackground.Of(LauncherPreferences.Background);
+            Fondo.Source = LauncherSkin.LoadImage(chosen.File) ?? LauncherSkin.LoadImage(LauncherBackground.All[0].File);
+            BackgroundLabel.Text = LauncherBackground.Label(_idioma);
+            BackgroundCredit.Text = chosen.Credit(_idioma);
+            BackgroundCredit.IsVisible = chosen.Artist.Length > 0;
+            _fillingBackgrounds = true;
+            try
+            {
+                BackgroundSelector.ItemsSource = LauncherBackground.All.Select(each => each.Name(_idioma)).ToList();
+                BackgroundSelector.SelectedIndex = LauncherBackground.All.ToList().IndexOf(chosen);
+            }
+            finally
+            {
+                _fillingBackgrounds = false;
+            }
+        }
+
+        private bool _fillingBackgrounds;
+
+        private void OnBackgroundChosen(object? sender, SelectionChangedEventArgs e)
+        {
+            if (_fillingBackgrounds || BackgroundSelector.SelectedIndex is not (>= 0 and var which)) return;
+            LauncherPreferences.Background = LauncherBackground.All[which].Key;
+            ShowBackground();
         }
 
         private void AlElegirIdiomaDelJuego(object? remitente, SelectionChangedEventArgs e)

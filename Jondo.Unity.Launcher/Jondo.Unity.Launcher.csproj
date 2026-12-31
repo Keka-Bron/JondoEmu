@@ -63,6 +63,7 @@
     <AssemblyMetadata Include="JondoServerPortZaap" Value="$(JondoServerPortZaap)" />
     <!-- The background and the theme inside the executable: the setup is downloaded alone. -->
     <EmbeddedResource Include="../launcher_assets/dofus_bg_upscaled.jpg" LogicalName="JondoAssets.dofus_bg_upscaled.jpg" />
+    <EmbeddedResource Include="../launcher_assets/background_*.jpg" LogicalName="JondoAssets.%(Filename)%(Extension)" />
     <EmbeddedResource Include="../launcher_assets/theme.mp3" LogicalName="JondoAssets.theme.mp3" />
     <EmbeddedResource Include="Setup/Flash207Client.txt.gz" LogicalName="JondoAssets.Flash207Client.txt.gz" />
     <!-- The texts of the languages the Dofus 3 client does not have (Setup/GameTextTable.cs): i18n.{code}.{file}. -->

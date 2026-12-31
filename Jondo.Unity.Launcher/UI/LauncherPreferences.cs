@@ -160,6 +160,13 @@ namespace Jondo.Unity.Launcher.UI
             set => Escribir(ClaveIdiomaJuego, value ?? "");
         }
 
+        /// <summary>The key of the picture behind the launcher (<see cref="LauncherBackground"/>); empty for its own.</summary>
+        public static string Background
+        {
+            get => Leer().GetValueOrDefault("background", "").Trim();
+            set => Escribir("background", value ?? "");
+        }
+
         // ─── Where the client is ────────────────────────────────────────────────
 
         /// <summary>The version of the game that is played: its server is the one started and its client the one opened.</summary>
