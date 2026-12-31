@@ -44,7 +44,7 @@ namespace Jondo.Unity.Launcher.Setup
     internal static class ClientCdn
     {
         /// <summary>Inside the client's folder while it downloads: journals and finished-part markers.</summary>
-        public const string WorkFolder = ".jondo-setup";
+        public const string WorkFolder = ClientInstallation.SetupFolder;
 
         /// <summary>The CDN's name for the Windows client.</summary>
         public const string Windows = "windows";

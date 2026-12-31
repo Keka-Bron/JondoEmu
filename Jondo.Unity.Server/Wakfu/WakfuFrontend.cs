@@ -8,13 +8,16 @@ namespace Jondo.Unity.Server.Wakfu;
 
 /// <summary>
 /// Starts the Wakfu server beside the Dofus ones, with a port and characters of its own and the accounts of the
-/// emulator. It needs nothing of the client to answer; with the client's folder at hand it also knows the ground.
+/// emulator. The ground, the spells and the people of the worlds come from the client's folder: nobody comes in before
+/// they have been read.
 /// </summary>
 public static class WakfuFrontend
 {
-    private static readonly TimeSpan LookAgainEvery = TimeSpan.FromSeconds(20);
-
     private static WakfuServer? _server;
+    private static ClientData? _worlds;
+
+    /// <summary>Whether it has read the worlds of the client, for the launcher (<see cref="GameData"/>).</summary>
+    public static string Worlds => _worlds?.State ?? GameData.Off;
 
     /// <summary>What the operator changes of Wakfu from the settings window.</summary>
     internal static readonly GameSettings<WakfuRules> Rules = new("wakfu_settings.json", rules => rules.Sound());
@@ -35,16 +38,21 @@ public static class WakfuFrontend
             var settings = new WakfuSettings
             {
                 Port = ServerPorts.Wakfu, Address = ServerBinding.TcpAddress, Rules = () => Rules.Current,
-                ContentFolder = Path.Combine(Paths.ContentDir, "wakfu"),
+                ContentFolder = Path.Combine(Paths.ContentDir, "wakfu"), NeedsWorlds = true,
             };
             BringPlayers();
             // The purses are there from the start, so that the shop can be opened and shut from the settings with the server going.
             // Its Ogrines are not worth anything: the packs of them are given and nothing is ever paid for.
             settings = settings with { Store = new Jondo.Wakfu.Server.Shop.ShopWallet(Paths.WakfuConnectionString, simulateReloads: true) { SellsSeeds = () => Rules.Current.AscensionSeed } };
-            _server = new WakfuServer(settings, new WakfuAccounts(), WakfuStorage.In(Paths.WakfuConnectionString), Log);
+            var server = _server = new WakfuServer(settings, new WakfuAccounts(), WakfuStorage.In(Paths.WakfuConnectionString), Log);
             _server.Start();
             Log($"Wakfu {settings.ClientVersion} server ready on port {_server.Port}");
-            _ = Task.Run(FindTheGroundAsync);
+            var worlds = _worlds = new ClientData("Wakfu", ClientFolder, folder =>
+            {
+                server.UseClient(folder);
+                Log($"the ground of the worlds comes from {folder}");
+            }, Log);
+            _ = Task.Run(() => worlds.LookUntilReadAsync(() => ReferenceEquals(_server, server)));
         }
         catch (SocketException e)
         {
@@ -76,35 +84,23 @@ public static class WakfuFrontend
             server.DisposeAsync().AsTask().Wait(StopWithin);
     }
 
-    /// <summary>The launcher may install the client with the server already open, so a missing one is waited for.</summary>
-    private static async Task FindTheGroundAsync()
-    {
-        while (_server is { } server)
-        {
-            if (ClientFolder() is { } folder)
-            {
-                server.UseClient(folder);
-                Log($"the ground of the worlds comes from {folder}");
-                return;
-            }
-
-            await Task.Delay(LookAgainEvery);
-        }
-    }
-
-    /// <summary>JONDO_WAKFU_CLIENT, else the client the launcher knows, else its folder beside the emulator.</summary>
+    /// <summary>JONDO_WAKFU_CLIENT, else the client the launcher knows or its folder beside the emulator or in it.</summary>
     internal static string? ClientFolder()
     {
         string? set = Environment.GetEnvironmentVariable("JONDO_WAKFU_CLIENT");
         if (!string.IsNullOrWhiteSpace(set) && HasWorlds(set)) return Path.GetFullPath(set);
         if (ClientInstallation.Find(GameVersion.Wakfu) is { } known && HasWorlds(known.Root)) return known.Root;
-        string name = "Cliente " + GameVersion.Wakfu.Client;
+        string name = GameVersion.Wakfu.FolderPrefix + GameVersion.Wakfu.Client;
         for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
             if (Path.Combine(dir.FullName, name) is var folder && HasWorlds(folder)) return folder;
         return null;
     }
 
-    private static bool HasWorlds(string folder) => Directory.Exists(Path.Combine(folder, "contents", "maps", "tplg"));
+    /// <summary>What is read of a client. One that is still coming down has some of it, and a server that read it then had half a world until it was opened again.</summary>
+    private static readonly string[] Parts = ["maps/tplg", "maps/env", "maps/data.jar", "bdata", "scripts/scripts.jar", "hm/hm.jar", "i18n"];
+
+    internal static bool HasWorlds(string folder) => !ClientInstallation.IsHalfway(folder)
+        && Parts.All(part => Path.Exists(Path.Combine(folder, "contents", part)));
 
     private static void Log(string line) => Console.WriteLine($"[Wakfu] {line}");
 }

@@ -240,7 +240,7 @@ namespace Jondo.Unity.Launcher.UI
             RefrescarRutaDelCliente();
             RefrescarPacks();
             // The server changes at once, unless somebody is playing: then not before they press play and say so.
-            if (_estadoVersion.Ready && LauncherService.ActiveCount == 0) await AbrirElServidorDeLaVersionAsync();
+            if (_estadoVersion.Ready && LauncherService.PlayingCount == 0) await AbrirElServidorDeLaVersionAsync();
         }
 
         /// <summary>Makes the server open be the chosen version's; false when it could not or the player would rather not.</summary>
@@ -270,7 +270,7 @@ namespace Jondo.Unity.Launcher.UI
         /// <summary>Changing closes the server open, and whoever plays on it with it: they are asked first.</summary>
         private async Task<bool> ConfirmarElCambioAsync(GameVersion juego)
         {
-            int dentro = LauncherService.ActiveCount;
+            int dentro = LauncherService.PlayingCount;
             return dentro == 0 || _protocoloDelServidor == juego.Protocol || (juego.PlayedByAnyServer && _servidorEnLinea)
                    || await Dialogs.ConfirmAsync(this, VersionTexts.ChangeTitle(_idioma), VersionTexts.ChangeQuestion(_idioma, juego.Client, dentro),
                                                  VersionTexts.Change(_idioma), SetupTexts.Cancel(_idioma));

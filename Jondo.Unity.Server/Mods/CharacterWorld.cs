@@ -160,6 +160,7 @@ internal sealed partial class CharacterWorld : ICharacterWorld, ICompanionWorld,
         var position = follower.Position;
         var character = DatabaseManager.GetCharacterById(follower.CharacterId);
         if (character == null || follower.IsInFight || master.IsInFight) return;
+        FollowerWalks.Live.Forget(follower.CharacterId);
         try
         {
             await SessionRegistry.BroadcastToMapAsync(position.MapId,
@@ -170,13 +171,38 @@ internal sealed partial class CharacterWorld : ICharacterWorld, ICompanionWorld,
 
     public async Task RemoveActorAsync(long mapId, long characterId)
     {
+        FollowerWalks.Live.Forget(characterId);
         if (mapId <= 0) return;
         try { await MapPresenceService.Live.RemoveAsync(SessionRegistry.OnMap(mapId), characterId); }
         catch (Exception ex) { Program.LogDebug($"[Character world] {characterId} could not be taken off map {mapId}: {ex.Message}"); }
     }
 
-    public Task WalkFollowerAsync(ICharacterSession master, long characterId, IReadOnlyList<int> path)
-        => ((GameSession)master).Map.SendAsync(new GameMapMovementEvent(path, characterId, false));
+    public int FollowerCell(ICharacterSession follower)
+        => FollowerWalks.Live.Next(follower.CharacterId, follower.Position.MapId, follower.Position.CellId).Cell;
+
+    public TimeSpan FollowerArrivesIn(ICharacterSession follower)
+        => FollowerWalks.Live.ArrivesIn(follower.CharacterId, follower.Position.MapId, follower.Position.CellId);
+
+    public Task WalkFollowerAsync(ICharacterSession master, ICharacterSession follower, IReadOnlyList<int> path)
+    {
+        if (path.Count == 0) return Task.CompletedTask;
+        var position = follower.Position;
+        long id = follower.CharacterId;
+        var session = (GameSession)follower;
+        var gait = FollowerWalks.GaitOf(session, path.Count);
+        follower.Position = position with { CellId = path[^1] };
+        var going = FollowerWalks.Live.SetOffAsync(id, master.CharacterId, position.MapId, position.CellId, path, gait, async () =>
+        {
+            // Either may have gone while the follower was getting to where it sets off from.
+            if (follower.IsInFight || master.IsInFight || follower.Position.MapId != position.MapId || master.Position.MapId != position.MapId) return;
+            if (path.Count > 1) await ((GameSession)master).Map.SendAsync(new GameMapMovementEvent(path, id, false));
+            else await DrawFollowerAsync(master, follower);
+        });
+        if (going.IsCompleted) return going;
+        _ = going.ContinueWith(late => Program.LogDebug($"[Character world] {id} could not go on: {late.Exception?.GetBaseException().Message}"),
+            CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);
+        return Task.CompletedTask;
+    }
 
     public void DiscoverZaap(long characterId, long mapId) => ZaapDiscoveries.Discover(characterId, mapId);
 

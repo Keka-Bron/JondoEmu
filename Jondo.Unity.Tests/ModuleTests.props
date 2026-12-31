@@ -14,6 +14,7 @@
     <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" PrivateAssets="all" />
     <Compile Include="$(MSBuildThisFileDirectory)Economy/ClientPipe.cs" Link="Infrastructure/ClientPipe.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)TestDatabases.cs" Link="Infrastructure/TestDatabases.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)HandClock.cs" Link="Infrastructure/HandClock.cs" />
     <ProjectReference Include="$(MSBuildThisFileDirectory)../Jondo.Unity.Server/Jondo.Unity.Server.csproj" />
   </ItemGroup>
 

@@ -39,6 +39,8 @@ public static class LoginCode
     public const int WrongCredentials = 2;
     public const int AlreadyConnected = 3;
     public const int Banned = 5;
+    /// <summary>«Server down for maintenance», in the client's words.</summary>
+    public const int Maintenance = 9;
 }
 
 public sealed record DispatchLoginResult(int Code, DispatchAccount? Account) : IToClient

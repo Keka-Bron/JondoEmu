@@ -569,6 +569,9 @@ namespace Jondo.Unity.Launcher
         /// </summary>
         private const string RootMarker = ".jondo-root";
 
+        /// <summary>Whether a folder is that of an emulator, or of one of its versions of the game.</summary>
+        internal static bool IsRoot(string directory) => File.Exists(Path.Combine(directory, RootMarker));
+
         /// <summary>
         /// Locates the data root by walking up from the assembly directory until the marker file
         /// shows up. That way it works the same running the deployment

@@ -600,7 +600,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
                     _fights.IsFighting(client) || _fights.IsWatching(client) || _fights.IsDead(client) || _exchanges.IsExchanging(client)),
         }.AddTo(_handlers);
         new LoginHandler(
-                settings, accounts, characters, choice, _key, new WorldTickets(clock ?? TimeProvider.System), log) { Moderates = staff.TakesTools }
+                settings, accounts, characters, choice, _key, new WorldTickets(clock ?? TimeProvider.System), log) { Moderates = staff.TakesTools, IsOpen = () => _hasWorlds || !settings.NeedsWorlds }
             .AddTo(_handlers);
     }
 
@@ -737,8 +737,12 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _fights.Challengers.TimesStronger = () => _settings.Rules().Hardcore ? WakfuRules.HardcoreFactor : 1;
         _fights.Challengers.GobgobOf = _gobgobs.Of;
         _fights.Challengers.LineageLevelOf = (character, lineage) => PlayerQuestions.LineageLevel(_quests.LogOf(character), lineage);
+        // Now that all of it is there; the simulated players sign in like anybody.
+        _hasWorlds = true;
         _bots.UseClient(folder, _walks.Maps, territories, _scenery.Elements, _builds.Abilities);
     }
+
+    private volatile bool _hasWorlds;
 
     /// <summary>Whatever the guilds have finished learning works at once, without waiting for the next look.</summary>
     public async Task LookAtGuildsAsync()

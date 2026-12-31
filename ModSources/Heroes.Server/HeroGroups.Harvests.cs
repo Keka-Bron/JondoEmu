@@ -22,10 +22,6 @@ internal sealed partial class HeroGroups
     /// <summary>How long a hero waits for another resource before going back to his master.</summary>
     private static readonly TimeSpan BackAfter = TimeSpan.FromSeconds(1.5);
 
-    // INFERRED, not measured on this client: a short path is walked and a longer one run, at the pace of the
-    // earlier clients along the grid's lines, the only steps a path here has.
-    private const int LongestWalk = 3, WalkMs = 480, RunMs = 170;
-
     /// <summary>The cells tried around a resource: a fish has hundreds in reach, and all may be across the water.</summary>
     private const int MostTried = 24;
 
@@ -75,7 +71,6 @@ internal sealed partial class HeroGroups
 
                 var harvest = new Harvest(nearest.Hero, spot, nearest.Path);
                 _gathering.Add(nearest.Hero.CharacterId, harvest);
-                nearest.Hero.Session.Position = position with { CellId = nearest.Path[^1] };
                 free.Remove(nearest.Hero);
                 taken.Add(nearest.Path[^1]);
                 accepted.Add(element);
@@ -85,8 +80,9 @@ internal sealed partial class HeroGroups
 
         foreach (var harvest in sent)
         {
+            // One who is still walking goes on to the resource from where he was going.
             if (harvest.Path.Count > 1)
-                try { await movement.WalkFollowerAsync(master, harvest.Hero.CharacterId, harvest.Path); }
+                try { await movement.WalkFollowerAsync(master, harvest.Hero.Session, harvest.Path); }
                 catch (Exception ex) { log($"{harvest.Hero.CharacterId} could not be seen walking to {harvest.Spot.ElementId}: {ex.Message}"); }
             _ = Task.Run(() => GatherAsync(master, harvest));
         }
@@ -118,8 +114,7 @@ internal sealed partial class HeroGroups
         var hero = harvest.Hero;
         try
         {
-            int steps = harvest.Path.Count - 1;
-            await Task.Delay(steps * (steps > LongestWalk ? RunMs : WalkMs), harvest.Stop.Token);
+            await Task.Delay(movement.FollowerArrivesIn(hero.Session), harvest.Stop.Token);
             var result = await harvests.HarvestAsync(master, hero.Session, harvest.Spot.ElementId, harvest.Stop.Token);
             if (result != HarvestResult.Harvested) log($"{hero.CharacterId} did not gather {harvest.Spot.ElementId}: {result}.");
         }

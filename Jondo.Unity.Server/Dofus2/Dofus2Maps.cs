@@ -15,7 +15,7 @@ internal static class Dofus2Maps
 
     /// <summary>
     /// The 2.07 client folder: JONDO_FLASH_CLIENT, else a "Cliente 2.07" (or "Cliente 2.7.6", its
-    /// build number) folder next to the emulator.
+    /// build number) folder next to the emulator, else the one the launcher plays, wherever the player has it.
     /// </summary>
     public static string? FindClient()
     {
@@ -29,7 +29,7 @@ internal static class Dofus2Maps
                 if (HasMaps(candidate)) return candidate;
             }
         }
-        return null;
+        return Launcher.ClientInstallation.Find(Launcher.GameVersion.Flash) is { } known && HasMaps(known.Root) ? known.Root : null;
     }
 
     // "Dofus 2.07" is where the launcher puts the client beside the server of an installation.

@@ -135,10 +135,30 @@ public sealed record ClientInstallation(string Executable)
             catch (IOException) { }
             catch (UnauthorizedAccessException) { }
         }
-        var parents = new List<string> { Path.GetFullPath(Path.Combine(Paths.Root, "..")) };
+        var parents = ParentsFor(Paths.Root).ToList();
         if (OperatingSystem.IsWindows()) parents.Add(Paths.LegacyRoot);
         return Find(configured, parents, own ? DefaultDirectory : "", game);
     }
+
+    /// <summary>
+    /// Where the clients of an emulator are, by the folder a server has its data in: beside it, or inside, which is where
+    /// the launcher downloads them to in an installation. The server of another version of the game has a folder of its own
+    /// within the emulator's (<see cref="GameVersion.Folder"/>) and looks where the usual one does.
+    /// </summary>
+    internal static IEnumerable<string> ParentsFor(string root)
+    {
+        root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(root));
+        string? beside = Path.GetDirectoryName(root);
+        if (beside != null) yield return beside;
+        yield return root;
+        if (beside != null && Paths.IsRoot(beside) && Path.GetDirectoryName(beside) is { } besideTheEmulator) yield return besideTheEmulator;
+    }
+
+    /// <summary>What a download keeps in the client's folder until it is whole.</summary>
+    public const string SetupFolder = ".jondo-setup";
+
+    /// <summary>Whether a client is still being downloaded, or was left halfway.</summary>
+    public static bool IsHalfway(string root) => Directory.Exists(Path.Combine(root, SetupFolder));
 
     internal static ClientInstallation? Find(string? configured, IEnumerable<string> parents, string fallbackDirectory,
                                              GameVersion? game = null)

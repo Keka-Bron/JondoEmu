@@ -16,6 +16,9 @@ public sealed class LoginHandler(
     /// <summary>Whether somebody of the staff has asked for the client's own tools for this time.</summary>
     internal Func<long, bool> Moderates { get; init; } = _ => false;
 
+    /// <summary>Whether there is a world to come into.</summary>
+    internal Func<bool> IsOpen { get; init; } = () => true;
+
     public void AddTo(Dictionary<string, WakfuHandler> handlers)
     {
         handlers["ClientVersion"] = VersionAsync;
@@ -70,6 +73,13 @@ public sealed class LoginHandler(
 
     private Task AnswerAsync(WakfuConnection client, long salt, Func<LoginAnswer> ask)
     {
+        if (!IsOpen())
+        {
+            client.Salt = 0;
+            log("login refused: the worlds of the client have not been read");
+            return client.SendAsync(new DispatchLoginResult(LoginCode.Maintenance, null));
+        }
+
         LoginAnswer answer = salt == client.Salt ? ask() : new LoginAnswer(LoginCode.WrongCredentials, null);
         client.Salt = 0;
         client.Account = answer.Account;
@@ -112,6 +122,13 @@ public sealed class LoginHandler(
     private async Task WorldAsync(WakfuConnection client, WireReader body)
     {
         WorldLogin login = WorldLogin.Read(body);
+        if (!IsOpen())
+        {
+            log("world login refused: the worlds of the client have not been read");
+            await client.SendAsync(new WorldLoginResult(LoginCode.Maintenance, null));
+            return;
+        }
+
         if (tickets.Redeem(login.Token) is not { } account)
         {
             log("world login refused: no such ticket");

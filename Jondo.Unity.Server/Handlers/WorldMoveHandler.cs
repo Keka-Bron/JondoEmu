@@ -81,6 +81,8 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
             if (cells.Count == 0) return;
+            FollowerWalks.Live.PlayerSetsOff(session.CharacterId, session.MapId, cells,
+                FollowerWalks.GaitOf(session, cells.Count, request.Cautious));
 
             await map.SendAsync(new GameMapMovementEvent(cells, session.CharacterId, request.Cautious));
 
@@ -193,6 +195,7 @@ namespace Jondo.Unity.Server.Handlers
             using var context = SessionContext.Push(session);
             int cell = request.CellId;
             var state = session.State;
+            FollowerWalks.Live.PlayerIsAt(session.CharacterId, state.MapId, cell);
             if (cell < 0 || InteractiveTriggers.IsBlocked(state.MapId, cell) ||
                 (!InteractiveTriggers.IsOpened(state.MapId, cell) &&
                  (!MapManager.WalkableCells.TryGetValue(state.MapId, out var walkable) || !walkable.Contains(cell))))
@@ -256,6 +259,7 @@ namespace Jondo.Unity.Server.Handlers
             // on the cell and so deprived edge exits of their jsq. Here a cell without a passage
             // goes on exactly to the usual jqk.
             bool completed = TryTakeCompletedMovement(session.State, out long mapId, out int cellId);
+            if (completed) FollowerWalks.Live.PlayerIsAt(session.CharacterId, mapId, cellId);
             int[] crossed = session.State.CrossedCells.ToArray();
             session.State.CrossedCells.Clear();
             if (stream == null)

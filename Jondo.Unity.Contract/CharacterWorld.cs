@@ -61,7 +61,18 @@ public interface IMovementWorld
     IReadOnlyList<int> FindPath(int from, int to, HashSet<int> walkable);
     Task DrawFollowerAsync(ICharacterSession master, ICharacterSession follower);
     Task RemoveActorAsync(long mapId, long characterId);
-    Task WalkFollowerAsync(ICharacterSession master, long characterId, IReadOnlyList<int> path);
+    /// <summary>
+    /// The cell a follower steps on next: where it really is, when it is still walking to its position. A path from anywhere
+    /// else would put it there at once.
+    /// </summary>
+    int FollowerCell(ICharacterSession follower);
+    /// <summary>How long a follower still takes to get to its position.</summary>
+    TimeSpan FollowerArrivesIn(ICharacterSession follower);
+    /// <summary>
+    /// Has a follower go along a path and gives it the last cell of it for its position. It sets off from the first one when it
+    /// gets there, if it is walking; a path of one cell stops it there. It does not wait for the follower.
+    /// </summary>
+    Task WalkFollowerAsync(ICharacterSession master, ICharacterSession follower, IReadOnlyList<int> path);
     void DiscoverZaap(long characterId, long mapId);
     Task UpdateAchievementsAsync(ICharacterSession master, ICharacterSession follower);
 }

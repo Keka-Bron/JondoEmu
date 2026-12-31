@@ -518,6 +518,12 @@ namespace Jondo.Unity.Server.Network
             ediciones = TemporisHost.Running,
             proceso = Environment.ProcessId,
             mods = ActiveMods(),
+            // The games it plays with the data of their own client, and whether it has it.
+            datos = new Dictionary<string, string>
+            {
+                [Launcher.GameVersion.Wakfu.Key] = Wakfu.WakfuFrontend.Worlds,
+                [Launcher.GameVersion.Flash.Key] = Dofus2.Dofus2Frontend.Data,
+            },
         });
 
         private static Dictionary<string, bool> ActiveMods()
@@ -541,6 +547,8 @@ namespace Jondo.Unity.Server.Network
                 capacidad = SessionRegistry.Capacity,
                 cuantos = cuentas.Count,
                 cuentas,
+                // Those of the 2.07 client, which starts with no launch of ours: whoever is to close the server has to know of them.
+                clasicos = Dofus2.Dofus2World.People.Select(player => player.Connection.AccountId).Distinct().ToArray(),
             });
         }
 

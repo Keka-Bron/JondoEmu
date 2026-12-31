@@ -150,6 +150,9 @@ namespace Jondo.Unity.Server
         /// <summary>Whether the client was last told he cannot run for his weight (the kur's CannotRun).</summary>
         public bool ToldOverloaded { get; set; }
 
+        /// <summary>Whether he has been told, in words, that he walks because of what he carries.</summary>
+        public bool KnowsWhyHeWalks { get; set; }
+
         /// <summary>
         /// This session came back into a fight that was already running, and the client has
         /// not asked for the board yet. Cleared by the burst that answers that request.

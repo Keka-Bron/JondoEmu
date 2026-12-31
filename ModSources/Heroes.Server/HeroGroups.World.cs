@@ -239,14 +239,16 @@ internal sealed partial class HeroGroups
 
     private async Task FollowAsync(ICharacterSession master, ICompanion hero, CharacterPosition beside, HashSet<int> walkable, HashSet<int> taken)
     {
-        int current = hero.Session.Position.CellId;
         int target = NearestFree(beside.CellId, walkable, taken);
         taken.Add(target);
-        if (target == current) return;
-        var path = movement.FindPath(current, target, walkable);
-        if (path.Count < 2) path = [current, target];
-        hero.Session.Position = beside with { CellId = target };
-        try { await movement.WalkFollowerAsync(master, hero.CharacterId, path); }
+        // Standing there, or on his way there already.
+        if (target == hero.Session.Position.CellId) return;
+        // Still walking after an earlier click, he goes on from the cell he has got to, not from where it was taking him.
+        int current = movement.FollowerCell(hero.Session);
+        IReadOnlyList<int> path = target == current ? [current] : movement.FindPath(current, target, walkable);
+        if (path.Count < 2 && target != current) path = [current, target];
+        hero.Session.Position = beside with { CellId = hero.Session.Position.CellId };
+        try { await movement.WalkFollowerAsync(master, hero.Session, path); }
         catch (Exception ex) { log($"{hero.CharacterId} could not follow: {ex.Message}"); }
     }
 

@@ -161,6 +161,71 @@ public sealed class MappedWorldMovementTests
     }
 
     /// <summary>
+    /// A mount takes the place of a pet that gives strength, and with it goes what one could carry: whoever then carries too
+    /// much walks, and is told why. The mount itself, of any kind, slows nobody down.
+    /// </summary>
+    [Theory]
+    [InlineData(97)]    // dragoturkey
+    [InlineData(196)]   // seemyool
+    [InlineData(207)]   // rhineetle
+    [InlineData(121)]   // petsmount
+    public async Task Changing_a_strong_pet_for_a_mount_says_why_he_walks(int kind)
+    {
+        LoadWorld();
+        using var mover = new Peer(MapId);
+        var state = mover.Session.State;
+        state.CellId = 100;
+        const int purse = 8815;
+        int weight = DatabaseManager.GetItemRealWeight(purse), mount = ItemOf(kind);
+        Assert.True(weight > 0);
+        Assert.True(Mounts.IsRideable(mount));
+
+        var pet = new Equipment.Item { Uid = 2, Template = 6894, Quantity = 1, Position = 8, Effects = { new Equipment.ItemEffect(118, 600, 0, 0) } };
+        state.EquipmentItems[2] = pet;
+        long strong = ConnectionProtocol.Capacity(state);
+        state.EquipmentItems.Remove(2);
+        long usual = ConnectionProtocol.Capacity(state);
+        Assert.Equal(5 * 600, strong - usual);
+
+        async Task<GamePayload[]> Step()
+        {
+            mover.Packets.Clear();
+            state.CellId = 100;
+            await WorldMoveHandler.ConfirmMovementAsync(mover.Session, new(MapId, [(3 << 12) | 100, (5 << 12) | 114], false));
+            return [.. mover.Packets.Select(p => Codec.Decode(p).Content)];
+        }
+        void Wear(int item) => state.EquipmentItems[2] = new Equipment.Item { Uid = 2, Template = item, Quantity = 1, Position = 8 };
+
+        // Light: he runs on it, and nothing is said.
+        Wear(mount);
+        Assert.False(OverloadRestriction.IsOverloaded(state));
+        Assert.DoesNotContain(await Step(), said => said is CharacterRestrictionsEvent or TextInformationEvent);
+
+        state.EquipmentItems[1] = new Equipment.Item { Uid = 1, Template = purse, Quantity = checked((int)((usual + strong) / 2 / weight)) };
+        state.EquipmentItems[2] = pet;
+        Assert.DoesNotContain(await Step(), said => said is CharacterRestrictionsEvent or TextInformationEvent);
+
+        Wear(mount);
+        var told = await Step();
+        Assert.Contains(Restriction.CannotRun, Assert.Single(told.OfType<CharacterRestrictionsEvent>()).Restrictions);
+        Assert.Contains(ConnectionProtocol.Capacity(state).ToString(), Assert.Single(Assert.Single(told.OfType<TextInformationEvent>()).Parameters));
+        Assert.DoesNotContain(await Step(), said => said is TextInformationEvent);
+
+        state.EquipmentItems[2] = pet;
+        Assert.DoesNotContain(Restriction.CannotRun, Assert.Single((await Step()).OfType<CharacterRestrictionsEvent>()).Restrictions);
+    }
+
+    private static int ItemOf(int kind)
+    {
+        using var connection = new Microsoft.Data.Sqlite.SqliteConnection(DatabaseManager.WorldConnectionString);
+        connection.Open();
+        var command = connection.CreateCommand();
+        command.CommandText = "SELECT MIN(Id) FROM ItemTemplates WHERE Type = $kind;";
+        command.Parameters.AddWithValue("$kind", kind);
+        return Convert.ToInt32(command.ExecuteScalar());
+    }
+
+    /// <summary>
     /// The actor block's restrictions (its f7) say the same: sent on every map, the plain 0x0b
     /// put an overloaded character back to running.
     /// </summary>

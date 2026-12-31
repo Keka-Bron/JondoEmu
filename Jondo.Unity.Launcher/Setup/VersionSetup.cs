@@ -118,7 +118,8 @@ namespace Jondo.Unity.Launcher.Setup
             if (game.PlayedByAnyServer)
             {
                 if (Network.ControlClient.ServidorVivo()) return true;
-                game = GameVersion.Stable;
+                // Nor is one that is still on its way up closed for the usual one.
+                game = GameVersion.Offered.FirstOrDefault(v => !v.PlayedByAnyServer && IsRunning(LayoutOf(v).ServerExecutable)) ?? GameVersion.Stable;
             }
             foreach (var other in GameVersion.Offered.Where(v => v != game && !v.PlayedByAnyServer))
                 await Updater.StopServerAsync(LayoutOf(other), cancel);
@@ -126,12 +127,16 @@ namespace Jondo.Unity.Launcher.Setup
             if (Network.ControlClient.ServidorVivo()) return LauncherService.GetStatus().Protocol == game.Protocol;
 
             string server = LayoutOf(game).ServerExecutable;
-            var running = Updater.ServersOf(server);
-            bool starting = running.Count > 0;
-            foreach (var process in running) process.Dispose();
             // Already on its way up: a second one would only find the door shut.
-            if (starting) return await Task.Run(() => Network.ControlClient.EsperarAlServidor(Network.ControlClient.PlazoDeArranque), cancel);
+            if (IsRunning(server)) return await Task.Run(() => Network.ControlClient.EsperarAlServidor(Network.ControlClient.PlazoDeArranque), cancel);
             return File.Exists(server) && await Program.StartServerAsync(server, Path.GetDirectoryName(server)!, ownRoot: game != GameVersion.Stable);
+        }
+
+        private static bool IsRunning(string server)
+        {
+            var running = Updater.ServersOf(server);
+            foreach (var process in running) process.Dispose();
+            return running.Count > 0;
         }
 
         /// <summary>

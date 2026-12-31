@@ -34,6 +34,12 @@ public sealed record WakfuSettings
     /// <summary>Where what the client does not know is written: the places of the monsters and what the NPCs answer.</summary>
     public string ContentFolder { get; init; } = Path.Combine(AppContext.BaseDirectory, "wakfu");
 
+    /// <summary>
+    /// Nobody comes in before the worlds have been read from a client's folder (<see cref="WakfuServer.UseClient"/>). Without them
+    /// there are no spells, nobody to talk to and nothing to learn: whoever made a character would believe that is the game.
+    /// </summary>
+    public bool NeedsWorlds { get; init; }
+
     /// <summary>What the operator changes, as it stands each time it is asked for.</summary>
     public Func<WakfuRules> Rules { get; init; } = () => new WakfuRules();
 

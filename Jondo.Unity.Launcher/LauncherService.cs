@@ -637,6 +637,31 @@ namespace Jondo.Unity.Launcher
         /// The 2.07 Flash client: its folder made ready with the server and the language, and started. It asks for the
         /// account and password itself, so it takes no launch from the server.
         /// </summary>
+        /// <summary>
+        /// Why the server cannot have anybody play a game it reads from the client's files; null when it can. It is told
+        /// where the client is and given time to read it, which it needs when it has just been opened.
+        /// </summary>
+        private static string? WhyNotYet(GameVersion game, string clientPath)
+        {
+            string State() => GameData.Of(ControlClient.Pedir("estado").Cuerpo(), game);
+            bool local = UI.LauncherPreferences.ServerIsLocal;
+            // A server of this machine looks for the client where the launcher says it is.
+            if (local && State() is GameData.Missing && UI.LauncherPreferences.ClientExecutableRaw(game) != clientPath)
+                UI.LauncherPreferences.SetClientExecutable(clientPath, game);
+            string state = GameData.WaitFor(State, System.Threading.Thread.Sleep,
+                missing: local ? TimeSpan.FromSeconds(15) : TimeSpan.Zero, loading: TimeSpan.FromMinutes(1));
+            var language = UI.LauncherPreferences.Language;
+            string name = game.IsWakfu ? "Wakfu" : "Dofus " + game.Client;
+            return state switch
+            {
+                GameData.Missing or GameData.Failed when !local => GameDataTexts.NotHere(language, name),
+                GameData.Missing => GameDataTexts.Missing(language, name),
+                GameData.Failed => GameDataTexts.Failed(language, name, ""),
+                GameData.Loading => GameDataTexts.Loading(language, name),
+                _ => null,
+            };
+        }
+
         private static Result LaunchFlash(string clientPath, string? token)
         {
             if (!Setup.FlashClient.RunsHere)
@@ -645,6 +670,7 @@ namespace Jondo.Unity.Launcher
                 return new Result { Success = false, Message = UI.VersionTexts.FlashRuntimeMissing(UI.LauncherPreferences.Language) };
             if (UI.LauncherPreferences.ServerIsLocal && !ControlClient.ServidorVivo())
                 return new Result { Success = false, Message = UI.LauncherPreferences.Textos.ServidorSinResponder };
+            if (WhyNotYet(GameVersion.Flash, clientPath) is { } notYet) return new Result { Success = false, Message = notYet };
             string language = UI.GameLanguages.ForLaunch(UI.LauncherPreferences.Language, UI.LauncherPreferences.GameLanguage, clientPath);
             string host = UI.LauncherPreferences.ServerIsLocal ? "127.0.0.1" : UI.LauncherPreferences.ServerHost;
             string executable = Setup.FlashClient.Prepare(clientPath, language, host);
@@ -660,6 +686,7 @@ namespace Jondo.Unity.Launcher
         {
             if (!ControlClient.ServidorVivo())
                 return new Result { Success = false, Message = UI.LauncherPreferences.Textos.ServidorSinResponder };
+            if (WhyNotYet(GameVersion.Wakfu, clientPath) is { } notYet) return new Result { Success = false, Message = notYet };
             string language = UI.GameLanguages.ForLaunch(UI.LauncherPreferences.Language, UI.LauncherPreferences.GameLanguage, clientPath);
             var answer = ControlClient.Pedir("lanzamiento", new { token, idioma = language });
             if (answer.Cuerpo() is not { } launch) return new Result { Success = false, Message = MensajeDeSilencio(answer) };
@@ -821,8 +848,15 @@ namespace Jondo.Unity.Launcher
             }
         }
 
-        private static void RefrescarQuienJuega(JsonElement? cuerpo)
+        /// <summary>How many would be thrown out if the server were closed: also those who play the 2.07 client, which counts apart.</summary>
+        public static int PlayingCount => new System.Collections.Generic.HashSet<long>([.. _jugando, .. _arrancadosAqui.Keys, .. _clasicos]).Count;
+
+        private static System.Collections.Generic.HashSet<long> _clasicos = new();
+
+        internal static void RefrescarQuienJuega(JsonElement? cuerpo)
         {
+            _clasicos = cuerpo is { } answer && answer.TryGetProperty("clasicos", out var classic)
+                ? [.. classic.EnumerateArray().Select(account => account.GetInt64())] : [];
             if (cuerpo == null)
             {
                 // Without a server nobody is playing, and above all: not keeping the previous list, which

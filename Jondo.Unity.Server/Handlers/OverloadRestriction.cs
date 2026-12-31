@@ -48,6 +48,12 @@ namespace Jondo.Unity.Server.Handlers
         {
             if (session?.State == null || !session.HasCharacter) return;
             bool overloaded = IsOverloaded(session.State);
+            // In words too, once: the client only paints the bag's bar. Changing a pet that gives strength for a mount is
+            // enough to carry too much, and it looked as if mounts could not run.
+            if (overloaded && !session.State.KnowsWhyHeWalks)
+                await session.SendAsync(Managers.InfoMessages.Notice(CommandTexts.Get(session.State.Language, "pods.tooheavy",
+                    ConnectionProtocol.Carried(session.State), ConnectionProtocol.Capacity(session.State))));
+            session.State.KnowsWhyHeWalks = overloaded;
             if (overloaded == session.State.ToldOverloaded) return;
             session.State.ToldOverloaded = overloaded;
             await session.SendAsync(new CharacterRestrictionsEvent(session.CharacterId, RestrictionsOf(overloaded)));
