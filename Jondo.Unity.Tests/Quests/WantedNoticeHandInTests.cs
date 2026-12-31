@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using System.Linq;
-using System.Reflection;
 using System.Threading.Tasks;
 using System.IO;
 using System.Text.Json;
@@ -63,9 +62,9 @@ public sealed class WantedNoticeHandInTests
                 fight.AddPlayer(new Fighter { Id = character, Level = 200, MaxHP = 1000, CurrentHP = 1000 });
                 fight.AddMonster(new Fighter { Id = -1, MonsterId = wanted.Monster, IsMonster = true, Level = 1, MaxHP = 100, CurrentHP = 0 });
 
-                await WantedHandler.FightEndedAsync(session.Stream!, fight, won: false);
+                await WantedHandler.FightEndedAsync(session, fight, won: false);
                 Assert.False(log.ObjectiveDone(wanted.Catch));
-                await WantedHandler.FightEndedAsync(session.Stream!, fight, won: true);
+                await WantedHandler.FightEndedAsync(session, fight, won: true);
                 Assert.True(log.ObjectiveDone(wanted.Catch), $"Missing capture: quest {wanted.Quest}");
                 Assert.Equal(1, Equipment.HowMany(session, wanted.Follower));
                 Assert.Contains((long)jailer.Deliver, WantedHandler.OpeningReplies(session, jailer.Npc, map));
@@ -122,12 +121,11 @@ public sealed class WantedNoticeHandInTests
             fight.AddPlayer(new Fighter { Id = Character, Level = 200, MaxHP = 1000, CurrentHP = 1000 });
             fight.AddMonster(new Fighter { Id = -1, MonsterId = Monster, IsMonster = true, Level = 80, MaxHP = 100, CurrentHP = 0 });
 
-            var roll = typeof(FightHandler).GetMethod("RollLoot", BindingFlags.Static | BindingFlags.NonPublic)!;
-            var loot = Assert.IsType<Dictionary<int, int>>(roll.Invoke(null, new object?[] { fight, 10000, null, null }));
+            var loot = FightHandler.RollLoot(session, fight, 10000);
             Assert.DoesNotContain(Captive, loot.Keys);
             Assert.Contains(JondoCoin.TemplateId, loot.Keys);
 
-            await WantedHandler.FightEndedAsync(session.Stream!, fight, won: true);
+            await WantedHandler.FightEndedAsync(session, fight, won: true);
             Assert.True(BonusSlots.IsBonusSlot(Assert.Single(Equipment.All(session), item => item.Template == Captive).Position));
             Assert.Empty(session.State.PendingSlotItems);
 

@@ -5,6 +5,7 @@ using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using Jondo.Unity.Protocol.Game;
+using Jondo.Unity.Server;
 using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
@@ -20,6 +21,33 @@ namespace Jondo.Unity.Tests.Combat
     public class FightEndTests
     {
         private const long Player = 8_950_000_101;
+
+        [Fact]
+        public void Exact_totals_and_personal_spoils_only_appear_on_the_recipients_own_row()
+        {
+            var fight = new FightInstance(8_950_118, 1);
+            fight.AddPlayer(new Fighter { Id = Player, Level = 18, CurrentHP = 10, MaxHP = 10 });
+            fight.AddPlayer(new Fighter { Id = Player + 1, Level = 24, CurrentHP = 10, MaxHP = 10 });
+            var spoils = new FightProtocol.Spoils { Kamas = 333 };
+            long xp = ExperienceTable.LevelFloor(19) + 77;
+            var other = GameSession.SinSocket();
+            other.State.CharacterId = Player + 1;
+            other.State.Experience = 987654;
+            using var context = SessionContext.Push(other);
+            var personal = FightHandler.EndScreenOf(fight, true, new(Player, 19, xp, 100, spoils, null));
+            var mine = Assert.Single(personal, row => row.Fighter == Player);
+            Assert.Equal((19, xp, 100L), (mine.Level, mine.Xp, mine.XpGained));
+            Assert.Same(spoils, mine.Spoils);
+            Assert.Null(Assert.Single(personal, row => row.Fighter == Player + 1).Spoils);
+
+            var spectator = FightHandler.EndScreenOf(fight, true);
+            Assert.All(spectator, row =>
+            {
+                Assert.Equal(ExperienceTable.LevelFloor(row.Fighter == Player ? 18 : 24), row.Xp);
+                Assert.Null(row.Spoils);
+                Assert.Equal(0, row.XpGained);
+            });
+        }
 
         [Fact]
         public void A_survival_fight_waits_for_the_protected_ally_at_the_required_round()

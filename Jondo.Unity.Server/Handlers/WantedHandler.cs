@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Net.Sockets;
 using System.Threading.Tasks;
 using Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server.Managers;
@@ -36,21 +35,21 @@ namespace Jondo.Unity.Server.Handlers
         /// A won fight: every criminal in it whose quest this character has, still to be caught, is
         /// caught -- the quest's first objective -- and goes away for hours.
         /// </summary>
-        public static async Task FightEndedAsync(NetworkStream stream, FightInstance fight, bool won)
+        public static async Task FightEndedAsync(GameSession session, FightInstance fight, bool won)
         {
             if (!won) return;
-            if (fight.Buscar(SessionContext.State.CharacterId) == null) return;
+            if (fight.Buscar(session.CharacterId) == null) return;
 
             var beaten = fight.Rojo.Where(m => m.BeatenAsGroupMember && m.MonsterId > 0).Select(m => m.MonsterId).Distinct();
             foreach (int monster in beaten.ToList())
             {
                 var criminal = WantedPosters.ByMonster(monster);
-                if (criminal == null || Quests.Log is not { } log || !Wants(log, criminal)) continue;
+                if (criminal == null || session.State.Quests is not { } log || !Wants(log, criminal)) continue;
 
-                await Quests.TickAsync(SessionContext.Current, criminal.Quest, criminal.Catch);
-                await TakeAlongAsync(stream, criminal);
+                await Quests.TickAsync(session, criminal.Quest, criminal.Catch);
+                await TakeAlongAsync(session, criminal);
                 var away = WantedPosters.Captured(monster, fight.RoleplayMapId, fight.DefenderLeaderId, Now, _dice);
-                Console.WriteLine($"[Wanted] {SessionContext.State.CharacterName} takes criminal {monster} " +
+                Console.WriteLine($"[Wanted] {session.State.CharacterName} takes criminal {monster} " +
                                   $"(quest {criminal.Quest})" + (away is { } h ? $"; he is away for {h.TotalHours:0.#} h." : "."));
             }
         }
@@ -61,9 +60,8 @@ namespace Jondo.Unity.Server.Handlers
         /// the follower's slot, and the map draws him there once the fight is over. A follower the
         /// player already has is not thrown out for him: then he goes to the bag, as he used to.
         /// </summary>
-        internal static async Task TakeAlongAsync(NetworkStream stream, WantedPosters.Criminal criminal)
+        internal static async Task TakeAlongAsync(GameSession session, WantedPosters.Criminal criminal)
         {
-            var session = SessionContext.Current;
             if (criminal.Follower == 0 || Equipment.HowMany(session, criminal.Follower) > 0) return;
             var slots = BonusSlots.SlotsFor(BonusSlots.FollowerType);
             bool free = slots.Any(s => Equipment.InSlot(session, s) == null);

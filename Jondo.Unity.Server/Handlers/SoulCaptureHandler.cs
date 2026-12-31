@@ -106,22 +106,22 @@ namespace Jondo.Unity.Server.Handlers
 
             int questItem = HordemonSoul(souls, maxLevel, me.Buffs.TieneEstado(SoulCapture.SeekerState),
                 DatabaseManager.GetMonsterSouls, (monster, criterion) =>
-                    FightHandler.SeLoLleva(fight, AsCarried(criterion), monsterId: monster));
+                    FightHandler.SeLoLleva(session, fight, AsCarried(criterion), monsterId: monster));
             if (questItem == 0 && !souls.Any(s => s.Guardian || s.Archmonster))
                 questItem = BanditSoul(souls, me.Buffs.TieneEstado(SoulCapture.SeekerState),
                     DatabaseManager.GetMonsterSouls, (monster, criterion) =>
-                        FightHandler.SeLoLleva(fight, AsCarried(criterion), monsterId: monster), _dice);
+                        FightHandler.SeLoLleva(session, fight, AsCarried(criterion), monsterId: monster), _dice);
             // Hordemons and bandits keep their own rules above: a stone too weak for them is refused.
             if (questItem == 0 && !souls.Any(s => s.Guardian || s.Archmonster))
                 questItem = QuestSoul(souls.Where(s => s.Monster is not (118 or 119 or 153 or (>= 3840 and <= 3843))),
                     me.Buffs.TieneEstado(SoulCapture.SeekerState), DatabaseManager.GetMonsterSouls,
                     (monster, item, criterion) =>
                         Forgemagic.TemplateOf(item)?.Type is not (SoulCapture.GuardianType or SoulCapture.ArchmonsterType)
-                        && FightHandler.SeLoLleva(fight, CaptureCriterion(monster, item, criterion), monsterId: monster));
+                        && FightHandler.SeLoLleva(session, fight, CaptureCriterion(monster, item, criterion), monsterId: monster));
             var stones = SoulCapture.Capture(souls, maxLevel, AlwaysSucceeds ? 100 : chance, _dice, questItem);
             if (stones.Count == 0)
             {
-                Console.WriteLine($"[Souls] {SessionContext.State.CharacterName}'s stone (level {maxLevel}) captures nothing: " +
+                Console.WriteLine($"[Souls] {session.State.CharacterName}'s stone (level {maxLevel}) captures nothing: " +
                                   $"the strongest soul is level {souls.Max(s => s.Level)}, quest item {questItem}.");
                 return null;
             }
@@ -131,7 +131,7 @@ namespace Jondo.Unity.Server.Handlers
                     .Select(row => (Soul: s, row.ObjectId, row.Criterion)))
                 .Select(row => (row.Soul, row.Criterion, Template: Forgemagic.TemplateOf(row.ObjectId)))
                 .FirstOrDefault(row => row.Template?.Type is SoulCapture.GuardianType or SoulCapture.ArchmonsterType
-                    && FightHandler.SeLoLleva(fight, AsCarried(row.Criterion), monsterId: row.Soul.Monster));
+                    && FightHandler.SeLoLleva(session, fight, AsCarried(row.Criterion), monsterId: row.Soul.Monster));
             if (named.Template != null) full = SoulCapture.WithTemplate(full, named.Template);
             else if (questItem == 0) Console.WriteLine($"[Souls] No eligible named stone template for {string.Join(", ", souls.Select(s => s.Monster))}; " +
                                    $"using legacy stone {full.Item}.");
@@ -180,15 +180,15 @@ namespace Jondo.Unity.Server.Handlers
                     if (criterion.Length == 0) continue;
                     if (Forgemagic.TemplateOf(item)?.Type is SoulCapture.GuardianType or SoulCapture.ArchmonsterType) continue;
                     var captureCriterion = CaptureCriterion(monster, item, criterion);
-                    if (!FightHandler.SeLoLleva(fight, captureCriterion, monsterId: monster)) continue;
+                    if (!FightHandler.SeLoLleva(session, fight, captureCriterion, monsterId: monster)) continue;
                     if (await Equipment.GiveAsync(session, item, 1))
                     {
-                        await Quests.OnGatheredAsync(SessionContext.Current, item,
+                        await Quests.OnGatheredAsync(session, item,
                             fight.RoleplayMapId != 0 ? fight.RoleplayMapId : fight.MapId);
-                        Console.WriteLine($"[Souls] {SessionContext.State.CharacterName}'s capture of monster {monster} yields item {item}.");
+                        Console.WriteLine($"[Souls] {session.State.CharacterName}'s capture of monster {monster} yields item {item}.");
                     }
                 }
-            Console.WriteLine($"[Souls] {SessionContext.State.CharacterName} captures {full.Souls.Count} soul(s) in 1 stone ({full.Item}).");
+            Console.WriteLine($"[Souls] {session.State.CharacterName} captures {full.Souls.Count} soul(s) in 1 stone ({full.Item}).");
             return full.Item;
         }
 

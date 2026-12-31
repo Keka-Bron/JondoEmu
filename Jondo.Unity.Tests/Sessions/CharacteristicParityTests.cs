@@ -9,6 +9,7 @@ using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Mods;
 using Jondo.Unity.Server.Network;
 using Jondo.Unity.ServerMods;
+using Jondo.Unity.Tests.Economy;
 using Jondo.Unity.World.Fights;
 using Xunit;
 
@@ -86,6 +87,107 @@ public sealed class CharacteristicParityTests
             Assert.Same(controller, SessionContext.Actual);
         }
         finally { unregister(); }
+    }
+
+    [Fact]
+    public async Task Repeated_confirmation_saves_each_participants_own_share_after_the_hero_policy_detaches()
+    {
+        const long account = 8_941_780_020, map = 191105026;
+        if (!MapManager.WalkableCells.ContainsKey(map)) MapManager.Initialize();
+        var created = new List<long>();
+        long Create(string name)
+        {
+            long id = DatabaseManager.CreateCharacter(account, 1, name, 5, 0, 1,
+                [-1, -1, -1, -1, -1], map, 100, 0, 0, []);
+            Assert.True(id > 0);
+            created.Add(id);
+            return id;
+        }
+
+        try
+        {
+            await using var pipe = await ClientPipe.OpenAsync(account, Create("Payout-Main"), map);
+            var controller = pipe.Session;
+            var hero = GameSession.SinSocket();
+            hero.BindAccount(account, 1);
+            hero.State.CharacterId = Create("Payout-Hero");
+            foreach (var session in new[] { controller, hero })
+                using (SessionContext.Push(session)) Assert.True(DatabaseManager.LoadCharacter(session.CharacterId));
+            controller.State.Kamas = 70;
+            hero.State.Kamas = 13;
+            hero.State.StatWisdom = 300;
+            hero.State.Experience = ExperienceTable.LevelFloor(101) - 1;
+            int points = hero.State.CharacterRemainingPoints;
+            var other = GameSession.SinSocket();
+            other.State.CharacterId = 8_941_780_021;
+            other.State.Kamas = 123;
+            using var ambient = SessionContext.Push(other);
+            var unregister = ServerModHooks.Register<IFightParticipantPolicy>(new OneHero(controller, hero));
+            try
+            {
+                await FightHandler.InitiateFightFromMobCollision(controller, new MobSpawnManager.MobGroup
+                {
+                    MobId = -controller.CharacterId,
+                    Members = [new() { Monster = new() { Id = 0, Look = "{1}" }, Level = 100 }],
+                }, map, arenaMapId: map);
+            }
+            finally { unregister(); }
+
+            var fight = Assert.IsType<FightInstance>(FightHandler.FightById(controller.State.FightId));
+            fight.CancelPlacementTimer();
+            try
+            {
+                Assert.True(hero.State.IsInFight);
+                fight.StartFight();
+                var monster = Assert.Single(fight.Rojo);
+                monster.XpReward = 1000;
+                monster.CurrentHP = 0;
+                Assert.True(await FightHandler.CheckFightOverAsync(pipe.ToClient, fight));
+                FightHandler.PlanRewards(fight);
+                var masterShare = Assert.IsType<FightHandler.Reward>(FightHandler.RewardOf(fight, controller.CharacterId));
+                var heroShare = Assert.IsType<FightHandler.Reward>(FightHandler.RewardOf(fight, hero.CharacterId));
+                Assert.True(heroShare.Xp > masterShare.Xp && masterShare.Xp > 0);
+                long masterXp = controller.State.Experience + masterShare.Xp;
+                long heroXp = hero.State.Experience + heroShare.Xp;
+                var ready = new FightTurnReadyRequest(false);
+                await FightHandler.HandleCombatConfirmationAsync(controller, ready);
+                await FightHandler.HandleCombatConfirmationAsync(controller, ready);
+                Assert.Null(FightHandler.RewardOf(fight, hero.CharacterId));
+                Assert.Null(FightHandler.FightById(fight.FightId));
+                Assert.Equal(points + 5, hero.State.CharacterRemainingPoints);
+                Assert.Equal(101, hero.State.CharacterLevel);
+
+                foreach (var (session, xp, kamas, share) in new[]
+                {
+                    (controller, masterXp, 70 + masterShare.Kamas, masterShare),
+                    (hero, heroXp, 13 + heroShare.Kamas, heroShare),
+                })
+                {
+                    Assert.False(session.State.IsInFight);
+                    Assert.Equal((xp, kamas), (session.State.Experience, session.State.Kamas));
+                    var reloaded = GameSession.SinSocket();
+                    using (SessionContext.Push(reloaded)) Assert.True(DatabaseManager.LoadCharacter(session.CharacterId));
+                    Assert.Equal((xp, kamas), (reloaded.State.Experience, reloaded.State.Kamas));
+                    Assert.Equal(session.State.CharacterRemainingPoints, reloaded.State.CharacterRemainingPoints);
+                    int coins = share.Loot[JondoCoin.TemplateId];
+                    Assert.Equal(coins, Equipment.HowMany(session, JondoCoin.TemplateId));
+                    Assert.Equal(coins, DatabaseManager.LoadInventory(session.CharacterId).Single(i => i.ItemId == JondoCoin.TemplateId).Quantity);
+                }
+                Assert.Same(other, SessionContext.Actual);
+                Assert.Equal(123, other.State.Kamas);
+                Assert.Empty(other.State.EquipmentItems);
+            }
+            finally
+            {
+                if (FightHandler.FightById(fight.FightId) == fight)
+                    using (SessionContext.Push(controller))
+                        await FightHandler.AbandonFromOutsideAsync(fight, controller.CharacterId);
+            }
+        }
+        finally
+        {
+            foreach (long id in created) DatabaseManager.DeleteCharacter(id, account);
+        }
     }
 
     [Theory]

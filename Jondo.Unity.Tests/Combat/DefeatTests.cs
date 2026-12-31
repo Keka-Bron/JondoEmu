@@ -145,16 +145,12 @@ namespace Jondo.Unity.Tests.Combat
             var session = GameSession.SinSocket();
             try
             {
-                using (SessionContext.Push(session))
+                using (SessionContext.Push(GameSession.SinSocket()))
                 {
-                    session.State.CharacterId = Loser;
-                    session.State.CharacterLevel = 200;
-                    session.State.StatVitality = 3;
-                    session.State.ScrolledVitality = 100;
-                    Assert.Equal(1153, SessionContext.Current.Combat.GetPlayerMaxHp());
+                    SetUpTheCaptureCharacter(session);
                     Assert.Equal(DefeatPenalty.MaxEnergy, Energy.Of(Loser));
 
-                    var defeat = FightHandler.ApplyDefeat();
+                    var defeat = FightHandler.ApplyDefeat(session);
 
                     Assert.Equal(2000, defeat.EnergyLost);
                     Assert.Equal(8000, defeat.EnergyLeft);
@@ -199,7 +195,7 @@ namespace Jondo.Unity.Tests.Combat
                     var fight = new FightInstance(11, 120195585);
                     fight.Azul.Add(new Fighter { Id = Loser, Breed = 8, CurrentHP = 0, MaxHP = 1153 });
 
-                    var defeat = FightHandler.ApplyDefeat();
+                    var defeat = FightHandler.ApplyDefeat(session);
 
                     Assert.Equal(576, defeat.MissingLife);
                     Assert.Equal(576, RestingLife.MissingAt(Loser, DateTime.UtcNow));
@@ -220,7 +216,7 @@ namespace Jondo.Unity.Tests.Combat
             session.State.CharacterLevel = 200;
             session.State.StatVitality = 3;
             session.State.ScrolledVitality = 100;
-            Assert.Equal(1153, SessionContext.Current.Combat.GetPlayerMaxHp());
+            Assert.Equal(1153, session.Combat.GetPlayerMaxHp());
         }
 
         /// <summary>
@@ -235,13 +231,13 @@ namespace Jondo.Unity.Tests.Combat
             var session = GameSession.SinSocket();
             try
             {
-                using (SessionContext.Push(session))
+                using (SessionContext.Push(GameSession.SinSocket()))
                 {
                     SetUpTheCaptureCharacter(session);
                     var fight = new FightInstance(12, 120195585);
                     fight.Azul.Add(new Fighter { Id = Loser, Breed = 8, CurrentHP = 853, MaxHP = 1153 });
 
-                    Assert.Equal(300, FightHandler.ApplyVictory(fight));
+                    Assert.Equal(300, FightHandler.ApplyVictory(session, fight));
 
                     Assert.Equal(300, RestingLife.MissingAt(Loser, DateTime.UtcNow));
                     Assert.Equal(DefeatPenalty.MaxEnergy, Energy.Of(Loser));
@@ -285,7 +281,7 @@ namespace Jondo.Unity.Tests.Combat
                     fight.Azul.Add(new Fighter { Id = Loser, Breed = 8, CurrentHP = 0, MaxHP = 1153 });
                     fight.Azul.Add(new Fighter { Id = Loser + 1, Breed = 8, CurrentHP = 500, MaxHP = 1153 });
 
-                    Assert.Equal(1152, FightHandler.ApplyVictory(fight));
+                    Assert.Equal(1152, FightHandler.ApplyVictory(session, fight));
                     Assert.Equal(1, RestingLife.LifeAt(Loser, 1153, DateTime.UtcNow));
                 }
             }
@@ -312,7 +308,7 @@ namespace Jondo.Unity.Tests.Combat
                     var fight = new FightInstance(15, 120195585);
                     fight.Azul.Add(new Fighter { Id = Loser, Breed = 8, IncarnatedMonster = 1, CurrentHP = 40, MaxHP = 400 });
 
-                    Assert.Equal(0, FightHandler.ApplyVictory(fight));
+                    Assert.Equal(0, FightHandler.ApplyVictory(session, fight));
                     Assert.Equal(0, RestingLife.MissingAt(Loser, DateTime.UtcNow));
                 }
             }

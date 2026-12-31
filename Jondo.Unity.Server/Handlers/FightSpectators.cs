@@ -277,15 +277,13 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         /// <summary>The rows of the end screen as one of the fight sees them, or, with no character, as whoever watched it does.</summary>
-        private static List<Network.FightProtocol.FightResult> EndScreenOf(FightInstance fight, bool azulGana, long yo = 0,
-            long xpGained = 0, Network.FightProtocol.Spoils spoils = null, bool gane = false)
+        internal static List<Network.FightProtocol.FightResult> EndScreenOf(FightInstance fight, bool azulGana, ViewerResult? viewer = null)
         {
-            spoils ??= new Network.FightProtocol.Spoils();
             var results = new List<Network.FightProtocol.FightResult>();
             foreach (var f in fight.Azul)
             {
                 if (f.EsInvocado || f.EsIlusion) continue;
-                results.Add(FinDe(f, azulGana, f.Id == yo, xpGained, spoils, gane, RewardOf(fight, f.Id)));
+                results.Add(FinDe(f, azulGana, viewer, RewardOf(fight, f.Id)));
             }
             int lastWave = fight.Rojo.Count == 0 ? 0 : fight.Rojo.Max(f => f.Wave);
             // A monster of the group brought back by another is still one of the group: Sylargh
@@ -294,7 +292,7 @@ namespace Jondo.Unity.Server.Handlers
             {
                 if (!f.BeatenAsGroupMember || f.EsIlusion) continue;
                 if (FellInAnEarlierWave(f, lastWave)) continue;
-                results.Add(FinDe(f, !azulGana, f.Id == yo, xpGained, spoils, gane, RewardOf(fight, f.Id)));
+                results.Add(FinDe(f, !azulGana, viewer, RewardOf(fight, f.Id)));
             }
 
             // An aggression between the cities: each one's honour, in the end screen's honour column.

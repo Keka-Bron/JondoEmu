@@ -1462,7 +1462,7 @@ namespace Jondo.Unity.Server.Handlers
         /// </summary>
         internal static async Task DieAsync(GameSession session)
         {
-            var defeat = FightHandler.ApplyDefeat(session.MapId);
+            var defeat = FightHandler.ApplyDefeat(session, session.MapId);
             await CharacteristicsMessages.Live.SendAsync(session);
             if (defeat.EnergyLost > 0)
                 await session.SendAsync(new Game.TextInformationEvent(Game.TextInformationType.TextInformationMessage,

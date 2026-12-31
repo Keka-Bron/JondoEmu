@@ -3,7 +3,6 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
-using System.Net.Sockets;
 using System.Threading.Tasks;
 using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Network;
@@ -597,18 +596,14 @@ namespace Jondo.Unity.Server.Managers
         /// top -- its entry -- and the treasures he carried are lost (the guides). Returns the map
         /// he goes to, or 0 when this is no raid's loss.
         /// </summary>
-        public static async Task<long> DefeatedAsync(NetworkStream stream, long characterId, long fightMapId)
+        public static async Task<long> DefeatedAsync(GameSession session, long fightMapId)
         {
-            var raid = RaidOf(characterId);
+            var raid = RaidOf(session.CharacterId);
             var kind = raid == null ? null : Raids.Of(raid.RaidId);
             if (kind == null || kind.FloorOf(SubAreaOf(fightMapId)) == 0 || raid.RaidId != Raids.Gigalodon) return 0;
 
-            if (stream != null)
-            {
-                var session = SessionContext.Current;
-                foreach (var (template, count) in RaidTreasures.InTheBag(session))
-                    await Equipment.TakeAsync(session, template, count);
-            }
+            foreach (var (template, count) in RaidTreasures.InTheBag(session))
+                await Equipment.TakeAsync(session, template, count);
             return EntryMapOf(kind);
         }
 

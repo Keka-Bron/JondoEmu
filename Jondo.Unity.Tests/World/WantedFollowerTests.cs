@@ -30,14 +30,14 @@ namespace Jondo.Unity.Tests.World
                 await using var pipe = await ClientPipe.OpenAsync(Account, character, 990_100_111, "Captor-Uno");
                 using (SessionContext.Push(pipe.Session))
                 {
-                    await WantedHandler.TakeAlongAsync(pipe.ToClient, gein!);
+                    await WantedHandler.TakeAlongAsync(pipe.Session, gein!);
                     var follower = Equipment.All(pipe.Session).Single(i => i.Template == gein!.Follower);
                     Assert.Equal(SlotLooks.Follower, follower.Position);
                     // «148»: the criminal's own monster is what follows.
                     Assert.Contains(follower.Effects, e => e.Effect == SlotLooks.Follows && e.Value == gein!.Monster);
 
                     // Caught twice is still one.
-                    await WantedHandler.TakeAlongAsync(pipe.ToClient, gein!);
+                    await WantedHandler.TakeAlongAsync(pipe.Session, gein!);
                     Assert.Single(Equipment.All(pipe.Session), i => i.Template == gein!.Follower);
 
                     await WantedHandler.LetGoAsync(pipe.Session, gein!);

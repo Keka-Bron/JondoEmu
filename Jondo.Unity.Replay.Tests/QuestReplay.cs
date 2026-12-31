@@ -1456,7 +1456,7 @@ namespace Jondo.Unity.Replay.Tests
                 await GoAsync(destination);
                 var fight = new FightInstance(8_907_000_000 + objective.Id, destination);
                 fight.AddMonster(new Fighter { Id = -1, TeamId = 1, IsMonster = true, MonsterId = chart.Monster, MaxHP = 100 });
-                await TreasureHuntHandler.FightEndedAsync(_session.Stream!, fight, true);
+                await TreasureHuntHandler.FightEndedAsync(_session, fight, true);
                 if (Equipment.All(_session).FirstOrDefault(i => i.Template == chart.Chest) is not { } box) return null;
                 await ItemUseHandler.UseAsync(_session, new ObjectUseRequest(checked((int)box.Uid)));
                 return Closed() && Equipment.HowMany(_session, 20075) == 1 ? How.Played : null;

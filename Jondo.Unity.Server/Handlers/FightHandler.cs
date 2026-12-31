@@ -8576,13 +8576,7 @@ namespace Jondo.Unity.Server.Handlers
                     new(0, Game.FightInvisibilityState.Visible, false, stats)));
             }, watching: true);
 
-        /// <summary>Each his own, built from his own session context.</summary>
-        /// <remarks>
-        /// It is needed for everything that comes from <see cref="GameState"/> -- the spell bar, the
-        /// cooldowns, the characteristics -- because that belongs to the watcher and not to the fight.
-        /// Pushing his session is the only way to read it: <c>GameState</c> reads the connection being
-        /// served.
-        /// </remarks>
+        /// <summary>Build each recipient's messages separately, binding that session for legacy hooks.</summary>
         /// <param name="watching">Whether those who only watch the fight get it as well.</param>
         private static async Task ACadaUnoAsync(FightInstance fight, Func<GameSession, Task> loSuyo, bool watching = false)
         {
@@ -14467,7 +14461,7 @@ namespace Jondo.Unity.Server.Handlers
             foreach (var gone in leaving) fight.Gone.Add(gone.Id);
             await EpicMode.LostAsync(fight, leaving);
             ReleaseControlledParticipants(fight, leaving);
-            await TerminarParaUnoAsync(session, fight, gane: false, azulGana: blueWins);
+            await TerminarParaUnoAsync(session, fight, won: false, azulGana: blueWins);
             await BackOnTheMapAsync(session);
             if (FightParticipants.Policy is { } policy) await policy.RestoreFollowerPresenceAsync(session);
             Program.LogDebug($"[Fight] {quitter.Id} left fight #{fight.FightId}, which goes on without him.");
@@ -14628,11 +14622,8 @@ namespace Jondo.Unity.Server.Handlers
                     player.SendAsync(WardrobeStateService.Live.OwnedFor(player.CharacterId)));
             await SettleControlledLineagesAsync(fight);
             RecordLifetimeStatistics(fight);
-            await ACadaUnoAsync(fight, sesion =>
-            {
-                return TerminarParaUnoAsync(sesion, fight,
-                                            fight.HaGanado(sesion.State.CharacterId), azulGana);
-            });
+            await ACadaUnoAsync(fight, session =>
+                TerminarParaUnoAsync(session, fight, fight.HaGanado(session.CharacterId), azulGana));
             await SpectatorsSeeTheEndAsync(fight, azulGana);
             SettleControlledParticipants(fight);
             ForgetRewards(fight);
@@ -14670,15 +14661,12 @@ namespace Jondo.Unity.Server.Handlers
                 await TaxCollectorHandler.FightEndedAsync(fight, attackersWon);
         }
 
-        /// <summary>A line of the results list.</summary>
-        /// <remarks>
-        /// The sheet -- level, experience and loot -- is only filled in for whoever receives the list: it
-        /// is his and comes from his <c>GameState</c>. Of the others only who they are and whether they
-        /// won is said, which is what the client needs to draw both sides.
-        /// </remarks>
+        // Only a participant's own row uses exact post-settlement totals. Spectators have no such row.
+        internal sealed record ViewerResult(long CharacterId, int Level, long Experience, long XpGained,
+            Network.FightProtocol.Spoils? Spoils, Game.FightLineageExperienceData? Lineage);
+
         private static Network.FightProtocol.FightResult FinDe(
-            Fighter fighter, bool gano, bool esQuienMira, long xpGained,
-            Network.FightProtocol.Spoils spoils, bool gane, Reward? suyo = null)
+            Fighter fighter, bool gano, ViewerResult? viewer, Reward? suyo)
         {
             // A companion by its level alone, in its own case of the row (FightResult.Companion).
             if (fighter.IsCompanion)
@@ -14698,7 +14686,7 @@ namespace Jondo.Unity.Server.Handlers
             // Here only the watcher's was filled in, and the client understands that an entry
             // without a level is a monster. Since it had no monster to draw for the rival, on the
             // end-of-fight screen a question mark came out where his portrait should have gone.
-            if (!esQuienMira)
+            if (viewer == null || viewer.CharacterId != fighter.Id)
             {
                 // We do not have the rival's exact experience here -- the database sheet does not keep
                 // it -- so the floor of his level goes, which is the only figure that does not lie:
@@ -14725,28 +14713,24 @@ namespace Jondo.Unity.Server.Handlers
             {
                 Fighter = fighter.Id,
                 Winner = gano,
-                Level = GameState.CharacterLevel,
-                Xp = GameState.Experience,
-                XpGained = xpGained,
+                Level = viewer.Level,
+                Xp = viewer.Experience,
+                XpGained = viewer.XpGained,
                 ExperienceMultiplier = suyo?.ExperienceMultiplier ?? Managers.SecondaryCharacters.MultiplierOf(fighter.Id),
-                Spoils = gane ? spoils : null,
+                Spoils = viewer.Spoils,
+                Lineage = viewer.Lineage,
             };
         }
 
         /// <summary>The end of the fight as ONE of the people who were in it lives it.</summary>
-        /// <param name="gane">Whether whoever receives this won.</param>
+        /// <param name="won">Whether whoever receives this won.</param>
         /// <param name="azulGana">Whether the blue team won, which is what goes in the results list.</param>
         private static async Task TerminarParaUnoAsync(GameSession session, FightInstance fight,
-                                                       bool gane, bool azulGana)
+                                                       bool won, bool azulGana)
         {
-            using var context = SessionContext.Push(session);
-            var stream = session.Stream;
-            bool alliesAlive = gane;
-
-            // What is won. The experience starts from what each monster declares in its sheet
-            // (gradeXp), and FightRewards cuts it as the client does for its tooltip: levels, group
-            // and wisdom. Kamas and items, whatever each one drops.
-            bool won = alliesAlive;
+            using var context = SessionContext.Push(session); // Legacy quest, follower and achievement hooks.
+            var state = session.State;
+            long yo = session.CharacterId;
 
             // The challenges, before everything about the end: the real server sends its kwl a few
             // frames ahead of the jyg, and in a defeat it sends them all one after another right there.
@@ -14755,14 +14739,14 @@ namespace Jondo.Unity.Server.Handlers
 
             // And the mark an NPC's fight leaves on whoever wins it (npc_fights.json «marks»):
             // the moguis of a heap of filings beaten, the heap lets its handful be taken.
-            if (won && fight.WinMarks != 0 && Network.SessionContext.State.ElementsUsed.Add(fight.WinMarks))
+            if (won && fight.WinMarks != 0 && state.ElementsUsed.Add(fight.WinMarks))
             {
-                DatabaseManager.RememberElement(GameState.CharacterId, fight.WinMarks);
+                DatabaseManager.RememberElement(yo, fight.WinMarks);
                 await Managers.NightmareInvestigation.AfterMarkAsync(session, fight.WinMarks);
             }
             // Or the one a lost fight leaves («loseMarks»): the hunter gone back to be fetched.
-            if (!won && fight.LoseMarks != 0 && Network.SessionContext.State.ElementsUsed.Add(fight.LoseMarks))
-                DatabaseManager.RememberElement(GameState.CharacterId, fight.LoseMarks);
+            if (!won && fight.LoseMarks != 0 && state.ElementsUsed.Add(fight.LoseMarks))
+                DatabaseManager.RememberElement(yo, fight.LoseMarks);
 
             // And the items a win hands each winner (groups.json and npc_fights.json «winItems»): the
             // markers of a per-player respawn, which hide the group from him until they wear off
@@ -14775,7 +14759,7 @@ namespace Jondo.Unity.Server.Handlers
                     // A loss leaves the current blade intact for another attempt.
                     if (item is >= 9221 and <= 9225)
                     {
-                        if (session.State.Quests?.ObjectivePending(1222) != true) continue;
+                        if (state.Quests?.ObjectivePending(1222) != true) continue;
                         int previous = item == 9221 ? 10068 : item - 1;
                         if (!await Managers.Equipment.TakeAsync(session, previous, 1)) continue;
                     }
@@ -14785,13 +14769,13 @@ namespace Jondo.Unity.Server.Handlers
 
             // And the written fight it chains to (npc_fights.json «then»), ready once he is back on
             // the map if he won; a lost fight ends the chain.
-            ScriptedFightHandler.FightEnded(GameState.CharacterId, fight.FightId, won);
+            ScriptedFightHandler.FightEnded(yo, fight.FightId, won);
 
             // And what the achievements count, set aside until the character is back on the map.
-            AchievementWatcher.FightEnded(fight, won);
+            AchievementWatcher.FightEnded(session, fight, won);
 
             // And the goals of the guild raid he is in, when it was fought on one of its floors.
-            await Managers.GuildRaidManager.FightEndedAsync(fight, GameState.CharacterId, won);
+            await Managers.GuildRaidManager.FightEndedAsync(fight, yo, won);
 
             // And the wild rides he caught with his net, in his bag if the fight was won.
             await Managers.RideCapture.FightEndedAsync(session, fight, won);
@@ -14800,15 +14784,15 @@ namespace Jondo.Unity.Server.Handlers
             await GuildMissionWatcher.FightEndedAsync(session, fight, won);
 
             // And a divine dimension's fissure beaten: its portal, and the hunt that led to it over.
-            await TreasureHuntHandler.FightEndedAsync(stream, fight, won);
+            await TreasureHuntHandler.FightEndedAsync(session, fight, won);
 
-            var soulReward = RewardOf(fight, GameState.CharacterId);
-            int? capturedSoulStone = soulReward is { SoulCaptureSettled: true }
-                ? soulReward.CapturedSoulStone
+            var suyo = RewardOf(fight, yo);
+            int? capturedSoulStone = suyo is { SoulCaptureSettled: true }
+                ? suyo.CapturedSoulStone
                 : await SoulCaptureHandler.FightEndedAsync(session, fight, won);
 
             // And a wanted criminal, for whoever is after him.
-            await WantedHandler.FightEndedAsync(stream, fight, won);
+            await WantedHandler.FightEndedAsync(session, fight, won);
 
             // And the alterations a beaten monster leaves: the feathers of Lord Crow's library.
             await Managers.FightWinAlterations.FightEndedAsync(session, fight, won);
@@ -14835,27 +14819,26 @@ namespace Jondo.Unity.Server.Handlers
 
             // The stacks he already had, before the loot lands: a drop onto one of them is told to
             // the client as the stack's new total (ivj), not as an item arrived (iua).
-            var yaLasTenia = DatabaseManager.LoadInventory(GameState.CharacterId).Select(i => i.Uid).ToHashSet();
+            var yaLasTenia = DatabaseManager.LoadInventory(yo).Select(i => i.Uid).ToHashSet();
 
             // His share, when the fight was planned for all its winners (FightRewards): the same
             // numbers his partners see in their end screen. Only winners are planned, and the one
             // loser who is: the dreamer who falls at the Fin du rêve after its minimum of waves.
-            var suyo = RewardOf(fight, GameState.CharacterId);
             if (suyo != null)
             {
                 xpGained = suyo.Xp;
                 kamas = suyo.Kamas;
                 loot = suyo.Loot;
-                EntregarBotin(Managers.GuildRaidManager.ForTheBag(GameState.CharacterId, loot), out caidos, suyo.Perfect);
+                EntregarBotin(session, loot, out caidos, suyo.Perfect);
             }
             else
             {
                 loot = won && fight.Reglas != FightRules.GigalodonEscape
-                    ? RollFightLoot(fight, ChallengeHandler.BonusFor(session.State, extraDeRetos).Drop, out caidos) : new Dictionary<int, int>();
+                    ? RollFightLoot(session, fight, ChallengeHandler.BonusFor(state, extraDeRetos).Drop, out caidos) : new Dictionary<int, int>();
             }
 
             // Pay the exact double stake outside challenge and server multipliers.
-            kamas += fight.SettleStake(GameState.CharacterId, won);
+            kamas += fight.SettleStake(yo, won);
 
             // The capture was already given with its own effects; count it without granting it again.
             if (capturedSoulStone is { } soulStone)
@@ -14874,7 +14857,7 @@ namespace Jondo.Unity.Server.Handlers
             // a gathered one does: the three P'Koutoulou of «Fhtagn» (1765), 30 % each off the
             // klutist of their own map, tick only the fight that lets one fall.
             // The binding names the roleplay map, not the arena the fight is played on.
-            long dropMap = fight.RoleplayMapId != 0 ? fight.RoleplayMapId : session.State.MapId;
+            long dropMap = fight.RoleplayMapId != 0 ? fight.RoleplayMapId : session.MapId;
             foreach (var (item, count) in loot)
                 await Managers.Quests.OnGatheredAsync(session, item, dropMap, count);
 
@@ -14892,42 +14875,22 @@ namespace Jondo.Unity.Server.Handlers
 
             if (extraDeRetos > 0)
             {
-                Program.LogDebug($"[Challenges] Challenge bonus {extraDeRetos}% for {session.State.ChallengeReward}: " +
+                Program.LogDebug($"[Challenges] Challenge bonus {extraDeRetos}% for {state.ChallengeReward}: " +
                                  $"{xpGained} experience and {kamas} kamas.");
             }
 
             if (xpGained > 0)
             {
-                GameState.Experience += xpGained;
-                int newLevel = ExperienceTable.LevelForXp(GameState.Experience);
-                if (newLevel > GameState.CharacterLevel)
+                int bonusBefore = Managers.CombatExperience.BonusPercent(state);
+                if (ApplyFightExperience(state, xpGained))
                 {
-                    // Five characteristic points per level, as in TotalCapitalForLevel, but only up to 200.
-                    // From there up the table keeps counting -- 201 is Omega 1, and the capture's 354 is a
-                    // 200 with Omega 154 -- and what each Omega gives is not measured, so the level goes up
-                    // and nothing is handed out. Rather than make it up, nothing.
-                    int upToTwoHundred = Math.Max(0, Math.Min(newLevel, MaxLevelWithPoints)
-                                                     - Math.Min(GameState.CharacterLevel, MaxLevelWithPoints));
-                    if (upToTwoHundred > 0) GameState.CharacterRemainingPoints += upToTwoHundred * 5;
-                    Program.LogDebug($"[Fight] Level up! {GameState.CharacterLevel} -> {newLevel} " +
-                                     $"(+{upToTwoHundred * 5} points).");
-                    int bonusBefore = Managers.CombatExperience.BonusPercent(session.State);
-                    GameState.CharacterLevel = newLevel;
-
-                    // And the window, which is what the player expects to see on levelling up.
-                    await session.SendAsync(new Game.CharacterLevelUpEvent(newLevel));
+                    await session.SendAsync(new Game.CharacterLevelUpEvent(state.CharacterLevel));
                     await Managers.SecondaryCharacters.LevelChangedAsync(session, bonusBefore);
-
-                    // And what the new level opens, in the book and on the bar.
-                    await SpellHandler.SendSpellsAndBarAsync(SessionContext.Current);
+                    await SpellHandler.SendSpellsAndBarAsync(session);
                 }
             }
-            if (kamas > 0)
-            {
-                GameState.Kamas += kamas;
-                Managers.CharacterStatistics.Add(GameState.CharacterId, Managers.CharacterStatistics.FightKamas, kamas);
-            }
-            if (xpGained > 0 || kamas > 0 || loot.Count > 0) DatabaseManager.SaveCurrentCharacter();
+            GiveFightKamas(state, kamas);
+            if (xpGained > 0 || kamas > 0 || loot.Count > 0) DatabaseManager.SaveCharacter(state);
             // And as much for the lineage a Beliade follows: "c'est la lignée active au moment du combat
             // remporté qui obtient de l'expérience" (Dofus pour les noobs).
             var lineage = won ? await LineageHandler.EarnAsync(session, xpGained) : null;
@@ -14941,13 +14904,11 @@ namespace Jondo.Unity.Server.Handlers
             // swapped around.
             // People and monsters, not summons: the real jyg of the Tymobot fight lists the
             // Rogue and the four monsters, and none of the eight bombs and bots he put out.
-            long yo = GameState.CharacterId;
-            var results = EndScreenOf(fight, azulGana, yo, xpGained, spoils, gane);
-            if (lineage != null && results.Find(r => r.Fighter == yo) is { } mine) mine.Lineage = lineage;
+            var results = EndScreenOf(fight, azulGana,
+                new ViewerResult(yo, state.CharacterLevel, state.Experience, xpGained, won ? spoils : null, lineage));
 
             int duration = (int)Math.Max(0, (DateTime.UtcNow - fight.StartedAt).TotalMilliseconds);
-            ActivityJournal.Current.Write("fight.ended", SessionContext.Current.AccountId,
-                GameState.CharacterId,
+            ActivityJournal.Current.Write("fight.ended", session.AccountId, yo,
                 new
                 {
                     fightId = fight.FightId,
@@ -14991,13 +14952,13 @@ namespace Jondo.Unity.Server.Handlers
                     continue;
                 }
                 await session.SendAsync(new Game.ObjectAddedEvent(Game.ObjectOrigin.OriginUndefined,
-                    InventoryMessages.FromCatalogue.InventoryItem(session.State.EquipmentItems[pieza.Uid])));
+                    InventoryMessages.FromCatalogue.InventoryItem(state.EquipmentItems[pieza.Uid])));
             }
 
             // The alterations and the bonus slots, one fight on: the whole list with the counts
             // brought down (lzp), the slots' items (iuj, or ium when spent), and the lzo with its
             // «Has perdido la alteración» for each spent -- the larva race's order, before the kub.
-            await AlterationHandler.AfterFightAsync(SessionContext.Current, gane);
+            await AlterationHandler.AfterFightAsync(session, won);
 
             // Mulic's loan (Brakmar 32) lasts one fight, including a defeat.
             // Only the equipped copy breaks. A spare in the bag must survive.
@@ -15008,17 +14969,17 @@ namespace Jondo.Unity.Server.Handlers
                 await session.SendAsync(new Game.ObjectDeletedEvent(checked((int)bow.Uid)));
             }
 
-            Program.LogDebug($"[Fight] Share: {xpGained} experience (total {GameState.Experience}, " +
-                             $"level {GameState.CharacterLevel}), {kamas} kamas and {loot.Count} kind(s) of item.");
+            Program.LogDebug($"[Fight] Share: {xpGained} experience (total {state.Experience}, " +
+                             $"level {state.CharacterLevel}), {kamas} kamas and {loot.Count} kind(s) of item.");
 
             // What losing costs, against monsters (FightDefeat.cs): the energy, half the life, and
             // the saved Zaap to use if there is no more specific destination. Apply the penalties
             // before the kub, which shows the energy and life.
             // And a win in the same fights keeps the life it ended with (1 for a fallen winner);
             // the fights that cost nothing to lose -- challenge, koliseo, dream -- give it back whole.
-            var defeat = !gane && DefeatCostsIn(fight) ? ApplyDefeat(fight.RoleplayMapId) : null;
-            if (gane && DefeatCostsIn(fight)) ApplyVictory(fight);
-            else if (defeat == null) Managers.RestingLife.Clear(GameState.CharacterId);
+            var defeat = !won && DefeatCostsIn(fight) ? ApplyDefeat(session, fight.RoleplayMapId) : null;
+            if (won && DefeatCostsIn(fight)) ApplyVictory(session, fight);
+            else if (defeat == null) Managers.RestingLife.Clear(yo);
 
             // The character's sheet again, otherwise the client keeps the FIGHT one on returning
             // to the map: it came out with the action points left at the end -- four -- and with
@@ -15028,12 +14989,12 @@ namespace Jondo.Unity.Server.Handlers
             // through "kri", and that does not exist: zero appearances in the 295 captures of all
             // the folders, against 672 of kub. So the packet went out from here and the client
             // never picked it up, and that is why the previous fix changed nothing.
-            await CharacteristicsMessages.Live.SendAsync(SessionContext.Current);
+            await CharacteristicsMessages.Live.SendAsync(session);
 
             // "Has perdido 2000 puntos de energía.", right behind that kub in the Pandala and
             // Dopeul defeats. With nothing lost -- the gauge already at its last point -- there is
             // no capture, and nothing is said.
-            if (defeat != null && defeat.EnergyLost > 0 && !EpicMode.IsDead(GameState.CharacterId))
+            if (defeat != null && defeat.EnergyLost > 0 && !EpicMode.IsDead(yo))
             {
                 await session.SendAsync(new Game.TextInformationEvent(Game.TextInformationType.TextInformationMessage,
                     InfoMessages.EnergyLost, [defeat.EnergyLost.ToString()]));
@@ -15053,8 +15014,8 @@ namespace Jondo.Unity.Server.Handlers
             // new one in its place.
             if (won && fight.Reglas.BorraElGrupoAlGanar && SettlesTheGroup(fight))
             {
-                long muerto = GameState.CurrentFightMobId != 0
-                    ? GameState.CurrentFightMobId
+                long muerto = state.CurrentFightMobId != 0
+                    ? state.CurrentFightMobId
                     : fight.DefenderLeaderId;
                 var gateGroup = MobSpawnManager.GetMobGroupById(muerto);
                 bool retreating = MobSpawnManager.RemoveDefeatedGroup(fight.RoleplayMapId, muerto,
@@ -15090,21 +15051,26 @@ namespace Jondo.Unity.Server.Handlers
                     }
                 }
             }
-            GameState.CurrentFightMobId = 0;
+            state.CurrentFightMobId = 0;
 
             // And the NPC who only comes out once the monsters of his map are beaten (wanderers.json):
             // everybody who won carries his own mark of it.
             if (won)
                 foreach (int mark in Managers.NpcWanderers.Won(fight.RoleplayMapId, session.CharacterId,
                              fight.Rojo.Where(m => m.IsMonster && !m.EsInvocado && !m.IsAlive).Select(m => m.MonsterId)))
-                    if (Network.SessionContext.State.ElementsUsed.Add(mark))
-                        DatabaseManager.RememberElement(GameState.CharacterId, mark);
+                    if (state.ElementsUsed.Add(mark))
+                        DatabaseManager.RememberElement(yo, mark);
 
             // And back to the map he left from, since the arena one is an instance.
-            long back = Network.SessionContext.State.RoleplayMapId != 0
-                ? Network.SessionContext.State.RoleplayMapId
-                : fight.RoleplayMapId;
+            long back = state.RoleplayMapId != 0 ? state.RoleplayMapId : fight.RoleplayMapId;
             LeaveFight(session);
+
+            void ReturnTo(long map, int cell)
+            {
+                back = state.MapId = map;
+                state.CellId = cell;
+                DatabaseManager.SaveCharacter(state);
+            }
 
             long dungeonEntrance = 0;
             if (fight.Reglas.AvanzaDeSala && (won || defeat != null))
@@ -15113,65 +15079,51 @@ namespace Jondo.Unity.Server.Handlers
             // A loser returns to the dungeon entrance or the saved Zaap. LeaveFight has restored
             // the combat's roleplay map, so set the destination here before sending the new map.
             if (defeat != null
-                && !Managers.Jail.IsJailed(Network.SessionContext.State.CharacterId)
-                && !ConquestHandler.StaysAsTomb(fight, Network.SessionContext.State.CharacterId))
+                && !Managers.Jail.IsJailed(yo)
+                && !ConquestHandler.StaysAsTomb(fight, yo))
             {
                 bool atDungeon = dungeonEntrance != 0 && MapManager.GetMapInfo(dungeonEntrance) != null;
                 long destination = atDungeon ? dungeonEntrance : defeat.SavePointMap;
                 if (MapManager.GetMapInfo(destination) != null)
                 {
-                    back = destination;
-                    Network.SessionContext.State.MapId = destination;
-                    Network.SessionContext.State.CellId = atDungeon
+                    ReturnTo(destination, atDungeon
                         ? MapManager.GetNearestWalkableCell(destination, TeleportHandler.MapCentre)
-                        : defeat.SavePointCell;
-                    DatabaseManager.SaveCurrentCharacter();
+                        : defeat.SavePointCell);
                 }
             }
 
             // A defeat the quest scripts: the cell he is thrown into, not his save point.
-            if (!alliesAlive && fight.LoseMapId != 0 && MapManager.GetMapInfo(fight.LoseMapId) != null)
+            if (!won && fight.LoseMapId != 0 && MapManager.GetMapInfo(fight.LoseMapId) != null)
             {
-                back = fight.LoseMapId;
-                Network.SessionContext.State.MapId = fight.LoseMapId;
-                Network.SessionContext.State.CellId = MapManager.GetNearestWalkableCell(fight.LoseMapId,
-                    fight.LoseCellId != 0 ? fight.LoseCellId : TeleportHandler.MapCentre);
-                DatabaseManager.SaveCurrentCharacter();
+                ReturnTo(fight.LoseMapId, MapManager.GetNearestWalkableCell(fight.LoseMapId,
+                    fight.LoseCellId != 0 ? fight.LoseCellId : TeleportHandler.MapCentre));
             }
 
             // Lost inside the Gigalodón: back to the top of the abyss, without the treasures he
             // carried, rather than to his save point (the guides).
             if (defeat != null)
             {
-                long top = await Managers.GuildRaidManager.DefeatedAsync(stream, GameState.CharacterId, fight.RoleplayMapId);
+                long top = await Managers.GuildRaidManager.DefeatedAsync(session, fight.RoleplayMapId);
                 if (top > 0 && MapManager.GetMapInfo(top) != null)
-                {
-                    back = top;
-                    Network.SessionContext.State.MapId = top;
-                    Network.SessionContext.State.CellId = MapManager.GetNearestWalkableCell(top, TeleportHandler.MapCentre);
-                    DatabaseManager.SaveCurrentCharacter();
-                }
+                    ReturnTo(top, MapManager.GetNearestWalkableCell(top, TeleportHandler.MapCentre));
             }
 
             // An NPC's fight that is won somewhere else: the trap room whose floor gave way. Decided
             // here, before the jru names the map, for the same reason as a dungeon's below.
-            if (alliesAlive && fight.WinMapId != 0 && (fight.WinMapId != back || fight.WinCellId > 0) &&
+            if (won && fight.WinMapId != 0 && (fight.WinMapId != back || fight.WinCellId > 0) &&
                 MapManager.GetMapInfo(fight.WinMapId) != null)
             {
-                back = fight.WinMapId;
-                Network.SessionContext.State.MapId = fight.WinMapId;
-                Network.SessionContext.State.CellId = MapManager.GetNearestWalkableCell(fight.WinMapId,
-                    fight.WinCellId != 0 ? fight.WinCellId : TeleportHandler.MapCentre);
-                DatabaseManager.SaveCurrentCharacter();
+                ReturnTo(fight.WinMapId, MapManager.GetNearestWalkableCell(fight.WinMapId,
+                    fight.WinCellId != 0 ? fight.WinCellId : TeleportHandler.MapCentre));
             }
 
             // And what the quest tells of the end: the sacrifice's own words, or the win's.
-            int endMessage = !alliesAlive ? 0 : fight.Sacrificed ? fight.SacrificeMessage : fight.WinMessage;
+            int endMessage = !won ? 0 : fight.Sacrificed ? fight.SacrificeMessage : fight.WinMessage;
             if (endMessage != 0)
                 await session.SendAsync(InfoMessages.Message(endMessage));
             // The ally who died in his place no longer follows him.
-            if (alliesAlive && fight.Sacrificed && fight.SacrificeTakes != 0)
-                await Managers.QuestFollowers.TakeAsync(stream, fight.SacrificeTakes, 1);
+            if (won && fight.Sacrificed && fight.SacrificeTakes != 0)
+                await Managers.QuestFollowers.TakeAsync(session.Stream, fight.SacrificeTakes, 1);
 
             // Was the fight inside a dungeon? Winning moves to the next room, its post-boss room,
             // or outside. It is decided HERE and not after this is over, because the jru below
@@ -15181,31 +15133,24 @@ namespace Jondo.Unity.Server.Handlers
             // Both things have to be touched, `back` and the state, because `back` was read before
             // LeaveFight() wiped the roleplay map. Changing only one leaves the client loading a
             // map and the server believing it is on another.
-            if (alliesAlive && fight.Reglas.AvanzaDeSala)
+            if (won && fight.Reglas.AvanzaDeSala)
             {
                 var (enLaMazmorra, casillaDeLlegada) = DungeonHandler.AfterAWinIn(session.CharacterId, back);
                 if (enLaMazmorra != 0 && enLaMazmorra != back &&
                     MapManager.GetMapInfo(enLaMazmorra) != null)
                 {
-                    back = enLaMazmorra;
-                    Network.SessionContext.State.MapId = enLaMazmorra;
-                    Network.SessionContext.State.CellId =
-                        MapManager.GetNearestWalkableCell(enLaMazmorra, casillaDeLlegada);
-                    DatabaseManager.SaveCurrentCharacter();
+                    ReturnTo(enLaMazmorra, MapManager.GetNearestWalkableCell(enLaMazmorra, casillaDeLlegada));
                 }
             }
 
             // A fight in a dream's room decides the dream: won at its end, lost without an arena.
             // Decided here, before the jru below names the map, for the same reason as a dungeon.
-            var (fueraDelSueno, casillaFuera, avisoDelSueno, suenoAcabado, resultadoDelSueno) = DreamHandler.AfterTheFight(session, fight, alliesAlive);
+            var (fueraDelSueno, casillaFuera, avisoDelSueno, suenoAcabado, resultadoDelSueno) = DreamHandler.AfterTheFight(session, fight, won);
             if (fueraDelSueno != 0 && fueraDelSueno != back && MapManager.GetMapInfo(fueraDelSueno) != null)
             {
-                back = fueraDelSueno;
-                Network.SessionContext.State.MapId = fueraDelSueno;
-                Network.SessionContext.State.CellId = casillaFuera > 0
+                ReturnTo(fueraDelSueno, casillaFuera > 0
                     ? casillaFuera
-                    : MapManager.GetNearestWalkableCell(fueraDelSueno, TeleportHandler.MapCentre);
-                DatabaseManager.SaveCurrentCharacter();
+                    : MapManager.GetNearestWalkableCell(fueraDelSueno, TeleportHandler.MapCentre));
             }
 
             // If this was a dream room, the state has changed -- the room is done and the points
@@ -15231,14 +15176,14 @@ namespace Jondo.Unity.Server.Handlers
             // Regeneration begins again, right behind the roleplay context: "kml kmp ktz" in all
             // 143 captures of it. The world entry replays the captured one; here it is built.
             await session.SendAsync(new Game.LifePointsRegenBeginEvent(ConnectionProtocol.RegenerationRateNow()));
-            Network.SessionContext.State.RegenerationStartedUtc = DateTime.UtcNow;
+            state.RegenerationStartedUtc = DateTime.UtcNow;
 
             await session.SendAsync(new Game.MapCurrentEvent(back));
             await session.SendAsync(ServerTimeMessages.Snapshot());
-            await Network.EntryEnvironmentMessages.SendDiscoveredAsync(Network.SessionContext.Current, back);
+            await Network.EntryEnvironmentMessages.SendDiscoveredAsync(session, back);
 
             Program.LogDebug($"[Fight] Fight #{fight.FightId} is over: " +
-                             $"{(alliesAlive ? "victory" : "defeat")}. Back to map {back}.");
+                             $"{(won ? "victory" : "defeat")}. Back to map {back}.");
         }
 
         /// <summary>What casting something costs when it is not known: a spell's ordinary cost.</summary>
@@ -15694,14 +15639,14 @@ namespace Jondo.Unity.Server.Handlers
         /// Prospecting multiplies a row's chance as the client's tooltips do, from ×1 to ×2.5
         /// (<see cref="DropMultiplier"/>), but for the rows that say it does not.
         /// </summary>
-        private static Dictionary<int, int> RollFightLoot(FightInstance fight, int extra,
+        private static Dictionary<int, int> RollFightLoot(GameSession session, FightInstance fight, int extra,
                                                           out List<PlayerItem> caidos)
         {
             var perfect = new List<Managers.RandomLoot.Drop>();
-            var loot = RollLoot(fight, extra, perfect);
-            Managers.GuildRaidManager.ShareFightSalt(fight.FightId, new Dictionary<long, Dictionary<int, int>> { [GameState.CharacterId] = loot },
+            var loot = RollLoot(session, fight, extra, perfect);
+            Managers.GuildRaidManager.ShareFightSalt(fight.FightId, new Dictionary<long, Dictionary<int, int>> { [session.CharacterId] = loot },
                 PayingMonsters(fight).Select(m => m.MonsterId), TirarPorcentaje);
-            EntregarBotin(Managers.GuildRaidManager.ForTheBag(GameState.CharacterId, loot), out caidos, perfect);
+            EntregarBotin(session, loot, out caidos, perfect);
             return loot;
         }
 
@@ -15713,7 +15658,7 @@ namespace Jondo.Unity.Server.Handlers
         /// criterion makes it his alone -- a quest's item (<see cref="CriterionBindsToWinner"/>) -- is
         /// also counted in <paramref name="own"/>: kept by the character who earned it.
         /// </summary>
-        private static Dictionary<int, int> RollLoot(FightInstance fight, int extra,
+        internal static Dictionary<int, int> RollLoot(GameSession session, FightInstance fight, int extra,
                                                      List<Managers.RandomLoot.Drop> perfect = null,
                                                      Dictionary<int, int> own = null)
         {
@@ -15724,7 +15669,7 @@ namespace Jondo.Unity.Server.Handlers
                 own.TryGetValue(item, out int had);
                 own[item] = had + 1;
             }
-            var session = SessionContext.Current;
+            using var context = SessionContext.Push(session); // Area-dependent alterations used by prospecting.
             var worn = Managers.Equipment.WornTemplates(session);
             bool inDungeon = DungeonManager.IsRoom(fight.RoleplayMapId);
             bool? rollResources = null;
@@ -15735,7 +15680,7 @@ namespace Jondo.Unity.Server.Handlers
             double prospecting = DropMultiplier(ProspectingOf(session));
             // The anomaly fragments: where the fight is and the side's elixir (Managers.AnomalyLoot).
             var (inAnomalyRoom, inAnomalyZone) = Managers.AnomalyLoot.WhereFought(fight.RoleplayMapId);
-            int sideElixir = inAnomalyRoom || inAnomalyZone ? Managers.AnomalyLoot.SideElixir(fight, GameState.CharacterId) : 0;
+            int sideElixir = inAnomalyRoom || inAnomalyZone ? Managers.AnomalyLoot.SideElixir(fight, session.CharacterId) : 0;
 
             // Loot and experience must count the same original group after a revival.
             foreach (var monster in PayingMonsters(fight))
@@ -15804,7 +15749,7 @@ namespace Jondo.Unity.Server.Handlers
                 {
                     // A quest's item to whoever is on it.
                     if (drop.ObjectId == captive) continue;
-                    if (!SeLoLleva(fight, drop.ReceiverCriterion, Held, monster.MonsterId)) continue;
+                    if (!SeLoLleva(session, fight, drop.ReceiverCriterion, Held, monster.MonsterId)) continue;
 
                     // Prospecting first, as the tooltip: «obtention de base» times its multiplier; and
                     // the zone's bonus, another multiplier, where nothing is to modify it either.
@@ -15836,7 +15781,7 @@ namespace Jondo.Unity.Server.Handlers
                     // The shared salt roll happens once after the winners' individual loot.
                     if (drop.ObjectId == Jondo.Unity.World.Content.Luminomachine.SaltItem &&
                         GuildRaidManager.SharedSalt36(session.CharacterId)) continue;
-                    if (!SeLoLleva(fight, drop.ReceiverCriterion, Held, monster.MonsterId)) continue;
+                    if (!SeLoLleva(session, fight, drop.ReceiverCriterion, Held, monster.MonsterId)) continue;
 
                     double probabilidad = extra > 0
                         ? Math.Min(100.0, drop.PercentDrop * (100.0 + extra) / 100.0)
@@ -15861,7 +15806,7 @@ namespace Jondo.Unity.Server.Handlers
                 foreach (var drop in Enumerable.Repeat(Managers.QuestFightDrops.All, passes).SelectMany(t => t))
                 {
                     if (!drop.From(monster.MonsterId)) continue;
-                    if (!SeLoLleva(fight, drop.Criterion, Held, monster.MonsterId)) continue;
+                    if (!SeLoLleva(session, fight, drop.Criterion, Held, monster.MonsterId)) continue;
 
                     double probabilidad = extra > 0
                         ? Math.Min(100.0, drop.Percent * (100.0 + extra) / 100.0)
@@ -15913,7 +15858,7 @@ namespace Jondo.Unity.Server.Handlers
 
             if (OsatopiaSeason.Enabled && PayingMonsters(fight).Any())
                 OsatopiaSeason.RollDaily(session, loot, own, Random.Shared);
-            NpcHarvests.RollReward(GameState.CharacterId, fight.FightId, loot, own);
+            NpcHarvests.RollReward(session.CharacterId, fight.FightId, loot, own);
             return loot;
         }
 
@@ -15943,12 +15888,13 @@ namespace Jondo.Unity.Server.Handlers
         /// The own table asks the fight's letters too: the Purple Dawn champion's temporal loops
         /// drop on «HA=51|HS=3384|HA=52|HS=3385», an elixir's state, which only the fight knows.
         /// </remarks>
-        internal static bool SeLoLleva(FightInstance fight, string criterion, Func<int, int> held = null, int monsterId = 0)
+        internal static bool SeLoLleva(GameSession session, FightInstance fight, string criterion, Func<int, int> held = null, int monsterId = 0)
         {
             if (string.IsNullOrWhiteSpace(criterion)) return true;
-            var raid = Managers.GuildRaidManager.ResolverFor(GameState.CharacterId);
-            long mapId = fight.RoleplayMapId != 0 ? fight.RoleplayMapId : GameState.MapId;
-            var me = fight.Buscar(GameState.CharacterId);
+            using var context = SessionContext.Push(session); // PlayerCriteria also evaluates legacy quest and achievement facts.
+            var raid = Managers.GuildRaidManager.ResolverFor(session.CharacterId);
+            long mapId = fight.RoleplayMapId != 0 ? fight.RoleplayMapId : session.MapId;
+            var me = fight.Buscar(session.CharacterId);
             var player = Managers.PlayerCriteria.ResolverFor(mapId, held, monsterId,
                 playerAlive: me?.IsAlive, soulStoneFight: fight.SoulStoneFight);
             int? sideElixir = null;
@@ -15959,7 +15905,7 @@ namespace Jondo.Unity.Server.Handlers
                 if (Managers.AnomalyLoot.ElixirNamed(condition.Code, (long)condition.Value) is int named
                     && condition.Operator is '=' or '!')
                 {
-                    sideElixir ??= Managers.AnomalyLoot.SideElixir(fight, GameState.CharacterId);
+                    sideElixir ??= Managers.AnomalyLoot.SideElixir(fight, session.CharacterId);
                     return (sideElixir == named) == (condition.Operator == '=')
                         ? Jondo.Unity.World.Content.Answer.True : Jondo.Unity.World.Content.Answer.False;
                 }
@@ -15987,7 +15933,7 @@ namespace Jondo.Unity.Server.Handlers
         /// hand out items and only one refreshing the views is the known way for the loot to be stored
         /// fine in the database and the player not to see it.
         ///
-        /// There are two views of the inventory: <c>GameState</c> is the session state's, and the one
+        /// There are two views of the inventory: the session state's inventory snapshot, and the one
         /// InventoryMessages reads to build the ivx is the session's equipment cache. Refreshing only the first
         /// left the second with the old one until the next login -- 73 Jondo Coin in CharacterItems and
         /// not one on screen.
@@ -15995,9 +15941,10 @@ namespace Jondo.Unity.Server.Handlers
         /// All at once and not one by one: each AddItemToInventory loaded the whole inventory to see
         /// whether the item was already there, so five different items were five reads.
         /// </remarks>
-        private static void EntregarBotin(Dictionary<int, int> loot, out List<PlayerItem> caidos,
+        private static void EntregarBotin(GameSession session, Dictionary<int, int> share, out List<PlayerItem> caidos,
                                           IReadOnlyList<Managers.RandomLoot.Drop> perfect = null)
         {
+            var loot = Managers.GuildRaidManager.ForTheBag(session.CharacterId, share);
             // What is worn -- equipment, a dofus, a pet, a cosmetic -- drops as pieces of its own,
             // each with its effects rolled as a crafted one is (Forgemagic.Roll), or at its best with
             // an exo for the random loot's perfect pieces. Stacked with no effects, as it went
@@ -16013,7 +15960,7 @@ namespace Jondo.Unity.Server.Handlers
             var toSlots = loot.Keys.Where(gid => Managers.BonusSlots.IsSlotType(DatabaseManager.GetItemTemplateType(gid))).ToList();
             foreach (int gid in toSlots)
             {
-                Network.SessionContext.State.PendingSlotItems.Add(gid);
+                session.State.PendingSlotItems.Add(gid);
                 Program.LogDebug($"[FightHandler] Loot: item {gid} goes to its slot once back on the map.");
             }
             if (toSlots.Count > 0) loot = loot.Where(kv => !toSlots.Contains(kv.Key)).ToDictionary(kv => kv.Key, kv => kv.Value);
@@ -16027,7 +15974,7 @@ namespace Jondo.Unity.Server.Handlers
                 {
                     for (int n = 0; n < kv.Value; n++)
                     {
-                        var brain = DatabaseManager.AddPieceToInventory(GameState.CharacterId, kv.Key, dated);
+                        var brain = DatabaseManager.AddPieceToInventory(session.CharacterId, kv.Key, dated);
                         if (brain != null) pieces.Add(brain);
                     }
                     continue;
@@ -16044,14 +15991,14 @@ namespace Jondo.Unity.Server.Handlers
                     int exo = at >= 0 ? exos[at].Exo : 0;
                     if (at >= 0) exos.RemoveAt(at);
                     var effects = Managers.RandomLoot.EffectsOf(template, exo, Random.Shared);
-                    var piece = DatabaseManager.AddPieceToInventory(GameState.CharacterId, kv.Key,
+                    var piece = DatabaseManager.AddPieceToInventory(session.CharacterId, kv.Key,
                                                                     Managers.Forgemagic.Serialize(effects));
                     if (piece != null) pieces.Add(piece);
                     if (exo != 0)
                         Program.LogDebug($"[FightHandler] Loot: a perfect item {kv.Key} with an exo {exo}.");
                 }
             }
-            caidos = DatabaseManager.AddItemsToInventory(GameState.CharacterId, stacked);
+            caidos = DatabaseManager.AddItemsToInventory(session.CharacterId, stacked);
             caidos.AddRange(pieces);
             // Only what reached the bag: an item the base refused is not «added», and said so.
             var llegaron = caidos.GroupBy(p => p.ItemId).ToDictionary(g => g.Key, g => g.Count());
@@ -16064,12 +16011,11 @@ namespace Jondo.Unity.Server.Handlers
                     Program.LogDebug($"[FightHandler] Loot: item {kv.Key} x{kv.Value} added to the inventory.");
                 else
                     Console.WriteLine($"[FightHandler] Loot: item {kv.Key} x{kv.Value} could NOT be put in the inventory " +
-                                      $"of {GameState.CharacterId}.");
+                                      $"of {session.CharacterId}.");
             }
 
             if (loot.Count == 0) return;
 
-            var session = SessionContext.Current;
             session.State.SetInventory(DatabaseManager.LoadInventory(session.CharacterId));
 
             foreach (var pieza in caidos)

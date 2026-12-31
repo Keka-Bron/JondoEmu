@@ -34,14 +34,14 @@ namespace Jondo.Unity.Tests.World
                 var me = new Fighter { Id = session.State.CharacterId, MaxHP = 100, CurrentHP = 100 };
                 fight.AddPlayer(me);
 
-                Assert.False(FightHandler.SeLoLleva(fight, FragmentCriterion));   // no elixir
+                Assert.False(FightHandler.SeLoLleva(session, fight, FragmentCriterion));   // no elixir
                 me.Buffs.PonerEstado(3383);
-                Assert.True(FightHandler.SeLoLleva(fight, FragmentCriterion));
+                Assert.True(FightHandler.SeLoLleva(session, fight, FragmentCriterion));
 
                 var elsewhere = new FightInstance(9_400_002, 191105026);
                 elsewhere.AddPlayer(me);
-                Assert.False(FightHandler.SeLoLleva(elsewhere, FragmentCriterion));   // not an anomaly
-                Assert.True(FightHandler.SeLoLleva(elsewhere, "Az=0"));
+                Assert.False(FightHandler.SeLoLleva(session, elsewhere, FragmentCriterion));   // not an anomaly
+                Assert.True(FightHandler.SeLoLleva(session, elsewhere, "Az=0"));
             }
         }
 
@@ -66,10 +66,10 @@ namespace Jondo.Unity.Tests.World
                 ally.Buffs.PonerEstado(3385);
 
                 Assert.Equal(3, AnomalyLoot.SideElixir(fight, me.Id));
-                Assert.True(FightHandler.SeLoLleva(fight, "HA=51|HS=3384|HA=52|HS=3385"));   // 5 %
-                Assert.False(FightHandler.SeLoLleva(fight, "HA=50|HS=3383"));                 // 3 %: not the strongest
-                Assert.False(FightHandler.SeLoLleva(fight, "HA!50&HS!3383&HA!51&HS!3384&HA!52&HS!3385"));   // 1 %
-                Assert.True(FightHandler.SeLoLleva(fight, "HA=52|HS=3385"));                  // the relic's 0.5 %
+                Assert.True(FightHandler.SeLoLleva(session, fight, "HA=51|HS=3384|HA=52|HS=3385"));   // 5 %
+                Assert.False(FightHandler.SeLoLleva(session, fight, "HA=50|HS=3383"));                 // 3 %: not the strongest
+                Assert.False(FightHandler.SeLoLleva(session, fight, "HA!50&HS!3383&HA!51&HS!3384&HA!52&HS!3385"));   // 1 %
+                Assert.True(FightHandler.SeLoLleva(session, fight, "HA=52|HS=3385"));                  // the relic's 0.5 %
             }
         }
 
