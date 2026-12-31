@@ -1039,12 +1039,12 @@ namespace Jondo.Unity.Server.Network
             var candidates = mark == null ? new List<int> { to }
                 : mark.Casillas.Where(c => !fight.Todos.Any(f => f.IsAlive && f.CellId == c))
                       .OrderBy(c => Jondo.Unity.World.Maps.MapGeometry.Distance(who.CellId, c)).Take(6).ToList();
-            var lines = RunInSession(session, async stream =>
+            var lines = RunInSession(session, async _ =>
             {
                 foreach (int cell in candidates)
                 {
                     to = cell;
-                    if (walked = await FightHandler.TestWalkAsync(stream, fight, who, cell)) break;
+                    if (walked = await FightHandler.TestWalkAsync(session, fight, who, cell)) break;
                 }
             });
             var changes = fight.Todos.Where(f => before.ContainsKey(f.Id)).Select(f => new

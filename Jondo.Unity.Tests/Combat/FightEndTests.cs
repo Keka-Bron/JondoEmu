@@ -193,7 +193,7 @@ namespace Jondo.Unity.Tests.Combat
             await FightHandler.TestKillAsync(null!, fight, bot, human);
 
             Assert.False(bot.IsAlive);
-            Assert.True(await FightHandler.TestSettleAfterAKillAsync(null!, fight));
+            Assert.True(await FightHandler.TestSettleAfterAKillAsync(GameSession.SinSocket(), fight));
             Assert.NotEqual(0, fight.FinPendiente);
         }
 

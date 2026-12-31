@@ -112,13 +112,12 @@ namespace Jondo.Unity.Tests.Combat
         /// socket. Any other doing so is skipping the recipient rule.
         /// </summary>
         /// <remarks>
-        /// The spell bar belongs to its recipient; appearance updates need a fight to broadcast.
+        /// The spell bar belongs to its recipient.
         /// </remarks>
         private static readonly string[] VistaDeUnaPersona =
         {
             "SendFightEntryAsync", "TerminarParaUnoAsync",
             "RefreshPlayerSpellBarAsync",
-            "AnnounceAppearanceAsync",
             // FightJoin.cs: the jqz behind the jss of the one loading a map, the answer to the
             // party window's switch of the one who clicked it, and the way back of the one who
             // leaves the placement -- all three are one person's own view.

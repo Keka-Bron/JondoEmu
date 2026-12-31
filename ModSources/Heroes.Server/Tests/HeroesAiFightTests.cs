@@ -256,8 +256,7 @@ public sealed class HeroesAiFightTests(ITestOutputHelper output)
         Assert.False(FightHandler.FitsTheSummonLimit(fight, hero, 8070, 3));
         Assert.Same(summon, fight.CurrentFighter);
         int lifeBeforeSummon = enemy.CurrentHP;
-        using (SessionContext.Push(world.Pipe.Session))
-            await FightHandler.ConfirmAsync(world.Pipe.ToClient);
+        await FightHandler.ConfirmAsync(world.Pipe.Session, fight);
         fight.CancelTurnTimer();
         await FightHandler.RefreshCompanionAutomationAsync(world.Pipe.Session).WaitAsync(TimeSpan.FromSeconds(20));
         await world.AwaitTurnEnd(summon.Id);

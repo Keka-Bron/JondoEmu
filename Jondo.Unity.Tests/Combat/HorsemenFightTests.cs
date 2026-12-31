@@ -203,7 +203,7 @@ namespace Jondo.Unity.Tests.Combat
                         var taken = s.Fight.Todos.Where(f => f.IsAlive).Select(f => f.CellId).ToHashSet();
                         int away = MapManager.WalkableCells[Map].First(c => !taken.Contains(c)
                             && MapGeometry.Distance(c, walker.CellId) == 1 && MapGeometry.Distance(c, rider.CellId) == 2);
-                        await FightHandler.TestWalkAsync(null, s.Fight, walker, away);
+                        await FightHandler.TestWalkAsync(Server.Network.GameSession.SinSocket(), s.Fight, walker, away);
                         break;
                 }
                 Show(s, $"{monster}: time {i + 1}");

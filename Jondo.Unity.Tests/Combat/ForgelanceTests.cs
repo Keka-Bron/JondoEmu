@@ -166,7 +166,7 @@ namespace Jondo.Unity.Tests.Combat
             var fight = Board(owner, ally);
             await using var a = await PortalTests.Wire.Open(owner.Id);
             await using var b = await PortalTests.Wire.Open(ally.Id);
-            await FightHandler.AnnounceAppearanceAsync(a.Session.Stream, owner, 2061, fight);
+            await FightHandler.AnnounceAppearanceAsync(fight, owner, 2061);
             foreach (var wire in new[] { a, b })
             {
                 var frame = Assert.Single(await wire.Drain());

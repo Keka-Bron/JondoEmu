@@ -490,7 +490,7 @@ namespace Jondo.Unity.Server.Network
                 .OrderBy(c => MapGeometry.Distance(c, me.CellId)).DefaultIfEmpty(-1).First();
             if (beside >= 0)
             {
-                RunInSession(session, async stream => await FightHandler.TestWalkAsync(stream, fight, me, beside));
+                RunInSession(session, _ => FightHandler.TestWalkAsync(session, fight, me, beside));
                 Pause();
                 sc.Check("walked to a cell beside its lance, the Forgelance is in reach of it (3589)", me.Buffs.TieneEstado(3589),
                          $"on {me.CellId} beside the lance on {lance.CellId}: {States()}");
@@ -552,7 +552,7 @@ namespace Jondo.Unity.Server.Network
                 {
                     PutAll(session, fight, (foe, beside));
                     life = foe.CurrentHP;
-                    RunInSession(session, async stream => await FightHandler.TestWalkAsync(stream, fight, foe, trapCell));
+                    RunInSession(session, _ => FightHandler.TestWalkAsync(session, fight, foe, trapCell));
                     Pause();
                     // «Las trampas se activan cuando una entidad cae ... en la casilla en cuestión.»
                     sc.Check("a foe walking onto the trap sets it off and is hurt", foe.CurrentHP < life, $"life {life} -> {foe.CurrentHP}");
@@ -933,7 +933,7 @@ namespace Jondo.Unity.Server.Network
             if (!PutAll(session, fight, (foe, Cell(4)))) { sc.Check("the foe on the row by the first trap", false, $"foe on {foe.CellId}"); return; }
             if (pinned) GiveState(fight, me, foe, Indesplazable, 2);
             int life = foe.CurrentHP;
-            RunInSession(session, async stream => await FightHandler.TestWalkAsync(stream, fight, foe, Cell(3)));
+            RunInSession(session, _ => FightHandler.TestWalkAsync(session, fight, foe, Cell(3)));
             Pause();
             bool firstGone = !fight.Glifos.Contains(first), secondGone = !fight.Glifos.Contains(second);
             sc.Check("walking onto the first trap's arm sets it off and hurts him", firstGone && foe.CurrentHP < life,
@@ -1341,7 +1341,7 @@ RunInSession(session, _ => FightHandler.TestClearPortalsAsync(fight));
                     // laid through it just now.
                     var chain = fight.Portales.Chain(first, fight.OccupantOf);
                     int exit = chain.Count > 1 ? chain[chain.Count - 1].Cell : b;
-                    RunInSession(session, async stream => await FightHandler.TestWalkAsync(stream, fight, foe, a));
+                    RunInSession(session, _ => FightHandler.TestWalkAsync(session, fight, foe, a));
                     Pause();
                     sc.Check("walking onto a portal, he comes out of the chain's last one", foe.CellId == exit,
                              $"on {foe.CellId} (walked onto {a}, the chain ends on {exit})");
@@ -1622,7 +1622,7 @@ RunInSession(session, _ => FightHandler.TestClearPortalsAsync(fight));
                 {
                     PutAt(session, fight, foe, beside);
                     int life = foe.CurrentHP;
-                    RunInSession(session, async stream => await FightHandler.TestWalkAsync(stream, fight, foe, into));
+                    RunInSession(session, _ => FightHandler.TestWalkAsync(session, fight, foe, into));
                     sc.Check("a foe walking into the wall is hurt", foe.CurrentHP < life,
                              $"foe {foe.Id} from {beside} to {foe.CellId}: life {life} -> {foe.CurrentHP}");
                 }

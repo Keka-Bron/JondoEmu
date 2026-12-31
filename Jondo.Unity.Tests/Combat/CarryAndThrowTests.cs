@@ -125,7 +125,7 @@ namespace Jondo.Unity.Tests.Combat
             public async Task ConfirmAsync()
             {
                 foreach (var pipe in new[] { PandaPipe, MatePipe })
-                    using (SessionContext.Push(pipe.Session)) await FightHandler.ConfirmAsync(pipe.ToClient);
+                    await FightHandler.ConfirmAsync(pipe.Session, Fight);
             }
 
             public async Task CastAsync(int spell, int cell)
@@ -148,7 +148,7 @@ namespace Jondo.Unity.Tests.Combat
             public async Task PassAsync()
             {
                 var who = Fight.CurrentFighter;
-                using (SessionContext.Push(PipeOf(who).Session)) await FightHandler.PassTurnAsync(PipeOf(who).ToClient);
+                await FightHandler.PassTurnAsync(PipeOf(who).Session, Fight);
                 await ConfirmAsync();
             }
 

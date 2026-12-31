@@ -157,6 +157,160 @@ public sealed class FightStartupTests
     }
 
     [Fact]
+    public async Task One_sessions_lock_does_not_stop_another_fights_confirmation_or_clock()
+    {
+        using var first = new Client(9_300_901, []);
+        using var second = new Client(9_300_902, []);
+        var a = StartedFight(first, FightId);
+        var b = StartedFight(second, FightId + 1);
+        try
+        {
+            using var ambient = SessionContext.Push(first.Session);
+            Task waiting;
+            using (await first.Session.EnterTurnAsync())
+            {
+                waiting = FightHandler.AwaitTheOthersAsync(first.Session, a, 0);
+                await FightHandler.AwaitTheOthersAsync(second.Session, b, 0).WaitAsync(TimeSpan.FromSeconds(5));
+                Assert.False(b.TurnAwaitingConfirmation);
+                Assert.True(a.TurnAwaitingConfirmation);
+                Assert.False(waiting.IsCompleted);
+                await FightHandler.RunTurnClockAsync(second.Session, b, b.CurrentFighter, 1).WaitAsync(TimeSpan.FromSeconds(5));
+                Assert.Equal(1, b.TurnNumber);
+                Assert.Equal(0, a.TurnNumber);
+            }
+            await waiting.WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.False(a.TurnAwaitingConfirmation);
+            Assert.Same(first.Session, SessionContext.Actual);
+        }
+        finally
+        {
+            a.CancelTurnTimer(); b.CancelTurnTimer();
+            Active.TryRemove(a.FightId, out _); Active.TryRemove(b.FightId, out _);
+        }
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task An_expired_clock_waiting_on_the_fight_lock_cannot_pass_after_rearming_or_changing_fights(bool rearm)
+    {
+        var sent = new List<(long Recipient, GameEvent Event)>();
+        using var client = new Client(9_300_901, sent);
+        var fight = StartedFight(client, FightId);
+        try
+        {
+            await client.Request(new FightTurnReadyRequest(true));
+            Assert.False(fight.TurnAwaitingConfirmation);
+            Task expired;
+            await fight.Turno.WaitAsync();
+            try
+            {
+                expired = FightHandler.RunTurnClockAsync(client.Session, fight, fight.CurrentFighter, 1);
+                // Observe the timer acquiring the session turn before it blocks on the fight.
+                using var deadline = new System.Threading.CancellationTokenSource(TimeSpan.FromSeconds(5));
+                while (client.Session.UnoCadaVez.CurrentCount != 0) await Task.Delay(10, deadline.Token);
+                if (rearm) _ = FightHandler.RunTurnClockAsync(client.Session, fight, fight.CurrentFighter, 500);
+                else client.Session.State.FightId = FightId + 1;
+            }
+            finally { fight.Turno.Release(); }
+            await expired.WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.Equal(0, fight.TurnNumber);
+            Assert.DoesNotContain(sent, x => x.Event is FightTurnEndEvent);
+            if (rearm) Assert.NotNull(fight.TurnTimerCts);
+        }
+        finally { fight.CancelTurnTimer(); Active.TryRemove(FightId, out _); }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task An_old_timeout_cannot_open_a_replacement_fight_even_with_reused_ids(bool reuseId)
+    {
+        var sent = new List<(long Recipient, GameEvent Event)>();
+        using var client = new Client(9_300_901, sent);
+        var old = StartedFight(client, FightId);
+        var replacementId = reuseId ? FightId : FightId + 1;
+        try
+        {
+            Task waiting;
+            FightInstance replacement;
+            await old.Turno.WaitAsync();
+            try
+            {
+                waiting = FightHandler.AwaitTheOthersAsync(client.Session, old, 0);
+                Assert.False(waiting.IsCompleted);
+                Assert.Equal(0, client.Session.UnoCadaVez.CurrentCount);
+                if (reuseId) Active.TryRemove(FightId, out _);
+                replacement = StartedFight(client, replacementId);
+            }
+            finally { old.Turno.Release(); }
+            await waiting.WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.True(old.TurnAwaitingConfirmation);
+            Assert.True(replacement.TurnAwaitingConfirmation);
+            Assert.Empty(sent);
+        }
+        finally
+        {
+            old.CancelTurnTimer();
+            if (Active.TryRemove(replacementId, out var current)) current.CancelTurnTimer();
+            Active.TryRemove(FightId, out _);
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_confirmation_racing_the_timeout_cannot_open_the_auto_passed_turn_twice_or_confirm_the_next(bool timeoutFirst)
+    {
+        var sent = new List<(long Recipient, GameEvent Event)>();
+        using var first = new Client(9_300_901, sent);
+        using var second = new Client(9_300_902, sent);
+        var fight = StartedFight(first, FightId, second);
+        fight.CurrentFighter.TurnsOnTheOtherSide = 1;
+        try
+        {
+            await first.Request(new FightTurnReadyRequest(true));
+            Task Timeout() => FightHandler.AwaitTheOthersAsync(first.Session, fight, 0);
+            Task Reply() => second.Request(new FightTurnReadyRequest(true));
+            Task one, two;
+            await fight.Turno.WaitAsync();
+            try
+            {
+                one = timeoutFirst ? Timeout() : Reply();
+                two = timeoutFirst ? Reply() : Timeout();
+                Assert.False(one.IsCompleted);
+                Assert.False(two.IsCompleted);
+            }
+            finally { fight.Turno.Release(); }
+            await Task.WhenAll(one, two).WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.Equal(1, fight.TurnNumber);
+            Assert.Equal(second.Session.CharacterId, fight.CurrentFighter.Id);
+            Assert.Single(sent, x => x.Recipient == first.Session.CharacterId && x.Event is FightTurnEvent);
+            await first.Request(new FightTurnReadyRequest(true));
+            Assert.True(fight.TurnAwaitingConfirmation);
+            await second.Request(new FightTurnReadyRequest(true));
+            Assert.False(fight.TurnAwaitingConfirmation);
+        }
+        finally { fight.CancelTurnTimer(); Active.TryRemove(FightId, out _); }
+    }
+
+    private static FightInstance StartedFight(Client first, int id, Client? second = null)
+    {
+        first.Session.State.FightId = id;
+        var fight = new FightInstance(id, Arena - 1, Arena) { Reglas = FightRules.Desafio };
+        fight.AddPlayer(Player(first, 200, 1000));
+        // A player temporarily turned against their team can't keep it alive alone.
+        if (second != null) fight.AddPlayer(new Fighter { Id = id + 20_000_000, CellId = 205, MaxHP = 500, CurrentHP = 500 });
+        fight.AddOpponent(second != null ? Player(second, 300, 500) : new Fighter
+        {
+            Id = id + 10_000_000, CellId = 300, Level = 50, MaxHP = 500, CurrentHP = 500, MaxAP = 6, MaxMP = 3,
+        });
+        fight.StartFight();
+        Assert.True(Active.TryAdd(id, fight));
+        return fight;
+    }
+
+    [Fact]
     public async Task Hovering_a_challenge_in_the_fight_points_its_target_out_again_where_it_stands_now()
     {
         var sent = new List<(long Recipient, GameEvent Event)>();

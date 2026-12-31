@@ -213,12 +213,13 @@ namespace Jondo.Unity.Tests.Combat
                 prisoners[0].CellId = 129; prisoners[1].CellId = 158;
                 players[0].CellId = 157;
 
-                Assert.False(await FightHandler.TestWalkAsync(null, fight, players[0], 144));
+                var session = Server.Network.GameSession.SinSocket();
+                Assert.False(await FightHandler.TestWalkAsync(session, fight, players[0], 144));
                 Assert.Equal(157, players[0].CellId);
-                Assert.False(await FightHandler.TestWalkAsync(null, fight, prisoners[0], 143));
+                Assert.False(await FightHandler.TestWalkAsync(session, fight, prisoners[0], 143));
                 Assert.Equal(129, prisoners[0].CellId);
                 // Inside, he walks as he likes.
-                Assert.True(await FightHandler.TestWalkAsync(null, fight, prisoners[0], 144));
+                Assert.True(await FightHandler.TestWalkAsync(session, fight, prisoners[0], 144));
                 Assert.Equal(144, prisoners[0].CellId);
             }
             finally { Forget(); }
@@ -271,7 +272,7 @@ namespace Jondo.Unity.Tests.Combat
                 fight.AddOpponent(zuhul);
                 fight.StartFight();
 
-                Assert.False(await FightHandler.TestWalkAsync(null, fight, walker, 159));
+                Assert.False(await FightHandler.TestWalkAsync(Server.Network.GameSession.SinSocket(), fight, walker, 159));
                 Assert.Equal(173, walker.CellId);
                 await FightHandler.AplicarEfectosAsync(null, fight, pusher, 1, 1, walker, EffectEngine.AlLanzar,
                     walker.CellId, tirada: new[] { new SpellEffect { EffectId = 5, DiceNum = 3, TargetMask = "a,A", Triggers = "I" } });
@@ -299,7 +300,7 @@ namespace Jondo.Unity.Tests.Combat
                 // From the cell beside it, as the glyph is anywhere in the middle of the board.
                 var ground = MapManager.GetFightWalkable(fight);
                 players[0].MoverA(MapGeometry.GetNeighbors(glyphCell).First(c => ground.Contains(c) && fight.Todos.All(f => f.CellId != c)));
-                Assert.True(await FightHandler.TestWalkAsync(null, fight, players[0], glyphCell));
+                Assert.True(await FightHandler.TestWalkAsync(Server.Network.GameSession.SinSocket(), fight, players[0], glyphCell));
                 Assert.Equal(glyphCell, players[0].CellId);
                 Assert.All(pair, m => Assert.False(m.Buffs.TieneEstado(Invulnerable)));
                 foreach (var m in pair)

@@ -2076,8 +2076,7 @@ namespace Jondo.Unity.Server.Handlers
         /// the character's, on foot. Mounted, the root is the mount: a JondoBot Zobal putting on a mask
         /// got the mask's bones on its dragoturkey, and the client drew nothing at all.
         /// </summary>
-        internal static async Task AnnounceAppearanceAsync(NetworkStream stream, Fighter fighter,
-                                                          int appearance, FightInstance appearanceFight = null)
+        internal static async Task AnnounceAppearanceAsync(FightInstance fight, Fighter fighter, int appearance)
         {
             var look = LiveAppearance(fighter, onFoot: appearance != 0 || Managers.ForgelanceCombat.Is(fighter));
             if (look == null) return;
@@ -2101,10 +2100,8 @@ namespace Jondo.Unity.Server.Handlers
                 look = transformed;
             }
 
-            var currentFight = appearanceFight ?? GetCurrentFight();
             var packet = new Game.GameActionFightEvent(fighter.Id, FightProtocol.LookChanged, new Game.FightActionCaseChangeLook(new(fighter.Id, look)));
-            if (currentFight != null) await ATodosAsync(currentFight, packet);
-            else await SessionContext.Current.SendAsync(packet);
+            await ATodosAsync(fight, packet);
             Program.LogDebug($"[Fight] Look of {fighter.Id}: " +
                              (appearance == 0 ? "normal" : $"appearance {appearance}"));
         }
@@ -2113,11 +2110,13 @@ namespace Jondo.Unity.Server.Handlers
         {
             if (!GameEntryDispatch.IsAllowed(session, request) || !session.State.IsInFight) return;
             using var context = SessionContext.Push(session);
-            var fight = FightOf(session.CharacterId);
-            if (fight == null || session.State.FightId != fight.FightId) return;
+            long characterId = session.CharacterId;
+            var fight = FightById(session.State.FightId);
+            if (fight == null) return;
+            int turn = fight.TurnNumber;
             await InTurnAsync(fight, async () =>
             {
-                if (!session.State.IsInFight || session.State.FightId != fight.FightId || !ReferenceEquals(FightOf(session.CharacterId), fight)) return;
+                if (!StillParticipating(session, characterId, fight)) return;
                 if (await FinishPendingFightAsync(session, fight) || fight.State != FightState.Ongoing) return;
                 if (WaitingForWithdrawal(fight))
                 {
@@ -2127,9 +2126,9 @@ namespace Jondo.Unity.Server.Handlers
                 }
                 switch (request)
                 {
-                    case Game.FightTurnFinishRequest pass when !(pass.IsAfk && ControlApi.LongTestTurns)
+                    case Game.FightTurnFinishRequest pass when turn == fight.TurnNumber && !(pass.IsAfk && ControlApi.LongTestTurns)
                         && fight.CurrentFighter?.ControlledBy(session.CharacterId) == true:
-                        await PassTurnOfAsync(session.Stream, fight);
+                        await PassTurnAsync(session, fight);
                         break;
                     case Game.GameActionFightCastRequest cast:
                         await CastAsync(session, fight, cast.Cell, cast.SpellId, CastRefusal.Tell(session));
@@ -2184,12 +2183,14 @@ namespace Jondo.Unity.Server.Handlers
         // The packet loop holds the session turn; acquire the fight turn second, just as the clocks do.
         internal static async Task HandleCombatConfirmationAsync(GameSession session, Game.GameRequest request)
         {
-            using var context = SessionContext.Push(session);
-            if (!session.State.IsInFight || GetCurrentFight() is not { } fight || session.State.FightId != fight.FightId) return;
+            long characterId = session.CharacterId;
+            if (!session.State.IsInFight || FightById(session.State.FightId) is not { } fight) return;
+            int turn = fight.TurnNumber;
             await InTurnAsync(fight, async () =>
             {
-                if (!session.State.IsInFight || session.State.FightId != fight.FightId || !ReferenceEquals(GetCurrentFight(), fight)) return;
+                if (!StillParticipating(session, characterId, fight)) return;
                 if (fight.FinPendiente != 0 && EndingIsNotItsToShow(session, fight)) return;
+                using var context = SessionContext.Push(session); // Legacy ending and turn effects.
                 switch (request)
                 {
                     case Game.GameActionAcknowledgementRequest acknowledgement:
@@ -2197,7 +2198,8 @@ namespace Jondo.Unity.Server.Handlers
                         break;
                     case Game.FightTurnReadyRequest:
                         // As before, the arrival acknowledges the prompt; older senders may omit the flag.
-                        if (!await FinishPendingFightAsync(session, fight)) await ConfirmAsync(session.Stream);
+                        if (!await FinishPendingFightAsync(session, fight) && turn == fight.TurnNumber)
+                            await ConfirmAsync(session, fight);
                         break;
                 }
             });
@@ -2295,19 +2297,6 @@ namespace Jondo.Unity.Server.Handlers
             var beside = group.Allies.Count > 0 ? MobSpawnManager.ComposeMembers(group.Allies) : null;
             await InitiateFightFromMobCollision(session, group, here, groupId, allies: beside);
         }
-
-        /// <summary>
-        /// The fight THE PLAYER OF THIS CONNECTION is in.
-        ///
-        /// It used to return <c>_activeFights.Values.FirstOrDefault()</c>, that is the first open fight
-        /// on the whole server. With a single player it made no difference; with two, both drove the
-        /// same fight: the second to come in moved the first one's pieces.
-        ///
-        /// Now it is looked up by the session's character. If the player is in none, there is no
-        /// fight, which is correct and did not happen before either.
-        /// </summary>
-        private static FightInstance? GetCurrentFight()
-            => FightOf(Network.SessionContext.State.CharacterId);
 
         /// <summary>
         /// The session of the player who plays this fighter, when it is a summon of his and he
@@ -2547,7 +2536,7 @@ namespace Jondo.Unity.Server.Handlers
         /// For the test harness: a fighter walked to a cell by the fight's own walk, as a monster
         /// walks -- tackles, and whatever lies on the ground it crosses: traps, glyphs, bomb walls.
         /// </summary>
-        internal static Task<bool> TestWalkAsync(NetworkStream stream, FightInstance fight, Fighter who, int to)
+        internal static Task<bool> TestWalkAsync(GameSession session, FightInstance fight, Fighter who, int to)
         {
             var walkable = Managers.FightPrisons.GroundFrom(fight, MapManager.GetFightWalkable(fight), who.CellId) ?? new HashSet<int>();
             // A big body's cells too, as the player's own walk (WalkAsync) keeps him off them.
@@ -2555,7 +2544,7 @@ namespace Jondo.Unity.Server.Handlers
             // The path finder lets its target be taken; the walk does not end on anybody.
             if (occupied.Contains(to)) return Task.FromResult(false);
             var path = Jondo.Unity.World.Maps.MapGeometry.FindShortestPath(who.CellId, to, walkable, occupied);
-            return path.Count < 2 ? Task.FromResult(false) : MonsterWalkAsync(stream, fight, who, path);
+            return path.Count < 2 ? Task.FromResult(false) : MonsterWalkAsync(session, fight, who, path);
         }
 
         /// <summary>The grade a fighter casts a spell at, as the cast reads it (for the test harness).</summary>
@@ -3134,8 +3123,7 @@ namespace Jondo.Unity.Server.Handlers
             await InTurnAsync(fight, async () =>
             {
                 // The request belongs to this instance even if the character joined another fight while waiting.
-                if (!session.IsInWorld || !session.State.IsInFight || session.CharacterId != characterId || session.State.FightId != fight.FightId ||
-                    FightById(fight.FightId) != fight || !IsParticipant(fight, characterId)) return;
+                if (!session.IsInWorld || !StillParticipating(session, characterId, fight)) return;
                 using var context = SessionContext.Push(session); // Legacy end/start handlers still read player state.
                 await action(fight);
             });
@@ -3143,6 +3131,10 @@ namespace Jondo.Unity.Server.Handlers
 
         private static bool IsParticipant(FightInstance fight, long characterId)
             => !fight.Gone.Contains(characterId) && fight.EquipoDe(characterId) >= 0;
+
+        private static bool StillParticipating(GameSession session, long characterId, FightInstance fight)
+            => session.CharacterId == characterId && session.State.IsInFight && session.State.FightId == fight.FightId
+                && ReferenceEquals(FightById(fight.FightId), fight) && IsParticipant(fight, characterId);
 
         // Called under the fight turn, including when the placement clock readies the opener.
         private static async Task DeclareReadyAsync(FightInstance fight, long characterId)
@@ -3304,7 +3296,7 @@ namespace Jondo.Unity.Server.Handlers
 
                     // What was put so far was put as the fight began (AguantaSuTurno).
                     fight.CloseTheStart();
-                    await AskToConfirmAsync(stream, fight);
+                    await AskToConfirmAsync(first, fight);
                 }
             }
             catch (Exception ex)
@@ -3604,7 +3596,7 @@ namespace Jondo.Unity.Server.Handlers
         /// <summary>
         /// Ask the clients to confirm that they have played the preceding sequences, before opening the turn.
         /// </summary>
-        private static async Task AskToConfirmAsync(NetworkStream stream, FightInstance fight)
+        private static async Task AskToConfirmAsync(GameSession session, FightInstance fight)
         {
             var next = fight.CurrentFighter;
             if (next == null) return;
@@ -3614,20 +3606,37 @@ namespace Jondo.Unity.Server.Handlers
 
             // And if no client answers at all, the turn still opens: after a summon its player
             // drives had passed its turn, the client sent no jwz and the fight stood still for good.
-            if (stream != null)
-                AwaitTheOthers(stream, fight, next.Id, NobodyConfirmedWaitMs, "No client confirmed");
+            _ = AwaitTheOthersAsync(ClockOwner(session, fight, next), fight, NobodyConfirmedWaitMs, "No client confirmed");
         }
 
-        /// <summary>
-        /// The turn of the session being served right now.
-        ///
-        /// It is ASKED for once and kept in a variable in each place that uses it, never called twice.
-        /// If it were called to take it and again to release it, the second could resolve to another
-        /// session -- the context is an AsyncLocal -- and a lock not held would be released while one's
-        /// own stays closed forever.
-        /// </summary>
-        private static System.Threading.SemaphoreSlim MiTurno()
-            => Network.SessionContext.Current.UnoCadaVez;
+        // The player controlling this turn may not be the last one to confirm. For an
+        // unattended turn (including a monster), keep the participant driving the fight.
+        private static GameSession ClockOwner(GameSession session, FightInstance fight, Fighter fighter)
+        {
+            var controller = fighter.EsInvocado || fighter.IsPlayedAlly ? Dueno(fight, fighter)
+                : fighter.IsMonster ? null : ClientPlaying(fighter);
+            return controller != null && StillParticipating(controller, controller.CharacterId, fight) ? controller : session;
+        }
+
+        // Called only by delayed work. Packet handlers already hold the session turn.
+        private static async Task AfterDelayAsync(GameSession owner, FightInstance fight, int delayMs,
+            Func<Task> action, CancellationToken cancellation = default)
+        {
+            long characterId = owner.CharacterId, fightId = fight.FightId;
+            try
+            {
+                await Task.Delay(delayMs, cancellation);
+                using var turn = await owner.EnterTurnAsync();
+                await InTurnAsync(fight, async () =>
+                {
+                    if (cancellation.IsCancellationRequested || fight.FightId != fightId || !StillParticipating(owner, characterId, fight)
+                        || fight.State != FightState.Ongoing || fight.FinPendiente != 0) return;
+                    await action();
+                });
+            }
+            catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { }
+            catch (Exception ex) { Program.LogDebug($"[Fight] Delayed action for {characterId} in #{fightId} failed: {ex.Message}"); }
+        }
 
         /// <summary>
         /// Stopping ONE fight's turn clock.
@@ -3657,59 +3666,26 @@ namespace Jondo.Unity.Server.Handlers
         /// clock armed from one player's session passed the turn while the player whose turn it was
         /// cast from his own.
         /// </summary>
-        private static void ArrancarElReloj(NetworkStream stream, FightInstance fight,
-                                            Fighter quien, int decimas)
+        internal static Task RunTurnClockAsync(GameSession owner, FightInstance fight, Fighter quien, int decimas)
         {
             PararElReloj(fight);
 
             // A monster gets no clock: it plays by itself and hands over the turn itself. A summon a
             // player is playing gets one, like the player: 150 tenths in the captures.
-            if ((quien.IsMonster && Dueno(fight, quien) == null) || decimas <= 0) return;
+            if ((quien.IsMonster && Dueno(fight, quien) == null) || decimas <= 0) return Task.CompletedTask;
 
             var reloj = new System.Threading.CancellationTokenSource();
             fight.TurnTimerCts = reloj;
 
-            long deQuien = quien.Id;
-            long deQueCombate = fight.FightId;
-            int ronda = fight.RoundNumber;
-
-            _ = Task.Run(async () =>
+            int round = fight.RoundNumber, turn = fight.TurnNumber;
+            return AfterDelayAsync(owner, fight, decimas * 100, async () =>
             {
-                try
-                {
-                    await Task.Delay(decimas * 100, reloj.Token);
-                }
-                catch (OperationCanceledException) { return; }
-                catch (ObjectDisposedException) { return; }
-
-                var turno = MiTurno();
-                await turno.WaitAsync();
-                try
-                {
-                    await InTurnAsync(fight, async () =>
-                    {
-                        // Everything may have changed while it waited: the fight may have ended, the
-                        // turn may already be someone else's, or we may be in another round.
-                        var ahora = GetCurrentFight();
-                        if (ahora == null || ahora.FightId != deQueCombate) return;
-                        if (ahora.State != Jondo.Unity.World.Fights.FightState.Ongoing || ahora.FinPendiente != 0) return;
-                        if (ahora.CurrentFighter?.Id != deQuien || fight.RoundNumber != ronda) return;
-                        // The original turn deadline may have expired while waiting for the choice lock.
-                        if (WithdrawalVotes.TryGetValue(fight, out _) && !ReferenceEquals(fight.TurnTimerCts, reloj)) return;
-
-                        Program.LogDebug($"[Fight] {deQuien} ran out of time; the turn is passed.");
-                        await PassTurnAsync(stream);
-                    });
-                }
-                catch (Exception ex)
-                {
-                    Program.LogDebug($"[Fight] The turn clock choked: {ex.Message}");
-                }
-                finally
-                {
-                    turno.Release();
-                }
-            });
+                // Deaths and summons can move the active fighter to another slot mid-turn.
+                if (fight.TurnTimerCts != reloj || fight.TurnNumber != turn || fight.RoundNumber != round
+                    || fight.CurrentFighter != quien || WaitingForWithdrawal(fight)) return;
+                Program.LogDebug($"[Fight] {quien.Id} ran out of time; the turn is passed.");
+                await PassTurnAsync(owner, fight);
+            }, reloj.Token);
         }
 
         /// <summary>
@@ -3733,12 +3709,15 @@ namespace Jondo.Unity.Server.Handlers
         /// </remarks>
         internal static async Task HisClientLeftAsync(GameSession session)
         {
-            long me = session.State.CharacterId;
-            var fight = me > 0 ? FightOf(me) : null;
+            long me = session.CharacterId;
+            var fight = me > 0 ? FightById(session.State.FightId) : null;
             if (fight == null || fight.State != Jondo.Unity.World.Fights.FightState.Ongoing) return;
 
+            using var turn = await session.EnterTurnAsync();
             await InTurnAsync(fight, () =>
             {
+                if (!StillParticipating(session, me, fight) || fight.State != FightState.Ongoing || fight.FinPendiente != 0
+                    || WaitingForWithdrawal(fight)) return Task.CompletedTask;
                 var current = fight.CurrentFighter;
                 var announced = fight.LastAnnouncedTurn;
                 if (current == null || !announced.Announced || announced.FighterId != current.Id
@@ -3754,17 +3733,12 @@ namespace Jondo.Unity.Server.Handlers
                 if (announced.RemainingDeciseconds(now) <= unplayed) return Task.CompletedTask;
 
                 fight.LastAnnouncedTurn = announced with { Deciseconds = unplayed, StartedUtc = now, Carried = 0 };
-                ArrancarElReloj(session.Stream, fight, current, unplayed);
+                _ = RunTurnClockAsync(session, fight, current, unplayed);
                 Program.LogDebug($"[Fight] {me}'s client left in the turn of {current.Id}: " +
                                  $"{unplayed} tenths left of it.");
                 return Task.CompletedTask;
             });
         }
-
-        /// <summary>
-        /// The client has confirmed (jwz). Now the turn is given to whoever is next.
-        /// </summary>
-        public static Task ConfirmAsync(NetworkStream stream) => ConfirmAsync(stream, everyoneAnswered: false);
 
         /// <summary>
         /// How long a turn waits for the clients that have not confirmed it once one has: one whose
@@ -3783,7 +3757,7 @@ namespace Jondo.Unity.Server.Handlers
         /// </summary>
         private static IEnumerable<long> AwaitedConfirmations(FightInstance fight)
             => TodosLosCombatientes(fight)
-                .Where(f => !f.IsMonster && !f.EsInvocado && !f.IsPlayedAlly)
+                .Where(f => !f.IsMonster && !f.EsInvocado && !f.IsPlayedAlly && !fight.Gone.Contains(f.Id))
                 .Select(f => f.Id)
                 .Where(id => SessionRegistry.FindByCharacter(id)?.State.FightId == fight.FightId)
                 .ToList();
@@ -3792,63 +3766,41 @@ namespace Jondo.Unity.Server.Handlers
         /// The turn waits for the clients still drawing; if they have not answered in
         /// <see cref="ConfirmationWaitMs"/>, it opens all the same, under the same locks as a jwz.
         /// </summary>
-        private static void AwaitTheOthers(NetworkStream stream, FightInstance fight, long fighterId,
-                                           int waitMs = ConfirmationWaitMs, string who = "Not every client")
+        internal static Task AwaitTheOthersAsync(GameSession owner, FightInstance fight,
+            int waitMs = ConfirmationWaitMs, string who = "Not every client")
         {
-            long deQueCombate = fight.FightId;
-            int ronda = fight.RoundNumber;
-            int hueco = fight.TurnSlot;
-
-            _ = Task.Run(async () =>
+            int round = fight.RoundNumber, slot = fight.TurnSlot, turn = fight.TurnNumber;
+            var fighter = fight.CurrentFighter;
+            return AfterDelayAsync(owner, fight, waitMs, async () =>
             {
-                await Task.Delay(waitMs);
-
-                var turno = MiTurno();
-                await turno.WaitAsync();
-                try
-                {
-                    await InTurnAsync(fight, async () =>
-                    {
-                        var ahora = GetCurrentFight();
-                        if (ahora == null || ahora.FightId != deQueCombate) return;
-                        if (ahora.State != Jondo.Unity.World.Fights.FightState.Ongoing || ahora.FinPendiente != 0) return;
-                        if (ahora.CurrentFighter?.Id != fighterId || ahora.RoundNumber != ronda || ahora.TurnSlot != hueco) return;
-                        if (!ahora.TurnAwaitingConfirmation) return;
-
-                        Program.LogDebug($"[Fight] {who} confirmed the turn of {fighterId} in " +
-                                         $"{waitMs / 1000} s; it opens without them.");
-                        await ConfirmAsync(stream, everyoneAnswered: true);
-                    });
-                }
-                catch (Exception ex)
-                {
-                    Program.LogDebug($"[Fight] The confirmation wait choked: {ex.Message}");
-                }
-                finally
-                {
-                    turno.Release();
-                }
+                if (fighter == null || fight.CurrentFighter != fighter || fight.RoundNumber != round || fight.TurnSlot != slot
+                    || fight.TurnNumber != turn || !fight.TurnAwaitingConfirmation) return;
+                Program.LogDebug($"[Fight] {who} confirmed the turn of {fighter.Id} in {waitMs / 1000} s; it opens without them.");
+                await OpenTurnAsync(owner, fight, fighter);
             });
         }
 
-        private static async Task ConfirmAsync(NetworkStream stream, bool everyoneAnswered)
+        // Only a real reply counts toward the quorum. Timeouts and completed choices resume
+        // directly at OpenTurnAsync. All three paths already own the fight turn.
+        internal static Task ConfirmAsync(GameSession session, FightInstance fight)
         {
-            var fight = GetCurrentFight();
-            if (fight == null || fight.State != Jondo.Unity.World.Fights.FightState.Ongoing) return;
-
             var fighter = fight.CurrentFighter;
-            if (fighter == null) return;
+            if (fighter == null || fight.State != FightState.Ongoing || fight.FinPendiente != 0
+                || !fight.TurnAwaitingConfirmation || !IsParticipant(fight, session.CharacterId)) return Task.CompletedTask;
 
             // Every client has to have shown what came before: the first to answer waits for the
             // others, and only if they never do does the turn open without them.
-            if (!everyoneAnswered && !fight.ConfirmTurn(fight.RoundNumber, fight.TurnSlot, fighter.Id,
-                                                        GameState.CharacterId, AwaitedConfirmations(fight)))
+            if (!fight.ConfirmTurn(fight.RoundNumber, fight.TurnSlot, fighter.Id, session.CharacterId, AwaitedConfirmations(fight)))
             {
-                AwaitTheOthers(stream, fight, fighter.Id);
-                return;
+                _ = AwaitTheOthersAsync(ClockOwner(session, fight, fighter), fight);
+                return Task.CompletedTask;
             }
+            return OpenTurnAsync(session, fight, fighter);
+        }
 
-            if (WaitForHero(stream, fight, fighter)) return;
+        private static async Task OpenTurnAsync(GameSession session, FightInstance fight, Fighter fighter)
+        {
+            if (WaitForHero(fight, fighter)) return;
 
             // In a challenge both clients answer and the work of opening the turn is a single one.
             // The second jwz is let go without doing anything: otherwise expired summons are undone
@@ -3856,7 +3808,9 @@ namespace Jondo.Unity.Server.Handlers
             if (!fight.AtenderElTurnoUnaVez(fight.RoundNumber, fight.TurnSlot, fighter.Id)) return;
 
             // A choice he has left unanswered is made for him before he plays.
-            await ChooseBeforeHisTurnAsync(stream, fight, fighter);
+            using var context = SessionContext.Push(session); // Turn effects still use legacy handlers.
+            var stream = session.Stream;
+            await ChooseBeforeHisTurnAsync(session, fight, fighter);
 
             int duration = TurnDeciseconds(fight, fighter,
                 harness: Network.ControlApi.LongTestTurns && HisClientIsThere(fighter));
@@ -3976,8 +3930,7 @@ namespace Jondo.Unity.Server.Handlers
 
                     if (caido.Apariencia != 0)
                     {
-                        await AnnounceAppearanceAsync(stream, quien,
-                            quien.Buffs.AparienciaEn(fight.RoundNumber), fight);
+                        await AnnounceAppearanceAsync(fight, quien, quien.Buffs.AparienciaEn(fight.RoundNumber));
                     }
 
                     // A shield row gone means its points are gone (Buffs.AlIrse took them off the
@@ -4085,7 +4038,7 @@ namespace Jondo.Unity.Server.Handlers
             {
                 Program.LogDebug($"[Fight] {fighter.Id} dies on starting their turn; " +
                                  $"the turn is passed.");
-                if (!await CheckFightOverAsync(stream, fight)) await PassTurnAsync(stream);
+                if (!await CheckFightOverAsync(stream, fight)) await PassTurnAsync(session, fight);
                 return;
             }
             // The glyph under him may have killed others in its area, the last of a side among
@@ -4156,7 +4109,7 @@ namespace Jondo.Unity.Server.Handlers
                 // A dream's next wave came in instead: whoever is standing plays on.
                 if (!fighter.IsAlive)
                 {
-                    await PassTurnAsync(stream);
+                    await PassTurnAsync(session, fight);
                     return;
                 }
             }
@@ -4202,7 +4155,7 @@ namespace Jondo.Unity.Server.Handlers
 
             // And the clock, with the SAME duration the client has just been told.
             if (!WaitingForWithdrawal(fight))
-                ArrancarElReloj(stream, fight, fighter, duration + carried);
+                _ = RunTurnClockAsync(ClockOwner(session, fight, fighter), fight, fighter, duration + carried);
 
             // The monster plays by itself: there is nobody to press for it. And a summon with nothing
             // to play hands the turn on at once: what its own spell does at turn start has gone
@@ -4219,7 +4172,7 @@ namespace Jondo.Unity.Server.Handlers
                 && !Managers.MonsterFlags.AllowsPlay(fighter.MonsterId))
             {
                 Program.LogDebug($"[Fight] {fighter.Id} (template {fighter.MonsterId}) does not play: the turn is passed.");
-                await PassTurnAsync(stream);
+                await PassTurnAsync(session, fight);
                 return;
             }
 
@@ -4227,7 +4180,7 @@ namespace Jondo.Unity.Server.Handlers
                 && fight.TurnOrder.Any(p => p.MonsterId is >= 5919 and <= 5923 && p.IsAlive)
                 && fighter.MonsterId is not (>= 5919 and <= 5923))
             {
-                await PassTurnAsync(stream);
+                await PassTurnAsync(session, fight);
                 return;
             }
 
@@ -4236,7 +4189,7 @@ namespace Jondo.Unity.Server.Handlers
                                                && b.Vivo(fight.RoundNumber) && !b.Pendiente))
             {
                 Program.LogDebug($"[Fight] {fighter.Id} loses the turn: turn cancelled.");
-                await PassTurnAsync(stream);
+                await PassTurnAsync(session, fight);
                 return;
             }
 
@@ -4244,7 +4197,7 @@ namespace Jondo.Unity.Server.Handlers
             if (fighter.IsPlayedAlly && FightParticipants.Policy?.ShouldPassTurn(fighter.Id) == true)
             {
                 Program.LogDebug($"[Fight] Auto-passing the turn of controlled ally {fighter.Id}.");
-                await PassTurnAsync(stream);
+                await PassTurnAsync(session, fight);
                 return;
             }
 
@@ -4255,7 +4208,7 @@ namespace Jondo.Unity.Server.Handlers
             {
                 fighter.TurnsOnTheOtherSide--;
                 Program.LogDebug($"[Fight] {fighter.Id} plays this turn on the other side: it is passed.");
-                await PassTurnAsync(stream);
+                await PassTurnAsync(session, fight);
                 return;
             }
 
@@ -4265,7 +4218,7 @@ namespace Jondo.Unity.Server.Handlers
             if (fighter.IsMonster && !fighter.EsInvocado && Managers.Kanojedo.IsPuch(fighter.MonsterId))
             {
                 Program.LogDebug($"[Fight] {fighter.Id} is a kanojedo puch: it plays nothing.");
-                await PassTurnAsync(stream);
+                await PassTurnAsync(session, fight);
                 return;
             }
 
@@ -4291,7 +4244,7 @@ namespace Jondo.Unity.Server.Handlers
             {
                 // A Koliseo JondoBot plays like a monster: nobody's client plays it, and neither
                 // its summons.
-                await MonsterTurnAsync(stream, fight, fighter);
+                await MonsterTurnAsync(session, fight, fighter);
             }
             else if (fighter.EsInvocado && owner != null)
             {
@@ -4308,7 +4261,7 @@ namespace Jondo.Unity.Server.Handlers
                 // beacon's turn never ended, the player could not pass it either and there was nothing
                 // left but to abandon the fight. The right turn pass is PassTurnAsync, the same one the
                 // monsters use.
-                await PassTurnAsync(stream);
+                await PassTurnAsync(session, fight);
             }
         }
 
@@ -4981,7 +4934,7 @@ namespace Jondo.Unity.Server.Handlers
                 // Walking into your own wall can now kill you, so this is a real way for a fight
                 // to end, and it was ending nowhere: the check only ran after a cast, after a
                 // monster turn and on quitting.
-                if (!await CheckFightOverAsync(stream, fight)) await TurnOfTheDeadPassesAsync(stream, fight);
+                if (!await CheckFightOverAsync(stream, fight)) await TurnOfTheDeadPassesAsync(controller, fight);
                 return;
             }
 
@@ -4992,7 +4945,7 @@ namespace Jondo.Unity.Server.Handlers
             // Not only his own death: the trap he walked into hits its whole area, and a Sram
             // stepping on his own trap killed the last enemy with the fight still waiting for
             // the end of his turn to notice.
-            if (!await CheckFightOverAsync(stream, fight)) await TurnOfTheDeadPassesAsync(stream, fight);
+            if (!await CheckFightOverAsync(stream, fight)) await TurnOfTheDeadPassesAsync(controller, fight);
         }
 
         /// <summary>
@@ -5002,12 +4955,12 @@ namespace Jondo.Unity.Server.Handlers
         /// waiting, it ran down its clock: a taken monster is no longer its taker's once dead, so
         /// his «Pasar turno» was refused. True when it passed.
         /// </summary>
-        private static async Task<bool> TurnOfTheDeadPassesAsync(NetworkStream stream, FightInstance fight)
+        internal static async Task<bool> TurnOfTheDeadPassesAsync(GameSession session, FightInstance fight)
         {
             if (fight.State != Jondo.Unity.World.Fights.FightState.Ongoing || fight.FinPendiente != 0) return false;
             if (fight.CurrentFighter is not { IsAlive: false } dead) return false;
             Program.LogDebug($"[Fight] {dead.Id} died in their own turn; the turn is passed.");
-            await PassTurnAsync(stream);
+            await PassTurnAsync(session, fight);
             return true;
         }
 
@@ -6305,9 +6258,9 @@ namespace Jondo.Unity.Server.Handlers
 
             if (await EffectEndedTheFightAsync(stream, fight)) return;
             if (await CheckFightOverAsync(stream, fight, cierre)) return;
-            if (spell == WithdrawSpell) await OfferWithdrawalAsync(fight);
+            if (spell == WithdrawSpell) await OfferWithdrawalAsync(controller, fight);
 
-            if (await TurnOfTheDeadPassesAsync(stream, fight)) return;
+            if (await TurnOfTheDeadPassesAsync(controller, fight)) return;
 
             // A chess piece's move: on its cell, it is placed (GuildRaidEfedra).
             await Managers.GuildRaidEfedra.AfterCastAsync(stream, fight, caster);
@@ -6317,7 +6270,7 @@ namespace Jondo.Unity.Server.Handlers
             if (fight.EndTurnRequested)
             {
                 fight.EndTurnRequested = false;
-                await PassTurnAsync(stream);
+                await PassTurnAsync(controller, fight);
             }
         }
 
@@ -6843,10 +6796,10 @@ namespace Jondo.Unity.Server.Handlers
         /// were struck down stayed "Ongoing" with nobody to play, and its characters could not
         /// leave it.
         /// </summary>
-        internal static async Task<bool> TestSettleAfterAKillAsync(NetworkStream stream, FightInstance fight)
+        internal static async Task<bool> TestSettleAfterAKillAsync(GameSession session, FightInstance fight)
         {
-            if (await CheckFightOverAsync(stream, fight)) return true;
-            await TurnOfTheDeadPassesAsync(stream, fight);
+            if (await CheckFightOverAsync(session.Stream, fight)) return true;
+            await TurnOfTheDeadPassesAsync(session, fight);
             return false;
         }
 
@@ -9103,7 +9056,7 @@ namespace Jondo.Unity.Server.Handlers
             foreach (var chest in chests.Where(c => c.Id != next.Id && Managers.TreasureFight.WearsTheLegs(c)))
             {
                 await RemoveSpellRowsAsync(fight, chest, Managers.TreasureFight.LegsSpell);
-                await AnnounceAppearanceAsync(stream, chest, chest.Buffs.AparienciaEn(fight.RoundNumber), fight);
+                await AnnounceAppearanceAsync(fight, chest, chest.Buffs.AparienciaEn(fight.RoundNumber));
             }
             if (!Managers.TreasureFight.WearsTheLegs(next))
                 await AplicarEfectosAsync(stream, fight, treasure, Managers.TreasureFight.LegsSpell, 1, next,
@@ -10623,8 +10576,7 @@ namespace Jondo.Unity.Server.Handlers
                 }
                 if (quitaApariencia)
                 {
-                    await AnnounceAppearanceAsync(stream, c.Sobre,
-                        c.Sobre.Buffs.AparienciaEn(fight.RoundNumber), fight);
+                    await AnnounceAppearanceAsync(fight, c.Sobre, c.Sobre.Buffs.AparienciaEn(fight.RoundNumber));
                 }
                 // Invisible no more -- a 202 revealed him, a 406 or a dispel took the row -- and
                 // everybody is told so behind the jya, as when the row runs out. The author is
@@ -10769,7 +10721,7 @@ namespace Jondo.Unity.Server.Handlers
                 if (Managers.ForgelanceCombat.Is(c.Sobre)
                     && c.Buff.Estado == Managers.ForgelanceCombat.Disarmed
                     && c.Efecto.EffectId == Jondo.Unity.World.Combat.EffectSupport.AddState)
-                    await AnnounceAppearanceAsync(stream, c.Sobre, 0, fight);
+                    await AnnounceAppearanceAsync(fight, c.Sobre, 0);
 
                 // A jail's marker on a player: into that jail (GuildRaidReina).
                 if (c.Buff.Estado != 0 && c.Efecto.EffectId == Jondo.Unity.World.Combat.EffectSupport.AddState)
@@ -10778,7 +10730,7 @@ namespace Jondo.Unity.Server.Handlers
                 if (c.Apariencia != 0)
                 {
                     await ChallengeWatcher.AppearanceChangedAsync(fight, c.Sobre, c.HechizoOrigen, c.Apariencia);
-                    await AnnounceAppearanceAsync(stream, c.Sobre, c.Apariencia, fight);
+                    await AnnounceAppearanceAsync(fight, c.Sobre, c.Apariencia);
                 }
 
                 Program.LogDebug($"[Fight] Buff {c.Buff.Numero} on {c.Sobre.Id}: effect " +
@@ -13071,9 +13023,10 @@ namespace Jondo.Unity.Server.Handlers
         /// A monster's turn: <see cref="Managers.MonsterTactics"/> decides, this sends. While there
         /// is something worth doing it walks where it has to and casts; then it places itself.
         /// </summary>
-        private static async Task MonsterTurnAsync(NetworkStream stream, FightInstance fight,
+        private static async Task MonsterTurnAsync(GameSession session, FightInstance fight,
                                                    Fighter monster)
         {
+            var stream = session.Stream;
             // The giant spider egg has only a zero-AP summon. Use its own
             // random family draw and death spells (6671–77). It hatches
             // every eight rounds while the previous brood is still alive.
@@ -13090,7 +13043,7 @@ namespace Jondo.Unity.Server.Handlers
                     var cell = CasillaLibreCerca(fight, monster.CellId);
                     if (cell >= 0) await CastAtAsync(stream, fight, monster, 6671, 1, cell);
                 }
-                await EndMonsterTurnAsync(stream, fight);
+                await EndMonsterTurnAsync(session, fight);
                 return;
             }
 
@@ -13098,7 +13051,7 @@ namespace Jondo.Unity.Server.Handlers
             // passes its turn at once: one with no spell of its own to cast would still place itself.
             if (Coffiot.Still(fight, monster) || (!monster.IsBot && Managers.MonsterStillness.Is(monster.MonsterId)))
             {
-                await EndMonsterTurnAsync(stream, fight);
+                await EndMonsterTurnAsync(session, fight);
                 return;
             }
             // And one it keeps on its cell plays its turn from there (the wheels of 2050's shell game).
@@ -13111,8 +13064,8 @@ namespace Jondo.Unity.Server.Handlers
                 if (monster.MonsterId == 3433)
                     await CastAtAsync(stream, fight, monster, 3675, 1, monster.CellId);
                 var escape = Managers.MonsterTactics.Reposition(board, monster, spells, retreat: true);
-                if (escape.Count > 1 && !await MonsterWalkAsync(stream, fight, monster, escape)) return;
-                await EndMonsterTurnAsync(stream, fight);
+                if (escape.Count > 1 && !await MonsterWalkAsync(session, fight, monster, escape)) return;
+                await EndMonsterTurnAsync(session, fight);
                 return;
             }
 
@@ -13124,7 +13077,7 @@ namespace Jondo.Unity.Server.Handlers
                 && fight.Enemigos(monster.Id).FirstOrDefault(f => f.IsAlive && !f.IsMonster && !f.EsInvocado) is { } defender)
             {
                 await CastAtAsync(stream, fight, monster, 18679, 1, defender.CellId);
-                await EndMonsterTurnAsync(stream, fight);
+                await EndMonsterTurnAsync(session, fight);
                 return;
             }
 
@@ -13167,7 +13120,7 @@ namespace Jondo.Unity.Server.Handlers
                 else action = Managers.MonsterTactics.Next(board, monster, usable, spells.FindAll(s => !refused.Contains(s.Id) && !Allowed(s)));
                 if (action == null) break;
 
-                if (action.Path.Count > 1 && !await MonsterWalkAsync(stream, fight, monster, new List<int>(action.Path)))
+                if (action.Path.Count > 1 && !await MonsterWalkAsync(session, fight, monster, new List<int>(action.Path)))
                     return;
 
                 // The plan counted on the tackles of its path, but the walk is what happened: a
@@ -13201,7 +13154,7 @@ namespace Jondo.Unity.Server.Handlers
                 // in the Dopeul's defeat, with no step taken after it.
                 if (!monster.IsAlive || !fight.SigueVivo(FightInstance.Azules) || !fight.SigueVivo(FightInstance.Rojos))
                 {
-                    await EndMonsterTurnAsync(stream, fight);
+                    await EndMonsterTurnAsync(session, fight);
                     return;
                 }
 
@@ -13210,7 +13163,7 @@ namespace Jondo.Unity.Server.Handlers
                 {
                     fight.EndTurnRequested = false;
                     Program.LogDebug($"[AI] {monster.Id} passes the turn because of its spell {action.Spell.Id}.");
-                    await EndMonsterTurnAsync(stream, fight);
+                    await EndMonsterTurnAsync(session, fight);
                     return;
                 }
             }
@@ -13221,9 +13174,9 @@ namespace Jondo.Unity.Server.Handlers
             var place = spells.Count == 0 && Managers.EffectEngine.NoSeDejaLlevar(monster)
                 ? new List<int> { monster.CellId }
                 : Managers.MonsterTactics.Reposition(board, monster, spells);
-            if (place.Count > 1 && !await MonsterWalkAsync(stream, fight, monster, place)) return;
+            if (place.Count > 1 && !await MonsterWalkAsync(session, fight, monster, place)) return;
 
-            await EndMonsterTurnAsync(stream, fight);
+            await EndMonsterTurnAsync(session, fight);
         }
 
         /// <summary>The board as the tactics see it: the fight's floor, its line of sight, its fighters.</summary>
@@ -13881,7 +13834,7 @@ namespace Jondo.Unity.Server.Handlers
         /// False when the ground killed it or ended the fight -- the turn is over then, and has
         /// been ended or the fight's end is under way.
         /// </summary>
-        private static async Task<bool> MonsterWalkAsync(NetworkStream stream, FightInstance fight, Fighter monster,
+        private static async Task<bool> MonsterWalkAsync(GameSession session, FightInstance fight, Fighter monster,
                                                          List<int> planned)
         {
             // A walk through a portal is two walks, as a player's would be: up to the portal, where
@@ -13896,15 +13849,16 @@ namespace Jondo.Unity.Server.Handlers
             foreach (var leg in legs)
             {
                 if (leg[0] != monster.CellId) break;
-                if (leg.Count > 1 && !await MonsterWalkLegAsync(stream, fight, monster, leg)) return false;
+                if (leg.Count > 1 && !await MonsterWalkLegAsync(session, fight, monster, leg)) return false;
             }
             return true;
         }
 
         /// <summary>One straight walk of a monster's: the walk itself, then what lies on the ground it crossed.</summary>
-        private static async Task<bool> MonsterWalkLegAsync(NetworkStream stream, FightInstance fight, Fighter monster,
+        private static async Task<bool> MonsterWalkLegAsync(GameSession session, FightInstance fight, Fighter monster,
                                                             List<int> planned)
         {
+            var stream = session.Stream;
             // The same walk as a player's, tackles and all: the real server holds its monsters
             // as it holds people (the collector and the Dopeul are tackled in their captures).
             var walked = await WalkPathAsync(fight, monster, planned, stream: stream);
@@ -13929,7 +13883,7 @@ namespace Jondo.Unity.Server.Handlers
             if (monster.IsAlive) await WalkThroughTheHalosAsync(stream, fight, monster, walked);
             if (!monster.IsAlive)
             {
-                await EndMonsterTurnAsync(stream, fight);
+                await EndMonsterTurnAsync(session, fight);
                 return false;
             }
 
@@ -13939,7 +13893,7 @@ namespace Jondo.Unity.Server.Handlers
             if (await EffectEndedTheFightAsync(stream, fight)) return false;
             if (!monster.IsAlive)
             {
-                await EndMonsterTurnAsync(stream, fight);
+                await EndMonsterTurnAsync(session, fight);
                 return false;
             }
             // A trap goes off on its whole area: the last player standing in it ends the fight
@@ -14398,10 +14352,10 @@ namespace Jondo.Unity.Server.Handlers
         /// forgetting it does not throw or log: the fight simply stops, with the clock not
         /// running and no way out but quitting.
         /// </remarks>
-        private static async Task EndMonsterTurnAsync(NetworkStream stream, FightInstance fight)
+        private static async Task EndMonsterTurnAsync(GameSession session, FightInstance fight)
         {
-            if (await CheckFightOverAsync(stream, fight)) return;
-            await PassTurnAsync(stream);
+            if (await CheckFightOverAsync(session.Stream, fight)) return;
+            await PassTurnAsync(session, fight);
         }
 
         /// <summary>
@@ -14573,10 +14527,7 @@ namespace Jondo.Unity.Server.Handlers
             if (!hisTurn) return;
             var other = Publico(fight).FirstOrDefault();
             if (other == null) return;
-            using (SessionContext.Push(other))
-            {
-                await PassTurnOfAsync(other.Stream, fight);
-            }
+            await PassTurnAsync(other, fight);
         }
 
         /// <summary>
@@ -14683,6 +14634,7 @@ namespace Jondo.Unity.Server.Handlers
         private static void EndsAnywayAfterAWhile(FightInstance fight)
         {
             long id = fight.FightId;
+            int pending = fight.FinPendiente;
             _ = Task.Run(async () =>
             {
                 await Task.Delay(EndingWaitMs);
@@ -14691,7 +14643,7 @@ namespace Jondo.Unity.Server.Handlers
                 {
                     await InTurnAsync(fight, async () =>
                     {
-                        if (!_activeFights.TryGetValue(id, out var now) || !ReferenceEquals(now, fight)) return;
+                        if (FightById(id) != fight || fight.FinPendiente != pending || pending == 0) return;
                         Program.LogDebug($"[Fight] Fight #{id} ended {EndingWaitMs / 1000} s ago and no client " +
                                          "answered; it is shown all the same.");
                         fight.FinPendiente = 0;
@@ -15571,19 +15523,14 @@ namespace Jondo.Unity.Server.Handlers
         ///   jto / jxc / jwi   the closing block
         ///   jxh   and on to the next one
         /// </summary>
-        public static async Task PassTurnAsync(NetworkStream stream)
+        internal static async Task PassTurnAsync(GameSession session, FightInstance fight)
         {
-            var fight = GetCurrentFight();
-            if (fight == null || fight.State != Jondo.Unity.World.Fights.FightState.Ongoing) return;
-            await PassTurnOfAsync(stream, fight);
-        }
-
-        /// <summary>
-        /// The same for a given fight, from any of its people's sessions: the turn of one who gave
-        /// up is passed from somebody still in it (<see cref="GoesOnWithoutHimAsync"/>).
-        /// </summary>
-        private static async Task PassTurnOfAsync(NetworkStream stream, FightInstance fight)
-        {
+            if (fight.State != FightState.Ongoing || fight.FinPendiente != 0) return;
+            using var context = SessionContext.Push(session); // Turn-end effects also run for disconnected players.
+            var stream = session.Stream;
+            // The voter can abandon while the clock is paused. The next turn must not
+            // wait for a callback whose owner has already left the fight.
+            if (WithdrawalVotes.TryGetValue(fight, out var vote) && vote.Open) vote.Expire();
             // Stopping THIS fight's clock: if the turn is passed by hand it must not fire afterwards.
             PararElReloj(fight);
 
@@ -15686,7 +15633,7 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
 
-            await AskToConfirmAsync(stream, fight);
+            await AskToConfirmAsync(session, fight);
         }
 
         public static async Task RefreshPlayerSpellBarAsync(GameSession session)

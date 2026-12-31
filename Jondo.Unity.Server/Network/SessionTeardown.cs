@@ -73,8 +73,7 @@ namespace Jondo.Unity.Server.Network
             {
                 try
                 {
-                    using (SessionContext.Push(session))
-                        await FightHandler.HisClientLeftAsync(session);
+                    await FightHandler.HisClientLeftAsync(session);
                 }
                 catch (Exception ex)
                 {

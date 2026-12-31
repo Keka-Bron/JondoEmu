@@ -306,7 +306,7 @@ public static partial class FightHandler
             }
             // Disabling never ends the user's turn, even if OFF arrived during the final move.
             if (CompanionAiMayAct(fight, controller, stamp))
-                await PassTurnOfAsync(controller.Stream, fight);
+                await PassTurnAsync(controller, fight);
         });
     }
 

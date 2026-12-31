@@ -184,7 +184,7 @@ namespace Jondo.Unity.Tests.Combat
                 {
                     var cur = fight.CurrentFighter;
                     if (cur == null || fight.LastTurnBegun == (fight.RoundNumber, cur.Id)) return;
-                    using (SessionContext.Push(PipeOf(cur).Session)) await FightHandler.ConfirmAsync(PipeOf(cur).ToClient);
+                    await FightHandler.ConfirmAsync(PipeOf(cur).Session, fight);
                 }
             }
 
@@ -224,7 +224,7 @@ namespace Jondo.Unity.Tests.Combat
                             }
                         }
                         if (!Going(fight)) break;
-                        if (fight.CurrentFighter == current) await FightHandler.PassTurnAsync(pipe.ToClient);
+                        if (fight.CurrentFighter == current) await FightHandler.PassTurnAsync(pipe.Session, fight);
                     }
                     if (!Going(fight)) break;
                     await ConfirmTurns();

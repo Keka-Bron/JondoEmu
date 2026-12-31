@@ -83,11 +83,8 @@ namespace Jondo.Unity.Tests.Combat
                 {
                     for (int i = 0; i < 10; i++)
                     {
-                        using (SessionContext.Push(wire.Session))
-                        {
-                            await FightHandler.PassTurnAsync(wire.Session.Stream);
-                            await FightHandler.ConfirmAsync(wire.Session.Stream);
-                        }
+                        await FightHandler.PassTurnAsync(wire.Session, fight);
+                        await FightHandler.ConfirmAsync(wire.Session, fight);
                         if (fight.CurrentFighter?.Id == Ally) return;
                     }
                 }
