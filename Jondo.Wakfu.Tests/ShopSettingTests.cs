@@ -92,6 +92,7 @@ public sealed class ShopSettingTests : IAsyncLifetime
     [InlineData("es", "confirmar")]
     [InlineData("fr", "confirmer")]
     [InlineData("pt", "confirmar")]
+    [InlineData("ru", "подтвердить")]
     public void The_seed_speaks_the_language_of_the_player_and_takes_its_word(string language, string word)
     {
         string asks = Texts.SeedAsks(language, 2, "Belnador", 245);
@@ -103,6 +104,6 @@ public sealed class ShopSettingTests : IAsyncLifetime
             Texts.NoSeed, each => Texts.SeedAsks(each, 2, "Belnador", 245), Texts.SeedNotNow, Texts.SeedAtTop, each => Texts.SeedNeedsRoom(each, 4),
             Texts.SeedDoesNotFit, Texts.SeedChanged, each => Texts.SeedDone(each, "Belnador", 245),
         ];
-        Assert.All(all, text => Assert.Single(new[] { "en", "es", "fr", "pt" }, other => text(other) == text(language)));
+        Assert.All(all, text => Assert.Single(new[] { "en", "es", "fr", "pt", "ru" }, other => text(other) == text(language)));
     }
 }

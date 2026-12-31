@@ -74,6 +74,8 @@ namespace Jondo.Unity.Launcher.UI
                                 Path.Combine(Path.GetDirectoryName(clientExecutable) ?? "", "contents", "i18n"), "i18n_*.jar")
                             .Select(f => Path.GetFileNameWithoutExtension(f)["i18n_".Length..].ToLowerInvariant())
                             .Where(EsCodigo));
+                        // And those translated here, over its English.
+                        if (enDisco.Contains("en")) enDisco.AddRange(Setup.WakfuTexts.Languages);
                     }
                     else if (Directory.Exists(carpeta))
                     {

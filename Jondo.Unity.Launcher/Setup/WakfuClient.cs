@@ -78,6 +78,15 @@ namespace Jondo.Unity.Launcher.Setup
             // Room kept for what is new, so that each stop is shorter.
             : ["-XX:+UseG1GC", "-XX:G1NewSizePercent=20", "-XX:G1ReservePercent=20"];
 
+        /// <summary>The client's list of classes; with something of ours before it, written out, for Java takes only one list.</summary>
+        internal static string[] Classes(string clientRoot, string? first)
+        {
+            string list = Path.Combine(clientRoot, "classpath");
+            if (first == null || !File.Exists(list)) return ["@classpath"];
+            string own = File.ReadAllText(list).Trim();
+            return ["-cp", first + Path.PathSeparator + own[(own.StartsWith("-cp", StringComparison.Ordinal) ? 3 : 0)..].Trim()];
+        }
+
         /// <summary>The client made ready to start, with the launch the server gave for the account.</summary>
         public static ProcessStartInfo StartInfo(string clientRoot, string host, string language, int instanceId, string hash,
                                                  string? into = null)
@@ -88,7 +97,10 @@ namespace Jondo.Unity.Launcher.Setup
             Directory.CreateDirectory(preferences);
             Directory.CreateDirectory(cache);
             string settings = Path.Combine(folder, GameVersion.WakfuContent);
-            File.WriteAllText(settings, Configured(File.ReadAllText(Path.Combine(clientRoot, GameVersion.WakfuContent)), Settings(host)));
+            var changes = new Dictionary<string, string>(Settings(host));
+            string own = Path.Combine(folder, "i18n");
+            if (WakfuTexts.For(clientRoot, own, language) is { } texts) changes["i18nPath"] = texts;
+            File.WriteAllText(settings, Configured(File.ReadAllText(Path.Combine(clientRoot, GameVersion.WakfuContent)), changes));
 
             var start = new ProcessStartInfo(java) { WorkingDirectory = clientRoot, UseShellExecute = false };
             start.Environment["WAKFU_LANGUAGE"] = language;
@@ -115,7 +127,7 @@ namespace Jondo.Unity.Launcher.Setup
                 "-Dsun.java2d.uiScale.enabled=false",
                 // Its error reports would go to Ankama, about a server that is not theirs.
                 "-Dsentry.dsn=noop://localhost",
-                "--add-opens=java.desktop/sun.awt=ALL-UNNAMED", "-Djava.library.path=natives", "@classpath", MainClass,
+                "--add-opens=java.desktop/sun.awt=ALL-UNNAMED", "-Djava.library.path=natives", .. Classes(clientRoot, WakfuFonts.For(clientRoot, own)), MainClass,
                 "--install-folder", ".", "--config-file-path", settings,
             ];
             foreach (string argument in arguments) start.ArgumentList.Add(argument);

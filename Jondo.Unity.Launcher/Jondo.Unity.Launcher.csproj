@@ -74,6 +74,21 @@
     <ProjectReference Include="..\Jondo.Unity.Cytrus\Jondo.Unity.Cytrus.csproj" />
   </ItemGroup>
 
+  <!-- The Russian of Wakfu: whoever only has the launcher has it too. Compressed, for it is as long as the client's own texts and the launcher is
+       loaded whole each time it starts. -->
+  <ItemGroup>
+    <WakfuRussian Include="../content/i18n/ru/wakfu/*.tsv" />
+  </ItemGroup>
+  <Target Name="PackWakfuTexts" Inputs="@(WakfuRussian);$(MSBuildProjectFile)" Outputs="$(IntermediateOutputPath)wakfu-texts-ru.zip">
+    <MakeDir Directories="$(IntermediateOutputPath)" />
+    <ZipDirectory SourceDirectory="$(MSBuildProjectDirectory)/../content/i18n/ru/wakfu" DestinationFile="$(IntermediateOutputPath)wakfu-texts-ru.zip" Overwrite="true" />
+  </Target>
+  <Target Name="CarryWakfuTexts" DependsOnTargets="PackWakfuTexts" BeforeTargets="AssignTargetPaths">
+    <ItemGroup>
+      <EmbeddedResource Include="$(IntermediateOutputPath)wakfu-texts-ru.zip" LogicalName="WakfuTexts.ru" WithCulture="false" />
+    </ItemGroup>
+  </Target>
+
   <Target Name="DesplegarLauncher" AfterTargets="Publish" Condition="'$(SkipRootDeploy)' != 'true'">
     <Copy SourceFiles="$(PublishDir)$(AssemblyName)$(_NativeExecutableExtension)" DestinationFiles="$(MSBuildProjectDirectory)/../$(AssemblyName)$(_NativeExecutableExtension)" OverwriteReadOnlyFiles="true" SkipUnchangedFiles="true" />
     <Message Text="[Deploy] Launcher en la raiz." Importance="high" />

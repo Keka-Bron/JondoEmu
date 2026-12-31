@@ -27,35 +27,41 @@ internal sealed partial class SimulatedPlayers
             return false;
         string argument = text[5..].Trim();
         int count = 5;
-        string Say(string en, string es, string fr, string pt) => Texts.In(client.Language, en, es, fr, pt);
+        string Say(string en, string es, string fr, string pt, string ru) => Texts.In(client.Language, en, es, fr, pt, ru);
         string reply;
         if (argument.Equals("cancel", StringComparison.OrdinalIgnoreCase))
         {
             if (_queue.TryRemove(client, out var previous))
                 previous.Cancelled = true;
-            reply = Say("Recruitment cancelled.", "Reclutamiento cancelado.", "Recherche annulée.", "Recrutamento cancelado.");
+            reply = Say("Recruitment cancelled.", "Reclutamiento cancelado.", "Recherche annulée.", "Recrutamento cancelado.",
+            "Набор отменен.");
         }
         else if (!settings.Rules().SimulatedPlayers || Ground is null)
-            reply = Say("Simulated players are disabled.", "Los bots están desactivados.", "Les bots sont désactivés.", "Os bots estão desativados.");
+            reply = Say("Simulated players are disabled.", "Los bots están desactivados.", "Les bots sont désactivés.", "Os bots estão desativados.",
+            "Боты отключены.");
         else if (argument.Length != 0 && (!int.TryParse(argument, out count) || count is < 1 or > 5))
             reply = ".bots [1-5] | .bots cancel";
         else if (!client.InWorld || client.Character is not { Place: { Copy: 0 } here } who || client.IsSimulated
             || !Parties.Leads(client) || Parties.Seats(client) == 0 || fights.IsFighting(client) || fights.IsDead(client))
             reply = Say("Recruit outside the dungeon as the leader of a party with free seats.", "Recluta fuera de la mazmorra como líder de un grupo con plazas libres.",
-                "Pour recruter, dirige un groupe avec des places libres et reste hors du donjon.", "Recrute fora do calabouço como líder de um grupo com vagas.");
+                "Pour recruter, dirige un groupe avec des places libres et reste hors du donjon.", "Recrute fora do calabouço como líder de um grupo com vagas.",
+            "Набирать можно вне подземелья, если вы лидер отряда и в нем есть свободные места.");
         else if (!Travels.Doors(here.World).Any(pair => Math.Abs(pair.Door.X - here.X) <= 6 && Math.Abs(pair.Door.Y - here.Y) <= 6
             && population.Monsters?.Dungeons?.Of(pair.Exit.World) is not null))
             reply = Say("Stand near a dungeon entrance.", "Acércate a la entrada de una mazmorra.",
-                "Approche-toi de l'entrée du donjon.", "Aproxime-se da entrada de um calabouço.");
+                "Approche-toi de l'entrée du donjon.", "Aproxime-se da entrada de um calabouço.",
+            "Встаньте у входа в подземелье.");
         else if (_queue.ContainsKey(client))
             reply = Say("Already queued. Use .bots cancel to stop.", "Ya estás en la cola. Usa .bots cancel para salir.",
-                "Recherche en cours. Tape .bots cancel pour annuler.", "Já está na fila. Use .bots cancel para sair.");
+                "Recherche en cours. Tape .bots cancel pour annuler.", "Já está na fila. Use .bots cancel para sair.",
+            "Вы уже в очереди. Чтобы выйти, напишите .bots cancel.");
         else
         {
             int level = Math.Min(WakfuRules.MostLevel, (Experience.LevelAt(who.Experience) + 4) / 5 * 5);
             _queue[client] = new Expedition(client, who.Id, here, level, count, Environment.TickCount64 + 90_000);
             reply = Say("Recruiting for 90 seconds. Wait here before entering.", "Reclutando durante 90 segundos. Espera aquí antes de entrar.",
-                "Recherche lancée pour 90 secondes. Attends les renforts ici avant d'entrer.", "Recrutando por 90 segundos. Aguarde aqui antes de entrar.");
+                "Recherche lancée pour 90 secondes. Attends les renforts ici avant d'entrer.", "Recrutando por 90 segundos. Aguarde aqui antes de entrar.",
+            "Идет набор: 90 секунд. Подождите здесь, прежде чем входить.");
         }
         await StaffCommands.SayAsync(client, reply);
         return true;

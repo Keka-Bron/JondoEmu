@@ -756,14 +756,15 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _art = _items.Book is { } things ? new Shop.ShopArt(folder, things) : null;
         _seasons.Load(folder, _items.Book!);
         _furniture.UseClient(folder);
-        _landNames = new ItemNames(folder, ItemNames.Territories);
-        ItemNames names = _items.Names = _market.Names = _chests.Names = new ItemNames(folder);
-        ItemNames ofDoors = new(folder, ItemNames.Teleporters), ofQuests = new(folder, ItemNames.Quests);
+        string ours = ItemNames.TranslationsBy(_content);
+        _landNames = new ItemNames(folder, ItemNames.Territories, ours);
+        ItemNames names = _items.Names = _market.Names = _chests.Names = new ItemNames(folder, translations: ours);
+        ItemNames ofDoors = new(folder, ItemNames.Teleporters, ours), ofQuests = new(folder, ItemNames.Quests, ours);
         (_travels.DoorName, _travels.QuestName, _travels.ItemName) = (ofDoors.Of, ofQuests.Of, names.Of);
         _builds.Spells = _decks.Spells = spells;
         _fights.Learning = _quests.Learning = new Learning { Spells = spells, Risen = _builds.RiseAsync };
         _quests.UseClient(folder);
-        _almanax = new AlmanaxPage(folder);
+        _almanax = new AlmanaxPage(folder, ours);
         if (_items.Book is { } goods)
             _market.UseGoods(goods, _crafts.Recipes, _crafts.FoundWith(kinds.Values), _quests.Book?.PaysForItems() ?? new Dictionary<int, double>());
         _devices.UseClient(folder);

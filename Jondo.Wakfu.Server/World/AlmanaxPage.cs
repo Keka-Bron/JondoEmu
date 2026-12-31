@@ -16,7 +16,8 @@ namespace Jondo.Wakfu.Server.World;
 /// Who the Meridia of each day is and what is told of it is only in Ankama's web, not in the client. What we answer is what the client itself
 /// calls the Almanax and what its guide says of it, in the language that is asked for.
 /// </remarks>
-public sealed class AlmanaxPage(string clientFolder)
+/// <param name="translations">Where the languages that the client does not bring are written, as for the names of the items.</param>
+public sealed class AlmanaxPage(string clientFolder, string? translations = null)
 {
     private const string Name = "content.61.81", Words = "tutorial.questAlmanax.description", Route = "/Almanax/GetEvent";
     private const int Longest = 4096;
@@ -71,7 +72,7 @@ public sealed class AlmanaxPage(string clientFolder)
         // The client writes the hour too: 2026-12-30 05:29:11,170.
         if (!DateOnly.TryParseExact(asked["date"]?.Split(' ', 'T')[0], "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateOnly day))
             return null;
-        (string name, string words) = _texts.GetOrAdd(asked["lang"] is "fr" or "es" or "pt" ? asked["lang"]! : "en", TextsIn);
+        (string name, string words) = _texts.GetOrAdd(asked["lang"] is "fr" or "es" or "pt" or "ru" ? asked["lang"]! : "en", TextsIn);
         return JsonSerializer.Serialize(new
         {
             @event = new { id = day.DayOfYear, date = $"{day:yyyy-MM-dd}T00:00:00+00:00", name, boss_name = name, boss_text = words },
@@ -84,7 +85,19 @@ public sealed class AlmanaxPage(string clientFolder)
         string name = "Almanax", words = "";
         string file = Path.Combine(clientFolder, "contents", "i18n", $"i18n_{language}.jar");
         if (!File.Exists(file))
+        {
+            if (language == "en")
+                return (name, words);
+            (name, words) = TextsIn("en");
+            if (translations is not null && Path.Combine(translations, language, "wakfu") is var ours && Directory.Exists(ours))
+                foreach (string line in Directory.EnumerateFiles(ours, "*.tsv").SelectMany(File.ReadLines))
+                    if (line.StartsWith(Name + "\t", StringComparison.Ordinal))
+                        name = line[(Name.Length + 1)..];
+                    else if (line.StartsWith(Words + "\t", StringComparison.Ordinal))
+                        words = line[(Words.Length + 1)..].Replace("\\n", "\n");
             return (name, words);
+        }
+
         using ZipArchive archive = ZipFile.OpenRead(file);
         using var reader = new StreamReader(archive.GetEntry($"texts_{language}.properties")!.Open());
         while (reader.ReadLine() is { } line)

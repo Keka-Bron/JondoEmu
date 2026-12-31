@@ -21,7 +21,7 @@ public sealed partial class ShopWallet
 
     /// <summary>Whether what is written says yes, in any of the languages of the client.</summary>
     internal static bool IsConfirmed(string said) => said.Split(' ', StringSplitOptions.RemoveEmptyEntries) is [_, var word]
-        && word.ToLowerInvariant() is "confirm" or "confirmar" or "confirmer";
+        && word.ToLowerInvariant() is "confirm" or "confirmar" or "confirmer" or "подтвердить";
 
     internal static bool ConsumeSeed(SqliteConnection db, SqliteTransaction tx, long account, long id, long before)
     {

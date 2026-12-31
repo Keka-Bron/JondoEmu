@@ -165,7 +165,7 @@ public sealed partial class ChallengeHandler(Population population, QuestHandler
     public void UseClient(string clientFolder, string contentFolder, Territories territories, ResourceFields fields)
     {
         (_territories, _fields) = (territories, fields);
-        _names = new ItemNames(clientFolder, ItemNames.Challenges);
+        _names = new ItemNames(clientFolder, ItemNames.Challenges, ItemNames.TranslationsBy(contentFolder));
         (_all, _lists, _groups) = (Challenge.All(clientFolder), Challenge.Lists(clientFolder), Challenge.GroupsIn(contentFolder));
         ReadOfferings(clientFolder);
         // A territory owns the event, even when its last visitor enters a dungeon.

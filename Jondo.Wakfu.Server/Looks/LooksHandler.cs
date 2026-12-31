@@ -140,7 +140,7 @@ public sealed class LooksHandler(IWakfuLooks store, Population population, Actio
             yield return preset;
         if (client.Moderates)
             yield return new CosmeticPreset(ModeratorPreset, NoIcon, Texts.In(client.Language,
-                "Moderator", "Moderador", "Modérateur", "Moderador"))
+                "Moderator", "Moderador", "Modérateur", "Moderador", "Модератор"))
             {
                 HidesHat = false,
                 Worn = new Dictionary<CosmeticKind, IReadOnlyList<CosmeticPiece>>

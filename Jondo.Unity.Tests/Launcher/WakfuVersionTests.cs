@@ -53,7 +53,8 @@ public sealed class WakfuVersionTests : IDisposable
         Assert.Equal(folder, found?.Root);
         Assert.Equal("1.94.3", ClientVersion.Read(folder));
         Assert.Null(ClientInstallation.InDirectory(folder, GameVersion.Stable));
-        Assert.Equal(["es", "en", "fr", "pt"], GameLanguages.Available(found!.Executable));
+        // Russian is ours.
+        Assert.Equal(["en", "es", "fr", "pt", "ru"], GameLanguages.Available(found!.Executable).Order());
         Assert.Equal("pt", GameLanguages.ForLaunch(Language.Es, "pt", found.Executable));
         Assert.Equal("es", GameLanguages.ForLaunch(Language.Es, "de", found.Executable));
     }

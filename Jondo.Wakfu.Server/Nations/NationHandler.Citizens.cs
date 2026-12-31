@@ -50,15 +50,20 @@ public sealed partial class NationHandler
     internal static string Platform(CitizenProfile profile, string language) => profile.Job switch
     {
         Vocation.Grower => Texts.In(language, "Lasting harvests, living forests and seeds in store.", "Cosechas duraderas, bosques vivos y reservas de semillas.",
-            "Des récoltes durables, des forêts vivantes et des réserves de semences.", "Colheitas duradouras, florestas vivas e reservas de sementes."),
+            "Des récoltes durables, des forêts vivantes et des réserves de semences.", "Colheitas duradouras, florestas vivas e reservas de sementes.",
+            "Долгие урожаи, живые леса и запас семян."),
         Vocation.Ranger => Texts.In(language, "Defend our borders and protect the species in danger.", "Defender nuestras fronteras y proteger las especies amenazadas.",
-            "Défendre nos frontières et protéger les espèces menacées.", "Defender nossas fronteiras e proteger as espécies ameaçadas."),
+            "Défendre nos frontières et protéger les espèces menacées.", "Defender nossas fronteiras e proteger as espécies ameaçadas.",
+            "Защищать наши границы и беречь исчезающие виды."),
         Vocation.Trader or Vocation.Artisan => Texts.In(language, "Open markets and trade alliances.", "Mercados abiertos y alianzas comerciales.",
-            "Des marchés ouverts et des alliances commerciales.", "Mercados abertos e alianças comerciais."),
+            "Des marchés ouverts et des alliances commerciales.", "Mercados abertos e alianças comerciais.",
+            "Открытые рынки и торговые союзы."),
         Vocation.Poacher => Texts.In(language, "Fewer limits on what may be gathered. To each their chance!", "Menos restricciones a la recolección. ¡Que cada cual pruebe suerte!",
-            "Moins de restrictions sur la récolte. À chacun sa chance !", "Menos restrições à coleta. Cada um com a sua sorte!"),
+            "Moins de restrictions sur la récolte. À chacun sa chance !", "Menos restrições à coleta. Cada um com a sua sorte!",
+            "Меньше ограничений на сбор. Пусть каждый попытает удачу!"),
         _ => Texts.In(language, "Safe roads between the nations and an active diplomacy.", "Caminos seguros entre las naciones y una diplomacia activa.",
-            "Des routes sûres entre les nations et une diplomatie active.", "Caminhos seguros entre as nações e uma diplomacia ativa.")
+            "Des routes sûres entre les nations et une diplomatie active.", "Caminhos seguros entre as nações e uma diplomacia ativa.",
+            "Безопасные дороги между нациями и деятельная дипломатия.")
     };
 
     // Service, local conditions and public opinion matter more than ballot order.

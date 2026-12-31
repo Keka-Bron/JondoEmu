@@ -139,11 +139,10 @@ public sealed class SevenQuestionsTests : IAsyncLifetime
         Assert.Equal((0L, 1L), (male["Belnador"], male["Selmaris"]));
     }
 
-    private static ShopWords Words(string language)
-    {
-        var names = new ItemNames(MapTests.Client!);
-        return ShopWords.For(language, names.Of);
-    }
+    /// <summary>One for all: each reads the texts of the client again.</summary>
+    private static readonly Lazy<ItemNames> Names = new(() => new ItemNames(MapTests.Client!, translations: ItemNamesTests.Ours));
+
+    private static ShopWords Words(string language) => ShopWords.For(language, Names.Value.Of);
 
     [Fact]
     public void The_shop_calls_each_thing_as_the_client_does_in_its_language()
@@ -157,9 +156,12 @@ public sealed class SevenQuestionsTests : IAsyncLifetime
         var client = new ItemNames(MapTests.Client);
         foreach (PreviewCatalog.Offer offer in PreviewCatalog.Offers.Where(offer => offer.Item != 0))
             Assert.StartsWith(client.Of(offer.Item, "en") is { Length: > 0 } own && offer.Key != "cons5" ? own : "", Name("en", offer.Key));
-        foreach (string language in new[] { "en", "es", "pt" })
+        foreach (string language in new[] { "en", "es", "pt", "ru" })
             foreach (PreviewCatalog.Offer offer in PreviewCatalog.Offers.Where(offer => offer.Contents.Length != 1))
                 Assert.True(Name(language, offer.Key) is { Length: > 0 } said && (said != offer.DisplayName || offer.Key is "packs6" or "packs10" or "packs0" or "packs14"), $"{language} {offer.Key}");
+        // In Russian nothing is left in other letters, but the names that have none.
+        Assert.All(PreviewCatalog.Offers, offer => Assert.Matches("[а-яё]{2}", Name("ru", offer.Key)));
+        Assert.All(PreviewCatalog.Offers.Where(offer => Words("ru").Describe(offer).Length > 0), offer => Assert.Matches("[а-яё]{3}", Words("ru").Describe(offer)));
         Assert.DoesNotContain("Gratuit", Words("en").Describe(PreviewCatalog.Find("og1")!));
     }
 
@@ -177,8 +179,8 @@ public sealed class SevenQuestionsTests : IAsyncLifetime
             return all.RootElement.GetProperty("values")[9].GetProperty("name").GetString()!;
         }
 
-        Assert.Equal(["Pets", "Mascotas", "Familiers", "Mascotes", "Pets"],
-            [await CategoryAsync("EN"), await CategoryAsync("es"), await CategoryAsync("fr"), await CategoryAsync("pt"), await CategoryAsync("de")]);
+        Assert.Equal(["Pets", "Mascotas", "Familiers", "Mascotes", "Питомцы", "Pets"],
+            [await CategoryAsync("EN"), await CategoryAsync("es"), await CategoryAsync("fr"), await CategoryAsync("pt"), await CategoryAsync("ru"), await CategoryAsync("de")]);
     }
 
     [Theory]

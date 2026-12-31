@@ -238,7 +238,7 @@ public sealed partial class MarketHandler
         });
     }
 
-    private static int LanguageOf(WakfuConnection client) => client.Language switch { "fr" => 0, "es" => 2, "pt" => 3, _ => 1 };
+    private static int LanguageOf(WakfuConnection client) => ItemNames.NumberOf(client.Language);
 
     /// <summary>What a search asks of a kind of item and of its price.</summary>
     private bool Fits(WakfuConnection client, MarketSearch search, int kind, long price, int quantity)

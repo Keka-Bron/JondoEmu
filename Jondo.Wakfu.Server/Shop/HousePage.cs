@@ -50,7 +50,7 @@ internal static class HousePage
     internal static string Write(bool account, bool shop, string language)
     {
         string text = account ? Texts.AccountPage(language) : shop ? Texts.ShopPage(language) : Texts.ShopShutPage(language);
-        return $"<!DOCTYPE html><html lang=\"{(language is "es" or "fr" or "pt" ? language : "en")}\"><head><meta charset=\"utf-8\"><title>Jondo</title></head>"
+        return $"<!DOCTYPE html><html lang=\"{(language is "es" or "fr" or "pt" or "ru" ? language : "en")}\"><head><meta charset=\"utf-8\"><title>Jondo</title></head>"
             + "<body style=\"font:18px sans-serif;max-width:36em;margin:4em auto;padding:0 1em\">"
             + $"<h1>Jondo</h1><p>{text}</p></body></html>";
     }

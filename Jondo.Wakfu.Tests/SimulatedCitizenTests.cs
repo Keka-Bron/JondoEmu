@@ -124,13 +124,14 @@ public sealed class SimulatedCitizenTests : IAsyncLifetime
     [InlineData("es")]
     [InlineData("fr")]
     [InlineData("pt")]
+    [InlineData("ru")]
     [InlineData("en")]
     public async Task Everybody_reads_what_they_say_in_its_own_language(string language)
     {
         long account = SimulatedAccounts.First + 7001, me = Citizen("Belnador", FakeAccounts.Staff.Length);
         Stand(Citizen("Vebros", account), 0, 0);
         string words = NationHandler.Platform(CitizenProfile.For(account), language);
-        Assert.Equal(4, new[] { "es", "fr", "pt", "en" }.Select(each => NationHandler.Platform(CitizenProfile.For(account), each)).Distinct().Count());
+        Assert.Equal(5, new[] { "es", "fr", "pt", "en", "ru" }.Select(each => NationHandler.Platform(CitizenProfile.For(account), each)).Distinct().Count());
         (FakeClient client, _) = await FakeClient.ArriveAsync(_server.Port, FakeAccounts.Staff);
         using (client)
         {
