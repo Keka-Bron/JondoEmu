@@ -8,7 +8,7 @@ namespace Jondo.Wakfu.Server.Data;
 /// <param name="sort">The client's number of the texts of that sort.</param>
 public sealed class ItemNames(string clientFolder, int sort = ItemNames.Items)
 {
-    public const int Items = 15, Monsters = 7, Protectors = 48;
+    public const int Items = 15, Monsters = 7, Protectors = 48, Challenges = 26, Territories = 66;
 
     private readonly string Key = $"content.{sort}.";
 

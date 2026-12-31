@@ -271,7 +271,8 @@ internal sealed class ServerModLoader(Action<string> log, bool failFast,
         }
     }
 
-    internal static ServerModDescription[] ListInstalled(string directory)
+    /// <param name="server">The version that the server of that folder is built for; this one when it does not say.</param>
+    internal static ServerModDescription[] ListInstalled(string directory, GameVersion? server = null)
     {
         try
         {
@@ -290,7 +291,7 @@ internal sealed class ServerModLoader(Action<string> log, bool failFast,
                         ClientModManifest.IsDllName(asset) ? asset : null, schema, Author: ReadString(manifest, "author")?.Trim(),
                         ServerFile: entry.IsLoose ? Path.GetFileName(entry.Path) : null,
                         ForClient: ReadString(manifest, "clientAsset") is { } client && !entry.IsLoose
-                            ? ClientModCatalog.OtherClientOf(Path.Combine(entry.Path, client)) : null);
+                            ? ClientModCatalog.OtherClientOf(Path.Combine(entry.Path, client), server) : null, Games: ModGames.Read(manifest));
                 }).OfType<ServerModDescription>().ToArray();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -774,8 +775,9 @@ internal sealed class ServerModLoader(Action<string> log, bool failFast,
 }
 
 /// <param name="ForClient">The client its client mod was built for, when it is not this server's: the game is not given it.</param>
+/// <param name="Games">The games it says it is for; see <see cref="ModGames"/>.</param>
 internal sealed record ServerModDescription(string Id, string? Name, string? Version, string? ClientAsset,
     ServerModConfiguration? Configuration, bool IsStandalone = false, string? Author = null, string? ServerFile = null,
-    string? ForClient = null);
+    string? ForClient = null, string[]? Games = null);
 
 internal sealed record ServerModStartupIssue(bool Skipped, string Message);

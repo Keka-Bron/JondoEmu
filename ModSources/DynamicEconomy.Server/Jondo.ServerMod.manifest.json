@@ -1,5 +1,6 @@
 {
   "id": "dynamic-economy",
+  "games": ["dofus-3.6", "dofus-3.8"],
   "description": {
     "es": "Abastece los mercadillos a precios calculados a partir de las recetas y referencias, repone los artículos vendidos y ofrece recompra configurable.",
     "en": "Stocks marketplaces at prices calculated from recipes and references, replenishes sold items and provides configurable buyback.",

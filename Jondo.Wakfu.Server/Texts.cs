@@ -23,7 +23,7 @@ internal static class Texts
         "Player offline", "Jugador desconectado", "Joueur hors ligne", "Jogador desconectado");
 
     public static string StaffUsage(string language) => In(language,
-        "Commands: .goto WORLD [X Y] · .staff on|off · .lion · .whois / .join / .kick <name> · .item ID [N] · .kamas N · .strength N · .battle · .moderation", "Comandos: .goto MUNDO [X Y] · .staff on|off · .lion · .whois / .join / .kick <nick> · .item ID [N] · .kamas N · .strength N · .battle · .moderation", "Commandes : .goto MONDE [X Y] · .staff on|off · .lion · .whois / .join / .kick <nom> · .item ID [N] · .kamas N · .strength N · .battle · .moderation", "Comandos: .goto MUNDO [X Y] · .staff on|off · .lion · .whois / .join / .kick <nick> · .item ID [N] · .kamas N · .strength N · .battle · .moderation");
+        "Commands: .goto WORLD [X Y] · .staff on|off · .lion · .whois / .join / .kick <name> · .item ID [N] · .kamas N · .strength N · .battle · .challenge · .moderation", "Comandos: .goto MUNDO [X Y] · .staff on|off · .lion · .whois / .join / .kick <nick> · .item ID [N] · .kamas N · .strength N · .battle · .challenge · .moderation", "Commandes : .goto MONDE [X Y] · .staff on|off · .lion · .whois / .join / .kick <nom> · .item ID [N] · .kamas N · .strength N · .battle · .challenge · .moderation", "Comandos: .goto MUNDO [X Y] · .staff on|off · .lion · .whois / .join / .kick <nick> · .item ID [N] · .kamas N · .strength N · .battle · .challenge · .moderation");
 
     /// <summary>The client only takes the rights of the staff when it comes in, so what is asked for holds from the next time.</summary>
     public static string Moderation(string language, bool on) => on
@@ -54,6 +54,22 @@ internal static class Texts
         "Command: .present ITEM N NAME (somebody online)", "Comando: .present OBJETO N NOMBRE (de alguien conectado)",
         "Commande : .present OBJET N NOM (d'un joueur en ligne)", "Comando: .present ITEM N NOME (de alguém conectado)");
 
+    public static string RiftWants(string language, int have, int need) => In(language,
+        $"The rift needs {need} players: {have} so far.", $"La falla necesita {need} jugadores: van {have}.",
+        $"La faille demande {need} joueurs : {have} pour l'instant.", $"A fenda precisa de {need} jogadores: {have} até agora.");
+
+    public static string NoChallengesHere(string language) => In(language,
+        "This land has no environmental quests.", "Este lugar no tiene misiones ambientales.",
+        "Ce lieu n'a pas de quêtes environnementales.", "Este lugar não tem missões ambientais.");
+
+    public static string ChallengeUsage(string language) => In(language,
+        "Command: .challenge NUMBER, or the beginning of its name. Those of this territory:", "Comando: .challenge NÚMERO, o el principio del nombre. Las de este territorio:",
+        "Commande : .challenge NUMÉRO, ou le début de son nom. Celles de ce territoire :", "Comando: .challenge NÚMERO, ou o começo do nome. As deste território:");
+
+    public static string ChallengeBegun(string language, string name, bool suits) => In(language, $"It begins: {name}.", $"Empieza: {name}.", $"Elle commence : {name}.", $"Começa: {name}.")
+        + (suits ? "" : " " + In(language, "It is not for your level, and your client does not show it.", "No es de tu nivel y tu cliente no la muestra.",
+            "Elle n'est pas de votre niveau et votre client ne l'affiche pas.", "Não é do seu nível e seu cliente não a mostra."));
+
     public static string NoShop(string language) => In(language,
         "The shop is off on this server.", "La tienda está desactivada en este servidor.", "La boutique est désactivée sur ce serveur.", "A loja está desativada neste servidor.");
 
@@ -76,6 +92,17 @@ internal static class Texts
     public static string Bought(string language) => In(language,
         "From the shop, for any character of the account.", "De la tienda, para cualquier personaje de la cuenta.",
         "De la boutique, pour n'importe quel personnage du compte.", "Da loja, para qualquer personagem da conta.");
+
+    public static string Sent(string language) => In(language,
+        "A gift from the server", "Un regalo del servidor", "Un cadeau du serveur", "Um presente do servidor");
+
+    /// <summary>With the names that the client has for its window and that part of it.</summary>
+    public static string SentWaits(string language) => In(language,
+        "A gift from the server waits for you: Shift + R, Gift Items.", "Te espera un regalo del servidor: Mayús + R, Objetos de regalo.",
+        "Un cadeau du serveur vous attend : Maj + R, Objets cadeau.", "Um presente do servidor espera por você: Shift + R, Itens de Presente.");
+
+    public static string SentWords(string language) => In(language,
+        "For any character of the account.", "Para cualquier personaje de la cuenta.", "Pour n'importe quel personnage du compte.", "Para qualquer personagem da conta.");
 
     public static string NoSeed(string language) => In(language,
         "This account has no ascension seed.", "Esta cuenta no tiene ninguna semilla de ascensión.",

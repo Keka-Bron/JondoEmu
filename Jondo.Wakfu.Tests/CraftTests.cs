@@ -138,11 +138,13 @@ public sealed class CraftTests : IAsyncLifetime
     [InlineData(Occupation.Making, OccupationEndRequest.Done)]
     [InlineData(Occupation.Planting, OccupationEndRequest.Left)]
     [InlineData(Occupation.Trapping, OccupationEndRequest.Done, true)]
-    public async Task Only_the_current_occupation_can_end_the_harvest(short previous, byte state, bool quick = false)
+    [InlineData(Occupation.Trapping, OccupationEndRequest.Done, false, 200)]
+    [InlineData(Occupation.Trapping, OccupationEndRequest.Done, false, 50)]
+    public async Task Only_the_current_occupation_can_end_the_harvest(short previous, byte state, bool quick = false, int speed = 100)
     {
         if (MapTests.Client is not { } client)
             return;
-        _rules = new WakfuRules { CraftExperienceBonusPercent = 40 };
+        _rules = new WakfuRules { CraftExperienceBonusPercent = 40, GatheringSpeedPercent = speed };
         var maps = new WorldMaps(client);
         var elements = new WorldElements(client);
         IReadOnlyDictionary<int, Monster> kinds = Monster.All(client);
@@ -164,8 +166,8 @@ public sealed class CraftTests : IAsyncLifetime
             _server.Parts.Population.Everybody().Single().States[HeroTests.ExceptionalCraftsman] = new WorldState(HeroTests.ExceptionalCraftsman, 1, [], []);
         await me.SayAsync("CollectRequest", WorldChannel, new ProtoWriter().Number(1, straw.Id).Number(2, wheat.Place.X).Number(3, wheat.Place.Y).ToArray());
         WireReader begins = await me.WaitForAsync("CollectStarts");
-        Assert.Equal((Occupation.Begins, Occupation.Collecting, id, straw.Milliseconds / (quick ? 2L : 1)), (begins.Byte(), begins.Short(), begins.Long(), begins.Long()));
-        _clock.Ahead += TimeSpan.FromMilliseconds(straw.Milliseconds);
+        Assert.Equal((Occupation.Begins, Occupation.Collecting, id, straw.Milliseconds / (quick ? 2L : 1) * 100 / speed), (begins.Byte(), begins.Short(), begins.Long(), begins.Long()));
+        _clock.Ahead += TimeSpan.FromMilliseconds(straw.Milliseconds * 100d / speed);
         await me.SayAsync("OccupationEndRequest", WorldChannel, new WireWriter().Byte(state).Short(previous).ToArray());
         await me.SayAsync("ServerPingRequest", WorldChannel, new WireWriter().Byte(1).Int(1).Long(0).ToArray());
         await me.WaitForAsync("PingResult");
@@ -347,9 +349,11 @@ public sealed class CraftTests : IAsyncLifetime
             Place free = (from x in Enumerable.Range(-3, 7) from y in Enumerable.Range(-3, 7) select wheat.Place with { X = wheat.Place.X + x, Y = wheat.Place.Y + y })
                 .First(cell => fields.FloorAt(cell) is { } floor && fields.WouldGrow(wheat.Kind.Id, floor));
             _server.Crafts.PlantRoll = () => 0;
+            _rules = new WakfuRules { GatheringSpeedPercent = 200 };         // half the time
             await PlantAsync(free.X, free.Y);
             WireReader begins = await me.WaitForAsync("PlantStarts");
-            Assert.Equal(Occupation.Begins, begins.Byte());
+            Assert.Equal((Occupation.Begins, Occupation.Planting, id, 64), (begins.Byte(), begins.Short(), begins.Long(), begins.Int()));
+            Assert.Equal(CraftHandler.SeedTime(1, 1) / 2, begins.Int());
             _clock.Ahead += TimeSpan.FromSeconds(3);
             await me.SayAsync("OccupationEndRequest", WorldChannel, new WireWriter().Byte(OccupationEndRequest.Done).Short(Occupation.Planting).ToArray());
             Assert.True(await EndsAsync());

@@ -11,6 +11,10 @@ using Jondo.Unity.Server.Network;
 
 namespace Jondo.Unity.Server.UI.Pages;
 
+/// <summary>
+/// The mods in the folder of a server, those of one game at a time: a server plays more than one, and all it holds is edited and saved together,
+/// whichever is shown.
+/// </summary>
 internal sealed class ModsPage : UserControl, IServerPage
 {
     private static readonly StringComparer Ids = StringComparer.OrdinalIgnoreCase;
@@ -18,6 +22,9 @@ internal sealed class ModsPage : UserControl, IServerPage
     private readonly Func<ServerModDescription[]> _packages;
     private readonly Func<string[]> _clientFiles;
     private readonly Func<string, string?> _otherClientOf;
+    private readonly Func<string, string[]?> _clientGames;
+    private readonly GameVersion _server;
+    private readonly bool _here;
     private readonly Func<IReadOnlyDictionary<string, ServerModStartupIssue>>? _startupIssues;
     private IReadOnlyDictionary<string, ServerModStartupIssue>? _shownIssues;
     private readonly StackPanel _rows = new() { Name = "ModRows", Spacing = 4 };
@@ -41,21 +48,37 @@ internal sealed class ModsPage : UserControl, IServerPage
 
     private static bool IsOpenWorld(string name) => Ids.Equals(name, ServerSettings.OpenWorldClientDll);
 
+    /// <summary>Whose mods are shown.</summary>
+    internal GameVersion Game { get; private set; }
+
+    internal void Show(GameVersion game)
+    {
+        if (game == Game) return;
+        Game = game;
+        if (Editor != null) Render();
+    }
+
     internal ServerSettingsEditor? Editor { get; private set; }
     internal Action<ServerSettings> Write { get; set; } = settings => settings.Save();
 
     internal ModsPage(Language language, Func<ServerSettings> saved, Func<ServerSettings> running,
         Func<ServerModDescription[]>? packages = null, Func<string[]>? clientFiles = null,
         Func<IReadOnlyDictionary<string, ServerModStartupIssue>>? startupIssues = null,
-        Func<string, string?>? otherClientOf = null)
+        Func<string, string?>? otherClientOf = null, Func<string, string[]?>? clientGames = null, GameBuild? build = null)
     {
+        // Another version's server is not running this window: its mods are in its own folder, and it reads them when it starts.
+        _server = Game = build?.Game ?? GameVersion.Compiled;
+        _here = build?.IsHere != false;
+        string folder = build is { IsHere: false } ? build.Mods : Paths.ModsDirectory;
+        if (!_here) LiveLoader = () => null;
         _language = language;
         _saved = saved;
         _running = running;
         _startupIssues = startupIssues;
-        _packages = packages ?? (() => ServerModLoader.ListInstalled(Paths.ModsDirectory));
-        _clientFiles = clientFiles ?? (() => ClientModCatalog.ListAvailable(Paths.ModsDirectory));
-        _otherClientOf = otherClientOf ?? (name => ClientModCatalog.OtherClientOf(Path.Combine(Paths.ModsDirectory, name)));
+        _packages = packages ?? (() => ServerModLoader.ListInstalled(folder, _server));
+        _clientFiles = clientFiles ?? (() => ClientModCatalog.ListAvailable(folder));
+        _otherClientOf = otherClientOf ?? (name => ClientModCatalog.OtherClientOf(Path.Combine(folder, name), _server));
+        _clientGames = clientGames ?? (name => ModGames.OfClientFile(Path.Combine(folder, name)));
         var card = ServerTheme.Card(_rows);
         card.Padding = new Thickness(18, 14);
         card.Background = ServerTheme.Brush(0xE61A130C);
@@ -91,7 +114,7 @@ internal sealed class ModsPage : UserControl, IServerPage
         _standalone = looseFiles.Except(_packagedAssets, Ids).Except(_serverFiles, Ids).ToArray();
         Editor = new ServerSettingsEditor(saved, _running());
         if (_actions != null) _layout.Children.Remove(_actions);
-        _actions = new ServerSettingsActions(_language, Editor, Save, Rebuild, () => true, embedded: true, "Mods");
+        _actions = new ServerSettingsActions(_language, Editor, Save, Rebuild, () => true, embedded: true, "Mods", _here);
         Grid.SetRow(_actions, 1);
         _layout.Children.Add(_actions);
         Render();
@@ -146,10 +169,15 @@ internal sealed class ModsPage : UserControl, IServerPage
         var clientFiles = _standalone.ToHashSet(Ids);
         var serverIds = serverOrder.Union(packages.Keys.Order(Ids), Ids)
             .Union((_shownIssues?.Keys ?? []).Where(id => !string.IsNullOrWhiteSpace(id)).Order(Ids), Ids).ToArray();
-        bool openWorldRow = _openWorldInstalled || settings.OpenWorld;
-        if (serverIds.Length + clientOrder.Length + clientFiles.Count == 0 && !openWorldRow)
+        bool Shows(string[]? games) => ModGames.IsListed(games, Game, _server);
+        serverIds = [.. serverIds.Where(id => Shows(packages.GetValueOrDefault(id)?.Games))];
+        var clientIds = clientOrder.Union(_standalone, Ids).Where(id => Shows(_clientGames(id))).ToArray();
+        bool openWorldRow = (_openWorldInstalled || settings.OpenWorld) && Shows(null);
+        if (serverIds.Length + clientIds.Length == 0 && !openWorldRow)
         {
-            _rows.Children.Add(ServerTheme.Text(T("NoMods"), 13, LauncherPalette.TextTertiary));
+            var none = ServerTheme.Text(string.Format(T("NoMods"), GamesPage.TitleOf(Game)), 13, LauncherPalette.TextTertiary);
+            none.Name = "NoMods";
+            _rows.Children.Add(none);
             return;
         }
 
@@ -167,20 +195,21 @@ internal sealed class ModsPage : UserControl, IServerPage
         var activeServerIds = serverOrder.Where(id => !packages.TryGetValue(id, out var mod) ||
             ServerModConfiguration.IsActive(mod.Configuration,
                 ServerModConfiguration.Resolve(settings, id, mod.Configuration))).ToArray();
+        // The arrows go past those of other games, which are not seen here.
+        string[] activeHere = [.. activeServerIds.Intersect(serverIds, Ids)];
         if (serverIds.Length > 0) AddGroup("ServerMods");
-        foreach (string id in activeServerIds.Union(serverIds, Ids))
+        foreach (string id in activeHere.Union(serverIds, Ids))
         {
             packages.TryGetValue(id, out var mod);
             AddRow(id, mod, mod != null || _serverFiles.Contains(id), server: true, serverOrder,
-                activeServerIds, canEnable: true, focusName);
+                activeHere, canEnable: true, focusName);
         }
 
-        var clientIds = clientOrder.Union(_standalone, Ids).ToArray();
         int servedClients = clientOrder.Count(clientFiles.Contains) + (settings.OpenWorld && _openWorldInstalled ? 1 : 0);
         bool canEnableClient = servedClients < ClientModManifest.MaxEntries;
         if (clientIds.Length > 0 || openWorldRow) AddGroup("ClientMods");
         foreach (string id in clientIds)
-            AddRow(id, null, clientFiles.Contains(id), server: false, clientOrder, clientOrder, canEnableClient, focusName);
+            AddRow(id, null, clientFiles.Contains(id), server: false, clientOrder, [.. clientOrder.Intersect(clientIds, Ids)], canEnableClient, focusName);
         // Served after the others (ServerSettings.ServedClientMods), so it has no place of its own to move.
         if (openWorldRow)
         {
@@ -235,7 +264,7 @@ internal sealed class ModsPage : UserControl, IServerPage
         AddCell(grid, toggle, 0);
 
         // Ours and not in this version's folder: nobody lost it, there is none for this client.
-        bool notMade = !server && !installed && GameVersion.Compiled != GameVersion.Stable && ClientModNames.ContainsKey(id);
+        bool notMade = !server && !installed && _server != GameVersion.Stable && ClientModNames.ContainsKey(id);
         var title = ServerTheme.Text(installed ? name : $"{name} ({Clients(notMade ? "ModNotMade" : "ModMissing")})", 13, LauncherPalette.CardText);
         title.FontWeight = FontWeight.SemiBold;
         title.TextTrimming = TextTrimming.CharacterEllipsis;
@@ -268,7 +297,7 @@ internal sealed class ModsPage : UserControl, IServerPage
         AddCell(grid, author, 3);
 
         var settings = RowButton(T("NavSettings"), "NavSettings", "Settings." + rowId,
-            mod?.Configuration is { } configuration && ModSettingsDialog.HasFields(configuration),
+            mod?.Configuration is { } configuration && ModSettingsDialog.HasFields(configuration, Game),
             () => _ = EditSettings(name, mod?.Configuration));
         settings.HorizontalAlignment = HorizontalAlignment.Left;
         AddCell(grid, settings, 4);
@@ -284,7 +313,7 @@ internal sealed class ModsPage : UserControl, IServerPage
         var focused = new Control[] { toggle, up, down }.FirstOrDefault(control => control.Name == focusName);
         if (focused != null) (focused.IsEnabled ? focused : toggle).Focus();
 
-        string Clients(string key) => string.Format(T(key), forClient, GameVersion.Compiled.Client);
+        string Clients(string key) => string.Format(T(key), forClient, _server.Client);
 
         Button RowButton(string text, string key, string buttonId, bool enabled, Action click)
         {
@@ -330,7 +359,7 @@ internal sealed class ModsPage : UserControl, IServerPage
         if (schema == null || TopLevel.GetTopLevel(this) is not Window owner) return;
         // With nothing else waiting on the page, the window saves at once: the package takes what it can live.
         bool direct = !Editor!.Dirty;
-        var dialog = new ModSettingsDialog(_language, name, schema, Editor.Edited, LiveLoader, saves: direct);
+        var dialog = new ModSettingsDialog(_language, name, schema, Editor.Edited, LiveLoader, saves: direct, Game);
         if (!await dialog.ShowDialog<bool>(owner)) return;
         if (direct) _actions?.SaveNow();
         else _actions?.Refresh();

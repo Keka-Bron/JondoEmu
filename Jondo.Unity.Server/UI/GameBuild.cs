@@ -26,6 +26,7 @@ internal sealed class GameBuild(GameVersion game, string root)
 
     private string SettingsFile => Path.Combine(root, Path.GetRelativePath(Paths.Root, Paths.ServerSettingsFile));
     private string EventsFile => Path.Combine(root, Path.GetRelativePath(Paths.Root, Paths.EventsFile));
+    public string Mods => Path.Combine(root, Path.GetRelativePath(Paths.Root, Paths.ModsDirectory));
     private string ModFiles => Path.Combine(root, Path.GetRelativePath(Paths.Root, Paths.ModConfigDirectory));
 
     public ServerSettings Settings() => ServerSettings.LoadFrom(SettingsFile, ModFiles);

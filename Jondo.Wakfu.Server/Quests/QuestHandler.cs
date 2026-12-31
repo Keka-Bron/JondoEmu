@@ -184,7 +184,7 @@ public sealed partial class QuestHandler(
                 Hero = who.IsHero ? (who.Character, who.Bags, who.Builds) : null, LastingOf = LastingOf,
                 HasEmote = emote => looks.KnowsEmote(client, emote), IsFighting = () => items.IsBusy(client),
                 InGuild = OwnGuildOf(who) != 0,
-                OgrestDown = () => Calm(clock.GetUtcNow()),
+                OgrestDown = () => Calm(clock.GetUtcNow()), TakesPart = () => TakesPart(client),
                 CraftLevel = craft => CraftLevelOf(client, craft), HasCraft = craft => HasCraftOf(client, craft), KnowsRecipe = recipe => looks.RecipesOf(account.Id).Contains(recipe),
                 MonstersHere = kinds => MonstersIn(client.Character?.Place.World ?? 0, kinds),
                 IsInRanch = () => IsInRanch(client), CanBridge = bridge => CanBridge(client, bridge),
@@ -585,6 +585,7 @@ public sealed partial class QuestHandler(
         ? TearAmounts[(level - 51) / 15, stasis - 1] : 0;
 
     internal Func<DateTimeOffset, bool> Calm { get; set; } = _ => false;
+    internal Func<WakfuConnection, bool> TakesPart { get; set; } = _ => false;
 
     /// <summary>Gives a quest to a player and to the heroes that are with it; nothing happens to who already has it or does not deserve it yet.</summary>
     /// <param name="whose">Which of them may get it; all of them when it does not say.</param>

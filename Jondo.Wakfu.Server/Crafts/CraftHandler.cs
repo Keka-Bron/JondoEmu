@@ -118,6 +118,9 @@ public sealed partial class CraftHandler(IWakfuCrafts store, ItemHandler items, 
     /// <summary>What the pact of a player leaves of something found for its own bags, and what it takes apart.</summary>
     public Func<WakfuConnection, int, int, Task<(int Own, int Apart)>> ShareAsync { get; set; } = (_, _, quantity) => Task.FromResult((quantity, 0));
 
+    /// <summary>How many have touched something that takes some players together, and how many it takes; null once it is done, and for everything else.</summary>
+    internal Func<WakfuConnection, GrowingResource, (int Have, int Need)?> Wants { get; set; } = (_, _) => null;
+
     /// <summary>Somebody has got something of a resource.</summary>
     public Func<WakfuConnection, GrowingResource, Task> Collected { get; set; } = (_, _) => Task.CompletedTask;
 
@@ -181,7 +184,7 @@ public sealed partial class CraftHandler(IWakfuCrafts store, ItemHandler items, 
         int duration = collect.Craft != 0 && resource.Kind.Kind is (ResourceKind.Tree or ResourceKind.Crop or ResourceKind.Plant)
             && collect.Next is not (0 or Resource.Taken) && resource.Kind.Steps.ContainsKey(collect.Next)
             ? SeedTime(LevelOf(client, collect.Craft), collect.Level) : collect.Milliseconds;
-        duration = Faster(client, duration, EffectAction.GathersFaster, collect.Craft);
+        duration = AtSpeed(Faster(client, duration, EffectAction.GathersFaster, collect.Craft));
         _works.AddOrUpdate(client, new Work { Resource = resource, Collect = collect, Over = clock.GetUtcNow().AddMilliseconds(duration - Hurry) });
         var begins = new CollectStarts(character.Id, asked.X, asked.Y, collect.Craft, collect.Id, duration);
         await client.SendAsync(begins);
@@ -204,8 +207,9 @@ public sealed partial class CraftHandler(IWakfuCrafts store, ItemHandler items, 
             return;
         }
 
-        _works.AddOrUpdate(client, new Work { Group = group, Monster = monster, Trap = trap, Over = clock.GetUtcNow().AddMilliseconds(trap.Milliseconds - Hurry) });
-        await TellAsync(client, new MonsterCollectStarts(character.Id, monster.Id, trap.Id, trap.Milliseconds));
+        int duration = AtSpeed(trap.Milliseconds);
+        _works.AddOrUpdate(client, new Work { Group = group, Monster = monster, Trap = trap, Over = clock.GetUtcNow().AddMilliseconds(duration - Hurry) });
+        await TellAsync(client, new MonsterCollectStarts(character.Id, monster.Id, trap.Id, duration));
     }
 
     private async Task TrappedAsync(WakfuConnection client, MonsterGroup group, WorldMonster monster, MonsterCollect trap)
@@ -392,7 +396,7 @@ public sealed partial class CraftHandler(IWakfuCrafts store, ItemHandler items, 
         }
 
         await LeaveAsync(client);
-        int duration = Faster(client, SeedTime(LevelOf(client, seed.Craft), seed.Level), EffectAction.PlantsFaster, seed.Craft);
+        int duration = AtSpeed(Faster(client, SeedTime(LevelOf(client, seed.Craft), seed.Level), EffectAction.PlantsFaster, seed.Craft));
         _works.AddOrUpdate(client, new Work { Seed = seed, Cell = floor, Over = clock.GetUtcNow().AddMilliseconds(duration - Hurry) });
         await TellAsync(client, new PlantStarts(character.Id, x, y, seed.Craft, seed.Gesture, duration));
     }
@@ -436,6 +440,14 @@ public sealed partial class CraftHandler(IWakfuCrafts store, ItemHandler items, 
 
     private async Task GetAsync(WakfuConnection client, GrowingResource resource, Collect collect)
     {
+        if (Wants(client, resource) is var (have, need))
+        {
+            await Fields!.LetGoAsync(resource, taken: false);
+            await TellEndAsync(client, resource, collect);
+            await StaffCommands.SayAsync(client, Texts.RiftWants(client.Language, have, need));
+            return;
+        }
+
         var local = resource.Always == 0 ? Conditions(resource.Place, resource.Kind.Kind) : default;
         await Fields!.LetGoAsync(resource, taken: true, collect.Next == 0 ? Resource.Taken : collect.Next);
         await TellEndAsync(client, resource, collect);
@@ -520,6 +532,9 @@ public sealed partial class CraftHandler(IWakfuCrafts store, ItemHandler items, 
 
     /// <summary>How long something takes with what makes one faster at it, as its client reckons it (eXV.e, eXO.av).</summary>
     private int Faster(WakfuConnection client, int milliseconds, int action, int craft) => (int)Math.Round(milliseconds / (1 + Math.Max(0, Bonus(client, action, craft)) / 100d));
+
+    /// <summary>How long it takes at the speed that the server has for gathering and planting; its client shows what it is told.</summary>
+    private int AtSpeed(int milliseconds) => WakfuRules.At(milliseconds, Rules().GatheringSpeedPercent);
 
     private async Task LearnAsync(WakfuConnection client, int craft, long gained, int by = EffectAction.MoreLearntGathering)
     {

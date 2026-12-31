@@ -24,7 +24,6 @@ public sealed class PlayerQuestionTests : IAsyncLifetime
         ["getcharacteristicmax"] = "the same",
         ["scenariovar"] = "what the scenes of the client remember; ours are told by the stories",
         ["hasnationjob"] = "nobody can be a soldier of a nation yet",
-        ["ischallengeuser"] = "asked of what grows for a challenge",
         ["isbrave"] = "whoever wears one thing that opens one door",
         ["getglobalvariable"] = "but for whether Ogrest has fallen: the only other one is of the servers that begin anew",
         ["faux"] = "never, in French",

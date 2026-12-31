@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
+using Jondo.Unity.Launcher;
 
 namespace Jondo.Unity.Server.Mods;
 
@@ -40,6 +41,25 @@ internal sealed record ServerModConfiguration(string Id, string? Name, string? A
         {
             return null;
         }
+    }
+
+    /// <summary>
+    /// What of it is shown for one game: the fields for all of them and its own, and the tabs that have some. All are kept in the same file, each under
+    /// its key, so that those of a game are changed without touching the others.
+    /// </summary>
+    internal ServerModConfiguration For(GameVersion? game)
+    {
+        if (game is null || Fields.All(field => field.Games is not { Length: > 0 })) return this;
+        var fields = Fields.Where(field => field.Games is not { Length: > 0 } || ModGames.IsFor(field.Games, game)).ToArray();
+        string first = Tabs is { Length: > 0 } ? Tabs[0].Id : "";
+        bool Under(ServerModSetting field, string tab) => (field.Tab ?? first) is var own && (own.Equals(tab, StringComparison.OrdinalIgnoreCase) || own.StartsWith(tab + "/", StringComparison.OrdinalIgnoreCase));
+        bool Kept(string tab) => fields.Any(field => Under(field, tab)) || !Fields.Any(field => Under(field, tab));
+        return this with
+        {
+            // The first tab has what says none, and stays the first one for it.
+            Fields = [.. fields.Select(field => Tabs is { Length: > 0 } && field.Tab is null ? field with { Tab = first } : field)],
+            Tabs = Tabs?.Where(tab => Kept(tab.Id)).Select(tab => tab with { Tabs = tab.Tabs?.Where(sub => Kept(tab.Id + "/" + sub.Id)).ToArray() }).ToArray(),
+        };
     }
 
     /// <summary>The effective settings of a package: defaults, then the owner's settings.</summary>
@@ -172,13 +192,14 @@ internal sealed record ServerModConfiguration(string Id, string? Name, string? A
 /// (a Boolean or a bounded integer). <see cref="Tab"/> is a tab path ("prices" or "houses/resources") and
 /// <see cref="Group"/> titles the card the field goes in. A table's rows are objects described by <see cref="Columns"/>.
 /// A status field shows the lines the running package gives for its key; an action field is a button that runs its key.
+/// <see cref="Games"/> keeps it to some of the games of a mod that is for several.
 /// </summary>
 internal sealed record ServerModSetting(string Key, JsonElement Default, LocalizedModText? Label, LocalizedModText? Hint,
     string? LegacyKey, decimal? Minimum, decimal? Maximum, decimal? Step, string? Unit,
     string? Type = null, string? Tab = null, LocalizedModText? Group = null, ServerModOption[]? Options = null,
     ServerModSetting[]? Columns = null, ServerModCondition? VisibleWhen = null, bool FixedRows = false, string? ItemType = null,
     LocalizedModText? Confirm = null, decimal? Scale = null, JsonElement Member = default, ServerModRowFilter? Rows = null,
-    string? Labels = null, decimal[]? RankValues = null)
+    string? Labels = null, decimal[]? RankValues = null, string[]? Games = null)
 {
     /// <summary>A switch that puts <see cref="Member"/> in the array at <see cref="Key"/>, or takes it out.</summary>
     internal bool IsMembership => Member.ValueKind != JsonValueKind.Undefined;

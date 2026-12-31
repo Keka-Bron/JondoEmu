@@ -12,6 +12,8 @@ public sealed class LadderHandler(IWakfuFeats store, GuildHandler guilds, TimePr
     /// <summary>The lines of a page, by the client.</summary>
     private const int Lines = 12;
 
+    public Func<WakfuRules> Rules { get; set; } = () => new WakfuRules();
+
     public void AddTo(Dictionary<string, WakfuHandler> handlers)
     {
         handlers["ProgrestRequest"] = (client, body) =>
@@ -21,7 +23,7 @@ public sealed class LadderHandler(IWakfuFeats store, GuildHandler guilds, TimePr
                 return Task.CompletedTask;
             // Do not mix the separate Neo ladder into the standard world.
             long value = request.Dungeon == 131 && store is SqliteFeats scores ? scores.Progrest(clock.GetUtcNow()) : 0;
-            return client.SendAsync(new ProgrestBar(request.Dungeon, value));
+            return client.SendAsync(new ProgrestBar(request.Dungeon, request.Dungeon == 131 && Rules().OgrestCalm ? Math.Max(value, SqliteFeats.Target) : value));
         };
         handlers["LadderPageRequest"] = (client, body) =>
         {

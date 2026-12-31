@@ -30,7 +30,8 @@ internal sealed record ServerWindowServices(
     Func<ServerSettings> RunningSettings,
     Action<Language>? RememberLanguage = null,
     Func<IReadOnlyDictionary<string, ServerModStartupIssue>>? ModStartupIssues = null,
-    GamesPage.Sources? Games = null)
+    GamesPage.Sources? Games = null,
+    Func<string, string, int, string, Task<Wakfu.GiftSent>>? SendGift = null)
 {
     internal static ServerWindowServices Live => new(
         () => Program.Ready,
@@ -43,7 +44,8 @@ internal sealed record ServerWindowServices(
         ServerSettings.Load,
         () => ServerSettings.Current,
         language => ServerPreferences.Language = language,
-        () => Program.ModStartupIssues);
+        () => Program.ModStartupIssues,
+        SendGift: Wakfu.WakfuFrontend.SendGiftAsync);
 }
 
 /// <summary>
@@ -69,7 +71,7 @@ internal sealed class ServerWindow : Window
     internal readonly PlayersPage Players;
     internal readonly EventsPage Events;
     internal readonly SettingsPage Settings;
-    internal readonly GamesPage EventsOfGames, SettingsOfGames;
+    internal readonly GamesPage EventsOfGames, SettingsOfGames, ModsOfGames;
     internal readonly ModsPage Mods;
     private readonly Dictionary<Page, (Control View, Button Nav, TextBlock Label)> _pages = new();
     private readonly Dictionary<Language, Button> _languages = new();
@@ -119,7 +121,7 @@ internal sealed class ServerWindow : Window
         AddBackground(layers);
 
         Console = new ConsolePage(log, _language) { Name = "ConsolePage" };
-        Players = new PlayersPage(_language, services.Players, services.Kick, services.Announce) { Name = "PlayersPage" };
+        Players = new PlayersPage(_language, services.Players, services.Kick, services.Announce, services.SendGift) { Name = "PlayersPage" };
         Events = new EventsPage(_language, services.Events, services.ApplyEvents, services.Clock) { Name = "EventsPage" };
         Settings = new SettingsPage(_language, services.SavedSettings, services.RunningSettings) { Name = "SettingsPage" };
         var games = services.Games ?? GamesPage.Sources.Live(services.Clock);
@@ -127,6 +129,7 @@ internal sealed class ServerWindow : Window
         SettingsOfGames = new GamesPage(_language, Settings, games, events: false) { Name = "SettingsOfGames" };
         Mods = new ModsPage(_language, services.SavedSettings, services.RunningSettings,
             startupIssues: services.ModStartupIssues) { Name = "ModsPage" };
+        ModsOfGames = new GamesPage(_language, Mods, games, events: false) { Name = "ModsOfGames" };
 
         var shell = new Grid { ColumnDefinitions = new ColumnDefinitions("236,*") };
         _stop = ServerTheme.Button("", async () => await Stop(), LauncherPalette.Red);
@@ -140,7 +143,7 @@ internal sealed class ServerWindow : Window
         Grid.SetRow(host, 1);
         foreach (var (page, view) in new (Page, Control)[]
         {
-            (Page.Console, Console), (Page.Players, Players), (Page.Events, EventsOfGames), (Page.Settings, SettingsOfGames), (Page.Mods, Mods),
+            (Page.Console, Console), (Page.Players, Players), (Page.Events, EventsOfGames), (Page.Settings, SettingsOfGames), (Page.Mods, ModsOfGames),
         })
         {
             view.IsVisible = page == Current;

@@ -106,7 +106,7 @@ public sealed class GamesPageTests : IDisposable
         Click(page, "Game.wakfu");
         foreach (var (name, value) in new (string, decimal)[]
         {
-            ("Xp", 110), ("JobXp", 120), ("Drop", 130), ("Kamas", 140), ("CharacterSlots", 7), ("StartingLevel", 60), ("StartingKamas", 5000), ("ChestTabs", 24), ("RareResources", 5), ("RareFish", 30),
+            ("Xp", 110), ("JobXp", 120), ("Drop", 130), ("Kamas", 140), ("CharacterSlots", 7), ("StartingLevel", 60), ("StartingKamas", 5000), ("ChestTabs", 24), ("RareResources", 5), ("RareFish", 30), ("GatheringSpeed", 250),
         }) Find<NumericUpDown>(page, name).Value = value;
         Find<ToggleSwitch>(page, "Hardcore").IsChecked = Find<ToggleSwitch>(page, "BotsOn").IsChecked = true;
         Assert.False(Find<ToggleSwitch>(page, "WakfuShop").IsChecked == true || Find<ToggleSwitch>(page, "AscensionSeed").IsChecked == true);
@@ -124,6 +124,11 @@ public sealed class GamesPageTests : IDisposable
         Find<ToggleSwitch>(page, "PlantsComeBack").IsChecked = true;
         Assert.False(Find<ToggleSwitch>(page, "EasierCollaboration").IsChecked);
         Find<ToggleSwitch>(page, "EasierCollaboration").IsChecked = true;
+        foreach (string name in new[] { "OgrestCalm", "RegenerationPotion" })
+        {
+            Assert.False(Find<ToggleSwitch>(page, name).IsChecked);
+            Find<ToggleSwitch>(page, name).IsChecked = true;
+        }
         Find<NumericUpDown>(page, "BotsMax").Value = 45;
         Find<ComboBox>(page, "Calendar").SelectedIndex = (int)WakfuCalendar.Season3;
         Find<TextBox>(page, "WelcomeMessage").Text = "Hello";
@@ -134,11 +139,13 @@ public sealed class GamesPageTests : IDisposable
             StartingLevel = 60, StartingKamas = 5000, Hardcore = true, Calendar = WakfuCalendar.Season3, SimulatedPlayers = true, SimulatedPlayersMax = 45,
             SimulatedTrade = true, SimulatedPolitics = true, SimulatedPatrols = true, SimulatedBattles = true,
             WelcomeMessage = "Hello", ChestTabs = 24, RareResourcePercent = 5, RareFishPercent = 30, Shop = true, AscensionSeed = true, EnvironmentalQuests = false, EasierCollaboration = true, PlantsComeBack = true,
+            GatheringSpeedPercent = 250, OgrestCalm = true, RegenerationPotion = true,
         }, _wakfu.Load());
 
         // A file from before there was a number for the fish says how much oftener than usual both came.
         WakfuRules old = _wakfu.Read("""{ "RareBonusPercent": 900 }""");
         Assert.Equal((0, 20, 100), (old.RareBonusPercent, old.RareResourcePercent, old.RareFishPercent));
+        Assert.Equal(100, old.GatheringSpeedPercent);                                       // nor did it say how fast they gather
     });
 
     [AvaloniaFact]

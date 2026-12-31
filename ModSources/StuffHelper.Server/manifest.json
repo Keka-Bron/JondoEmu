@@ -1,5 +1,6 @@
 {
   "id": "stuffhelper",
+  "games": ["dofus-3.6", "dofus-3.8"],
   "description": {
     "es": "Añade una ventana (Ctrl+F6) para preparar el equipamiento de un personaje: búscalo entre los de Huz, impórtalo de Dofusbook o móntalo casilla a casilla. Muestra lo que llevas, lo que tienes guardado y dónde, los bonus, y los recursos que faltan para fabricar el resto.",
     "en": "Adds a window (Ctrl+F6) to plan a character's equipment: search Huz's sets, import one from Dofusbook, or build it slot by slot. It shows what you wear, what you have stored and where, the bonuses, and the resources missing to craft the rest.",

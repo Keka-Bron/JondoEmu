@@ -27,7 +27,13 @@ public sealed class Challengers(
 
     /// <summary>The states one of a player's side brings to a fight: those of where they are are of them all, and what each has taken of itself alone.</summary>
     /// <param name="who">Which of its characters; 0 is a companion, that takes nothing.</param>
-    private IEnumerable<FightSpell> StatesOf(WakfuConnection client, long who) => who != 0 && client.Character?.Id == who
+    private IEnumerable<FightSpell> StatesOf(WakfuConnection client, long who) =>
+        [.. HelpOf(client) is var (state, level) ? [spells.Being(state, level)] : Array.Empty<FightSpell>(), .. OwnStatesOf(client, who)];
+
+    /// <summary>What the event of the territory it is in gives to its side.</summary>
+    internal Func<WakfuConnection, (int State, int Level)?> HelpOf { get; set; } = _ => null;
+
+    private IEnumerable<FightSpell> OwnStatesOf(WakfuConnection client, long who) => who != 0 && client.Character?.Id == who
         ? client.States.Values.Select(state => spells.Being(state.Id, state.Level))
         : [.. client.States.Values.Where(state => !state.Personal).Select(state => spells.Being(state.Id, state.Level)), .. (who == 0 ? [] : LastingOf(who)).Select(state => spells.Being(state.State, state.Level))];
 

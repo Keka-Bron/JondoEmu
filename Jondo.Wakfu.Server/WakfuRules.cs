@@ -23,6 +23,9 @@ public sealed record WakfuRules
     /// <summary>How much faster the resources of the world grow, in percent: with 100 they take half the time.</summary>
     public int GrowthBonusPercent { get; init; }
 
+    /// <summary>How fast the players gather and plant, in percent: with 200 it takes half the time, and with 50 twice as long.</summary>
+    public int GatheringSpeedPercent { get; init; } = 100;
+
     /// <summary>
     /// Whether the trees, crops and plants of the world come back by themselves where they were taken. In the game they do not: "they won't just
     /// reappear by themselves", says the client, and asks for them to be replanted. The ores and the fish always do.
@@ -72,8 +75,17 @@ public sealed record WakfuRules
     /// </summary>
     public bool EnvironmentalQuests { get; init; } = true;
 
-    /// <summary>The goal that everybody has together in the collaborative quests of the territories, a fifth of what it is, for those who play alone.</summary>
+    /// <summary>The goal that everybody has together in the collaborative quests of the territories, a fifth of what it is, and time rifts that one player opens, for those who play alone.</summary>
     public bool EasierCollaboration { get; init; }
+
+    /// <summary>
+    /// Ogrest is calm all the time, without the score that the players have to add up against him each month. With that his tears are found in the
+    /// territories and the quest to collect them can be taken.
+    /// </summary>
+    public bool OgrestCalm { get; init; }
+
+    /// <summary>Each account is given the client's own potion that heals its characters before and after every fight, for good.</summary>
+    public bool RegenerationPotion { get; init; }
 
     /// <summary>Which part of the year the world is in.</summary>
     public WakfuCalendar Calendar { get; init; }
@@ -98,10 +110,13 @@ public sealed record WakfuRules
     /// <summary>Whether those who are old enough take a nation: only what they do for one asks for it.</summary>
     internal bool SimulatedCitizens => SimulatedPolitics || SimulatedPatrols;
 
-    public const int MostLevel = 245, HardcoreFactor = 3;
+    public const int MostLevel = 245, HardcoreFactor = 3, SlowestGathering = 10, FastestGathering = 1000;
 
     /// <summary>An amount with a percent more.</summary>
     public static long More(long amount, int percent) => percent <= 0 || amount <= 0 ? amount : amount + (long)(amount * (decimal)percent / 100);
+
+    /// <summary>How long something takes at a speed in percent.</summary>
+    public static int At(int milliseconds, int speed) => (int)Math.Round(milliseconds * 100d / Math.Clamp(speed, SlowestGathering, FastestGathering));
 
     /// <summary>These, with whatever makes no sense brought back to what does.</summary>
     public WakfuRules Sound() => RareBonusPercent > 0
@@ -118,6 +133,7 @@ public sealed record WakfuRules
         DropBonusPercent = Math.Clamp(DropBonusPercent, 0, 10_000),
         KamasBonusPercent = Math.Clamp(KamasBonusPercent, 0, 10_000),
         GrowthBonusPercent = Math.Clamp(GrowthBonusPercent, 0, 10_000),
+        GatheringSpeedPercent = Math.Clamp(GatheringSpeedPercent, SlowestGathering, FastestGathering),
         RareBonusPercent = 0,
         RareResourcePercent = Math.Clamp(RareResourcePercent, 0, 100),
         RareFishPercent = Math.Clamp(RareFishPercent, 0, 100),

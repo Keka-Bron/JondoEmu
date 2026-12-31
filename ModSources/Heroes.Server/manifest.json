@@ -1,5 +1,6 @@
 {
   "id": "heroes",
+  "games": ["dofus-3.6", "dofus-3.8"],
   "description": {
     "es": "Permite jugar con varios personajes de la misma cuenta en un grupo, cambiar de héroe y compartir combates y aventuras.",
     "en": "Lets you play several characters from the same account in a group, switch heroes and share fights and adventures.",

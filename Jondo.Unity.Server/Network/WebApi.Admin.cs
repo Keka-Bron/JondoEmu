@@ -32,6 +32,7 @@ internal static partial class WebApi
             case ["announce"]: return await AnnounceAsync(Only("POST", request), admin);
             case ["restart"]: return Restart(Only("POST", request), admin);
             case ["shutdown"]: return Shutdown(Only("POST", request), admin);
+            case ["challenges"]: return Challenges(request, admin);
             case ["games"]:
                 Only("GET", request);
                 return Ok(new { games = GameVersion.Offered.Select(g => new { key = g.Key, client = g.Client, current = g == GameVersion.Compiled, installed = g.PlayedByAnyServer || GameBuild.Of(g).There }) });
@@ -174,6 +175,21 @@ internal static partial class WebApi
         });
     }
 
+    /// <summary>The environmental quests of the territories of Wakfu: which each can have, and one of them begun now.</summary>
+    private static Reply Challenges(Request request, long admin)
+    {
+        if (request.Method != "POST")
+        {
+            Only("GET", request);
+            return Ok(new { territories = WakfuFrontend.ChallengeLands(request.Query["language"] ?? "en") });
+        }
+        var body = BodyOf(request);
+        int territory = ValueOf<int>("territory", body["territory"]), challenge = ValueOf<int>("challenge", body["challenge"]);
+        if (!WakfuFrontend.BeginChallenge(territory, challenge)) throw new Refusal(404, "challenge");
+        ActivityJournal.Current.Write("admin.web.challenge", admin, details: new { territory, challenge });
+        return Ok(new { ok = true });
+    }
+
     private static T ValueOf<T>(string key, JsonNode? value)
     {
         try
@@ -285,10 +301,47 @@ internal static partial class WebApi
 
     private static bool IsOpenWorld(string name) => Ids.Equals(name, ServerSettings.OpenWorldClientDll);
 
-    /// <summary>What is in the folder of mods, and what comes inside the server and has to be turned on.</summary>
-    private static ServerModDescription[] InstalledMods()
+    /// <summary>
+    /// The folder and the settings that the mods of a game are in: this server's, for its own version and for the games that any server plays, or
+    /// those of the other version's server, which reads them when it starts. Without <c>?game=</c>, all that this server has.
+    /// </summary>
+    private sealed record ModHome(GameVersion? Game, GameBuild Build)
     {
-        var found = ServerModLoader.ListInstalled(Paths.ModsDirectory);
+        public GameVersion Server => Build.Game;
+        public string Folder => Build.IsHere ? Paths.ModsDirectory : Build.Mods;
+        public ServerSettings Load() => Build.IsHere ? ServerSettings.Load() : Build.Settings();
+        public ServerSettings Running(ServerSettings saved) => Build.IsHere ? ServerSettings.Current : saved;
+        public ServerModLoader? Loader => Build.IsHere ? ServerModLoader.Running : null;
+        public bool Has(string[]? games) => Game is null || ModGames.IsListed(games, Game, Server);
+        public string[]? GamesOf(string clientDll) => ModGames.OfClientFile(Path.Combine(Folder, clientDll));
+        public string? OtherClientOf(string clientDll) => ClientModCatalog.OtherClientOf(Path.Combine(Folder, clientDll), Server);
+
+        /// <summary>A list that names those of one game only leaves the others as they were.</summary>
+        public string[] With(string[] before, string[] named, Func<string, string[]?> gamesOf) =>
+            Game is null ? named : [.. before.Where(id => !Has(gamesOf(id))), .. named.Where(id => Has(gamesOf(id)))];
+
+        public void Save(ServerSettings settings, ServerModDescription[] packages)
+        {
+            if (Build.IsHere) SaveMods(settings, packages);
+            else Build.Save(settings);
+        }
+    }
+
+    private static ModHome HomeOf(Request request)
+    {
+        if (string.IsNullOrEmpty(request.Query["game"])) return new(null, GameBuild.Of(GameVersion.Compiled));
+        var game = GameOf(request);
+        return new(game, GameBuild.Of(game.PlayedByAnyServer ? GameVersion.Compiled : game));
+    }
+
+    /// <summary>The keys of <c>admin/games</c> that a mod is for.</summary>
+    private static string[] KeysOf(string[]? games) => [.. GameVersion.Offered.Where(game => ModGames.IsFor(games, game)).Select(game => game.Key)];
+
+    /// <summary>What is in the folder of mods, and what comes inside the server and has to be turned on.</summary>
+    private static ServerModDescription[] InstalledMods(ModHome home)
+    {
+        var found = ServerModLoader.ListInstalled(home.Folder, home.Server);
+        if (!home.Build.IsHere) return found;
 #if JONDO_MODERN_PROTOCOL
         return found;
 #else
@@ -298,11 +351,13 @@ internal static partial class WebApi
 
     private static Reply Mods(Request request, bool change)
     {
-        var packages = InstalledMods();
+        var home = HomeOf(request);
+        var packages = InstalledMods(home);
+        string[]? GamesOf(string id) => packages.FirstOrDefault(p => Ids.Equals(p.Id, id))?.Games;
         var packaged = packages.Select(p => p.ClientAsset).OfType<string>().ToHashSet(Ids);
-        var settings = ServerSettings.Load();
+        var settings = home.Load();
         var serverFiles = packages.Select(p => p.ServerFile ?? (p.IsStandalone ? p.Id : null)).OfType<string>().ToHashSet(Ids);
-        var available = ClientModCatalog.ListAvailable(Paths.ModsDirectory);
+        var available = ClientModCatalog.ListAvailable(home.Folder);
         var clients = available.Where(n => !ClientModManifest.IsRequiredClientDll(n) && !IsOpenWorld(n)
             && !packaged.Contains(n) && !serverFiles.Contains(n) && !settings.ServerMods.Contains(n, Ids)).ToArray();
         if (change)
@@ -311,7 +366,7 @@ internal static partial class WebApi
             {
                 if (key == "serverMods")
                 {
-                    var next = Order(key, value, packages.Select(p => p.Id).Concat(settings.ServerMods));
+                    var next = home.With(settings.ServerMods, Order(key, value, packages.Select(p => p.Id).Concat(settings.ServerMods)), GamesOf);
                     foreach (string id in next.Except(settings.ServerMods, Ids))
                         if (packages.FirstOrDefault(p => Ids.Equals(p.Id, id))?.Configuration is { ActivationSetting: { } activation } schema)
                             ServerModConfiguration.Set(settings, schema, activation, true);
@@ -319,9 +374,9 @@ internal static partial class WebApi
                 }
                 else if (key == "clientMods")
                 {
-                    var next = Order(key, value, clients.Concat(settings.ClientMods));
+                    var next = home.With(settings.ClientMods, Order(key, value, clients.Concat(settings.ClientMods)), home.GamesOf);
                     if (next.Length + (settings.OpenWorld ? 1 : 0) > ClientModManifest.MaxEntries
-                        || next.Except(settings.ClientMods, Ids).Any(n => ClientModCatalog.OtherClientOf(Path.Combine(Paths.ModsDirectory, n)) != null))
+                        || next.Except(settings.ClientMods, Ids).Any(n => home.OtherClientOf(n) != null))
                         throw new Refusal(400, "invalid", key);
                     settings.ClientMods = next;
                 }
@@ -329,31 +384,31 @@ internal static partial class WebApi
             }
             // Installed packages bring their own client part.
             settings.ClientMods = settings.ClientMods.Where(n => !ClientModManifest.IsRequiredClientDll(n) && !packaged.Contains(n) && !IsOpenWorld(n)).ToArray();
-            SaveMods(settings, packages);
+            home.Save(settings, packages);
         }
 
-        var loader = ServerModLoader.Running;
+        var loader = home.Loader;
         var issues = loader?.StartupIssues;
         return Ok(new
         {
-            serverMods = settings.ServerMods.Where(id => !string.IsNullOrWhiteSpace(id)).Union(packages.Select(p => p.Id).Order(Ids), Ids).Select(id =>
+            serverMods = settings.ServerMods.Where(id => !string.IsNullOrWhiteSpace(id)).Union(packages.Select(p => p.Id).Order(Ids), Ids).Where(id => home.Has(GamesOf(id))).Select(id =>
             {
                 var package = packages.FirstOrDefault(p => Ids.Equals(p.Id, id));
                 var issue = issues != null && issues.TryGetValue(id, out var found) ? found : null;
                 return new
                 {
-                    id, name = package?.Name, version = package?.Version, author = package?.Author, installed = package != null,
+                    id, name = package?.Name, version = package?.Version, author = package?.Author, installed = package != null, games = KeysOf(package?.Games),
                     active = settings.ServerMods.Contains(id, Ids) && ServerModConfiguration.IsActive(package?.Configuration, ServerModConfiguration.Resolve(settings, id, package?.Configuration)),
-                    running = loader?.IsRunning(id) == true, hasSettings = package?.Configuration is { } schema && ModSettingsDialog.HasFields(schema),
+                    running = loader?.IsRunning(id) == true, hasSettings = package?.Configuration is { } schema && ModSettingsDialog.HasFields(schema, home.Game),
                     issue = issue == null ? null : new { skipped = issue.Skipped, message = issue.Message },
                 };
             }),
-            clientMods = settings.ClientMods.Union(clients, Ids).Select(id => new
+            clientMods = settings.ClientMods.Union(clients, Ids).Where(id => home.Has(home.GamesOf(id))).Select(id => new
             {
-                id, installed = available.Contains(id, Ids), active = settings.ClientMods.Contains(id, Ids),
-                forClient = ClientModCatalog.OtherClientOf(Path.Combine(Paths.ModsDirectory, id)),
+                id, games = KeysOf(home.GamesOf(id)), installed = available.Contains(id, Ids), active = settings.ClientMods.Contains(id, Ids),
+                forClient = home.OtherClientOf(id),
             }),
-            restartNeeded = settings.DiffersFrom(ServerSettings.Current),
+            restartNeeded = settings.DiffersFrom(home.Running(settings)),
         });
     }
 
@@ -377,9 +432,12 @@ internal static partial class WebApi
 
     private static Reply ModSettings(Request request, string id, bool change)
     {
-        var packages = ServerModLoader.ListInstalled(Paths.ModsDirectory);
+        var home = HomeOf(request);
+        var packages = ServerModLoader.ListInstalled(home.Folder, home.Server);
+        // All of it is saved; what is shown and can be changed is that of the game.
         var schema = SchemaOf(packages, id);
-        var settings = ServerSettings.Load();
+        var shown = schema.For(home.Game);
+        var settings = home.Load();
         string language = request.Query["language"] is { Length: > 0 } asked ? asked : "en";
         if (change)
         {
@@ -387,26 +445,26 @@ internal static partial class WebApi
             var values = ServerModConfiguration.Editable(settings, schema);
             foreach (var (key, value) in BodyOf(request))
             {
-                var fields = schema.Fields.Where(f => f.IsEditable && f.Key.Equals(key, StringComparison.OrdinalIgnoreCase)).ToArray();
+                var fields = shown.Fields.Where(f => f.IsEditable && f.Key.Equals(key, StringComparison.OrdinalIgnoreCase)).ToArray();
                 if (fields.Length == 0) throw new Refusal(400, "unknown", key);
                 if (value == null || !fields.Any(f => Fits(f, value))) throw new Refusal(400, "invalid", key);
                 ServerModConfiguration.SetPath(values, fields[0].Key, value.DeepClone());
             }
-            if (ServerModLoader.Running?.ValidateSettings(schema.Id, JsonSerializer.SerializeToElement(values), language) is { } refusal)
+            if (home.Loader?.ValidateSettings(schema.Id, JsonSerializer.SerializeToElement(values), language) is { } refusal)
                 return new(400, JsonSerializer.Serialize(new { error = "refused", message = refusal }, Json));
             ServerModConfiguration.Store(settings, schema, values);
-            SaveMods(settings, packages);
+            home.Save(settings, packages);
         }
         var current = ServerModConfiguration.Editable(settings, schema);
         return Ok(new
         {
-            id = schema.Id, title = schema.Title, tabs = schema.Tabs,
+            id = schema.Id, title = schema.Title, tabs = shown.Tabs,
             // As the manifest describes them, so that the site draws the form the window does.
-            fields = schema.Fields.Select(f => JsonSerializer.SerializeToNode(Plain(f), Json)),
-            values = schema.Fields.Where(f => f.HasValue).Select(f => f.Key).Distinct(Ids).ToDictionary(k => k, k => ServerModConfiguration.GetPath(current, k)?.DeepClone()),
-            status = schema.Fields.Where(f => f.Kind == "status").Select(f => f.Key).Distinct(Ids)
-                .ToDictionary(k => k, k => ServerModLoader.Running?.Status(schema.Id, k, language) ?? []),
-            restartNeeded = settings.DiffersFrom(ServerSettings.Current),
+            fields = shown.Fields.Select(f => JsonSerializer.SerializeToNode(Plain(f), Json)),
+            values = shown.Fields.Where(f => f.HasValue).Select(f => f.Key).Distinct(Ids).ToDictionary(k => k, k => ServerModConfiguration.GetPath(current, k)?.DeepClone()),
+            status = shown.Fields.Where(f => f.Kind == "status").Select(f => f.Key).Distinct(Ids)
+                .ToDictionary(k => k, k => home.Loader?.Status(schema.Id, k, language) ?? []),
+            restartNeeded = settings.DiffersFrom(home.Running(settings)),
         });
     }
 

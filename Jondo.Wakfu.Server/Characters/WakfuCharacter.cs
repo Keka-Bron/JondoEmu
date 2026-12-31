@@ -53,6 +53,9 @@ public interface IWakfuCharacters
     /// <summary>Whether somebody is called so.</summary>
     bool IsTaken(string name);
 
+    /// <summary>Who is called so, whatever its capitals; null when nobody is.</summary>
+    WakfuCharacter? Called(string name);
+
     /// <summary>False when the account has no such character.</summary>
     bool Delete(long accountId, long characterId);
 

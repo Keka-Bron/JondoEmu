@@ -1,6 +1,8 @@
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using Jondo.Unity.Launcher;
 using Jondo.Unity.Server.Managers;
+using Jondo.Unity.Server.Wakfu;
 
 namespace Jondo.Unity.Server.Network;
 
@@ -42,6 +44,16 @@ internal static partial class WebApi
                     var identity = AccountServicesStore.Live.Rename(id, Text(BodyOf(Only("POST", request)), "nickname"));
                     ActivityJournal.Current.Write("admin.web.nickname", admin, details: new { account = id, nickname = identity.Nickname });
                     return Ok(new { nickname = identity.Nickname, tag = identity.Tag });
+                case ["gift"]:
+                    if (!GameOf(Only("POST", request)).IsWakfu) throw new Refusal(404, "game");
+                    var gift = BodyOf(request);
+                    int quantity = gift["quantity"] is { } many ? ValueOf<int>("quantity", many) : 1;
+                    var sent = WakfuFrontend.SendGiftAsync(id, account.Login, gift["item"]?.ToString() ?? "", quantity, request.Query["language"] ?? "en").GetAwaiter().GetResult();
+                    if (sent.Text == "GiftSeveral")
+                        return new(409, JsonSerializer.Serialize(new { error = "several-items", items = sent.Items.Take(AccountsShown).Select(i => new { id = i.Id, name = i.Name }) }, Json));
+                    if (sent.Text != "GiftSent") throw new Refusal(sent.Text == "GiftNoWorld" ? 409 : 400, sent.Text switch { "GiftNoWorld" => "not-running", "GiftNoItem" => "item", _ => "invalid" });
+                    ActivityJournal.Current.Write("admin.web.gift", admin, details: new { account = id, game = "wakfu", item = sent.Items[0].Id, quantity });
+                    return Ok(new { item = sent.Items[0].Id, name = sent.Items[0].Name, quantity });
                 case ["logout-all"]:
                     Only("POST", request);
                     int ended = WebSessionStore.Current.CloseAll(id);
@@ -92,7 +104,7 @@ internal static partial class WebApi
         foreach (var session in SessionRegistry.All().Where(s => s.AccountId == id))
             try { session.Stream?.Dispose(); } catch { /* already gone */ }
         foreach (var player in Dofus2.Dofus2World.Online.Where(p => p.Connection.AccountId == id).ToList()) player.Connection.Close();
-        Wakfu.WakfuFrontend.Disconnect(id);
+        WakfuFrontend.Disconnect(id);
     }
 
     /// <summary>The first hundred by login, or those whose login, nickname or character's name holds <c>search</c>.</summary>

@@ -8,13 +8,15 @@ namespace Jondo.Wakfu.Server;
 
 /// <summary>What the staff writes in the chat with a dot before: <c>.goto WORLD [X Y]</c>,
 /// <c>.item ID [N]</c>, <c>.kamas N</c>, <c>.strength N</c>, <c>.battle [KIND]</c>, <c>.moderation</c>,
-/// <c>.present ID N NAME</c>, <c>.staff on|off</c>, <c>.lion [on|off]</c>, <c>.ogrines [N [NAME]]</c>.</summary>
+/// <c>.present ID N NAME</c>, <c>.challenge [N or NAME]</c>, <c>.staff on|off</c>, <c>.lion [on|off]</c>, <c>.ogrines [N [NAME]]</c>.</summary>
 public sealed class StaffCommands(WorldEntry worlds, WalkHandler walks, ItemHandler items, Action<string> log, Population population, Looks.LooksHandler looks, Func<Shop.ShopWallet?> shopNow)
 {
     /// <summary>Begins a battle for the territory where somebody is.</summary>
     public Func<WakfuConnection, BattleKind?, bool> Battle { get; set; } = (_, _) => false;
 
     internal Func<WakfuConnection, bool> Fighting { get; init; } = _ => false;
+
+    internal ChallengeHandler? Challenges { get; init; }
 
     /// <summary>Leaves something among the rewards of a player, for it to take when it likes; false when there is no such thing.</summary>
     internal Func<WakfuConnection, int, int, Task<bool>> PresentAsync { get; init; } = (_, _, _) => Task.FromResult(false);
@@ -146,6 +148,12 @@ public sealed class StaffCommands(WorldEntry worlds, WalkHandler walks, ItemHand
             return true;
         }
 
+        if (words is [".challenge", ..])
+        {
+            await ChallengeAsync(client, character, string.Join(' ', words.Skip(1)));
+            return true;
+        }
+
         if (words is [".staff", "on" or "off"])
         {
             await SetStaffAsync(client, words[1] == "on");
@@ -222,6 +230,43 @@ public sealed class StaffCommands(WorldEntry worlds, WalkHandler walks, ItemHand
         await worlds.TravelAsync(client, place);
         return true;
     }
+
+    /// <summary>The environmental quests of the territory one is in, or the one of them that is asked for: by its place in that list, or by how its name begins.</summary>
+    private async Task ChallengeAsync(WakfuConnection client, Characters.WakfuCharacter character, string asked)
+    {
+        if (Challenges is not { } challenges || challenges.LandAt(client) is not { } land || challenges.ChoicesOf(land, client.Language) is not { Count: > 0 } all)
+        {
+            await SayAsync(client, Texts.NoChallengesHere(client.Language));
+            return;
+        }
+
+        if (asked.Length == 0)
+        {
+            await SayAsync(client, Texts.ChallengeUsage(client.Language));
+            foreach (var some in all.Index().Chunk(ChallengesInLine))
+                await SayAsync(client, string.Join(" · ", some.Select(each => $"{each.Index + 1} {each.Item.Name}{LevelsOf(each.Item)}{(each.Item.Running ? " *" : "")}")));
+            return;
+        }
+
+        // With what follows «Solo:», «Collaborative:» and the like too: it is what tells one from another.
+        const CompareOptions loose = CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace;
+        bool Begins(string name) => CultureInfo.InvariantCulture.CompareInfo.IsPrefix(name, asked, loose);
+        ChallengeChoice? chosen = int.TryParse(asked, NumberStyles.None, CultureInfo.InvariantCulture, out int place) ? all.ElementAtOrDefault(place - 1)
+            : all.FirstOrDefault(each => Begins(each.Name)) ?? all.FirstOrDefault(each => each.Name.IndexOf(':') is > 0 and var colon && Begins(each.Name[(colon + 1)..].TrimStart()));
+        if (chosen is null || !await challenges.BeginAsync(land.Id, chosen.Id))
+        {
+            await SayAsync(client, Texts.ChallengeUsage(client.Language));
+            return;
+        }
+
+        log($"staff: {character.Id} begins challenge {chosen.Id} in territory {land.Id}");
+        int level = Data.Experience.LevelAt(character.Experience);
+        await SayAsync(client, Texts.ChallengeBegun(client.Language, chosen.Name + LevelsOf(chosen), level >= chosen.MinLevel && (chosen.MaxLevel <= 0 || level <= chosen.MaxLevel)));
+    }
+
+    private const int ChallengesInLine = 4;
+
+    private static string LevelsOf(ChallengeChoice each) => each.MinLevel <= 1 && each.MaxLevel is 0 or >= WakfuRules.MostLevel ? "" : $" ({each.MinLevel}-{(each.MaxLevel > 0 ? each.MaxLevel : WakfuRules.MostLevel)})";
 
     /// <summary>The nearest place to stand to what was asked; without a cell, around the middle of the world.</summary>
     private Place? PlaceOf(int[] asked)

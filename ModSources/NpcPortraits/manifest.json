@@ -1,5 +1,6 @@
 {
   "id": "NpcPortraits.dll",
+  "games": ["dofus-3.6", "dofus-3.8"],
   "version": "1.0.0",
   "clientAsset": "NpcPortraits.dll",
   "description": {

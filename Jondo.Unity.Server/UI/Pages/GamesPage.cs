@@ -26,6 +26,7 @@ internal sealed class GamesPage : UserControl, IServerPage
     private readonly Control _own;
     private readonly Sources _from;
     private readonly bool _events;
+    private readonly ModsPage? _mods;
     private readonly ContentControl _shown = new();
     private readonly Dictionary<GameVersion, Button> _buttons = new();
     private readonly Dictionary<GameVersion, Control> _built = new();
@@ -34,11 +35,11 @@ internal sealed class GamesPage : UserControl, IServerPage
     internal GameVersion Game { get; private set; } = GameVersion.Compiled;
 
     /// <param name="own">The page of the server's own version.</param>
-    /// <param name="events">Whether it is the page of the events, and not that of all the settings.</param>
+    /// <param name="events">Whether it is the page of the events, and not that of all the settings. That of the mods is known by its own page.</param>
     internal GamesPage(Language language, Control own, Sources from, bool events)
     {
-        (_language, _own, _from, _events) = (language, own, from, events);
-        var row = new StackPanel { Name = "Games", Orientation = Orientation.Horizontal, Margin = new Thickness(events ? 0 : 24, 0, 0, 14) };
+        (_language, _own, _from, _events, _mods) = (language, own, from, events, own as ModsPage);
+        var row = new StackPanel { Name = "Games", Orientation = Orientation.Horizontal, Margin = new Thickness(events || _mods != null ? 0 : 24, 0, 0, 14) };
         for (int i = 0; i < GameVersion.Offered.Count; i++)
         {
             var game = GameVersion.Offered[i];
@@ -64,12 +65,13 @@ internal sealed class GamesPage : UserControl, IServerPage
         Show(Game);
     }
 
-    private static string TitleOf(GameVersion game) => game.IsWakfu ? game.Protocol : game.IsFlash ? $"Dofus {game.Client} (Flash)"
+    internal static string TitleOf(GameVersion game) => game.IsWakfu ? game.Protocol : game.IsFlash ? $"Dofus {game.Client} (Flash)"
         : "Dofus " + string.Join('.', game.Client.Split('.').Take(2));
 
     internal void Show(GameVersion game)
     {
         Game = game;
+        if (IsOwn(game)) _mods?.Show(game);
         foreach (var (each, button) in _buttons)
         {
             button.Background = ServerTheme.Brush(each == game ? 0xFF4A3A16u : LauncherPalette.BarFill);
@@ -78,9 +80,12 @@ internal sealed class GamesPage : UserControl, IServerPage
         }
 
         // What is half edited stays as it was left; the rest shows the files as they are now.
-        if (game != GameVersion.Compiled && !(_built.GetValueOrDefault(game) is { } kept && IsDirty(kept))) _built[game] = Make(game);
-        _shown.Content = game == GameVersion.Compiled ? _own : _built[game];
+        if (!IsOwn(game) && !(_built.GetValueOrDefault(game) is { } kept && IsDirty(kept))) _built[game] = Make(game);
+        _shown.Content = IsOwn(game) ? _own : _built[game];
     }
+
+    /// <summary>The server of this window loads the mods of the games that any server plays with those of its own version.</summary>
+    private bool IsOwn(GameVersion game) => game == GameVersion.Compiled || (_mods != null && game.PlayedByAnyServer);
 
     private void Again(GameVersion game)
     {
@@ -93,6 +98,7 @@ internal sealed class GamesPage : UserControl, IServerPage
         Dofus2RulesView view => view.Dirty,
         WakfuRulesView view => view.Dirty,
         ServerSettingsView view => view.Editor.Dirty,
+        ModsPage view => view.Editor?.Dirty == true,
         _ => false,
     };
 
@@ -105,6 +111,12 @@ internal sealed class GamesPage : UserControl, IServerPage
         if (!build.There) return Word("NotInstalled", game);
         try
         {
+            if (_mods != null)
+            {
+                var mods = new ModsPage(_language, build.Settings, build.Settings, build: build) { Write = build.Save };
+                mods.EnsureBuilt();
+                return mods;
+            }
             if (_events) return new EventsPage(_language, build.Events, build.Save, _from.Clock);
             var saved = build.Settings();
             return new ServerSettingsView(_language, saved, saved, () => Again(game), embedded: true, latest: build.Settings, here: false) { Write = build.Save };
@@ -135,7 +147,7 @@ internal sealed class GamesPage : UserControl, IServerPage
 
     public void Tick()
     {
-        if (Game == GameVersion.Compiled) ((IServerPage)_own).Tick();
+        if (IsOwn(Game)) ((IServerPage)_own).Tick();
         else (_built.GetValueOrDefault(Game) as IServerPage)?.Tick();
     }
 }

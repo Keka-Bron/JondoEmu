@@ -42,6 +42,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
     private readonly Scenery _scenery = new();
     private readonly DungeonDoors _doors;
     private readonly CallingHandler _callings;
+    private readonly OfferingHandler _openOfferings;
     private readonly Travels _travels;
     private readonly DeviceHandler _devices;
     private readonly SeasonRewards _seasons;
@@ -117,7 +118,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         settings = settings with { Port = Port };
         var simulated = new SimulatedAccounts(accounts);
         accounts = simulated;
-        IWakfuCharacters characters = storage.Characters;
+        IWakfuCharacters characters = _characters = storage.Characters;
         _items = new ItemHandler(storage.Items, storage.Builds, log);
         _items.AddTo(_handlers);
         _builds = new BuildHandler(_items, _population, log);
@@ -128,7 +129,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         looks.AddTo(_handlers);
         _items.Dress = (character, worn) => looks.Dress(character.AccountId, character.Id, worn);
         _quests = new QuestHandler(storage.Quests, characters, _items, looks, QuestContent.Load(settings.ContentFolder), clock ?? TimeProvider.System, log);
-        if (storage.Feats is SqliteFeats ladder) _quests.Calm = ladder.Calm;
+        _quests.Calm = now => settings.Rules().OgrestCalm || (storage.Feats is SqliteFeats ladder && ladder.Calm(now));
         _quests.AddTo(_handlers);
         looks.Emoted = _quests.EmotedAsync;
         (_living, _ground, _clock) = (storage.Lands, storage.Ground, clock ?? TimeProvider.System);
@@ -219,8 +220,15 @@ public sealed partial class WakfuServer : IAsyncDisposable
         (doors.TellAsync, _fights.Begun) = (_fights.TellAfterwardsAsync, doors.BegunAsync);
         _fights.WatchOf = callings.WatchOf;
         (_crafts.MayBury, _crafts.Buried) = (callings.MaySow, callings.SownAsync);
-        _devices.Browsed[ElementKind.Offering] = callings.LookAsync;
-        _scenery.Gated = (place, element) => callings.StateOf(place, element) ?? doors.StateOf(place, element);
+        OfferingHandler offerings = _openOfferings = new OfferingHandler(_scenery, _items, _travels, _challenges, storage.Lands, log);
+        offerings.AddTo(_handlers);
+        _devices.Browsed[ElementKind.Offering] = async (client, opens) =>
+        {
+            if (!await offerings.LookAsync(client, opens))
+                await callings.LookAsync(client, opens);
+        };
+        (_challenges.RiftsChanged, _crafts.Wants, _quests.TakesPart) = (offerings.ChangedAsync, _challenges.StillWants, _challenges.TakesPart);
+        _scenery.Gated = (place, element) => callings.StateOf(place, element) ?? offerings.StateOf(place, element) ?? doors.StateOf(place, element);
         _walks.IsOpen = doors.Lets;
         _fights.ShutAt = doors.ShutAt;
         _travels.IsOpen = (client, element) => doors.Lets(client, element) || _scenery.Reveals(client, element.Id);
@@ -247,7 +255,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _guilds.AddTo(_handlers);
         (_guilds.HeroesOf, _guilds.GameTime) = (heroes.With, now => Jondo.Wakfu.Server.World.YearOfEvents.At(now, settings.Rules().Calendar));
         _items.FromGuild = _guilds.EffectsOn;
-        var ladders = new LadderHandler(storage.Feats, _guilds, clock ?? TimeProvider.System, log);
+        var ladders = new LadderHandler(storage.Feats, _guilds, clock ?? TimeProvider.System, log) { Rules = settings.Rules };
         _seasons = new SeasonRewards(storage.Feats, storage.Prizes);
         ladders.AddTo(_handlers);
         ladders.NoticeAsync = _fights.TellAfterwardsAsync;
@@ -381,6 +389,20 @@ public sealed partial class WakfuServer : IAsyncDisposable
             _shop = new Shop.CatalogHost(asked => Task.FromResult(settings.HasShop ? shop.Exchange(asked) : null), file => _art?.Get(file), listens: false);
             _gifts = new Shop.GiftHandler(shop, _items, log);
             _gifts.AddTo(_handlers);
+            _send = async (account, item, quantity) =>
+            {
+                if (_items.Book?.Items.ContainsKey(item) != true || quantity is < 1 or > Shop.ShopWallet.MostSent)
+                    return false;
+                shop.Send(account, item, quantity);
+                if (shop.Online(account) is { } here)
+                {
+                    await _gifts.TellAsync(here);
+                    await StaffCommands.SayAsync(here, Texts.SentWaits(here.Language));
+                }
+                return true;
+            };
+            world.Arrivals.Add(client => client is { Greeted: false, IsSimulated: false, Account: { } account } && shop.HasSent(account.Id)
+                ? StaffCommands.SayAsync(client, Texts.SentWaits(client.Language)) : Task.CompletedTask);
             _hasShop = () => settings.HasShop;
             shop.ServerId = settings.ServerId;
             _items.SharedSeeds = shop.InventorySeeds;    // it says none while they are off, which the operator changes with the server going
@@ -538,11 +560,14 @@ public sealed partial class WakfuServer : IAsyncDisposable
         world.Rules = _quests.Rules = _crafts.Rules = _fights.Rules = settings.Rules;
         world.Arrivals.Add(nations.TellVoteAsync);               // once there is a chat to say it in, and before it is welcome
         world.Arrivals.Add(world.WelcomeAsync);
+        world.Arrivals.Add(client => settings.Rules().RegenerationPotion && client is { IsSimulated: false, Belongings: { } belongings } && belongings.Count(DeathHandler.EndlessPotion) == 0
+            ? _items.GiveAsync(client, DeathHandler.EndlessPotion, 1) : Task.CompletedTask);
         world.Leaving = async client =>
         {
             await _pacts.StopAsync(client);
             await _crafts.LeaveAsync(client);
             await _callings.LeaveAsync(client);
+            await _openOfferings.LeaveAsync(client);
             await machines.StandAsync(client);
         };
         world.Kept = _fights.TakeBackAsync;
@@ -553,6 +578,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
             await _pacts.StopAsync(client);
             await _crafts.LeaveAsync(client);
             await _callings.LeaveAsync(client);
+            await _openOfferings.LeaveAsync(client);
             await _looks.StopEmoteAsync(client);
             await _machines.StandAsync(client);
             if (client.Character is { Place.World: 1001 } leader && client.DigSite is { } site && _scenery.Elements is { } elements)
@@ -591,7 +617,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
             Battles = battles, Prisons = prisons, Crafts = _crafts, Council = nations, Market = _market, Minding = client => _minding.Value = client, Parties = _parties, Companions = _companions, Residents = _residents, Quests = _quests, Travels = _travels, Looks = _looks,
         };
         nations.BotsGovern = () => settings.Rules() is { SimulatedPlayers: true, SimulatedPolitics: true };
-        var staff = new StaffCommands(world, _walks, _items, log, _population, looks, () => settings.HasShop ? settings.Store : null) { PresentAsync = GivePresentAsync, Battle = battles.Begin, Fighting = _fights.IsFighting };
+        var staff = new StaffCommands(world, _walks, _items, log, _population, looks, () => settings.HasShop ? settings.Store : null) { PresentAsync = GivePresentAsync, Battle = battles.Begin, Fighting = _fights.IsFighting, Challenges = _challenges };
         new ChatHandler(_population, staff)
         {
             SideOf = battles.SideOf, Recruit = _bots.RecruitAsync, Command = async (client, said) =>
@@ -707,6 +733,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         };
         _battles.UseClient(folder, territories, _walks.Maps, fields);
         _callings.UseClient(folder, _content, fields);
+        _openOfferings.UseClient(folder);
         _challenges.UseClient(folder, _content, territories, fields);
         _ecosystems.UseClient(territories, fields);
         // The quests of the territories take turns with nobody there as well, when there is nothing in the world to count.
@@ -727,6 +754,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _seasons.Load(folder, _items.Book!);
         _furniture.UseClient(folder);
         _items.Names = _market.Names = _chests.Names = new ItemNames(folder);
+        _landNames = new ItemNames(folder, ItemNames.Territories);
         _builds.Spells = _decks.Spells = spells;
         _fights.Learning = _quests.Learning = new Learning { Spells = spells, Risen = _builds.RiseAsync };
         _quests.UseClient(folder);
@@ -736,6 +764,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _looks.UseClient(folder);
         _builds.Abilities = new AbilityBook(folder);
         _world.Challengers = _companions.Challengers = _heroes.Challengers = _builds.Challengers = _fights.Challengers = Challengers.From(folder, _items.Effects!, _builds.Abilities);
+        _fights.Challengers.HelpOf = _challenges.HelpOf;
         _fights.Challengers.LastingOf = _quests.LastingOf = _states.LastingOf;
         _fights.Challengers.TimesStronger = () => _settings.Rules().Hardcore ? WakfuRules.HardcoreFactor : 1;
         _fights.Challengers.GobgobOf = _gobgobs.Of;
@@ -879,6 +908,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _world.Remember(client);
         await _crafts.LeaveAsync(client);
         await _callings.LeaveAsync(client);
+        await _openOfferings.LeaveAsync(client);
         await _machines.StandAsync(client);
         await _exchanges.LeaveAsync(client);
         await _parties.LeaveAsync(client);

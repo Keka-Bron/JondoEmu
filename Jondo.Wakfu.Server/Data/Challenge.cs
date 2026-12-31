@@ -53,6 +53,15 @@ public sealed record Challenge(int Id, ChallengeKind Kind, Rivalry Rivalry, Time
     public int MinLevel => Of("challengeLevelMin");
     public int MaxLevel => Of("challengeLevelMax") is > 0 and var most ? most : int.MaxValue;
 
+    /// <summary>How many players it takes to open a time rift, in the events that have them; 0 in all the others.</summary>
+    public int PlayersForRift => Of("nbplayerforportalactivation");
+
+    /// <summary>
+    /// Whether it is an event with time rifts, and the client says who comes: it does not of the one of the Stasis Dimension (-2105), that cannot be held.
+    /// It begins when the players have filled an offering.
+    /// </summary>
+    public bool HasRifts => PlayersForRift > 0 && Of("bossbreedid") > 0;
+
     /// <summary>The monsters it says; none when it only has the number of a group.</summary>
     public IReadOnlyList<int> Breeds => [.. Enumerable.Range(1, 6).Select(index => Of($"breedId{index}")).Where(breed => breed > 0)];
 

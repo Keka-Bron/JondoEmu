@@ -35,6 +35,8 @@ internal sealed class CharacterStore : IWakfuCharacters, IDisposable
 
     public IReadOnlyDictionary<int, int> Citizens() => _store.Citizens();
 
+    public WakfuCharacter? Called(string name) => _store.Called(name);
+
     public bool IsTaken(string name) => _store.IsTaken(name);
 
     public WakfuCharacter? Find(long id) => _store.Find(id);

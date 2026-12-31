@@ -96,11 +96,12 @@ internal sealed class ClientModCatalog
     }
 
     /// <summary>The client a mod's DLL was built for when it is not the one this server speaks to; null when it serves or is not there.</summary>
-    internal static string? OtherClientOf(string path)
+    /// <param name="server">The version of that server, when it is not this one.</param>
+    internal static string? OtherClientOf(string path, GameVersion? server = null)
     {
         try
         {
-            return File.Exists(path) && ClientModTarget.Of(path) is { } client && !GameVersion.Compiled.Supports(client) ? client : null;
+            return File.Exists(path) && ClientModTarget.Of(path) is { } client && !(server ?? GameVersion.Compiled).Supports(client) ? client : null;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
     }

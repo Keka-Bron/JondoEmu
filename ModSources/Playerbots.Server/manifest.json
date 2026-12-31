@@ -1,5 +1,6 @@
 {
   "id": "playerbots",
+  "games": ["dofus-3.6", "dofus-3.8"],
   "description": {
     "es": "Puebla el mundo con personajes autónomos persistentes que realizan actividades y combates y pueden formar grupos con jugadores.",
     "en": "Populates the world with persistent autonomous characters that take part in activities and fights and can group with players.",

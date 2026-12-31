@@ -19,6 +19,9 @@ public sealed class PlayerQuestions(WakfuConnection client, QuestBook book, Ques
     /// <summary>Whether it is of a guild, which a hero may be without whoever leads it.</summary>
     internal bool InGuild { get; init; } = client.Guild.Id != 0;
     internal Func<bool> OgrestDown { get; init; } = () => false;
+
+    /// <summary>Whether it takes part in the environmental quest of where it is.</summary>
+    internal Func<bool> TakesPart { get; init; } = () => false;
     public Func<int, int> CraftLevel { get; init; } = _ => 0;
 
     /// <summary>Whether somebody has begun a craft: its client only knows of those.</summary>
@@ -124,6 +127,7 @@ public sealed class PlayerQuestions(WakfuConnection client, QuestBook book, Ques
             "isachievementcomplete" => Yes(log.Finished.ContainsKey(first)),
             "isachievementobjectivecomplete" => Yes(log.Goals.Contains(first)),
             "getglobalvariable" when first == 2 && text == "ogrest_is_down" => Yes(OgrestDown()),
+            "ischallengeuser" => Yes(TakesPart()),
             "getachievementvariable" => text is null ? 0 : log.Variables.GetValueOrDefault(text),
             "getachievementcategoryrunningcount" => Of(first).Count(quest => log.Started.ContainsKey(quest.Id) && !log.Finished.ContainsKey(quest.Id)),
             "getachievementcategoryactivecount" => Of(first).Count(quest => log.Started.ContainsKey(quest.Id)),

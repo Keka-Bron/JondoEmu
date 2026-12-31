@@ -28,6 +28,7 @@ public sealed class ServerWindowPagesTests
         internal readonly List<ServerControl.Player> Players = new();
         internal readonly List<Guid> Kicked = new();
         internal readonly List<string> Announced = new();
+        internal readonly List<string> Gifts = new();
         internal int Listeners = 3;
         internal EventSettings Events = new();
         internal int EventApplies;
@@ -49,7 +50,11 @@ public sealed class ServerWindowPagesTests
             () => Now,
             () => Saved,
             () => Saved,
-            Languages.Add);
+            Languages.Add, SendGift: (to, item, quantity, language) =>
+            {
+                Gifts.Add($"{to}|{item}|{quantity}|{language}");
+                return Task.FromResult(item == "ring" ? new Wakfu.GiftSent("GiftSeveral", "1 Ring · 2 Ring") : new Wakfu.GiftSent("GiftSent", $"{quantity} × Tear (24029)", to));
+            });
 
         internal ServerWindow Window(Language language = Language.En) =>
             new(() => Stopped, () => Stopped = true, new ServerLog(), language, Services) { Width = 1280, Height = 760 };
@@ -350,6 +355,37 @@ public sealed class ServerWindowPagesTests
             Click(window, $"Mode.{SeasonalEvents.KeyOf(SeasonalEvents.Pwak)}.On");
             Assert.Equal("disk full", window.Events.Status.Text);
             Assert.Equal(EventMode.Auto, server.Events.Pwak);
+        }
+        finally { server.Stopped = true; window.Close(); }
+    }
+
+    /// <summary>An item for an account of Wakfu: what was written, and what came of it in the language of the window.</summary>
+    [AvaloniaFact]
+    public async Task Players_page_sends_an_item_of_wakfu()
+    {
+        var server = new FakeServer { Ready = true };
+        var window = server.Window();
+        try
+        {
+            window.Show();
+            Click(window, "Nav.Players");
+            var page = window.Players;
+            Assert.False(page.GiftSend.IsEnabled);
+            page.GiftTo.Text = "someone";
+            Assert.False(page.GiftSend.IsEnabled);
+            page.GiftItem.Text = "ring";
+            Assert.True(page.GiftSend.IsEnabled);
+            await page.SendGift();
+            Assert.Equal(string.Format(T(Language.En, "GiftSeveral"), "1 Ring · 2 Ring"), page.GiftStatus.Text);
+            Assert.Equal("ring", page.GiftItem.Text);                                      // to be written better
+            page.GiftItem.Text = "24029";
+            page.GiftQuantity.Value = 3;
+            await page.SendGift();
+            Assert.Equal(["someone|ring|1|en", "someone|24029|3|en"], server.Gifts);
+            Assert.Equal("Sent: 3 × Tear (24029), to the account someone.", page.GiftStatus.Text);
+            Assert.Equal("", page.GiftItem.Text);
+            page.ApplyLanguage(Language.Es);
+            Assert.StartsWith("Enviado: 3", page.GiftStatus.Text);
         }
         finally { server.Stopped = true; window.Close(); }
     }

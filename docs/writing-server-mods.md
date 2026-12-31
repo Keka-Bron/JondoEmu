@@ -97,6 +97,35 @@ Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8888/api/alignment-audit/st
 
 Expect `characterId` and `name` for the account's selected character. A missing or invalid token returns `401`. A valid token without an in-world character returns `409`. To check the base-server path again, remove the package ID from `ServerMods` and restart. The mod route then returns `404`, and alignment changes no longer generate the mod's log message.
 
+## Say which games it is for
+
+The Mods page has a tab for each game, the same ones as the settings. The optional `games` of the manifest says under which a mod goes:
+
+```json
+{
+  "id": "example.alignment-audit",
+  "games": ["dofus-3.6", "wakfu"]
+}
+```
+
+| Name | Tab |
+| --- | --- |
+| `dofus-3.6`, `dofus-3.8` | Dofus 3.6, Dofus 3.8 |
+| `dofus` | Both of those |
+| `dofus-2.07` | Dofus 2.07 (Flash) |
+| `wakfu` | Wakfu 1.94.3 |
+
+One name can be written without the brackets. A manifest without `games`, or a DLL without a manifest, is for `dofus`. A client DLL of its own says it in the manifest beside it (`Name.manifest.json`). The field only sorts the list: it does not stop a mod from running.
+
+A setting can have `games` as well, and is then shown only in the tabs of those games; without it, in all the tabs of its mod. Give the settings of each game a key of their own, such as `wakfu.rate`:
+
+```json
+{ "key": "minutes", "default": 15, "minimum": 1, "maximum": 120, "step": 5 },
+{ "key": "wakfu.minutes", "games": ["wakfu"], "default": 30, "minimum": 1, "maximum": 120, "step": 5 }
+```
+
+They are all kept in the mod's `mods/config/<id>.json`, so files from before go on as they were. Dofus 3.6 and 3.8 have servers of their own, each with its `mods/`: there the same key already has a value for each. Dofus 2.07 and Wakfu are played by either of them, so a mod for one of these and for Dofus is a single package with a single switch: turning it off in one tab turns it off in the other.
+
 ## Connect to the main server
 
 In `Initialize`, get the host capabilities you need and register the hooks and routes your mod implements. [`ServerModLoader.Host`](../Jondo.Unity.Server/Mods/ServerModLoader.cs) maps service interfaces to server adapters. For example, `IAlignmentWorld` provides character presence and PvP operations, `ICharacterWorld` provides character and session operations, and `IWorldStorage` opens a world database connection that the caller disposes. See the `Services` map for the complete list. A request for an unregistered service throws. Keep feature rules and state in the mod and call host operations for game state changes.

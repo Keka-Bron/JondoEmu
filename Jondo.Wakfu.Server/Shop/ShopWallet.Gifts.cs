@@ -26,8 +26,8 @@ public sealed partial class ShopWallet
 
         all.AddRange(PendingSeeds(client).Select(seed => (PreviewCatalog.SeedKey, SeedMark + seed.Id, SeedIcon, 1)));
         // The client tells the packages from each other by their titles.
-        return [.. all.GroupBy(each => PreviewCatalog.Find(each.Offer)?.Name ?? each.Offer)
-            .Select(same => new GiftPackage(same.Key, Texts.Bought(client.Language), [.. same.Select(each => (each.Id, each.Item, Math.Min(each.Quantity, short.MaxValue)))]))];
+        return [.. all.GroupBy(each => each.Offer == FromTheServer ? Texts.Sent(client.Language) : PreviewCatalog.Find(each.Offer)?.Name ?? each.Offer)
+            .Select(same => new GiftPackage(same.Key, same.First().Offer == FromTheServer ? Texts.SentWords(client.Language) : Texts.Bought(client.Language), [.. same.Select(each => (each.Id, each.Item, Math.Min(each.Quantity, short.MaxValue)))]))];
     }
 
     /// <summary>Takes one of a gift of an account, or all there are of it, so that nobody else can.</summary>

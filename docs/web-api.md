@@ -127,14 +127,17 @@ Every route asks for role 5, read from the database each time. Changes are writt
 | `GET admin/accounts/{id}` | `{ id, role, active, ban, account, characters }`, with `account` as in `GET account`. `ban` is absent when there is none, and `{ until }` otherwise, without `until` when it is for good |
 | `POST admin/accounts/{id}/password` `{ password }` | Gives a new password and ends the sessions; not one's own (`own-account`) |
 | `POST admin/accounts/{id}/nickname` `{ nickname }` | Free and without delay, with the same names refused |
+| `POST admin/accounts/{id}/gift?game=wakfu` `{ item, quantity? }` | Leaves an item in the account's Gift Items window, now or for when it connects. `item` is its number or its name in any language; 409 `several-items` with `items: [{ id, name }]` when the name is of several |
 | `POST admin/accounts/{id}/logout-all` | Closes the account's site sessions |
 | `POST admin/accounts/{id}/activate`, `deactivate` | Lets the account sign in, or not. Deactivating ends its sessions and disconnects it from the games; not an administrator's (`protected-account`) |
 | `POST admin/accounts/{id}/ban`, `unban` | Bans for good, or lifts any ban. Banning puts the account out in the same way; not an administrator's |
 | `POST admin/kick` `{ session }` | Disconnects a player; the character is saved |
 | `POST admin/announce` `{ text }` | A line in every player's chat (200 characters) |
+| `GET admin/challenges?language=` | Wakfu: `{ territories: [{ id, name, world, challenges: [{ id, name, minLevel, maxLevel, running }] }] }`, the environmental quests that each territory can have |
+| `POST admin/challenges` `{ territory, challenge }` | Begins one of them there now; the one there was ends |
 | `GET`, `PATCH admin/events` | The yearly events, Osavora and the event monsters; at once |
 | `GET`, `PATCH admin/settings` | The Settings page: `{ values, limits, restartNeeded }` |
-| `GET`, `PATCH admin/mods` | `serverMods` and `clientMods`: the active ones, in load order |
+| `GET`, `PATCH admin/mods` | `serverMods` and `clientMods`: the active ones, in load order; each says its `games`, with the keys of `admin/games` |
 | `GET`, `PATCH admin/mods/{id}/settings` | A package's fields, values and status (`?language=`) |
 | `POST admin/mods/{id}/actions/{key}` | A button of its settings |
 | `GET admin/games` | The games this installation has |
@@ -144,6 +147,10 @@ Every route asks for role 5, read from the database each time. Changes are writt
 `PATCH` names only what changes, for example `{ "ExperienceBonusPercent": 100 }` or `{ "kwismas": "On" }` (`Auto`, `On`,
 `Off`). A value out of its limits is refused and nothing is saved. Settings count from the next start; `restartNeeded`
 says whether some are waiting.
+
+The three routes of `mods` take `?game=` too, and then show the mods of that game with its settings: `GET admin/mods?game=wakfu`. A list changed so
+leaves the mods of the other games as they were. Those of `flash`, `wakfu` and this server's own version are in this server; for the other Unity
+version they are its server's, read the next time it starts. Without `?game=`, all that this server has.
 
 `events` and `settings` take `?game=` with a key of `admin/games`. For `flash` and `wakfu`, the settings count at once,
 hold their events too, and values out of limits are brought within them.

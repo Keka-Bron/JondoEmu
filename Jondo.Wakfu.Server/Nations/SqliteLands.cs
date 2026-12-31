@@ -57,6 +57,11 @@ public interface IWakfuLands
     List<(long Id, string Pack)> Living(long world);
     void RecordRare(int protector, int breed, DateTimeOffset next);
 
+    /// <summary>What an offering of the world has been given so far, by item.</summary>
+    Dictionary<int, int> OfferedTo(long element);
+    void Offer(long element, int item, int quantity);
+    void EmptyOffering(long element);
+
     /// <summary>Keeps some of them, all or none.</summary>
     void Save(params IReadOnlyCollection<Land> lands);
 }
@@ -76,6 +81,7 @@ public sealed class SqliteLands : IWakfuLands
             CREATE TABLE IF NOT EXISTS WakfuRareTimers (
                 Protector INTEGER NOT NULL, Breed INTEGER NOT NULL, NextUtc INTEGER NOT NULL,
                 PRIMARY KEY (Protector, Breed));
+            CREATE TABLE IF NOT EXISTS WakfuOfferings (Element INTEGER NOT NULL, Item INTEGER NOT NULL, Quantity INTEGER NOT NULL, PRIMARY KEY (Element, Item)) WITHOUT ROWID;
             CREATE TABLE IF NOT EXISTS WakfuLands (Protector INTEGER PRIMARY KEY, Kamas INTEGER NOT NULL, ForChallenges INTEGER NOT NULL, ForClimate INTEGER NOT NULL, ForSpecies INTEGER NOT NULL,
                 Tax REAL NOT NULL, Granted INTEGER, Challenges TEXT NOT NULL, Monsters TEXT NOT NULL, Resources TEXT NOT NULL, Climate INTEGER, ClimateSince INTEGER)
             """;
@@ -105,6 +111,39 @@ public sealed class SqliteLands : IWakfuLands
         while (row.Read())
             timers[row.GetInt32(0)] = new DateTimeOffset(row.GetInt64(1), TimeSpan.Zero);
         return timers;
+    }
+
+    public Dictionary<int, int> OfferedTo(long element)
+    {
+        using SqliteConnection db = Open();
+        using SqliteCommand command = db.CreateCommand();
+        command.CommandText = "SELECT Item, Quantity FROM WakfuOfferings WHERE Element = $element";
+        command.Parameters.AddWithValue("$element", element);
+        using SqliteDataReader row = command.ExecuteReader();
+        Dictionary<int, int> given = [];
+        while (row.Read())
+            given[row.GetInt32(0)] = row.GetInt32(1);
+        return given;
+    }
+
+    public void Offer(long element, int item, int quantity)
+    {
+        using SqliteConnection db = Open();
+        using SqliteCommand command = db.CreateCommand();
+        command.CommandText = "INSERT INTO WakfuOfferings VALUES ($element, $item, $quantity) ON CONFLICT (Element, Item) DO UPDATE SET Quantity = Quantity + $quantity";
+        command.Parameters.AddWithValue("$element", element);
+        command.Parameters.AddWithValue("$item", item);
+        command.Parameters.AddWithValue("$quantity", quantity);
+        command.ExecuteNonQuery();
+    }
+
+    public void EmptyOffering(long element)
+    {
+        using SqliteConnection db = Open();
+        using SqliteCommand command = db.CreateCommand();
+        command.CommandText = "DELETE FROM WakfuOfferings WHERE Element = $element";
+        command.Parameters.AddWithValue("$element", element);
+        command.ExecuteNonQuery();
     }
 
     public long SaveLiving(long world, string pack)

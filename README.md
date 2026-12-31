@@ -276,7 +276,8 @@ See [Server desktop and Linux deployment](docs/server-desktop.md) for requiremen
 - ✅ Seasonal events switched from the *Events* page — Kwismas Island, Al Howin, Vulkania, St. Ballotwine's Day, Fleaster and Me Hearty Party — each *Calendar*, *Open* or *Closed*: their NPCs, boat passages and event monsters in the groups follow it
 - ✅ **Each game has its own settings and events**: a button for each version over both pages (Dofus 3.6, Dofus 3.8, Dofus 2.07, Wakfu)
   - Dofus 2.07: experience, job, drop and kamas bonus, random loot, characters per account, starting level and kamas, most AP and MP, hardcore, energy, welcome message, Kwismas and Vulkania, simulated players
-  - Wakfu: experience, craft, drop and kamas bonus, characters per account, starting level and kamas, growth of the resources, whether plants and trees come back by themselves (off as in the game: they are sown, and stay sown after a restart), heroes per player, hardcore, welcome message, the date of the world (each season, or Kwismas all year), environmental quests that start by themselves, a shared goal within reach of who plays alone in the collaborative ones, simulated players and whether they also trade, govern, patrol and go to battles
+  - Wakfu: experience, craft, drop and kamas bonus, characters per account, starting level and kamas, growth of the resources, whether plants and trees come back by themselves (off as in the game: they are sown, and stay sown after a restart), heroes per player, hardcore, welcome message, the date of the world (each season, or Kwismas all year), environmental quests that start by themselves, collaborative ones and time rifts within reach of who plays alone, Ogrest always calm, speed of gathering and planting, an endless regeneration potion for each account, simulated players and whether they also trade, govern, patrol and go to battles
+  - Wakfu, from the *Players* page: an item sent to the Gift Items of an account; in the game, the staff begins an environmental quest with `.challenge`
   - Those two count as soon as they are saved, with no restart; those of the other Dofus 3 version are kept in its own folder
 - ✅ Startup checks that refuse to boot when the shipped data is inconsistent — see [Tests](#-tests)
 - ✅ Runs on another machine with `JONDO_PUBLIC_BIND=1`; the launcher relays the client to it
@@ -297,7 +298,7 @@ See [Server desktop and Linux deployment](docs/server-desktop.md) for requiremen
   | Random loot | See below |
   | Welcome message | A line in the chat on coming into the world |
   | Simulate players | Jondobot-Xx bots of a random class, each over its own connection: they walk, fight monsters, gather, go to the Koliseo and accept every duel; how many are in varies under the maximum chosen. Three of every five go to the [cities' war](#%EF%B8%8F-cities-war) |
-  | Server mods | Drop DLLs or unpack packages into `mods/`, set their load order, and restart. See [Server mods](docs/server-desktop.md#server-mods). |
+  | Server mods | Drop DLLs or unpack packages into `mods/`, set their load order, and restart. The page lists those of each game, by the `games` of their manifest. See [Server mods](docs/server-desktop.md#server-mods). |
   | Character slots | Characters per account (8 by default) |
   | Zaaps to discover | Off opens every zaap from the start |
 

@@ -25,6 +25,8 @@ Les mods exclusivement client et distribués en DLL autonome conservent leur fic
 
 Le statut `/api/estado` publie un objet `mods` dont les clés identifient les mods serveur réellement démarrés et les DLL client sélectionnées par le serveur. Le launcher affiche actif avec un point vert ou inactif avec un point rouge pour ses mods téléchargés ; il affiche inconnu sans point si le serveur est hors ligne ou ne publie pas cette information. Les entrées de `/api/mods` peuvent aussi fournir `id`, `title` et `description` pour conserver les métadonnées des DLL téléchargées dans le cache.
 
+An optional `games` says which games the mod is for, so that the Mods page lists it under each: see [the games of a mod](writing-server-mods.md#say-which-games-it-is-for).
+
 `serverAssembly` and `clientAsset` are package-relative file paths. Each declared file must exist. Use `/` for nested folders. The loader rejects absolute paths, `.` and `..` components, and links or junctions in package paths. Omit `clientAsset` or set it to `null` for a server-only mod.
 
 A client DLL that uses the game's own assemblies serves one client only, since their scrambled names change with every version. Say which in the project: `<AssemblyMetadata Include="JondoClient" Value="3.8.2.5" />`. One that says none is taken for the stable client's (3.6.10.x); one that references only Unity and MelonLoader needs nothing. The server part of a package runs either way, but a server never gives its client a DLL of another one.

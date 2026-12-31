@@ -144,6 +144,15 @@ public sealed class SqliteCharacters : IWakfuCharacters
         command.ExecuteNonQuery();
     }
 
+    public WakfuCharacter? Called(string name)
+    {
+        using SqliteConnection db = Open();
+        using SqliteCommand command = db.CreateCommand();
+        command.CommandText = "SELECT Id FROM WakfuCharacters WHERE Name = $name";
+        command.Parameters.AddWithValue("$name", name);
+        return command.ExecuteScalar() is long id ? Find(id) : null;
+    }
+
     public bool IsTaken(string name)
     {
         using SqliteConnection db = Open();

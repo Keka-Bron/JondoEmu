@@ -13,7 +13,7 @@ namespace Jondo.Wakfu.Server.World;
 /// Territory events rotate independently of visits. Materialize their creatures and
 /// resources on the first visit and retain the same population and scores until expiry.
 /// </summary>
-public sealed class ChallengeHandler(Population population, QuestHandler quests, ItemHandler items, TimeProvider clock, Action<string> log, Nations.IWakfuLands lands) : IAsyncDisposable
+public sealed partial class ChallengeHandler(Population population, QuestHandler quests, ItemHandler items, TimeProvider clock, Action<string> log, Nations.IWakfuLands lands) : IAsyncDisposable
 {
     private static readonly TimeSpan First = TimeSpan.FromSeconds(5), Between = TimeSpan.FromMinutes(1);
 
@@ -67,9 +67,11 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
 
     internal sealed class Score
     {
-        public int Monsters, Groups, Resources;
+        public int Monsters, Groups, Resources, Bosses, Points;
         public bool Won;
-        public int Most => Math.Max(Monsters, Math.Max(Groups, Resources));
+
+        /// <summary>What it is measured by: its points, in what gives some.</summary>
+        public int Most => Points > 0 ? Points : Math.Max(Monsters, Math.Max(Groups, Resources));
     }
 
     private sealed class Zone(Protector protector)
@@ -93,6 +95,10 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
         public HashSet<MonsterGroup> Left { get; } = [];
         public HashSet<GrowingResource> Resources { get; } = [];
         public int SpawnedResources { get; set; }
+
+        /// <summary>What there is of an event with time rifts, while it is one.</summary>
+        public RiftEvent? Event { get; set; }
+        public IReadOnlyList<Place>? Ground { get; set; }
 
         /// <summary>Whether its creatures and resources are there: they are not until somebody comes to see them.</summary>
         public bool Spawned { get; set; }
@@ -159,7 +165,9 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
     public void UseClient(string clientFolder, string contentFolder, Territories territories, ResourceFields fields)
     {
         (_territories, _fields) = (territories, fields);
+        _names = new ItemNames(clientFolder, ItemNames.Challenges);
         (_all, _lists, _groups) = (Challenge.All(clientFolder), Challenge.Lists(clientFolder), Challenge.GroupsIn(contentFolder));
+        ReadOfferings(clientFolder);
         // A territory owns the event, even when its last visitor enters a dungeon.
         foreach (var (_, protector) in territories.All)
             if (_lists.ContainsKey(protector.Challenges))
@@ -223,6 +231,8 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
             await SpawnAsync(now, active);
         else if (now.Until > clock.GetUtcNow())
             await TellAsync(now, client);
+        if (now is { Now: { } held, Event: { } going } && Suits(held, client) && ScenesOf(held) is { } script)
+            await SendAsync(client, Marks(held, script, going));
         await CountAsync(now, client);
     }
 
@@ -242,6 +252,10 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
     /// <summary>Whether that protector's land has an event going on now.</summary>
     internal bool IsRunning(int protector) => _zones.TryGetValue(protector, out Zone? zone) && zone.Now is not null;
 
+    /// <summary>The one that is going on in a territory, and the groups it has brought that are still about.</summary>
+    internal int? RunningIn(int protector) => _zones.GetValueOrDefault(protector)?.Now?.Id;
+    internal IReadOnlyCollection<MonsterGroup> GroupsOf(int protector) => _zones.TryGetValue(protector, out Zone? zone) ? [.. zone.Left] : [];
+
     private Zone ZoneOf(Protector protector)
     {
         if (!_zones.TryGetValue(protector.Id, out Zone? zone))
@@ -256,6 +270,11 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
             await EndAsync(zone);
         else if (zone.Now is null && now >= zone.Until)
             await BeginAsync(zone);
+        if (zone is { Now: { } held, Event: { } going } && now < zone.Until)
+        {
+            await MindRiftsAsync(zone, held, going);
+            return;
+        }
         if (zone.Now is not { Kind: ChallengeKind.Invasion } invasion || now >= zone.Until)
             return;
         if (now >= zone.Called)
@@ -288,10 +307,13 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
     /// <summary>What can come up in a territory: a rare one when it is its time, and otherwise one for the levels of those who are there.</summary>
     internal Func<Protector, Satisfaction> Mood { get; set; } = _ => Satisfaction.WantsNothing;
 
-    internal static bool MayOffer(Challenge challenge, string when, Func<Satisfaction> mood) =>
+    /// <param name="calm">Whether Ogrest is: his tears are only there to be gathered meanwhile.</param>
+    internal static bool MayOffer(Challenge challenge, string when, Func<Satisfaction> mood, Func<bool>? calm = null) =>
         challenge.Kind == ChallengeKind.Hordes
             ? (when.Length == 0 || when == "GetSatisfactionLevel() >= 3") && mood() == Satisfaction.All
-            : when.Length == 0;
+            : when.Length == 0 || (when == OgrestIsCalm && calm?.Invoke() == true);
+
+    private const string OgrestIsCalm = "GetGlobalVariable(2, \"ogrest_is_down\") == 1";
 
     /// <summary>Which are to come up, for the tests; the others do not.</summary>
     internal Func<Challenge, bool>? Prefer { get; set; }
@@ -321,7 +343,7 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
         Challenge[] usual = [.. from entry in _lists.GetValueOrDefault(zone.Protector.Challenges) ?? []
                                let challenge = _all.GetValueOrDefault(entry.Challenge)
                                where challenge is not null && challenge.Kind != ChallengeKind.Archmonster
-                                   && MayOffer(challenge, entry.When.Trim(), Current) && CanBe(challenge)
+                                   && MayOffer(challenge, entry.When.Trim(), Current, () => quests.Calm(clock.GetUtcNow())) && CanBe(challenge)
                                select challenge];
         // Whoever runs the server may not want them to come by themselves: then only what a quest of somebody there waits for does, and what has been bought.
         if (!quests.Rules().EnvironmentalQuests)
@@ -332,7 +354,7 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
         return One([.. suited.Where(each => each.Id != zone.Last)]) ?? One(suited) ?? One(bought);
     }
 
-    private bool CanBe(Challenge challenge) => challenge.Of("ressourceRefId") > 0 || KindsOf(challenge).Count > 0;
+    private bool CanBe(Challenge challenge) => challenge.HasRifts || challenge.Of("ressourceRefId") > 0 || KindsOf(challenge).Count > 0;
 
     private IReadOnlyList<int> KindsOf(Challenge challenge) =>
         challenge.Of("specialBreedId") is > 0 and var special ? [special, .. _territories?.With(special) ?? []]
@@ -354,9 +376,9 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
         };
     }
 
-    private async Task BeginAsync(Zone zone)
+    private async Task BeginAsync(Zone zone, Challenge? chosen = null)
     {
-        if (Choose(zone) is not { } challenge)
+        if ((chosen ?? Choose(zone)) is not { } challenge)
         {
             zone.Until = clock.GetUtcNow() + Between;
             foreach (var client in zone.Inside)
@@ -390,6 +412,16 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
         zone.Resources.Clear();
         zone.Left.Clear();
         zone.Groups = [];
+        zone.Event = null;
+        if (challenge.HasRifts)
+        {
+            BeginRifts(zone, challenge);
+            log($"territory {zone.Protector.Id}: challenge {challenge.Id} begins, with time rifts");
+            foreach (WakfuConnection client in zone.Inside)
+                await TellAsync(zone, client);
+            await RiftsChanged(zone.Protector.Id);
+            return;
+        }
         if (challenge.Of("ressourceRefId") is > 0 and var resource)
             zone.Resources.UnionWith(await fields.ScatterAsync(resource, challenge.Of("ressourceStep"), ground, challenge.Of("ressourceQuantityToSpawn"), _dice));
         else
@@ -452,8 +484,11 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
         else if (challenge.Rivalry == Rivalry.Collaborative && IsDoneByAll(zone))
             foreach (var (client, character, score) in some.Where(each => Reaches(challenge, each.Score)))
                 if (IsWith(client, character))
-                    await WinAsync(zone, client, character, score, 0, "", before);
+                    await WinAsync(zone, client, character, score, challenge.HasRifts ? PlaceOf(client, score) : 0, "", before);
 
+        // Of those with rifts the first ones have more, and as in the competitive ones the heroes of a player push nobody down.
+        int PlaceOf(WakfuConnection client, Score score) => some.GroupBy(each => each.Client).Where(each => each.Key != client)
+            .Select(each => each.Max(one => one.Score.Most)).Where(most => most > score.Most).Distinct().Count();
         foreach (var (client, character, score) in some)
             if (!score.Won && Leads(client, character))
                 await SendAsync(client, new ChallengeLost(challenge.Id, 0));
@@ -466,11 +501,15 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
             await fields.ClearAsync(zone.Resources.ToList());
         zone.Left.Clear();
         zone.Resources.Clear();
+        bool rifts = zone.Event is not null;
+        zone.Event = null;
         foreach (WakfuConnection client in zone.Inside)
             await TellAsync(zone, client);
+        if (rifts)
+            await RiftsChanged(zone.Protector.Id);
     }
 
-    private static bool IsDoneByAll(Zone zone) => (zone.Now!.Kind == ChallengeKind.Hordes ? zone.All.Groups : zone.All.Most) >= zone.Wanted;
+    private static bool IsDoneByAll(Zone zone) => zone.Event is { } going ? going is { BossesHere: true, BossesLeft: 0 } : (zone.Now!.Kind == ChallengeKind.Hordes ? zone.All.Groups : zone.All.Most) >= zone.Wanted;
 
     // ChallengeWon uses zero-based places. Equal scores share a place.
     internal static Dictionary<int, int> Ranks(IEnumerable<int> scores)
@@ -485,11 +524,11 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
     internal static void Credit(Score total, IEnumerable<Score> players, Score more)
     {
         foreach (var each in players.Distinct().Append(total))
-            (each.Monsters, each.Groups, each.Resources) = (each.Monsters + more.Monsters, each.Groups + more.Groups, each.Resources + more.Resources);
+            (each.Monsters, each.Groups, each.Resources, each.Bosses, each.Points) =
+                (each.Monsters + more.Monsters, each.Groups + more.Groups, each.Resources + more.Resources, each.Bosses + more.Bosses, each.Points + more.Points);
     }
 
-    private static bool Reaches(Challenge challenge, Score score) =>
-        Reaches(challenge, score.Monsters, score.Groups, score.Resources);
+    private static bool Reaches(Challenge challenge, Score score) => challenge.HasRifts ? score.Points >= challenge.Of("scoreMinForReward") : Reaches(challenge, score.Monsters, score.Groups, score.Resources);
 
     internal static bool Reaches(Challenge challenge, int monsters, int groups, int resources) =>
         (monsters > 0 || groups > 0 || resources > 0) && monsters >= challenge.Of("nbMobForReward")
@@ -546,6 +585,8 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
     public Task BeatenAsync(WakfuConnection[] team, IReadOnlyList<int> kinds, MonsterGroup group) => ScoreAsync(team, (zone, challenge) =>
     {
         bool own = zone.Left.Remove(group);
+        if (challenge?.HasRifts == true)
+            return RiftScore(zone, challenge, kinds, group);
         if (challenge is null || challenge.Kind is not (ChallengeKind.Beat or ChallengeKind.Hordes or ChallengeKind.Invasion))
             return null;
         IReadOnlyList<int> wanted = KindsOf(challenge);
@@ -554,7 +595,9 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
     });
 
     public Task CollectedAsync(WakfuConnection client, GrowingResource resource) =>
-        ScoreAsync([client], (zone, challenge) => challenge is not null && zone.Resources.Remove(resource) ? new Score { Resources = 1 } : null);
+        ScoreAsync([client], (zone, challenge) => zone.Event is { } going
+            ? going.Pieces.Remove(resource) && zone.Resources.Remove(resource) ? new Score { Resources = 1, Points = PointsOf(challenge!, "Frag") } : null
+            : challenge is not null && zone.Resources.Remove(resource) ? new Score { Resources = 1 } : null);
 
     /// <summary>Somebody does something to a creature; false when it is none of a challenge, or is too far.</summary>
     public async Task<bool> TouchedAsync(WakfuConnection client, long creature, long action)
@@ -629,7 +672,7 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
                     await SendAsync(other, new ChallengeRank(1 + rank));
             }
 
-            bool over = zone.Left.Count + zone.Resources.Count == 0;
+            bool over = zone.Event is null && zone.Left.Count + zone.Resources.Count == 0;
             if (challenge.Rivalry is Rivalry.Solo or Rivalry.Race)
             {
                 WakfuCharacter[] before = [.. credited.Select(pair => pair.Character)];
@@ -666,7 +709,7 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
     {
         Challenge challenge = zone.Now!;
         Score own = ScoreOf(zone, client);
-        long Value(string name) => name switch
+        long Value(string name) => zone.Event is { } going && CountOfRifts(zone, going, own, name) is { } count ? count : name switch
         {
             "nbMobPlayer" => own.Monsters,
             "nbGroupPlayer" => own.Groups,

@@ -20,6 +20,12 @@ public sealed class DeathHandler(
     /// <summary>Ours: how weak who comes back at its phoenix is; each level takes a tenth of its health.</summary>
     private const int WeaknessLevel = 1;
 
+    /// <summary>
+    /// The potion of the client that gives all its characters their health at the start and at the end of their fights. It has no effects of its own
+    /// in the client's tables: having it is enough. That it does away with this weakness too is by those who play.
+    /// </summary>
+    public const int EndlessPotion = 32702;
+
     /// <summary>Ours: how near the dead one has to be.</summary>
     private const int Reach = 6;
 
@@ -93,7 +99,9 @@ public sealed class DeathHandler(
         if (!_dead.TryRemove(client, out _) || client.Character is not { } character)
             return;
         await TellAsync(client, new Dead(character.Id, false, Occupation.Cancelled));
-        if (CellOf(character) is null)
+        if (client.Belongings?.Count(EndlessPotion) > 0)
+            await states.TakeAsync(client, Weakness);
+        else if (CellOf(character) is null)
             await states.PutAsync(client, Weakness, WorldStates.AnyRow, WeaknessLevel);
         long fell = character.Place.World;
         await worlds.TravelAsync(client, PlaceOf(character));

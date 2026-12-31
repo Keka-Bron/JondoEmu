@@ -5,10 +5,11 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Jondo.Unity.Launcher.UI;
 using Jondo.Unity.Server.UI.Skin;
+using Jondo.Unity.Server.Wakfu;
 
 namespace Jondo.Unity.Server.UI.Pages;
 
-/// <summary>Who is in the world, an announcement to all of them, and a way to kick one out.</summary>
+/// <summary>Who is in the world, an announcement to all of them, an item for one account of Wakfu, and a way to kick one out.</summary>
 internal sealed class PlayersPage : UserControl, IServerPage
 {
     private readonly Func<IReadOnlyList<ServerControl.Player>> _players;
@@ -17,6 +18,15 @@ internal sealed class PlayersPage : UserControl, IServerPage
     internal readonly TextBox AnnounceText = new() { Name = "AnnounceText", MaxLength = 200, AcceptsReturn = false };
     internal readonly Button AnnounceSend;
     internal readonly TextBlock AnnounceStatus = ServerTheme.Text("", 12, LauncherPalette.HighlightText);
+    internal readonly TextBox GiftTo = new() { Name = "GiftTo", MaxLength = 60 };
+    internal readonly TextBox GiftItem = new() { Name = "GiftItem", MaxLength = 120 };
+    internal readonly NumericUpDown GiftQuantity = new() { Name = "GiftQuantity", Minimum = 1, Maximum = Jondo.Wakfu.Server.Shop.ShopWallet.MostSent, Value = 1, Increment = 1, FormatString = "0", Width = 140 };
+    internal readonly Button GiftSend;
+    internal readonly TextBlock GiftStatus = ServerTheme.Text("", 12, LauncherPalette.HighlightText);
+    private readonly TextBlock _giftHint = ServerTheme.Text("", 12, LauncherPalette.TextSecondary);
+    private readonly SpacedText _giftTitle;
+    private readonly Func<string, string, int, string, Task<GiftSent>>? _gift;
+    private GiftSent? _sent;
     internal readonly TextBox Search = new() { Name = "PlayerSearch", Width = 240 };
     internal readonly CheckBox ShowBots = new() { Name = "ShowBots", IsChecked = false };
     internal readonly StackPanel Rows = new() { Name = "PlayerRows", Spacing = 4 };
@@ -33,8 +43,9 @@ internal sealed class PlayersPage : UserControl, IServerPage
     internal Func<string, Task<bool>> Confirm { get; set; }
 
     internal PlayersPage(Language language, Func<IReadOnlyList<ServerControl.Player>> players,
-        Func<Guid, bool> kick, Func<string, Task<int>> announce)
+        Func<Guid, bool> kick, Func<string, Task<int>> announce, Func<string, string, int, string, Task<GiftSent>>? gift = null)
     {
+        _gift = gift;
         _language = language;
         _players = players;
         _kick = kick;
@@ -54,6 +65,25 @@ internal sealed class PlayersPage : UserControl, IServerPage
         sendRow.Children.Add(AnnounceSend);
         _announceHint.TextWrapping = TextWrapping.Wrap;
         var announceCard = ServerTheme.TitledCard("AnnounceCard", out _announceTitle, _announceHint, sendRow, AnnounceStatus);
+
+        GiftSend = ServerTheme.Button("", () => _ = SendGift(), LauncherPalette.LightGold);
+        GiftSend.Name = "GiftSend";
+        void MaySend() => GiftSend.IsEnabled = !string.IsNullOrWhiteSpace(GiftTo.Text) && !string.IsNullOrWhiteSpace(GiftItem.Text);
+        foreach (var box in new[] { GiftTo, GiftItem })
+        {
+            box.KeyDown += (_, e) => { if (e.Key == Avalonia.Input.Key.Enter && GiftSend.IsEnabled) { e.Handled = true; _ = SendGift(); } };
+            box.PropertyChanged += (_, e) => { if (e.Property == TextBox.TextProperty) MaySend(); };
+        }
+        MaySend();
+        var giftRow = new Grid { ColumnDefinitions = new ColumnDefinitions("*,10,2*,10,Auto,10,Auto") };
+        foreach (var (control, column) in new (Control, int)[] { (GiftTo, 0), (GiftItem, 2), (GiftQuantity, 4), (GiftSend, 6) })
+        {
+            Grid.SetColumn(control, column);
+            giftRow.Children.Add(control);
+        }
+        _giftHint.TextWrapping = GiftStatus.TextWrapping = TextWrapping.Wrap;
+        var giftCard = ServerTheme.TitledCard("GiftCard", out _giftTitle, _giftHint, giftRow, GiftStatus);
+        giftCard.IsVisible = gift != null;
 
         var filters = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 14 };
         var searchRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
@@ -86,6 +116,7 @@ internal sealed class PlayersPage : UserControl, IServerPage
 
         var page = new StackPanel { Spacing = 16, Margin = new Thickness(0, 0, 12, 12) };
         page.Children.Add(announceCard);
+        page.Children.Add(giftCard);
         page.Children.Add(listCard);
         Content = new ScrollViewer { Content = page, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
         ApplyLanguage(language);
@@ -100,6 +131,12 @@ internal sealed class PlayersPage : UserControl, IServerPage
         _announceHint.Text = T("AnnounceHint");
         AnnounceText.Watermark = T("AnnouncePlaceholder");
         AnnounceSend.Content = T("Send");
+        _giftTitle.Text = T("GiftCard");
+        _giftHint.Text = T("GiftHint");
+        GiftTo.Watermark = T("GiftTo");
+        GiftItem.Watermark = T("GiftItem");
+        GiftSend.Content = T("Send");
+        TellGift();
         Search.Watermark = T("Searching");
         ShowBots.Content = T("ShowBots");
         _listTitle.Text = T("NavPlayers").ToUpperInvariant();
@@ -168,6 +205,25 @@ internal sealed class PlayersPage : UserControl, IServerPage
         _status.Text = _kick(player.Session) ? string.Format(T("Kicked"), player.Name) : string.Format(T("KickGone"), player.Name);
         _shown = "\0";
         Tick();
+    }
+
+    private void TellGift() => GiftStatus.Text = _sent is null ? "" : string.Format(T(_sent.Text), [.. _sent.Words]);
+
+    internal async Task SendGift()
+    {
+        if (_gift is null) return;
+        GiftSend.IsEnabled = false;
+        try
+        {
+            string language = _language.ToString().ToLowerInvariant();
+            (string to, string item, int quantity) = (GiftTo.Text ?? "", GiftItem.Text ?? "", (int)(GiftQuantity.Value ?? 0));
+            // The names of all the items are read the first time, which would hold the window.
+            _sent = await Task.Run(() => _gift(to, item, quantity, language));
+            TellGift();
+            if (_sent.Text == "GiftSent") GiftItem.Text = "";
+        }
+        catch (Exception ex) { GiftStatus.Text = ex.Message; }
+        finally { GiftSend.IsEnabled = !string.IsNullOrWhiteSpace(GiftTo.Text) && !string.IsNullOrWhiteSpace(GiftItem.Text); }
     }
 
     internal async Task Send()

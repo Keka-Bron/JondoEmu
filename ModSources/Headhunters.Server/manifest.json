@@ -1,5 +1,6 @@
 {
   "id": "headhunters",
+  "games": ["dofus-3.6", "dofus-3.8"],
   "description": {
     "es": "Añade órdenes de caza PvP contra personajes de la ciudad rival, con objetivos, recompensas y descansos entre cazas.",
     "en": "Adds PvP hunt orders against characters from the rival city, with targets, rewards and breaks between hunts.",
