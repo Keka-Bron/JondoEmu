@@ -134,7 +134,64 @@ public sealed class StoryTests
     [InlineData(10928, 4449)]
     [InlineData(12694, 5407)] // Badd'Luk hears that Vaal'Enthia has been beaten
     [InlineData(14422, 6534)] // Laura goes on about the Ebony Dofus instead of beginning again
+    [InlineData(7940, 0)] // without the kamas there is no licence, and no talk of contracts
+    [InlineData(8161, 3301)] // "I still have questions": the list again, not the answer to the next one
+    [InlineData(9973, 3960)] // Kali says why she waited, and only then sends for the basalt
+    [InlineData(9974, 3957)]
+    [InlineData(11315, 4584)] // the treasures: with the book or without it, with the leader handed over or not
+    [InlineData(11318, 4589)]
+    [InlineData(11396, 4616)] // what a Governor does, asked in Bonta, is not the greeting of Brakmar
+    [InlineData(11728, 4791)] // each of the five answers to Pandora has hers
+    [InlineData(13144, 5729)] // Cyross about the Foggernauts, not Frida Mofette
+    [InlineData(13452, 5858)] // the great king of the Lenalds warns whoever has just landed
+    [InlineData(14164, 6336)] // the Bworkettes are impressed; Milo has nothing to say there
     public void A_reply_is_answered_by_who_hears_it(int reply, int next) => Assert.Equal(next, NpcContent.Load(Shipped).Replies[reply]);
+
+    /// <summary>Which goals a reply waits for.</summary>
+    private static HashSet<int> WaitsFor(string criterion) =>
+        [.. System.Text.RegularExpressions.Regex.Matches(criterion, @"(?:!|not)\s*IsAchievementObjectiveComplete\((\d+)\)").Select(match => int.Parse(match.Groups[1].Value))];
+
+    /// <summary>The client offers a reply while the goal it ends is still open, so one that waits for another goal ends that of another talk.</summary>
+    [Fact]
+    public void A_reply_ends_the_goal_it_waits_for()
+    {
+        if (MapTests.Client is not { } client)
+            return;
+        // the resources of Charles-Henri are the third of three goals there, and the zeppelin is asked about whatever the Lenalds are doing;
+        // the black egg is given whether or not Milo has been told of the battery, and its page waits for the right goal
+        int[] either = [9094, 13472, 14844];
+        IReadOnlyDictionary<int, int> ends = QuestContent.Load(Shipped).Ends;
+        string[] wrong = [.. Dialog.All(client).Values.SelectMany(dialog => dialog.Replies).Where(reply => !either.Contains(reply.Id) && ends.GetValueOrDefault(reply.Id) != 0)
+            .Where(reply => WaitsFor(reply.Criterion) is { Count: > 0 } open && !open.Contains(ends[reply.Id])).Select(reply => $"reply {reply.Id} ends {ends[reply.Id]} and waits for {string.Join(',', WaitsFor(reply.Criterion))}").Distinct()];
+        Assert.True(wrong.Length == 0, string.Join(Environment.NewLine, wrong));
+    }
+
+    /// <summary>A page chooses its replies when it opens. The one after the reply that ends a goal is already open by then; one further on that only offers what waits for that goal would offer nothing.</summary>
+    [Fact]
+    public void No_talk_runs_out_of_words_because_it_has_ended_its_goal()
+    {
+        if (MapTests.Client is not { } client)
+            return;
+        NpcContent people = NpcContent.Load(Shipped);
+        IReadOnlyDictionary<int, Dialog> dialogs = Dialog.All(client);
+        List<string> stuck = [];
+        foreach ((int first, int goal) in QuestContent.Load(Shipped).Ends.Where(each => each.Value != 0))
+        {
+            HashSet<int> seen = [people.Replies.GetValueOrDefault(first)];
+            var pages = new Queue<int>(seen.Where(dialogs.ContainsKey).SelectMany(page => dialogs[page].Replies).Select(reply => people.Replies.GetValueOrDefault(reply.Id)));
+            while (pages.TryDequeue(out int page))
+            {
+                if (!seen.Add(page) || !dialogs.TryGetValue(page, out Dialog? dialog))
+                    continue;
+                if (dialog.Replies.Count > 0 && dialog.Replies.All(reply => WaitsFor(reply.Criterion).Contains(goal)))
+                    stuck.Add($"reply {first} ends goal {goal}, and page {page} waits for it");
+                foreach (DialogReply reply in dialog.Replies)
+                    pages.Enqueue(people.Replies.GetValueOrDefault(reply.Id));
+            }
+        }
+
+        Assert.True(stuck.Count == 0, string.Join(Environment.NewLine, stuck));
+    }
 
     [Fact]
     public void Everything_the_stories_name_is_in_the_client()

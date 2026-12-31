@@ -13,9 +13,12 @@ public sealed class MishellTests
     public void CampRepliesContinueTheSameQuest(int choice, int page, int confirmation)
     {
         var npcs = NpcContent.Load(new WakfuSettings().ContentFolder);
-        Assert.Equal(page, npcs.Replies[choice]);
         if (MapTests.Client is not { } client) return;
         var dialogs = Dialog.All(client);
+        // between the egg and handing it over she speaks of the queen and of the oasis: the talk has to come to that page, at once or not
+        HashSet<int> seen = [];
+        for (int at = npcs.Replies[choice]; at != page; at = npcs.Replies[Assert.Single(dialogs[at].Replies, r => npcs.Replies.GetValueOrDefault(r.Id) != 0).Id])
+            Assert.True(seen.Add(at), $"reply {choice} never comes to page {page}");
         var first = Assert.Single(dialogs[3845].Replies, r => r.Id == choice);
         var last = Assert.Single(dialogs[page].Replies, r => r.Id == confirmation);
         Assert.Equal(first.Criterion, last.Criterion);
