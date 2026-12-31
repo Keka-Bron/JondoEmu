@@ -139,6 +139,9 @@ public sealed class WakfuConnection(TcpClient client, ProtocolProfile profile)
     public bool InWorld { get; set; }
     internal bool AwaitingWorldLoad { get; set; }
 
+    /// <summary>Whether it has been taken somewhere else of the world that its client is still loading.</summary>
+    internal bool MovedMeanwhile { get; set; }
+
     /// <summary>The world its character was in before this one.</summary>
     internal long? CameFrom { get; set; }
 

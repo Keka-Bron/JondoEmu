@@ -5,6 +5,7 @@ using Jondo.Wakfu.Server;
 using Jondo.Wakfu.Server.Characters;
 using Jondo.Wakfu.Server.Data;
 using Jondo.Wakfu.Server.Fights;
+using Jondo.Wakfu.Server.Nations;
 using Jondo.Wakfu.Server.World;
 
 namespace Jondo.Wakfu.Tests;
@@ -80,6 +81,54 @@ public sealed class LawTests : IAsyncLifetime
         Assert.Equal(18, laws.Count);
         Assert.All(laws, law => Assert.True(Enum.IsDefined(law.Kind), $"law {law.Id} of kind {(int)law.Kind}"));
         Assert.Equal([(36, 0), (37, 1)], laws.Where(law => law.Way is not null).Select(law => (law.Id, law.Way!.Value)).Order());
+    }
+
+    /// <summary>The client has the points that each rank takes, and tells whoever has no longer as many that it is out of the government.</summary>
+    [Fact]
+    public async Task Who_has_not_the_points_of_its_rank_is_not_in_the_government()
+    {
+        if (MapTests.Client is null)
+            return;
+        const int nation = 31;
+        IWakfuNations nations = _store.Storage.Nations;
+        Place place = LandOf(nation);
+        (FakeClient first, long governor) = await EnterAsync("one", "Belnador", place, nation, nation, 1010);
+        (FakeClient second, long deputy) = await EnterAsync("other", "Selmaris", place, nation, nation, 999);
+        using (first)
+        using (second)
+        {
+            WakfuConnection On(long id) => _server.Parts.Population.Everybody().Single(each => each.Character?.Id == id);
+            Task LoseAsync(long id, int points) => _server.Parts.Nations.ScoreAsync(On(id), nation, -points);
+            async Task<int> NamedAsync()
+            {
+                byte[] name = "Selmaris"u8.ToArray();
+                await first.SayAsync("NameMinisterRequest", WorldChannel, new WireWriter().Long(Minister.Deputy).Int(name.Length).Raw(name).ToArray());
+                WireReader answer = await first.WaitForAsync("MinisterNamed");
+                answer.Long();
+                return answer.Int();
+            }
+
+            nations.Govern(nation, new InOffice(governor, DateTimeOffset.UtcNow, "", 0));
+            Assert.Equal(MinisterNamed.NotEnough, await NamedAsync());
+
+            nations.AddScore(deputy, nation, 6);
+            nations.Appoint(nation, Minister.Deputy, deputy);
+            await LoseAsync(deputy, 5);
+            Assert.Equal(deputy, nations.Ministers(nation)[Minister.Deputy]);
+            await LoseAsync(deputy, 1);
+            Assert.Empty(nations.Ministers(nation));
+            WireReader gone = await first.WaitForAsync("MinisterGone");
+            Assert.Equal((deputy, Minister.Deputy), (gone.Long(), gone.Long()));
+
+            nations.Appoint(nation, Minister.Marshal, deputy);
+            await LoseAsync(deputy, 899);
+            Assert.Equal(deputy, nations.Ministers(nation)[Minister.Marshal]);
+            await LoseAsync(governor, 10);
+            Assert.Equal(governor, nations.Governor(nation)?.CharacterId);
+            await LoseAsync(governor, 1);
+            Assert.Null(nations.Governor(nation));
+            Assert.Empty(nations.Ministers(nation));
+        }
     }
 
     /// <summary>Nobody wants monsters in the capitals, and their land is of their nation all the same: an outlaw can be attacked there.</summary>

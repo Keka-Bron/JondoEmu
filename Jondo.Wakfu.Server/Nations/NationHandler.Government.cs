@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using Jondo.Wakfu.Protocol.Messages;
 using Jondo.Wakfu.Server.Characters;
+using Jondo.Wakfu.Server.Data;
 
 namespace Jondo.Wakfu.Server.Nations;
 
@@ -11,6 +12,31 @@ public sealed partial class NationHandler
 
     /// <summary>Who has been asked to be what, and in which nation.</summary>
     private readonly ConcurrentDictionary<long, (int Nation, long Rank)> _asked = new();
+
+    /// <summary>What the client says of each rank; none without its data.</summary>
+    private IReadOnlyDictionary<long, NationRank> _ranks = new Dictionary<long, NationRank>();
+
+    /// <summary>
+    /// Somebody has fewer points now. Its client tells it by itself that it has lost its rank when they are not enough for it (bkz.a), so it
+    /// has. That the government goes with whoever governs, as when its people put it out, is ours.
+    /// </summary>
+    private async Task FallAsync(WakfuCharacter character, int nation, int score)
+    {
+        long rank = RankOf(character);
+        if (rank == 0 || !_ranks.TryGetValue(rank, out NationRank? needs) || score >= needs.Points)
+            return;
+        if (rank == Minister.Governor)
+        {
+            await EndGovernmentAsync(nation, character.Id, $"{score} points are not enough");
+            return;
+        }
+
+        store.Appoint(nation, rank, null);
+        log($"character {character.Id} is not of rank {rank} in nation {nation} any more: {score} points are not enough");
+        await TellAsync(population.Everybody().Where(each => each.Character is { } other && other.Nation == nation && other.Id != character.Id), _ => new MinisterGone(character.Id, character.Name, rank));
+        await TellAsync(nation, language => GovernmentOf(nation, language));
+        await RankedAsync(character.Id);
+    }
 
     /// <summary>Whether somebody has a rank in the government of its nation, or a higher one.</summary>
     private bool Holds(WakfuCharacter character, long rank) => store.Governor(character.Nation)?.CharacterId == character.Id
@@ -70,7 +96,7 @@ public sealed partial class NationHandler
             : who.Id == character.Id || ministers.Values.Contains(who.Id) ? MinisterNamed.HasRank
             : ministers.ContainsKey(asked.Rank) ? MinisterNamed.Occupied
             : store.Suspended(nation, who.Id, ElectionAt(nation)) ? MinisterNamed.Deposed
-            : store.ScoresOf(who.Id).GetValueOrDefault(nation) < ToVote ? MinisterNamed.NotEnough : MinisterNamed.None;
+            : store.ScoresOf(who.Id).GetValueOrDefault(nation) < (_ranks.GetValueOrDefault(asked.Rank)?.Points ?? ToVote) ? MinisterNamed.NotEnough : MinisterNamed.None;
         if (problem != MinisterNamed.None)
         {
             await client.SendAsync(new MinisterNamed(asked.Name, asked.Rank, problem));

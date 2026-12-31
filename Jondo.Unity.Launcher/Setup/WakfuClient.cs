@@ -33,6 +33,16 @@ namespace Jondo.Unity.Launcher.Setup
             ["haapiWakfuUrl"] = $"http://{Nowhere}/json/Wakfu/v3",
             ["shopiUrl"] = $"http://{host}:{ServerPorts.Wakfu}",
             ["interChatUrl"] = Nowhere,
+            // Where the client opens the browser for the player to pay or to make an account of Ankama's: a page of our server says how it is here.
+            ["shopBuyOgrinesUrl"] = $"http://{host}:{ServerPorts.Wakfu}/jondo/shop/%s",
+            ["webShopArticleUrl"] = $"http://{host}:{ServerPorts.Wakfu}/jondo/shop/%s",
+            ["payementHandleUrl"] = $"http://{host}:{ServerPorts.Wakfu}/jondo/shop/%s",
+            ["shopServices"] = $"http://{host}:{ServerPorts.Wakfu}/jondo/shop/%s",
+            ["accountCreationUrl"] = $"http://{host}:{ServerPorts.Wakfu}/jondo/account/%s",
+            ["accountValidationUrl"] = $"http://{host}:{ServerPorts.Wakfu}/jondo/account/%s",
+            ["forgottenPasswordUrl"] = $"http://{host}:{ServerPorts.Wakfu}/jondo/account/%s",
+            ["linkSteamAccountUrl"] = $"http://{host}:{ServerPorts.Wakfu}/jondo/account/%s",
+            ["antiAddictionAccountCheckURL"] = $"http://{host}:{ServerPorts.Wakfu}/jondo/account/%s",
             // How the machine and the game do, sent to Ankama every so often.
             ["metricsUrl"] = $"http://{Nowhere}",
         };

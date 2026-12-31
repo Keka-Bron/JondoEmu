@@ -65,7 +65,17 @@ public sealed record FightReport(int FightId, int Number, int WinnerTeam, long I
     private static ProtoWriter Other(FightShare share)
     {
         ProtoWriter other = new ProtoWriter().Number(1, share.Id);
-        return share.OwnerId == 0 ? other.Number(3, share.Breed) : other.Number(2, share.OwnerId).Number(3, share.Breed).Message(5, Experience(share));
+        if (share.OwnerId == 0)
+            return other.Number(3, share.Breed);
+        other.Number(2, share.OwnerId).Number(3, share.Breed);
+        AddLoot(other, 4, share);
+        return other.Message(5, Experience(share));
+    }
+
+    private static void AddLoot(ProtoWriter to, int field, FightShare share)
+    {
+        foreach (var (item, quantity) in share.Loot)
+            to.Message(field, new ProtoWriter().Number(1, item).Number(2, quantity));
     }
 
     private static ProtoWriter Experience(FightShare share)
@@ -80,8 +90,7 @@ public sealed record FightReport(int FightId, int Number, int WinnerTeam, long I
         ProtoWriter player = new ProtoWriter()
             .Number(1, share.Id).Number(2, share.OwnerId).Text(3, share.Name).Number(4, share.Breed)
             .Flag(5, share.Male).Flag(6, share.IsHero);
-        foreach (var (item, quantity) in share.Loot)
-            player.Message(7, new ProtoWriter().Number(1, item).Number(2, quantity));
+        AddLoot(player, 7, share);
         return player.Message(8, Experience(share)).Number(9, 0).Flag(10, share.Dead);
     }
 }

@@ -887,6 +887,75 @@ public sealed partial class HeroTests
         Assert.True(Has(_first).Count(Balm) > 999);                                                  // what has no room there
     }
 
+    /// <summary>What the client says when it is told so: "inside dungeons" no companion can be added, and nobody at all while one is dead.</summary>
+    [Fact]
+    public async Task Nobody_is_added_to_the_party_of_a_dead_one_nor_a_companion_inside_a_dungeon()
+    {
+        if (MapTests.Client is null)
+            return;
+        const int skale = 2829;
+        long companion = _store.Storage.Companions.Add(Player, skale, 0, "").Uid;
+        using FakeClient client = await EnterAsync("one", _first, "Belnador");
+        async Task<int> AddAsync(string what, long id)
+        {
+            await client.SayAsync(what, WorldChannel, new WireWriter().Long(id).ToArray());
+            return (await client.WaitForAsync("FollowerAnswer")).Byte();
+        }
+
+        var alive = _server.Parts.Fights.IsDead;
+        _server.Parts.Fights.IsDead = _ => true;
+        Assert.Equal((FollowerAnswer.Dead, FollowerAnswer.Dead), (await AddAsync("CompanionFollowRequest", companion), await AddAsync("HeroFollowRequest", _hero)));
+        _server.Parts.Fights.IsDead = alive;
+        Of(Player).Run = new DungeonRun(_server.Parts.Population.Monsters!.Dungeons!.All.First());
+        Assert.Equal((FollowerAnswer.BadPlace, FollowerAnswer.Ok), (await AddAsync("CompanionFollowRequest", companion), await AddAsync("HeroFollowRequest", _hero)));
+        Of(Player).Run = null;
+        Assert.Equal(FollowerAnswer.Ok, await AddAsync("CompanionFollowRequest", companion));
+    }
+
+    /// <summary>The two things that the client's own window says of a companion: "150% as much experience as you do" and "an extra chance of obtaining items".</summary>
+    [Fact]
+    public async Task A_companion_learns_half_as_much_again_and_finds_things_for_its_player()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        const int skale = 2829;
+        long companion = _store.Storage.Companions.Add(Player, skale, 0, "").Uid;
+        Monster prey = Monster.All(folder).Values.Where(kind => kind.MinLevel is > 0 and <= 10 && kind.ExperienceAt(kind.MinLevel) > 0
+            && kind.Drops.Any(drop => drop is { Conditional: false, Stele: false, Only: DropPlace.Anywhere, Limit: <= 0, Tries: <= 0, Score: <= 0, Stasis: <= Stasis.Normal, Rate: >= .02 })).MinBy(kind => kind.Id)!;
+        int sure = prey.Drops.First(drop => drop is { Conditional: false, Stele: false, Only: DropPlace.Anywhere, Limit: <= 0, Tries: <= 0, Score: <= 0, Stasis: <= Stasis.Normal, Rate: >= .02 }).Item;
+        using FakeClient client = await EnterAsync("one", _first, "Belnador");
+        await client.SayAsync("CompanionFollowRequest", WorldChannel, new WireWriter().Long(companion).ToArray());
+        Assert.Equal(FollowerAnswer.Ok, (await client.WaitForAsync("FollowerAnswer")).Byte());
+        _server.Parts.Fights.Rules = () => new WakfuRules { DropBonusPercent = 10_000 };
+        await _server.Parts.Fights.MeetAsync(Of(Player), [prey.Id], new Ordeal(), (_, _) => Task.CompletedTask);
+        await client.WaitForAsync("FightCreationEnd");
+        long before = Kept(_first).Experience;
+        await WinAsync();
+        WireReader report = await client.WaitForAsync("FightReport");
+        report.Raw(sizeof(int) * 3);                     // the fight, its number and what set it off
+        await SettleAsync(client);
+
+        long mine = Kept(_first).Experience - before;
+        Assert.True(mine > 0);
+        Assert.Equal(mine * 150 / 100, _store.Storage.Companions.Of(Player).Single().Experience);
+        const int team = 5, player = 2, other = 3, lootOfPlayer = 7, lootOfOther = 4, item = 1, quantity = 2;
+        byte[] all = report.Rest();
+        ProtoReader Share(int kind) => new ProtoReader(all).Messages(team).Concat(new ProtoReader(all).Messages(team + 1)).SelectMany(each => each.Messages(kind)).First(each => each.Messages(kind == player ? lootOfPlayer : lootOfOther).Any());
+        long Of1(ProtoReader who, int field) => who.Messages(field).Where(each => each.Number(item) == sure).Sum(each => each.Number(quantity) ?? 0);
+        long own = Of1(Share(player), lootOfPlayer), found = Of1(Share(other), lootOfOther);
+        Assert.True(own > 0 && found > 0);
+        Assert.Equal(own + found, Has(_first).Count(sure));
+
+        // It never goes above the level of its player: there it learns no more, and what it knew from others it keeps.
+        var companions = (Jondo.Wakfu.Server.Companions.CompanionHandler)typeof(WakfuServer).GetField("_companions", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(_server)!;
+        long most = Experience.Of(Experience.LevelAt(Kept(_first).Experience) + 1) - 1;
+        Assert.Equal((mine * 150 / 100, most - mine * 150 / 100), await companions.EarnAsync(Of(Player), companion, most * 2));
+        Assert.Equal((most, 0L), await companions.EarnAsync(Of(Player), companion, 100));
+        _store.Storage.Companions.Save(_store.Storage.Companions.Of(Player).Single() with { Experience = most * 3 });
+        Assert.Equal((most * 3, 0L), await companions.EarnAsync(Of(Player), companion, 100));
+        Assert.Equal(most * 3, _store.Storage.Companions.Of(Player).Single().Experience);
+    }
+
     /// <summary>
     /// The gauge between wakfu and stasis: killing goes one way, by one for each, and creating the other. It is half full at 500, as the
     /// client counts it, and past there who turns back does it faster.
@@ -1131,7 +1200,11 @@ public sealed partial class HeroTests
             _store.Storage.Quests.Save(id, new QuestLog { Started = { [quest.Id] = now } });
         }
 
+        const int skale = 2829;
+        long with = _store.Storage.Companions.Add(Player, skale, 0, "").Uid, left = _store.Storage.Companions.Add(Player, skale, 0, "").Uid;
         using FakeClient client = await EnterWithHeroAsync();
+        await client.SayAsync("CompanionFollowRequest", WorldChannel, new WireWriter().Long(with).ToArray());
+        Assert.Equal(FollowerAnswer.Ok, (await client.WaitForAsync("FollowerAnswer")).Byte());
         WakfuConnection me = Of(Player);
         ChallengeHandler challenges = _server.Challenges;
         object Field(string name) => typeof(ChallengeHandler).GetField(name, any)!.GetValue(challenges)!;
@@ -1156,6 +1229,9 @@ public sealed partial class HeroTests
         }
 
         Assert.Single(client.Heard, each => each.Name == "ChallengeWon");
+        // Those that go along learn from these quests as from the fights, once whoever wins them, and those left behind do not.
+        long Knows(long uid) => _store.Storage.Companions.Of(Player).Single(each => each.Uid == uid).Experience;
+        Assert.Equal((Experience.FixedQuest(challenge.Rewards[0].Experience) * 150 / 100, 0L), (Knows(with), Knows(left)));
     }
 
     private static async Task<bool> HearsAsync(FakeClient client, string name, long who)

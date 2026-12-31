@@ -24,10 +24,16 @@ public sealed partial class NationHandler
     {
         if (BotsGovern?.Invoke() != false || store.Governor(nation) is not { } governor || !IsSimulated(governor.CharacterId))
             return;
-        long[] all = [governor.CharacterId, .. store.Ministers(nation).Values];
+        await EndGovernmentAsync(nation, governor.CharacterId, "the simulated players may not");
+    }
+
+    /// <summary>A nation is left with nobody that governs it, nor ministers, until the next election.</summary>
+    private async Task EndGovernmentAsync(int nation, long governor, string why)
+    {
+        long[] all = [governor, .. store.Ministers(nation).Values];
         store.Dissolve(nation);
         store.Govern(nation, null);
-        log($"character {governor.CharacterId} does not govern nation {nation} any more: the simulated players may not");
+        log($"character {governor} does not govern nation {nation} any more: {why}");
         await TellNationsAsync();
         await TellAsync(nation, language => GovernmentOf(nation, language));
         foreach (long who in all)

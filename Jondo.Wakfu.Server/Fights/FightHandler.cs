@@ -156,7 +156,7 @@ public sealed partial class FightHandler(
 
     /// <summary>The companions who come along with a player, and what they learn.</summary>
     public Func<WakfuConnection, IReadOnlyList<Challenger>> FollowersOf { get; set; } = _ => [];
-    public Func<WakfuConnection, long, long, Task<long>> FollowerEarnsAsync { get; set; } = (_, _, _) => Task.FromResult(0L);
+    public Func<WakfuConnection, long, long, Task<(long Knew, long Learnt)>> FollowerEarnsAsync { get; set; } = (_, _, _) => Task.FromResult((0L, 0L));
 
     /// <summary>Somebody has beaten these kinds of monsters, that were of a group of the world or not.</summary>
     internal Func<Challenger[], DungeonRun, int, long, Task>? OgrestVictory { get; set; }
@@ -750,20 +750,22 @@ public sealed partial class FightHandler(
     private async Task<IReadOnlyList<(int Item, int Quantity)>> LootAsync(WakfuConnection client, Fighter winner, IReadOnlyList<(Monster Kind, int Level)> beaten, DungeonRun? run, int boss, Fight fight, SharedTries shared)
     {
         List<(int Item, int Quantity)> loot = [];
+        // A companion has no bags: what it finds, "an extra chance of obtaining items" by the client's words, is for its player.
+        long owner = winner.Who.Companion != 0 && client.Character is { } player ? player.Id : winner.Id;
         AwakeStele? stele = boss != 0 ? run?.Stele : null;
         int better = (100 + Rules().DropBonusPercent) * (100 + Math.Max(0, winner.Stat(FighterStat.MoreLoot))) / 100;
         long world = client.Character?.Place.World ?? 0;
         IEnumerable<(int Item, int Quantity)> ofThePlace = WorldLoots.Where(each => beaten.Any(monster => each.IsFor(world, monster.Level)) && Random.Shared.NextDouble() < each.Chance * better / 100)
             .SelectMany(each => each.List.Draw(Random.Shared));
         foreach (var (item, rolled) in Loot.Of(beaten.Select(monster => monster.Kind), winner.Stat(FighterStat.Prospecting) + fight.Met.Prospecting + (stele?.Bonus ?? 0), Random.Shared,
-                     FightRewards.LootRate(winner, run, fight.RewardPercent) * better / 100, run, boss, fight.NextWave is not null, shared, fight.Score, item => quests.MayFall(client, winner.Id, item)).Concat(ofThePlace))
+                     FightRewards.LootRate(winner, run, fight.RewardPercent) * better / 100, run, boss, fight.NextWave is not null, shared, fight.Score, item => quests.MayFall(client, owner, item)).Concat(ofThePlace))
         {
-            int quantity = quests.LimitDrop(client, winner.Id, item, rolled);
+            int quantity = quests.LimitDrop(client, owner, item, rolled);
             if (quantity <= 0)
                 continue;
             var (own, apart) = await ShareAsync(client, item, quantity);
             // Announced: it is what makes the client show each thing over the head of whichever of its characters has got it (bLo.a and bLA.a).
-            if (apart + await items.GiveToAsync(client, winner.Id, item, own) is > 0 and var got)
+            if (apart + await items.GiveToAsync(client, owner, item, own) is > 0 and var got)
                 loot.Add((item, got));
         }
 
@@ -866,8 +868,17 @@ public sealed partial class FightHandler(
         Dictionary<long, float> faster = fight.Fighters.Where(each => each.Summoner is null && !each.Gone && each.Who.Client?.Character is not null)
             .Select(each => each.Who.Hero ?? (each.Who.IsPlayer ? each.Who.Client!.Character : null)).OfType<WakfuCharacter>()
             .DistinctBy(who => who.Id).ToDictionary(who => who.Id, FactorOf);
+        Dictionary<WakfuConnection, int> levelOf = players.Where(each => each.Who.Client?.Character is not null).DistinctBy(each => each.Who.Client)
+            .ToDictionary(each => each.Who.Client!, each => Experience.LevelAt(each.Who.Client!.Character!.Experience));
+        long LearnedBy(Fighter who, DungeonRun? run, bool standing)
+        {
+            int wisdom = who.Stat(FighterStat.Wisdom) + fight.Met.Wisdom + (result.DungeonBoss != 0 ? run?.Stele?.Bonus ?? 0 : 0);
+            long bare = WakfuRules.More(FightRewards.Earned(share, run, standing, rift, who.Stat(FighterStat.FightExperienceBonus)), Math.Max(0, who.Stat(FighterStat.MoreExperience)));
+            return WakfuRules.More(WakfuRules.More(bare, Math.Clamp(wisdom, 0, 200)), Rules().ExperienceBonusPercent);
+        }
+
         List<FightShare> shares = [];
-        var tries = new SharedTries(fight.Fighters.Count(each => each is { Summoner: null, Gone: false } && (each.Who.Hero is not null || each.Who.IsPlayer) && each.Who.Client is { IsSimulated: false, Character: not null }));
+        var tries = new SharedTries(fight.Fighters.Count(each => each is { Summoner: null, Gone: false } && (each.Who.Hero is not null || each.Who.IsPlayer || each.Who.Companion != 0) && each.Who.Client is { IsSimulated: false, Character: not null }));
         foreach (Fighter fighter in fight.Fighters.Where(each => each.Summoner is null && !each.Gone))
         {
             if (fighter.Who.Client is not { Character: not null } client)
@@ -877,9 +888,7 @@ public sealed partial class FightHandler(
             }
 
             var run = rewards.RunOf(client.Run);
-            int wisdom = fighter.Stat(FighterStat.Wisdom) + fight.Met.Wisdom + (result.DungeonBoss != 0 ? run?.Stele?.Bonus ?? 0 : 0);
-            long baseXp = WakfuRules.More(FightRewards.Earned(share, run, fighter.Alive, rift, fighter.Stat(FighterStat.FightExperienceBonus)), Math.Max(0, fighter.Stat(FighterStat.MoreExperience)));
-            long earned = WakfuRules.More(WakfuRules.More(baseXp, Math.Clamp(wisdom, 0, 200)), Rules().ExperienceBonusPercent);
+            long earned = LearnedBy(fighter, run, fighter.Alive);
             if (fighter.Who.Hero is { } hero)
             {
                 earned = ModulatedExperience.Of((long)(earned * faster[hero.Id]), Experience.LevelAt(hero.Experience), fighter.Who.Level, levels.DefaultIfEmpty().Max());
@@ -898,11 +907,15 @@ public sealed partial class FightHandler(
 
             if (!fighter.Who.IsPlayer)
             {
-                long knew = await FollowerEarnsAsync(client, fighter.Who.Companion, earned);
+                if (players.Find(each => each.Who.Client == client) is { } leader)
+                    earned = Companions.CompanionHandler.LearnsOf(ModulatedExperience.Of((long)(LearnedBy(leader, run, fighter.Alive) * faster.GetValueOrDefault(client.Character.Id, 1)),
+                        levelOf[client], leader.Who.Level, levels.DefaultIfEmpty().Max()));
+                (long knew, earned) = await FollowerEarnsAsync(client, fighter.Who.Companion, earned);
                 shares.Add(new FightShare(fighter.Id, fighter.Team, fighter.Who.Breed)
                 {
                     IsPlayer = false, OwnerId = client.Character.AccountId, Experience = earned, TotalExperience = knew + earned,
                     LevelBefore = Experience.LevelAt(knew), LevelAfter = Experience.LevelAt(knew + earned),
+                    Loot = won && !scenario && !client.IsSimulated && fighter.Who.Companion != 0 ? await LootAsync(client, fighter, beaten, run, result.DungeonBoss, fight, tries) : [],
                 });
                 continue;
             }

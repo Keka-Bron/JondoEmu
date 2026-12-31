@@ -175,6 +175,12 @@ public sealed class WeatherTests
             await client.WaitForAsync("EnterWorld");
             await client.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
             await client.WaitForAsync("WeatherInformation");
+            // Its window looks for the territory by the last number it has been told, and breaks without it.
+            WireReader living = await client.WaitForAsync("Ecosystem");
+            int land = living.Int();
+            const int bontarians = 31;
+            Assert.Equal(bontarians, Protector.All(folder).Where(each => each.Zone == land).MaxBy(each => each.Id)?.Nation);
+            Assert.Equal((4, 0, 4, 0), (living.Int(), living.Int(), living.Int(), living.Int()));
             await client.SayAsync("WeatherRequest", WorldChannel, []);
             Assert.Equal(68, (await client.WaitForAsync("WeatherHistory")).Short());
         }

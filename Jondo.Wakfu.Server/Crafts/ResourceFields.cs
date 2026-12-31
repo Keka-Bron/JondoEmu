@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Jondo.Wakfu.Protocol;
 using Jondo.Wakfu.Protocol.Messages;
 using Jondo.Wakfu.Server.Data;
@@ -74,6 +75,18 @@ public sealed class GrowingResource(Resource kind, Place place, int step)
         (isNew || ComesBack) && Scenery.IsAround(seer, Place) ? [Growth, new ResourceAppears(Sheet)] : [Growth];
 }
 
+/// <summary>Stands of ore of a world that the client draws without a mark in the ground, and the ore we put in them.</summary>
+public sealed record OreStands(long World, int Resource, IReadOnlyList<IReadOnlyList<int>> Cells)
+{
+    private sealed record Stored(IReadOnlyList<OreStands>? Ores);
+
+    public static IReadOnlyList<OreStands> In(string contentFolder)
+    {
+        string file = Path.Combine(contentFolder, "ores.json");
+        return (File.Exists(file) ? JsonSerializer.Deserialize<Stored>(File.ReadAllText(file), JsonSerializerOptions.Web)?.Ores : null) ?? [];
+    }
+}
+
 /// <summary>
 /// The resources of the worlds. The client says what grows in each territory and in which kinds of ground, cell by cell;
 /// its protector, how many trees, crops and plants it wants. They grow by themselves, and again once taken.
@@ -127,6 +140,9 @@ public sealed class ResourceFields : IAsyncDisposable
     /// <summary>How far they are from each other and from other things, where there is this many times more room than they need.</summary>
     private const int Apart = 2, Wide = 25;
 
+    /// <summary>Stands of ore that the client draws and does not mark.</summary>
+    public IReadOnlyList<OreStands> Unmarked { get; init; } = [];
+
     /// <summary>What our stories put in the ground.</summary>
     public IReadOnlyList<Growth> OfQuests { get; init; } = [];
 
@@ -155,6 +171,9 @@ public sealed class ResourceFields : IAsyncDisposable
     private readonly ILookup<long, Territory> _lands;
     private readonly IReadOnlyDictionary<int, Resource> _all;
     private readonly IReadOnlyDictionary<int, Soil> _soils;
+
+    /// <summary>The ores and the fish that each kind of ground is for.</summary>
+    private readonly ILookup<int, Resource> _spots;
     /// <summary>By world, and by whose it is when it is of somebody: every other copy of a world has the same.</summary>
     private readonly Dictionary<(long World, long Copy), Dictionary<(int X, int Y), GrowingResource>> _worlds = [];
     private readonly TimeProvider _clock;
@@ -167,7 +186,8 @@ public sealed class ResourceFields : IAsyncDisposable
         (_maps, _elements, _territories, _population, _clock) = (maps, elements, territories, population, clock ?? TimeProvider.System);
         _all = Resource.All(clientFolder);
         _soils = Soil.All(clientFolder);
-        _lands = Territory.All(clientFolder).Where(land => land.Resources.Count > 0).DistinctBy(land => land.Id).ToLookup(land => land.World);
+        _spots = _soils.Values.SelectMany(soil => _all.Values.Where(kind => HasSpots(kind) && kind.Level > 0 && soil.For(kind) > 0).Select(kind => (soil.Id, kind))).ToLookup(each => each.Id, each => each.kind);
+        _lands = Territory.All(clientFolder).DistinctBy(land => land.Id).ToLookup(land => land.World);
         _growing = GrowAsync();
     }
 
@@ -383,6 +403,7 @@ public sealed class ResourceFields : IAsyncDisposable
         HashSet<(int, int)> kept = [.. _elements.Of(world).Values.Select(element => (element.X, element.Y)), .. field.Keys];
         foreach (Territory land in _lands[world])        // also those with no protector, such as the mines
             FillSpots(field, kept, land);
+        FillUnmarked(field, kept, world);
         if (!_territories.Worlds.Contains(world))
             return field;
         foreach (var (protector, _) in _territories.Of(world))
@@ -410,17 +431,46 @@ public sealed class ResourceFields : IAsyncDisposable
     {
         ILookup<int, Resource> sorts = land.Resources.Select(id => _all.GetValueOrDefault(id)).OfType<Resource>().Where(HasSpots)
             .SelectMany(kind => _soils.Values.Where(soil => soil.For(kind) > 0).Select(soil => (soil.Id, kind))).ToLookup(each => each.Id, each => each.kind);
-        if (sorts.Count == 0)
-            return;
         var luck = new Random(land.Id);                  // the same in the same places every time
-        foreach (IGrouping<int, Place> same in SpotsOf(land, sorts.Contains).ToLookup(each => each.Soil, each => each.Cell))
+        foreach (IGrouping<int, Place> same in SpotsOf(land, soil => sorts.Contains(soil) || _spots.Contains(soil)).ToLookup(each => each.Soil, each => each.Cell).OrderByDescending(each => sorts.Contains(each.Key)))
         {
-            Resource[] kinds = [.. sorts[same.Key]];
+            Resource[] kinds = sorts.Contains(same.Key) ? [.. sorts[same.Key]] : same.Count() < FewestMarks ? [] : Unlisted([.. _spots[same.Key]], land);
+            if (kinds.Length == 0)
+                continue;
             Place[] spots = [.. same.Where(cell => kept.Add((cell.X, cell.Y)))];
             luck.Shuffle(spots);
             for (int at = 0; at < spots.Length; at++)
                 field[(spots[at].X, spots[at].Y)] = Grown(kinds[at % kinds.Length], spots[at], luck);
         }
+    }
+
+    /// <summary>Ours: fewer cells than these with a mark that the territory has nothing for are left alone, for they look like slips of its maker.</summary>
+    private const int FewestMarks = 5;
+
+    /// <summary>Ours: a territory for levels further apart than these says nothing of which resource it would have.</summary>
+    private const int WidestRange = 60;
+
+    /// <summary>
+    /// INFERRED. What to put where the client marks cells, and draws their stands, in a territory whose list has nothing for them: the only one
+    /// that goes in that kind of ground, or of several those nearest to the levels of the territory.
+    /// </summary>
+    internal static Resource[] Unlisted(Resource[] fit, Territory land)
+    {
+        if (fit.Length > 1 && (land.MaxLevel <= 0 || land.MaxLevel - land.MinLevel > WidestRange))
+            return [];
+        int Off(Resource kind) => Math.Max(0, Math.Max(land.MinLevel - kind.Level, kind.Level - land.MaxLevel));
+        return [.. fit.Where(kind => Off(kind) == fit.Min(Off))];
+    }
+
+    /// <summary>INFERRED too, but by hand: see <c>ores.json</c>.</summary>
+    private void FillUnmarked(Dictionary<(int, int), GrowingResource> field, HashSet<(int, int)> kept, long world)
+    {
+        var luck = new Random((int)world);
+        foreach (OreStands stands in Unmarked.Where(each => each.World == world))
+            foreach (IReadOnlyList<int> at in stands.Cells)
+                if (_all.TryGetValue(stands.Resource, out Resource? kind) && _maps.At(world, at[0], at[1]).Where(ground => ground.Walkable).Select(ground => (Ground?)ground).FirstOrDefault() is { } floor
+                    && new Place(world, at[0], at[1], floor.Altitude) is var cell && _maps.IsReached(cell) && kept.Add((cell.X, cell.Y)))
+                    field[(cell.X, cell.Y)] = Grown(kind, cell, luck);
     }
 
     /// <summary>The cells of a territory with some kinds of ground: those one gets to, and those of the water that a line reaches from a shore.</summary>

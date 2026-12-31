@@ -73,6 +73,10 @@ public sealed class Territories
     public Protector? KeeperAt(Place place) => place.Copy != 0 ? null
         : At(place) ?? _held[place.World].FirstOrDefault(each => each.Land.Has(place)).Protector;
 
+    /// <summary>The land of a capital that somebody stands on, where nothing is wanted; null anywhere else.</summary>
+    public Territory? CapitalAt(Place place) => place.Copy != 0 || At(place) is not null ? null
+        : _held[place.World].FirstOrDefault(each => each.Land.Has(place)).Land;
+
     public IReadOnlyList<MonsterArea> AreasOf(long world) =>
     [
         .. Of(world).Where(territory => territory.Ground.Count > 0).SelectMany(territory => territory.Protector.Monsters.Select(wanted =>

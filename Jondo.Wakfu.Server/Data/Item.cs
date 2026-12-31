@@ -44,6 +44,9 @@ public sealed record Sublimation(int HighestLevel, IReadOnlyList<int> Colours, b
 /// <summary>A kind of item, as the client's own table has it.</summary>
 public sealed record Item(int Id, int Type, int Level)
 {
+    /// <summary>The picture of it that the client shows.</summary>
+    public int Picture { get; init; }
+
     /// <summary>The set it belongs to; 0 is none.</summary>
     public int Set { get; init; }
 
@@ -115,8 +118,8 @@ public sealed record Item(int Id, int Type, int Level)
     internal static Item Read(RowReader row)
     {
         int id = row.Int(), set = row.Short();
-        row.Int();                                       // pictures
-        row.Int();
+        int picture = row.Int();
+        row.Int();                                       // the one for women, and that of the ground
         row.Int();
         int level = row.Short();
         string[] criteria = row.Texts();
@@ -155,6 +158,7 @@ public sealed record Item(int Id, int Type, int Level)
         row.Many(() => 0);
         return new Item(id, type, level)
         {
+            Picture = picture,
             BreaksInto = breaksInto switch { 1 => Shard, 2 => Powder, _ => 0 }, Worth = instead >= 0 ? instead : worth,
             Set = set, Criteria = criteria, Stack = Math.Max(1, stack), ActionPoints = action, MovementPoints = movement, WakfuPoints = wakfu,
             MinRange = min, MaxRange = max, OnFreeCellOnly = free, InSightOnly = sight, InLineOnly = line, Properties = properties,

@@ -57,16 +57,36 @@ internal static class Texts
     public static string NoShop(string language) => In(language,
         "The shop is off on this server.", "La tienda está desactivada en este servidor.", "La boutique est désactivée sur ce serveur.", "A loja está desativada neste servidor.");
 
+    public static string ShopPage(string language) => In(language,
+        "Nothing is paid for on this server, and no real money is ever asked of you. The Ogrines are free: in the game, open the shop and take a pack in its Ogrines category.",
+        "En este servidor no se paga nada, y nunca se te pide dinero real. Las ogrinas son gratis: en el juego, abre la tienda y coge un paquete en su categoría Ogrinas.",
+        "Rien ne se paie sur ce serveur et aucun argent réel ne vous est jamais demandé. Les ogrines sont gratuites : dans le jeu, ouvrez la boutique et prenez un pack dans sa catégorie Ogrines.",
+        "Nada se paga neste servidor, e nunca se pede dinheiro real. As ogrines são grátis: no jogo, abra a loja e pegue um pacote na categoria Ogrines.");
+
+    public static string ShopShutPage(string language) => In(language,
+        "Nothing is paid for on this server, and no real money is ever asked of you. Its shop is off.",
+        "En este servidor no se paga nada, y nunca se te pide dinero real. Su tienda está desactivada.",
+        "Rien ne se paie sur ce serveur et aucun argent réel ne vous est jamais demandé. Sa boutique est désactivée.",
+        "Nada se paga neste servidor, e nunca se pede dinheiro real. A loja está desativada.");
+
+    public static string AccountPage(string language) => In(language,
+        "Your account of this server is made and changed in the Jondo launcher.", "Tu cuenta de este servidor se crea y se cambia en el lanzador de Jondo.",
+        "Votre compte de ce serveur se crée et se modifie dans le lanceur Jondo.", "Sua conta deste servidor é criada e alterada no lançador do Jondo.");
+
+    public static string Bought(string language) => In(language,
+        "From the shop, for any character of the account.", "De la tienda, para cualquier personaje de la cuenta.",
+        "De la boutique, pour n'importe quel personnage du compte.", "Da loja, para qualquer personagem da conta.");
+
     public static string NoSeed(string language) => In(language,
         "This account has no ascension seed.", "Esta cuenta no tiene ninguna semilla de ascensión.",
         "Aucune graine d’ascension disponible sur ce compte.", "Esta conta não tem nenhuma semente de ascensão.");
 
     // The client draws a seed with the picture and the name of its Wakfuli Seed.
     public static string SeedInRewards(string language) => In(language,
-        "Take your ascension seed from the rewards first (it is drawn as a Wakfuli Seed), and then write .ascension.",
-        "Recoge antes tu semilla de ascensión en las recompensas (se ve como una Semilla de Wakfuli) y escribe .ascension.",
-        "Récupérez votre graine d’ascension dans les récompenses (icône Graine de Wakfuli), puis tapez .ascension.",
-        "Pegue antes a sua semente de ascensão nas recompensas (aparece como Semente de Wakfuli) e escreva .ascension.");
+        "Take your ascension seed from the gift items first (it is drawn as a Wakfuli Seed), and then write .ascension.",
+        "Recoge antes tu semilla de ascensión en los objetos de regalo (se ve como una Semilla de Wakfuli) y escribe .ascension.",
+        "Récupérez votre graine d’ascension dans les objets cadeau (icône Graine de Wakfuli), puis tapez .ascension.",
+        "Pegue antes a sua semente de ascensão nos itens de presente (aparece como Semente de Wakfuli) e escreva .ascension.");
 
     public static string SeedsClaimed(string language, int seeds) => In(language,
         $"Ascension seeds taken: {seeds}. They are in Inventory > Account items (Wakfuli Seed). Write .ascension on the character that is to use one.",
@@ -78,12 +98,12 @@ internal static class Texts
         $"Shared by the account: {ogrines} ogrines.", $"Saldo compartido de la cuenta: {ogrines} ogrinas.",
         $"Solde partagé du compte : {ogrines} ogrines.", $"Saldo compartilhado da conta: {ogrines} ogrines.");
 
-    /// <param name="pending">Those that are still in the rewards.</param>
+    /// <param name="pending">Those that are still among the gifts.</param>
     public static string SeedsLeft(string language, long seeds, int pending) => In(language,
-        $"Ascension seeds: {seeds}, {pending} of them still in the rewards; the others, among the account items (Wakfuli Seed). Write .ascension on the character of your choice.",
-        $"Semillas de ascensión: {seeds}, {pending} de ellas aún en las recompensas; las demás, entre los objetos de cuenta (Semilla de Wakfuli). Escribe .ascension con el personaje que elijas.",
-        $"Graine(s) d’ascension : {seeds}, dont {pending} à récupérer dans Récompenses ; les autres sont dans les objets du compte (Graine de Wakfuli). Tapez .ascension sur le personnage choisi.",
-        $"Sementes de ascensão: {seeds}, {pending} delas ainda nas recompensas; as demais, entre os itens da conta (Semente de Wakfuli). Escreva .ascension com o personagem que escolher.");
+        $"Ascension seeds: {seeds}, {pending} of them still among the gift items; the others, among the account items (Wakfuli Seed). Write .ascension on the character of your choice.",
+        $"Semillas de ascensión: {seeds}, {pending} de ellas aún en los objetos de regalo; las demás, entre los objetos de cuenta (Semilla de Wakfuli). Escribe .ascension con el personaje que elijas.",
+        $"Graine(s) d’ascension : {seeds}, dont {pending} à récupérer dans Objets cadeau ; les autres sont dans les objets du compte (Graine de Wakfuli). Tapez .ascension sur le personnage choisi.",
+        $"Sementes de ascensão: {seeds}, {pending} delas ainda nos itens de presente; as demais, entre os itens da conta (Semente de Wakfuli). Escreva .ascension com o personagem que escolher.");
 
     public static string SeedAsks(string language, long seeds, string who, int level) => In(language,
         $"Seeds: {seeds}. {who} goes to level {level} for good, and the active deck and equipment are replaced. Write .ascension confirm to accept.",
@@ -161,7 +181,10 @@ internal static class Texts
         "No hero of yours is with you.", "No tienes ningún héroe contigo.", "Aucun de vos héros n'est avec vous.", "Nenhum herói seu está com você.");
 
     public static string HeroUsage(string language, string names) => In(language,
-        $"Command: .hero NAME. With you: {names}", $"Comando: .hero NOMBRE. Contigo: {names}", $"Commande : .hero NOM. Avec vous : {names}", $"Comando: .hero NOME. Com você: {names}");
+        $"A click on a portrait leads three of your characters. For any of them write .hero and its name or number: {names}",
+        $"Con un clic en su retrato se llevan tres de tus personajes. Para cualquiera de ellos escribe .hero y su nombre o número: {names}",
+        $"Un clic sur un portrait dirige trois de vos personnages. Pour n'importe lequel, tapez .hero et son nom ou son numéro : {names}",
+        $"Um clique no retrato conduz três dos seus personagens. Para qualquer um, escreva .hero e o nome ou número: {names}");
 
     internal static string In(string language, string en, string es, string fr, string pt) => language switch
     {

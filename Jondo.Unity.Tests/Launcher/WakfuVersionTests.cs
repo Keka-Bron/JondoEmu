@@ -97,6 +97,24 @@ public sealed class WakfuVersionTests : IDisposable
         Assert.Equal(Path.Combine(own, "config.properties"), start.ArgumentList[^1]);
     }
 
+    /// <summary>The client opens the browser at them for the player to pay, or to make an account that is of no use here.</summary>
+    [Fact]
+    public void No_button_of_it_leads_to_a_real_payment()
+    {
+        IReadOnlyDictionary<string, string> settings = WakfuClient.Settings("10.0.0.5");
+        foreach (string name in new[] { "shopBuyOgrinesUrl", "webShopArticleUrl", "payementHandleUrl", "shopServices", "accountCreationUrl", "accountValidationUrl", "forgottenPasswordUrl", "linkSteamAccountUrl", "antiAddictionAccountCheckURL" })
+            Assert.StartsWith("http://10.0.0.5:5558/jondo/", settings[name]);
+        Assert.DoesNotContain(settings.Values, value => value.Contains("ankama.", StringComparison.OrdinalIgnoreCase) || value.Contains("wakfu.com", StringComparison.OrdinalIgnoreCase));
+        if (GroundOfTheRealOne() is not { } real)
+            return;
+        // Those that are left only help with the machine and with a complaint.
+        string[] left = [.. File.ReadAllLines(real).Where(line => !line.StartsWith('#') && line.Contains("https://", StringComparison.Ordinal)).Select(line => line[..line.IndexOf('=')].Trim()).Where(name => !settings.ContainsKey(name)).Order()];
+        Assert.Equal(["bugReport.url", "gameRequirements.url"], left);
+    }
+
+    private static string? GroundOfTheRealOne() =>
+        Environment.GetEnvironmentVariable("JONDO_WAKFU_CLIENT") is { Length: > 0 } folder && Path.Combine(folder, "config.properties") is var file && File.Exists(file) ? file : null;
+
     [AvaloniaTheory]
     [InlineData(true)]
     [InlineData(false)]

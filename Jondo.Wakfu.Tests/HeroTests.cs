@@ -20,6 +20,7 @@ public sealed partial class HeroTests : IAsyncLifetime
 
     private readonly CharacterStore _store = new();
     private WakfuServer _server = null!;
+    private WakfuRules _rules = new();
     private long _first, _hero, _other;
 
     public Task InitializeAsync()
@@ -32,7 +33,7 @@ public sealed partial class HeroTests : IAsyncLifetime
         {
             Ranks = [new(1, "Master", -1, 0), new(2, "Novice", 0, 1)], Members = [new(_hero, Player, "Tilvena", 1, 0, 0, 9, false)],
         });
-        _server = new WakfuServer(new WakfuSettings { Port = 0 }, new FakeAccounts(), _store.Storage, _ => { });
+        _server = new WakfuServer(new WakfuSettings { Port = 0, Rules = () => _rules }, new FakeAccounts(), _store.Storage, _ => { });
         if (MapTests.Client is { } client)
             _server.UseClient(client);
         _server.Start();
@@ -1211,18 +1212,48 @@ public sealed partial class HeroTests : IAsyncLifetime
             Assert.Equal(["PartyUpdate", "HeroInformation", "PartyUpdate"], told);
         }
 
-        Assert.Equal("Reselda, Tilvena", await HeroesAsync(client));
+        Assert.Equal(["Reselda", "Tilvena"], _server.HeroesOf(Of(Player)).Select(each => each.Name));
         await ChangeAsync(client, _hero);
-        Assert.Equal("Reselda, Belnador", await HeroesAsync(client));
+        Assert.Equal(["Reselda", "Belnador"], _server.HeroesOf(Of(Player)).Select(each => each.Name));
     }
 
-    /// <summary>The heroes of a player as the server has them, from the answer to its command.</summary>
-    private static async Task<string> HeroesAsync(FakeClient client)
+    /// <summary>
+    /// With more heroes than its client has a click for, whoever takes them is told how to lead the rest, by the places they have at the top:
+    /// the newest character first, whatever order they were taken in.
+    /// </summary>
+    [Fact]
+    public async Task Whoever_takes_many_heroes_is_told_how_to_lead_them_and_leads_them_by_their_place()
     {
-        await client.SayAsync("VicinityChatRequest", WorldChannel, new WireWriter().Text(".hero").ToArray());
-        await client.WaitForAsync("VicinityChat");
-        string said = System.Text.Encoding.UTF8.GetString(client.Heard[^1].Body);
-        return string.Join(", ", new[] { "Belnador", "Tilvena", "Reselda" }.Where(said.Contains).OrderBy(name => said.LastIndexOf(name, StringComparison.Ordinal)));
+        _rules = new WakfuRules { HeroesTogether = 5 };
+        long third = Keep(Player, "Reselda", 7, 100_000, Here), fourth = Keep(Player, "Tarvos", 7, 100_000, Here);
+        using FakeClient client = await EnterAsync("one", _first, "Belnador");
+        async Task<string?> TakeAsync(long hero)
+        {
+            int before = client.Heard.Count;
+            await client.SayAsync("HeroFollowRequest", WorldChannel, new WireWriter().Long(hero).ToArray());
+            await SettleAsync(client);
+            return client.Heard.Skip(before).Where(each => each.Name == "VicinityChat").Select(each => System.Text.Encoding.UTF8.GetString(each.Body)).SingleOrDefault();
+        }
+
+        Assert.Null(await TakeAsync(_hero));
+        Assert.Null(await TakeAsync(fourth));
+        Assert.Contains("2 Tarvos, 3 Reselda, 4 Tilvena", await TakeAsync(third));
+        async Task SaysAsync(string text) => await client.SayAsync("VicinityChatRequest", WorldChannel, new WireWriter().Text(text).ToArray());
+        await SaysAsync(".hero 4");
+        await client.SayAsync("ChallengeRequest", WorldChannel, new WireWriter().Long(_hero).ToArray());
+        await SettleAsync(client);
+        Assert.Equal(_hero, Of(Player).Character!.Id);
+        await SaysAsync(".hero bel");
+        await client.SayAsync("ChallengeRequest", WorldChannel, new WireWriter().Long(_first).ToArray());
+        await SettleAsync(client);
+        Assert.Equal(_first, Of(Player).Character!.Id);
+
+        IReadOnlyList<WakfuCharacter> top = WakfuServer.AtTheTop(_server.HeroesOf(Of(Player)));
+        Assert.Equal([fourth, third, _hero], top.Select(each => each.Id));
+        Assert.Null(WakfuServer.Pick(top, "1"));         // it leads already
+        Assert.Null(WakfuServer.Pick(top, "5"));
+        Assert.Null(WakfuServer.Pick(top, "t"));         // of two
+        Assert.Equal(fourth, WakfuServer.Pick(top, "ta")?.Id);
     }
 
     [Fact]

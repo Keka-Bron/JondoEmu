@@ -13,6 +13,17 @@ public sealed record ShopReply(bool Success, int Amount, string? Payload = null)
 
 public static partial class PreviewCatalog
 {
+    /// <summary>
+    /// The category of the packs of Ogrines, by the name the client gives it: the button that adds more of them looks for that name (dgo, 17486),
+    /// and without it opens the browser at Ankama's web to buy them.
+    /// </summary>
+    internal const string ReloadsKey = "ogrins";
+
+    private const string Reloads = "1";
+
+    /// <summary>The picture across the first page, which only whoever has one can give.</summary>
+    internal const string Banner = "banner" + ShopArt.Ending;
+
     internal const string SeedKey = "ascension";
     internal static readonly Offer Seed = new(SeedKey, "Graine d’ascension", 10000, null);
     internal sealed record Category(string Id, string Name, string[] Keys);
@@ -38,14 +49,14 @@ public static partial class PreviewCatalog
         private IEnumerable<string> Details()
         {
             if (Key == SeedKey)
-                yield return "Niveau 245, équipement, monture, familier et compagnon. Récupérez la graine dans Récompenses (Graine de Wakfuli), puis retrouvez-la dans les objets du compte. Tapez .ascension sur le personnage choisi.";
+                yield return "Niveau 245, équipement, monture, familier et compagnon. Récupérez la graine dans Objets cadeau (Graine de Wakfuli), puis retrouvez-la dans les objets du compte. Tapez .ascension sur le personnage choisi.";
             if (Reload > 0) yield return "Gratuit : aucun paiement réel";
             if (Bonus > 0) yield return $"{Bonus} ogrines";
             if (Days > 0) yield return $"Booster {Days} jours";
             if (Stones > 0) yield return $"{Stones} × 3 000 ogrines à échanger contre des kamas";
             if (Vault > 0) yield return $"Onglets de coffre supplémentaires : {Vault}";
             if (Slots > 0) yield return Name;
-            if (Contents.Length > 0) yield return "À récupérer dans les récompenses du personnage";
+            if (Contents.Length > 0) yield return "À récupérer dans Cadeaux et récompenses, onglet Objets cadeau";
         }
         public int[][] Contents => Key switch
         {
@@ -96,7 +107,7 @@ public static partial class PreviewCatalog
     {
         string id = item.ToString(System.Globalization.CultureInfo.InvariantCulture);
         string name = offer.Name;
-        object[] images = address == null ? [] : [new { key = "GALLERY", uri = $"{address}/pts/art/{offer.Key}.png" }];
+        object[] images = address == null ? [] : [new { key = "GALLERY", uri = $"{address}/pts/art/{offer.Key}{ShopArt.Ending}" }];
         if (item == 0)
             return new { discriminator = "ClassicReference", classic_reference = new { id = offer.Id, name, description = name, images } };
         return new { discriminator = "GameActionReference", game_action_reference = new
@@ -138,7 +149,7 @@ public static partial class PreviewCatalog
         object[] empty = [];
         string label = offer.Description;
         object[] media = address == null ? [] : [new { discriminator = "MediaImage", media_image = new {
-            type = "GALLERY", key = offer.Key, image = new { uri = $"{address}/pts/art/{offer.Key}.png" } } }];
+            type = "GALLERY", key = offer.Key, image = new { uri = $"{address}/pts/art/{offer.Key}{ShopArt.Ending}" } } }];
         if (chosen)
             return new { id = offer.Id, name = offer.DisplayName, media, chosen_references = empty, payment_modes = prices,
                 promotions = empty, max_quantity = 1 };
@@ -152,7 +163,7 @@ public static partial class PreviewCatalog
         };
     }
 
-    public static string? Read(string resource, JsonElement request, string? address = null, bool ascension = false)
+    public static string? Read(string resource, JsonElement request, string? address = null, bool ascension = false, bool banner = false)
     {
         string? Value(string key) => request.ValueKind == JsonValueKind.Object && request.TryGetProperty(key, out var v)
             && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
@@ -160,17 +171,17 @@ public static partial class PreviewCatalog
             && v.ValueKind == JsonValueKind.Number && v.TryGetInt32(out int n) ? n : fallback;
         if (resource == "categories")
             return JsonSerializer.Serialize(new { count = Categories.Length, values = Categories.Select(c =>
-                new { id = c.Id, key = c.Name.ToLowerInvariant(), name = c.Name, description = c.Name, level = 1, has_children = false,
-                    parent_category_id = "0", image = new { uri = $"{address}/pts/art/category-{c.Id}.png" } }) });
+                new { id = c.Id, key = c.Id == Reloads ? ReloadsKey : c.Name.ToLowerInvariant(), name = c.Name, description = c.Name, level = 1, has_children = false,
+                    parent_category_id = "0", image = new { uri = $"{address}/pts/art/category-{c.Id}{ShopArt.Ending}" } }) });
         if (resource == "promoteGroup")
         {
             var sections = new List<object> { new { discriminator = "PromoteSectionArticle", promote_section_article = new {
                 key = "articles", title = "Accueil", description = "Boutique",
                 targets = Home.Select(k => Article(Find(k)!, address)) } } };
-            if (address != null)
+            if (address != null && banner)
             {
                 var featured = Find(Home[0])!;
-                string uri = $"{address}/pts/art/banner.png";
+                string uri = $"{address}/pts/art/{Banner}";
                 sections.Add(new { discriminator = "PromoteSectionCarousel", promote_section_carousel = new {
                     promotes = new[] { new { name = featured.Name, description = "Peu importe la taille de la menace...",
                         thumbnail = uri, device_images = new[] { new { device = "DESKTOP", uri } },

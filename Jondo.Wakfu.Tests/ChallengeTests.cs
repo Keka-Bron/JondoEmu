@@ -117,6 +117,106 @@ public sealed class ChallengeTests
         Assert.True(await ComesAsync());
     }
 
+    /// <summary>Told by a player: 80 in 100 of what there is, and a fifth of that where the server makes it easier.</summary>
+    [Theory]
+    [InlineData(100, 5, false, 80)]
+    [InlineData(100, 5, true, 16)]
+    [InlineData(61, 5, false, 49)]
+    [InlineData(61, 5, true, 10)]
+    [InlineData(20, 5, true, 5)]             // never less than each has to do
+    [InlineData(3, 5, false, 3)]             // nor more than there is
+    [InlineData(0, 5, false, 1)]
+    public void Together_they_do_most_of_what_there_is(int there, int each, bool easier, int goal) =>
+        Assert.Equal(goal, ChallengeHandler.Together(there, each, easier));
+
+    /// <summary>What the client is told of a collaborative quest, with and without the setting, and who hears of an invasion.</summary>
+    [Theory]
+    [InlineData(ChallengeKind.Beat, false)]
+    [InlineData(ChallengeKind.Touch, true)]
+    [InlineData(ChallengeKind.Invasion, false)]
+    public async Task The_shared_goal_goes_by_what_there_is_and_an_invasion_is_told_of(ChallengeKind kind, bool easier)
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        Assert.False(new WakfuRules().EasierCollaboration);
+        var rules = new WakfuRules { EasierCollaboration = easier };
+        var clock = new LaterClock();
+        using var store = new CharacterStore();
+        IReadOnlyDictionary<int, Challenge> all = Challenge.All(folder);
+        await using var server = new WakfuServer(new WakfuSettings { Port = 0, Rules = () => rules }, new FakeAccounts(), store.Storage, _ => { }, clock);
+        bool Fits(Challenge each) => each.Kind == kind && each.Rivalry == Rivalry.Collaborative && (each.Breeds.Count > 0 || each.Of("ressourceRefId") > 0);
+        bool ready = false;                                          // none begins before the client is where the test wants it
+        server.Challenges.Prefer = each => ready && Fits(each);
+        server.UseClient(folder);
+        Territories lands = server.Parts.Population.Monsters!.Territories!;
+        var lists = Challenge.Lists(folder);
+        (Protector land, Place place) = (
+            from world in lands.Worlds
+            from each in lands.Of(world)
+            where each.Ground.Count > 0 && lists.TryGetValue(each.Protector.Challenges, out var some) && some.Any(entry => entry.When.Trim().Length == 0 && Fits(all[entry.Challenge]))
+            let spot = each.Ground.FirstOrDefault(cell => lands.At(cell)?.Id == each.Protector.Id)
+            where spot.World == world
+            orderby lists[each.Protector.Challenges].Count, each.Protector.Id
+            select (each.Protector, spot)).First();
+        long id = store.Add(new WakfuCharacter(0, 3, "Belnador", 8, [1, 2], place) { IsNew = false, Experience = Experience.Of(lists[land.Challenges].Select(entry => all[entry.Challenge]).First(Fits).MinLevel) })!.Id;
+        server.Start();
+        (FakeClient client, _) = await FakeClient.ArriveAsync(server.Port, "one");
+        using FakeClient closes = client;
+        await client.SayAsync("CharacterSelectionRequest", 2, new WireWriter().Long(id).LongText("Belnador").ToArray());
+        await client.WaitForAsync("EnterWorld");
+        await client.SayAsync("PlayerLanguage", 3, "en"u8.ToArray());
+        await client.WaitForAsync("ActorSpawnPhase");
+        async Task LaterAsync()
+        {
+            clock.Later += TimeSpan.FromMinutes(1.1);                // whoever says nothing for long is taken for gone
+            await client.SayAsync("PlayedTimeRequest", 3, []);
+            await client.WaitForAsync("PlayedTime");
+            await server.Challenges.StepAsync();
+        }
+
+        await client.SayAsync("PlayedTimeRequest", 3, []);           // answered in turn, when the arrival is done with
+        await client.WaitForAsync("PlayedTime");
+        // It begins while the client is still loading, when it hears nothing.
+        WakfuConnection player = server.Parts.Population.Everybody().Single(each => !each.IsSimulated);
+        player.AwaitingWorldLoad = true;
+        ready = true;
+        await server.Challenges.StepAsync();
+        for (int turn = 0; turn < 60 && server.Challenges.GoalOf(land.Id) is not { There: > 0 }; turn++)
+            await LaterAsync();
+        (Challenge now, int wanted, int there) = server.Challenges.GoalOf(land.Id)!.Value;
+        Assert.True(Fits(now));
+        Assert.True(there >= 10, $"challenge {now.Id} has {there}");
+        Assert.Equal(ChallengeHandler.Together(there, now.Of("nbMobForReward") + now.Of("nbResourceForReward"), easier), wanted);
+        Assert.InRange(wanted, easier ? there * 16 / 100 : there * 80 / 100, there);
+        if (kind != ChallengeKind.Invasion)
+            return;
+        const int crier = 2184, comes = 17788;
+        // The other lands of the world may have one of their own.
+        long[][] Calls() => [.. client.Heard.Where(each => each.Name == "SceneMoment").Select(each => new WireReader(each.Body))
+            .Where(scene => scene.Byte() == 0 && scene.Int() == comes && scene.Int() == crier).Select(scene => Enumerable.Range(0, scene.Byte()).Select(_ => scene.Long()).ToArray())
+            .Where(each => each[0] == land.Zone)];
+        async Task LookAsync()
+        {
+            await server.Challenges.StepAsync();
+            await client.SayAsync("PlayedTimeRequest", 3, []);       // what was sent before its answer has come by then
+            await client.WaitForAsync("PlayedTime");
+        }
+
+        await LookAsync();
+        Assert.Empty(Calls());
+        player.AwaitingWorldLoad = false;
+        await LookAsync();
+        await LookAsync();
+        long[] given = Assert.Single(Calls());                       // as soon as it is there, and once
+        for (int turn = 0; turn < 10; turn++)
+            await LaterAsync();
+        await LookAsync();
+        Assert.True(Calls().Length > 1);                             // and again every ten minutes
+        Assert.Equal(4, given.Length);
+        Assert.Equal(now.Lasts.TotalMilliseconds, given[2] - given[1]);
+        Assert.InRange(given[3], given[1], given[2]);
+    }
+
     [Fact]
     public async Task Hordes_take_their_turn_where_nobody_is()
     {

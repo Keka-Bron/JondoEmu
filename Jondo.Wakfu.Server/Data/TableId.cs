@@ -28,6 +28,7 @@ public enum TableId
     Monster = 42,
     MonsterType = 47,
     NationLaw = 52,
+    NationRank = 53,
     Protector = 54,
     SpeciesCare = 57,
     Recipe = 58,

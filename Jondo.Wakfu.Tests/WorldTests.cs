@@ -59,12 +59,10 @@ public sealed class WorldTests : IAsyncLifetime
         }
         using var other = await EnterAsync("one", first);
         await other.WaitForAsync("VicinityChat");
-        await other.SayAsync("CharacterRewardsRequest", WorldChannel, []);
-        await other.WaitForAsync("PrizesWaiting");
-        var take = new WireWriter().Text(((1L << 44) + 1).ToString()).Text("").Long(first.Id).ToArray();
-        await other.SayAsync("PrizeRequest", WorldChannel, take);
+        string gift = "S" + ((1L << 44) + 1);
+        await other.SayAsync("GiftTakeRequest", WorldChannel, new WireWriter().Short(gift.Length).Raw(System.Text.Encoding.ASCII.GetBytes(gift)).Byte(1).ToArray());
         await other.WaitForAsync("VicinityChat");
-        await other.WaitForAsync("PrizesWaiting");
+        Assert.True((await other.WaitForAsync("GiftTaken")).Bool());
         Assert.False(_shop.ClaimSeed(3, (1L << 44) + 1));
         await other.SayAsync("VicinityChatRequest", WorldChannel, new WireWriter().Text(".ogrines").ToArray());
         await other.WaitForAsync("VicinityChat");
@@ -86,7 +84,8 @@ public sealed class WorldTests : IAsyncLifetime
         await player.SayAsync("PlayerLanguage", WorldChannel, "fr"u8.ToArray());
         await player.WaitForAsync("ActorSpawnPhase");
         Assert.Equal(new ShopReply(true, 0), _shop.Exchange(claim));
-        Assert.Single(_store.Storage.Prizes.Of(hero.Id));
+        Assert.Empty(_store.Storage.Prizes.Of(hero.Id));
+        Assert.Single(_shop.GiftsOf(_server.Parts.Population.Everybody().Single()));
     }
 
     [Fact]
@@ -162,8 +161,9 @@ public sealed class WorldTests : IAsyncLifetime
         Assert.Equal(new ShopReply(false, 200), _shop.Exchange(purchase with { Offer = "packs0" }));
         Assert.Equal(new ShopReply(true, 200), _shop.Exchange(new(key, "pets0", Guid.NewGuid().ToString("N"))));
         Assert.Equal(new ShopReply(false, 200), _shop.Exchange(new(key, "pets0", Guid.NewGuid().ToString("N"))));
-        Assert.Equal(2, _store.Storage.Prizes.Of(one.Id).Count);
-        Assert.Empty(_store.Storage.Prizes.Of(boss.Id));
+        WakfuConnection Side(long who) => _server.Parts.Population.Everybody().Single(each => each.Character?.Id == who);
+        Assert.Equal(2, _shop.GiftsOf(Side(one.Id)).Sum(each => each.Things.Count));
+        Assert.Empty(_shop.GiftsOf(Side(boss.Id)));
     }
 
     [Fact]
@@ -448,8 +448,8 @@ public sealed class WorldTests : IAsyncLifetime
         ShopReply? Buy(string offer) => _shop.Exchange(new(key, offer, Guid.NewGuid().ToString("N")));
         Assert.Equal(47000, Buy("og4")!.Amount);
         Assert.Equal(36000, Buy("packs11")!.Amount);
-        await player.WaitForAsync("PrizesWaiting");
-        Assert.Equal(28, Assert.Single(_store.Storage.Prizes.Of(a.Id)).Items.Distinct().Count());
+        await player.WaitForAsync("GiftList");
+        Assert.Equal(28, Assert.Single(_shop.GiftsOf(_server.Parts.Population.Everybody().Single())).Things.Select(each => each.Item).Distinct().Count());
         Assert.Equal(31500, Buy("packs10")!.Amount);
         Assert.Equal(28000, Buy("services4")!.Amount);
         Assert.Equal(24000, Buy("storage0")!.Amount);

@@ -68,6 +68,47 @@ public sealed class TravelTests : IAsyncLifetime
     }
 
     /// <summary>
+    /// Whoever is moved again while its client still loads the world it goes to was told of what there is around it twice, there and then and
+    /// once it had loaded: its client writes a fault for each resource that it has already.
+    /// </summary>
+    [Fact]
+    public async Task What_is_around_is_told_once_to_who_is_moved_again_before_its_client_has_loaded()
+    {
+        if (MapTests.Client is null)
+            return;
+        WorldMaps maps = _server.Parts.World.Maps!;
+        Place away = maps.Nearest(1136, 10, 11)!.Value, first = maps.Nearest(527, 0, 0)!.Value, fields = maps.Nearest(527, -75, -66)!.Value;
+        long id = _store.Add(new WakfuCharacter(0, 5, "Belnador", 8, [1, 2], away) { IsNew = false })!.Id;
+        (FakeClient client, _) = await FakeClient.ArriveAsync(_server.Port, "other");
+        using (client)
+        {
+            async Task LoadsAsync()
+            {
+                await client.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+                await client.SayAsync("PlayedTimeRequest", WorldChannel, []);
+                await client.WaitForAsync("PlayedTime");
+            }
+
+            await client.SayAsync("CharacterSelectionRequest", Channel, new WireWriter().Long(id).LongText("Belnador").ToArray());
+            await client.WaitForAsync("EnterWorld");
+            await LoadsAsync();
+            WakfuConnection me = _server.Parts.Population.Everybody().Single();
+            client.Heard.Clear();
+            await _server.Parts.World.TravelAsync(me, first);
+            await _server.Parts.World.TravelAsync(me, fields);
+            await LoadsAsync();
+            var told = client.Heard.Where(each => each.Name == "ResourcesAppear").SelectMany(each => new ProtoReader(each.Body).Messages(3))
+                .Select(each => (each.Number(2), each.Number(3))).ToList();
+            Assert.NotEmpty(told);
+            Assert.Equal(told.Count, told.Distinct().Count());
+            // And its client is where the server has it, which it had been told before it could take it.
+            string[] order = [.. client.Heard.Select(each => each.Name).Where(name => name is "EnterWorld" or "ActorSpawnPhase" or "ActorTeleport")];
+            Assert.Equal(["EnterWorld", "ActorSpawnPhase", "ActorTeleport"], order.Take(3));
+            Assert.Equal(fields, me.Character!.Place);
+        }
+    }
+
+    /// <summary>
     /// Whoever left the game in a world whose story is over, and that nothing leads out of, came in there again, and so for ever; the same
     /// on top of a wall that nobody gets to. Everywhere else one comes in where one was.
     /// </summary>

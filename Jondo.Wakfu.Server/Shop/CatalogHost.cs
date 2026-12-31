@@ -19,6 +19,9 @@ public sealed class CatalogHost : IDisposable
     private readonly Checkout checkout;
     private readonly Func<string, byte[]?>? artwork;
 
+    // The client names itself the address it has asked at, and the pictures are to be asked for there too.
+    private static bool IsAddress(string host) => host.Length is > 0 and < 256 && host.All(each => char.IsAsciiLetterOrDigit(each) || each is '.' or '-' or ':' or '[' or ']');
+
     public CatalogHost(Func<ShopRequest, Task<ShopReply?>>? exchange = null, Func<string, byte[]?>? artwork = null, bool listens = true)
     {
         this.artwork = artwork;
@@ -72,11 +75,12 @@ public sealed class CatalogHost : IDisposable
             if (end < 0) return;
             var lines = Encoding.ASCII.GetString(data, 0, end).Split("\r\n");
             if (lines[0].Split(' ') is not ["GET" or "POST", var url, "HTTP/1.1"]) return;
-            string key = "";
+            string key = "", host = "";
             int length = 0;
             foreach (var header in lines.Skip(1))
             {
                 if (header.StartsWith("Origin:", StringComparison.OrdinalIgnoreCase)) return;
+                if (header.StartsWith("Host:", StringComparison.OrdinalIgnoreCase)) host = header[5..].Trim();
                 if (header.StartsWith("APIKEY:", StringComparison.OrdinalIgnoreCase)) key = header[7..].Trim();
                 if (header.StartsWith("Authorization: Bearer ", StringComparison.OrdinalIgnoreCase)) key = header[22..].Trim();
                 if (header.StartsWith("Transfer-Encoding:", StringComparison.OrdinalIgnoreCase)) return;
@@ -89,7 +93,7 @@ public sealed class CatalogHost : IDisposable
                 await stream.ReadExactlyAsync(data.AsMemory(count, end + length - count), deadline.Token);
             var route = url.Split('?')[0].Trim('/').Split('/');
             if (route is ["json", "Ankama", "v5", .. var rest]) route = rest;   // where our launcher sends what is asked of the account
-            string? art = artwork == null ? null : Address;
+            string? art = artwork == null ? null : Address.Length > 0 ? Address : IsAddress(host) ? "http://" + host : null;
             byte[]? png = route is ["pts", "art", var file] ? artwork?.Invoke(file) : null;
             string? reply = null;
             if (ShopRequest.ValidKey(key)) rateSession = key;
@@ -121,13 +125,13 @@ public sealed class CatalogHost : IDisposable
                     (request.ValueKind != JsonValueKind.Object || !request.TryGetProperty("category_id", out var category) || category.ToString() is "" or "3") &&
                     ShopRequest.ValidKey(key) && relay != null &&
                     await relay(new(key)) is { Success: true, Payload: PreviewCatalog.SeedKey };
-                reply = PreviewCatalog.Read(resource, request, art, optional);
+                reply = PreviewCatalog.Read(resource, request, art, optional, resource == "promoteGroup" && artwork?.Invoke(PreviewCatalog.Banner) != null);
             }
             if (reply == null && (lines[0].StartsWith("POST ", StringComparison.Ordinal) || route is ["Money", "OgrinsAmount"]))
                 reply = await checkout.Handle(key, route, request, art);
             var json = png ?? Encoding.UTF8.GetBytes(reply ?? "{}");
             var status = reply == null && png == null ? "404 Not Found" : "200 OK";
-            string mime = png == null ? "application/json" : "image/png";
+            string mime = png == null ? "application/json" : "image/x-tga";
             // The client includes two parent segments in the Windows cache filename.
             // Art paths must keep the host:port out of that name.
             var tag = png == null ? "" : $"ETag: \"{Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(png))}\"\r\n";

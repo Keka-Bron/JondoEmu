@@ -1,0 +1,13 @@
+{
+  "about": "INFERRED: stands of ore that the client draws and does not mark in its kinds of ground. The rest of them come from its marks (ResourceFields.FillSpots).",
+  "ores": [
+    { "world": 792, "resource": 558,
+      "why": "Ohwymi has Sandy Ore in its list, and the client marks 6 cells for it where the other territories have some fifty. Each of the 6 is under a lone rock (models 31147 to 31151); these are the three fields with most rocks of the same models, alone and on ground that one gets to. The one at 8, -154 is that of a player's picture.",
+      "cells": [
+        [-132, -55], [-130, -45], [-130, -41], [-126, -60], [-125, -41], [-124, -39], [-123, -57], [-123, -41], [-122, -51], [-122, -47], [-121, -41], [-120, -49],
+        [-119, -64], [-119, -62], [-119, -56], [-118, -52], [-118, -47], [-114, -44], [-110, -39], [-12, -153], [-10, -156], [-4, -161], [0, -153], [1, -156],
+        [3, -155], [4, -148], [5, -145], [6, -162], [7, -150], [8, -154], [10, -155], [11, -159], [11, -149], [11, -145], [13, -150], [-27, -63],
+        [-26, -58], [-17, -57], [-16, -43], [-15, -56], [-15, -52], [-14, -54], [-13, -49], [-13, -44], [-11, -53], [-8, -46], [-8, -44], [-5, -68]
+      ] }
+  ]
+}

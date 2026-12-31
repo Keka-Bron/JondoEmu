@@ -168,9 +168,14 @@ public sealed class CompanionHandler(IWakfuCompanions store, IWakfuCharacters ch
     }
 
     /// <summary>One of them goes along with its player from now on.</summary>
+    /// <summary>Whether somebody lies dead: the client says that nobody can be added then (error.cantAddHero13).</summary>
+    public Func<WakfuConnection, bool> IsDead { get; set; } = _ => false;
+
+    /// <summary>By the client (tuto.companions), "you cannot add sidekicks to your group inside dungeons".</summary>
     private async Task FollowAsync(WakfuConnection client, long uid)
     {
         int error = Find(client, uid) is not { } companion ? FollowerAnswer.Unknown : items.IsBusy(client) ? FollowerAnswer.LeaderInFight
+            : IsDead(client) ? FollowerAnswer.Dead : client.Run is not null ? FollowerAnswer.BadPlace
             : await parties.FollowAsync(client, companion.MemberId, PartyMember.Pack(SheetOf(client, companion)));
         await client.SendAsync(new FollowerAnswer(error));
     }
@@ -193,18 +198,39 @@ public sealed class CompanionHandler(IWakfuCompanions store, IWakfuCharacters ch
             : [.. store.Of(character.AccountId).Where(each => following.Contains(each.MemberId)).Select(each => Challengers?.Of(each, client, WornBy(each))).OfType<Challenger>()];
     }
 
-    /// <summary>A companion learns from a fight.</summary>
-    /// <returns>What it knew before.</returns>
-    public async Task<long> EarnAsync(WakfuConnection client, long uid, long earned)
+    /// <summary>
+    /// What a companion learns when its player learns so much. The client says it where one manages them (tuto.companions): "150% as much
+    /// experience as you do", in the fights and in the environmental quests, and in no other.
+    /// </summary>
+    internal static long LearnsOf(long player) => player * 150 / 100;
+
+    /// <summary>Its player has done well in an environmental quest: those that go with it learn too.</summary>
+    public async Task LearnAsync(WakfuConnection client, long player)
     {
-        if (Find(client, uid) is not { } companion)
-            return 0;
+        if (client.Character is not { } character || player <= 0)
+            return;
+        IReadOnlyList<long> following = parties.FollowersOf(client);
+        foreach (Companion each in store.Of(character.AccountId).Where(each => following.Contains(each.MemberId)).ToList())
+            await EarnAsync(client, each.Uid, LearnsOf(player));
+    }
+
+    /// <summary>
+    /// A companion learns from a fight, as far as the end of the level its player is at: it "can never reach a higher level than your
+    /// character" (tuto.companions). One that has gone with another character knows more already, and keeps it.
+    /// </summary>
+    /// <returns>What it knew before, and what it has learnt.</returns>
+    public async Task<(long Knew, long Learnt)> EarnAsync(WakfuConnection client, long uid, long earned)
+    {
+        if (Find(client, uid) is not { } companion || client.Character is not { } character)
+            return (0, 0);
+        long most = Experience.Of(Experience.LevelAt(character.Experience) + 1) - 1;
+        earned = Math.Clamp(earned, 0, Math.Max(0, most - companion.Experience));
         if (earned > 0)
         {
             store.Save(companion with { Experience = companion.Experience + earned });
             await client.SendAsync(new CompanionLearns(companion.Uid, companion.Experience + earned));
         }
 
-        return companion.Experience;
+        return (companion.Experience, earned);
     }
 }

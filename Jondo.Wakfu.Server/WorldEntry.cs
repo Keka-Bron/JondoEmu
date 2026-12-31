@@ -185,7 +185,7 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
         await client.SendAsync(InformationOf(sheet, builds) with { ReservedIds = items.NewUids() });
         if (kept is null)
             client.Run = RunLeftIn(character.Id, character.Place) ?? DungeonRun.Into(population.Monsters?.Dungeons?.Of(character.Place.World), Data.Stasis.Normal, competitive: false);
-        client.AwaitingWorldLoad = true;
+        (client.AwaitingWorldLoad, client.MovedMeanwhile) = (true, false);
         await client.SendAsync(new EnterWorld(sheet.ForItsPosition()) { Difficulty = client.Run?.Sheet ?? new(), Protectors = ProtectorsIn(character.Place.World) });
         log($"character {character.Id} goes into world {character.Place.World}");
     }
@@ -276,7 +276,9 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
         client.Walk = [];
         client.Character = character = character with { Place = place };
         characters.Save(character);
-        if (sameWorld)
+        if (sameWorld && client.AwaitingWorldLoad)
+            client.MovedMeanwhile = true;                // told now, all there is around would be told twice: it is once it has loaded
+        else if (sameWorld)
         {
             var jump = new ActorTeleport(character.Id, place.X, place.Y, place.Altitude);
             await client.SendAsync(jump);
@@ -301,7 +303,7 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
                             member.Run = current with { Unranked = true };
             }
             await LowerAsync(client);
-            client.AwaitingWorldLoad = true;
+            (client.AwaitingWorldLoad, client.MovedMeanwhile) = (true, false);
             await client.SendAsync(new EnterWorld((SheetOf(character) with { CameFrom = client.CameFrom }).ForItsPosition()) { Difficulty = client.Run?.Sheet ?? new(), Protectors = ProtectorsIn(character.Place.World) });
         }
     }
@@ -337,6 +339,12 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
         client.AwaitingWorldLoad = false;
 
         await client.SendAsync(new ActorSpawnPhase(true));
+        if (client.MovedMeanwhile)
+        {
+            client.MovedMeanwhile = false;
+            await client.SendAsync(new ActorTeleport(character.Id, character.Place.X, character.Place.Y, character.Place.Altitude));
+        }
+
         await population.EnterAsync(client);
         foreach (Func<WakfuConnection, Task> arrive in Arrivals)
             await arrive(client);

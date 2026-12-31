@@ -13,6 +13,8 @@ public sealed class EcosystemHandler(Population population, TimeProvider clock) 
     /// <summary>Ours: how long after the time its walk says a client is given to step over a border.</summary>
     internal static readonly TimeSpan Slack = TimeSpan.FromMilliseconds(500);
 
+    private static readonly IReadOnlyDictionary<int, int> Nothing = new Dictionary<int, int>();
+
     private readonly ConditionalWeakTable<WakfuConnection, string> _known = [];
 
     /// <summary>Those on their way to a border, with the walk that takes them there.</summary>
@@ -48,7 +50,7 @@ public sealed class EcosystemHandler(Population population, TimeProvider clock) 
     {
         IReadOnlyList<Place> cells = client.Walk;
         int border = cells.Count - 1;
-        while (border > 0 && _territories?.At(cells[border])?.Id == _territories?.At(cells[border - 1])?.Id)
+        while (border > 0 && _territories?.KeeperAt(cells[border])?.Id == _territories?.KeeperAt(cells[border - 1])?.Id)
             border--;
         _crossing.Remove(client);
         if (border <= 0)
@@ -82,6 +84,9 @@ public sealed class EcosystemHandler(Population population, TimeProvider clock) 
         Protector? protector = client.Character is { Place: var place } ? _territories?.At(place) : null;
         Ecosystem? now = protector is null ? null : Of(protector);
         await Looked(client, protector, now);
+        // A client learns nowhere else which territory it is in: without it the window of the weather breaks as it opens (bUM.erz). Nothing is
+        // wanted in a capital, and told so it leaves the panel of what lives there shut.
+        now ??= client.Character is { Place: var there } && _territories?.CapitalAt(there) is { } capital ? new Ecosystem(capital.Id, Nothing, Nothing) : null;
         if (now is null)
         {
             _known.Remove(client);                       // its client has thrown it away

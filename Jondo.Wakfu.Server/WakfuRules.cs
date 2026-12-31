@@ -66,6 +66,9 @@ public sealed record WakfuRules
     /// </summary>
     public bool EnvironmentalQuests { get; init; } = true;
 
+    /// <summary>The goal that everybody has together in the collaborative quests of the territories, a fifth of what it is, for those who play alone.</summary>
+    public bool EasierCollaboration { get; init; }
+
     /// <summary>Which part of the year the world is in.</summary>
     public WakfuCalendar Calendar { get; init; }
 

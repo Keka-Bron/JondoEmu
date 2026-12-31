@@ -19,11 +19,11 @@ public sealed class GrowthTests
 
     private readonly HandClock _clock = new();
 
-    private ResourceFields FieldsOf(string folder, Population population)
+    private ResourceFields FieldsOf(string folder, Population population, IReadOnlyList<OreStands>? unmarked = null)
     {
         var maps = new WorldMaps(folder);
         IReadOnlyDictionary<int, Monster> kinds = Monster.All(folder);
-        return new ResourceFields(folder, maps, new WorldElements(folder), new Territories(folder, maps, kinds, new Dungeons(folder, maps, kinds)), population, _clock);
+        return new ResourceFields(folder, maps, new WorldElements(folder), new Territories(folder, maps, kinds, new Dungeons(folder, maps, kinds)), population, _clock) { Unmarked = unmarked ?? [] };
     }
 
     /// <summary>The client draws a resource one below what it is told, and it stands on its floor: ore on the top of its rock.</summary>
@@ -60,6 +60,42 @@ public sealed class GrowthTests
             Assert.Equal(sorts.Select(each => each.Id).Order(), there.Select(each => each.Kind.Id).Distinct().Order());
             Assert.All(there, each => Assert.True(soils[elements.SoilAt(land.World, each.Place.X, each.Place.Y)].For(each.Kind) > 0));
         }
+    }
+
+    /// <summary>A player's picture of the desert: a dozen stands with nothing. The client draws them and marks 6 cells of all the world.</summary>
+    [Fact]
+    public async Task The_stands_of_the_desert_have_their_ore()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        const int ohwymi = 792, sandy = 558;
+        await using ResourceFields fields = FieldsOf(folder, new Population(), OreStands.In(new WakfuSettings().ContentFolder));
+        GrowingResource[] ore = [.. fields.In(ohwymi).Where(each => each.Kind.Id == sandy)];
+        Assert.Equal(54, ore.Length);
+        Assert.True(ore.Count(each => Math.Max(Math.Abs(each.Place.X - 8), Math.Abs(each.Place.Y + 154)) <= 13) >= 12);
+        var maps = new WorldMaps(folder);
+        Assert.All(ore, each => Assert.True(maps.CanStand(each.Place) && maps.IsReached(each.Place), $"{each.Place}"));
+    }
+
+    /// <summary>Lands with marks in their ground and nothing in their list for them: the mark says it, alone or with the levels of the land.</summary>
+    [Fact]
+    public async Task A_mark_that_the_list_of_its_land_forgets_is_filled()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        await using ResourceFields fields = FieldsOf(folder, new Population());
+        const int srambad = 843, enurado = 853, xeloriumPast = 922, moonTunnels = 1053, astrub = 527;
+        (long World, int Kind, int Cells)[] wanted = [(srambad, 592, 32), (enurado, 572, 35), (xeloriumPast, 650, 25), (xeloriumPast, 651, 24), (moonTunnels, 652, 49)];
+        Assert.All(wanted, each => Assert.Equal(each.Cells, fields.In(each.World).Count(one => one.Kind.Id == each.Kind)));
+        Assert.Null(fields.At(new Place(astrub, 74, -53, 0)));       // a single cell with a mark that says little
+
+        IReadOnlyDictionary<int, Resource> all = Resource.All(folder);
+        Resource[] fit = [all[365], all[361], all[599], all[363]];
+        Territory Land(int from, int upTo) => new(1, 1, from, upTo);
+        Assert.Equal([363], ResourceFields.Unlisted(fit, Land(51, 65)).Select(each => each.Id));
+        Assert.Equal([599], ResourceFields.Unlisted(fit, Land(171, 185)).Select(each => each.Id));
+        Assert.Empty(ResourceFields.Unlisted(fit, Land(1, 230)));
+        Assert.Equal([599], ResourceFields.Unlisted([all[599]], Land(1, 230)).Select(each => each.Id));
     }
 
     private async Task LaterAsync(TimeSpan time)

@@ -179,6 +179,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         HeroHandler heroes = _heroes = new HeroHandler(characters, _items, _parties, world, log);
         heroes.AddTo(_handlers);
         _fights.FollowersOf = client => [.. heroes.FightersOf(client), .. companions.FightersOf(client)];
+        heroes.IsDead = companions.IsDead = client => _fights.IsDead(client);
         (_fights.HeroEarns, _fights.HeroWiser) = (heroes.Earn, heroes.RiseAsync);
         _fights.HeroBack = heroes.ComeBackAsync;
         _fights.HealHeroes = heroes.HealAsync;
@@ -190,10 +191,12 @@ public sealed partial class WakfuServer : IAsyncDisposable
         {
             await _builds.ArriveAsync(client);
             await _quests.HarvestAsync(client);
+            await TellHowToLeadAsync(client);
         };
         _builds.HeroesOf = heroes.With;
         _builds.HeroChanged = (client, hero) => _parties.ChangeAsync(client, hero.Id, hero.Id, heroes.SheetOf(hero));
         _fights.FollowerEarnsAsync = companions.EarnAsync;
+        _challenges.CompanionsLearn = companions.LearnAsync;
         _ranches = new RanchHandler(storage.Ranches, world, _items, _population, clock ?? TimeProvider.System, log);
         _ranches.AddTo(_handlers);
         _uses = new ItemUses(_items, looks, _quests, _crafts, companions, _ranches, world, log)
@@ -372,10 +375,12 @@ public sealed partial class WakfuServer : IAsyncDisposable
 
         if (settings.Store is { } shop)
         {
-            _shop = new Shop.CatalogHost(asked => Task.FromResult(settings.HasShop ? shop.Exchange(asked) : null), listens: false);
+            _shop = new Shop.CatalogHost(asked => Task.FromResult(settings.HasShop ? shop.Exchange(asked) : null), file => _art?.Get(file), listens: false);
+            _gifts = new Shop.GiftHandler(shop, _items, log);
+            _gifts.AddTo(_handlers);
             _hasShop = () => settings.HasShop;
             shop.ServerId = settings.ServerId;
-            if (shop.Ascension) _items.SharedSeeds = shop.InventorySeeds;
+            _items.SharedSeeds = shop.InventorySeeds;    // it says none while they are off, which the operator changes with the server going
             shop.BaseSlots = () => settings.Rules().CharactersPerAccount;
             shop.Online = account => _population.Everybody().FirstOrDefault(each => !each.IsSimulated && each.Account?.Id == account);
             _chests.ExtraTabs = account => settings.HasShop ? shop.Benefits(account).Vault : 0;
@@ -383,15 +388,11 @@ public sealed partial class WakfuServer : IAsyncDisposable
             {
                 if (!settings.HasShop || client.IsSimulated || client.Character is not { } hero) return;
                 if (shop.Ascension) await shop.ShowBalanceAsync(client, remind: true);
-                var pending = storage.Prizes.Of(hero.Id);
-                if (client.Character?.Id == hero.Id && (pending.Any(p => p.Origin == Protocol.Messages.PrizeOrigin.Staff) || shop.PendingSeeds(client).Count > 0))
-                    await prizes.TellAsync(client);
+                if (client.Character?.Id == hero.Id)
+                    await _gifts.TellAsync(client);
             }
-            if (shop.Ascension) prizes.Seeds = shop;
             shop.Notify = ShowPurchases;
-            // CharacterRewardsRequest refreshes the native rewards list on entry. Do not send a second popup.
-            world.Arrivals.Add(client => client.Greeted ? Task.CompletedTask :
-                shop.Ascension ? shop.ShowBalanceAsync(client, remind: true) : ShowPurchases(client));
+            world.Arrivals.Add(client => client.Greeted || !settings.HasShop || !shop.Ascension ? Task.CompletedTask : shop.ShowBalanceAsync(client, remind: true));
         }
         _states = new WorldStates(_population) { GameTime = now => Jondo.Wakfu.Server.World.YearOfEvents.At(now, settings.Rules().Calendar), Traits = storage.Traits, Clock = clock ?? TimeProvider.System, Holds = (client, when) => _quests.QuestionsOf(client)?.Holds(when) != false };
         new ShortcutHandler(storage.Shortcuts, characters).AddTo(_handlers);
@@ -662,7 +663,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
                 _callings.Forget(world, copy);
             },
         };
-        var fields = new ResourceFields(folder, _walks.Maps, _scenery.Elements!, territories, _population) { OfQuests = NpcContent.Load(_content).Growths, Hatched = _population.Monsters.HatchAsync, TemperatureAt = _weather.TemperatureAt, RainAt = _weather.RainAt, Rules = _settings.Rules, HasSquareOf = _scenery.HasSquareOf };
+        var fields = new ResourceFields(folder, _walks.Maps, _scenery.Elements!, territories, _population) { OfQuests = NpcContent.Load(_content).Growths, Unmarked = OreStands.In(_content), Hatched = _population.Monsters.HatchAsync, TemperatureAt = _weather.TemperatureAt, RainAt = _weather.RainAt, Rules = _settings.Rules, HasSquareOf = _scenery.HasSquareOf };
         _residents.UseTerritories(territories, _walks.Maps, Keepers.Of(folder, [.. territories.All.Select(each => each.Protector.Id)], kinds),
             new ItemNames(folder, ItemNames.Monsters) is var people ? kind => people.Of(kind, "en") : null);
         _world.ProtectorsIn = _lands.SheetsIn;
@@ -719,6 +720,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         var spells = new SpellBook(folder);
         _world.Spells = _states.Spells = spells;
         _items.UseClient(folder, spells);
+        _art = _items.Book is { } things ? new Shop.ShopArt(folder, things) : null;
         _seasons.Load(folder, _items.Book!);
         _furniture.UseClient(folder);
         _items.Names = _market.Names = _chests.Names = new ItemNames(folder);
@@ -789,7 +791,11 @@ public sealed partial class WakfuServer : IAsyncDisposable
         {
             if (await IsForPageAsync(socket))
             {
-                if (_shop is { } shop && _hasShop() && !await IsForAlmanaxAsync(socket))
+                bool ours = false;
+                await QuietlyAsync(async () => ours = await Shop.HousePage.IsForMeAsync(socket.Client, _stop.Token));
+                if (ours)
+                    await QuietlyAsync(() => Shop.HousePage.ServeAsync(socket.GetStream(), _hasShop(), _stop.Token));
+                else if (_shop is { } shop && _hasShop() && !await IsForAlmanaxAsync(socket))
                     await QuietlyAsync(() => shop.ServeAsync(socket, _stop.Token));
                 else if (_almanax is { } almanax)
                     await QuietlyAsync(() => almanax.ServeAsync(socket.GetStream(), _stop.Token));
@@ -830,6 +836,8 @@ public sealed partial class WakfuServer : IAsyncDisposable
     /// <summary>The shop of the client, whose pages it asks for at the address of the game as well; null when nothing keeps its purses.</summary>
     private Shop.CatalogHost? _shop;
     private Func<bool> _hasShop = () => false;
+    private Shop.GiftHandler? _gifts;
+    private Shop.ShopArt? _art;
 
     private async Task<bool> IsForAlmanaxAsync(TcpClient socket)
     {

@@ -46,8 +46,24 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
     /// <summary>Ours: how many go in a group.</summary>
     private const int BiggestGroup = 3;
 
-    /// <summary>As many as the client says that a challenge for all is made for.</summary>
-    private const int FewestTogether = 3;
+    /// <summary>
+    /// Told by a player of the game: together they have to do 80 in 100 of what there is, monsters or resources. The client leaves the number to
+    /// the server (nbMobMin, nbGroupMin and nbResourceMin have no value in its rows).
+    /// </summary>
+    private const int ShareTogether = 80;
+
+    /// <summary>Ours: how many times less it is for those who play alone, where the server says so.</summary>
+    private const int EasierBy = 5;
+
+    /// <summary>What all have to do together, of what there is: never less than what each has to do, nor more than there is.</summary>
+    internal static int Together(int there, int each, bool easier) =>
+        Math.Clamp((there * ShareTogether + 100 * (easier ? EasierBy : 1) - 1) / (100 * (easier ? EasierBy : 1)), Math.Max(1, Math.Min(each, there)), Math.Max(1, there));
+
+    /// <summary>The client's own scene where somebody of the clan tells of an invasion, with the name of the territory and the minutes left.</summary>
+    private const int Crier = 2184, CrierComes = 17788;
+
+    /// <summary>How often it is told, when the client does not say.</summary>
+    private const int UsualCall = 600;
 
     internal sealed class Score
     {
@@ -67,6 +83,12 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
         public int Wanted { get; set; }
         public DateTimeOffset Began { get; set; }
         public DateTimeOffset Until { get; set; }
+
+        /// <summary>When its invasion is told of next.</summary>
+        public DateTimeOffset Called { get; set; }
+
+        /// <summary>Who has been told of it since: whoever comes into the world meanwhile has not.</summary>
+        public HashSet<WakfuConnection> Heard { get; } = [];
         public IReadOnlyList<MonsterGroup> Groups { get; set; } = [];
         public HashSet<MonsterGroup> Left { get; } = [];
         public HashSet<GrowingResource> Resources { get; } = [];
@@ -96,6 +118,9 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
 
     /// <summary>Told of whoever does one.</summary>
     public Func<WakfuConnection, Task> Done { get; set; } = _ => Task.CompletedTask;
+
+    /// <summary>The one that leads has learnt so much from it: its companions do too.</summary>
+    internal Func<WakfuConnection, long, Task> CompanionsLearn { get; set; } = (_, _) => Task.CompletedTask;
 
     /// <summary>Somebody has done something good for a territory of a nation.</summary>
     public Func<WakfuConnection, WakfuCharacter, int, int, Task> Served { get; set; } = (_, _, _, _) => Task.CompletedTask;
@@ -228,6 +253,27 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
             await EndAsync(zone);
         else if (zone.Now is null && now >= zone.Until)
             await BeginAsync(zone);
+        if (zone.Now is not { Kind: ChallengeKind.Invasion } invasion || now >= zone.Until)
+            return;
+        if (now >= zone.Called)
+        {
+            zone.Called = now + TimeSpan.FromSeconds(invasion.Of("notificationIntervalDuration") is > 0 and var often ? often : UsualCall);
+            zone.Heard.Clear();
+        }
+        await CallAsync(zone, invasion, now);
+    }
+
+    /// <summary>
+    /// Everybody in the world of a territory hears of its invasion, and not only those who are in it already. Whoever is still loading hears nothing
+    /// that is said, so each is told when he is there; that who comes later is told too is ours.
+    /// </summary>
+    private Task CallAsync(Zone zone, Challenge invasion, DateTimeOffset now)
+    {
+        long world = _territories!.LandOf(zone.Protector).World;
+        var call = new SceneMoment(Crier, CrierComes, zone.Protector.Zone, zone.Began.ToUnixTimeMilliseconds(), zone.Until.ToUnixTimeMilliseconds(), now.ToUnixTimeMilliseconds());
+        List<WakfuConnection> fresh = [.. population.Everybody().Where(client => !client.IsSimulated && !client.AwaitingWorldLoad
+            && client.Character is { Place: { Copy: 0 } place } && place.World == world && Suits(invasion, client) && zone.Heard.Add(client))];
+        return Population.TellAsync(fresh.Select(client => (client, (IToClient)call)));
     }
 
     private static bool Suits(Challenge challenge, WakfuConnection client) =>
@@ -243,6 +289,13 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
         challenge.Kind == ChallengeKind.Hordes
             ? (when.Length == 0 || when == "GetSatisfactionLevel() >= 3") && mood() == Satisfaction.All
             : when.Length == 0;
+
+    /// <summary>Which are to come up, for the tests; the others do not.</summary>
+    internal Func<Challenge, bool>? Prefer { get; set; }
+
+    /// <summary>What is going on in a protector's land, how much of it they have to do together and how much there is.</summary>
+    internal (Challenge Now, int Wanted, int There)? GoalOf(int protector) => _zones.TryGetValue(protector, out Zone? zone) && zone.Now is { } now
+        ? (now, zone.Wanted, zone.SpawnedResources > 0 ? zone.SpawnedResources : zone.Groups.Sum(group => group.Monsters.Count)) : null;
 
     private Challenge? Choose(Zone zone)
     {
@@ -270,6 +323,8 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
         // Whoever runs the server may not want them to come by themselves: then only what a quest of somebody there waits for does, and what has been bought.
         if (!quests.Rules().EnvironmentalQuests)
             usual = [.. usual.Where(each => zone.Inside.Any(client => quests.WantsChallenge(client, each.Id)))];
+        if (Prefer is { } preferred)
+            usual = [.. usual.Where(preferred)];
         Challenge[] suited = zone.Inside.Count == 0 ? usual : [.. usual.Where(each => zone.Inside.Any(client => Suits(each, client)))];
         return One([.. suited.Where(each => each.Id != zone.Last)]) ?? One(suited) ?? One(bought);
     }
@@ -307,6 +362,7 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
         }
 
         (zone.Now, zone.Last, zone.Began, zone.Until, zone.All) = (challenge, challenge.Id, clock.GetUtcNow(), clock.GetUtcNow() + challenge.Lasts, new Score());
+        zone.Called = zone.Began;
         zone.Scores.Clear();
         zone.Counted.Clear();
         zone.Spawned = false;
@@ -343,7 +399,8 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
 
         zone.SpawnedResources = zone.Resources.Count;
         int each = Math.Max(1, Math.Max(challenge.Of("nbMobForReward"), Math.Max(challenge.Of("nbGroupForReward"), challenge.Of("nbResourceForReward"))));
-        zone.Wanted = challenge.Kind == ChallengeKind.Hordes ? zone.Groups.Count : each * Math.Max(FewestTogether, zone.Inside.Count);
+        int there = zone.SpawnedResources > 0 ? zone.SpawnedResources : challenge.Of("nbMobForReward") == 0 && challenge.Of("nbGroupForReward") > 0 ? zone.Groups.Count : zone.Groups.Sum(group => group.Monsters.Count);
+        zone.Wanted = challenge.Kind == ChallengeKind.Hordes ? zone.Groups.Count : Together(there, each, quests.Rules().EasierCollaboration);
         if (challenge.Kind == ChallengeKind.Archmonster)
         {
             // An archmonster stays on the map independently of subsequent quests.
@@ -470,7 +527,10 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
             if (reward.Kamas > 0)
                 await items.PayAsync(client, WakfuRules.More(reward.Kamas, quests.Rules().KamasBonusPercent));
             await Served(client, character, zone.Protector.Nation, reward.Citizenship);
+            long knew = client.Character?.Experience ?? 0;
             await quests.RewardAsync(client, character.Id, reward.Experience, before);
+            if (leads && client.Character is { } wiser)
+                await CompanionsLearn(client, wiser.Experience - knew);
         }
 
         // What the leader wins counts for the quests of all that are with it, and what a hero wins for its own, once for each.

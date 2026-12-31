@@ -16,6 +16,9 @@ public sealed class HeroHandler(IWakfuCharacters characters, ItemHandler items, 
     /// <summary>A player has a hero with it from now on.</summary>
     public Func<WakfuConnection, Task> Joined { get; set; } = _ => Task.CompletedTask;
 
+    /// <summary>Whether somebody lies dead: nobody can be added then.</summary>
+    public Func<WakfuConnection, bool> IsDead { get; set; } = _ => false;
+
     /// <summary>What the others see of the guild of a character.</summary>
     public Func<long, GuildMark> GuildOf { get; set; } = _ => GuildMark.None;
 
@@ -27,7 +30,7 @@ public sealed class HeroHandler(IWakfuCharacters characters, ItemHandler items, 
         if (client.Character is not { } character)
             return;
         int error = characters.Of(character.AccountId).FirstOrDefault(each => each.Id == id && id != character.Id) is not { } hero ? FollowerAnswer.Unknown
-            : items.IsBusy(client) ? FollowerAnswer.LeaderInFight : FollowerAnswer.Ok;
+            : items.IsBusy(client) ? FollowerAnswer.LeaderInFight : IsDead(client) ? FollowerAnswer.Dead : FollowerAnswer.Ok;
         if (error == FollowerAnswer.Ok)
         {
             hero = characters.Of(character.AccountId).First(each => each.Id == id);

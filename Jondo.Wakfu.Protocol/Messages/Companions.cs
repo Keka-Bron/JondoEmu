@@ -126,7 +126,7 @@ public sealed record CompanionWears(long Uid, IReadOnlyList<(int Position, ItemS
 /// <summary>How it has gone to take somebody of the own account into the party.</summary>
 public sealed record FollowerAnswer(int Error) : IToClient
 {
-    public const int Ok = 1, LeaderInFight = 14, FullParty = 11, Unknown = 15;
+    public const int Ok = 1, BadPlace = 2, FullParty = 11, Dead = 13, LeaderInFight = 14, Unknown = 15;
 
     public void Write(WireWriter writer) => writer.Byte(Error);
 }

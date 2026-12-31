@@ -85,7 +85,7 @@ public sealed class PreviewCatalogTests
     [Fact]
     public async Task Native_shop_can_resolve_category_icons_and_home_banner()
     {
-        using var host = new CatalogHost(artwork: file => file.EndsWith(".png", StringComparison.Ordinal) ? [42] : null);
+        using var host = new CatalogHost(artwork: file => file.EndsWith(".tga", StringComparison.Ordinal) ? [42] : null);
         using var client = new HttpClient(new HttpClientHandler { UseProxy = false });
         using var menu = JsonDocument.Parse(PreviewCatalog.Read("categories", default, host.Address)!);
         var categories = menu.RootElement.GetProperty("values");
@@ -94,16 +94,16 @@ public sealed class PreviewCatalogTests
         {
             Assert.Equal("0", category.GetProperty("parent_category_id").GetString());
             string url = category.GetProperty("image").GetProperty("uri").GetString()!;
-            Assert.Equal($"{host.Address}/pts/art/category-{category.GetProperty("id").GetString()}.png", url);
+            Assert.Equal($"{host.Address}/pts/art/category-{category.GetProperty("id").GetString()}.tga", url);
             using var response = await client.GetAsync(url);
-            Assert.Equal("image/png", response.Content.Headers.ContentType?.MediaType);
+            Assert.Equal("image/x-tga", response.Content.Headers.ContentType?.MediaType);
             Assert.NotNull(response.Headers.ETag);
             Assert.Equal(new byte[] { 42 }, await response.Content.ReadAsByteArrayAsync());
         }
-        using var home = JsonDocument.Parse(PreviewCatalog.Read("promoteGroup", default, host.Address)!);
+        using var home = JsonDocument.Parse(PreviewCatalog.Read("promoteGroup", default, host.Address, banner: true)!);
         var sections = home.RootElement.GetProperty("promote_sections");
         var banner = sections[1].GetProperty("promote_section_carousel").GetProperty("promotes")[0];
-        Assert.Equal(host.Address + "/pts/art/banner.png", banner.GetProperty("thumbnail").GetString());
+        Assert.Equal(host.Address + "/pts/art/banner.tga", banner.GetProperty("thumbnail").GetString());
         Assert.Equal(sections[0].GetProperty("promote_section_article").GetProperty("targets")[0].GetProperty("id").GetString(),
             banner.GetProperty("target").GetProperty("article").GetProperty("id").GetString());
     }

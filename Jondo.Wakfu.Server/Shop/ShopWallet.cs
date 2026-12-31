@@ -1,6 +1,5 @@
 using System.Collections.Concurrent;
 using System.Security.Cryptography;
-using System.Text.Json;
 using Microsoft.Data.Sqlite;
 
 namespace Jondo.Wakfu.Server.Shop;
@@ -39,6 +38,8 @@ public sealed partial class ShopWallet
             CREATE INDEX IF NOT EXISTS ShopStonesPrice ON ShopStones(Price,Id) WHERE Buyer IS NULL;
             CREATE TABLE IF NOT EXISTS ShopSeeds(Account INTEGER NOT NULL, Ticket TEXT NOT NULL, UsedBy INTEGER, PRIMARY KEY(Account,Ticket));
             CREATE TABLE IF NOT EXISTS ShopSeedClaims(Account INTEGER NOT NULL, Ticket TEXT NOT NULL, PRIMARY KEY(Account,Ticket));
+            CREATE TABLE IF NOT EXISTS ShopGifts(Id INTEGER PRIMARY KEY AUTOINCREMENT, Account INTEGER NOT NULL, Offer TEXT NOT NULL, Item INTEGER NOT NULL, Quantity INTEGER NOT NULL);
+            CREATE INDEX IF NOT EXISTS ShopGiftsOf ON ShopGifts(Account);
             CREATE TABLE IF NOT EXISTS ShopBenefits(Account INTEGER PRIMARY KEY, Slots INTEGER DEFAULT 0, Vault INTEGER DEFAULT 0, Until INTEGER DEFAULT 0);
             CREATE TABLE IF NOT EXISTS ShopBalances(Account INTEGER PRIMARY KEY, Amount INTEGER NOT NULL CHECK(Amount BETWEEN 0 AND 10000000));
             CREATE TABLE IF NOT EXISTS ShopReceipts(Account INTEGER, Ticket TEXT, Offer TEXT, Character INTEGER,
@@ -109,12 +110,14 @@ public sealed partial class ShopWallet
         cmd.Parameters.AddWithValue("$price", price);
         cmd.CommandText = "SELECT Amount FROM ShopBalances WHERE Account=$account";
         int balance = (int)(long)(cmd.ExecuteScalar() ?? 0L);
+        // A purse that is nearly full takes what still fits: refused, the client says that there was an error or opens the browser at its shop of the web.
+        int bonus = Math.Clamp(Most - Math.Max(0, balance - price), 0, offer.Bonus);
         // Reloads are repeatable with a new ticket. Promotional giveaways stay once per account.
         bool reload = offer.Reload > 0;
         cmd.CommandText = reload ? "SELECT 1 FROM ShopReceipts WHERE Account=$account AND Ticket=$ticket"
             : "SELECT 1 FROM ShopReloads WHERE Account=$account AND Ticket=$ticket";
         if (cmd.ExecuteScalar() != null) return new(false, balance);
-        cmd.Parameters.AddWithValue("$bonus", offer.Bonus);
+        cmd.Parameters.AddWithValue("$bonus", bonus);
         cmd.CommandText = reload ? """
             INSERT INTO ShopReloads(Account,Ticket,Offer,Character,Credit)
             VALUES($account,$ticket,$offer,$character,$bonus) ON CONFLICT DO NOTHING
@@ -129,7 +132,6 @@ public sealed partial class ShopWallet
             return new(cmd.ExecuteScalar() != null, balance);
         }
         if (balance < price || !session.Active || session.Client.Character?.Id != hero.Id) return new(false, balance);
-        if (balance - price + offer.Bonus > Most) return new(false, balance);
         cmd.CommandText = """
             INSERT INTO ShopBalances(Account,Amount) VALUES($account,$bonus)
             ON CONFLICT(Account) DO UPDATE SET Amount=Amount-$price+$bonus
@@ -161,17 +163,18 @@ public sealed partial class ShopWallet
         var contents = offer.Contents;
         if (contents.Length > 0)
         {
-            cmd.Parameters.AddWithValue("$item", contents[0][0]);
-            cmd.Parameters.AddWithValue("$items", JsonSerializer.Serialize(contents));
-            cmd.CommandText = """
-                INSERT INTO WakfuPrizes(Character,Origin,Source,Kamas,Items,Experience)
-                VALUES($character,3,$item,0,$items,0)
-                """;
-            cmd.ExecuteNonQuery();
+            var item = cmd.Parameters.Add("$item", SqliteType.Integer);
+            var quantity = cmd.Parameters.Add("$quantity", SqliteType.Integer);
+            cmd.CommandText = "INSERT INTO ShopGifts(Account,Offer,Item,Quantity) VALUES($account,$offer,$item,$quantity)";
+            foreach (int[] each in contents)
+            {
+                (item.Value, quantity.Value) = (each[0], each[1]);
+                cmd.ExecuteNonQuery();
+            }
         }
         if (!session.Active || session.Client.Character?.Id != hero.Id) return new(false, balance);
         tx.Commit();
         if (Notify != null && (contents.Length > 0 || offer == PreviewCatalog.Seed)) _ = Notify(session.Client);
-        return new(true, balance - price + offer.Bonus);
+        return new(true, balance - price + bonus);
     }
 }

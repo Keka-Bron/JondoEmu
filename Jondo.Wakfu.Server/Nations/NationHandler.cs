@@ -143,6 +143,8 @@ public sealed partial class NationHandler : IAsyncDisposable
         var now = new CitizenScore(character.Id, store.ScoresOf(character.Id));
         await client.SendAsync(now);
         await population.TellAroundAsync(client, now);
+        if (change < 0 && character.Nation == nation)
+            await FallAsync(character, nation, now.Scores.GetValueOrDefault(nation));
     }
 
     private Citizen? CitizenOf(long id, int nation)
@@ -267,6 +269,7 @@ public sealed partial class NationHandler : IAsyncDisposable
     {
         _protectors = Protector.All(folder);
         _penalties = NationLaw.All(folder);
+        _ranks = NationRank.All(folder);
         foreach (var (id, nation) in store.Conquests())
             if (_protectors.FirstOrDefault(each => each.Id == id) is { } taken)
                 taken.Nation = nation;

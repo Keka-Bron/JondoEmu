@@ -42,7 +42,11 @@ public sealed partial class WakfuServer
         foreach (long member in traits.Starting(character.Id, Trait.With).OrderBy(each => each.Key, StringComparer.Ordinal).Select(each => each.Value).ToList())
             if (!await companions.ComeBackAsync(client, member))
                 await _heroes.ComeBackAsync(client, member);
+        await TellHowToLeadAsync(client);
     }
+
+    /// <summary>The heroes that go with a player, in the order in which it took them.</summary>
+    internal IReadOnlyList<WakfuCharacter> HeroesOf(WakfuConnection client) => _heroes.With(client);
 
     private static void Remember(WakfuConnection client, IReadOnlyList<long> with, IWakfuTraits traits)
     {
@@ -82,8 +86,9 @@ public sealed partial class WakfuServer
     }
 
     /// <summary>
-    /// <c>.hero NAME</c> leads a hero from the chat. The client changes to the first three heroes only, by clicking them in the
-    /// window of the party or with its keys; the server may let more than three go along.
+    /// <c>.hero NAME</c>, or <c>.hero</c> and the place it has at the top, leads a hero from the chat. The client changes to three characters
+    /// only, by clicking them in the window of the party or with its keys: the first three that it hears of have a place (bzG.jHp, jHq and jHr)
+    /// and a click on any other does nothing (cOY.onPlayerClick). The server may let more than three go along.
     /// </summary>
     /// <returns>Whether what was written is this command.</returns>
     private async Task<bool> HeroCommandAsync(WakfuConnection client, string said)
@@ -92,7 +97,7 @@ public sealed partial class WakfuServer
         if (words.Length == 0 || !words[0].Equals(".hero", StringComparison.OrdinalIgnoreCase) || client.Character is null)
             return false;
         IReadOnlyList<WakfuCharacter> with = _heroes.With(client);
-        if (words.Length == 2 && with.FirstOrDefault(each => each.Name.Equals(words[1], StringComparison.OrdinalIgnoreCase)) is { } hero)
+        if (words.Length == 2 && Pick(AtTheTop(with), words[1]) is { } hero)
         {
             await _lead(client, hero.Id);
             // Its own buttons note the new one as the leader before they ask (SwitchHeroCommand.ix), and until then it does not hear of the
@@ -101,9 +106,38 @@ public sealed partial class WakfuServer
         }
         else
             await StaffCommands.SayAsync(client, with.Count == 0 ? Texts.NoHeroes(client.Language)
-                : Texts.HeroUsage(client.Language, string.Join(", ", with.Select(each => each.Name))));
+                : Texts.HeroUsage(client.Language, Places(with)));
         return true;
     }
+
+    /// <summary>
+    /// The heroes as the client has them at the top of the screen, whatever order it is told them in: after the one that leads, those with the
+    /// highest number, which are the newest characters, go first (bzH.compareTo).
+    /// </summary>
+    internal static IReadOnlyList<WakfuCharacter> AtTheTop(IEnumerable<WakfuCharacter> heroes) => [.. heroes.OrderByDescending(each => each.Id)];
+
+    /// <summary>The place of the first of them; the one that leads has the first.</summary>
+    private const int FirstPlace = 2;
+
+    private static string Places(IEnumerable<WakfuCharacter> heroes) => string.Join(", ", AtTheTop(heroes).Select((each, at) => $"{at + FirstPlace} {each.Name}"));
+
+    /// <summary>The one that is meant by its name, the beginning of it if it is of no other, or its place.</summary>
+    internal static WakfuCharacter? Pick(IReadOnlyList<WakfuCharacter> heroes, string said)
+    {
+        if (heroes.FirstOrDefault(each => each.Name.Equals(said, StringComparison.OrdinalIgnoreCase)) is { } named)
+            return named;
+        if (int.TryParse(said, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int place))
+            return heroes.ElementAtOrDefault(place - FirstPlace);
+        WakfuCharacter[] alike = [.. heroes.Where(each => each.Name.StartsWith(said, StringComparison.OrdinalIgnoreCase))];
+        return alike.Length == 1 ? alike[0] : null;
+    }
+
+    /// <summary>How many characters its client lets a player lead with a click.</summary>
+    private const int WithAClick = 3;
+
+    /// <summary>Tells whoever takes more heroes along than its client can change to how to lead the others.</summary>
+    private Task TellHowToLeadAsync(WakfuConnection client) => _heroes.With(client) is { Count: >= WithAClick } with
+        ? StaffCommands.SayAsync(client, Texts.HeroUsage(client.Language, Places(with))) : Task.CompletedTask;
 
     /// <summary>Why a player cannot change now of character, by the numbers of <see cref="HeroLeadAnswer"/>.</summary>
     private int ErrorOf(WakfuConnection client, WakfuCharacter last) =>
