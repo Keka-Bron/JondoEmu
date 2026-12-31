@@ -66,9 +66,17 @@ internal static class Dofus2Roster
     public static long AccountOf(long id) => Number("SELECT AccountId FROM Dofus2Roster WHERE Id = $i;", ("$i", id));
 
     /// <summary>The character of that name, connected or not; 0 if nobody has it.</summary>
-    public static long IdOfName(string name) => Number("SELECT Id FROM Dofus2Roster WHERE Name = $n;", ("$n", name.Trim()));
+    public static long IdOfName(string name) => Named("Id", name);
 
-    public static long AccountOfName(string name) => Number("SELECT AccountId FROM Dofus2Roster WHERE Name = $n;", ("$n", name.Trim()));
+    public static long AccountOfName(string name) => Named("AccountId", name);
+
+    // NOCASE only joins the cases of A to Z: a name in other letters is also looked for in the spellings a name may have.
+    private static long Named(string column, string name)
+    {
+        name = name.Trim();
+        var (plain, capital) = Dofus2Names.Spellings(name);
+        return Number($"SELECT {column} FROM Dofus2Roster WHERE Name IN ($n, $p, $c);", ("$n", name), ("$p", plain), ("$c", capital));
+    }
 
     public static bool NameTaken(string name) => IdOfName(name) != 0;
 

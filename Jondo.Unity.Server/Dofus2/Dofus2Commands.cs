@@ -38,7 +38,7 @@ internal static class Dofus2Commands
         {
             Aliases = mine.Select(c => c[1..]).ToList(),
             Arguments = mine.Select(_ => "").ToList(),
-            Descriptions = mine.Select(c => CommandTexts.Get(language, "usage." + c[1..])).ToList(),
+            Descriptions = mine.Select(c => Shown(CommandTexts.Get(language, "usage." + c[1..]))).ToList(),
         };
     }
 
@@ -54,8 +54,8 @@ internal static class Dofus2Commands
         string[] args = parts[1..];
         string language = LanguageOf(player);
         Task Say(string line, bool error = false) => quiet && !error ? Task.CompletedTask : console
-            ? player.Connection.SendAsync(new ConsoleMessage { Type = error ? ConsoleError : ConsoleText, Content = line })
-            : player.Connection.SendAsync(new TextInformationMessage { MsgType = 0, MsgId = 0, Parameters = [line] });
+            ? player.Connection.SendAsync(new ConsoleMessage { Type = error ? ConsoleError : ConsoleText, Content = Shown(line) })
+            : player.Connection.SendAsync(new TextInformationMessage { MsgType = 0, MsgId = 0, Parameters = [Shown(line)] });
         Task Usage() => Say(CommandTexts.Get(language, "usage." + command[1..]), true);
 
         if (!Known.Contains(command))
@@ -191,14 +191,16 @@ internal static class Dofus2Commands
         }
     }
 
+    /// <summary>The chat and the console of the client read markup: "&lt;character&gt;" as it is would not be seen at all.</summary>
+    internal static string Shown(string line) => line.Replace("<", "&lt;");
+
     private static Dofus2Player? Find(string name) =>
         Dofus2World.Online.FirstOrDefault(p => string.Equals(p.Character.Name, name, StringComparison.OrdinalIgnoreCase));
 
-    /// <summary>The 3.x catalogues are Spanish, English and French; Portuguese reads the Spanish one.</summary>
+    /// <summary>The language of our own texts for that player: the client's, or Spanish when we do not write in it.</summary>
     internal static string LanguageOf(Dofus2Player player) => player.Connection.Language switch
     {
-        "en" => "en",
-        "fr" => "fr",
+        "en" or "fr" or "pt" or "ru" => player.Connection.Language,
         _ => "es",
     };
 

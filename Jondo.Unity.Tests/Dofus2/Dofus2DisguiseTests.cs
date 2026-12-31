@@ -42,6 +42,9 @@ public sealed class Dofus2DisguiseTests
     [InlineData(101, "Transformation en irdillik", "Trinsfirmitiin in irdillik")]
     [InlineData(102, "Las zanahorias malditas", "Was zanahowias mawditas")]
     [InlineData(204, "Hola, {map,1,2} Ana!", "Mmmm, {map,1,2} Mmm!")]
+    [InlineData(101, "Трансформация в белку", "Тринсфирмиции в билки")]
+    [InlineData(102, "Проклятая морковь вредит", "Пвоклятая мовковь введит")]
+    [InlineData(204, "Привет, {map,1,2} Аня!", "Мммммм, {map,1,2} Ммм!")]
     [InlineData(207, "Hola", "Hola")]
     public void TheWordsComeOutInTheTongueOfTheItem(int tongue, string said, string heard) =>
         Assert.Equal(heard, Dofus2Speech.In(tongue, said));

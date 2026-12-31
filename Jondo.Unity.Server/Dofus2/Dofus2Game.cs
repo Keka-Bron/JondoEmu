@@ -137,31 +137,23 @@ internal static partial class Dofus2Game
         Sex = character.Sex == 1,
     };
 
-    private static readonly string[] Syllables =
-        ["ka", "ro", "mi", "lu", "ta", "ze", "no", "vi", "sa", "pe", "dra", "gon", "bel", "tor", "fi", "ra"];
-
     private static Task SuggestNameAsync(Dofus2Connection connection)
     {
         for (int attempt = 0; attempt < 20; attempt++)
         {
-            var parts = Enumerable.Range(0, Random.Shared.Next(2, 4)).Select(_ => Syllables[Random.Shared.Next(Syllables.Length)]);
-            var name = string.Concat(parts);
-            name = char.ToUpperInvariant(name[0]) + name[1..];
+            var name = Dofus2Names.Suggest(connection.Language);
             if (!Dofus2Roster.NameTaken(name))
                 return connection.SendAsync(new CharacterNameSuggestionSuccessMessage { Suggestion = name });
         }
         return connection.SendAsync(new CharacterNameSuggestionFailureMessage { Reason = 1 });
     }
 
-    [GeneratedRegex("^[A-Z][a-z]{2,19}(-[A-Z]?[a-z]{2,19})?$")]
-    private static partial Regex NameShape();
-
     private static async Task CreateAsync(Dofus2Connection connection, CharacterCreationRequestMessage message)
     {
         uint Result()
         {
             if (message.Breed < 1 || message.Breed > 14) return CharacterCreationResultEnum.ERR_NOT_ALLOWED;
-            if (!NameShape().IsMatch(message.Name)) return CharacterCreationResultEnum.ERR_INVALID_NAME;
+            if (!Dofus2Names.IsName(message.Name)) return CharacterCreationResultEnum.ERR_INVALID_NAME;
             if (Dofus2Roster.NameTaken(message.Name)) return CharacterCreationResultEnum.ERR_NAME_ALREADY_EXISTS;
             if (Characters(connection).Count >= Dofus2Rules.Current.CharactersPerAccount) return CharacterCreationResultEnum.ERR_TOO_MANY_CHARACTERS;
             return CharacterCreationResultEnum.OK;

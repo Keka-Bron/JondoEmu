@@ -33,7 +33,7 @@ internal static class Dofus2Reports
         Texts.Clear();
         foreach (var row in D2oFile.Open(Path.Combine(clientFolder, "data", "common", "AbuseReasons.d2o")).ReadAll())
             ReasonTexts[Convert.ToInt32(row["_abuseReasonId"])] = Convert.ToInt32(row["_reasonTextId"]);
-        foreach (string language in new[] { "es", "en", "fr" })
+        foreach (string language in new[] { "es", "en", "fr", "pt", "ru" })
         {
             string file = Path.Combine(clientFolder, "data", "i18n", $"i18n_{language}.d2i");
             if (File.Exists(file)) Texts[language] = D2iFile.Open(file);

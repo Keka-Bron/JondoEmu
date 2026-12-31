@@ -47,7 +47,7 @@ public sealed class Dofus2MsgsLoginTests(ITestOutputHelper output)
     }
 
     /// <summary>As far as the character list.</summary>
-    private static async Task<(Dofus2FrontendTests.Wire Game, CharactersListMessage List)> ToListAsync(string login, string password)
+    private static async Task<(Dofus2FrontendTests.Wire Game, CharactersListMessage List)> ToListAsync(string login, string password, string lang = "es")
     {
         using var auth = await IdentifyAsync(login, password);
         await auth.SendAsync(new ServerSelectionMessage { ServerId = (int)(await auth.ExpectAsync<ServersListMessage>()).Servers.Single().Id });
@@ -55,10 +55,31 @@ public sealed class Dofus2MsgsLoginTests(ITestOutputHelper output)
         var game = new Dofus2FrontendTests.Wire();
         await game.ConnectAsync(Dofus2Settings.GamePort);
         await game.ExpectAsync<HelloGameMessage>();
-        await game.SendAsync(new AuthenticationTicketMessage { Lang = "es", Ticket = selected.Ticket });
+        await game.SendAsync(new AuthenticationTicketMessage { Lang = lang, Ticket = selected.Ticket });
         await game.ExpectAsync<AuthenticationTicketAcceptedMessage>();
         await game.SendAsync(new CharactersListRequestMessage());
         return (game, await game.ExpectAsync<CharactersListMessage>());
+    }
+
+    [Fact]
+    public async Task A_player_of_the_Russian_client_makes_a_character_with_a_Russian_name()
+    {
+        if (!await ReadyAsync()) return;
+        var account = MsgsSeat.NewAccount();
+        var (game, _) = await ToListAsync(account.Login, account.Password, "ru");
+        using (game)
+        {
+            await game.SendAsync(new CharacterNameSuggestionRequestMessage());
+            string name = (await game.ExpectAsync<CharacterNameSuggestionSuccessMessage>()).Suggestion;
+            Assert.Matches("^[А-Я][а-я]+$", name);
+            // Letters of two alphabets in one name are nobody's language.
+            await game.SendAsync(new CharacterCreationRequestMessage { Name = name[..^1] + "a", Breed = 8, Colors = [-1, -1, -1, -1, -1] });
+            Assert.Equal(CharacterCreationResultEnum.ERR_INVALID_NAME, (await game.ExpectAsync<CharacterCreationResultMessage>()).Result);
+            await game.SendAsync(new CharacterCreationRequestMessage { Name = name, Breed = 8, Colors = [-1, -1, -1, -1, -1] });
+            Assert.Equal(CharacterCreationResultEnum.OK, (await game.ExpectAsync<CharacterCreationResultMessage>()).Result);
+            var made = Assert.Single((await game.ExpectAsync<CharactersListMessage>()).Characters);
+            Assert.Equal(name, made.Name);
+        }
     }
 
     [Fact]

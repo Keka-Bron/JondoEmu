@@ -57,7 +57,7 @@ internal static partial class Dofus2Game
         var character = Characters(connection).FirstOrDefault(c => c.Id == id);
         if (character is not null && Dofus2CharacterChanges.Of(id).HasFlag(Dofus2CharacterChanges.Change.Name))
         {
-            uint result = !NameShape().IsMatch(selection.Name) ? CharacterCreationResultEnum.ERR_INVALID_NAME
+            uint result = !Dofus2Names.IsName(selection.Name) ? CharacterCreationResultEnum.ERR_INVALID_NAME
                 : selection.Name == character.Name ? CharacterCreationResultEnum.OK
                 : Dofus2Roster.NameTaken(selection.Name) || !Dofus2Roster.Rename(id, selection.Name)
                     ? CharacterCreationResultEnum.ERR_NAME_ALREADY_EXISTS

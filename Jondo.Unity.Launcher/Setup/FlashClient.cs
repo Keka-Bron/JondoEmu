@@ -1,4 +1,5 @@
 using System;
+using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -187,26 +188,71 @@ namespace Jondo.Unity.Launcher.Setup
         ];
 
         /// <summary>
-        /// The client's texts with the misprints it came with put right, in a copy beside the links. Only the Spanish
-        /// ones have a known misprint: the tutorial window's title says "Turorial".
+        /// The client's texts with the faults they came with put right, in a copy beside the links: the title of the
+        /// Spanish tutorial window says "Turorial", and in every language but French each text that was still to be
+        /// translated (one in eight of the Russian ones) is the English one behind a "[!]" for the translators.
         /// </summary>
         /// <returns>False when there is nothing to correct and the client reads its own.</returns>
         private static bool CorrectedTexts(string client, string folder, string language)
         {
             string name = $"i18n_{language}.d2i";
             string from = Path.Combine(client, "data", "i18n", name), list = Path.Combine(client, "data", "i18n", "data.meta");
-            if (language != "es" || !File.Exists(from) || !File.Exists(list)) return false;
+            if (!File.Exists(from) || !File.Exists(list)) return false;
             byte[] texts = File.ReadAllBytes(from);
             // Every text goes behind its length in two bytes; the same length keeps the file's index right.
             ReadOnlySpan<byte> wrong = "\0\bTurorial"u8, right = "\0\bTutorial"u8;
-            int at = texts.AsSpan().IndexOf(wrong);
-            if (at < 0) return false;
-            right.CopyTo(texts.AsSpan(at));
+            int at = language == "es" ? texts.AsSpan().IndexOf(wrong) : -1;
+            if (at >= 0) right.CopyTo(texts.AsSpan(at));
+            if (!WithoutMarks(texts) && at < 0) return false;
             string corrected = Path.Combine(folder, ".texts");
             Directory.CreateDirectory(corrected);
-            File.WriteAllBytes(Path.Combine(corrected, name), texts);
+            // A client already playing keeps its texts open: the same ones are not written again.
+            string copy = Path.Combine(corrected, name);
+            if (!File.Exists(copy) || !File.ReadAllBytes(copy).AsSpan().SequenceEqual(texts)) File.WriteAllBytes(copy, texts);
             File.Copy(list, Path.Combine(corrected, "data.meta"), overwrite: true);
             return true;
+        }
+
+        /// <summary>
+        /// Takes the "[!]" off the texts of an i18n file, in place. The file ends with an index, (number, offset) pairs
+        /// and then (key, offset) ones, and each offset is that of a text behind its length in two bytes: the new
+        /// length goes over the end of the mark, the offset moves to it, and nothing else changes place.
+        /// </summary>
+        /// <returns>False when no text had it, or that is not an i18n file.</returns>
+        internal static bool WithoutMarks(byte[] texts)
+        {
+            if (texts.Length < 8) return false;
+            int index = BinaryPrimitives.ReadInt32BigEndian(texts);
+            if (index < 4 || index > texts.Length - 4) return false;
+            int numbered = BinaryPrimitives.ReadInt32BigEndian(texts.AsSpan(index)), at = index + 4;
+            if (numbered < 0 || numbered % 8 != 0 || numbered > texts.Length - at) return false;
+            // The same text may be in the index by its number and by its key.
+            var moved = new Dictionary<int, int>();
+            void Unmark(int entry)
+            {
+                int text = BinaryPrimitives.ReadInt32BigEndian(texts.AsSpan(entry));
+                if (!moved.TryGetValue(text, out int now))
+                {
+                    if (text < 4 || text > index - 2) return;
+                    int length = BinaryPrimitives.ReadUInt16BigEndian(texts.AsSpan(text));
+                    if (text + 2 + length > index) return;
+                    var words = texts.AsSpan(text + 2, length);
+                    if (!words.StartsWith("[!]"u8)) return;
+                    int mark = words.Length > 3 && words[3] == ' ' ? 4 : 3;
+                    now = moved[text] = text + mark;
+                    BinaryPrimitives.WriteUInt16BigEndian(texts.AsSpan(now), (ushort)(length - mark));
+                }
+                BinaryPrimitives.WriteInt32BigEndian(texts.AsSpan(entry), now);
+            }
+            for (int end = at + numbered; at < end; at += 8) Unmark(at + 4);
+            while (at <= texts.Length - 2)
+            {
+                at += 2 + BinaryPrimitives.ReadUInt16BigEndian(texts.AsSpan(at));
+                if (at > texts.Length - 4) break;
+                Unmark(at);
+                at += 4;
+            }
+            return moved.Count > 0;
         }
 
         /// <summary>The client's settings with the server and language set; everything else as it came.</summary>

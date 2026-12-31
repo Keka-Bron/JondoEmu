@@ -276,7 +276,7 @@ public sealed class Dofus2QuestRepairTests
         Assert.Equal(40, Dofus2Jobs.LevelOf(staff.Player, job));
         await Say(staff, $"joblevel {job} 100");
         Assert.Equal(100, Dofus2Jobs.LevelOf(staff.Player, job));
-        Assert.Equal([CommandTexts.Get(Dofus2Commands.LanguageOf(staff.Player), "usage.joblevel")], await Say(staff, "joblevel 1"));
+        Assert.Equal([Dofus2Commands.Shown(CommandTexts.Get(Dofus2Commands.LanguageOf(staff.Player), "usage.joblevel"))], await Say(staff, "joblevel 1"));
         await Say(player, $"joblevel {job} 100");
         Assert.Equal(0, Dofus2Jobs.LevelOf(player.Player, job));
         Assert.Equal(CommandHandlerRole(".level"), CommandHandlerRole(".joblevel"));

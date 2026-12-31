@@ -81,7 +81,7 @@ public sealed class Dofus2MsgsDeskTests(ITestOutputHelper output)
         Assert.Equal(3u, item.Quantity);
         Assert.True(gift.Id > 0);
         Assert.Equal(Text(staff, "gift.unknown", (object)99999999), Assert.Single(await SayAsync(staff, "gift 99999999")).Content);
-        Assert.Equal(Text(staff, "usage.gift"), Assert.Single(await SayAsync(staff, "gift")).Content);
+        Assert.Equal(Dofus2Commands.Shown(Text(staff, "usage.gift")), Assert.Single(await SayAsync(staff, "gift")).Content);
         Assert.Empty(Dofus2Gifts.Of(staff.Account));
     }
 
