@@ -8,6 +8,36 @@ namespace Jondo.Wakfu.Tests;
 public sealed class OhwymiTests
 {
     [Fact]
+    public void TheSpringIsBeyondThePassageAndTheSentryReturnsTheCameraBeforeCombat()
+    {
+        var folder = new WakfuSettings().ContentFolder;
+        var story = NpcContent.Load(folder);
+        Assert.True(story.Deeds[6191].OnlyMissing);
+        Assert.Equal(1, story.Deeds[6191].Gives[18193]);
+        Assert.Equal(813, QuestContent.Load(folder).Goals[3848].World);
+        Assert.DoesNotContain(story.Snares, s => s.World == 792 && s.Deed.Fight == 3027);
+        var approach = Assert.Single(story.Snares, s => s.World == 813 && s.Zone == 21914);
+        Assert.True(approach.AlongPath);
+        Assert.Equal(new[] { 1674, 13454 }, approach.Deed.Scene);
+        Assert.Equal(3027, Assert.Single(approach.Deed.Cast));
+        var battle = Assert.IsType<Deed>(approach.Deed.Then);
+        Assert.Equal(new[] { 1674, 13455 }, battle.Scene);
+        Assert.Equal(3027, battle.Fight);
+        Assert.Equal(3844, Assert.Single(battle.Won!.Goals));
+        Assert.Equal(1, battle.Won.Gives[18246]);
+        if (MapTests.Client is not { } client) return;
+        var elements = new WorldElements(client);
+        var doors = Teleporter.All(client);
+        var entry = Assert.Single(doors[int.Parse(elements.Of(792)[21917].Parameter)].Exits);
+        Assert.Equal(18193, entry.Item);
+        Assert.False(entry.TakesItem);
+        Assert.Equal(815, entry.World);
+        var exit = Assert.Single(doors[int.Parse(elements.Of(815)[21920].Parameter)].Exits);
+        Assert.Equal(813, exit.World);
+        Assert.NotEmpty(elements.Of(813)[21914].Cells);
+    }
+
+    [Fact]
     public void LittleFeetCallsForHelpAndVictoryUnlocksTheSecondConversation()
     {
         var story = NpcContent.Load(new WakfuSettings().ContentFolder);
