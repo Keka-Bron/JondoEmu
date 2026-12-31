@@ -6,7 +6,7 @@ using Jondo.Wakfu.Server.World;
 namespace Jondo.Wakfu.Tests;
 
 /// <summary>What sets a deed of our stories off.</summary>
-internal enum Cause { Reply, Welcome, Snare, Touch, Act, Feat }
+internal enum Cause { Reply, Welcome, Snare, Touch, Act, Talk, Feat }
 
 /// <summary>A way to something that a story does: what sets it off and what has to be so.</summary>
 /// <param name="What">The number of the reply, or the welcome, snare, touch, person with its action, or feat itself.</param>
@@ -169,6 +169,7 @@ internal sealed class StoryBook
             .. people.Snares.Select(each => (Cause.Snare, (object)each, each.When, each.Deed)),
             .. people.Touches.Select(each => (Cause.Touch, (object)each, each.When, each.Deed)),
             .. people.Npcs.SelectMany(npc => npc.Acts.Select(act => (Cause.Act, (object)(npc, act.Key), "", act.Value))),
+            .. people.Npcs.Where(npc => npc.OnTalk is not null).Select(npc => (Cause.Talk, (object)(npc, OfTalk), "", npc.OnTalk!)),
             .. people.Feats.Select(each => (Cause.Feat, (object)each, each.When, each.Deed)),
         ];
         return roots.SelectMany(each => Under(new Route(each.Item1, each.Item2, each.Item3, each.Item4)));
@@ -234,6 +235,9 @@ internal sealed class StoryBook
         List<(long, string)> all = [.. (Monsters.GetValueOrDefault(npc.Kind)?.Actions ?? []).Where(action => action.Kind is MonsterAction.Script or MonsterAction.Talk && !npc.Acts.ContainsKey(action.Id)).Select(action => ((long)action.Id, action.When))];
         return all.Count > 0 ? all : [(OfNobody, "")];
     }
+
+    /// <summary>To talk to somebody, by whichever of its actions does so.</summary>
+    public const long OfTalk = -1;
 
     /// <summary>What is asked of those with whom the client offers nothing to do.</summary>
     public const long OfNobody = 1;

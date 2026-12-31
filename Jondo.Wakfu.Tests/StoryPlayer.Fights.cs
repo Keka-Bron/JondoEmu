@@ -148,7 +148,8 @@ internal sealed partial class StoryPlayer
         _fights++;
         if (fight.FighterOf(_me) is { } own)
         {
-            own.SetHealth(Robust, most: true);           // whoever plays it comes with others and well dressed
+            if (fight.Game is not { IsCastuc: true })    // nothing is lent for what is won by words
+                own.SetHealth(Robust, most: true);       // whoever plays it comes with others and well dressed
             if (!fight.IsGame)
             {
                 own.SetStat(FighterStat.ElementalMastery, 2000);
@@ -327,6 +328,8 @@ internal sealed partial class StoryPlayer
             await GobbleAsync(fight, me);
         else if (game.Bworkball > 0)
             await RunWithBallAsync(fight, me);
+        else if (game.IsCastuc)
+            await TalkCastucAsync(fight, me);
         else if (game.Targets.Count > 0)
             await PushAsync(fight, me, game);
         else
@@ -423,6 +426,33 @@ internal sealed partial class StoryPlayer
                 _server.Clock.Advance(TimeSpan.FromSeconds(1));
                 await PingAsync();
             }
+        }
+    }
+
+    /// <summary>The language of the Castucs: whatever phrase one of them has said is answered with its own reply, until all of them are content.</summary>
+    private async Task TalkCastucAsync(Fight fight, Fighter me)
+    {
+        const int asks = 2608, replies = 4177, phrases = 5, longest = 60;
+        for (int turn = 0; turn < longest && !fight.Over; turn++)
+        {
+            if (!fight.OwnsTurn(_me))
+            {
+                _server.Clock.Advance(TimeSpan.FromSeconds(1));
+                await PingAsync();
+                continue;
+            }
+
+            foreach (Fighter speaker in fight.Fighters.Where(each => each.Team != me.Team && each.Present).ToList())
+                for (int phrase = 0; phrase < phrases && !fight.Over; phrase++)
+                    if (speaker.InState(asks + phrase) is not null && me.Castable.FirstOrDefault(spell => spell.Id == replies + phrase) is { } reply && !await PlayAsync(fight, me, reply, speaker.Cell)
+                        && Ways(fight, me.Cell, me.MovementPoints, fight.IsFree).Where(way => fight.CanCast(me, reply, way.Key, speaker.Cell)).Select(way => way.Value).MinBy(way => way.Count) is { Count: > 1 } way)
+                    {
+                        await WalkAsync(me, way);
+                        await PlayAsync(fight, me, reply, speaker.Cell);
+                    }
+
+            if (!fight.Over && fight.OwnsTurn(_me))
+                await FightingAsync("FighterTurnEndRequest", new WireWriter().Long(me.Id).Short(fight.Round));
         }
     }
 

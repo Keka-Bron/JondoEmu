@@ -673,8 +673,25 @@ internal sealed partial class StoryPlayer : IDisposable
     {
         if (_server.Server.Fields is not { } fields)
             return false;
+        for (int left = 6; left > 0; left--)
+        {
+            if (await HarvestOnceAsync(fields, world, collect, done))
+                return true;
+            if (!fields.In(world).Any(each => each.Always > 0 && each.Step == Resource.Taken))
+                return false;
+            _server.Clock.Ahead += TimeSpan.FromMinutes(5);  // chance decides what comes out, and what the quests have in the ground is there again after a while
+            _server.Clock.Advance(TimeSpan.FromSeconds(5));
+            await Task.Delay(30);
+        }
+
+        return false;
+    }
+
+    /// <summary>The same with each of those that are there now, once.</summary>
+    private async Task<bool> HarvestOnceAsync(ResourceFields fields, long world, int collect, Func<bool> done)
+    {
         bool Gives(GrowingResource each) => each.Kind.Steps.GetValueOrDefault(each.Step)?.Any(one => one.Id == collect) == true;
-        GrowingResource[] some = [.. fields.In(world).Where(Gives).Take(8)];
+        GrowingResource[] some = [.. fields.In(world).Where(Gives)];
         if (some.Length == 0)
             Try($"nothing in {world} is there for action {collect}");
         foreach (GrowingResource one in some)
@@ -753,7 +770,7 @@ internal sealed partial class StoryPlayer : IDisposable
                     await UseAsync(touch.Element, asked: touch.Action);
                     break;
                 case (Npc npc, long action):
-                    await AskAsync(npc, action);
+                    await AskAsync(npc, action != StoryBook.OfTalk ? action : _book.OffersOf(npc).OrderByDescending(offer => Holds(offer.When, npc)).First().Action);
                     break;
                 case Feat { What: "fight" } feat:
                     if (_book.Rifts.Contains(feat.World))
