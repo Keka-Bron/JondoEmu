@@ -322,9 +322,15 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
     /// <summary>The marks that several may have at once.</summary>
     private const EffectTargets Sides = EffectTargets.Enemies | EffectTargets.Allies | EffectTargets.OtherAllies | EffectTargets.Players;
 
-    private IEnumerable<(int X, int Y)> AreaOf(SpellEffect effect, Scene scene, int? areaFacing = null) => EffectArea.Cells(
-        effect.Area, effect.AreaSize, scene.Cell,
-        areaFacing ?? (scene.Cell == scene.Caster.Cell ? scene.Facing ?? scene.Caster.Direction : Fight.Towards(fight.CastFrom ?? scene.Caster.Cell, scene.Cell)));
+    private IEnumerable<(int X, int Y)> AreaOf(SpellEffect effect, Scene scene, int? areaFacing = null)
+    {
+        // Linked Soul in 1.94.3 repeats the left offset and omits the rear.
+        // Its final pulse hits all four adjacent cells regardless of facing.
+        if (effect.Id == 183970 && effect.Area == AreaShape.FreeCells && effect.AreaSize is [1, 0, 0, -1, 0, 1, 0, -1])
+            return EffectArea.Cells(AreaShape.Ring, [1, 1], scene.Cell, 1);
+        return EffectArea.Cells(effect.Area, effect.AreaSize, scene.Cell,
+            areaFacing ?? (scene.Cell == scene.Caster.Cell ? scene.Facing ?? scene.Caster.Direction : Fight.Towards(fight.CastFrom ?? scene.Caster.Cell, scene.Cell)));
+    }
 
     private bool Fits(EffectTargets marks, Fighter fighter, Scene scene)
     {

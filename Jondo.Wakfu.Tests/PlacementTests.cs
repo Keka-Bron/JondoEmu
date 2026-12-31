@@ -14,6 +14,33 @@ public sealed class PlacementTests
     private static Dungeons Load(string folder) => new(folder, new WorldMaps(folder), Monster.All(folder), new WakfuSettings().ContentFolder);
 
     [Fact]
+    public void Caveau_has_room_for_both_full_teams_in_each_room()
+    {
+        if (MapTests.Client is not { } folder) return;
+        var dungeons = Load(folder);
+        var plan = dungeons.PlanOf(901)!;
+        var rooms = dungeons.AreasOf(901);
+        Assert.Equal(3, rooms.Count);
+        foreach (var area in rooms)
+        {
+            var placement = Assert.IsType<Placement>(area.Placement);
+            var field = Assert.IsType<Arena>(dungeons.FieldOf(area, (_, _) => false));
+            Challenger[] players = [.. Enumerable.Range(1, 6).Select(i =>
+                new Challenger(i, ActorKind.Player, 1, 25, placement.Start) { Health = 100 })];
+            Challenger[] monsters = [.. area.Monsters.Select((breed, i) =>
+                new Challenger(-1 - i, ActorKind.Monster, breed, 25, placement.Start) { Health = 100 })];
+            var fight = new Fight(1, field, players, monsters, new HandClock(),
+                _ => Task.CompletedTask, placement: placement);
+            Assert.Equal(12, fight.Fighters.Select(f => f.Cell).Distinct().Count());
+            Assert.All(fight.Fighters, f => Assert.Contains((f.Cell.X, f.Cell.Y),
+                f.Team == 0 ? placement.Players : placement.Monsters));
+            Assert.All(placement.Players.Concat(placement.Monsters), pos =>
+                Assert.NotNull(field.At(pos.X, pos.Y)));
+            Assert.All(field.All, c => Assert.Equal(placement.Room, plan.RoomOf(new Place(901, c.X, c.Y, c.Altitude))));
+        }
+    }
+
+    [Fact]
     public void Both_Ratacombes_groups_fit_their_rooms_with_six_players()
     {
         if (MapTests.Client is not { } folder) return;

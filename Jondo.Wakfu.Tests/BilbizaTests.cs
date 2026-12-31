@@ -10,6 +10,39 @@ namespace Jondo.Wakfu.Tests;
 public sealed class BilbizaTests
 {
     [Theory]
+    [InlineData(0, 1, 1, 0, false)]
+    [InlineData(1, 0, 1, 0, false)]
+    [InlineData(1, 1, 0, 0, false)]
+    [InlineData(1, 1, 1, 1, false)]
+    [InlineData(1, 1, 1, 0, true)]
+    public void Waterproof_chest_requires_the_show_and_a_missing_amulet(int won, int completed, int running, int count, bool visible)
+    {
+        var folder = new WakfuSettings().ContentFolder;
+        var people = NpcContent.Load(folder);
+        var reveal = Assert.Single(people.Reveals, r => r.World == 554 && r.Element == 27669);
+        var use = Assert.Single(people.Touches, t => t.World == 554 && t.Element == reveal.Element);
+        Assert.Equal(reveal.When, use.When);
+        Assert.Equal(visible, Criterion.Holds(use.When, (name, args) => name switch
+        {
+            "getachievementvariable" => won,
+            "isachievementcomplete" when args[0].Number == 1272 => completed,
+            "isachievementrunning" when args[0].Number == 3229 => running,
+            "getitemquantity" when args[0].Number == 21599 => count,
+            _ => throw new InvalidOperationException(name)
+        }));
+        Assert.Equal(1, use.Deed.Gives[21599]);
+        Assert.True(use.Deed.OnlyMissing);
+        var retry = Assert.Single(people.Snares, s => s.World == 554 && s.Arriving);
+        Assert.Equal(1, retry.Deed.Then!.Won!.Notes["gelaxWon"]);
+        Assert.Empty(retry.Deed.Then.Won.All.SelectMany(d => d.Goals));
+        var quests = QuestContent.Load(folder);
+        Assert.Empty(quests.Goals[6757].Talk);
+        Assert.Empty(quests.Goals[6757].Items);
+        Assert.False(quests.Ends.ContainsKey(9723));
+        Assert.Equal(6757, quests.Ends[9724]);
+    }
+
+    [Theory]
     [InlineData(84, 527, 0, false)]
     [InlineData(85, 527, 0, true)]
     [InlineData(90, 458, 0, false)]
@@ -48,7 +81,7 @@ public sealed class BilbizaTests
             Assert.Empty(goal.Kill);
             var condition = $"IsAchievementRunning({1270 + i})";
             Assert.Equal(condition, stages[2400 + i].When);
-            var host = Assert.Single(people.Npcs, n => n.World == 554 && n.Kind == 2528 && n.When == condition);
+            var host = Assert.Single(people.Npcs, n => n.World == 554 && n.Kind == 2528 && (n.When == condition || i == 2 && n.When.StartsWith(condition + " or ", StringComparison.Ordinal)));
             Assert.Equal(-12 + 54 * i, host.X);
         }
         Assert.Equal(0, stages[2400].Notes["bilbyPlatine"]);
@@ -94,7 +127,10 @@ public sealed class BilbizaTests
             Assert.Empty(boss.Lost!.All.SelectMany(d => d.Goals));
             Assert.Equal(new[] { 1575, 12586 }, boss.Won!.Scene);
             Assert.Equal(2402, Assert.Single(boss.Won.Then!.Goals));
-            Assert.Equal(new[] { 553, 15, -43, -20 }, boss.Won.Then.Travel);
+            Assert.Equal(1, boss.Won.Then.Notes["gelaxWon"]);
+            Assert.Equal(new[] { 553, 15, -43, -20 }, boss.Won.Then.Instead!.Travel);
+            Assert.Empty(boss.Won.Then.Travel);
+            Assert.Equal(2402, Assert.Single(boss.Won.Then.Instead.Goals));
         }
     }
 
