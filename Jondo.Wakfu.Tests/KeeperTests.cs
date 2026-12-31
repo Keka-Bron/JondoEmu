@@ -25,7 +25,7 @@ public sealed class KeeperTests
         Assert.True(keepers.Count > territories.All.Select(each => each.Protector.Id).Distinct().Count() * 9 / 10);
         var residents = new Residents(Content, null!, _ => { });
         residents.UseTerritories(territories, maps, keepers);
-        Assert.DoesNotContain(residents.Everybody, npc => npc.World == Astrub && npc.Kind is >= 4862 and <= 4865);
+        Assert.DoesNotContain(residents.Everybody, npc => npc.World == Astrub && npc.Kind is >= 4862 and <= 4865 && npc.When.Length == 0); // the captured one is there for Al Howin
         foreach (var (world, protector) in territories.All)
             if (keepers.TryGetValue(protector.Id, out int kind) && world == Astrub)
                 Assert.Single(residents.Everybody, npc => npc.World == world && npc.Kind == kind && npc.When.Length == 0

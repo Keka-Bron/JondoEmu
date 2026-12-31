@@ -254,12 +254,16 @@ public sealed record NpcContent(IReadOnlyList<Npc> Npcs, IReadOnlyDictionary<int
     public static IReadOnlyList<string> Stories(string contentFolder) =>
         Path.Combine(contentFolder, "stories") is var folder && Directory.Exists(folder) ? [.. Directory.GetFiles(folder, "*.json").Order(StringComparer.Ordinal)] : [];
 
+    /// <summary>All the files that say who is where and what follows a reply, in the order they are read: the first that says something is the one heard.</summary>
+    public static IReadOnlyList<string> Files(string contentFolder) =>
+        [.. ((string[])[Path.Combine(contentFolder, "npcs.json"), .. Stories(contentFolder), Path.Combine(contentFolder, "quest_npcs.json")]).Where(File.Exists)];
+
     /// <summary>What the emulator ships, the people of the quests with the others; without it there is simply nobody.</summary>
     public static NpcContent Load(string contentFolder)
     {
         var all = new NpcContent([], new Dictionary<int, int>(), []);
-        foreach (string file in (string[])[Path.Combine(contentFolder, "npcs.json"), .. Stories(contentFolder), Path.Combine(contentFolder, "quest_npcs.json")])
-            if (File.Exists(file) && Read(file) is var more)
+        foreach (string file in Files(contentFolder))
+            if (Read(file) is var more)
                 all = new NpcContent([.. all.Npcs, .. (more.Npcs ?? []).Where(npc => !all.Npcs.Any(npc.IsWhere))], all.Replies.Concat((more.Replies ?? new Dictionary<int, int>()).Where(each => !all.Replies.ContainsKey(each.Key))).ToDictionary(), [.. all.Endings, .. more.Endings ?? []])
                 {
                     Deeds = all.Deeds.Concat(more.Deeds.Where(each => !all.Deeds.ContainsKey(each.Key))).ToDictionary(), Welcomes = [.. all.Welcomes, .. more.Welcomes],

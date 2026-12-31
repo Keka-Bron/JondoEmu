@@ -103,6 +103,39 @@ public sealed class StoryTests
         Assert.True(lost.Length == 0, string.Join(Environment.NewLine, lost));
     }
 
+    /// <summary>The first file that says it wins, whatever the others say, so two that disagree hide a mistake: a talk that goes astray, or a quest nobody can finish.
+    /// What follows a reply holds in every state; what depends on something is told by a deed with its condition, and no reply is in two files then either.</summary>
+    [Fact]
+    public void No_two_files_say_different_things_of_the_same_reply()
+    {
+        string[] Disagreeing(string what, IEnumerable<(string File, IReadOnlyDictionary<int, int>? Says)> files) =>
+            [.. files.SelectMany(each => (each.Says ?? new Dictionary<int, int>()).Select(pair => (each.File, Reply: pair.Key, To: pair.Value))).GroupBy(each => each.Reply).Where(all => all.Select(each => each.To).Distinct().Count() > 1)
+                .Select(all => $"{what} of reply {all.Key}: {string.Join(", ", all.Select(each => $"{each.To} in {Path.GetFileName(each.File)}"))}")];
+
+        QuestContent QuestsOf(string file) => System.Text.Json.JsonSerializer.Deserialize<QuestContent>(File.ReadAllText(file), System.Text.Json.JsonSerializerOptions.Web)!;
+        string[] wrong =
+        [
+            .. Disagreeing("next words", NpcContent.Files(Shipped).Select(file => (file, (IReadOnlyDictionary<int, int>?)NpcContent.Read(file).Replies))),
+            .. Disagreeing("goal", NpcContent.Stories(Shipped).Select(file => (file, (IReadOnlyDictionary<int, int>?)QuestsOf(file).Ends))),
+            .. Disagreeing("quest", NpcContent.Stories(Shipped).Select(file => (file, (IReadOnlyDictionary<int, int>?)QuestsOf(file).Starts))),
+        ];
+        Assert.True(wrong.Length == 0, string.Join(Environment.NewLine, wrong));
+    }
+
+    /// <summary>Conversations that went to the words of somebody else, or on after a refusal.</summary>
+    [Theory]
+    [InlineData(5252, 0)] // "No, sorry, other things to do" to the Wa Wabbit
+    [InlineData(6348, 2647)] // the loot of the Skrammerzell House, not the purses of Trickree Street
+    [InlineData(6349, 2648)]
+    [InlineData(10201, 4059)] // Bay Toven speaks of Morfor, not the fisherman
+    [InlineData(10204, 4061)]
+    [InlineData(10808, 4413)] // Katrina gets her souls and does not speak of a chef in Sufokia
+    [InlineData(10863, 4448)] // Billon Stroud, and then Synosore
+    [InlineData(10928, 4449)]
+    [InlineData(12694, 5407)] // Badd'Luk hears that Vaal'Enthia has been beaten
+    [InlineData(14422, 6534)] // Laura goes on about the Ebony Dofus instead of beginning again
+    public void A_reply_is_answered_by_who_hears_it(int reply, int next) => Assert.Equal(next, NpcContent.Load(Shipped).Replies[reply]);
+
     [Fact]
     public void Everything_the_stories_name_is_in_the_client()
     {

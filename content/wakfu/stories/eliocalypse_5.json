@@ -1,7 +1,7 @@
 {
   "about": "Ours: Eliocalypse chapter 5. Juspark's talk and Rushu's Palace; the pacts, rift fights and other-world elements of Reminiscence are left out.",
   "npcs": [
-    {"name": "Otomai", "kind": 4273, "world": 1124, "x": -2, "y": -57, "altitude": 24, "direction": 3, "dialog": 7211, "dialogs": [3862, 3859, 3966, 3849, 5460, 5763], "says": [{"dialog": 5460, "when": "IsAchievementRunning(4997) and IsAchievementObjectiveComplete(10290) and not IsAchievementObjectiveComplete(10523)"}]},
+    {"name": "Otomai", "kind": 4273, "world": 1124, "x": -2, "y": -57, "altitude": 24, "direction": 3, "dialog": 7211, "dialogs": [3862, 3859, 3966, 3849, 5763]},
     {"name": "Juspark", "kind": 5256, "world": 1297, "x": -5, "y": -21, "altitude": 0, "direction": 3, "dialog": 5045, "dialogs": []},
     {"name": "Rushu, in his palace", "kind": 5763, "world": 1391, "x": -40, "y": 6, "altitude": -4, "direction": 3, "dialog": 5609, "says": [{"dialog": 6268, "when": "IsAchievementRunning(4996) and IsAchievementObjectiveComplete(10349) and not IsAchievementObjectiveComplete(11176)"}]}
   ],
