@@ -95,7 +95,14 @@ public sealed partial class Dofus2FightOptionsTests
         await seat.DoAsync(new GameContextReadyMessage());
         await seat.DoAsync(new GameFightReadyMessage { IsReady = true });
         fight.Give([Dofus2Challenges.Gift]);
-        var stacked = One<ChallengeDungeonStackedBonusMessage>(await EndAsync(fight, seat));
+        var heard = await EndAsync(fight, seat);
+        // It is told after the end itself, with what the player gets in between.
+        for (int i = 0; i < 100 && !heard.OfType<ChallengeDungeonStackedBonusMessage>().Any(); i++)
+        {
+            await Task.Delay(100);
+            heard.AddRange(await seat.HeardAsync());
+        }
+        var stacked = One<ChallengeDungeonStackedBonusMessage>(heard);
         Assert.Equal((uint)dungeon.Id, stacked.DungeonId);
         Assert.Equal(((uint)fight.ChallengeBonus, (uint)fight.ChallengeBonus), (stacked.XpBonus, stacked.DropBonus));
         Assert.True(stacked.XpBonus > 0);
