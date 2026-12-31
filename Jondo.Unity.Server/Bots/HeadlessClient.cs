@@ -210,8 +210,8 @@ namespace Jondo.Unity.Server.Bots
         /// <summary>Explicit test-route injection only. Automated messages go through the selected codec.</summary>
         public Task SendRawAsync(string op, byte[]? payload = null)
         {
-            if (RawMessages.Available)
-                return WriteFrameAsync(RawMessages.Ask(op, payload ?? [], -1) ?? throw new InvalidOperationException($"{op} is not in this client's dictionary"));
+            // By the 3.6 letters where this client's dictionary has them; anything else goes as it is written.
+            if (RawMessages.Available && RawMessages.Ask(op, payload ?? [], -1) is { } translated) return WriteFrameAsync(translated);
             var any = Pb.New().Str(1, ConnectionProtocol.UriPrefix + op);
             if (payload != null && payload.Length > 0) any.Bytes(2, payload);
             return WriteFrameAsync(Pb.New().Msg(2, Pb.New().Bytes(1, any.Build()).Var(2, -1)).Build());
