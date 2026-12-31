@@ -958,7 +958,8 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
                     Value = amount, Source = scene.State, From = scene.From, EndsWithTurn = effect.EndsWithTurn, Level = scene.Level,
                     // A mark of a state is told even without a picture, in a group too: the sheet of a fighter lists its states by what is active of them.
                     // What has a picture is told for it: it is the row that draws the ring under who is stabilized, and not its state.
-                    Shown = (effect.IsPictured || effect.Action == EffectAction.Nothing && (effect.Script > 0 || scene.State is not null)
+                    // How little health can be left is told even of what somebody is from the start, or the client goes on counting down to nothing.
+                    Shown = effect.Action == EffectAction.LeastHealth && target.Who.Kind != ActorKind.Ground || (effect.IsPictured || effect.Action == EffectAction.Nothing && (effect.Script > 0 || scene.State is not null)
                         || effect.Action == EffectAction.Property && (FightProperty.IsForWalking(amount) || FightProperty.IsForSeeing(amount))) && !scene.IsOwn && target.Who.Kind != ActorKind.Ground,
                 });
                 return 0;
@@ -1158,7 +1159,8 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
                 (float first, float each) = effect.Values.Count >= 10 ? (Exact(8, 0), Exact(9, 1)) : (0, 1);
                 return (int)MathF.Floor(first + each * (leveled.Who.Level * Says(7, 100) / 100));
             case EffectAction.GroupByState:              // without the state only what it begins with is left, when there is such a number
-                return Who(7) is { } holder && (granted?.Invoke(holder, Says(6, 0)) ?? holder.InState(Says(6, 0))?.Level) is > 0 and var level
+                // What acts by itself from the ground looks at its own: a vestige of Rushu gives whoever takes it a state of the level that it has got to.
+                return (Says(7, 0) == 1 && scene.Doer.InState(Says(6, 0)) is not null ? scene.Doer : Who(7)) is { } holder && (granted?.Invoke(holder, Says(6, 0)) ?? holder.InState(Says(6, 0))?.Level) is > 0 and var level
                     ? (int)MathF.Floor(Says(9, 0) + Exact(8, 1) * level)
                     : effect.Values.Count >= 10 ? Says(9, 0) : null;
             case EffectAction.GroupByStat when Who(7) is { } able:

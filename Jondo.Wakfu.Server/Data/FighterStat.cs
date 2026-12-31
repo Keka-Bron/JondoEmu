@@ -69,6 +69,9 @@ public enum FighterStat
     BreezeSpent = 112,
     BreezeGiven = 113,
     HealsPerformed = 114,
+
+    /// <summary>What there is more, in hundredths, of the luck of what is left. The stasis and the waves of a rift give it too, and those we count by themselves.</summary>
+    DropRate = 116,
     OuginakResource = 117,
 
     /// <summary>What the potions of experience and of loot add, in hundredths, to what is won in a fight.</summary>

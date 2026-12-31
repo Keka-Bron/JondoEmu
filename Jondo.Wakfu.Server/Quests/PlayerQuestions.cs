@@ -16,6 +16,8 @@ public sealed class PlayerQuestions(WakfuConnection client, QuestBook book, Ques
     private int? StateOf(int id) => Hero is { } hero ? LastingOf(hero.Character.Id).Where(each => each.State == id).Select(each => (int?)each.Level).FirstOrDefault()
         : client.States.TryGetValue(id, out var state) ? state.Level : null;
 
+    /// <summary>Whether it is of a guild, which a hero may be without whoever leads it.</summary>
+    internal bool InGuild { get; init; } = client.Guild.Id != 0;
     internal Func<bool> OgrestDown { get; init; } = () => false;
     public Func<int, int> CraftLevel { get; init; } = _ => 0;
 
@@ -165,7 +167,7 @@ public sealed class PlayerQuestions(WakfuConnection client, QuestBook book, Ques
             "getcraftlevel" => CraftLevel(first),
             "isknownrecipe" => Yes(given.Count > 1 && KnowsRecipe((int)given[1].Number)),
             "hasemote" => Yes(HasEmote(first)),
-            "isinguild" => Yes(client.Guild.Id != 0),
+            "isinguild" => Yes(InGuild),
             "isinfight" => Yes(IsFighting()),
             "isinranch" => Yes(IsInRanch()),
             "canbuildbridge" => Yes(CanBridge(first)),

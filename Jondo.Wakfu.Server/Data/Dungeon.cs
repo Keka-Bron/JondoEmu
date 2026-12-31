@@ -8,6 +8,18 @@ public sealed record Dungeon(int Id, int Level, long Entry, long World, int Room
     /// <summary>Whether whoever goes in chooses how hard it is.</summary>
     public bool HasStasis { get; init; }
 
+    /// <summary>
+    /// Whether it is always played for the competition, whatever is asked for: the box is ticked in the window of its door and cannot be changed. So are the
+    /// bosses on their own and the dungeons for three.
+    /// </summary>
+    public bool AlwaysCompetitive { get; init; }
+
+    /// <summary>
+    /// Those whose boss is only scored, by the list that the client has of them in its code (eZe): it does not ask how hard they are to be, which is always the
+    /// second level of stasis, and nobody is lowered in them.
+    /// </summary>
+    public bool IsScored => Id is 131 or 219 or 181 or 203 or 204 or 206 or (>= 220 and <= 225);
+
     // The layout and the scaling profile can differ, e.g. Nox is a standalone fight with short dungeon scaling.
     public string StasisTooltip { get; init; } = "";
 
@@ -37,14 +49,13 @@ public sealed record Dungeon(int Id, int Level, long Entry, long World, int Room
         row.Short();
         long entry = row.Long();
         long[] worlds = row.Many(row.Long);
-        bool stasis = row.Bool();
-        row.Bool();
+        bool stasis = row.Bool(), always = row.Bool();
         row.Bool();
         row.Ints();
         row.Int();
         string tooltip = row.Text();
         int rooms = row.Short();
         row.Int();
-        return new Dungeon(id, level, entry, worlds.Length > 0 ? worlds[0] : 0, rooms, row.Ints()) { HasStasis = stasis, StasisTooltip = tooltip };
+        return new Dungeon(id, level, entry, worlds.Length > 0 ? worlds[0] : 0, rooms, row.Ints()) { HasStasis = stasis, AlwaysCompetitive = always, StasisTooltip = tooltip };
     }
 }

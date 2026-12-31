@@ -66,7 +66,7 @@ public readonly record struct MonsterAction(int Id, int Kind, string When, bool 
 /// <summary>A kind of monster, as the client's own table has it.</summary>
 public sealed record Monster(int Id, int Family, int MinLevel, int MaxLevel)
 {
-    private const int CannotBeAttacked = 13;
+    private const int CannotBeAttacked = 13, Ultimate = 49;
 
     /// <summary>What it has at its lowest level.</summary>
     /// <summary>The level of those that are as strong as whoever they meet.</summary>
@@ -115,6 +115,9 @@ public sealed record Monster(int Id, int Family, int MinLevel, int MaxLevel)
 
     /// <summary>How many cells it takes on each side of its own: the big ones are a square of nine or more.</summary>
     public int Radius { get; init; }
+
+    /// <summary>Whether it is an ultimate boss: no sidekick comes to a fight with one, by what the client says of them.</summary>
+    internal bool IsUltimate => WorldProperties.Contains(Ultimate);
 
     public bool CanBeAttacked => !WorldProperties.Contains(CannotBeAttacked);
 

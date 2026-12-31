@@ -34,7 +34,7 @@ public sealed partial class SqliteFeats : IWakfuFeats
             SELECT Id, Stasis, At, Turns, BossTurns, Members, COALESCE(Score,0)
             FROM WakfuFeats LEFT JOIN WakfuOgrestRuns ON Feat = Id
             WHERE Dungeon = $0 AND At >= $1 AND At < $2 AND (Dungeon <> 131 OR Score > 0)
-            ORDER BY Score DESC, CASE WHEN Dungeon = 131 THEN At END, Stasis DESC, Turns, BossTurns, At, Id
+            ORDER BY Score DESC, CASE WHEN Score > 0 THEN At END, Stasis DESC, Turns, BossTurns, At, Id
             """, dungeon, from.ToUnixTimeMilliseconds(), until.ToUnixTimeMilliseconds());
         using SqliteDataReader row = command.ExecuteReader();
         List<DungeonFeat> all = [];
@@ -83,11 +83,12 @@ public sealed partial class SqliteFeats : IWakfuFeats
         using SqliteCommand command = Command(db, "INSERT INTO WakfuFeats (Dungeon, Stasis, At, Turns, BossTurns, Members) VALUES ($0, $1, $2, $3, $4, $5) RETURNING Id",
             feat.Dungeon, feat.Stasis, feat.At.ToUnixTimeMilliseconds(), feat.Turns, feat.BossTurns, JsonSerializer.Serialize(feat.Members));
         feat = feat with { Id = (long)command.ExecuteScalar()! };
-        if (feat.Dungeon == 131 && feat.Score > 0)
+        if (feat.Score > 0)
         {
             using var score = Command(db, "INSERT INTO WakfuOgrestRuns VALUES ($0,$1)", feat.Id, feat.Score);
             score.ExecuteNonQuery();
-            RecordScores(db, [.. feat.Members.Select(m => m.Character)], feat.Score, feat.At);
+            if (feat.Dungeon == 131)                     // the bar of the month is of Ogrest alone
+                RecordScores(db, [.. feat.Members.Select(m => m.Character)], feat.Score, feat.At);
         }
         foreach (FeatMember member in feat.Members)
         {

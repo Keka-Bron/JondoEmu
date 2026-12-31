@@ -97,15 +97,26 @@ public sealed class GuildEconomyTests
         Assert.Equal(7500, next.EarnedThisWeek);
     }
 
-    [Fact]
-    public void Outsiders_and_duplicates_do_not_count_as_guild_partners()
+    /// <summary>"Winning a fight: 2 points/person", and for the boss of a dungeon ten more, or fifteen when the whole group is of the guild.</summary>
+    [Theory]
+    [InlineData(new long[] { 1 }, 0, 2)]
+    [InlineData(new long[] { 1 }, 60, 12)]
+    [InlineData(new long[] { 1, 1, 3 }, 60, 12)]
+    [InlineData(new long[] { 1, 2, 3 }, 60, 24)]
+    [InlineData(new long[] { 1, 2 }, 60, 34)]
+    [InlineData(new long[] { 3 }, 60, 0)]
+    public void Each_member_earns_for_a_fight_and_more_for_a_boss(long[] who, int boss, int all)
     {
-        var guild = Group();
-        Assert.Same(guild, guild.Victory([(1, 10), (1, 10), (3, 10)], 10, Sunday));
-        var next = guild.Victory([(1, 100), (2, 101)], 50, Sunday);
-        Assert.Equal(16, next.Member(1)!.Points);
-        Assert.Equal(2, next.Member(2)!.Points);
-        Assert.Equal(18, next.TotalPoints);
+        Guild next = Group().Victory(who.Select(id => (id, 60)), boss, Sunday);
+        Assert.Equal((all, all), (next.TotalPoints, next.Members.Sum(member => member.Points)));
+        Assert.All(next.Members.Where(member => member.Points > 0), member => Assert.Equal(all / who.Distinct().Count(id => id < 3), member.Points));
+    }
+
+    [Fact]
+    public void A_boss_too_far_from_the_level_of_somebody_is_only_another_fight_for_it()
+    {
+        var next = Group().Victory([(1, 100), (2, 101)], 50, Sunday);
+        Assert.Equal((17, 2), (next.Member(1)!.Points, next.Member(2)!.Points));
     }
 
     [Theory]

@@ -215,7 +215,8 @@ public sealed class SteleTests : IAsyncLifetime
             await client.SayAsync("VicinityChatRequest", WorldChannel, new WireWriter().Text($".item {item} {quantity}").ToArray());
             await client.WaitForItemAsync();
             WakfuConnection side = _server.Parts.Population.Everybody().Single();
-            Assert.False(side.Run!.Competitive);
+            Assert.True(side.Run!.Competitive);          // the client has it ticked for good for the dungeons for three
+            side.Run = side.Run with { Competitive = false };
             await client.SayAsync("SteleRequest", WorldChannel, new WireWriter().Long(free).Short(1).Int(stele.Trials[0].Id).Short(1).Int(stele.Tiers[0].Choose[0].Id).ToArray());
             Assert.Equal((free, true), Active(await client.WaitForAsync("SteleSheet")));
             Assert.Equal((free, 0), (side.Run!.Stele!.Id, side.Belongings!.Count(item)));

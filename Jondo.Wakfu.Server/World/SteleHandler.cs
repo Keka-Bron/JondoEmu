@@ -11,6 +11,9 @@ public sealed record AwakeStele(int Id, IReadOnlyList<SteleTrial> Trials, IReadO
     internal int Extras { get; init; }
     internal static int BonusOf(int item) => item is >= 31676 and <= 31679 ? 10 * (item - 31675) : 0;
     internal int Bonus => Rewards.Sum(reward => BonusOf(reward.Item));
+
+    /// <summary>How many of its steps have been reached by how hard it is made.</summary>
+    internal int Tiers { get; init; }
     internal IEnumerable<SteleReward> Drops => Rewards.Where(reward => BonusOf(reward.Item) == 0);
 }
 
@@ -98,7 +101,7 @@ public sealed class SteleHandler(ItemHandler items, Travels travels, Population 
         }
         return chosen.Count == asked.Rewards.Count ? new AwakeStele(stele.Id, trials, rewards)
         {
-            Extras = chosen.Count - tiers.Count(tier => tier.Choose.Count > 0),
+            Tiers = tiers.Length, Extras = chosen.Count - tiers.Count(tier => tier.Choose.Count > 0),
         } : null;
     }
 

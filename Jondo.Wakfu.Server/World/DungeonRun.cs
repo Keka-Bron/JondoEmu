@@ -19,10 +19,14 @@ public sealed record DungeonRun(Dungeon Dungeon, int Level = Stasis.Normal, bool
 
     /// <summary>The run of somebody that goes in, with what it asked for.</summary>
     public static DungeonRun? Into(Dungeon? dungeon, int stasis, bool competitive) => dungeon is null ? null
-        : new(dungeon, dungeon.HasStasis ? Stasis.Clamp(stasis) : Stasis.Normal, dungeon.HasStasis && competitive);
+        : new(dungeon, dungeon is { HasStasis: true, IsScored: false } ? Stasis.Clamp(stasis) : Stasis.Normal,
+            dungeon.HasStasis && (competitive || dungeon.AlwaysCompetitive || dungeon.IsScored));
+
+    /// <summary>The level that whoever is above it is lowered to; 0 is that nobody is.</summary>
+    private int Ceiling => Competitive && !Dungeon.IsScored ? Dungeon.HighestLevel : 0;
 
     /// <summary>The level somebody plays at in it.</summary>
-    public int LevelOf(int level) => Competitive ? Math.Min(level, Dungeon.HighestLevel) : level;
+    public int LevelOf(int level) => Ceiling is > 0 and var most ? Math.Min(level, most) : level;
 
     public long[] Team { get; init; } = [];
     public bool Unranked { get; init; }
@@ -36,13 +40,13 @@ public sealed record DungeonRun(Dungeon Dungeon, int Level = Stasis.Normal, bool
 
     internal static bool MayChange(IEnumerable<DungeonRun> runs, int level) =>
         level is >= Stasis.Easy and <= Stasis.Highest &&
-        runs.All(run => run.Dungeon.HasStasis && (!run.Begun || level <= run.Level));
+        runs.All(run => run.Dungeon is { HasStasis: true, IsScored: false } && (!run.Begun || level <= run.Level));
 
     public DungeonRun Changed(int stasis) =>
-        !Dungeon.HasStasis || (Begun && stasis > Level) ? this : this with { Level = Stasis.Clamp(stasis) };
+        !Dungeon.HasStasis || Dungeon.IsScored || (Begun && stasis > Level) ? this : this with { Level = Stasis.Clamp(stasis) };
 
-    public PlaceDifficulty Sheet => new(MaxLevel: Competitive ? Dungeon.HighestLevel : 0, Level: Level)
+    public PlaceDifficulty Sheet => new(MaxLevel: Ceiling, Level: Level)
     {
-        Available = Dungeon.HasStasis, CanBeRaised = !Begun,
+        Available = Dungeon is { HasStasis: true, IsScored: false }, CanBeRaised = !Begun,
     };
 }

@@ -221,7 +221,7 @@ public sealed class CommunityTests
     }
 
     [Fact]
-    public void The_client_shares_out_the_score_of_a_team_and_what_Ogrest_leaves_goes_by_each_share()
+    public void The_client_shares_out_the_score_of_a_team_and_what_Ogrest_leaves_goes_by_the_score()
     {
         LadderMember Member(long id) => new(id, 8, 0, "Member" + id, true);
         WireReader page = Sent(new LadderEntered(new LadderTeam(1, 0, 131, LadderTime.ThisMonth, 2, DateTimeOffset.UnixEpoch, 20, 20, [Member(1), Member(2), Member(3)]) { Score = 1000000 }));

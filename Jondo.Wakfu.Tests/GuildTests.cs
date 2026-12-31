@@ -105,9 +105,9 @@ public sealed class GuildTests : IAsyncLifetime
             Assert.Equal((firstId, dungeon), (begun.Long(), begun.Int()));
             WakfuConnection side = _server.Parts.Population.Everybody().Single(each => each.Character!.Id == firstId);
             var quests = _server.Parts.Quests;
-            await quests.ClearedAsync(side, 5, false, false, new FightFacts { GuildDungeon = false });
+            await quests.ClearedAsync(side, 5, false, false, new FightFacts { Levels = new Dictionary<long, int> { [firstId] = 100 }, Boss = 49 });
             Assert.False(side.Quests!.Finished.ContainsKey(dungeon));
-            await quests.ClearedAsync(side, 5, false, false, new FightFacts { GuildDungeon = true });
+            await quests.ClearedAsync(side, 5, false, false, new FightFacts { Levels = new Dictionary<long, int> { [firstId] = 100 }, Boss = 50 });
             int afterBoss = _store.Storage.Guilds.All().Single().Points;
             Assert.True(afterBoss >= 20);
 
@@ -121,13 +121,14 @@ public sealed class GuildTests : IAsyncLifetime
             await StartDaily(1390);
             var original = side.Guild;
             side.Guild = original with { Id = original.Id + 1 };
-            await quests.BeatenAsync(side, [1], new FightFacts { GuildKills = 1 });
+            FightFacts Beating(int near, int far) => new() { Levels = new Dictionary<long, int> { [firstId] = 100 }, Beaten = [.. Enumerable.Repeat(65, near), .. Enumerable.Repeat(136, far)] };
+            await quests.BeatenAsync(side, [1], Beating(1, 0));
             Assert.Equal(0, side.Quests.Variables.GetValueOrDefault("nbGuildMonsterKilled"));
             side.Guild = original;
-            await quests.BeatenAsync(side, [.. Enumerable.Repeat(1, 10)], new FightFacts { GuildKills = 9 });
+            await quests.BeatenAsync(side, [.. Enumerable.Repeat(1, 10)], Beating(9, 1));
             Assert.Equal(9, side.Quests.Variables["nbGuildMonsterKilled"]);
             Assert.False(side.Quests.Finished.ContainsKey(1389));
-            await quests.BeatenAsync(side, [1, 1], new FightFacts { GuildKills = 2 });
+            await quests.BeatenAsync(side, [1, 1], Beating(2, 0));
             Assert.True(side.Quests.Finished.ContainsKey(1389));
             var recipe = new Jondo.Wakfu.Server.Data.Recipe(1, 1, 10, 1, 0) { Products = [(4278, 10)] };
             await quests.MadeAsync(side, recipe, 46);

@@ -92,6 +92,10 @@ public sealed partial class Fight
         }
         amount = InLesson(caster, target, amount);
         int taken = target.Hurt(amount, effect.Has(EffectMark.ThroughArmor));
+        // The client is told the whole blow, and keeps by itself the health that cannot be taken (fju.of): so it still counts, and sets off what it does, at one.
+        bool scores = target == Scored;
+        if (scores)
+            (taken, Score) = (amount, Score + amount);
         if (taken > 0 && DefendingMilo && target.Alive && target.Who.Breed == 4152
             && target.Castable.FirstOrDefault(s => s.Id == 5828) is { } work)
             new SpellRun(this, work).TakeState(target, 4489, 1);
@@ -99,6 +103,8 @@ public sealed partial class Fight
         // to what there was room for (fbH.fSe), and so does Heal. Whoever something keeps alive loses only what is told.
         if (taken > 0)
             Show(caster, target, effect, target.Alive ? taken : amount);
+        if (scores)
+            ShowScore();
         if (!target.Alive && _patient != null && _zones.Find(z => z.Row.Id == 630 && z.Body == target) is { } barrel)
             BreakBarrel(barrel);
         else if (!target.Alive && target.Who.Kind == ActorKind.Ground)

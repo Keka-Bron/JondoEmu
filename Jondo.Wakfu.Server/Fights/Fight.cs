@@ -167,11 +167,35 @@ public sealed partial class Fight
 
     internal static bool SoloEncounter(MonsterGroup? group) =>
         group is { Ordeal.IsLesson: true } or { Area.World: 954, Monsters: [{ Kind.Id: 3603 }] };
-    internal Fighter? Ogrest => DungeonRun?.Dungeon.Id == 131
-        ? _fighters.FirstOrDefault(f => f.Team == 1 && f.Summoner == null && f.Who.Breed == 4378) : null;
 
-    /// <summary>What each player has got against Ogrest, once they have stood their ground; what it leaves goes by that.</summary>
-    internal long Score { get; set; }
+    /// <summary>What it is about when its boss is one that is only scored, and that boss.</summary>
+    internal Contest? Contest => DungeonRun is { } run ? Contest.Of(run.Dungeon.Id) : null;
+    internal Fighter? Scored => Contest is { } contest ? _fighters.Find(f => f.Team == 1 && f.Summoner == null && f.Who.Breed == contest.Boss) : null;
+
+    /// <summary>All that has been done to that boss, by everybody together: the number that the client shows as the score.</summary>
+    internal long Score { get; private set; }
+
+    private void ShowScore(bool again = false)
+    {
+        if (Contest is { } contest && Scored is { } boss)
+            Tell(new SceneMoment(contest.Scene, again || contest.Counts == 0 ? contest.Shows : contest.Counts, [.. contest.Told(boss, _fighters, Score, _round)]));
+    }
+
+    /// <summary>What puts somebody in a state of the client, with its level.</summary>
+    internal Func<int, int, FightSpell>? Being { get; init; }
+
+    /// <summary>What the scene of the game's server puts on such a boss, and on those against it, as it begins.</summary>
+    private void OpenContest()
+    {
+        if (Contest is not { } contest || Scored is not { } boss || Being is not { } being)
+            return;
+        Fighter[] players = [.. _fighters.Where(f => f is { Team: 0, Summoner: null, Gone: false, Who.Kind: ActorKind.Player })];
+        foreach (var (onBoss, state, level) in contest.Opening(players.Select(f => f.Who.Level).DefaultIfEmpty().Max(), DungeonRun?.Stele?.Tiers ?? 0, _lots))
+            foreach (Fighter fighter in onBoss ? [boss] : players)
+                new SpellRun(this, being(state, level)).Stand(fighter);
+        if (contest.Scatters != 0 && boss.Who.Passives is [.., var rules] && rules.EffectOf(contest.Scatters) is { } scatter)
+            new SpellRun(this, rules with { Effects = [scatter] }).Go(boss, boss.Cell);
+    }
 
     internal DungeonRun? DungeonRun { get; init; }
 
@@ -968,6 +992,7 @@ public sealed partial class Fight
             foreach (FightSpell passive in fighter.Who.Passives)
                 if (fighter.Present && _puzzle is not { IsDance: true } and not { IsCitron: true })
                     new SpellRun(this, passive).Stand(fighter);
+        OpenContest();
         if (_puzzle is { IsCitron: true })
             OpenCitron();
         if (_puzzle is { Mark: > 0 } && _fighters[0].Who.Passives is [.., var game] && game.AreaOf(_puzzle.Mark) is { } mark)
@@ -1044,6 +1069,7 @@ public sealed partial class Fight
         AgeOfTheFallen();
         Tell(new FightActionsEnd(Id));
         Broadcast(FightEvent.RoundStart);
+        ShowScore(again: true);
         if (_round == 1 && _puzzle is { Kitchen: 1 })
             Tell(new SceneMoment(1719, 14916));
         // Joining before FightRound gives the new fighter a turn in the previous round on the client.
@@ -1154,6 +1180,8 @@ public sealed partial class Fight
         if (goesOn is not null)
             TakeAway(goesOn);
         _skippingTurn = false;
+        if (fighter == Scored)
+            ShowScore();
         Tell(new FightActionsEnd(Id));
         foreach (WakfuConnection player in PlayersOf().Where(player => !_absent.ContainsKey(player)))
             _toShow[player] = _toShow.GetValueOrDefault(player) + 1;
@@ -1355,7 +1383,7 @@ public sealed partial class Fight
             return false;
         // Resolve final round effects before deciding survival, without
         // creating another wave after the rift has expired.
-        bool expired = roundEnded && ((NextWave is not null && _round >= RiftRounds) || (_round >= 20 && Ogrest != null));
+        bool expired = roundEnded && ((NextWave is not null && _round >= RiftRounds) || (Contest is { } contest && Scored is { } boss && _round >= contest.RoundsWith(boss)));
         bool players = Standing(0);
         if (players && !expired)
         {
@@ -1377,6 +1405,8 @@ public sealed partial class Fight
     {
         _phase = FightPhase.Over;
         _step++;
+        if (Contest is { Hides: > 0 } shown)
+            Tell(new SceneMoment(shown.Scene, shown.Hides));
         SettleChallenges(won: winner == 0);
         LeaveBehind();
         ILookup<bool, Fighter> sides = _fighters.Where(fighter => fighter.Summoner is null).ToLookup(fighter => fighter.Team == winner && !fighter.Gone);

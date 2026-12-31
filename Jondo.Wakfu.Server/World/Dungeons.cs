@@ -47,6 +47,7 @@ public sealed class Dungeons
         _placements = Placement.Load(contentFolder);
         _vows = (told.AllAlive ?? []).ToDictionary(vow => vow.World);
         _laid = (told.Laid ?? []).ToLookup(thing => thing.World);
+        _stands = (told.Stands ?? []).ToDictionary(standing => standing.World);
         _edges = (told.Borders ?? []).ToDictionary(edge => edge.World);
         (_maps, _elements, _teleporters, _kinds) = (maps, new WorldElements(clientFolder), Teleporter.All(clientFolder), kinds);
         _byWorld = Dungeon.All(clientFolder).Values.Concat(told.Unlisted ?? []).Where(dungeon => dungeon.World != 0 && dungeon.Monsters.Count > 0)
@@ -61,7 +62,10 @@ public sealed class Dungeons
     /// <summary>The bosses that the client's lists leave out, by world.</summary>
     private readonly IReadOnlyDictionary<long, int> _bosses;
 
-    private sealed record Rooms(IReadOnlyList<Dungeon>? Unlisted, IReadOnlyList<Company>? Groups, IReadOnlyList<Company>? Drawn, IReadOnlyList<Edge>? Borders, IReadOnlyList<Vow>? AllAlive, IReadOnlyList<Thing>? Laid);
+    private sealed record Rooms(IReadOnlyList<Dungeon>? Unlisted, IReadOnlyList<Company>? Groups, IReadOnlyList<Company>? Drawn, IReadOnlyList<Edge>? Borders, IReadOnlyList<Vow>? AllAlive, IReadOnlyList<Thing>? Laid, IReadOnlyList<Standing>? Stands);
+
+    /// <summary>Where a boss waits, where the client says it: by its scenes, as a rule.</summary>
+    private sealed record Standing(long World, int X, int Y);
 
     /// <summary>What lies on the ground in the fight with a boss before anybody does anything.</summary>
     private sealed record Thing(long World, int Area, int X, int Y);
@@ -77,6 +81,7 @@ public sealed class Dungeons
 
     private readonly IReadOnlyDictionary<long, Edge> _edges;
     private readonly ILookup<long, Thing> _laid;
+    private readonly IReadOnlyDictionary<long, Standing> _stands;
 
     /// <summary>
     /// The rooms before that of the boss that only let go on whoever keeps everybody alive in them, with the moments of the client's scene that say so, that
@@ -102,7 +107,7 @@ public sealed class Dungeons
     /// <summary>What we say of them: those of an event, which are in the client's maps and have no row in its table of dungeons, and who is in each room.</summary>
     private static Rooms Told(string? contentFolder) =>
         (contentFolder is null || Path.Combine(contentFolder, "dungeons.json") is var file && !File.Exists(file) ? null
-            : JsonSerializer.Deserialize<Rooms>(File.ReadAllText(file), new JsonSerializerOptions(JsonSerializerDefaults.Web) { ReadCommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true })) ?? new Rooms(null, null, null, null, null, null);
+            : JsonSerializer.Deserialize<Rooms>(File.ReadAllText(file), new JsonSerializerOptions(JsonSerializerDefaults.Web) { ReadCommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true })) ?? new Rooms(null, null, null, null, null, null, null);
 
     private bool IsBossElsewhere(Dungeon dungeon, int kind) => _byWorld.Values.Any(other => other != dungeon && BossOf(other) == kind);
 
@@ -194,7 +199,7 @@ public sealed class Dungeons
                 bool last = room.Id == plan.Last && at == room.Groups - 1;
                 if (!last && others.Length == 0 && dungeon != Excavation)
                     continue;
-                Place spot = last ? spots[^1] : spots[at % spots.Count];
+                Place spot = last ? _stands.GetValueOrDefault(world) is { } told && CellNear(room, (told.X, told.Y)) is { } stand ? stand : spots[^1] : spots[at % spots.Count];
                 // Where the game's cells are known, the group stands among those of the monsters.
                 Placement? placement = placed.Length == 0 ? null : last ? placed[^1] : placed[at % placed.Length];
                 if (placement is not null && CellNear(room, placement.Middle) is { } start && CellNear(room, Placement.MiddleOf(placement.Monsters)) is { } among)

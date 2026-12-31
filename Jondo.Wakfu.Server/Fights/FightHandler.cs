@@ -159,7 +159,8 @@ public sealed partial class FightHandler(
     public Func<WakfuConnection, long, long, Task<(long Knew, long Learnt)>> FollowerEarnsAsync { get; set; } = (_, _, _) => Task.FromResult((0L, 0L));
 
     /// <summary>Somebody has beaten these kinds of monsters, that were of a group of the world or not.</summary>
-    internal Func<Challenger[], DungeonRun, int, long, Task>? OgrestVictory { get; set; }
+    /// <summary>A party has stood its ground against a boss that is only scored: in how many rounds, and all it has done to it.</summary>
+    internal Func<Challenger[], DungeonRun, int, long, Task>? Scored { get; set; }
     internal Func<IReadOnlyList<(long Character, int Level)>, int, Task> GuildVictory { get; set; } = (_, _) => Task.CompletedTask;
     internal Func<WakfuConnection[], IReadOnlyList<int>, MonsterGroup, Task> GroupBeaten { get; set; } = (_, _, _) => Task.CompletedTask;
 
@@ -315,6 +316,16 @@ public sealed partial class FightHandler(
     private Task In(WakfuConnection client, Func<Fight, Task> what) =>
         _fights.TryGetValue(client, out Fight? fight) ? what(fight) : Task.CompletedTask;
 
+    /// <summary>The bosses that are only scored are not attacked by a click: their client has something to do with them, "Fight", and leaves the rest to a scene.</summary>
+    internal async Task<bool> TryContestAsync(WakfuConnection client, long target, long action)
+    {
+        if (population.Monsters?.OfActor(target) is not { } group || Contest.Of(group.Area.Dungeon) is not { } contest || Fight.RunFor(group, client.Run) is null
+            || !group.Monsters.Any(m => m.Id == target && m.Kind.Id == contest.Boss && m.Kind.Actions.Any(a => a.Id == action && a is { Kind: MonsterAction.Script, When: "" })))
+            return false;
+        await AttackAsync(client, target);
+        return true;
+    }
+
     // The scythe and the summoner use a scenario action instead of FightAttackRequest.
     internal async Task<bool> TryCryptAttackAsync(WakfuConnection client, long target, long action)
     {
@@ -428,7 +439,7 @@ public sealed partial class FightHandler(
             await Hunts(client, group);
         var run = Fight.RunFor(group, client.Run);
         // The Black Crow joins the active character via Ush's round-start passive.
-        List<Challenger> friends = Fight.SoloEncounter(group) ? [] : [.. FollowersOf(client)];
+        List<Challenger> friends = Fight.SoloEncounter(group) ? [] : [.. FollowersOf(client).Where(each => MayCome(each, group))];
         if (character.Place.World == 953 && starts is { Count: 5 })
         {
             for (int i = 0; i < friends.Count; i++)
@@ -483,7 +494,7 @@ public sealed partial class FightHandler(
             clock, EndAsync, startsInPlace: starts is not null, placement: placement)
             { Log = log, Elsewhere = Ask, Bonuses = challengers.SpeedBonuses, BonusOf = challengers.SpeedBonus,
                 NestLesson = group.Area is { World: 728, Staged: true } && attacked.Kind.Id == Fight.NannyLarva ? challengers.NestLesson : null,
-                Against = group, StartedBy = group.After is null ? client : null, Border = challengers.BorderOf(group, arena.Border), Laid = challengers.LaidIn(group), DungeonRun = run, Challenges = challengers.Challenges, Watch = WatchOf(group) });
+                Against = group, StartedBy = group.After is null ? client : null, Border = challengers.BorderOf(group, arena.Border), Laid = challengers.LaidIn(group), DungeonRun = run, Being = challengers.BeingIn, Challenges = challengers.Challenges, Watch = WatchOf(group) });
     }
 
     /// <summary>A player fights somebody that was not about, and that goes again afterwards.</summary>
@@ -626,6 +637,8 @@ public sealed partial class FightHandler(
             await LookAsync(client);
     }
 
+    private static bool MayCome(Challenger follower, MonsterGroup? against) => follower.Companion == 0 || against?.Monsters.Any(each => each.Kind.IsUltimate) != true;
+
     /// <summary>Comes to the fight of somebody who is still taking place, on its side.</summary>
     private async Task JoinAsync(WakfuConnection client, long beside, int? invitedTo = null)
     {
@@ -647,7 +660,7 @@ public sealed partial class FightHandler(
                 // By the client's rule (fym), whoever leads that side has to be of its group: being let in is not enough.
                 if (fight.Kind != FightKind.Duel && await fight.LeaderAsync(beside) is { } first && first != client && !party.Contains(first))
                     await Acts(client, LawKind.JoinUngrouped);
-                foreach (Challenger follower in FollowersOf(client))
+                foreach (Challenger follower in FollowersOf(client).Where(each => MayCome(each, fight.Against)))
                     if (await fight.JoinAsync(follower, character.Id, _ => true) == 0)
                         _byFighter[follower.Id] = fight;
                 return;
@@ -762,6 +775,8 @@ public sealed partial class FightHandler(
         long owner = winner.Who.Companion != 0 && client.Character is { } player ? player.Id : winner.Id;
         AwakeStele? stele = boss != 0 ? run?.Stele : null;
         int better = (100 + Rules().DropBonusPercent) * (100 + Math.Max(0, winner.Stat(FighterStat.MoreLoot))) / 100;
+        if (fight.Contest is not null)
+            better = better * (100 + Math.Max(0, winner.Stat(FighterStat.DropRate))) / 100;
         long world = client.Character?.Place.World ?? 0;
         IEnumerable<(int Item, int Quantity)> ofThePlace = WorldLoots.Where(each => beaten.Any(monster => each.IsFor(world, monster.Level)) && Random.Shared.NextDouble() < each.Chance * better / 100)
             .SelectMany(each => each.List.Draw(Random.Shared));
@@ -857,14 +872,12 @@ public sealed partial class FightHandler(
         // Ours, and players like it better: out of a rift with all that was beaten in it, however it ends. In the game a party that falls
         // before the fortieth turn gets no loot and little experience.
         bool won = rift ? beaten.Count > 0 : group is not null && players.Any(fighter => fighter.Team == winner);
-        if (won && winner == 0 && fight.Ogrest is { Suffered: > 0 } boss
-            && (result.Rounds >= 20 || !boss.Alive))
+        if (won && winner == 0 && fight is { Contest: not null, Score: > 0 } && Scored is not null)
         {
             var party = fight.Fighters.Where(f => f.Team == 0 && f.Summoner == null && f.Who.Companion == 0).ToArray();
-            fight.Score = boss.Suffered / Math.Max(1, party.Length);
-            if (OgrestVictory != null && party.Length is > 0 and <= 6 &&
+            if (party.Length is > 0 and <= 6 &&
                 party.All(f => !f.Gone && f.Who.Client is { IsSimulated: false, Character: not null }))
-                await OgrestVictory([.. party.Select(f => f.Who)], fight.DungeonRun!, result.Rounds, boss.Suffered);
+                await Scored([.. party.Select(f => f.Who)], fight.DungeonRun!, result.Rounds, fight.Score);
         }
         log($"fight {fight.Id} ends after {result.Rounds} rounds, {(group is null ? $"won by side {winner}" : won ? "won" : "lost")}{(rift ? $", in wave {fight.Wave}" : "")}");
         int[] levels = [.. fight.Fighters.Where(f => f.Team == 0 && !f.Gone && f.Summoner == null
@@ -944,6 +957,8 @@ public sealed partial class FightHandler(
         {
             _fights.TryRemove(client, out _);
             await SayGoneAsync(client, report, fight);
+            if (fight is { Contest: { } contest, Score: var score })
+                await TellAfterwardsAsync(client, new SceneMoment(contest.Scene, contest.Ends, score));
         }
 
         await JudgeAsync(fight, winner);
@@ -962,10 +977,12 @@ public sealed partial class FightHandler(
                 await population.Monsters!.LeaveBodiesAsync(group);
         }
 
-        int bossLevel = beaten.FirstOrDefault(m => m.Kind.Id == result.DungeonBoss).Level;
+        int bossLevel = result.DungeonBoss == 0 ? 0 : beaten.FirstOrDefault(m => m.Kind.Id == result.DungeonBoss).Level;
+        // The heroes are of a guild as well, and each one earns for it at the level that it plays at.
+        Dictionary<long, int> ofOurs = fight.Fighters.Where(p => p is { Summoner: null, Gone: false } && p.Team == winner && (p.Who.IsPlayer || p.Who.Hero is not null))
+            .Select(p => (Id: p.Who.Hero?.Id ?? p.Id, p.Who.Level)).DistinctBy(p => p.Id).ToDictionary(p => p.Id, p => p.Level);
         if (won && !fight.IsGame && group != null && beaten.Count > 0)
-            await GuildVictory([.. players.Where(p => p.Team == winner && p.Summoner == null && p.Who.Client is { IsSimulated: false })
-                .Select(p => (p.Id, p.Who.Level))], bossLevel);
+            await GuildVictory([.. ofOurs.Select(p => (p.Key, p.Value))], bossLevel);
 
         var facts = new FightFacts(result.Rounds, result.Lasted, fight.Fighters.All(fighter => fighter.Alive || fighter.Who.Client is null || fighter.Summoner is not null))
         {
@@ -983,9 +1000,7 @@ public sealed partial class FightHandler(
             if (!won || scenario)
                 continue;
             await Found(client, [.. beaten.Select(monster => monster.Kind.Id)]);
-            var level = players.First(p => p.Who.Client == client).Who.Level;
-            var progress = facts with { GuildKills = beaten.Count(m => FightFacts.Within(level, m.Level, 35)),
-                GuildDungeon = FightFacts.Within(level, bossLevel, 50) };
+            var progress = facts with { Levels = ofOurs, Beaten = [.. beaten.Select(m => m.Level)], Boss = bossLevel };
             await quests.BeatenAsync(client, [.. beaten.Select(monster => monster.Kind.Id)], progress);
             await Won(client, [.. beaten.Select(monster => monster.Kind.Id)], group);
             if (group is null)

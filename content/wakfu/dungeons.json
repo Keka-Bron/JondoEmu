@@ -15,6 +15,11 @@
   "bosses": [
     { "world": 1418, "boss": 5650 }
   ],
+  // Where a boss waits, when the far end of its room is not it. Rushu: in the scene of the client that brings him in (2479, 21697) he leaps down from the
+  // ledge of his throne to this cell, and the fight is there; the far end of his room is that ledge, where nobody sees him.
+  "stands": [
+    { "world": 1332, "x": -49, "y": 7 }
+  ],
   // Wagnar's Castle: "To gain access to the next room, all players must stay alive", in the client's texts and in its scene 1349, which says it when each fight
   // begins and tells afterwards whether it was so. The Neo one has the same, which is ours.
   "allAlive": [
@@ -29,7 +34,25 @@
   // no spell lays; the client's maps have one raised slab in each of the two rooms, with a trigger of the map on it, and that is where it goes.
   // The Soft Oak's spell 6666 brings the Polters out of the cells where there is an area 1391, that no spell lays either: one turn a "Rift" (1392) shows where, and
   // the next one the Polter is there. The client says nothing of where they are, so these cells are ours: about ten steps from the trunk, on its open side.
+  // Rushu's vestiges: his scene turns each mark (area 1675) into one of the sixteen (Fights/Contest.cs), and no map says where the marks are. How many is by the
+  // sixteen there are and the four that he takes every five rounds, four times; the cells are ours, spread evenly over the ground of his fight.
   "laid": [
+    { "world": 1332, "area": 1675, "x": -47, "y": 1 },
+    { "world": 1332, "area": 1675, "x": -43, "y": 1 },
+    { "world": 1332, "area": 1675, "x": -39, "y": 1 },
+    { "world": 1332, "area": 1675, "x": -35, "y": 1 },
+    { "world": 1332, "area": 1675, "x": -47, "y": 6 },
+    { "world": 1332, "area": 1675, "x": -43, "y": 6 },
+    { "world": 1332, "area": 1675, "x": -39, "y": 6 },
+    { "world": 1332, "area": 1675, "x": -35, "y": 6 },
+    { "world": 1332, "area": 1675, "x": -47, "y": 11 },
+    { "world": 1332, "area": 1675, "x": -43, "y": 11 },
+    { "world": 1332, "area": 1675, "x": -39, "y": 11 },
+    { "world": 1332, "area": 1675, "x": -35, "y": 11 },
+    { "world": 1332, "area": 1675, "x": -47, "y": 15 },
+    { "world": 1332, "area": 1675, "x": -43, "y": 15 },
+    { "world": 1332, "area": 1675, "x": -39, "y": 15 },
+    { "world": 1332, "area": 1675, "x": -35, "y": 15 },
     { "world": 202, "area": 1391, "x": 0, "y": -45 },
     { "world": 202, "area": 1391, "x": 0, "y": -41 },
     { "world": 202, "area": 1391, "x": -3, "y": -39 },

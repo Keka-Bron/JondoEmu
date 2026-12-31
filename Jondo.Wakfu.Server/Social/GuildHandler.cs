@@ -577,18 +577,16 @@ public sealed partial class GuildHandler : IAsyncDisposable
             return _guilds.GetValueOrDefault(guild.Id);
     }
 
-    /// <summary>Somebody has earned points for its guild.</summary>
-    public Task EarnAsync(WakfuConnection client, int points)
+    /// <summary>A character, that its player leads or a hero, has earned points for its guild.</summary>
+    public Task EarnAsync(long character, int points)
     {
-        if (points <= 0 || client.Character is not { } character || Of(character.Id) is not { } guild)
+        if (points <= 0 || Of(character) is not { } guild)
             return Task.CompletedTask;
-        return CreditAsync(guild.Id, current => current.Award(new Dictionary<long, int> { [character.Id] = points }, _clock.GetUtcNow()));
+        return CreditAsync(guild.Id, current => current.Award(new Dictionary<long, int> { [character] = points }, _clock.GetUtcNow()));
     }
 
     internal async Task VictoryAsync(IReadOnlyList<(long Character, int Level)> participants, int bossLevel)
     {
-        if (participants.Count < 2)
-            return;
         foreach (var id in participants.Select(p => Of(p.Character)?.Id).OfType<long>().Distinct().ToArray())
             await CreditAsync(id, guild => guild.Victory(participants, bossLevel, _clock.GetUtcNow()));
     }

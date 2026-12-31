@@ -13,7 +13,7 @@ public static class Loot
             .Select(same => (same.Key, same.Sum(drop => drop.Quantity)))];
 
     /// <summary>Whether something may be left in such a place. A rift is one of the dungeons for the client.</summary>
-    /// <param name="score">What each player has got in a fight that has one; 0 in the others.</param>
+    /// <param name="score">What all of them together have done to a boss that is only scored, which is what the client shows as the score; 0 in the other fights.</param>
     /// <remarks>The world outside is as the second level of stasis, which is what the client has its encyclopedia at.</remarks>
     internal static bool Allows(MonsterDrop drop, DungeonRun? run, bool rift, long score = 0) =>
         drop.Stasis <= (run?.Level ?? Stasis.Normal) && drop.Score <= score

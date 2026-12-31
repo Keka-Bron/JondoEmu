@@ -59,13 +59,24 @@ public sealed record Guild(long Id, string Name, long Blazon)
         };
     }
 
+    /// <summary>What each of those who win a fight against monsters earns for its guild: "2 points/person", by the client's window.</summary>
+    internal const int EachFight = 2;
+
+    /// <summary>
+    /// What each earns besides for the boss of a dungeon, and what when all of the group are of the guild. By a player: the client only says that it goes by
+    /// the level of the boss, which we take as in its quest for the guild, "within 50 levels of the hero".
+    /// </summary>
+    internal const int EachBoss = 10, EachBossTogether = 15, BossReach = 50;
+
+    /// <summary>A fight against monsters has been won by these, heroes among them, each with the level it plays at.</summary>
+    /// <param name="bossLevel">That of the boss of a dungeon; 0 when it was not there.</param>
     internal Guild Victory(IEnumerable<(long Character, int Level)> participants, int bossLevel, DateTimeOffset now)
     {
-        var present = participants.DistinctBy(p => p.Character).Where(p => Member(p.Character) != null).ToArray();
-        if (present.Length < 2)
-            return this;
-        return Award(present.ToDictionary(p => p.Character, p =>
-            bossLevel > 0 && Math.Abs((long)bossLevel - p.Level) <= 50 ? 16 : 2), now);
+        var all = participants.DistinctBy(p => p.Character).ToArray();
+        var ours = all.Where(p => Member(p.Character) != null).ToArray();
+        int boss = ours.Length > 1 && ours.Length == all.Length ? EachBossTogether : EachBoss;
+        return Award(ours.ToDictionary(p => p.Character, p =>
+            EachFight + (bossLevel > 0 && Math.Abs((long)bossLevel - p.Level) <= BossReach ? boss : 0)), now);
     }
 
     /// <summary>The one with the lowest number is the master's, and the next one that of whoever comes in.</summary>

@@ -251,7 +251,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         ladders.AddTo(_handlers);
         ladders.NoticeAsync = _fights.TellAfterwardsAsync;
         _fights.DungeonDone = ladders.DoneAsync;
-        _fights.OgrestVictory = ladders.OgrestAsync;
+        _fights.Scored = ladders.ScoredAsync;
         var bags = new HavenBagHandler(storage.HavenBags, world, _items, _population, _scenery, log);
         bags.AddTo(_handlers);
         _bags = bags;
@@ -285,7 +285,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
             _guildChests.Close(client);
             return Task.CompletedTask;
         };
-        _quests.EarnForGuildAsync = _guilds.EarnAsync;
+        (_quests.EarnForGuildAsync, _quests.GuildOf) = (_guilds.EarnAsync, id => _guilds.Of(id)?.Id ?? 0);
         MachineHandler machines = _machines = new MachineHandler(_items, _quests, _travels, _scenery, _population, clock ?? TimeProvider.System, log);
         machines.AddTo(_handlers);
         SteleHandler steles = _steles = new SteleHandler(_items, _travels, _population, log, clock)
@@ -681,7 +681,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
                 await _scenery.RefreshAsync(client);
         };
         _residents.Touched = async (client, id, action) => await _havens.TouchAsync(client, id) || await _challenges.TouchedAsync(client, id, action)
-            || await _fights.TryCryptAttackAsync(client, id, action);
+            || await _fights.TryCryptAttackAsync(client, id, action) || await _fights.TryContestAsync(client, id, action);
         _challenges.Done = client => _residents.DoneAsync(client, "challenge");
         _residents.MonstersHere = place => _population.Monsters?.With(place) ?? [];
         _residents.MeetAsync = _fights.MeetAsync;

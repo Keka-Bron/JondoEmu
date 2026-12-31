@@ -8,6 +8,7 @@ using Jondo.Wakfu.Server.Data;
 using Jondo.Wakfu.Server.Fights;
 using Jondo.Wakfu.Server.Items;
 using Jondo.Wakfu.Server.Quests;
+using Jondo.Wakfu.Server.Social;
 using Jondo.Wakfu.Server.World;
 
 namespace Jondo.Wakfu.Tests;
@@ -885,6 +886,37 @@ public sealed partial class HeroTests
         Assert.Contains(client.Heard, each => each.Name == "InventoryChanges");
         Assert.Equal(999 * 32, await Items.GiveToAsync(Of(Player), _hero, Balm, 999 * 32, announced: false));
         Assert.True(Has(_first).Count(Balm) > 999);                                                  // what has no room there
+    }
+
+    /// <summary>A hero is of a guild as whoever leads it is: it earns for the fights that are won, and does the quests of the day of its own.</summary>
+    [Fact]
+    public async Task A_hero_earns_for_its_guild_with_fights_and_with_the_quests_of_the_day()
+    {
+        if (MapTests.Client is null)
+            return;
+        const int tenMonsters = 1389, forTen = 15;
+        int Points() => _store.Storage.Guilds.All().Single().Member(_hero)!.Points;
+        using FakeClient client = await EnterWithHeroAsync();
+        await FightAsync(client);
+        await WinAsync();
+        await client.WaitForAsync("FightReport");
+        await SettleAsync(client);
+        for (int left = 200; left > 0 && Points() == 0; left--)
+            await Task.Delay(25);
+        Assert.Equal(Guild.EachFight, Points());
+
+        client.Heard.Clear();
+        await client.SayAsync("FightLeft", WorldChannel, []);
+        await client.SayAsync("QuestStartRequest", WorldChannel, new WireWriter().Int(tenMonsters).ToArray());
+        await SettleAsync(client);
+        Assert.True(client.HasHeard("QuestStarted", _hero));
+        Assert.False(client.HasHeard("QuestStarted", _first));                                       // which is of no guild
+        int own = Experience.LevelAt(Kept(_hero).Experience), leads = Experience.LevelAt(Kept(_first).Experience);
+        FightFacts Beating(int level) => new() { Levels = new Dictionary<long, int> { [_first] = leads, [_hero] = own }, Beaten = [.. Enumerable.Repeat(level, 10)] };
+        await _server.Parts.Quests.BeatenAsync(Of(Player), [.. Enumerable.Repeat(1, 10)], Beating(own + 36));
+        Assert.Equal(Guild.EachFight, Points());
+        await _server.Parts.Quests.BeatenAsync(Of(Player), [.. Enumerable.Repeat(1, 10)], Beating(own + 35));
+        Assert.Equal(Guild.EachFight + forTen, Points());
     }
 
     /// <summary>What the client says when it is told so: "inside dungeons" no companion can be added, and nobody at all while one is dead.</summary>

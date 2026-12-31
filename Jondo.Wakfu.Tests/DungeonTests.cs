@@ -364,6 +364,28 @@ public sealed class DungeonTests : IAsyncLifetime
         Assert.Equal(alive ? 0 : 1, monsters.With(place).Count(group => group.Area.Room == plan.Entrances[0]));
     }
 
+    /// <summary>Those that are only scored cannot be attacked by a click: their client has "Fight" among what can be done to them, and sends only that.</summary>
+    [Theory]
+    [InlineData(1156, 4378, 908)]
+    [InlineData(1332, 5306, 1181)]
+    [InlineData(1435, 5664, 1399)]
+    public async Task A_boss_that_is_scored_is_fought_by_what_its_client_has_to_do_to_it(long world, int kind, int action)
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        using FakeClient client = await EnterAsync(folder, world, competitive: false);
+        WakfuConnection side = _server.Parts.Population.Everybody().Single();
+        Assert.Equal((Stasis.Normal, true), (side.Run!.Level, side.Run.Competitive));
+        WorldMonster boss = Assert.Single(Assert.Single(_server.Parts.Population.Monsters!.With(side.Character!.Place)).Monsters);
+        Assert.Equal((kind, false), (boss.Kind.Id, boss.Kind.CanBeAttacked));
+        Place near = side.Character.Place;
+        await client.SayAsync("VicinityChatRequest", WorldChannel, new WireWriter().Text($".goto {world} {boss.Place.X + 4} {boss.Place.Y}").ToArray());
+        await Until(() => side.Character.Place != near);
+        await client.SayAsync("NpcActionRequest", WorldChannel, new WireWriter().Long(boss.Id).Long(action).ToArray());
+        await client.WaitForAsync("FightCreationEnd");
+        Assert.Equal(kind, _server.Parts.Fights.Of(side)!.Scored!.Who.Breed);
+    }
+
     /// <summary>Some gates have a picture of being open, and others nothing but the bars down in all their states.</summary>
     [Fact]
     public void Open_gates_are_seen_open_when_the_client_can_draw_it()

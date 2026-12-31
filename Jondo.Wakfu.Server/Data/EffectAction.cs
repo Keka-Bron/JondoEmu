@@ -227,7 +227,7 @@ public static class EffectAction
 
     /// <summary>What can be done to something on the ground: marks on it, taking it away, and what gathers others.</summary>
     public static bool IsForAreas(int action) =>
-        Gathers(action) || action is PutState or TakeState or ClearGround or AreaProperty or ReplaceThing or Nothing or GroupOnTargets or GroupForEachAlly or GroupByPowers or GroupByLot or GroupByDistance or GroupTimes or OneAfterAnother;
+        Gathers(action) || action is PutState or TakeState or ClearGround or AreaProperty or ReplaceThing or Nothing or GroupOnTargets or GroupForEachAlly or GroupByPowers or GroupByLot or GroupSomeByLot or GroupByDistance or GroupTimes or OneAfterAnother;
 
     public static bool IsDouble(int action) => action is DoubleOfSeed or DoubleOfIce or DoubleOfMask;
 

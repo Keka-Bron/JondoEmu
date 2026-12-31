@@ -113,27 +113,27 @@ public sealed class LadderHandler(IWakfuFeats store, GuildHandler guilds, TimePr
     private static bool HasBestOf(WakfuConnection client, LadderTeam team) =>
         client.Character is { } character && team.Members.Any(member => member.Best && (member.Id == character.Id || member.Account == character.AccountId));
 
-    /// <summary>What a team has done to Ogrest, as a feat of the ladder; nothing when it is no team.</summary>
-    internal static DungeonFeat? Scored(FeatMember[] members, long damage, int stasis, int rounds, DateTimeOffset at)
+    /// <summary>What a team has done to a boss that is only scored, as a feat of the ladder; nothing when it is no team.</summary>
+    internal static DungeonFeat? Scored(FeatMember[] members, long damage, int stasis, int rounds, DateTimeOffset at, int dungeon = 131)
     {
         if (members.Length is < 1 or > 6 || members.Any(m => m.Character <= 0) || damage < members.Length ||
             members.Select(m => m.Character).Distinct().Count() != members.Length) return null;
-        return new DungeonFeat(0, 131, stasis, at, rounds, rounds, members) { Score = damage / members.Length };
+        return new DungeonFeat(0, dungeon, stasis, at, rounds, rounds, members) { Score = damage / members.Length };
     }
 
-    internal async Task OgrestAsync(Fights.Challenger[] players, DungeonRun run, int rounds, long damage)
+    internal async Task ScoredAsync(Fights.Challenger[] players, DungeonRun run, int rounds, long damage)
     {
-        if (run.Dungeon.Id != 131 || players.Any(p => p.Client is not { IsSimulated: false, Character: not null })) return;
+        if (players.Any(p => p.Client is not { IsSimulated: false, Character: not null })) return;
         var members = players.Select(p => p.Hero ?? p.Client!.Character!).Select(c => new FeatMember(c.Id, c.AccountId,
             guilds.Of(c.Id)?.Id ?? 0, c.Breed, c.Sex, c.Name)).ToArray();
-        if (Scored(members, damage, run.Level, rounds, clock.GetUtcNow()) is { } feat)
+        if (Scored(members, damage, run.Level, rounds, clock.GetUtcNow(), run.Dungeon.Id) is { } feat)
             await AnnounceAsync([.. players.Select(p => p.Client!).Distinct()], store.Add(feat));
     }
 
     /// <summary>Some characters have beaten the boss of a dungeon together: those that the players lead and the heroes with them.</summary>
     public async Task DoneAsync(IReadOnlyList<Fights.Challenger> party, DungeonRun run, int bossTurns)
     {
-        if (run.Dungeon.Id == 131) return;
+        if (Fights.Contest.Of(run.Dungeon.Id) is not null) return; // its place goes by the score
         if (party.Count == 0 || !run.Competitive || !run.Dungeon.HasStasis || party.Any(each => each.Client is not { IsSimulated: false, Character: not null }))
             return;
         WakfuConnection[] players = [.. party.Select(each => each.Client!).Distinct()];

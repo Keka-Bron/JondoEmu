@@ -274,6 +274,7 @@ public sealed partial class Scenery
     {
         ElementKind.Trigger or ElementKind.StopTrigger or ElementKind.ZoneTrigger or ElementKind.Door => false,
         ElementKind.Zaap => true,
+        ElementKind.Stele => true,                       // two begin hidden, that of Nox and that of the Wa: a scene of the game's server brings them out
         _ => element.Visible,
     };
 

@@ -55,7 +55,12 @@ public sealed partial class QuestHandler(
     public void UseClient(string folder) => (_askedByClient, Book) = (ClientEvent.Quests(folder), new QuestBook(Quest.All(folder), Quest.Variables(folder), content, GivenByPeople));
 
     /// <summary>Gives the guild of a player its points.</summary>
-    public Func<WakfuConnection, int, Task> EarnForGuildAsync { get; set; } = (_, _) => Task.CompletedTask;
+    public Func<long, int, Task> EarnForGuildAsync { get; set; } = (_, _) => Task.CompletedTask;
+
+    /// <summary>The guild of a character, which its heroes may have without it; 0 is none.</summary>
+    public Func<long, long> GuildOf { get; set; } = _ => 0;
+
+    private long OwnGuildOf(Doer who) => who.IsHero ? GuildOf(who.Character.Id) : who.Client.Guild.Id;
 
     public void AddTo(Dictionary<string, WakfuHandler> handlers)
     {
@@ -178,6 +183,7 @@ public sealed partial class QuestHandler(
             {
                 Hero = who.IsHero ? (who.Character, who.Bags, who.Builds) : null, LastingOf = LastingOf,
                 HasEmote = emote => looks.KnowsEmote(client, emote), IsFighting = () => items.IsBusy(client),
+                InGuild = OwnGuildOf(who) != 0,
                 OgrestDown = () => Calm(clock.GetUtcNow()),
                 CraftLevel = craft => CraftLevelOf(client, craft), HasCraft = craft => HasCraftOf(client, craft), KnowsRecipe = recipe => looks.RecipesOf(account.Id).Contains(recipe),
                 MonstersHere = kinds => MonstersIn(client.Character?.Place.World ?? 0, kinds),
@@ -307,7 +313,7 @@ public sealed partial class QuestHandler(
     {
         await DoAsync(client, book => recipe.Products.SelectMany(product => book.ByMake[product.Item].Select(goal => (goal, product.Quantity * times))));
         await CountAsync(client, how => recipe.Products.Where(product => how.AnyMade || how.Make.Contains(product.Item)).Sum(product => product.Quantity) * times,
-            profession.HasValue && Math.Abs((long)profession.Value - recipe.Level) > 35 ? 0 : null);
+            profession.HasValue && Math.Abs((long)profession.Value - recipe.Level) > 35 ? _ => 0 : null);
     }
 
     /// <summary>One of the things that can be done to a resource, or to a monster, has been done.</summary>
@@ -413,7 +419,7 @@ public sealed partial class QuestHandler(
             foreach (Doer who in DoersOf(client))
                 Remember(all, who, Beaten(all, who));
         await DoAsync(client, (book, who) => Beaten(book, who).GroupBy(goal => goal).Select(goal => (goal.Key, goal.Count())));
-        await CountAsync(client, how => how.AnyKill ? kinds.Count : kinds.Count(how.Kill.Contains), fight.GuildKills);
+        await CountAsync(client, how => how.AnyKill ? kinds.Count : kinds.Count(how.Kill.Contains), who => fight.GuildKillsOf(who.Character.Id));
         foreach (Doer who in DoersOf(client))
             await OfferUlluAsync(who);
         await DoAsync(client, (book, who) => book.ByLevel.Where(goal => content.Goals[goal].Level <= who.Level).Select(goal => (goal, 1)));
@@ -456,7 +462,7 @@ public sealed partial class QuestHandler(
             }
         await CountAsync(client, how => how.AnyBoss || (how.LevelledBoss && client.Run is { Competitive: true }) ? 1 : 0);
         await DoAsync(client, (book, who) => book.ByDungeon[dungeon].Concat(book.ByDungeon[GoalContent.AnyDungeon])
-            .Where(goal => (goal != 2575 || fight.GuildDungeon != false) && content.Goals[goal] is var how && (!how.BossFirst || first) && (!how.BossLast || last)
+            .Where(goal => (goal != 2575 || fight.GuildDungeonOf(who.Character.Id) != false) && content.Goals[goal] is var how && (!how.BossFirst || first) && (!how.BossLast || last)
                 && Fits(who, how, fight)).Select(goal => (goal, 1)));
     }
 
@@ -620,9 +626,9 @@ public sealed partial class QuestHandler(
             return false;                                // it does not come by a contract too hard for it because of who it goes with
         if (what.Category == OfGuilds)
         {
-            if (client.IsHero || client.Client.Guild.Id == 0)
+            if (OwnGuildOf(client) is not (not 0 and var guild))
                 return false;
-            quests.GuildAtStart[quest] = client.Client.Guild.Id;
+            quests.GuildAtStart[quest] = guild;
         }
         quests.Started[quest] = Now;
         // What comes by itself every day does not push out what the player has at the side of the screen.
@@ -756,7 +762,7 @@ public sealed partial class QuestHandler(
     /// <summary>Whether what is done counts for a quest that is running: old journals may contain an early invitation from Ullu, and those of guilds are of one guild and one day.</summary>
     private bool Eligible(Doer client, QuestLog quests, Quest quest) =>
         (quest.Id != LeavingAstrub || client.Level >= quest.Level)
-        && (quest.Category != OfGuilds || (client is { IsHero: false, Client.Guild.Id: not 0 and var guild }
+        && (quest.Category != OfGuilds || (OwnGuildOf(client) is not 0 and var guild
             && quests.GuildAtStart.GetValueOrDefault(quest.Id, guild) == guild
             && quests.Started.TryGetValue(quest.Id, out long start)
             && !quest.IsTooLate(DateTimeOffset.FromUnixTimeMilliseconds(start), clock.GetUtcNow())));
@@ -767,13 +773,14 @@ public sealed partial class QuestHandler(
         await CountAsync(client, how => how.Chest.Contains(chest) ? 1 : 0);
     }
 
-    private Task CountAsync(WakfuConnection client, Func<CounterContent, int> times, int? guildCount = null) => CountAsync(DoersOf(client), times, guildCount);
+    private Task CountAsync(WakfuConnection client, Func<CounterContent, int> times, Func<Doer, int?>? guildCount = null) => CountAsync(DoersOf(client), times, guildCount);
 
     /// <summary>Moves on the counts that something adds to, while a quest of the player looks at them, and the goals that only wait for those.</summary>
-    private async Task CountAsync(IEnumerable<Doer> team, Func<CounterContent, int> times, int? guildCount = null)
+    /// <param name="guildCount">How much of it counts for the quests of the guilds, which look at the level of each one; all of it when it does not say.</param>
+    private async Task CountAsync(IEnumerable<Doer> team, Func<CounterContent, int> times, Func<Doer, int?>? guildCount = null)
     {
         foreach (Doer who in team)
-            await CountAsync(who, times, guildCount);
+            await CountAsync(who, times, guildCount?.Invoke(who));
     }
 
     private async Task CountAsync(Doer client, Func<CounterContent, int> times, int? guildCount = null)
@@ -902,10 +909,8 @@ public sealed partial class QuestHandler(
             case QuestReward.Recipe when reward.Values.Count > 1:
                 await looks.LearnRecipeAsync(client, first, reward.Values[1]);
                 break;
-            case QuestReward.GuildPoints when who.IsHero:
-                break;                                   // its guild gets them once
             case QuestReward.GuildPoints:
-                await EarnForGuildAsync(client, first);
+                await EarnForGuildAsync(character.Id, first);
                 break;
             case QuestReward.Kamas:
                 await items.PayAsync(client, WakfuRules.More(first, Rules().KamasBonusPercent));

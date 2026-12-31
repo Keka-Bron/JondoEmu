@@ -7,8 +7,17 @@ public readonly record struct FightFacts(int Rounds, TimeSpan Lasted, bool AllAl
 {
     /// <summary>The territory where those beaten live; 0 is none.</summary>
     internal int Territory { get; init; }
-    internal int? GuildKills { get; init; }
-    internal bool? GuildDungeon { get; init; }
+
+    /// <summary>For the quests of the guilds: the level each character has played it at, those of the beaten and that of the boss, or 0.</summary>
+    internal IReadOnlyDictionary<long, int>? Levels { get; init; }
+    internal IReadOnlyList<int>? Beaten { get; init; }
+    internal int Boss { get; init; }
+
+    internal int? GuildKillsOf(long character) => Levels is null ? null
+        : Levels.TryGetValue(character, out int level) ? (Beaten ?? []).Count(each => Within(level, each, 35)) : 0;
+
+    internal bool? GuildDungeonOf(long character) => Levels is null ? null : Levels.TryGetValue(character, out int level) && Within(level, Boss, Social.Guild.BossReach);
+
     internal static bool Within(int level, int target, int gap) => target > 0 && Math.Abs((long)level - target) <= gap;
 }
 
