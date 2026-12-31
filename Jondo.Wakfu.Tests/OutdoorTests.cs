@@ -218,6 +218,19 @@ public sealed class OutdoorTests
         Assert.False(fight.IsFree(free));
     }
 
+    /// <summary>Beside the board of the pacts of Astrub, which hangs over the floor: whoever has come there by other means than walking is told at its height.</summary>
+    [Fact]
+    public void Whoever_is_told_a_little_over_the_floor_has_the_ground_that_is_there()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        var maps = new WorldMaps(folder);
+        Place floor = new(527, -31, -43, 0), over = floor with { Altitude = 2 };
+        Cell[] expected = [.. Arena.InTheOpen(floor, floor, 1, maps)!.All];
+        Assert.True(expected.Length > 50);
+        Assert.Equal(expected, Arena.InTheOpen(over, over, 1, maps)!.All);
+    }
+
     [Fact]
     public void Where_nothing_is_reached_there_is_too_little_ground()
     {

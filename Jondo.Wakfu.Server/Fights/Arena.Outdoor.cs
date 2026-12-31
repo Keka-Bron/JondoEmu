@@ -46,8 +46,8 @@ public sealed partial class Arena
     /// <returns>Null when one of them is in a house and the other is not, or when it cannot be begun.</returns>
     internal static Arena? InTheOpen(Place first, Place second, int enemies, WorldMaps? maps, WorldRooms? rooms = null, Func<int, int, bool>? shut = null, Func<Cell, bool>? taken = null)
     {
-        Cell one = new(first.X, first.Y, first.Altitude), other = new(second.X, second.Y, second.Altitude);
         var near = new Arena(second, maps, shut: shut, taken: taken, reach: 0);
+        Cell one = near.Standing(first), other = near.Standing(second);
         bool indoors = near.IsIndoors(other);
         if (near.IsIndoors(one) != indoors && (indoors || near.IsInside(one)))
             return null;
@@ -70,6 +70,12 @@ public sealed partial class Arena
             ground = own;
         return ground.Count == 0 ? null : ground;
     }
+
+    /// <summary>
+    /// The floor somebody is on: whoever has been brought beside something, and has not walked yet, can be told at the height of that thing and not at that of the floor.
+    /// </summary>
+    private Cell Standing(Place place) => _maps is not null && FloorsOf(place.X, place.Y).Where(floor => floor.Walkable).OrderBy(floor => Math.Abs(floor.Altitude - place.Altitude)).Take(1).ToArray() is [var floor]
+        ? new Cell(place.X, place.Y, floor.Altitude) : new Cell(place.X, place.Y, place.Altitude);
 
     private bool IsIndoors(Cell cell) => _maps is not null && Floor(cell) is { NoFights: true };
 
