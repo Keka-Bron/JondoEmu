@@ -19,6 +19,12 @@ public sealed partial class Arena
     /// <summary>Ours: with fewer cells than these, because something cuts it, it goes on up to the most it can.</summary>
     private const int Fair = 50;
 
+    /// <summary>There is no fight on fewer cells than these, and one more for each of the monsters.</summary>
+    internal const int Least = 12;
+
+    /// <summary>Ours: how many steps away the ground may begin for whoever stands where there is none: no farther than one goes.</summary>
+    private const int StepsOut = Reach;
+
     /// <summary>A cell with a tree or a statue on it: the client lets nobody into it for as long as that stands.</summary>
     private readonly record struct Hurdle(short Altitude, ushort Floor);
 
@@ -48,16 +54,104 @@ public sealed partial class Arena
     {
         var near = new Arena(second, maps, shut: shut, taken: taken, reach: 0);
         Cell one = near.Standing(first), other = near.Standing(second);
-        bool indoors = near.IsIndoors(other);
-        if (near.IsIndoors(one) != indoors && (indoors || near.IsInside(one)))
+        // Whoever steps onto it from where they stand is of it too; not whoever is behind a door that is shut.
+        Arena For(Arena its)
+        {
+            foreach (Cell from in new[] { one, other })
+                if (its.At(from.X, from.Y) != from && !near.IsInside(from) && near.StepOut(from, enemies, rooms, shut) is { } onto && its.At(onto.X, onto.Y) == onto)
+                    its._steppedOut.Add((from.X, from.Y));
+            return its;
+        }
+
+        Arena? ground = near.OpenGround(one, other, enemies, rooms, shut);
+        if (ground is not null && ground.IsEnough(enemies))
+            return For(ground);
+        // A doorstep is no ground for a fight, and there are floors that one steps off and not onto, such as those under a low arch: then it begins beside them.
+        // Nobody walks off some others, and then it is where the other one of the two is. Nobody is taken out of a house, nor into one.
+        Cell? onto = near.IsInside(one) ? one : near.StepOut(one, enemies, rooms, shut), its = near.IsInside(other) ? other : near.StepOut(other, enemies, rooms, shut);
+        if ((onto ?? its) is not { } mine || (its ?? onto) is not { } theirs || near.IsInside(mine) != near.IsInside(one) || near.IsInside(theirs) != near.IsInside(other)
+            || near.OpenGround(mine, theirs, enemies, rooms, shut) is not { } beside || beside.Count <= (ground?.Count ?? 0))
+            return ground;
+        return For(beside);
+    }
+
+    /// <summary>Whether a fight with so many can be had on it.</summary>
+    internal bool IsEnough(int enemies) => Count >= Least + enemies && All.Count(MayStart) >= 2 * enemies;
+
+    /// <summary>The cells of those who step onto it from beside it.</summary>
+    private readonly HashSet<(int X, int Y)> _steppedOut = [];
+
+    /// <summary>Whether somebody who stands at a place fights on it: whoever is on its ground, and those who step onto it.</summary>
+    internal bool IsFor(Place place) => Holds(place) || _steppedOut.Contains((place.X, place.Y));
+
+    /// <summary>
+    /// The nearest floor with ground for a fight that somebody can walk to, though it could not walk back: its own when there is ground there. It is never in a house,
+    /// nor so far up or down that it could be another storey.
+    /// </summary>
+    private Cell? StepOut(Cell from, int enemies, WorldRooms? rooms, Func<int, int, bool>? shut)
+    {
+        HashSet<Cell> small = [], seen = [from];
+        Queue<(Cell Cell, int Steps)> left = new([(from, 0)]);
+        while (left.TryDequeue(out var at))
+        {
+            if (HasRoomAround(at.Cell, enemies, rooms, shut, small))
+                return at.Cell;
+            if (at.Steps == StepsOut || _maps is null || Floor(at.Cell) is not { } here)
+                continue;
+            foreach (var (dx, dy) in Ways)
+            {
+                (int x, int y) = (at.Cell.X + dx, at.Cell.Y + dy);
+                if (shut?.Invoke(x, y) == true)
+                    continue;
+                foreach (Ground floor in FloorsOf(x, y).Where(floor => floor is { Walkable: true, IsInside: false } && Math.Abs(floor.Altitude - from.Altitude) < Ground.Tall && Ground.AreJoined(here, floor))
+                             .OrderBy(floor => Math.Abs(floor.Altitude - at.Cell.Altitude)))
+                    if (new Cell(x, y, floor.Altitude) is var next && !IsTaken(next) && IsStep(at.Cell, next) && seen.Add(next))
+                        left.Enqueue((next, at.Steps + 1));
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>Whether there are enough cells to fight on about one that is itself good for it.</summary>
+    /// <param name="small">Those known to be of a place that is too small.</param>
+    private bool HasRoomAround(Cell middle, int enemies, WorldRooms? rooms, Func<int, int, bool>? shut, HashSet<Cell> small)
+    {
+        bool IsGood(Cell cell) => (_maps is null || Floor(cell) is { NoFights: false, IsWater: false }) && !IsTaken(cell) && shut?.Invoke(cell.X, cell.Y) != true;
+        if (small.Contains(middle) || !IsGood(middle))
+            return false;
+        HashSet<Cell> reached = [middle];
+        Queue<Cell> left = new(reached);
+        while (reached.Count < Least + enemies && left.TryDequeue(out Cell at))
+            foreach (Cell next in Beside(at))
+                if (Distance(next, middle) <= Reach && IsGood(next) && reached.Add(next))
+                    left.Enqueue(next);
+        // What is behind a wall is not of the ground: with enough of them it is still to be seen how many are left.
+        if (reached.Count >= Least + enemies)
+        {
+            if (OpenGround(middle, middle, enemies, rooms, shut)! is var ground && ground.IsEnough(enemies))
+                return true;
+            reached = [.. ground.All];
+        }
+
+        small.UnionWith(reached);
+        return false;
+    }
+
+    /// <summary>The ground between two floors, as far as there is any from where they are.</summary>
+    /// <returns>Null when one of them is in a house and the other is not, or when it cannot be begun.</returns>
+    private Arena? OpenGround(Cell one, Cell other, int enemies, WorldRooms? rooms, Func<int, int, bool>? shut)
+    {
+        bool indoors = IsIndoors(other);
+        if (IsIndoors(one) != indoors && (indoors || IsInside(one)))
             return null;
-        IReadOnlyList<Cell>? way = near.WayInTheOpen(one, other, indoors, shut);
+        IReadOnlyList<Cell>? way = WayInTheOpen(one, other, indoors, shut);
         Arena From(Func<int, Cell> middleOf, bool isIndoors)
         {
             for (int radius = RadiusFor(enemies); ; radius++)
             {
                 Cell middle = middleOf(radius);
-                var ground = new Arena(second with { X = middle.X, Y = middle.Y, Altitude = middle.Altitude }, maps, shut: shut, taken: taken, reach: 0) { Outdoor = true, Rooms = rooms };
+                var ground = new Arena(new Place(World, middle.X, middle.Y, middle.Altitude), _maps, shut: shut, taken: _taken, reach: 0) { Outdoor = true, Rooms = rooms };
                 ground.Spread(middle, radius, isIndoors, rooms, shut, [middle, other, one]);
                 if (ground.Count >= Fair || radius >= Reach)
                     return ground;
@@ -66,7 +160,7 @@ public sealed partial class Arena
 
         Arena ground = From(radius => way is not null && way.Count / 2 <= radius ? way[way.Count / 2] : other, indoors);
         // The other one can be on a ledge with nothing around: then it is fought where the first one is.
-        if (ground.Count < Fair && way is null && From(_ => one, near.IsIndoors(one)) is var own && own.Count > ground.Count)
+        if (ground.Count < Fair && way is null && From(_ => one, IsIndoors(one)) is var own && own.Count > ground.Count)
             ground = own;
         return ground.Count == 0 ? null : ground;
     }

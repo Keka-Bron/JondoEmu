@@ -18,7 +18,7 @@ public sealed partial class FightHandler(
     private const int Reach = 25;
 
     /// <summary>With less ground than this nobody could move, let alone take place.</summary>
-    private const int LeastGround = 12;
+    private const int LeastGround = Arena.Least;
 
     /// <summary>How far from the player comes whoever it meets.</summary>
     private const int Beside = 6;
@@ -414,7 +414,7 @@ public sealed partial class FightHandler(
             log($"a fight in the open on {arena.Count} cells, with {edge} along its edge");
         arena.Rooms = walks.Rooms;
         // Nobody is attacked through a door that is shut.
-        if (walks.Barriers(client, character.Place.World) is not null && !(arena.Holds(character.Place) && arena.Holds(attacked.Place)))
+        if (walks.Barriers(client, character.Place.World) is not null && !(arena.IsFor(character.Place) && arena.IsFor(attacked.Place)))
             return;
         if (arena.Count < LeastGround + group.Monsters.Count || arena.Outdoor && arena.All.Count(arena.MayStart) < 2 * group.Monsters.Count)
         {

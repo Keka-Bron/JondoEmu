@@ -232,6 +232,79 @@ public sealed class OutdoorTests
         Assert.Equal(expected, Arena.InTheOpen(over, over, 1, maps)!.All);
     }
 
+    /// <summary>
+    /// On a doorstep (the first four) there is no ground for a fight, and nobody steps back onto a floor under a low arch (the others): whoever is there fights beside it, by
+    /// themselves or with another one near, whichever of them attacks.
+    /// </summary>
+    [Theory]
+    [InlineData(527, -3, 6, 0, true)]
+    [InlineData(527, 21, 37, 0, true)]
+    [InlineData(1135, 5, 17, -58, true)]
+    [InlineData(527, 7, 1, 2, true)]
+    [InlineData(1134, -1, -5, 0, false)]
+    [InlineData(1134, -17, -13, 1, false)]
+    [InlineData(1134, 3, 4, 0, false)]
+    [InlineData(527, 1, 54, 0, false)]
+    public void Where_one_cannot_fight_the_ground_begins_beside(long world, int x, int y, short altitude, bool doorstep)
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        var maps = new WorldMaps(folder);
+        var rooms = new WorldRooms(folder);
+        Ground FloorOf(Cell cell) => maps.At(world, cell.X, cell.Y).First(floor => floor.Walkable && floor.Altitude == cell.Altitude);
+        var here = new Place(world, x, y, altitude);
+        Assert.Equal(doorstep, FloorOf(new Cell(x, y, altitude)).NoFights);
+        void IsGood(Arena? arena, Place mine, Place its)
+        {
+            Assert.NotNull(arena);
+            Assert.True(arena.Count >= 50 && arena.IsFor(mine) && arena.IsFor(its), $"{arena.Count} cells");
+            Assert.InRange(arena.All.Min(cell => Arena.Distance(cell, new Cell(x, y, altitude))), 1, 2);
+            Assert.All(arena.All, cell => Assert.True(FloorOf(cell) is { NoFights: false, IsInside: false }));
+        }
+
+        Arena alone = Arena.InTheOpen(here, here, 1, maps, rooms)!;
+        IsGood(alone, here, here);
+        Assert.False(alone.IsFor(here with { X = x + 100 }));
+        Cell far = alone.All.Where(cell => Arena.Distance(cell, new Cell(x, y, altitude)) == 4).OrderBy(cell => cell.X).ThenBy(cell => cell.Y).First();
+        var street = new Place(world, far.X, far.Y, far.Altitude);
+        IsGood(Arena.InTheOpen(here, street, 1, maps, rooms), here, street);
+        IsGood(Arena.InTheOpen(street, here, 1, maps, rooms), street, here);
+        // With a door shut on every side of it, nobody is attacked there from the street.
+        bool Shut(int cx, int cy) => Math.Abs(cx - x) + Math.Abs(cy - y) == 1;
+        Assert.False(Arena.InTheOpen(street, here, 1, maps, rooms, shut: Shut)!.IsFor(here));
+    }
+
+    /// <summary>Nobody is taken out of a house, however small, nor fights with somebody in the street from it.</summary>
+    [Fact]
+    public void A_small_room_of_a_house_stays_as_it_is()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        var maps = new WorldMaps(folder);
+        Place room = new(527, -5, 30, 0), street = new(527, -3, 29, 0);
+        Assert.Contains(maps.At(527, -5, 30), floor => floor is { Walkable: true, Altitude: 0, IsInside: true });
+        Assert.Contains(maps.At(527, -3, 29), floor => floor is { Walkable: true, Altitude: 0, IsInside: false });
+        Arena arena = Arena.InTheOpen(room, room, 1, maps, new WorldRooms(folder))!;
+        Assert.InRange(arena.Count, 1, Arena.Least - 1);
+        Assert.All(arena.All, cell => Assert.Contains(maps.At(527, cell.X, cell.Y), floor => floor.Altitude == cell.Altitude && floor.IsInside));
+        Assert.Null(Arena.InTheOpen(room, street, 1, maps));
+        Assert.Null(Arena.InTheOpen(street, room, 1, maps));
+    }
+
+    /// <summary>The top of a pillar of Astrub is another storey, and nobody walks off it: with somebody in the street it is fought there, and alone nowhere.</summary>
+    [Fact]
+    public void With_somebody_whom_nobody_reaches_it_is_fought_where_the_other_one_is()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        var maps = new WorldMaps(folder);
+        var rooms = new WorldRooms(folder);
+        Place top = new(527, -219, -46, 5), street = new(527, -223, -46, 0);
+        Assert.Equal(1, Arena.InTheOpen(top, top, 1, maps, rooms)!.Count);
+        foreach (Arena? arena in new[] { Arena.InTheOpen(top, street, 1, maps, rooms), Arena.InTheOpen(street, top, 1, maps, rooms) })
+            Assert.True(arena is { Count: >= 50 } && arena.At(-223, -46) is { Altitude: 0 } && arena.IsFor(street));
+    }
+
     [Fact]
     public void Where_nothing_is_reached_there_is_too_little_ground()
     {
