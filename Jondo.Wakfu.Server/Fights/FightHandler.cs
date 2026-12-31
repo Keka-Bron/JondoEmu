@@ -842,7 +842,7 @@ public sealed partial class FightHandler(
         bool rift = fight.NextWave is not null;
         var rewards = new FightRewards(result);
         // Minigames award progress through their own callback, without combat drops or kill credit.
-        bool scenario = fight.Game is { IsDance: true } or { Kitchen: > 0 } or { Bworkball: > 0 };
+        bool scenario = fight.Game is { IsCitron: true } or { IsDance: true } or { Kitchen: > 0 } or { Bworkball: > 0 };
         var beaten = rewards.Beaten(id => Challengers?.KindOf(id));
         // Ours, and players like it better: out of a rift with all that was beaten in it, however it ends. In the game a party that falls
         // before the fortieth turn gets no loot and little experience.

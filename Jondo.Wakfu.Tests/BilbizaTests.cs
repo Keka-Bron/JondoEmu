@@ -1,4 +1,6 @@
+using Jondo.Wakfu.Protocol.Messages;
 using Jondo.Wakfu.Server;
+using Jondo.Wakfu.Server.Fights;
 using Jondo.Wakfu.Server.Data;
 using Jondo.Wakfu.Server.Quests;
 using Jondo.Wakfu.Server.World;
@@ -7,6 +9,133 @@ namespace Jondo.Wakfu.Tests;
 
 public sealed class BilbizaTests
 {
+    [Fact]
+    public void GelaxShowNeedsTheRightSequenceAndTwoVictoriesEvenAfterReentry()
+    {
+        var folder = new WakfuSettings().ContentFolder;
+        var people = NpcContent.Load(folder);
+        var goals = QuestContent.Load(folder).Goals;
+        var stages = people.Welcomes.Where(w => w.World == 554).ToDictionary(w => w.Until, w => w.Deed);
+        for (int i = 0; i < 3; i++)
+        {
+            var goal = goals[2400 + i];
+            Assert.Empty(goal.Use);
+            Assert.Empty(goal.Kill);
+            var condition = $"IsAchievementRunning({1270 + i})";
+            Assert.Equal(condition, stages[2400 + i].When);
+            var host = Assert.Single(people.Npcs, n => n.World == 554 && n.Kind == 2528 && n.When == condition);
+            Assert.Equal(-12 + 54 * i, host.X);
+        }
+        Assert.Equal(0, stages[2400].Notes["bilbyPlatine"]);
+        int[] kinds = [2508, 2513, 2514];
+        int[] actions = [337, 340, 341];
+        for (int i = 0; i < kinds.Length; i++)
+        {
+            var jelly = Assert.Single(people.Npcs, n => n.World == 554 && n.Kind == kinds[i]);
+            var press = jelly.Acts[actions[i]];
+            Assert.Equal($"GetAchievementVariable(\"bilbyPlatine\") == {i}", press.When);
+            Assert.Equal(0, press.Instead!.Notes["bilbyPlatine"]);
+            Assert.Empty(press.Instead.All.SelectMany(d => d.Goals));
+            if (i < 2)
+            {
+                Assert.Equal(i + 1, press.Notes["bilbyPlatine"]);
+                Assert.Empty(press.All.SelectMany(d => d.Goals));
+            }
+            else
+            {
+                Assert.Equal(2400, Assert.Single(press.Then!.Goals));
+                CheckFights(press.Then);
+            }
+        }
+        CheckFights(stages[2401]);
+        CheckFinal(stages[2402]);
+
+        static void CheckFights(Deed intro)
+        {
+            Assert.Equal(new[] { 554, 47, 0, 1 }, intro.Travel);
+            var fight = intro.Then!;
+            Assert.Equal(2519, fight.Fight);
+            Assert.Equal(new[] { 2520, 2521, 2648 }, fight.With);
+            Assert.Empty(fight.Lost!.All.SelectMany(d => d.Goals));
+            Assert.Equal(2401, Assert.Single(fight.Won!.Then!.Goals));
+            CheckFinal(fight.Won.Then);
+        }
+
+        static void CheckFinal(Deed intro)
+        {
+            Assert.Equal(new[] { 554, 101, 0, 1 }, intro.Travel);
+            var boss = intro.Then!;
+            Assert.Equal(2535, boss.Fight);
+            Assert.Empty(boss.Lost!.All.SelectMany(d => d.Goals));
+            Assert.Equal(new[] { 1575, 12586 }, boss.Won!.Scene);
+            Assert.Equal(2402, Assert.Single(boss.Won.Then!.Goals));
+            Assert.Equal(new[] { 553, 15, -43, -20 }, boss.Won.Then.Travel);
+        }
+    }
+
+    [Fact]
+    public async Task CitronCollectsIntermediateOrbsAndChangesTheJellyForPresseGelee()
+    {
+        if (MapTests.Client is not { } client) return;
+        var kinds = Monster.All(client);
+        var spells = new FightSpells(new SpellBook(client), kinds);
+        var start = new Place(479, 0, 0, 0);
+        var maze = new Arena(start, new WorldMaps(client), true, (-1, 0));
+        using var peer = new System.Net.Sockets.TcpClient();
+        using var socket = await PhaseEncounterTests.ConnectAsync(peer);
+        var player = new Challenger(1, ActorKind.Player, 1, 90, start) {
+            Client = new WakfuConnection(socket, Jondo.Wakfu.Protocol.ProtocolProfile.For("1.94.3")),
+            Passives = [spells.Bonus(92064, 1)!], MovementPoints = 3, ActionPoints = 6, Health = 1, Initiative = 1000 };
+        var jelly = spells.Of(kinds[2534], 1, -1, start with { X = 6, Y = 6 });
+        var puzzle = new Puzzle([0,0,0]) { Crate = 2534, Crates = [[6,6,0]] };
+        var fight = new Fight(1, maze, [player], [jelly], new HandClock(), _ => Task.CompletedTask, puzzle);
+        await fight.StartAsync();
+        var hero = fight.Fighters[0];
+        Assert.Equal(3723, Assert.Single(hero.Castable).Id);
+        Assert.Equal(139, fight.Zones.Count);
+        Assert.True(fight.Walk(hero, [hero.Cell, new(0,1,0), new(0,2,0)]));
+        Assert.Equal(137, fight.Zones.Count);
+        hero.Cell = new(5,7,0);
+        Assert.True(fight.Walk(hero, [hero.Cell, new(6,7,0)]));
+        var scared = Assert.Single(fight.Fighters, f => f.Team == 1 && f.Present);
+        Assert.Equal(2451, scared.Who.Breed);
+        var press = hero.Castable.Single();
+        Assert.True(fight.Cast(hero, press, scared.Cell));
+        Assert.False(fight.Over);
+        Assert.False(scared.Present);
+    }
+
+    [Fact]
+    public void PacgelaxUsesTheCitronCorridorsAndOnlyTheLastOrbWins()
+    {
+        if (MapTests.Client is not { } client) return;
+        var maze = new Arena(new Place(479, 0, 0, 0), new WorldMaps(client), true, (-1, 0));
+        var player = maze.Start;
+        var game = Assert.IsType<Pacgelax>(Pacgelax.Create(maze, player));
+        Assert.Equal(139, game.Orbs.Count);
+        Assert.DoesNotContain(player, game.Orbs.Keys);
+        Assert.All(game.Orbs.Keys, c => Assert.NotNull(maze.Way(player, c, _ => false)));
+        var jelly = maze.At(0, -1)!.Value;
+        Assert.Null(game.Step(maze, jelly, player, 1, _ => true));
+        var bonus = game.Orbs.First(kv => kv.Value == Pacgelax.Bonus).Key;
+        Assert.Equal(426, game.Collect(bonus, 1));
+        Assert.Equal(0, game.Collect(bonus, 2));
+        Assert.NotNull(game.Step(maze, jelly, player, 2, _ => true));
+        Assert.Null(game.Step(maze, jelly, player, 2, _ => false));
+        game.Bite(2);
+        Assert.False(game.Bitten);
+        game.Bite(3);
+        Assert.True(game.Bitten);
+        Assert.False(game.Won);
+        game = Assert.IsType<Pacgelax>(Pacgelax.Create(maze, player));
+        foreach (var cell in game.Orbs.Keys.ToArray())
+        {
+            Assert.False(game.Won);
+            Assert.NotEqual(0, game.Collect(cell, 1));
+        }
+        Assert.True(game.Won);
+    }
+
     [Fact]
     public void TheVipDoorDoesNotWinTheDanceAndEachElementIsDrawnOnce()
     {

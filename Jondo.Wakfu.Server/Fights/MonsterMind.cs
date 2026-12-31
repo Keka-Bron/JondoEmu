@@ -137,6 +137,7 @@ public static class MonsterMind
             }
         }
         bool moved = Obey(fight, self), away = self.Lasting.Exists(each => each.Effect.Action == EffectAction.OrderAboutSomebody && each.Value == EffectAction.KeepAway);
+        bool withdraw = false;
         int left = MostCasts;
         while (left > 0 && !fight.Over && self.Alive && !self.Gone && !fight.IsCutShort)
         {
@@ -169,6 +170,7 @@ public static class MonsterMind
                 var (target, spell) = shot;
                 var before = (self.ActionPoints, self.MovementPoints, self.WakfuPoints);
                 fight.CastChecked(self, spell, target);
+                withdraw |= self.Who.Kind == ActorKind.Monster && (self.Who.Breed, spell.Id) is (4 or 5, 549) or (704 or 4092, 1434 or 1435);
                 left--;
                 // Reactions can refund the entire cost. Never repeat an unbounded cast for free.
                 if (spell.PerTurn == 0 && spell.Cooldown == 0 && spell.PerTarget == 0
@@ -177,6 +179,18 @@ public static class MonsterMind
             }
             else
             {
+                if (withdraw)
+                {
+                    if (self.MovementPoints > 0 && !self.Has(FightProperty.DoesNotMove))
+                    {
+                        // Flee the closest threat at the destination, not just the last target.
+                        int Safety(Cell cell) => enemies.Min(enemy => enemy.DistanceTo(cell));
+                        var step = Reachable(fight, self).MaxBy(s => (Safety(s.Cell), s.Movement));
+                        if (step?.Previous != null && Safety(step.Cell) > Safety(self.Cell))
+                            WalkTo(fight, self, step);
+                    }
+                    return;
+                }
                 if (moved || self.MovementPoints <= 0 || self.Has(FightProperty.DoesNotMove)
                     || !Reposition(fight, self, options, enemies, pursue: left == MostCasts))
                     return;
@@ -483,7 +497,15 @@ public static class MonsterMind
             || fight.Fighters.Any(other => other.Summoner == self && other.Who.Breed == breed && other.Present)
             || !self.HasLeft(known, self.Cell))
             return null;
-        foreach (var cell in fight.Arena.Nearest(enemy.Cell))
+        // Tofone lays her egg away from combat. Other summoners still reinforce the front.
+        IEnumerable<Cell> cells = fight.Arena.Nearest(enemy.Cell);
+        if (self.Who.Breed == 5 && known.Id == 1152)
+        {
+            var threats = fight.Fighters.Where(f => f.Team != self.Team && f.Present && f.Visible && f.CarriedBy is null).ToArray();
+            if (threats.Length > 0)
+                cells = cells.Where(fight.IsFree).OrderByDescending(c => threats.Min(f => f.DistanceTo(c)));
+        }
+        foreach (var cell in cells)
             if (fight.CanCast(self, known, self.Cell, cell))
                 return new SpellRun(fight, known).SummonedBy(self, effect) is not null ? (cell, known) : null;
         return null;
