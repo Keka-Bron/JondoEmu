@@ -470,6 +470,12 @@ namespace Jondo.Unity.Server
         public Handlers.MarketplaceWindow? Marketplace { get; set; }
 
         /// <summary>
+        /// The storages to show beside the bag at a marketplace and at a bench, as the two buttons were
+        /// left (<see cref="Handlers.WorkshopStock"/>).
+        /// </summary>
+        internal IReadOnlyList<Jondo.Unity.Protocol.Game.ObjectStorage> StoragesShown { get; set; } = [];
+
+        /// <summary>
         /// Which <see cref="Managers.MarketplaceListings.SalesVersion"/> the average prices this client
         /// last got (ivi) were reckoned at; -1 until it gets any.
         /// </summary>

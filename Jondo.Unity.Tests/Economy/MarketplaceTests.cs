@@ -120,6 +120,17 @@ namespace Jondo.Unity.Tests.Economy
                          MarketplaceProtocol.BuildBuyerOpened(House(RuneHouse)));
         }
 
+        /// <summary>Every opening of the window sends it, with the sources its two buttons add (bank, haven bag).</summary>
+        [Fact]
+        public async Task The_markets_choice_of_inventories_is_answered_with_the_bag()
+        {
+            await using var pipe = await ClientPipe.OpenAsync(900001018, 900001018, 212600837);
+            var entry = new GameEntryService(pipe.Session, new GameEntryBackend());
+            pipe.Session.State.Marketplace = new MarketplaceWindow { House = EquipmentHouse };
+            await pipe.DispatchAsync(new InventorySourceSelectionRequest([ObjectStorage.Bank], InventorySourceContext.BidHouse), entry);
+            await pipe.NextEvent<InventoryContentEvent>();
+        }
+
         [Fact]
         public async Task Closing_the_marketplace_leaves_the_exchange_before_refreshing_inventory()
         {

@@ -202,11 +202,7 @@ namespace Jondo.Unity.Server.Handlers
         /// <summary>Nothing stays open across a map change.</summary>
         public static void Forget() => SessionContext.State.Marketplace = null;
 
-        private static async Task InventoryAsync(GameSession me)
-        {
-            await InventoryMessages.FromCatalogue.SendAsync(me);
-            await InventoryBoxHandler.RefreshAsync(me);
-        }
+        private static Task InventoryAsync(GameSession me) => WorkshopStock.ShowAsync(me);
 
         // ─── Browsing ───────────────────────────────────────────────────────────────────────
 
@@ -379,6 +375,7 @@ namespace Jondo.Unity.Server.Handlers
             await OfferChangedAsync(house, offer, added: false);
             await me.SendAsync(new Game.KamasUpdateEvent(me.State.Kamas));
             await me.SendAsync(received.Value.Update);
+            await WorkshopStock.ShowAgainAsync(me);
             await WeightAsync(me);
             await me.SendAsync(new Game.TextInformationEvent(Game.TextInformationType.TextInformationMessage, InfoMessages.Purchase,
                 [listing.Gid.ToString(), received.Value.Uid.ToString(), listing.Quantity.ToString(), listing.Price.ToString()]));
@@ -411,6 +408,11 @@ namespace Jondo.Unity.Server.Handlers
         /// kge: a lot of a stack in the bag goes on sale. The tax is paid now; the lot leaves the
         /// bag and lives in the marketplace until someone buys it or its seller takes it back.
         /// </summary>
+        /// <remarks>
+        /// With the bank or the haven bag switched on, the stack is the whole entry the window shows
+        /// (<see cref="WorkshopStock"/>), and what the bag lacks of the lot is brought into it once
+        /// everything else about the sale is known to hold.
+        /// </remarks>
         public static async Task SellAsync(GameSession me, Game.ExchangeObjectMovePricedRequest request)
         {
             var window = WindowOf(me, out var house);
@@ -418,7 +420,9 @@ namespace Jondo.Unity.Server.Handlers
             var (price, uid, lot) = request;
             using var actor = SessionContext.Push(me); // Character persistence.
 
-            var item = Equipment.ByUid(me, uid);
+            var sources = WorkshopStock.SourcesOf(me);
+            var entry = sources.Count == 0 ? null : WorkshopStock.Of(me, sources).FirstOrDefault(e => e.Whole.Uid == uid);
+            var item = entry?.Whole ?? Equipment.ByUid(me, uid);
             if (item == null || item.Position != Equipment.Bag || price <= 0 || house.LotIndex(lot) < 0
                 || item.Quantity < lot || ItemBinding.BlocksTransfer(item.Effects, DateTimeOffset.UtcNow))
             {
@@ -452,16 +456,27 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
 
-            var given = TradeHandler.Give(me, uid, lot);
-            if (given == null) return;
-            var added = MarketplaceListings.Add(house, me.CharacterId, account, given.Value.Gid, template.Type,
-                                                lot, Forgemagic.ListedEffects(given.Value.Effects), price, Clock());
+            List<TradeHandler.GivenStack>? given;
+            if (entry != null) given = await WorkshopStock.LotAsync(me, sources, entry, lot);
+            else given = TradeHandler.Give(me, uid, lot) is { } own ? [own with { Units = lot }] : null;
+            if (given == null)
+            {
+                await WorkshopStock.ShowAgainAsync(me);
+                return;
+            }
+            var added = MarketplaceListings.Add(house, me.CharacterId, account, given[0].Gid, template.Type,
+                                                lot, Forgemagic.ListedEffects(given[0].Effects), price, Clock());
             if (added == null)
             {
-                // Could not be written: the lot goes back where it was.
-                var back = TradeHandler.Receive(me, given.Value.Gid, lot, given.Value.Effects);
-                await me.SendAsync(given.Value.Update);
-                if (back != null) await me.SendAsync(back.Value.Update);
+                // Could not be written: the lot goes back to the bag.
+                var back = WorkshopStock.GiveBack(me, given);
+                if (entry == null)
+                {
+                    await me.SendAsync(given[0].Update);
+                    foreach (var stack in back) await me.SendAsync(stack.Update);
+                }
+                await WorkshopStock.ShowAgainAsync(me);
+                await WeightAsync(me);
                 return;
             }
             var (listing, offer, isNew) = added.Value;
@@ -472,7 +487,17 @@ namespace Jondo.Unity.Server.Handlers
             await me.SendAsync(new Game.KamasUpdateEvent(me.State.Kamas));
             await me.SendAsync(new Game.ExchangeBidHouseItemAddedEvent(ListedItem(listing), listing.Price, listing.SecondsLeft(Clock())));
             await OfferChangedAsync(house, offer, added: isNew);
-            await me.SendAsync(given.Value.Update);
+            if (entry == null) await me.SendAsync(given[0].Update);
+            else
+            {
+                // The card of the item on sale goes by its uid: drawn again with what is left of the
+                // entry, closed when nothing goes by it any more. Then what every place holds.
+                me.State.SetInventory(DatabaseManager.LoadInventory(me.CharacterId));
+                var left = WorkshopStock.Of(me, sources).FirstOrDefault(e => e.Whole.Uid == uid);
+                await me.SendAsync(left == null ? new Game.ObjectDeletedEvent(uid)
+                    : new Game.ObjectQuantityEvent(Game.ObjectOrigin.OriginUndefined, new(uid, left.Whole.Quantity), left.Shares));
+                await InventoryAsync(me);
+            }
             await WeightAsync(me);
             MarketplaceEvents.Added(listing);
             Console.WriteLine($"[Marketplaces] {me.CharacterId} puts {listing.Gid} x{lot} on sale in {house.Name} " +
@@ -506,6 +531,7 @@ namespace Jondo.Unity.Server.Handlers
             else
             {
                 await me.SendAsync(received.Value.Update);
+                await WorkshopStock.ShowAgainAsync(me);
                 await WeightAsync(me);
             }
             await OfferChangedAsync(house, offer, added: false);

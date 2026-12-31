@@ -865,8 +865,9 @@ namespace Jondo.Unity.Server.Network
                 case Game.QuestStartRequest start:
                     if (GameEntryDispatch.IsAllowed(session, start)) await QuestHandler.StartFromDocumentAsync(session, start);
                     break;
+                // Whatever is open: the choice is kept for the window that opens next.
                 case Game.InventorySourceSelectionRequest inventory when UsesLegacyRouting ||
-                    (inventory.Context == Game.InventorySourceContext.Craft && session.State.Workshop != null):
+                    inventory.Context is Game.InventorySourceContext.Craft or Game.InventorySourceContext.BidHouse:
                     if (GameEntryDispatch.IsAllowed(session, inventory)) await WorkshopHandler.SourcesAsync(session, inventory);
                     break;
                 case Game.JobCrafterDirectoryListRequest directory:

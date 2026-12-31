@@ -5,8 +5,8 @@ using Game = Jondo.Unity.Protocol.Game;
 namespace Jondo.Unity.Server.Handlers;
 
 /// <summary>
-/// What a character works with at a bench: his bag, and his bank and haven bag chest when he has
-/// them switched on in the window.
+/// What a character works with at a bench, or sells from at a marketplace: his bag, and his bank and
+/// haven bag chest when he has them switched on in the window.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -14,8 +14,8 @@ namespace Jondo.Unity.Server.Handlers;
 /// windows carry two switches over the inventory, «Afficher les objets de la banque dans
 /// l'inventaire» and «Afficher les objets du havre-sac» (CraftBehavior and SmithMagicBehavior,
 /// OnInventoryOriginChanged), and ask for the inventory again with what is on, as they open and
-/// at every change: an InventorySourceSelectionRequest of context Craft. It was answered with
-/// the bag alone.
+/// at every change: an InventorySourceSelectionRequest of context Craft. The marketplaces' have
+/// them too (BidHouseBehavior, context BidHouse). It was answered with the bag alone.
 /// </para>
 /// <para>
 /// The answer is one list. An item kept in several places is one entry with one uid, its whole
@@ -43,6 +43,11 @@ internal static class WorkshopStock
         public int Of(Game.ObjectStorage storage) => storage == Game.ObjectStorage.Inventory
             ? InBag?.Quantity ?? 0 : Elsewhere.Where(s => s.Storage == storage).Sum(s => s.Item.Quantity);
 
+        /// <summary>What each place holds of it, in the order they are taken from.</summary>
+        public IReadOnlyList<Game.ObjectStorageQuantity> Shares
+            => new[] { Game.ObjectStorage.Inventory, Game.ObjectStorage.Bank, Game.ObjectStorage.HavenBag }
+                .Select(s => new Game.ObjectStorageQuantity(Of(s), s)).Where(q => q.Quantity > 0).ToArray();
+
         /// <summary>The entry as one stack: the uid it goes by, all of it.</summary>
         public Equipment.Item Whole { get; private set; } = new();
 
@@ -61,6 +66,39 @@ internal static class WorkshopStock
         }
     }
 
+    /// <summary>
+    /// The storages that count beside the bag in the window he has open: none without one, nor at the
+    /// grinder, the book, a recycling or a commission's table.
+    /// </summary>
+    /// <remarks>
+    /// The client keeps one choice for every window that has the two buttons, a marketplace's and a
+    /// bench's alike (get_m_additionalOriginOptions reads the same saved option in all three), and a
+    /// window opened again shows it without always asking (seen in 3.8.2.5): the choice is the
+    /// session's and outlives the window.
+    /// </remarks>
+    internal static IReadOnlyList<Game.ObjectStorage> SourcesOf(GameSession session)
+        => session.State is { StoragesShown.Count: > 0 } state
+           && (state.Workshop is { } bench ? bench is { Breaker: false, Book: false, Recycle: null, Commission: null } : state.Marketplace != null)
+            ? Allowed(session, state.StoragesShown) : [];
+
+    /// <summary>The inventory as the window he has open shows it: the bag, and the storages that are on.</summary>
+    internal static async Task ShowAsync(GameSession session)
+    {
+        var sources = SourcesOf(session);
+        if (sources.Count > 0) await session.SendAsync(Snapshot(session, sources));
+        else await InventoryMessages.FromCatalogue.SendAsync(session);
+        await InventoryBoxHandler.RefreshAsync(session);
+    }
+
+    /// <summary>
+    /// What the bag's messages say counts the bag alone: with the storages on, the inventory is told
+    /// again behind them.
+    /// </summary>
+    internal static Task ShowAgainAsync(GameSession session)
+        => SourcesOf(session).Count > 0 ? ShowAsync(session) : Task.CompletedTask;
+
+    private static string Same(int gid, IEnumerable<Equipment.ItemEffect> effects) => gid + "|" + Forgemagic.Serialize(effects);
+
     /// <summary>The storages asked for that are his to use, in the order they are taken from.</summary>
     internal static IReadOnlyList<Game.ObjectStorage> Allowed(GameSession session, IReadOnlyList<Game.ObjectStorage> asked)
     {
@@ -74,8 +112,6 @@ internal static class WorkshopStock
     /// <summary>Every item he may lay on the bench: the bag's by uid, then what only the storages hold.</summary>
     internal static List<Entry> Of(GameSession session, IReadOnlyList<Game.ObjectStorage> sources)
     {
-        static string Same(int gid, IEnumerable<Equipment.ItemEffect> effects) => gid + "|" + Forgemagic.Serialize(effects);
-
         var entries = Equipment.All(session).Where(i => i.Position == Equipment.Bag && i.Quantity > 0)
             .OrderBy(i => i.Uid).Select(i => new Entry { InBag = i }).ToList();
         var known = new Dictionary<string, Entry>();
@@ -105,17 +141,13 @@ internal static class WorkshopStock
         var entries = Of(session, sources);
         var byBagUid = entries.Where(e => e.InBag != null).ToDictionary(e => checked((int)e.InBag!.Uid));
 
-        IReadOnlyList<Game.ObjectStorageQuantity> Shares(Entry entry)
-            => new[] { Game.ObjectStorage.Inventory, Game.ObjectStorage.Bank, Game.ObjectStorage.HavenBag }
-                .Select(s => new Game.ObjectStorageQuantity(entry.Of(s), s)).Where(q => q.Quantity > 0).ToArray();
-
         var shown = plain.Objects.Select(shown => shown.Position == Equipment.Bag && byBagUid.TryGetValue(shown.Item.Uid, out var entry)
-                ? shown with { Item = shown.Item with { Quantity = entry.Whole.Quantity, StorageQuantities = Shares(entry) } }
+                ? shown with { Item = shown.Item with { Quantity = entry.Whole.Quantity, StorageQuantities = entry.Shares } }
                 : shown)
             .Concat(entries.Where(e => e.InBag == null).Select(e =>
             {
                 var item = InventoryMessages.FromCatalogue.InventoryItem(e.Whole, session.State.Language);
-                return item with { Item = item.Item with { StorageQuantities = Shares(e) } };
+                return item with { Item = item.Item with { StorageQuantities = e.Shares } };
             }));
         return plain with { Objects = shown.ToArray() };
     }
@@ -158,15 +190,48 @@ internal static class WorkshopStock
 
         session.State.SetInventory(DatabaseManager.LoadInventory(session.CharacterId));
         if (fromBank) await BankHandler.RefreshWindowsAsync(owner, session.Id);
-        // His other characters at a bench of theirs see the same storages.
+        // His other characters at a bench or a marketplace see the same storages.
         foreach (var other in SessionRegistry.InWorld())
         {
-            if (other.Id == session.Id || AccountOnServer.Of(other) != owner || other.State.Workshop is not { Sources.Count: > 0 } bench) continue;
-            await TellAsync(other, () => Snapshot(other, bench.Sources));
+            if (other.Id == session.Id || AccountOnServer.Of(other) != owner || SourcesOf(other) is not { Count: > 0 } theirs) continue;
+            await TellAsync(other, () => Snapshot(other, theirs));
         }
         Console.WriteLine($"[Workshop] {moved} unit(s) of {stack!.Template} brought to the bag from the storages.");
         return (moved, stack);
     }
+
+    /// <summary>
+    /// A lot of one item out of the bag, brought there first from the storages that are on when the
+    /// bag has not that many. All of it or none: what was brought stays in the bag, and what had
+    /// left it is put back.
+    /// </summary>
+    internal static async Task<List<TradeHandler.GivenStack>?> LotAsync(GameSession session,
+        IReadOnlyList<Game.ObjectStorage> sources, Entry entry, int units)
+    {
+        int lacking = units - entry.Of(Game.ObjectStorage.Inventory);
+        if (lacking > 0 && (await BringAsync(session, sources, i => i.Uid == entry.Whole.Uid, lacking)).Moved < lacking) return null;
+
+        // The same item may lie in more than one of the bag's stacks: what came goes to the first
+        // whose effects are written alike, letter for letter.
+        string same = Same(entry.Whole.Template, entry.Whole.Effects);
+        var given = new List<TradeHandler.GivenStack>();
+        foreach (var stack in Of(session, []).Select(e => e.Whole).Where(i => Same(i.Template, i.Effects) == same)
+                                             .OrderByDescending(i => i.Uid == entry.Whole.Uid))
+        {
+            if (units == 0) break;
+            int part = Math.Min(units, stack.Quantity);
+            if (TradeHandler.Give(session, stack.Uid, part) is not { } gone) break;
+            given.Add(gone with { Units = part });
+            units -= part;
+        }
+        if (units == 0) return given;
+        GiveBack(session, given);
+        return null;
+    }
+
+    /// <summary>What <see cref="LotAsync"/> took out of the bag, into it again.</summary>
+    internal static IReadOnlyList<TradeHandler.ReceivedStack> GiveBack(GameSession session, IEnumerable<TradeHandler.GivenStack> given)
+        => given.Select(g => TradeHandler.Receive(session, g.Gid, g.Units, g.Effects)).OfType<TradeHandler.ReceivedStack>().ToList();
 
     /// <summary>The chest's side of a move, to his other characters who have it open.</summary>
     private static async Task TellOtherChestsAsync(GameSession session, StorageStacks.Place place, Game.GameEvent update)

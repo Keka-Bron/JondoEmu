@@ -481,6 +481,9 @@ namespace Jondo.Unity.Server.Handlers
 
         internal readonly record struct GivenStack(long Uid, int Left, int Gid, string Effects)
         {
+            /// <summary>How many left the stack.</summary>
+            public int Units { get; init; }
+
             public Game.GameEvent Update => InventoryMessages.StackRemaining(Uid, Left);
         }
 
