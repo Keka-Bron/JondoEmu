@@ -134,6 +134,7 @@ namespace Jondo.Unity.Server.Handlers
             await me.Map.SendAsync(new Jondo.Unity.Protocol.Game.ContextRemoveElementEvent(me.CharacterId),
                 me.Id, fightId: 0);
 
+            await OpenWindows.CloseAllAsync(me);
             state.RoleplayMapId = state.MapId;
             state.RoleplayCellId = state.CellId;
             state.SpectatingFightId = fight.FightId;

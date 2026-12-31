@@ -73,6 +73,7 @@ namespace Jondo.Unity.Server
         {
             System.Threading.Interlocked.Increment(ref _platePresenceRevision);
             CancelHarvest();
+            Handlers.OpenWindows.LeftBehind(this);
             TravelWindow = null;
             HouseDialog = null;
             Storage = null;
@@ -82,6 +83,10 @@ namespace Jondo.Unity.Server
             CloseDocument();
             TimedDoors.Clear();
         }
+        /// <summary>Closes the client is still waiting for, of windows forgotten with the map they were on.</summary>
+        internal List<Protocol.Game.GameEvent> ClosesOwed { get; } = new();
+        /// <summary>The map changed with something open: what is open is the old map's (<see cref="Handlers.OpenWindows"/>).</summary>
+        internal bool WindowsLeftBehind { get; set; }
         private long _platePresenceRevision;
         internal long PlatePresenceRevision => System.Threading.Interlocked.Read(ref _platePresenceRevision);
         public int CellId

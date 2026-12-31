@@ -1154,6 +1154,7 @@ namespace Jondo.Unity.Server.Handlers
         internal static async Task SendFightEntryAsync(GameSession session, FightInstance fight,
                                                      bool joining = false)
         {
+            await OpenWindows.CloseAllAsync(session);
             if (!joining)
             {
                 await session.SendAsync(new Game.MapChangeOrientationEvent(session.CharacterId, Game.Direction.East));

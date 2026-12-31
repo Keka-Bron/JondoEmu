@@ -288,6 +288,7 @@ namespace Jondo.Unity.Server.Handlers
             }
 
             await GatheringHandler.CancelAsync(session);
+            await OpenWindows.CloseAllAsync(session);
             state.MapId = salidaMapa;
             state.CellId = MapManager.GetNearestWalkableCell(salidaMapa, salidaCasilla);
             state.HavenBagEntryMapId = 0;
@@ -377,6 +378,7 @@ namespace Jondo.Unity.Server.Handlers
             // Both the map and the bag owner setters discard the active harvest. Finish its
             // client-side use first, after validating the destination, so H cannot leave it busy.
             await GatheringHandler.CancelAsync(session);
+            await OpenWindows.CloseAllAsync(session);
             if (entering)
             {
                 if (!Merkasako.IsHavenBag(state.MapId))

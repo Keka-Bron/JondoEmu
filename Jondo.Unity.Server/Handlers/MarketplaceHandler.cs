@@ -199,9 +199,6 @@ namespace Jondo.Unity.Server.Handlers
             await InventoryAsync(me);
         }
 
-        /// <summary>Nothing stays open across a map change.</summary>
-        public static void Forget() => SessionContext.State.Marketplace = null;
-
         private static Task InventoryAsync(GameSession me) => WorkshopStock.ShowAsync(me);
 
         // ─── Browsing ───────────────────────────────────────────────────────────────────────

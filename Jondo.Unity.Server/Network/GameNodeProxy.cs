@@ -521,21 +521,12 @@ namespace Jondo.Unity.Server.Network
 
         private static async Task CloseDialogAsync(GameSession session)
         {
-            using var actor = SessionContext.Push(session);
-            if (session.State.TravelWindow != null) { await ZaapTravelHandler.CloseAsync(session); return; }
-            if (await ReadingItemHandler.CloseAsync(session)) return;
-            if (await TaxCollectorHandler.CloseExchangeAsync(session) || await PrismHandler.CloseCrystalWindowAsync(session)
-                || await CommissionHandler.CloseAsync() || await TradeHandler.CloseAsync() || await NpcBarterHandler.CloseAsync(session)) return;
-            if (session.State.Marketplace != null) await MarketplaceHandler.CloseAsync(session);
-            else if (WorkshopHandler.IsOpen) await WorkshopHandler.CloseAsync(session);
-            else if (BankHandler.IsOpenFor(session)) await BankHandler.CloseAsync(session);
-            else if (await HouseHandler.CloseDialogAsync(session) || await EstateAgencyHandler.CloseAsync(session)) return;
-            else if (StorageHandler.CurrentFor(session) != null) await StorageHandler.CloseAsync(session);
-            else if (session.State.IsChestOpen) await ChestHandler.CloseAsync(session);
-            else if (NpcHandler.IsShopOpen) await NpcHandler.CloseShopAsync(session);
-            else if (NpcHandler.IsDialogueOpen) await NpcHandler.CloseAsync(session);
-            else if (!await TaxCollectorHandler.CloseTalkAsync(session))
-                await ZaapTravelHandler.CloseAsync(session); // No window: repeated leave uses the teleporter close reason.
+            if (await OpenWindows.CloseFrontAsync(session)) return;
+            // No window here: repeated leave uses the teleporter close reason. The client may still hold a
+            // conversation we no longer know of, and only the conversation's own reason lets it go; with none
+            // up nothing in the client listens to it (its frame is the only one that reads reason 1).
+            await ZaapTravelHandler.CloseAsync(session);
+            await session.SendAsync(new Game.DialogLeaveEvent(Game.DialogType.DialogDialog));
         }
 
         /// <summary>Best-effort semantic decoding; only the August profile has a raw fallback.</summary>

@@ -197,17 +197,6 @@ namespace Jondo.Unity.Server.Handlers
                 await Managers.Quests.OnCraftedAsync(session, bench.Made);
         }
 
-        /// <summary>Nothing open survives a map change; a commission or a trade ends for both.</summary>
-        public static void Forget()
-        {
-            var session = SessionContext.Current;
-            RecycleHandler.Abandon(session);
-            session.State.Workshop = null;
-            session.State.Barter = null;
-            if (session.State.Commission != null) _ = CommissionHandler.AbandonAsync(session);
-            if (session.State.Trade != null) _ = TradeHandler.AbandonAsync(session);
-        }
-
         /// <summary>itr: the client wants its inventory again. ivx and hlm (empty for whoever has no boxes), twelve of twelve.</summary>
         public static Task InventoryAsync(GameSession session) => WorkshopStock.ShowAsync(session);
 

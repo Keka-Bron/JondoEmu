@@ -257,6 +257,7 @@ namespace Jondo.Unity.Server.Handlers
             var state = session.State;
             long mapaQueDeja = state.MapId;
             var previousMap = session.Map;
+            await OpenWindows.CloseAllAsync(session);
             // A home potion can switch copies without changing the numeric interior map.
             if (mapaQueDeja == door.InteriorMapId) state.LeaveMap();
             state.HouseEntryMapId = wayBackMap;
@@ -375,6 +376,7 @@ namespace Jondo.Unity.Server.Handlers
                 salidaCasilla = puerta.Cell;
             }
 
+            await OpenWindows.CloseAllAsync(session);
             state.MapId = salidaMapa;
             state.CellId = MapManager.GetNearestWalkableCell(salidaMapa, salidaCasilla);
             state.HouseEntryMapId = 0;
@@ -1249,12 +1251,13 @@ namespace Jondo.Unity.Server.Handlers
 
             session.State.HouseDialog = null;
             if (!dialog.Answered)
-            {
-                var type = dialog.Kind is DialogKind.Sale or DialogKind.Purchase ? Game.DialogType.DialogPurchasable : Game.DialogType.DialogLockable;
-                await session.SendAsync(new Game.DialogLeaveEvent(type));
-            }
+                await session.SendAsync(new Game.DialogLeaveEvent(TypeOf(dialog)));
             return true;
         }
+
+        /// <summary>What the client takes a house window's close by.</summary>
+        internal static Game.DialogType TypeOf(Dialog? dialog)
+            => dialog?.Kind is DialogKind.Sale or DialogKind.Purchase ? Game.DialogType.DialogPurchasable : Game.DialogType.DialogLockable;
 
         // ─── Wire ───────────────────────────────────────────────────────────────
 

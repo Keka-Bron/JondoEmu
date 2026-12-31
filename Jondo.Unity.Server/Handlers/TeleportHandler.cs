@@ -212,6 +212,7 @@ namespace Jondo.Unity.Server.Handlers
         {
             using var scope = SessionContext.Push(session);
             var previousMap = session.Map;
+            await OpenWindows.CloseAllAsync(session);
             session.State.MapId = mapId;
             session.State.CellId = allowBorderLanding && targetCell is >= 0 and < 560
                 && MapManager.GetFightWalkable(mapId) != null

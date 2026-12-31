@@ -116,12 +116,7 @@ namespace Jondo.Unity.Server.Managers
                     if (!after.TryGetValue(npc.ContextualId, out var current)
                         || current.NpcId != npc.NpcId || current.Cell != npc.Cell)
                     {
-                        if (IsTalking(session, npc, map) && after.Values.All(other => other.NpcId != npc.NpcId && other.Cell != npc.Cell))
-                        {
-                            state.Held = npc.ContextualId;
-                            state.HeldMap = map;
-                            continue;
-                        }
+                        if (HoldsToTalk(session, npc, map, after.Values)) continue;
                         await session.SendAsync(new Game.ContextRemoveElementEvent(npc.ContextualId));
                     }
                 foreach (var npc in after.Values)
@@ -133,6 +128,17 @@ namespace Jondo.Unity.Server.Managers
 
         private static bool IsTalking(GameSession session, Npcs.Spawn npc, long map)
             => session.State.OpenDialogueNpcId == npc.NpcId && session.State.OpenDialogueMapId == map;
+
+        /// <summary>Keeps on the map an NPC who should leave it but is being talked to, until <see cref="ReleaseHeldAsync"/>.</summary>
+        /// <returns>False when nobody talks to him, or when he or another takes his place on the map.</returns>
+        private static bool HoldsToTalk(GameSession session, Npcs.Spawn npc, long map, IEnumerable<Npcs.Spawn> visible)
+        {
+            if (!IsTalking(session, npc, map) || visible.Any(other => other.NpcId == npc.NpcId || other.Cell == npc.Cell)) return false;
+            var state = QuestNpcStates.GetValue(session, _ => new QuestNpcState());
+            state.Held = npc.ContextualId;
+            state.HeldMap = map;
+            return true;
+        }
 
         /// <summary>
         /// The conversation is over: whoever a quest step sent away in the middle of it leaves now.
@@ -195,7 +201,8 @@ namespace Jondo.Unity.Server.Managers
                 if (!matches(npc.Criterion)) continue;
                 if (Npcs.VisibleNow(npc))
                     await session.SendAsync(MapActorMessages.NpcShown(npc, mapId));
-                else
+                // Rathrosk hands himself over as a follower with a last sentence still to say.
+                else if (!HoldsToTalk(session, npc, mapId, Npcs.Of(mapId).Where(Npcs.VisibleNow)))
                     await session.SendAsync(new Game.ContextRemoveElementEvent(npc.ContextualId));
             }
         }

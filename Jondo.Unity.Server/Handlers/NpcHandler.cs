@@ -2750,20 +2750,18 @@ namespace Jondo.Unity.Server.Handlers
 
             // And that the vendor is still where the player is.
             //
-            // The shop stayed open on changing map -- Forget() existed but nobody called it -- so one
+            // The shop once stayed open on changing map, so one
             // could talk to a vendor, walk three maps away and keep buying from his catalogue from the
             // other side of the world. Looking only at «OpenShop != 0» is not enough: that says there
             // was a shop, not that there is one now.
             //
-            // It is checked here and not only on changing map, on purpose. Remembering to call Forget()
-            // in the seven places a map change comes from -- walking, zaap, zaapi, dungeon door, house,
-            // anomaly, end of fight -- is remembering seven times; this is once and does not depend on
-            // the way out.
+            // It is checked here and not only on changing map (OpenWindows), on purpose: this does not
+            // depend on the way out.
             if (Managers.Npcs.Find(session.MapId, OpenShop) == null)
             {
                 Console.WriteLine($"[NPC] Vendor {OpenShopNpc} is not on map " +
                                   $"{session.MapId}: the shop closes.");
-                Forget();
+                await CloseShopAsync(session);
                 return;
             }
 
@@ -2911,7 +2909,7 @@ namespace Jondo.Unity.Server.Handlers
             if (OpenShop == 0 || Managers.Npcs.Find(SessionContext.State.MapId, OpenShop) == null)
             {
                 Console.WriteLine($"[NPC] A sale with no vendor open on map {SessionContext.State.MapId}.");
-                Forget();
+                if (OpenShop != 0) await CloseShopAsync(session);
                 return;
             }
             if (OsatopiaSeason.IsSophrie(OpenShopNpc) || TokenShops.Of(OpenShopNpc) != null)
@@ -2966,29 +2964,6 @@ namespace Jondo.Unity.Server.Handlers
             session.State.OpenNpcShopId = 0;
             session.State.OpenNpcShopNpcId = 0;
             return session.SendAsync(new Game.ExchangeLeaveEvent(false, Game.DialogType.DialogExchange));
-        }
-
-        /// <summary>
-        /// On changing map nothing stays open: neither the shop nor the conversation.
-        /// </summary>
-        /// <remarks>
-        /// The conversation is cleared here since a dialogue's X is served BEFORE the zaap's. With stale
-        /// state -- the player opens a conversation and leaves without closing it -- the next X, the one
-        /// that was the zaap's, would be taken by the dialogue and the destinations list would not close.
-        /// It is the same bug the dialogue's X had, the other way round.
-        ///
-        /// And it is called from where the actors list is sent, which is where the five ways of reaching a
-        /// map go through. The previous comment said WorldMoveHandler and FightHandler called it; the
-        /// FightHandler part was not true, there is no call of its in the whole repository.
-        ///
-        /// BuyAsync checks again that the vendor is on the map: this is for tidiness, not for security,
-        /// and security is handled by whoever charges.
-        /// </remarks>
-        public static void Forget()
-        {
-            OpenShop = 0;
-            OpenShopNpc = 0;
-            CerrarConversacion();
         }
 
         /// <summary>

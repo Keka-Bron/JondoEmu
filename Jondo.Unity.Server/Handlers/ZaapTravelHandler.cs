@@ -247,6 +247,9 @@ namespace Jondo.Unity.Server.Handlers
             if (kind == Anomalies.Kind) AnomalyHandler.RecordArrival(session.CharacterId, (int)chosen);
             var previousMap = session.Map;
             session.State.Kamas -= cost;
+            // His own window is closed behind the new map, below; any other goes before.
+            session.State.TravelWindow = null;
+            await OpenWindows.CloseAllAsync(session);
             session.State.MapId = target;
 
             // One arrives beside the zaap -- or the zaapi -- one travels to, in front of it, as the

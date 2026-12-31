@@ -433,12 +433,7 @@ namespace Jondo.Unity.Server.Handlers
             }
             var previousMap = session.Map;
 
-            // The map changes: whatever was open on the previous one stops being open.
-            NpcHandler.Forget();
-            WorkshopHandler.Forget();
-            // A marketplace left open is closed on the client too: forgetting it here alone left its
-            // window up, and every sale or purchase made in it after the walk was dropped in silence.
-            if (session.State.Marketplace != null) await MarketplaceHandler.CloseAsync(session);
+            await OpenWindows.CloseAllAsync(session);
 
             Jondo.Unity.Server.Network.SessionContext.State.MapId = target;
             Jondo.Unity.Server.Network.SessionContext.State.CellId = arrival;
@@ -525,6 +520,7 @@ namespace Jondo.Unity.Server.Handlers
 
             long oldMapId = session.MapId;
             var previousMap = session.Map;
+            await OpenWindows.CloseAllAsync(session);
             session.State.MapId = targetMapId;
             session.State.CellId = arrival;
             DatabaseManager.SaveCurrentCharacter();

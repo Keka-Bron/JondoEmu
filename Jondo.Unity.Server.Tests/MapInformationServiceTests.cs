@@ -343,7 +343,7 @@ public sealed class MapInformationServiceTests
         }
 
         private Task Hook(string call, GameSession session) { Record(call, session); return Task.CompletedTask; }
-        public void ForgetInteractions(GameSession session) => Record("forget", session);
+        public Task CloseWindowsLeftBehindAsync(GameSession session) => Hook("forget", session);
         public Task RestoreDreamAsync(GameSession session) => Hook("dream", session);
         public void PrepareAnomaly(long mapId) { Assert.Equal(Session.MapId, mapId); Record("prepare-anomaly", Session); }
         public async Task SendMarksAsync(GameSession session)
@@ -384,7 +384,7 @@ public sealed class MapInformationServiceTests
     {
         private Harness Owner(GameSession session) => session == first.Session ? first : second;
         private Harness Current => Owner(SessionContext.Actual!);
-        public void ForgetInteractions(GameSession session) => Owner(session).ForgetInteractions(session);
+        public Task CloseWindowsLeftBehindAsync(GameSession session) => Owner(session).CloseWindowsLeftBehindAsync(session);
         public Task RestoreDreamAsync(GameSession session) => Owner(session).RestoreDreamAsync(session);
         public void PrepareAnomaly(long mapId) => Current.PrepareAnomaly(mapId);
         public Task SendMarksAsync(GameSession session) => Owner(session).SendMarksAsync(session);

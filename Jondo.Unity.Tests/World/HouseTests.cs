@@ -849,6 +849,8 @@ namespace Jondo.Unity.Tests.World
                 await Click(DoorElement, Houses.EnterSkill, 2);
                 Assert.Equal((Street, DoorElement, 2), HouseHandler.HouseOf(state));
                 await pipe.NextEvent<InteractiveUsedEvent>();
+                // The keypad the jump above left on his screen.
+                Assert.Equal(new DialogLeaveEvent(DialogType.DialogLockable), await pipe.NextEvent<DialogLeaveEvent>());
                 await pipe.NextEvent<MapChangeOrientationEvent>();
                 Assert.Equal(door.InteriorMapId, (await pipe.NextEvent<MapCurrentInstanceEvent>()).MapId);
                 await pipe.NextEvent<TimeEvent>();

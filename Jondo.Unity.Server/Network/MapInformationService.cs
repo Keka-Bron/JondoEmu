@@ -6,7 +6,7 @@ namespace Jondo.Unity.Server.Network;
 
 internal interface IMapInformationBackend
 {
-    void ForgetInteractions(GameSession session);
+    Task CloseWindowsLeftBehindAsync(GameSession session);
     Task RestoreDreamAsync(GameSession session);
     void PrepareAnomaly(long mapId);
     Task SendMarksAsync(GameSession session);
@@ -42,7 +42,7 @@ internal sealed class MapInformationService(IMapInformationBackend backend)
     internal async Task SendAsync(GameSession session, DbCharacter character)
     {
         using var context = SessionContext.Push(session);
-        backend.ForgetInteractions(session);
+        await backend.CloseWindowsLeftBehindAsync(session);
         await backend.RestoreDreamAsync(session);
         backend.PrepareAnomaly(session.MapId);
 
@@ -109,12 +109,10 @@ internal sealed class MapInformationService(IMapInformationBackend backend)
 
     private sealed class LiveBackend : IMapInformationBackend
     {
-        public void ForgetInteractions(GameSession session)
+        public async Task CloseWindowsLeftBehindAsync(GameSession session)
         {
             _ = StreamOf(session);
-            NpcHandler.Forget();
-            WorkshopHandler.Forget();
-            MarketplaceHandler.Forget();
+            await OpenWindows.CloseLeftBehindAsync(session);
             Managers.CharacterSize.OnMapLoading(session.State.CharacterId, session.MapId);
         }
 
