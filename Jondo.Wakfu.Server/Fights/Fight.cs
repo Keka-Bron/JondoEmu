@@ -104,13 +104,15 @@ public sealed partial class Fight
     private void PlaceDefenders(Placement placement)
     {
         Fighter[] side = [.. _fighters.Where(f => f.Team == 1)];
-        if (side.Any(f => f.Radius != 0) || side.FirstOrDefault(f => f.Who.Kind == ActorKind.Monster
-            && f.Who.Breed == placement.FirstMonster) is not { } boss)
+        if (side.FirstOrDefault(f => f.Who.Kind == ActorKind.Monster && f.Who.Breed == placement.FirstMonster) is not { } boss
+            || side.Any(f => f != boss && f.Radius != 0))
             return;
+        Arena.Share(placement);                          // a big one has taken those under it away, and there they are
         var (x, y) = placement.Monsters[0];
         if (Arena.At(x, y) is not { } start || Arena.SideOf(start) != 1)
             return;
-        Cell[] rest = [.. Arena.All.Where(cell => cell != start && Arena.SideOf(cell) == 1)];
+        HashSet<(int X, int Y)> itsBody = [.. boss.Body(start)];
+        Cell[] rest = [.. Arena.All.Where(cell => cell != start && !itsBody.Contains((cell.X, cell.Y)) && Arena.SideOf(cell) == 1)];
         if (rest.Length < side.Length - 1)
             return;
         Random.Shared.Shuffle(rest);

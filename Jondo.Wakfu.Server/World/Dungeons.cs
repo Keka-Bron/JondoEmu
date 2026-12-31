@@ -288,7 +288,7 @@ public sealed class Dungeons
     /// <param name="shut">What else is closed there.</param>
     internal Arena? FieldOf(MonsterArea area, Func<int, int, bool>? shut = null, Func<Cell, bool>? taken = null) =>
         area.Field is not var (start, x, y) || PlanOf(area.World) is not { } plan ? null
-            : area.Placement is { World: 1087 } tofu ? Arena.Of(tofu, _maps, (cx, cy) => plan.GatesAt(cx, cy).Any() || shut?.Invoke(cx, cy) == true, taken)
+            : area.Placement is { World: 1087 } or { Ground: not null } ? Arena.Of(area.Placement, _maps, (cx, cy) => plan.GatesAt(cx, cy).Any() || shut?.Invoke(cx, cy) == true, taken)
             : new Arena(start, _maps, centre: (x, y), shut: (cx, cy) => plan.GatesAt(cx, cy).Any() || shut?.Invoke(cx, cy) == true, taken: taken);
 
     /// <summary>

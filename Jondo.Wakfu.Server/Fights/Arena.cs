@@ -273,7 +273,9 @@ public sealed partial class Arena
         return new FightGround(World, Told.X, Told.Y, Told.Width, Told.Height, cells)
         {
             Sides = sides,
-            LowestAltitude = _ground.Values.Min(ground => ground.Altitude),
+            // The bottom of the board that the client draws, and one under the lowest floor in the game, as the sides of its grounds show: what is no taller
+            // than one, such as open floor that is not of the ground, is not drawn without it (aJx.a).
+            LowestAltitude = (short)(_ground.Values.Min(ground => ground.Altitude) - 1),
             HighestAltitude = _ground.Values.Max(ground => ground.Altitude),
             Standing = [.. standing.Select((cell, slot) => (slot, IndexOf(cell)))],
         };

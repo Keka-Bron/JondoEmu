@@ -45,17 +45,27 @@ public sealed record Placement(long World, int Room, bool Exact, IReadOnlyList<(
             return all;
         foreach (JsonElement each in rifts.EnumerateArray())
         {
-            JsonElement corner = each.GetProperty("corner");
-            var cells = each.GetProperty("ground").EnumerateArray().SelectMany((row, y) => row.GetString()!.Select((what, x) =>
-                (What: what, Cell: (X: corner[0].GetInt32() + x, Y: corner[1].GetInt32() + y)))).Where(cell => cell.What != '.').ToLookup(cell => cell.What, cell => cell.Cell);
             long world = each.GetProperty("world").GetInt64();
-            all[world] = new Placement(world, 0, each.GetProperty("exact").GetBoolean(), [.. cells['P']], [.. cells['M']])
-            {
-                Ground = cells.SelectMany(same => same).ToHashSet(), Edge = cells['o'].ToHashSet(), EdgeArea = each.GetProperty("edge").GetInt32(),
-            };
+            all[world] = Drawn(each, world, 0) with { EdgeArea = each.GetProperty("edge").GetInt32() };
         }
 
         return all;
+    }
+
+    /// <summary>
+    /// A ground drawn one row of the map after another from its corner: "o" the edge, "-" any other cell, "P" and "M" those that each side starts from, "B" the one of
+    /// the boss, "x" what is in the way and "." nothing. Neither of these two is of the ground: the client draws by itself what there is between two cells of it in a row
+    /// or a column (aJA.c), as a block, or flat where its map has only open floor.
+    /// </summary>
+    private static Placement Drawn(JsonElement each, long world, int room)
+    {
+        JsonElement corner = each.GetProperty("corner");
+        var cells = each.GetProperty("ground").EnumerateArray().SelectMany((row, y) => row.GetString()!.Select((what, x) =>
+            (What: what, Cell: (X: corner[0].GetInt32() + x, Y: corner[1].GetInt32() + y)))).Where(cell => cell.What is not ('.' or 'x')).ToLookup(cell => cell.What, cell => cell.Cell);
+        return new Placement(world, room, each.GetProperty("exact").GetBoolean(), [.. cells['P']], [.. cells['B'], .. cells['M']])
+        {
+            Ground = cells.SelectMany(same => same).ToHashSet(), Edge = cells['o'].ToHashSet(),
+        };
     }
 
     /// <summary>All of them, by world, in the order of the file: that in which the groups of a room are met.</summary>
@@ -66,8 +76,9 @@ public sealed record Placement(long World, int Room, bool Exact, IReadOnlyList<(
         {
             using JsonDocument document = JsonDocument.Parse(File.ReadAllText(file), new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true });
             foreach (JsonElement each in document.RootElement.GetProperty("rooms").EnumerateArray())
-                all.Add(new Placement(each.GetProperty("world").GetInt64(), each.GetProperty("room").GetInt32(), each.GetProperty("exact").GetBoolean(),
-                    Cells(each, "players"), Cells(each, "monsters"))
+                all.Add((each.TryGetProperty("ground", out _) ? Drawn(each, each.GetProperty("world").GetInt64(), each.GetProperty("room").GetInt32())
+                    : new Placement(each.GetProperty("world").GetInt64(), each.GetProperty("room").GetInt32(), each.GetProperty("exact").GetBoolean(),
+                        Cells(each, "players"), Cells(each, "monsters"))) with
                 {
                     FirstMonster = each.TryGetProperty("firstMonster", out var breed) ? breed.GetInt32() : 0
                 });

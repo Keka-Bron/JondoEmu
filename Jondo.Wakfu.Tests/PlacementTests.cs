@@ -40,6 +40,59 @@ public sealed class PlacementTests
         }
     }
 
+    /// <summary>The four rooms of Larventura, cell by cell as the tactical view of the game shows them: how many of each, and that the map has floor under all.</summary>
+    [Fact]
+    public void Larventura_is_fought_on_the_ground_of_the_game()
+    {
+        if (MapTests.Client is not { } folder) return;
+        var dungeons = Load(folder);
+        var rooms = dungeons.AreasOf(902);
+        Assert.Equal(4, rooms.Count);
+        (int, int, int, int)[] told = [(143, 37, 8, 8), (163, 38, 8, 9), (162, 41, 8, 9), (266, 56, 7, 15)];
+        foreach (var (area, those) in rooms.OrderBy(area => area.Placement!.Room).Zip(told))
+        {
+            Placement placement = area.Placement!;
+            Arena arena = dungeons.FieldOf(area)!;
+            Assert.NotNull(arena.Share(placement));
+            Assert.Equal(those, (arena.Count, arena.All.Count(arena.IsEdge), arena.All.Count(cell => arena.SideOf(cell) == 0), arena.All.Count(cell => arena.SideOf(cell) == 1)));
+            FightGround ground = arena.Describe([]);
+            Assert.Empty(arena.Hurdles);
+            Assert.Equal(area.Order == 0 && placement.Room == 0 ? -2 : -1, ground.LowestAltitude);  // one under its lowest floor; the first one has a cell lower than the rest
+            Assert.True(placement.Ground!.SetEquals(arena.All.Select(cell => (cell.X, cell.Y))));
+            ushort Told((int X, int Y) cell) => ground.Cells[(cell.Y - ground.Y) * ground.Width + cell.X - ground.X];
+            // Neither what is in the way nor the corners are told: the client draws the first by itself.
+            Assert.All(new[] { (0, 0), (ground.Width - 1, 0), (0, ground.Height - 1), (ground.Width - 1, ground.Height - 1) },
+                corner => Assert.Equal(FightGround.Outside, Told((ground.X + corner.Item1, ground.Y + corner.Item2))));
+            Assert.Equal(arena.Count, ground.Cells.Count(cell => cell != FightGround.Outside));
+            Assert.All(arena.All, cell => Assert.Equal(arena.IsEdge(cell), (Told((cell.X, cell.Y)) & FightGround.Edge) != 0));
+        }
+    }
+
+    /// <summary>The Shin Larva takes nine cells: it is where the game has it, and none of those with it is under it.</summary>
+    [Fact]
+    public void The_Shin_Larva_stands_in_its_place_and_nobody_under_it()
+    {
+        if (MapTests.Client is not { } folder) return;
+        const int shin = 2157;
+        var dungeons = Load(folder);
+        var kinds = Monster.All(folder);
+        var challengers = Challengers.From(folder);
+        MonsterArea area = dungeons.AreasOf(902).Single(each => each.Boss == shin);
+        Placement placement = area.Placement!;
+        int[] company = [.. area.Monsters.Where(kind => kind != shin).Take(6), shin];
+        for (int time = 0; time < 20; time++)
+        {
+            Challenger[] monsters = [.. company.Select((kind, at) => challengers.Of(new WorldMonster(-1 - at, kinds[kind], 25, placement.Start)))];
+            var fight = new Fight(1, dungeons.FieldOf(area)!, [new Challenger(1, ActorKind.Player, 1, 25, placement.Start) { Health = 100 }], monsters, new HandClock(), _ => Task.CompletedTask, placement: placement);
+            Fighter boss = fight.Fighters.Single(each => each.Who.Breed == shin);
+            Assert.Equal((1, -64, -26), (boss.Radius, boss.Cell.X, boss.Cell.Y));
+            HashSet<(int, int)> body = [.. boss.Body(boss.Cell)];
+            Assert.Equal(15, fight.Arena.All.Count(cell => fight.Arena.SideOf(cell) == 1));      // those under it stay
+            Assert.All(fight.Fighters.Where(each => each != boss), each => Assert.DoesNotContain((each.Cell.X, each.Cell.Y), body));
+            Assert.Equal(fight.Fighters.Count, fight.Fighters.Select(each => each.Cell).Distinct().Count());
+        }
+    }
+
     [Fact]
     public void Both_Ratacombes_groups_fit_their_rooms_with_six_players()
     {
