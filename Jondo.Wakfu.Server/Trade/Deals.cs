@@ -40,6 +40,9 @@ public interface IWakfuDeals
     /// <summary>Keeps some deals as they are now, all or none.</summary>
     void Save(params IReadOnlyList<Deal> deals);
 
+    /// <summary>Some deals never were: nothing was sold or bought.</summary>
+    void Forget(IReadOnlyList<long> uids);
+
     bool Settle(long account, long amount, IReadOnlyList<OwnedItem> before, IReadOnlyList<OwnedItem> after,
         IReadOnlyList<Deal> expected, IReadOnlyList<Deal> changes);
 }
@@ -78,6 +81,22 @@ public sealed class SqliteDeals : IWakfuDeals
         using SqliteConnection db = Connect();
         using SqliteTransaction all = db.BeginTransaction();
         Write(db, all, deals);
+        all.Commit();
+    }
+
+    public void Forget(IReadOnlyList<long> uids)
+    {
+        using SqliteConnection db = Connect();
+        using SqliteTransaction all = db.BeginTransaction();
+        foreach (long uid in uids)
+        {
+            using SqliteCommand command = db.CreateCommand();
+            command.Transaction = all;
+            command.CommandText = "DELETE FROM WakfuDeals WHERE Uid = $uid";
+            command.Parameters.AddWithValue("$uid", uid);
+            command.ExecuteNonQuery();
+        }
+
         all.Commit();
     }
 

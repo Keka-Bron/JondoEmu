@@ -6,7 +6,9 @@ namespace Jondo.Wakfu.Protocol.Messages;
 public sealed record CharacterSheet(long Id, long OwnerId, string Name, int Breed, byte[] Appearance)
 {
     public long Experience { get; init; }
-    public int LoweredLevel { get; init; }
+
+    /// <summary>The level the others see of it: its own, or that of the build it plays with when it is lower. They have no other: with 0 their client writes "Lvl. 0".</summary>
+    public int ShownLevel { get; init; }
     public int Nation { get; init; }
     public Pact Pact { get; init; }
 
@@ -204,7 +206,7 @@ public sealed record CharacterSheet(long Id, long OwnerId, string Name, int Bree
         writer.Int(FullSubscription).Raw(new byte[BeforePact]).Byte((int)Pact).Bool(Pact != Pact.None).Raw(new byte[AfterPact]);
         writer.Bool(true);                               // visible
         Outfit.Write(writer);
-        writer.Short(LoweredLevel);
+        writer.Short(ShownLevel);
         writer.Bool(IsHero);
         return writer.ToArray();
     }

@@ -312,6 +312,8 @@ public sealed partial class MarketHandler
             if (!Settle(client, -tax, [entry], piles, null, out news, seen.Bags))
                 return _items.Kamas(account.Id) < tax ? MarketAnswer.NotEnoughKamas : MarketAnswer.NotAvailable;
         }
+        if (!client.IsSimulated)
+            LeaveTo(item.Kind);
         Taxed(seller.Place, tax);
         await NotifyAsync(client, news, true);
         _log($"character {seller.Id} sells {asked.Quantity} of item {item.Kind} at {asked.Price}");
@@ -389,7 +391,7 @@ public sealed partial class MarketHandler
                 {
                     long due = checked(entry.Price * asked.Quantity);
                     var next = entry with { Left = entry.Left - asked.Quantity, Open = entry.Left > asked.Quantity };
-                    var sale = new Sale(++_last, entry.Account, entry.Item, asked.Quantity, entry.Price, Now);
+                    var sale = new Sale(++_last, entry.Account, entry.Item, asked.Quantity, entry.Price, Now) { Open = !IsStall(entry.Account) };
                     var purchase = new Purchase(++_last, buyer.Id, 0, entry.Item, asked.Quantity, entry.Price, Now) { Open = false };
                     if (!Settle(client, -due, [next, sale, purchase], [], entry.Item with { Quantity = asked.Quantity }, out news))
                         answer = _items.Kamas(buyer.Id) < due ? MarketAnswer.NotEnoughKamas : MarketAnswer.NotAvailable;

@@ -265,7 +265,7 @@ public sealed class FightEdgesTests : IAsyncLifetime
             await SettleAsync(client);
             var restored = _server.Parts.Fights.Of(side)!.FighterOf(side)!;
             Assert.Equal(40, restored.Who.Level);
-            Assert.Equal(0, new WireReader(restored.Sheet(1, 527).Pack()[^2..]).Short());
+            Assert.Equal(40, new WireReader(restored.Sheet(1, 527).Pack()[^2..]).Short());
             if (points)
                 Assert.Equal(breed.At(FighterStat.ActionPoints, 40) + 1, restored.Who.ActionPoints);
             else

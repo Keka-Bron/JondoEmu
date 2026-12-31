@@ -329,6 +329,8 @@ public sealed partial class Fight
         Tell(Creation());
         Tell(new FightPlacementStart(Id, (int)PlacementTime.TotalMilliseconds));
         Tell(new FightCreationEnd(Id));                  // lets go of all said since the creation
+        foreach (Fighter early in _fighters.Where(each => each.Ready && each.Who.Client is not null))
+            Tell(new FighterReady(Id, early.Id, true));  // said before there was a fight to show it in
         if (_puzzle is not null)
             Begin();
         else

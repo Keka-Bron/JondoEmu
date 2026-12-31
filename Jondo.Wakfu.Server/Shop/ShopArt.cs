@@ -13,8 +13,17 @@ public sealed class ShopArt(string clientFolder, ItemBook book)
     /// <summary>What the client writes its own pictures in, and so the names we give them.</summary>
     internal const string Ending = ".tga";
 
-    private const string Things = "icons/items/64/", Ogrines = "miscellaneous/currency/0", Stones = "theme/images/kamaPoi",
-        Booster = "theme/booster/_3_2", Vault = "theme/booster/_1_2", Slots = "theme/booster/_4_2", CategoryPrefix = "category-";
+    private const string Things = "icons/items/64/", Ogrines = "miscellaneous/currency/0", Stones = "theme/images/themeDefault",
+        Booster = "theme/booster/_3_3", Vault = "theme/booster/_1_2", Slots = "theme/booster/_4_2", CategoryPrefix = "category-";
+
+    /// <summary>How much larger the signs are given. The client has no larger one of any of them.</summary>
+    private const int Times = 4;
+
+    /// <summary>Where the coin of the button of the Kama Stones is, in the sheet of the client's interface.</summary>
+    private const int CoinLeft = 772, CoinTop = 186, CoinSide = 62;
+
+    /// <summary>Ours: the star of the boosters in the gold of the other stars of the client. Its own tones are for a light ground and are lost on the dark one of the shop.</summary>
+    private static readonly (int Dark, int Light) Gold = (0xF5B82E, 0x5A3A0C);
 
     private readonly ConcurrentDictionary<string, byte[]?> _read = new();
 
@@ -56,6 +65,8 @@ public sealed class ShopArt(string clientFolder, ItemBook book)
         using Stream packed = entry.Open();
         using var bytes = new MemoryStream();
         packed.CopyTo(bytes);
-        return bytes.ToArray();
+        byte[] own = bytes.ToArray();
+        return name.StartsWith(Things, StringComparison.Ordinal) || ClientPicture.Read(own) is not { } picture ? own
+            : (name == Stones ? picture.Round(CoinLeft, CoinTop, CoinSide) : picture.Sign(Times, name == Booster ? Gold : null))?.Write() ?? own;
     }
 }

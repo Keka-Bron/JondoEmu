@@ -93,10 +93,10 @@ public sealed record BuildNow(long CharacterId, int Index, BuildSaved Result) : 
 }
 
 /// <summary>Somebody who is taking its place in a fight comes to it at another level.</summary>
-/// <param name="Lowered">-1 is its own.</param>
-public sealed record FighterLevelNow(int FightId, long CharacterId, int Lowered) : IToClient
+/// <param name="Level">What the others read in its window (cIQ), so its own as well when it is back at it.</param>
+public sealed record FighterLevelNow(int FightId, long CharacterId, int Level) : IToClient
 {
-    public void Write(WireWriter writer) => writer.Long(FightId).Long(CharacterId).Int(Lowered);
+    public void Write(WireWriter writer) => writer.Long(FightId).Long(CharacterId).Int(Level);
 }
 
 /// <summary>A character has the build of a bracket of levels from now on.</summary>

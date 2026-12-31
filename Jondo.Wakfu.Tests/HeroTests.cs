@@ -898,7 +898,7 @@ public sealed partial class HeroTests : IAsyncLifetime
             Assert.Equal((1, ActorKind.Player, expectedId), (spawn.Byte(), spawn.Byte(), spawn.Long()));
             byte[] data = spawn.Raw(spawn.Short());
             var tail = new WireReader(data[^3..]);
-            Assert.Equal(lowered ? 1 : 0, tail.Short());
+            Assert.Equal(lowered ? 1 : Server.Data.Experience.LevelAt(Kept(expectedId).Experience), tail.Short());      // its own too: they have no other
             Assert.False(tail.Bool());
         }
 

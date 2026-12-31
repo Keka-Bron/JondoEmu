@@ -18,7 +18,7 @@ internal sealed partial class SimulatedPlayer(SimulatedPlayers all, long account
     private static readonly TimeSpan PerCell = new WalkRequest(Running, new WalkPath(0, 0, 0, [])).PerCell;
 
     /// <summary>In a fight it is woken when there is something to do; this is only in case it was not.</summary>
-    private static readonly TimeSpan InFight = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan InFight = TimeSpan.FromSeconds(10), AskAgain = TimeSpan.FromSeconds(1);
 
     /// <summary>How long the server is waited for when it says goodbye, or to put it in a world.</summary>
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(4), Loading = TimeSpan.FromSeconds(30);
@@ -39,7 +39,7 @@ internal sealed partial class SimulatedPlayer(SimulatedPlayers all, long account
     private int _legs;
     public bool Reserved => expedition is not null;
     public bool Adventurer => SimulatedPlayers.IsAdventurer(account);
-    private long _leaveAt, _fightAt;
+    private long _leaveAt, _fightAt, _readyAt;
     private volatile bool _leaving, _hungUp, _seesReport;
     private bool _mourned;
     private Fight? _fight;
@@ -51,6 +51,15 @@ internal sealed partial class SimulatedPlayer(SimulatedPlayers all, long account
 
     /// <summary>It goes as soon as it is not fighting.</summary>
     public void LeaveSoon() => Volatile.Write(ref _leaveAt, 1);
+
+    /// <summary>It goes now, unless a person is fighting with it: whoever leaves a fight keeps its place in it, and would stand there doing nothing.</summary>
+    public void LeaveUnlessNeeded()
+    {
+        if (_me is { } me && all.Fights.Of(me) is { Over: false } fight && fight.Fighters.Any(each => each.Who.Client is { IsSimulated: false }))
+            LeaveSoon();
+        else
+            LeaveNow();
+    }
 
     /// <summary>It goes now, whatever it is doing.</summary>
     public void LeaveNow()
@@ -330,9 +339,12 @@ internal sealed partial class SimulatedPlayer(SimulatedPlayers all, long account
         if (fight.IsPlacing)
         {
             if (_fight != fight)
+                (_fight, _readyAt) = (fight, In(SimulatedPlayers.Some(all.Pace.Placing)));
+            if (!IsTime(_readyAt))
+                return TimeSpan.FromMilliseconds(Math.Max(1, _readyAt - Environment.TickCount64));
+            if (fight.FighterOf(_me) is { Ready: false })
                 await SayAsync("FightReadyRequest", new WireWriter().Bool(true));
-            _fight = fight;
-            return InFight;
+            return AskAgain;                             // it is asked until it is so: nobody waits for it because a word was lost
         }
 
         // PlayerOf includes controlled summons. Wait for turn transitions to finish.

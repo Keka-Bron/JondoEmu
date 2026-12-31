@@ -11,7 +11,7 @@ internal sealed class Checkout(Func<ShopRequest, Task<ShopReply?>>? exchange)
     }
     private readonly ConcurrentDictionary<string, Cart> _pending = new();
 
-    public async Task<string?> Handle(string key, string[] route, JsonElement body, string? art)
+    public async Task<string?> Handle(string key, string[] route, JsonElement body, string? art, ShopWords? told = null)
     {
         if (exchange == null || !ShopRequest.ValidKey(key)) return null;
         if (route is ["Money", "OgrinsAmount"])
@@ -38,7 +38,7 @@ internal sealed class Checkout(Func<ShopRequest, Task<ShopReply?>>? exchange)
             {
                 id, need_carrier = false, need_secure = false, codes = empty, problems = empty,
                 cart_details = new[] { new { discriminator = "CartDetailClassic",
-                    cart_detail_classic = new { id, quantity = 1, article = PreviewCatalog.Article(offer, art, chosen: true) } } },
+                    cart_detail_classic = new { id, quantity = 1, article = PreviewCatalog.Article(offer, art, chosen: true, told: told) } } },
             });
         }
         if (route is [_, _, _, "carts", var ticket, ..] &&
@@ -62,7 +62,7 @@ internal sealed class Checkout(Func<ShopRequest, Task<ShopReply?>>? exchange)
                 cart.Ordered = true;
                 return JsonSerializer.Serialize(new { id = ticket, type = "CLI", creation_date = DateTimeOffset.UtcNow,
                     codes = empty, payment, order_details = new[] { new { article_id = cart.Offer.Id,
-                        article_name = cart.Offer.Name, quantity = 1, media = empty, amount, original_amount = amount,
+                        article_name = (told ?? ShopWords.French).Name(cart.Offer), quantity = 1, media = empty, amount, original_amount = amount,
                         chosen_references = empty } } });
             }
         }

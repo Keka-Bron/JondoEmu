@@ -832,7 +832,7 @@ public sealed partial class FightHandler(
         fighter.Who.Client?.Character is not { } character ? new FightShare(fighter.Id, fighter.Team, fighter.Who.Breed) { IsPlayer = fighter.Who.Client is not null, Name = fighter.Who.Name, Dead = !fighter.Alive }
         : new FightShare(fighter.Id, fighter.Team, fighter.Who.Breed)
         {
-            IsPlayer = true, Loot = loot, OwnerId = character.AccountId, Name = character.Name, Dead = !fighter.Alive,
+            IsPlayer = true, Loot = loot, OwnerId = character.AccountId, Name = character.Name, Dead = !fighter.Alive, Male = !fighter.Who.Female,
             Experience = earned, TotalExperience = character.Experience,
             LevelBefore = Experience.LevelAt(before), LevelAfter = Experience.LevelAt(character.Experience),
             LoweredLevel = fighter.Who.IsLowered ? fighter.Who.Level : 0,

@@ -184,6 +184,26 @@ internal static class Texts
         $"No more than {most} fighters fit in a rift, heroes and companions included.", $"En una brecha no caben más de {most} combatientes, contando héroes y compañeros.",
         $"Une brèche accueille au plus {most} combattants, héros et compagnons compris.", $"Numa fenda cabem no máximo {most} combatentes, contando heróis e companheiros.");
 
+    /// <param name="why">What is missing, said with one of those below.</param>
+    public static string QuietDoor(string language, string door, string why) => door.Length == 0 ? why : In(language, $"{door}: {why}", $"{door}: {why}", $"{door} : {why}", $"{door}: {why}");
+
+    public static string DoorAsksForQuest(string language, string quest, bool done) => done
+        ? In(language, $"it stays closed until you have finished the quest \"{quest}\".", $"sigue cerrado hasta que termines la misión «{quest}».",
+            $"le passage reste fermé tant que vous n'avez pas terminé la quête « {quest} ».", $"continua fechado até você terminar a missão \"{quest}\".")
+        : In(language, $"it only opens during the quest \"{quest}\".", $"solo se abre durante la misión «{quest}».",
+            $"le passage ne s'ouvre que pendant la quête « {quest} ».", $"só abre durante a missão \"{quest}\".");
+
+    public static string DoorAsksForItem(string language, string item) => In(language,
+        $"it only opens to whoever carries this: {item}.", $"solo se abre a quien lleve esto: {item}.",
+        $"le passage ne s'ouvre qu'à qui porte ceci : {item}.", $"só abre para quem leva isto: {item}.");
+
+    public static string ShopHome(string language) => In(language, "Home", "Inicio", "Accueil", "Início");
+
+    public static string Shop(string language) => In(language, "Shop", "Tienda", "Boutique", "Loja");
+
+    public static string DoorNotYet(string language) => In(language,
+        "You cannot go through here yet.", "Aún no puedes pasar por aquí.", "Vous ne pouvez pas encore passer par ici.", "Você ainda não pode passar por aqui.");
+
     public static string RoomNotDone(string language) => In(language,
         "The way stays closed until the monsters of this room are beaten.", "El paso sigue cerrado hasta que se venza a los monstruos de esta sala.",
         "Le passage reste fermé tant que les monstres de cette salle ne sont pas vaincus.", "A passagem fica fechada até que os monstros desta sala sejam vencidos.");

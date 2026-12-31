@@ -180,8 +180,7 @@ public sealed class Population
         new([new SpawnedActor(ActorKind.Player, member.Id, PetHandler.WithPets(WorldEntry.SheetOf(member.Client.Character!) with
         {
             Worn = member.Client.Builds?.Seen ?? [],
-            LoweredLevel = member.Client.Builds?.Current.Level is int level && level > 0
-                && level < Data.Experience.LevelAt(member.Client.Character!.Experience) ? level : 0,
+            ShownLevel = WorldEntry.ShownLevelOf(member.Client.Character!, member.Client.Builds),
             Outfit = member.Client.Outfit,
             Rides = member.Client.Rides,
             Guild = member.Client.Guild,

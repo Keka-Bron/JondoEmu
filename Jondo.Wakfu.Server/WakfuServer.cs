@@ -386,7 +386,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
 
         if (settings.Store is { } shop)
         {
-            _shop = new Shop.CatalogHost(asked => Task.FromResult(settings.HasShop ? shop.Exchange(asked) : null), file => _art?.Get(file), listens: false);
+            _shop = new Shop.CatalogHost(asked => Task.FromResult(settings.HasShop ? shop.Exchange(asked) : null), file => _art?.Get(file), listens: false, names: (item, language) => _items.Names?.Of(item, language) ?? "");
             _gifts = new Shop.GiftHandler(shop, _items, log);
             _gifts.AddTo(_handlers);
             _send = async (account, item, quantity) =>
@@ -562,6 +562,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         world.Arrivals.Add(world.WelcomeAsync);
         world.Arrivals.Add(client => settings.Rules().RegenerationPotion && client is { IsSimulated: false, Belongings: { } belongings } && belongings.Count(DeathHandler.EndlessPotion) == 0
             ? _items.GiveAsync(client, DeathHandler.EndlessPotion, 1) : Task.CompletedTask);
+        world.Arrivals.Add(_travels.TellOfDoorsAsync);
         world.Leaving = async client =>
         {
             await _pacts.StopAsync(client);
@@ -591,6 +592,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
             }
             await _quests.ArrivedAsync(client);
             await _residents.WalkedAsync(client);
+            await _travels.TellOfDoorsAsync(client);
             await _ecosystems.WalkedAsync(client);
             await _battles.WalkedAsync(client);
             await _battles.SteppedAsync(client);
@@ -637,6 +639,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
 
     /// <summary>The players that the server plays by itself.</summary>
     internal SimulatedPlayers Bots => _bots;
+    internal MarketHandler Market => _market;
 
     /// <summary>For whoever plays against it from the same program.</summary>
     internal CraftHandler Crafts => _crafts;
@@ -753,12 +756,16 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _art = _items.Book is { } things ? new Shop.ShopArt(folder, things) : null;
         _seasons.Load(folder, _items.Book!);
         _furniture.UseClient(folder);
-        _items.Names = _market.Names = _chests.Names = new ItemNames(folder);
         _landNames = new ItemNames(folder, ItemNames.Territories);
+        ItemNames names = _items.Names = _market.Names = _chests.Names = new ItemNames(folder);
+        ItemNames ofDoors = new(folder, ItemNames.Teleporters), ofQuests = new(folder, ItemNames.Quests);
+        (_travels.DoorName, _travels.QuestName, _travels.ItemName) = (ofDoors.Of, ofQuests.Of, names.Of);
         _builds.Spells = _decks.Spells = spells;
         _fights.Learning = _quests.Learning = new Learning { Spells = spells, Risen = _builds.RiseAsync };
         _quests.UseClient(folder);
         _almanax = new AlmanaxPage(folder);
+        if (_items.Book is { } goods)
+            _market.UseGoods(goods, _crafts.Recipes, _crafts.FoundWith(kinds.Values), _quests.Book?.PaysForItems() ?? new Dictionary<int, double>());
         _devices.UseClient(folder);
         _uses.UseClient(folder);
         _looks.UseClient(folder);

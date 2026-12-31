@@ -5,6 +5,17 @@ namespace Jondo.Wakfu.Server.Quests;
 /// <summary>Every quest of the client with what fulfils it, ready to look up from whatever happens.</summary>
 public sealed class QuestBook
 {
+    /// <summary>The kamas that a quest that can be done again gives for each of the items it asks for, by the best of them, as if it asked for nothing else.</summary>
+    internal IReadOnlyDictionary<int, double> PaysForItems()
+    {
+        Dictionary<int, double> best = [];
+        foreach (Quest quest in Quests.Values.Where(quest => quest.Repeats))
+            if (quest.Rewards.Where(reward => reward.Kind == QuestReward.Kamas).Sum(reward => (double)reward.Values.FirstOrDefault()) is > 0 and var kamas)
+                foreach (var (item, quantity) in quest.Goals.SelectMany(goal => Content.Goals.GetValueOrDefault(goal.Id)?.Items ?? new Dictionary<int, int>()))
+                    best[item] = Math.Max(best.GetValueOrDefault(item), kamas / Math.Max(1, quantity));
+        return best;
+    }
+
     public QuestBook(IReadOnlyDictionary<int, Quest> quests, IReadOnlyDictionary<string, int> variables, QuestContent content, IEnumerable<int>? givenByPeople = null)
     {
         // Bilbyza's two equivalent invitations require each other in 1.94.3.

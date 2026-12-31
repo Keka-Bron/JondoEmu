@@ -112,6 +112,7 @@ public sealed partial class Travels(WorldEntry worlds, WalkHandler walks, Scener
         if (asked is null)
         {
             log($"character {client.Character?.Id} has no {exit.Quantity} of item {exit.Item} to go through {request.ElementId}");
+            await RefuseAsync(client, id, ItemName(exit.Item, client.Language) is { Length: > 0 } name ? Texts.DoorAsksForItem(client.Language, name) : null);
             return;
         }
 
@@ -120,7 +121,10 @@ public sealed partial class Travels(WorldEntry worlds, WalkHandler walks, Scener
 
         // A story can intercept the door before the regular exit becomes available.
         if (exit.Criterion.Length > 0 && !MayTakeExit(client, exit.Criterion))
+        {
+            await RefuseAsync(client, id, WhyNot(client, [exit]));
             return;
+        }
         var destination = new Place(exit.World, exit.X, exit.Y, (short)exit.Altitude);
         if (exit.World != client.Character!.Place.World && !HasWayOut(exit.World) && !HasStoryReturn(client, destination))
         {

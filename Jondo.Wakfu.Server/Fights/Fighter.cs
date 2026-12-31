@@ -678,7 +678,6 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
                 .Where(each => each.Effect.Action == EffectAction.Property && !each.Undone)
                 .Select(each => each.Value))],
             Level = Who.Level,
-            IsLowered = Who.IsLowered,
             Called = Called is { } called ? called with { Health = Math.Max(1, Health), Direction = Direction } : null,
             ActsAlone = Summoner is not null && Fight.PlayerOf(this) is null,
             Gauges =

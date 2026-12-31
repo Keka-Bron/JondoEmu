@@ -184,6 +184,8 @@ public sealed class ResourceFields : IAsyncDisposable
     private readonly Territories _territories;
     private readonly ILookup<long, Territory> _lands;
     private readonly IReadOnlyDictionary<int, Resource> _all;
+
+    internal IEnumerable<Resource> Kinds => _all.Values;
     private readonly IReadOnlyDictionary<int, Soil> _soils;
 
     /// <summary>The ores and the fish that each kind of ground is for.</summary>

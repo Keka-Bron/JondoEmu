@@ -27,7 +27,7 @@ public sealed class SimulatedPlayerTests : IAsyncLifetime
     /// <summary>In a hurry, and always in a town with nobody to fight.</summary>
     private static readonly BotPace Hurried = new()
     {
-        Towns = 100, Coming = Within(0.05, 0.1), Idling = Within(0.05, 0.1), Thinking = Within(0.05, 0.1), Resting = Within(0.05, 0.1), BetweenFights = Within(900, 901),
+        Towns = 100, Coming = Within(0.05, 0.1), Idling = Within(0.05, 0.1), Thinking = Within(0.05, 0.1), Placing = Within(0.05, 0.1), Resting = Within(0.05, 0.1), BetweenFights = Within(900, 901),
     };
 
     private readonly CharacterStore _store = new();
@@ -257,8 +257,8 @@ public sealed class SimulatedPlayerTests : IAsyncLifetime
         _rules = _rules with { SimulatedPlayersMax = 36 };
         Start();
         var store = _store.Storage;
-        await UntilAsync(() => store.Deals.All().OfType<Entry>().Any(), "a listing at a real board");
-        var entry = store.Deals.All().OfType<Entry>().First();
+        await UntilAsync(() => store.Deals.All().OfType<Entry>().Any(each => !MarketHandler.IsStall(each.Account)), "a listing at a real board");
+        var entry = store.Deals.All().OfType<Entry>().First(each => !MarketHandler.IsStall(each.Account));
         Assert.True(CitizenProfile.Merchant(entry.Account));
         Assert.InRange(entry.Left, 3, 10);
         Assert.InRange(store.Items.Kamas(entry.Account), 0, 900);
@@ -485,6 +485,82 @@ public sealed class SimulatedPlayerTests : IAsyncLifetime
             await client.SayAsync("FightGiveUpRequest", WorldChannel, []);
             await UntilAsync(() => !_server.Parts.Fights.IsFighting(bot), "the duel over");
             await UntilAsync(() => bot.Walk.Count > 0, "it walks again");
+        }
+    }
+
+    /// <summary>
+    /// Its client shows who gets ready only once it has drawn the ground, and the server's players said it long before: they seemed not to come. It
+    /// is the same for whoever they are fought by, with their leave or without it.
+    /// </summary>
+    [Theory]
+    [InlineData(FightKind.Duel)]
+    [InlineData(FightKind.Players)]
+    public async Task It_gets_ready_when_a_person_can_see_it_and_fights_back(FightKind kind)
+    {
+        const double least = 1.5;
+        _server.Bots.Pace = Hurried with { Idling = Within(5, 6), Placing = Within(least, least + 0.3) };
+        if (!Start())
+            return;
+        _server.Parts.Fights.MayAttack = (_, _) => true;
+        WakfuConnection bot = await BotAsync();
+        (FakeClient client, long own) = await BesideAsync(bot);
+        using (client)
+        {
+            await HearOfAsync(client, "ActorSpawn", bot.Character!.Id);
+            Place at = bot.Character.Place;
+            if (kind == FightKind.Duel)
+                await client.SayAsync("DuelRequest", WorldChannel, new WireWriter().Long(bot.Character.Id).Int(0).Int(0).Short(0).Bool(false).Byte(DuelRequest.Friendly).ToArray());
+            else
+                await client.SayAsync("FightAttackRequest", WorldChannel, new WireWriter().Long(bot.Character.Id).Int(at.X).Int(at.Y).Short(at.Altitude).ToArray());
+            await client.WaitForAsync("FightCreationEnd");
+            long began = Stopwatch.GetTimestamp();
+            WireReader ready = await client.WaitForAsync("FighterReady");
+            Assert.InRange(Stopwatch.GetElapsedTime(began).TotalSeconds, least / 2, 10);
+            ready.Int();
+            Assert.Equal((bot.Character.Id, true), (ready.Long(), ready.Bool()));
+            Fight fight = _server.Parts.Fights.Of(bot)!;
+            Assert.Equal(kind, fight.Kind);
+            Fighter person = fight.Fighters.Single(each => each.Id == own);
+            person.SetHealth(10_000_000, most: true);
+            int most = person.Health;
+            await client.SayAsync("FightReadyRequest", WorldChannel, new WireWriter().Bool(true).ToArray());
+            for (int turns = 0; turns < 40 && person.Health >= most && !fight.Over; turns++)
+            {
+                WireReader turn = await client.WaitForAsync("FighterTurnStart");
+                turn.Raw(turn.Left - 2 * sizeof(long));
+                if (turn.Long() == own)
+                    await client.SayAsync("FighterTurnEndRequest", WorldChannel, new WireWriter().Long(own).Short(fight.Round).ToArray());
+                else
+                    await client.WaitForAsync("FighterTurnEnd");
+            }
+
+            Assert.True(person.Health < most, $"it never hurt anybody: round {fight.Round}, over {fight.Over}, {string.Join(", ", fight.Fighters.Select(each => $"{each.Id} breed {each.Who.Breed} at {each.Cell} health {each.Health} away {fight.IsAbsent(each.Who.Client!)}"))}");
+        }
+    }
+
+    [Fact]
+    public async Task One_that_is_not_wanted_any_more_ends_its_fight_with_a_person_first()
+    {
+        _server.Bots.Pace = Hurried with { Idling = Within(5, 6) };
+        if (!Start())
+            return;
+        WakfuConnection bot = await BotAsync();
+        (FakeClient client, _) = await BesideAsync(bot);
+        using (client)
+        {
+            await HearOfAsync(client, "ActorSpawn", bot.Character!.Id);
+            await client.SayAsync("DuelRequest", WorldChannel, new WireWriter().Long(bot.Character.Id).Int(0).Int(0).Short(0).Bool(false).Byte(DuelRequest.Friendly).ToArray());
+            await client.WaitForAsync("FightCreationEnd");
+            Fight fight = _server.Parts.Fights.Of(bot)!;
+            foreach (Fighter each in fight.Fighters)
+                each.SetHealth(10_000_000, most: true);
+            await client.SayAsync("FightReadyRequest", WorldChannel, new WireWriter().Bool(true).ToArray());
+            await client.WaitForAsync("FighterTurnStart");
+            _rules = _rules with { SimulatedPlayers = false };
+            await Task.Delay(1_500);
+            Assert.True(!fight.Over && fight.Fighters.Any(each => each.Who.Client == bot) && !fight.IsAbsent(bot), "it has left the fight");
+            await client.SayAsync("FightGiveUpRequest", WorldChannel, []);
+            await UntilAsync(() => Bots.Length == 0, "gone once the fight is over");
         }
     }
 

@@ -33,8 +33,6 @@ public sealed record FighterSheet(long Id, int Kind, long OwnerId, int Breed, Ce
     public IReadOnlyCollection<int> Properties { get; init; } = [];
     public bool Dead { get; init; }
     public int Level { get; init; }
-    public bool IsLowered { get; init; }
-
     /// <summary>What it was called as, for somebody that was called to the fight.</summary>
     public SummonSheet? Called { get; init; }
 
@@ -66,7 +64,8 @@ public sealed record FighterSheet(long Id, int Kind, long OwnerId, int Breed, Ce
             WriteGauges(writer, []);
         writer.Long(Id).Byte(Kind).Long(OwnerId);
         writer.Bool(false);                              // hero of another player
-        writer.Short(IsLowered ? Level : 0);
+        // The only level its client has of the characters of the others, lowered or not (bll.dsC): with 0 their window says "Lvl. 0".
+        writer.Short(Kind is ActorKind.Monster or ActorKind.Companion ? 0 : Level);
         return writer.ToArray();
     }
 

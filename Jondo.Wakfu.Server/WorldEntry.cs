@@ -204,7 +204,7 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
     public CharacterSheet LookOf(WakfuCharacter character, CharacterBuilds builds) => PetHandler.WithPets(SheetOf(character) with
     {
         WakfuGauge = GaugeOf(character.Id),
-        Worn = builds.Seen, Outfit = OutfitOf(character), LoweredLevel = builds.Current.Level is int level && level > 0 && level < LevelOf(character) ? level : 0,
+        Worn = builds.Seen, Outfit = OutfitOf(character), ShownLevel = ShownLevelOf(character, builds),
         Lineage = LineageOf(character, builds),
     }, builds);
 
@@ -310,10 +310,15 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
 
     private static int LevelOf(WakfuCharacter character) => Experience.LevelAt(character.Experience);
 
+    /// <summary>The level of the build somebody plays with, where that is lower than its own.</summary>
+    internal static int ShownLevelOf(WakfuCharacter character, CharacterBuilds? builds) =>
+        builds?.Current.Level is int level && level > 0 && level < LevelOf(character) ? level : LevelOf(character);
+
     public static CharacterSheet SheetOf(WakfuCharacter character) =>
         new(character.Id, character.AccountId, character.Name, character.Breed, character.Appearance)
         {
             Experience = character.Experience,
+            ShownLevel = LevelOf(character),
             Nation = character.Nation,
             World = character.Place.World,
             X = character.Place.X,

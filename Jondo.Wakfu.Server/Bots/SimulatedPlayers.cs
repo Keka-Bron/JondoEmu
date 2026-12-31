@@ -28,6 +28,12 @@ internal sealed record BotPace
     /// <summary>To think over a turn, or what to say to somebody.</summary>
     public (TimeSpan Least, TimeSpan Most) Thinking { get; init; } = (TimeSpan.FromSeconds(0.8), TimeSpan.FromSeconds(1.6));
 
+    /// <summary>
+    /// To take its place in a fight. A client that is still drawing the ground does not show who gets ready meanwhile, and whoever fights
+    /// against it would wait for somebody who has said yes long ago.
+    /// </summary>
+    public (TimeSpan Least, TimeSpan Most) Placing { get; init; } = (TimeSpan.FromSeconds(2.5), TimeSpan.FromSeconds(5));
+
     /// <summary>To see how a fight has gone, or that it is dead.</summary>
     public (TimeSpan Least, TimeSpan Most) Resting { get; init; } = (TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(5));
 }
@@ -146,6 +152,7 @@ internal sealed partial class SimulatedPlayers(
             try
             {
                 WakfuRules rules = settings.Rules();
+                Market?.TendStalls(rules is { SimulatedPlayers: true, SimulatedTrade: true });
                 int total = rules.SimulatedPlayers && Ground is not null ? Math.Clamp(rules.SimulatedPlayersMax, 0, 10000) : 0;
                 foreach (var (number, gone) in _here.Where(each => each.Value.Playing.IsCompleted))
                 {
@@ -157,7 +164,7 @@ internal sealed partial class SimulatedPlayers(
                     _crowd = crowd;
                     foreach (var (number, active) in _here)
                         if (number >= WorldCrowd.First + total - WorldCrowd.Regular)
-                            active.Player.LeaveNow();
+                            active.Player.LeaveUnlessNeeded();
                     crowd.Grow(total - WorldCrowd.Regular, stop);
                     crowd.Tick();
                     if (Environment.TickCount64 >= report)
@@ -176,7 +183,7 @@ internal sealed partial class SimulatedPlayers(
                 {
                     foreach (var (number, active) in _here)
                         if (number >= WorldCrowd.First)
-                            active.Player.LeaveNow();
+                            active.Player.LeaveUnlessNeeded();
                     previous.Clear();
                     _crowd = null;
                 }
@@ -195,7 +202,7 @@ internal sealed partial class SimulatedPlayers(
                     _queue.Clear();
                 if (_here.Count > most)
                     foreach (var (player, _) in _here.OrderByDescending(each => each.Key).Take(_here.Count - most).Select(each => each.Value))
-                        player.LeaveNow();
+                        player.LeaveUnlessNeeded();
                 else if (most > 0 && !TryRecruit(most, stop))
                 {
                     if (_here.Count > wanted)

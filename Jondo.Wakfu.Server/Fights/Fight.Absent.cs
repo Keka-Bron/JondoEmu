@@ -74,7 +74,7 @@ public sealed partial class Fight
         bool same = _fighters[at].Who.Level == who.Level;
         _fighters[at] = new Fighter(who, _fighters[at].Team, _fighters[at].Cell) { Direction = _fighters[at].Direction, Ready = _fighters[at].Ready };
         if (!same)
-            Tell(new FighterLevelNow(Id, who.Id, who.IsLowered ? who.Level : -1));
+            Tell(new FighterLevelNow(Id, who.Id, who.Level));
     });
 
     /// <summary>A state somebody has brought from the world is taken away before the fight begins.</summary>

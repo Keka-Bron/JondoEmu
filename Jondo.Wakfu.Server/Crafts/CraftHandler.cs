@@ -96,6 +96,38 @@ public sealed partial class CraftHandler(IWakfuCrafts store, ItemHandler items, 
     public void UseClient(string folder, ResourceFields fields) =>
         (_loot, _recipes, _tables, Fields) = (LootList.All(folder), Recipe.All(folder), CraftTable.All(folder), fields);
 
+    internal IReadOnlyCollection<Recipe> Recipes => [.. _recipes.Values];
+
+    /// <summary>All that some monsters may leave, in a fight or once dead, and all that is gathered in the world.</summary>
+    internal IReadOnlySet<int> FoundWith(IEnumerable<Monster> monsters)
+    {
+        HashSet<int> all = [], lists = [];
+        void Open(LootList? list)
+        {
+            if (list is not null && lists.Add(list.Id))
+                foreach (LootListEntry entry in list.Entries)
+                    if (entry.List is null)
+                        all.Add(entry.Item);
+                    else
+                        Open(entry.List);
+        }
+
+        foreach (Monster monster in monsters)
+        {
+            foreach (MonsterDrop drop in monster.Drops.Where(drop => !drop.Stele))
+                if (drop.IsList)
+                    Open(_loot.GetValueOrDefault(drop.Item));
+                else
+                    all.Add(drop.Item);
+            foreach (MonsterCollect collect in monster.Collects)
+                Open(_loot.GetValueOrDefault(collect.LootList));
+        }
+
+        foreach (Collect collect in (Fields?.Kinds ?? []).SelectMany(kind => kind.Steps.Values).SelectMany(step => step))
+            Open(_loot.GetValueOrDefault(collect.LootList));
+        return all;
+    }
+
     public void AddTo(Dictionary<string, WakfuHandler> handlers)
     {
         handlers["CollectRequest"] = (client, body) => CollectAsync(client, CollectRequest.Read(body));

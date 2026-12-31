@@ -18,12 +18,14 @@ public sealed class CatalogHost : IDisposable
     private volatile string rateSession = "";
     private readonly Checkout checkout;
     private readonly Func<string, byte[]?>? artwork;
+    private readonly Func<int, string, string>? names;
 
     // The client names itself the address it has asked at, and the pictures are to be asked for there too.
     private static bool IsAddress(string host) => host.Length is > 0 and < 256 && host.All(each => char.IsAsciiLetterOrDigit(each) || each is '.' or '-' or ':' or '[' or ']');
 
-    public CatalogHost(Func<ShopRequest, Task<ShopReply?>>? exchange = null, Func<string, byte[]?>? artwork = null, bool listens = true)
+    public CatalogHost(Func<ShopRequest, Task<ShopReply?>>? exchange = null, Func<string, byte[]?>? artwork = null, bool listens = true, Func<int, string, string>? names = null)
     {
+        this.names = names;
         this.artwork = artwork;
         relay = exchange;
         checkout = new(exchange);
@@ -96,6 +98,7 @@ public sealed class CatalogHost : IDisposable
             string? art = artwork == null ? null : Address.Length > 0 ? Address : IsAddress(host) ? "http://" + host : null;
             byte[]? png = route is ["pts", "art", var file] ? artwork?.Invoke(file) : null;
             string? reply = null;
+            ShopWords words = ShopWords.For(route is [var tongue, "shops", ..] ? tongue : null, names);
             if (ShopRequest.ValidKey(key)) rateSession = key;
             if (route is ["OgrineToken", "GetRate"] && key.Length == 0) key = rateSession;
             bool stone = route is ["OgrineToken", _];
@@ -125,10 +128,10 @@ public sealed class CatalogHost : IDisposable
                     (request.ValueKind != JsonValueKind.Object || !request.TryGetProperty("category_id", out var category) || category.ToString() is "" or "3") &&
                     ShopRequest.ValidKey(key) && relay != null &&
                     await relay(new(key)) is { Success: true, Payload: PreviewCatalog.SeedKey };
-                reply = PreviewCatalog.Read(resource, request, art, optional, resource == "promoteGroup" && artwork?.Invoke(PreviewCatalog.Banner) != null);
+                reply = PreviewCatalog.Read(resource, request, art, optional, resource == "promoteGroup" && artwork?.Invoke(PreviewCatalog.Banner) != null, words);
             }
             if (reply == null && (lines[0].StartsWith("POST ", StringComparison.Ordinal) || route is ["Money", "OgrinsAmount"]))
-                reply = await checkout.Handle(key, route, request, art);
+                reply = await checkout.Handle(key, route, request, art, words);
             var json = png ?? Encoding.UTF8.GetBytes(reply ?? "{}");
             var status = reply == null && png == null ? "404 Not Found" : "200 OK";
             string mime = png == null ? "application/json" : "image/x-tga";

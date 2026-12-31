@@ -45,19 +45,6 @@ public static partial class PreviewCatalog
         public int Vault => Key switch { "storage0" or "packs10" => 1, "packs4" => 3, _ => 0 };
         public int Slots => Key == "services4" ? 1 : 0;
         public string DisplayName => Reload == 0 ? Name : $"{Name} · 0 €";
-        public string Description => string.Join(" · ", Details());
-        private IEnumerable<string> Details()
-        {
-            if (Key == SeedKey)
-                yield return "Niveau 245, équipement, monture, familier et compagnon. Récupérez la graine dans Objets cadeau (Graine de Wakfuli), puis retrouvez-la dans les objets du compte. Tapez .ascension sur le personnage choisi.";
-            if (Reload > 0) yield return "Gratuit : aucun paiement réel";
-            if (Bonus > 0) yield return $"{Bonus} ogrines";
-            if (Days > 0) yield return $"Booster {Days} jours";
-            if (Stones > 0) yield return $"{Stones} × 3 000 ogrines à échanger contre des kamas";
-            if (Vault > 0) yield return $"Onglets de coffre supplémentaires : {Vault}";
-            if (Slots > 0) yield return Name;
-            if (Contents.Length > 0) yield return "À récupérer dans Cadeaux et récompenses, onglet Objets cadeau";
-        }
         public int[][] Contents => Key switch
         {
             "cons5" => [[Item, Quantity], [22458, 1], [22459, 1], [22460, 1], [22461, 1], [22462, 1]],
@@ -103,10 +90,10 @@ public static partial class PreviewCatalog
     internal static Offer? Find(string? key) => key == SeedKey ? Seed :
         key != null && Index.ByKey.TryGetValue(key, out var row) ? row.Offer : null;
 
-    private static object Reference(Offer offer, int item, string? address)
+    private static object Reference(Offer offer, int item, string? address, ShopWords words)
     {
         string id = item.ToString(System.Globalization.CultureInfo.InvariantCulture);
-        string name = offer.Name;
+        string name = item == 0 ? words.Name(offer) : words.Item(item, offer.Name);
         object[] images = address == null ? [] : [new { key = "GALLERY", uri = $"{address}/pts/art/{offer.Key}{ShopArt.Ending}" }];
         if (item == 0)
             return new { discriminator = "ClassicReference", classic_reference = new { id = offer.Id, name, description = name, images } };
@@ -117,11 +104,11 @@ public static partial class PreviewCatalog
         } };
     }
 
-    private static IEnumerable<object> References(Offer offer, string? address)
+    private static IEnumerable<object> References(Offer offer, string? address, ShopWords words)
     {
         int line = 0;
         foreach (var item in offer.Contents)
-            yield return new { line_number = ++line, quantity = item[1], reference = Reference(offer, item[0], address) };
+            yield return new { line_number = ++line, quantity = item[1], reference = Reference(offer, item[0], address, words) };
         // The native wallet adds SingleReference.quantity after a successful purchase.
         if (offer.Bonus > 0)
             yield return new
@@ -131,11 +118,13 @@ public static partial class PreviewCatalog
                     { id = "OGR", name = "Ogrines", description = "Ogrines", images = Array.Empty<object>() } },
             };
         if (line == 0)
-            yield return new { line_number = 1, quantity = 1, reference = Reference(offer, 0, address) };
+            yield return new { line_number = 1, quantity = 1, reference = Reference(offer, 0, address, words) };
     }
 
-    internal static object Article(Offer offer, string? address, bool chosen = false, string? lookupKey = null)
+    internal static object Article(Offer offer, string? address, bool chosen = false, string? lookupKey = null, ShopWords? told = null)
     {
+        ShopWords words = told ?? ShopWords.French;
+        string name = words.Name(offer);
         static object Price(string mode, string currency, decimal amount) => new
         {
             payment_mode_id = mode, promotion_ids = Array.Empty<string>(),
@@ -147,50 +136,59 @@ public static partial class PreviewCatalog
         else if (offer.Ogrines is int og)
             prices.Add(new { discriminator = "ArticleVirtualPaymentMode", article_virtual_payment_mode = Price("OG", "OGR", og) });
         object[] empty = [];
-        string label = offer.Description;
+        string label = words.Describe(offer);
         object[] media = address == null ? [] : [new { discriminator = "MediaImage", media_image = new {
             type = "GALLERY", key = offer.Key, image = new { uri = $"{address}/pts/art/{offer.Key}{ShopArt.Ending}" } } }];
         if (chosen)
-            return new { id = offer.Id, name = offer.DisplayName, media, chosen_references = empty, payment_modes = prices,
+            return new { id = offer.Id, name, media, chosen_references = empty, payment_modes = prices,
                 promotions = empty, max_quantity = 1 };
         return new
         {
-            id = offer.Id, key = lookupKey ?? offer.Key, name = offer.DisplayName, type = "CLASSIC",
+            id = offer.Id, key = lookupKey ?? offer.Key, name, type = "CLASSIC",
             description = label, short_description = label, subtitle = label, media,
-            single_references = References(offer, address),
+            single_references = References(offer, address, words),
             choosable_references = empty, payment_modes = prices,
             promotions = empty, notices = empty, metadata = empty, purchase_alone = true, max_quantity = 1,
         };
     }
 
-    public static string? Read(string resource, JsonElement request, string? address = null, bool ascension = false, bool banner = false)
+    /// <summary>Capitals and accents do not count, as in the other searches of the client; and somebody may know it by its French name.</summary>
+    private static bool IsAbout(Offer offer, string text, ShopWords words)
     {
+        bool In(string name) => System.Globalization.CultureInfo.InvariantCulture.CompareInfo.IndexOf(name, text,
+            System.Globalization.CompareOptions.IgnoreCase | System.Globalization.CompareOptions.IgnoreNonSpace) >= 0;
+        return text.Length == 0 || In(words.Name(offer)) || In(offer.Name);
+    }
+
+    internal static string? Read(string resource, JsonElement request, string? address = null, bool ascension = false, bool banner = false, ShopWords? told = null)
+    {
+        ShopWords words = told ?? ShopWords.French;
         string? Value(string key) => request.ValueKind == JsonValueKind.Object && request.TryGetProperty(key, out var v)
             && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
         int Integer(string key, int fallback) => request.ValueKind == JsonValueKind.Object && request.TryGetProperty(key, out var v)
             && v.ValueKind == JsonValueKind.Number && v.TryGetInt32(out int n) ? n : fallback;
         if (resource == "categories")
             return JsonSerializer.Serialize(new { count = Categories.Length, values = Categories.Select(c =>
-                new { id = c.Id, key = c.Id == Reloads ? ReloadsKey : c.Name.ToLowerInvariant(), name = c.Name, description = c.Name, level = 1, has_children = false,
+                new { id = c.Id, key = c.Id == Reloads ? ReloadsKey : c.Name.ToLowerInvariant(), name = words.Category(c), description = words.Category(c), level = 1, has_children = false,
                     parent_category_id = "0", image = new { uri = $"{address}/pts/art/category-{c.Id}{ShopArt.Ending}" } }) });
         if (resource == "promoteGroup")
         {
             var sections = new List<object> { new { discriminator = "PromoteSectionArticle", promote_section_article = new {
-                key = "articles", title = "Accueil", description = "Boutique",
-                targets = Home.Select(k => Article(Find(k)!, address)) } } };
+                key = "articles", title = Texts.ShopHome(words.Language), description = Texts.Shop(words.Language),
+                targets = Home.Select(k => Article(Find(k)!, address, told: words)) } } };
             if (address != null && banner)
             {
                 var featured = Find(Home[0])!;
                 string uri = $"{address}/pts/art/{Banner}";
                 sections.Add(new { discriminator = "PromoteSectionCarousel", promote_section_carousel = new {
-                    promotes = new[] { new { name = featured.Name, description = "Peu importe la taille de la menace...",
+                    promotes = new[] { new { name = words.Name(featured), description = words.Describe(featured),
                         thumbnail = uri, device_images = new[] { new { device = "DESKTOP", uri } },
-                        target = new { discriminator = "ARTICLE", article = Article(featured, address) } } } } });
+                        target = new { discriminator = "ARTICLE", article = Article(featured, address, told: words) } } } } });
             }
             return JsonSerializer.Serialize(new { id = "pts", promote_sections = sections });
         }
         if (resource == "articles:get-by-key")
-            return Find(Value("key") switch { "CONVERSION_STONE" => "og6", "CONVERSION_STONE_MULTI" => "og5", var k => k }) is { } one && (one != Seed || ascension) ? JsonSerializer.Serialize(Article(one, address, lookupKey: Value("key"))) : null;
+            return Find(Value("key") switch { "CONVERSION_STONE" => "og6", "CONVERSION_STONE_MULTI" => "og5", var k => k }) is { } one && (one != Seed || ascension) ? JsonSerializer.Serialize(Article(one, address, lookupKey: Value("key"), told: words)) : null;
         if (resource is not ("articles:search" or "catalog-pages:get"))
             return null;
         string? id = Value("category_id");
@@ -198,10 +196,10 @@ public static partial class PreviewCatalog
             Categories.FirstOrDefault(c => c.Id == id)?.Keys.Select(k => Find(k)!) ?? [];
         if (ascension && (string.IsNullOrEmpty(id) || id == "3")) source = source.Append(Seed);
         string filter = Value("text") ?? "";
-        var found = source.Where(o => o.Name.Contains(filter, StringComparison.OrdinalIgnoreCase)).ToArray();
+        var found = source.Where(o => IsAbout(o, filter, words)).ToArray();
         int limit = Math.Clamp(Integer("limit", 20), 1, 100);
         int page = Math.Clamp(Integer("page", 1), 1, 10000);
-        var articles = new { count = found.Length, values = found.Skip((page - 1) * limit).Take(limit).Select(o => Article(o, address)) };
+        var articles = new { count = found.Length, values = found.Skip((page - 1) * limit).Take(limit).Select(o => Article(o, address, told: words)) };
         if (resource == "articles:search")
             return JsonSerializer.Serialize(articles);
         var sort = new { discriminator = "RelevanceSort" };

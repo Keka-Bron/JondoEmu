@@ -6,6 +6,9 @@ public sealed record TeleporterExit(int Id, int X, int Y, int Altitude, int Worl
     /// <summary>The client's own condition, in its script; empty lets anybody through.</summary>
     public string Criterion { get; init; } = "";
 
+    /// <summary>The client leaves it out of its menu while the condition does not hold, instead of showing it in grey.</summary>
+    public bool IsLeftOut { get; init; }
+
     /// <summary>How long the client itself waits before it asks to go through, in milliseconds.</summary>
     public short Delay { get; init; }
 
@@ -37,7 +40,7 @@ public sealed record Teleporter(int Id, IReadOnlyList<TeleporterExit> Exits)
         row.Int();                              // how it looks in the menu
         row.Int();                              // the particles of leaving
         exit = exit with { Delay = row.Short(), Item = row.Int(), Quantity = row.Short(), Kamas = row.Short(), TakesItem = row.Bool() };
-        row.Bool();
+        exit = exit with { IsLeftOut = row.Bool() };
         row.Bool();
         row.Int();
         row.Text();                             // the loading screen
