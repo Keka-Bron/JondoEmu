@@ -82,6 +82,8 @@ namespace Jondo.Unity.Launcher.UI
                         enDisco.AddRange(Directory.EnumerateFiles(carpeta, "*.bin")
                             .Select(f => Path.GetFileNameWithoutExtension(f).ToLowerInvariant())
                             .Where(EsCodigo));
+                        // And those of ours, which reach the client through its mods.
+                        if (new ClientInstallation(clientExecutable).HasMelonLoader) enDisco.AddRange(Setup.GameTextTable.For(carpeta));
                     }
                 }
             }

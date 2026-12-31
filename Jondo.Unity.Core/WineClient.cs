@@ -89,8 +89,9 @@ public static class WineClient
         start.Environment["WINEDEBUG"] = "-all";
         start.Environment["DOTNET_SYSTEM_GLOBALIZATION_INVARIANT"] = "1";
         start.Environment["DOTNET_GCHeapHardLimit"] = HeapHardLimit;
-        if (start.Environment.TryGetValue("JONDO_EMULATOR_ROOT", out string? root) && !string.IsNullOrEmpty(root))
-            start.Environment["JONDO_EMULATOR_ROOT"] = WindowsPath(root);
+        foreach (string name in new[] { "JONDO_EMULATOR_ROOT", "JONDO_GAME_TEXTS" })
+            if (start.Environment.TryGetValue(name, out string? path) && !string.IsNullOrEmpty(path))
+                start.Environment[name] = WindowsPath(path);
     }
 
     /// <summary>

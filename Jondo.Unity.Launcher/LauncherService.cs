@@ -562,6 +562,8 @@ namespace Jondo.Unity.Launcher
             // The mods find the emulator's data here: an installed client is not beside the
             // emulator's folder, where JondoFix used to look for it.
             start.Environment["JONDO_EMULATOR_ROOT"] = Paths.Root;
+            language = Setup.GameTextTable.Prepare(start, UI.GameLanguages.PacksFolder(installation.Executable), language,
+                Path.Combine(UserDirectories.Data, "Jondo", "texts"));
             if (installation.IsWindows) start.ArgumentList.Add("-force-d3d11");
             foreach (string argument in new[] { "-screen-fullscreen", "0", "-screen-width",
                 width.ToString(System.Globalization.CultureInfo.InvariantCulture), "-screen-height",
