@@ -671,6 +671,12 @@ public sealed partial class QuestHandler(
                 continue;
             }
 
+            // Older heroes got the three flower objectives without the tears. Recover only
+            // the missing flower drops at the hand-in after the gravedigger's fourth tear.
+            if (quest.Id == 3095 && goal == 6937 && quests.Goals.Contains(6936)
+                && Enumerable.Range(6933, 3).All(quests.Goals.Contains)
+                && client.Bags is { } bags && bags.Count(21602) is > 0 and < 4 and var tears)
+                await ItemHandler.TellAsync(client.Client, character.Id, bags.Add(21602, 4 - tears, out _));
             // Each eligible character needs their own shell to give to Mishell.
             if (quest.Id == 3227 && goal == 6748 && client.Bags?.Count(21601) == 0
                 && await items.GiveToAsync(client.Client, character.Id, 21601, 1) != 1)

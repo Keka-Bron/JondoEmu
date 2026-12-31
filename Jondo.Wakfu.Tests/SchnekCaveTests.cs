@@ -10,6 +10,36 @@ namespace Jondo.Wakfu.Tests;
 public sealed class SchnekCaveTests
 {
     [Fact]
+    public void TearsAreHandedOverPerHeroAndTheSceneFinishesTheAntidote()
+    {
+        var folder = new WakfuSettings().ContentFolder;
+        var quests = QuestContent.Load(folder);
+        var npcs = NpcContent.Load(folder);
+        var delivery = quests.Goals[6937];
+        Assert.Empty(delivery.Talk);
+        Assert.True(delivery.IndividualHandIn);
+        Assert.Equal(4, delivery.Items[21602]);
+        Assert.Equal(3850, npcs.Replies[9729]);
+        Assert.False(quests.Ends.ContainsKey(9729));
+        Assert.Equal(6937, quests.Ends[9731]);
+        var drink = npcs.Deeds[9731];
+        Assert.Contains("IsAchievementObjectiveComplete(6937)", drink.When);
+        Assert.Equal(new[] { 2243, 18385 }, drink.Scene);
+        Assert.Equal(4273, Assert.Single(drink.Cast));
+        Assert.Equal(84000, drink.SceneDurationMs);
+        Assert.Equal(6938, Assert.Single(drink.Then!.Goals));
+        if (MapTests.Client is not { } client) return;
+        var devices = Activable.All(client);
+        for (int i = 0; i < 3; i++)
+        {
+            var step = Assert.Single(devices[1164 + i].Actions.SelectMany(a => a.Groups).SelectMany(g => g.Steps));
+            Assert.Equal(2820 + i, step.Id);
+            Assert.Equal(new[] { "21602", "1" }, step.Parameters);
+            Assert.Equal(6933 + i, Assert.Single(step.Goals));
+        }
+    }
+
+    [Fact]
     public void SwimmingUsesTheFarShoreInsteadOfTheEarlierWaterInspection()
     {
         var folder = new WakfuSettings().ContentFolder;

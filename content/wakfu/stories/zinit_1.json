@@ -7,6 +7,7 @@
     {"name": "Nostalgic Gravedigger, in Harebourg Castle", "kind": 4308, "world": 1140, "x": 3, "y": 3, "altitude": 0, "direction": 3, "dialog": 0, "acts": {"849": {"when": "IsAchievementRunning(3095) and IsAchievementObjectiveComplete(6933) and IsAchievementObjectiveComplete(6934) and IsAchievementObjectiveComplete(6935) and not IsAchievementObjectiveComplete(6936)", "fight": 4308, "won": {"goals": [6936]}}}}
   ],
   "deeds": {
+    "9731": {"when": "IsAchievementRunning(3095) and IsAchievementObjectiveComplete(6937) and not IsAchievementObjectiveComplete(6938)", "scene": [2243, 18385], "cast": [4273], "sceneDurationMs": 84000, "then": {"goals": [6938]}},
     "9802": {"takes": {"21697": 1}, "goals": [6899]}
   },
   "snares": [
