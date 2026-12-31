@@ -43,7 +43,7 @@ namespace Jondo.Unity.World.Fights
             double critBonusMultiplier = 1.25,
             int percentBonus = 0,         // 98 for a spell's blow, 103 for a weapon's
             int weaponDamagePercent = 0,  // 31
-            double reach = 1.0)           // What the zone's falloff and the portals leave or add
+            double reach = 1.0)           // What the zone's falloff leaves, and the portals and a bomb's combo add
         {
             if (baseDamage <= 0) return 0;
 
@@ -58,7 +58,7 @@ namespace Jondo.Unity.World.Fights
             if (weaponDamagePercent != 0) damage = TimesPercent(damage, 100 + weaponDamagePercent);
 
             // 3. How far from the centre and through which portals: one factor for the two, floored once
-            //    (gzm.bmyv, HitContext.bmuv).
+            //    (gzm.bmyv, HitContext.bmuv). A bomb's combo comes in the same factor.
             if (reach != 1.0) damage = TimesFactor(damage, reach);
 
             // 4. The target's flat reduction, then its percentage resistance.

@@ -1356,7 +1356,8 @@ namespace Jondo.Unity.Server.Managers
                         var element = ElementOf(id, caster);
                         foreach (var who in reached)
                         {
-                            double blow = Shielded(caster, from, who) ? 0 : Blow(dice, element, caster, who) * _boost;
+                            double blow = Shielded(caster, from, who) ? 0
+                                : (_network >= 0 ? Blow(dice, element, _monster, who, _network) : Blow(dice, element, caster, who)) * _boost;
                             if (who.TeamId != _monster.TeamId) Hurt(who, blow);
                             else
                             {
@@ -1409,11 +1410,14 @@ namespace Jondo.Unity.Server.Managers
                     {
                         // Each bomb reached casts its own explosion (EffectEngine, ActivarBomba).
                         if (depth >= SubCastDepth) continue;
-                        foreach (var bomb in BombChain(Board.Fighters.Concat(_summoned).Distinct(), reached))
+                        foreach (var (bomb, combo) in BombChain(Board.Fighters.Concat(_summoned).Distinct(), reached))
                         {
                             int explosion = Bombs.Explosion(bomb.MonsterId);
                             if (explosion == 0 || !bomb.IsAlive) continue;
+                            int before = _network;
+                            _network = combo;
                             Rows(explosion, SpellEffects.De(explosion, Math.Max(1, bomb.GradeIndex)), bomb, bomb.CellId, bomb.CellId, depth + 1);
+                            _network = before;
                         }
                         continue;
                     }
@@ -1436,6 +1440,9 @@ namespace Jondo.Unity.Server.Managers
                     }
                 }
             }
+
+            /// <summary>The combos of the network whose explosions are being played, in percent; -1 outside one.</summary>
+            private int _network = -1;
 
             // ─── The bot's bomb walls ───────────────────────────────────────────────────
 
@@ -1501,16 +1508,14 @@ namespace Jondo.Unity.Server.Managers
 
             /// <summary>
             /// A wall's blow on one standing in it, cast in the bot's name at the wall's grade, and
-            /// grown by half the combo of the bombs holding it up -- «los muros se benefician de la
-            /// mitad del combo», the highest of them (FightHandler, THE COMBO).
+            /// grown by half the combos of the bombs holding it up, added up (Combo.PercentOfWall).
             /// </summary>
             private void WallHits(Fighter who, int spell)
             {
                 double before = Foes(Board, _monster).Sum(e => e.CurrentHP);
                 int life = who.CurrentHP;
                 Rows(spell, SpellEffects.De(spell, WallGrade), _monster, _monster.CellId, who.CellId, 1, immediate: true);
-                var wall = BombWalls.Covering(Board.Fighters.Concat(_summoned).Distinct().ToList(), _monster, who.CellId);
-                int combo = wall == null ? 0 : wall.Bombs.Max(Combo.PercentOf) / 2;
+                double combo = Combo.PercentOfWall(Board.Fighters.Concat(_summoned).Distinct().ToList(), _monster, who.CellId);
                 if (combo > 0 && who.CurrentHP < life) Hurt(who, (life - who.CurrentHP) * combo / 100.0);
                 double after = Foes(Board, _monster).Sum(e => e.CurrentHP);
                 double was = HookDamage;

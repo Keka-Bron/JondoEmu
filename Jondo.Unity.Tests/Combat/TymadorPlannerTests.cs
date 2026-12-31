@@ -166,7 +166,7 @@ namespace Jondo.Unity.Tests.Combat
             Assert.All(bombs, b => Assert.False(b.IsAlive));
         }
 
-        /// <summary>A wall hits with half the combo of the bombs holding it up, the highest.</summary>
+        /// <summary>A wall hits with half the combos of the bombs holding it up, added up.</summary>
         [Fact]
         public void A_grown_wall_hits_harder()
         {

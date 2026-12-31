@@ -5706,9 +5706,8 @@ namespace Jondo.Unity.Server.Handlers
         /// worked out on the fly. A bomb that dies takes its wall with it without anybody having to
         /// remember to delete it, and one pushed onto the line raises it on the spot.
         ///
-        /// It is cast by the bomb with the MOST combo among those holding up the wall. That is
-        /// inference: the sheet says the wall benefits from half the combo, but not from which one when
-        /// the bombs are at different levels.
+        /// It is cast in the Rogue's name, and hits with half of the combos of the bombs holding it up,
+        /// added up (<see cref="Managers.Combo.PercentOfWall"/>).
         /// </remarks>
         private static async Task ReconciliarLosMurosAsync(NetworkStream stream, FightInstance fight,
                                                            bool fireOnBirth = true)
@@ -9572,6 +9571,9 @@ namespace Jondo.Unity.Server.Handlers
             // Each rune goes off once per cast, however many of its 2023 rows reach it.
             var runasDisparadas = new HashSet<int>();
             var forgelanceRolls = new Dictionary<Managers.SpellEffect, int>();
+            // An explosion rolls once for everybody it catches, and each bomb of a chain rolls its own:
+            // 122 and 110 of one bomb (the second a cell further), 116 and 122 of the other two.
+            var explosionRolls = new Dictionary<(long Bomb, Managers.SpellEffect Row), int>();
             bool forgelanceEffects = Managers.ForgelanceCombat.IsActor(fight, quienLanza);
 
             // The Lake Lance (23432) client asset binds THREE visual scripts:
@@ -10148,13 +10150,19 @@ namespace Jondo.Unity.Server.Handlers
                         if (!forgelanceRolls.TryGetValue(c.Efecto, out damageRoll))
                             forgelanceRolls[c.Efecto] = damageRoll = TirarElDado(c.Efecto);
                     }
+                    else if (c.NetworkCombo != null)
+                    {
+                        if (!explosionRolls.TryGetValue((c.Caster.Id, c.Efecto), out damageRoll))
+                            explosionRolls[(c.Caster.Id, c.Efecto)] = damageRoll = TirarElDado(c.Efecto);
+                    }
                     else damageRoll = TirarElDado(c.Efecto);
                     await UnGolpeAsync(
                         stream, fight, c.Caster ?? quienLanza, c.HechizoOrigen, c.Efecto,
                         c.DamageElement, c.Sobre, damageRoll, c.DamageDistance,
                         c.CriticalDamage, c.DamageSpellBonus,
                         fromTurnTrigger: disparador != Managers.EffectEngine.AlLanzar,
-                        turnTrigger: disparador, ignoreReappliedShield: c.IgnoreReappliedShield);
+                        turnTrigger: disparador, ignoreReappliedShield: c.IgnoreReappliedShield,
+                        networkCombo: c.NetworkCombo);
                     if (c.Sobre.IsAlive && c.Sobre.CurrentHP != lifeBefore)
                         await RefrescarLaVidaAsync(stream, fight, c.Sobre, quienLanza);
                     continue;
@@ -12014,7 +12022,8 @@ namespace Jondo.Unity.Server.Handlers
                                                Fighter target, int sacadoDelDado, int lejosDelCentro,
                                                bool critical, int? capturedSpellBonus = null,
                                                bool fulmina = false, bool fromTurnTrigger = false,
-                                               string turnTrigger = null, bool ignoreReappliedShield = false)
+                                               string turnTrigger = null, bool ignoreReappliedShield = false,
+                                               int? networkCombo = null)
         {
             Fighter selectedTarget = target;
             // A copy goes at the first point of damage and takes none; a poison, which arrives
@@ -12174,6 +12183,23 @@ namespace Jondo.Unity.Server.Handlers
                 Program.LogDebug($"[Fight] {target.Id} is {lejosDelCentro} cell(s) from the centre: {zonePercent}% " +
                                  $"({efecto.PasoDeCaida}% per cell, cap {efecto.TopeDeCaida}), +{fight.PortalBonusPercent}% through portals.");
 
+            // THE COMBO, one factor with the falloff: of the dice with their characteristics and fixed
+            // damages, before anything of the target's (hal.bndb, stat 94), and rounded down once with
+            // it -- the official blows of 401 and 361 are 34 × 11.8 whole and at 90 %; rounded apart the
+            // second would be 360. A bomb set off with others takes the combos of all of them, a wall
+            // half of those of the bombs holding it up (Managers.Combo): the wall is cast in the Rogue's
+            // name, who carries none. All of it was read off the bomb that hit, or the highest of the
+            // wall, and three bombs at XV dealt 2.6 times too little.
+            double combo = networkCombo ?? (Managers.BombWalls.WallSpell.Values.Contains(spell)
+                ? Managers.Combo.PercentOfWall(TodosLosCombatientes(fight), caster, target.CellId)
+                : Managers.Combo.PercentOf(caster));
+            if (deSuVida || fulmina) combo = 0;
+            if (combo != 0)
+            {
+                reach *= 1.0 + combo * 0.01;
+                Program.LogDebug($"[Combo] The blow of {caster.Id} on {target.Id} with spell {spell} takes +{combo}%.");
+            }
+
             // THE CHARACTERISTICS WITH THEIR FIGHT BONUSES. This was the missing half of Tiros
             // Potentes: its +250 power was stored as a buff and announced to the panel, but the
             // damage formula kept reading the usual number, so the spell did not make hits harder.
@@ -12244,40 +12270,6 @@ namespace Jondo.Unity.Server.Handlers
             {
                 damage = Multiplica(damage, PercentageOf(target, taken.Kind, fight.RoundNumber), $"{target.Id} takes a {(porHechizo ? "spell" : "weapon")} blow");
                 damage = Multiplica(damage, PercentageOf(target, taken.Reach, fight.RoundNumber), $"{target.Id} takes at {(atMelee ? "melee" : "range")}");
-            }
-
-            // THE COMBO. It goes with the hitter's multipliers and not the receiver's, because it
-            // is his: each combo makes the bomb blow up harder, from 0% at Combo I to 360% at Combo
-            // XV. It is read from the state it wears and not from the buffs, which pile up one per
-            // rung and would give 120% where 60% is due.
-            int combo = Managers.Combo.PercentOf(caster);
-
-            // A WALL IS CAST IN THE ROGUE NAME, AND THE ROGUE CARRIES NO COMBO. So this read zero
-            // for every wall, and a Combo X wall hit for the same 160-170 as a Combo I one. The
-            // combo of a wall is the combo of the bombs holding it up -- "los muros se benefician
-            // de la mitad del combo", says the sheet -- and which bomb when they differ it does
-            // not say: the highest is the inference already written down where the walls are
-            // raised, and it stays an inference here.
-            if (Managers.BombWalls.WallSpell.Values.Contains(spell))
-            {
-                combo = 0;
-                var muro = Managers.BombWalls.Covering(TodosLosCombatientes(fight), caster,
-                                                       target.CellId);
-                if (muro != null)
-                {
-                    foreach (var bomba in muro.Bombs)
-                        combo = Math.Max(combo, Managers.Combo.PercentOf(bomba));
-                }
-                combo /= 2;
-            }
-
-            if (combo != 0)
-            {
-                int antesDelCombo = damage;
-                damage = Math.Max(0, (int)Math.Round(damage * (100 + combo) / 100.0));
-                Program.LogDebug($"[Combo] {caster.Id} is at level " +
-                                 $"{Managers.Combo.LevelOf(caster)}, +{combo}%: " +
-                                 $"{antesDelCombo} becomes {damage}.");
             }
 
             // What the caster deals, in percent, multiplying everything above: a dream's "%

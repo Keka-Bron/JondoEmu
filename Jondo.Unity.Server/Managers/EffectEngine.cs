@@ -104,6 +104,12 @@ namespace Jondo.Unity.Server.Managers
         public bool CriticalDamage { get; init; }
 
         /// <summary>
+        /// On the blow of a bomb set off by a 1009, what the combos of its whole network add to it, in
+        /// percent (<see cref="Combo.PercentOfNetwork"/>); null on any other blow.
+        /// </summary>
+        public int? NetworkCombo { get; set; }
+
+        /// <summary>
         /// If the effect moves somebody, from where to where. Minus one when it moves nobody.
         /// </summary>
         public int CasillaDesde { get; init; } = -1;
@@ -4302,6 +4308,9 @@ namespace Jondo.Unity.Server.Managers
                     }
 
                     var enElCombate = Todos(combat).ToList();
+                    // Every bomb of a network explodes with the combos of all, added up BEFORE any of
+                    // them goes off: the first to die would take its own away from the rest.
+                    var combos = new Dictionary<long, int>();
                     while (cola.Count > 0)
                     {
                         var bomba = cola.Dequeue();
@@ -4313,15 +4322,26 @@ namespace Jondo.Unity.Server.Managers
                         // this they would charge the damage once per bounce until the depth ran out.
                         if (!bombasYaEstalladas.Add(bomba.Id)) continue;
 
+                        if (!combos.TryGetValue(bomba.Id, out int comboDeTodas))
+                        {
+                            var red = BombWalls.Network(enElCombate, bomba);
+                            comboDeTodas = Combo.PercentOfNetwork(red);
+                            foreach (var una in red) combos[una.Id] = comboDeTodas;
+                        }
+
                         // It casts it itself, from its cell and at its own grade. Measured in
                         // «tymador-detonador»: bomb -5, summoned at grade 3, casts 13455 at its level 41955,
                         // which is grade 3.
-                        fuera.AddRange(Resolver(combat, bomba, explosion,
-                                                Math.Max(1, bomba.GradeIndex),
-                                                bomba, AlLanzar, round, depth + 1,
-                                                bomba.CellId, critico: false,
-                                                nearestChainBudget: nearestChainBudget,
-                                                bombasYaEstalladas: bombasYaEstalladas));
+                        var estallido = Resolver(combat, bomba, explosion,
+                                                 Math.Max(1, bomba.GradeIndex),
+                                                 bomba, AlLanzar, round, depth + 1,
+                                                 bomba.CellId, critico: false,
+                                                 nearestChainBudget: nearestChainBudget,
+                                                 bombasYaEstalladas: bombasYaEstalladas);
+                        foreach (var golpe in estallido)
+                            if (golpe.NestedDamage && golpe.Caster == bomba && golpe.HechizoOrigen == explosion)
+                                golpe.NetworkCombo = comboDeTodas;
+                        fuera.AddRange(estallido);
 
                         foreach (var companera in BombWalls.LasDelMismoMuro(enElCombate, bomba))
                         {

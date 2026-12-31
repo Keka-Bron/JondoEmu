@@ -77,22 +77,63 @@ namespace Jondo.Unity.Tests.Combat
             Assert.All(outside, d => Assert.InRange(d, 11, 12));
         }
 
+        /// <summary>
+        /// Half of the combos of the bombs holding it up, added up. The official blows, on dice of 24
+        /// to 27 (30 to 33 the fire one) and 100 % of characteristics: III + III + I burn for 92 and 89,
+        /// V + III + I for 86, XV + XV for 248.
+        /// </summary>
         [Theory]
-        [InlineData(1, 0)]
-        [InlineData(2, 10)]
-        [InlineData(5, 40)]
-        [InlineData(10, 95)]
-        [InlineData(15, 180)]
-        public async Task A_wall_hits_with_half_the_combo_of_its_highest_bomb(int level, int halfPercent)
+        [InlineData(1, 1, 0, 100)]
+        [InlineData(2, 1, 0, 110)]
+        [InlineData(5, 1, 0, 140)]
+        [InlineData(3, 3, 1, 140)]
+        [InlineData(5, 3, 1, 160)]
+        [InlineData(10, 10, 0, 290)]
+        [InlineData(15, 1, 0, 280)]
+        [InlineData(15, 15, 0, 460)]
+        [InlineData(15, 15, 15, 640)]
+        public async Task A_wall_hits_with_half_of_all_its_bombs_combos(int first, int second, int third, int percent)
         {
             var (fight, rogue, foe, a, b) = Board();
-            Climb(fight, a, level);
-            Climb(fight, b, 1);
+            Climb(fight, a, first);
+            Climb(fight, b, second);
+            if (third > 0)
+            {
+                var (x, y) = MapGeometry.CellToPoint(b.CellId);
+                var c = new Fighter
+                {
+                    Id = -4, TeamId = rogue.TeamId, CellId = MapGeometry.PointToCell(x, y + 3), MaxHP = 90, CurrentHP = 90, IsMonster = true,
+                    MonsterId = 3112, GradeIndex = 3, Invocador = rogue.Id, SummonCost = 0, JuegaTurno = false,
+                };
+                fight.AddPlayer(c); c.CellId = MapGeometry.PointToCell(x, y + 3);
+                Climb(fight, c, third);
+            }
             rogue.Buffs.PonerEstado(SuTurno);
-            var blows = Enumerable.Range(0, 30).Select(_ => WallBlow(fight, rogue, foe).Result).ToList();
-            int low = (int)System.Math.Round(21 * (100 + halfPercent) / 100.0), high = (int)System.Math.Round(24 * (100 + halfPercent) / 100.0);
-            _out.WriteLine($"Combo {level} (+{halfPercent}%): {blows.Min()}-{blows.Max()}, expected {low}-{high}");
-            Assert.All(blows, d => Assert.InRange(d, low, high));
+            var possible = Enumerable.Range(21, 4).Select(die => die * percent / 100).ToHashSet();
+            for (int i = 0; i < 30; i++) Assert.Contains(await WallBlow(fight, rogue, foe), possible);
+        }
+
+        /// <summary>
+        /// A corner: two walls sharing a bomb are one set to the client (FightState.bmjj), and a blow
+        /// of either takes the combos of the three.
+        /// </summary>
+        [Fact]
+        public async Task Two_walls_sharing_a_bomb_add_all_their_combos()
+        {
+            var (fight, rogue, foe, a, b) = Board();
+            var (x, y) = MapGeometry.CellToPoint(b.CellId);
+            int corner = MapGeometry.PointToCell(x + 3, y);
+            var c = new Fighter
+            {
+                Id = -4, TeamId = rogue.TeamId, CellId = corner, MaxHP = 90, CurrentHP = 90, IsMonster = true,
+                MonsterId = 3112, GradeIndex = 3, Invocador = rogue.Id, SummonCost = 0, JuegaTurno = false,
+            };
+            fight.AddPlayer(c); c.CellId = corner;
+            Assert.Equal(2, BombWalls.Of(fight.Todos, rogue).Count);
+            Climb(fight, a, 1); Climb(fight, b, 1); Climb(fight, c, 6);
+            rogue.Buffs.PonerEstado(SuTurno);
+            var possible = Enumerable.Range(21, 4).Select(die => die * 150 / 100).ToHashSet();
+            for (int i = 0; i < 30; i++) Assert.Contains(await WallBlow(fight, rogue, foe), possible);
         }
     }
 }

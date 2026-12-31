@@ -1723,14 +1723,15 @@ namespace Jondo.Unity.Server.Managers
         public static double Blow(Spell spell, Fighter caster, Fighter target)
             => Blow(spell.Damage, spell.Element, caster, target);
 
-        public static double Blow(double baseDamage, ElementType element, Fighter caster, Fighter target)
+        /// <param name="networkCombo">On an explosion set off with others, the combos of all of them, in percent.</param>
+        public static double Blow(double baseDamage, ElementType element, Fighter caster, Fighter target, int networkCombo = -1)
         {
             int characteristic = Math.Max(0, caster.GetStatForElement(element));
             double raw = baseDamage * (100 + characteristic + Math.Max(0, caster.Power)) / 100.0 + caster.FlatDamage;
             int resistance = Math.Clamp(target.CappedResistance(target.GetResPctForElement(element)), -100, 100);
             // And a bomb's combo, as the fight deals it (FightHandler, THE COMBO): from nothing at
-            // Combo I to +360% at XV -- the Tymador's Detonador is worth what the bomb has grown.
-            int combo = Combo.PercentOf(caster);
+            // Combo I to +360% at XV -- the Tymador's Detonador is worth what the bombs have grown.
+            int combo = networkCombo >= 0 ? networkCombo : Combo.PercentOf(caster);
             return Math.Max(0, raw * (100 - resistance) / 100.0 * (100 + combo) / 100.0);
         }
 
@@ -2040,6 +2041,8 @@ namespace Jondo.Unity.Server.Managers
             // rows do not. Emboscada marks the enemy (130) and its turrets' specials strike whoever
             // carries the mark: weighed without it, they struck nobody.
             var marked = new List<(Fighter Who, int State)>();
+            // The combos of the bomb network whose explosions are being weighed; -1 outside one.
+            int network = -1;
 
             void Rows(int spellId, IReadOnlyList<SpellEffect> rows, Fighter caster, int castFrom, int castAim,
                       double weight, int depth)
@@ -2211,7 +2214,8 @@ namespace Jondo.Unity.Server.Managers
                         var element = ElementOf(id, caster);
                         foreach (var who in reached)
                         {
-                            double blow = Shielded(caster, castFrom, who) ? 0 : Blow(dice, element, caster, who) * p;
+                            double blow = Shielded(caster, castFrom, who) ? 0
+                                : (network >= 0 ? Blow(dice, element, monster, who, network) : Blow(dice, element, caster, who)) * p;
                             if (who.TeamId != monster.TeamId)
                             {
                                 blows.TryGetValue(who, out double had);
@@ -2305,12 +2309,15 @@ namespace Jondo.Unity.Server.Managers
                         // cell and at its grade (EffectEngine, ActivarBomba) -- the Tymador's
                         // Detonador on a bomb by the enemy is the bomb's blow on him.
                         if (depth >= ValueDepth) continue;
-                        foreach (var bomb in BombChain(board.Fighters, reached))
+                        foreach (var (bomb, combo) in BombChain(board.Fighters, reached))
                         {
                             int explosion = Bombs.Explosion(bomb.MonsterId);
                             if (explosion == 0) continue;
+                            int before = network;
+                            network = combo;
                             Rows(explosion, SpellEffects.De(explosion, Math.Max(1, bomb.GradeIndex)), bomb, bomb.CellId, bomb.CellId,
                                  p, depth + 1);
+                            network = before;
                         }
                         continue;
                     }
@@ -2732,22 +2739,20 @@ namespace Jondo.Unity.Server.Managers
         }
 
         /// <summary>
-        /// The bombs a detonation sets off: the ones it reaches, and every bomb walled to one of them,
-        /// and theirs -- «si una bomba está unida a otras por un muro y explota, hará explotar también
-        /// a las otras bombas del muro» (EffectEngine, ActivarBomba). Worked out before any goes off:
-        /// a bomb that has blown up holds no wall.
+        /// The bombs a detonation sets off -- the ones it reaches and the network of each
+        /// (<see cref="BombWalls.Network"/>) -- with the combos each one explodes with. Worked out
+        /// before any goes off: a bomb that has blown up holds no wall.
         /// </summary>
-        internal static List<Fighter> BombChain(IEnumerable<Fighter> everybody, IEnumerable<Fighter> reached)
+        internal static List<(Fighter Bomb, int Combo)> BombChain(IEnumerable<Fighter> everybody, IEnumerable<Fighter> reached)
         {
             var all = everybody.ToList();
-            var chain = new List<Fighter>();
-            var queue = new Queue<Fighter>(reached.Where(b => b.IsAlive));
-            while (queue.Count > 0)
+            var chain = new List<(Fighter Bomb, int Combo)>();
+            foreach (var bomb in reached.Where(b => b.IsAlive))
             {
-                var bomb = queue.Dequeue();
-                if (chain.Contains(bomb)) continue;
-                chain.Add(bomb);
-                foreach (var other in BombWalls.LasDelMismoMuro(all, bomb)) queue.Enqueue(other);
+                if (chain.Any(c => c.Bomb == bomb)) continue;
+                var network = BombWalls.Network(all, bomb);
+                int combo = Combo.PercentOfNetwork(network);
+                chain.AddRange(network.Select(one => (one, combo)));
             }
             return chain;
         }

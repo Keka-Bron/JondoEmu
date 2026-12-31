@@ -341,6 +341,46 @@ namespace Jondo.Unity.Tests.Combat
             Assert.All(bonuses, f => Assert.Equal(bomb.Id, Value(Sub(f.Payload, 1), 2)));
         }
 
+#if !JONDO_MODERN_PROTOCOL
+        /// <summary>
+        /// Turn after turn, to XV and long past it, the client is left with ONE bonus on the bomb: its
+        /// preview adds up every 1027 it holds, and a row never taken off would be counted for ever.
+        /// </summary>
+        [Fact]
+        public async Task The_client_is_never_left_with_two_combo_bonuses_on_a_bomb()
+        {
+            const long player = 54000000023;
+            var rogue = new Fighter
+            {
+                Id = player, Breed = 13, Level = 200, CurrentHP = 1000, MaxHP = 1000, IsBot = true,
+                MaxAP = 6, CurrentAP = 6, MaxMP = 3, CurrentMP = 3,
+            };
+            var bomb = Bomba(5161);
+            bomb.Invocador = player;
+            var fight = new FightInstance(98767, 0);
+            fight.AddPlayer(rogue); rogue.CellId = 300;
+            fight.AddPlayer(bomb); bomb.CellId = 270;
+            await using var wire = await PortalTests.Wire.Open(player);
+
+            var held = new Dictionary<long, long>();
+            for (int turn = 1; turn <= 12; turn++)
+            {
+                await FightHandler.AplicarEfectosAsync(wire.Session.Stream, fight, rogue, 20577, 1, bomb,
+                    EffectEngine.AlLanzar, rogue.CellId);
+                foreach (var frame in await wire.Drain())
+                {
+                    if (frame.Op == "jya" && Value(frame.Payload, 1) == bomb.Id) held.Remove(Value(frame.Payload, 2));
+                    if (frame.Op != "jxm" || Value(Sub(frame.Payload, 1), 3) != 1027) continue;
+                    var row = Sub(Sub(frame.Payload, 1), 1);
+                    held[Value(row, 3)] = Value(row, 1);
+                }
+                var (_, percent) = Assert.Single(held);
+                Assert.Equal(Combo.PercentOf(bomb), percent);
+            }
+            Assert.Equal(Combo.Tope, Combo.LevelOf(bomb));
+        }
+#endif
+
         private static long Value(byte[] body, int field)
             => ProtoMessage.Parse(body).Fields.FirstOrDefault(f => f.FieldNumber == field)?.VarIntValue ?? 0;
         private static byte[] Sub(byte[] body, int field)

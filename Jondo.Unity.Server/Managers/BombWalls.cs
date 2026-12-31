@@ -198,6 +198,55 @@ namespace Jondo.Unity.Server.Managers
             => Of(everybody, owner).FirstOrDefault(wall => wall.Covers(cell));
 
         /// <summary>
+        /// The bombs that go off with this one, itself first: those it shares a wall with, whatever
+        /// bombs of its Rogue stand inside its explosion, and theirs in turn. The client walks it the
+        /// same way over the chain reaction spell of each bomb (gzi.bmve in 3.6.10.11).
+        /// </summary>
+        public static List<Fighter> Network(IEnumerable<Fighter> everybody, Fighter bomb)
+        {
+            var all = everybody as IReadOnlyCollection<Fighter> ?? everybody.ToList();
+            var network = new List<Fighter>();
+            var queue = new Queue<Fighter>();
+            if (bomb != null) queue.Enqueue(bomb);
+            while (queue.Count > 0)
+            {
+                var one = queue.Dequeue();
+                if (!one.IsAlive || network.Contains(one)) continue;
+                network.Add(one);
+                foreach (var other in LasDelMismoMuro(all, one)) queue.Enqueue(other);
+
+                int explosion = Bombs.Explosion(one.MonsterId);
+                int radius = explosion == 0 ? 0 : EffectEngine.RadioDeLaExplosion(explosion, System.Math.Max(1, one.GradeIndex));
+                foreach (var near in all)
+                {
+                    if (near != null && near.IsAlive && near.Invocador == one.Invocador && Bombs.Is(near.MonsterId)
+                        && MapGeometry.Distance(one.CellId, near.CellId) <= radius) queue.Enqueue(near);
+                }
+            }
+            return network;
+        }
+
+        /// <summary>
+        /// The bombs whose combo a wall's blow on a cell takes: the ones holding that wall up, and
+        /// those joined to them by another wall. The client keeps one list for each set of walled
+        /// bombs (FightState.bmjj, bmll).
+        /// </summary>
+        public static List<Fighter> Holding(IEnumerable<Fighter> everybody, Fighter owner, int cell)
+        {
+            var all = everybody as IReadOnlyCollection<Fighter> ?? everybody.ToList();
+            var held = new List<Fighter>();
+            var queue = new Queue<Fighter>(Covering(all, owner, cell)?.Bombs ?? System.Array.Empty<Fighter>());
+            while (queue.Count > 0)
+            {
+                var one = queue.Dequeue();
+                if (held.Contains(one)) continue;
+                held.Add(one);
+                foreach (var other in LasDelMismoMuro(all, one)) queue.Enqueue(other);
+            }
+            return held;
+        }
+
+        /// <summary>
         /// The other bombs this one shares a wall with. Its own summoner's, and nobody else's.
         /// </summary>
         /// <remarks>
