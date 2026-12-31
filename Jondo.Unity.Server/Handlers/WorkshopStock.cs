@@ -71,15 +71,36 @@ internal static class WorkshopStock
     /// grinder, the book, a recycling or a commission's table.
     /// </summary>
     /// <remarks>
-    /// The client keeps one choice for every window that has the two buttons, a marketplace's and a
-    /// bench's alike (get_m_additionalOriginOptions reads the same saved option in all three), and a
-    /// window opened again shows it without always asking (seen in 3.8.2.5): the choice is the
-    /// session's and outlives the window.
+    /// A window asks the first time it is shown and at each change of its buttons, and opened again it
+    /// has them as they were left and does not ask (seen in 3.6.10.11 and 3.8.2.5). Each has its own: a
+    /// marketplace opened with both off leaves the bench's on. So the choice is the session's, by window.
     /// </remarks>
     internal static IReadOnlyList<Game.ObjectStorage> SourcesOf(GameSession session)
-        => session.State is { StoragesShown.Count: > 0 } state
-           && (state.Workshop is { } bench ? bench is { Breaker: false, Book: false, Recycle: null, Commission: null } : state.Marketplace != null)
-            ? Allowed(session, state.StoragesShown) : [];
+        => WindowOf(session.State) is { } window && session.State.StoragesShown.TryGetValue(window, out var shown)
+            ? Allowed(session, shown) : [];
+
+    /// <summary>The windows that have the two buttons.</summary>
+    internal enum Window { Marketplace, Bench, MagusTable }
+
+    private static Window? WindowOf(SessionState state) => state.Workshop switch
+    {
+        null => state.Marketplace != null ? Window.Marketplace : null,
+        { Breaker: false, Book: false, Recycle: null, Commission: null } bench => bench.Magus ? Window.MagusTable : Window.Bench,
+        _ => null,
+    };
+
+    /// <summary>How a window's buttons are now. With none open it is kept for those its context may be.</summary>
+    internal static void Choose(SessionState state, Game.InventorySourceSelectionRequest request)
+    {
+        var asking = (request.Context, WindowOf(state)) switch
+        {
+            (Game.InventorySourceContext.BidHouse, _) => [Window.Marketplace],
+            (Game.InventorySourceContext.Craft, Window.Bench or Window.MagusTable) => [WindowOf(state)!.Value],
+            (Game.InventorySourceContext.Craft, _) when state.Workshop == null => [Window.Bench, Window.MagusTable],
+            _ => Array.Empty<Window>(),
+        };
+        foreach (var window in asking) state.StoragesShown[window] = request.AdditionalSources.Distinct().ToArray();
+    }
 
     /// <summary>The inventory as the window he has open shows it: the bag, and the storages that are on.</summary>
     internal static async Task ShowAsync(GameSession session)

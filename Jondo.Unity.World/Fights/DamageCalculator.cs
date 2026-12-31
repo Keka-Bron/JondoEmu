@@ -42,7 +42,8 @@ namespace Jondo.Unity.World.Fights
             bool isCritical = false,
             double critBonusMultiplier = 1.25,
             int percentBonus = 0,         // 98 for a spell's blow, 103 for a weapon's
-            int weaponDamagePercent = 0)  // 31
+            int weaponDamagePercent = 0,  // 31
+            double reach = 1.0)           // What the zone's falloff and the portals leave or add
         {
             if (baseDamage <= 0) return 0;
 
@@ -56,7 +57,11 @@ namespace Jondo.Unity.World.Fights
             damage += flatElementDamage + flatDamage;
             if (weaponDamagePercent != 0) damage = TimesPercent(damage, 100 + weaponDamagePercent);
 
-            // 3. The target's flat reduction, then its percentage resistance.
+            // 3. How far from the centre and through which portals: one factor for the two, floored once
+            //    (gzm.bmyv, HitContext.bmuv).
+            if (reach != 1.0) damage = TimesFactor(damage, reach);
+
+            // 4. The target's flat reduction, then its percentage resistance.
             damage -= targetFlatRes;
             float left = Math.Max(0f, 1f - targetResPct * 0.01f);
             damage = (int)MathF.Floor(damage * left);
@@ -71,6 +76,17 @@ namespace Jondo.Unity.World.Fights
         /// (ra.fay, ra.pqh).
         /// </summary>
         public static int TimesPercent(int value, int percent)
-            => (int)Math.Floor((float)(value * (percent * 0.01)));
+            => TimesFactor(value, percent * 0.01);
+
+        /// <summary>The same with a factor: <c>floor((float)(value × factor))</c> (ra.fay).</summary>
+        public static int TimesFactor(int value, double factor) => (int)Math.Floor((float)(value * factor));
+
+        /// <summary>
+        /// What is left of a blow or a heal at so many percent of its zone's falloff, and with what the
+        /// portals it crossed add: the client multiplies the two before it touches the damage
+        /// (HitContext.bmuv).
+        /// </summary>
+        public static double Reach(int zonePercent, int portalBonusPercent)
+            => zonePercent * 0.01 * (portalBonusPercent * 0.01 + 1.0);
     }
 }

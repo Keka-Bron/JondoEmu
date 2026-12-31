@@ -125,8 +125,8 @@ namespace Jondo.Unity.Server.Managers
         /// </summary>
         public const string DataFile = "mercadillos_3.6.10.10.json";
 
-        private static readonly Dictionary<int, House> _houses = new Dictionary<int, House>();
-        private static readonly Dictionary<int, Counter> _counters = new Dictionary<int, Counter>();
+        private static volatile Dictionary<int, House> _houses = new Dictionary<int, House>();
+        private static volatile Dictionary<int, Counter> _counters = new Dictionary<int, Counter>();
 
         /// <summary>
         /// The skill every counter is declared and used with, "Consultar": the f2 of the jss
@@ -138,15 +138,16 @@ namespace Jondo.Unity.Server.Managers
 
         public static void Initialize()
         {
-            _houses.Clear();
-            _counters.Clear();
-            Skill = 0;
+            // Read apart and put in place whole: whoever looks meanwhile sees the ones there were.
+            var houses = new Dictionary<int, House>();
+            var counters = new Dictionary<int, Counter>();
 
             string path = Paths.Resolve(DataFile);
             if (!File.Exists(path))
             {
                 Console.WriteLine($"[Marketplaces] {Path.GetFileName(path)} is missing; no marketplace " +
                                   "can be opened.");
+                (_houses, _counters, Skill) = (houses, counters, 0);
                 return;
             }
 
@@ -161,7 +162,7 @@ namespace Jondo.Unity.Server.Managers
                     if (!int.TryParse(entry.Name, out int id)) continue;
                     var v = entry.Value;
                     var settings = v.GetProperty("ajustes");
-                    _houses[id] = new House
+                    houses[id] = new House
                     {
                         Id = id,
                         InteractiveType = v.GetProperty("tipoInteractivo").GetInt32(),
@@ -183,8 +184,8 @@ namespace Jondo.Unity.Server.Managers
                 {
                     if (!int.TryParse(entry.Name, out int element)) continue;
                     int house = entry.Value.GetProperty("mercadillo").GetInt32();
-                    if (!_houses.ContainsKey(house)) continue;
-                    _counters[element] = new Counter
+                    if (!houses.ContainsKey(house)) continue;
+                    counters[element] = new Counter
                     {
                         ElementId = element,
                         HouseId = house,
@@ -192,6 +193,7 @@ namespace Jondo.Unity.Server.Managers
                     };
                 }
 
+                (_houses, _counters) = (houses, counters);
                 Console.WriteLine($"[Marketplaces] {_houses.Count} marketplaces, {_counters.Count} counters.");
             }
             catch (Exception ex)

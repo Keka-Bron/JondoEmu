@@ -12159,21 +12159,19 @@ namespace Jondo.Unity.Server.Handlers
                      + (spell == 32385 ? yoy.Traps : 0)
                      + (critical ? ConBonos(fuente, DanoCriticoCaracteristica, fuente.CriticalDamage, fight.RoundNumber) : 0);
 
-            // And the area falloff: whoever is in the centre takes the whole hit and for each cell
-            // of distance the percentage the spell says is taken off. It is applied BEFORE
-            // characteristics and resistances, on the base damage, which is what the effect
-            // describes.
+            // The area falloff -- the whole hit in the centre, and for each cell of distance the
+            // percentage the spell says less -- and what the portals crossed add ("+#3% daños, +#1% de
+            // daños por casilla que separe entre 2 portales", PortalNetwork.BonusPercent). The client's
+            // preview makes one factor of the two and takes it, rounding down once, of the dice with
+            // their characteristics and fixed damages, before anything of the target's: taken apart,
+            // the falloff of the bare dice and the portals' at the end, a blow could come out over
+            // the most the preview showed.
             bool porHechizo = spell != 0;
-            int enElBorde = porHechizo
-                ? Managers.EffectEngine.ConLaCaidaDeLaZona(baseDamage, efecto, lejosDelCentro)
-                : baseDamage;
-            if (enElBorde != baseDamage)
-            {
-                Program.LogDebug($"[Fight] {target.Id} is {lejosDelCentro} cell(s) from the centre: " +
-                                 $"the base damage goes down from {baseDamage} to {enElBorde} " +
-                                 $"({efecto.PasoDeCaida}% per cell, cap {efecto.TopeDeCaida}).");
-                baseDamage = enElBorde;
-            }
+            int zonePercent = Managers.EffectEngine.DamagePercentInZone(efecto, lejosDelCentro);
+            double reach = Jondo.Unity.World.Fights.DamageCalculator.Reach(zonePercent, fight.PortalBonusPercent);
+            if (reach != 1.0)
+                Program.LogDebug($"[Fight] {target.Id} is {lejosDelCentro} cell(s) from the centre: {zonePercent}% " +
+                                 $"({efecto.PasoDeCaida}% per cell, cap {efecto.TopeDeCaida}), +{fight.PortalBonusPercent}% through portals.");
 
             // THE CHARACTERISTICS WITH THEIR FIGHT BONUSES. This was the missing half of Tiros
             // Potentes: its +250 power was stored as a buff and announced to the panel, but the
@@ -12210,7 +12208,8 @@ namespace Jondo.Unity.Server.Handlers
                 targetResPct: ResistenciaDeLaVictima(target, element, fight.RoundNumber),
                 targetFlatRes: reduccionFija,
                 percentBonus: deSuVida ? 0 : bonusPorCiento,
-                weaponDamagePercent: deSuVida ? 0 : armasPorCiento);
+                weaponDamagePercent: deSuVida ? 0 : armasPorCiento,
+                reach: reach);
 
             // THE MULTIPLIERS, one after the other and each rounded down, in ham.irz's order: the
             // striker's for a spell's or a weapon's blow (123/122), for one at melee or at range
@@ -12244,21 +12243,6 @@ namespace Jondo.Unity.Server.Handlers
             {
                 damage = Multiplica(damage, PercentageOf(target, taken.Kind, fight.RoundNumber), $"{target.Id} takes a {(porHechizo ? "spell" : "weapon")} blow");
                 damage = Multiplica(damage, PercentageOf(target, taken.Reach, fight.RoundNumber), $"{target.Id} takes at {(atMelee ? "melee" : "range")}");
-            }
-
-            // For a weapon, the preview scales the whole line, including flat damage and critical damage.
-            if (!porHechizo)
-                damage = Multiplica(damage, Managers.EffectEngine.DamagePercentInZone(efecto, lejosDelCentro),
-                                    $"weapon falloff on {target.Id}");
-
-            // Through portals, the blow grows with the network it crossed: "+#3% daños, +#1% de
-            // daños por casilla que separe entre 2 portales" (PortalNetwork.BonusPercent).
-            // INFERRED as one more final multiplier: no capture holds the same blow both ways.
-            if (fight.PortalBonusPercent != 0 && damage > 0)
-            {
-                int antesDelPortal = damage;
-                damage = Math.Max(0, (int)Math.Round(damage * (100 + fight.PortalBonusPercent) / 100.0));
-                Program.LogDebug($"[Portal] +{fight.PortalBonusPercent}% through the portals: {antesDelPortal} to {damage}.");
             }
 
             // THE COMBO. It goes with the hitter's multipliers and not the receiver's, because it

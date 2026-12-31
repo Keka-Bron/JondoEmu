@@ -200,6 +200,36 @@ namespace Jondo.Unity.Tests.Combat
         }
 
         /// <summary>
+        /// What each of the three in the line loses is what the client's preview says for the die that
+        /// fell: the dice with their characteristics and fixed damages, times the zone and the portals
+        /// as one factor, rounded down once.
+        /// </summary>
+        [Fact]
+        public async Task Rayon_de_Wakfu_hits_for_what_the_preview_says()
+        {
+            await using var wire = await PortalTests.Wire.Open(Caster);
+            var wrong = new List<string>();
+            for (int n = 0; n < 60; n++)
+            {
+                const int him = 299, entry = 270;
+                int exit = new[] { 287, 302, 316 }[n % 3];
+                var line = Enumerable.Range(0, 3).Select(i => At(exit, -2 - i, 0)).ToList();
+                var (fight, caster, foes) = Board(him, line, entry, exit);
+                (caster.Intelligence, caster.FlatDamage) = (100, 7);
+
+                await Cast(fight, wire, Rayon, entry);
+
+                double portals = 1 + 0.01 * 2 * MapGeometry.Distance(entry, exit);
+                var lost = foes.Select(f => f.MaxHP - f.CurrentHP).ToList();
+                // 26 to 28 on the dice, 31 to 34 on a critical.
+                if (!new[] { 26, 27, 28, 31, 32, 33, 34 }.Any(roll => lost.SequenceEqual(
+                        new[] { 1.0, 0.9, 0.8 }.Select(zone => (int)Math.Floor((float)((2 * roll + 7) * (zone * portals)))))))
+                    wrong.Add($"{exit}: {string.Join('/', lost)}");
+            }
+            Assert.True(wrong.Count == 0, $"{wrong.Count} of 60: {string.Join("; ", wrong.Take(5))}");
+        }
+
+        /// <summary>
         /// «Cette projection fonctionne comme un vecteur»: whoever a spell hits through the portals
         /// is whom it hits cast straight from the way out, whatever its shape -- its cone, its
         /// line across, its crosses.

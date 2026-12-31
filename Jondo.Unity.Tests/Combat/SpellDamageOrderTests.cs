@@ -78,6 +78,32 @@ namespace Jondo.Unity.Tests.Combat
             Assert.Equal(expected, DamageCalculator.TimesPercent(value, percent));
         }
 
+        /// <summary>
+        /// Rayon de Wakfu as the client's preview had it: dice of 26 to 28 with 100 % of
+        /// characteristics, 10 % more through the portals, and 10 % less a cell from the centre: 57 to
+        /// 61, 51 to 55, 45 to 49. One factor and one floor: the two apart gave 62 and 50.
+        /// </summary>
+        [Theory]
+        [InlineData(26, 100, 57)]
+        [InlineData(28, 100, 61)]
+        [InlineData(26, 90, 51)]
+        [InlineData(28, 90, 55)]
+        [InlineData(26, 80, 45)]
+        [InlineData(28, 80, 49)]
+        public void The_zone_and_the_portals_are_one_factor(int roll, int zone, int expected)
+        {
+            Assert.Equal(expected, DamageCalculator.CalculateDamage(roll, ElementType.Fire, 100, 0, 0, 0, 0, 0,
+                                                                    reach: DamageCalculator.Reach(zone, 10)));
+        }
+
+        /// <summary>The falloff takes the fixed damages too, and goes before the target's reduction: (20 + 10) × 90 % - 5.</summary>
+        [Fact]
+        public void The_falloff_takes_the_flat_ones_in_and_goes_before_the_reduction()
+        {
+            Assert.Equal(22, DamageCalculator.CalculateDamage(20, ElementType.Fire, 0, 0, 0, 10, 0, 5,
+                                                              reach: DamageCalculator.Reach(90, 0)));
+        }
+
         /// <summary>The target's reduction is its element's, 54 to 58, with the rows on him.</summary>
         [Fact]
         public void The_flat_reduction_is_the_element_s()

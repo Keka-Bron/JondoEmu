@@ -136,11 +136,11 @@ public sealed class SecondInventoriesTests
     }
 
     /// <summary>
-    /// Both buttons on at a marketplace, all of it closed and opened again: the client may not ask a
-    /// second time, and it has one choice for the marketplaces, the benches and the magus tables.
+    /// A window closed and opened again: the client has its buttons as they were left and does not ask
+    /// a second time. And each has its own: the marketplace's, off, leave the bench's on.
     /// </summary>
     [Fact]
-    public async Task The_choice_outlives_the_window_and_counts_in_the_next()
+    public async Task Each_window_s_choice_outlives_it()
     {
         const long id = 8_810_100_134;
         await using var pipe = await ClientPipe.OpenAsync(id, id, 192937990, "Second-Window");
@@ -162,6 +162,21 @@ public sealed class SecondInventoriesTests
             await pipe.DispatchAsync(new DialogLeaveRequest(), entry);
             Assert.Equal(2, await ToldAsync());
 
+            pipe.Session.State.Workshop = new WorkshopHandler.Bench { SkillId = JewellerBench };
+            await WorkshopHandler.InventoryAsync(pipe.Session);
+            Assert.Equal(2, await ToldAsync());
+            await pipe.DispatchAsync(new InventorySourceSelectionRequest([ObjectStorage.Bank], InventorySourceContext.Craft), entry);
+            Assert.Equal(7, await ToldAsync());
+            pipe.Session.State.Workshop = new WorkshopHandler.Bench { SkillId = 168, Magus = true };
+            await pipe.DispatchAsync(new InventorySourceSelectionRequest([], InventorySourceContext.Craft), entry);
+            Assert.Equal(2, await ToldAsync());
+
+            // The marketplace's off: the bench's stay as they were.
+            pipe.Session.State.Workshop = null;
+            pipe.Session.State.Marketplace = new MarketplaceWindow { House = EquipmentHouse };
+            await pipe.DispatchAsync(new InventorySourceSelectionRequest([], InventorySourceContext.BidHouse), entry);
+            Assert.Equal(2, await ToldAsync());
+            pipe.Session.State.Marketplace = null;
             pipe.Session.State.Workshop = new WorkshopHandler.Bench { SkillId = JewellerBench };
             await WorkshopHandler.InventoryAsync(pipe.Session);
             Assert.Equal(7, await ToldAsync());

@@ -8065,9 +8065,9 @@ namespace Jondo.Unity.Server.Managers
 
             // Through portals a heal grows as a blow does: "los daños y las curas de los
             // hechizos proyectados por portales aumentan" (Portal's own text). INFERRED as the
-            // same percent, PortalNetwork.BonusPercent.
+            // same percent, PortalNetwork.BonusPercent, rounded down as the client does.
             if (combat != null && combat.PortalBonusPercent != 0)
-                points = Math.Max(0, (int)Math.Round(points * (100 + combat.PortalBonusPercent) / 100.0));
+                points = Math.Max(0, DamageCalculator.TimesPercent(points, 100 + combat.PortalBonusPercent));
 
             // The healer's final heals in percent, the client's DealtHealMultiplier (143) -- a
             // dream's "Aumenta un 20% las curas finales ocasionadas" -- last, as the damage's own.

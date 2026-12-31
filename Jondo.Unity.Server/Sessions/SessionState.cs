@@ -473,10 +473,11 @@ namespace Jondo.Unity.Server
         public Handlers.MarketplaceWindow? Marketplace { get; set; }
 
         /// <summary>
-        /// The storages to show beside the bag at a marketplace and at a bench, as the two buttons were
-        /// left (<see cref="Handlers.WorkshopStock"/>).
+        /// The storages to show beside the bag at a marketplace, a bench and a magus table, as the two
+        /// buttons of each were left (<see cref="Handlers.WorkshopStock"/>).
         /// </summary>
-        internal IReadOnlyList<Jondo.Unity.Protocol.Game.ObjectStorage> StoragesShown { get; set; } = [];
+        internal System.Collections.Concurrent.ConcurrentDictionary<Handlers.WorkshopStock.Window,
+            IReadOnlyList<Jondo.Unity.Protocol.Game.ObjectStorage>> StoragesShown { get; } = new();
 
         /// <summary>
         /// Which <see cref="Managers.MarketplaceListings.SalesVersion"/> the average prices this client

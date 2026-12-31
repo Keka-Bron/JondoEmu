@@ -218,9 +218,7 @@ namespace Jondo.Unity.Server.Handlers
         public static async Task SourcesAsync(GameSession session, Game.InventorySourceSelectionRequest request)
         {
             using var context = SessionContext.Push(session);
-            // A window with other sources than these changes nothing of what the buttons say.
-            if (request.Context is Game.InventorySourceContext.Craft or Game.InventorySourceContext.BidHouse)
-                session.State.StoragesShown = request.AdditionalSources.Distinct().ToArray();
+            WorkshopStock.Choose(session.State, request);
             if (session.State.Workshop is { Breaker: false, Book: false, Recycle: null, Commission: null } bench)
                 foreach (var slot in bench.Slots.Where(s => Laid(session, bench, s.Uid) == null).ToList())
                 {
