@@ -146,7 +146,9 @@ namespace Jondo.Unity.Tests.Launcher
 
                 Assert.Equal("en", start.ArgumentList[start.ArgumentList.IndexOf("--langCode") + 1]);
                 Assert.Equal("ru", start.Environment[GameTextTable.LanguageVariable]);
-                Assert.True(File.Exists(start.Environment[GameTextTable.TableVariable]));
+                // Away from Windows the client runs in Wine, which is told the path as its own drive shows it.
+                string table = Assert.Single(Directory.GetFiles(Path.Combine(UserDirectories.Data, "Jondo", "texts"), "*.bin"));
+                Assert.Equal(OperatingSystem.IsWindows() ? table : WineClient.WindowsPath(table), start.Environment[GameTextTable.TableVariable]);
             }
             finally { Environment.SetEnvironmentVariable("JONDO_PROFILE_ROOT", profile); }
         }
