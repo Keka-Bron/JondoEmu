@@ -753,6 +753,12 @@ public sealed partial class QuestHandler(
             && quests.Started.TryGetValue(quest.Id, out long start)
             && !quest.IsTooLate(DateTimeOffset.FromUnixTimeMilliseconds(start), clock.GetUtcNow())));
 
+    internal async Task JuicySapAsync(WakfuConnection client, int chest, int item, string criterion)
+    {
+        await GiveHeroesAsync(client, new World.Deed { Gives = new Dictionary<int, int> { [item] = 1 } }, criterion);
+        await CountAsync(client, how => how.Chest.Contains(chest) ? 1 : 0);
+    }
+
     private Task CountAsync(WakfuConnection client, Func<CounterContent, int> times, int? guildCount = null) => CountAsync(DoersOf(client), times, guildCount);
 
     /// <summary>Moves on the counts that something adds to, while a quest of the player looks at them, and the goals that only wait for those.</summary>

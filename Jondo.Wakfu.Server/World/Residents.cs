@@ -23,6 +23,9 @@ public sealed record Npc(string Name, int Kind, long World, int X, int Y, short 
     /// <summary>What happens with each of the things the client offers to do with it that are not talking.</summary>
     public IReadOnlyDictionary<long, Deed> Acts { get; init; } = new Dictionary<long, Deed>();
 
+    /// <summary>A scripted encounter in place of the usual dialogue while its condition holds.</summary>
+    public Deed? OnTalk { get; init; }
+
     /// <summary>What it says instead when something of ours holds; the first one that does.</summary>
     public IReadOnlyList<Saying> Says { get; init; } = [];
 
@@ -241,7 +244,7 @@ public sealed record NpcContent(IReadOnlyList<Npc> Npcs, IReadOnlyDictionary<int
 
     /// <summary>Every quest that any of that gives.</summary>
     public IReadOnlyCollection<int> Quests =>
-        [.. Deeds.Values.Concat(Welcomes.Select(each => each.Deed)).Concat(Snares.SelectMany(each => new[] { each.Deed, each.Wrong }.OfType<Deed>())).Concat(Touches.Select(each => each.Deed)).Concat(Feats.Select(each => each.Deed)).Concat(Npcs.SelectMany(npc => npc.Acts.Values)).SelectMany(deed => deed.All).SelectMany(deed => deed.Quests).Distinct()];
+        [.. Deeds.Values.Concat(Welcomes.Select(each => each.Deed)).Concat(Snares.SelectMany(each => new[] { each.Deed, each.Wrong }.OfType<Deed>())).Concat(Touches.Select(each => each.Deed)).Concat(Feats.Select(each => each.Deed)).Concat(Npcs.SelectMany(npc => npc.Acts.Values)).Concat(Npcs.Select(npc => npc.OnTalk).OfType<Deed>()).SelectMany(deed => deed.All).SelectMany(deed => deed.Quests).Distinct()];
 
     public static NpcContent Read(string file) =>
         JsonSerializer.Deserialize<NpcContent>(File.ReadAllText(file), JsonSerializerOptions.Web)
@@ -837,6 +840,13 @@ public sealed partial class Residents(NpcContent content, QuestHandler quests, A
         if (npc.Kind == AlmanaxAltar)
         {
             await quests.PrayAsync(client);
+            return;
+        }
+
+        if (npc.OnTalk is { } encounter && quests.QuestionsOf(client)?.Holds(encounter.When) == true)
+        {
+            if (!IsPlaying(client))
+                await DoAsync(client, encounter);
             return;
         }
 

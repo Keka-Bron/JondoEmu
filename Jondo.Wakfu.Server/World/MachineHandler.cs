@@ -205,7 +205,7 @@ public sealed class MachineHandler(ItemHandler items, QuestHandler quests, Trave
     private static readonly Dictionary<int, int> _named = new()
     {
         [51] = Water, [52] = Water, [54] = Water, [55] = Water, [56] = Water, [67] = Water, [102] = Water,
-        [53] = Pebbles, [57] = 7353, [260] = 16071, [314] = 17832, [360] = 14539, [364] = 28966,
+        [53] = Pebbles, [57] = 7353, [260] = 16071, [314] = 17832, [318] = 18247, [360] = 14539, [364] = 28966,
     };
 
     private const int Water = 2340, Buckets = 5, Pebbles = 8202;
@@ -236,6 +236,8 @@ public sealed class MachineHandler(ItemHandler items, QuestHandler quests, Trave
             await items.GiveAsync(client, own, own == Water ? Buckets : 1);
             if (id == 314)
                 await quests.WildWoolAsync(client, belongings.Count(own));
+            if (id == 318)
+                await quests.JuicySapAsync(client, id, own, chest.When);
             if (own == Pebbles)
                 await Broke(client);
             return;
