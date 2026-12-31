@@ -6,7 +6,7 @@ namespace Jondo.Unity.Launcher.UI
     /// <summary>A picture that the player can have behind the launcher, with who made it.</summary>
     /// <param name="Key">What is kept in the preferences; empty is the one it has always had.</param>
     /// <param name="File">The file of launcher_assets, which the executable carries too.</param>
-    /// <param name="Artist">Who retouched it for Jondo; empty when nobody did.</param>
+    /// <param name="Artist">Who made it for Jondo; empty for its own.</param>
     internal sealed record LauncherBackground(string Key, string File, string Artist = "")
     {
         internal static readonly IReadOnlyList<LauncherBackground> All =
@@ -19,7 +19,7 @@ namespace Jondo.Unity.Launcher.UI
         /// <summary>The one of a key; the first when it is of none, such as one that a later version had.</summary>
         internal static LauncherBackground Of(string key) => All.FirstOrDefault(each => each.Key == key) ?? All[0];
 
-        internal static string Label(Language language) => language switch
+        internal static string Title(Language language) => language switch
         {
             Language.En => "Background",
             Language.Fr => "Fond d'écran",
@@ -47,14 +47,14 @@ namespace Jondo.Unity.Launcher.UI
             _ => "La de Jondo",
         };
 
-        /// <summary>Who worked on it for the launcher.</summary>
-        internal string Credit(Language language) => Artist.Length == 0 ? "" : language switch
+        /// <summary>What the list says: its name and, when somebody made it for Jondo, who.</summary>
+        internal string Label(Language language) => Artist.Length == 0 ? Name(language) : Name(language) + " - " + language switch
         {
-            Language.En => $"Retouched by {Artist}",
-            Language.Fr => $"Retouchée par {Artist}",
-            Language.Pt => $"Retocada por {Artist}",
-            Language.Ru => $"Доработка: {Artist}",
-            _ => $"Retocada por {Artist}",
+            Language.En => $"Made by {Artist}",
+            Language.Fr => $"Fait par {Artist}",
+            Language.Pt => $"Feito por {Artist}",
+            Language.Ru => $"Автор: {Artist}",
+            _ => $"Hecho por {Artist}",
         };
     }
 }

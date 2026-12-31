@@ -351,11 +351,10 @@
                                   SelectionChanged="AlElegirIdiomaDelJuego" />
                       </StackPanel>
 
-                      <!-- The picture behind the launcher, and whose it is. -->
+                      <!-- The picture behind the launcher, with who made it. -->
                       <StackPanel>
                         <TextBlock x:Name="BackgroundLabel" Classes="label" />
                         <ComboBox x:Name="BackgroundSelector" Classes="field" SelectionChanged="OnBackgroundChosen" />
-                        <TextBlock x:Name="BackgroundCredit" Classes="pie" Margin="0,6,0,0" TextWrapping="Wrap" />
                       </StackPanel>
                     </StackPanel>
                   </Border>

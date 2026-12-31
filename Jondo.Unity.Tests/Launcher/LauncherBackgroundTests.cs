@@ -42,9 +42,7 @@ namespace Jondo.Unity.Tests.Launcher
                     var shown = Assert.IsAssignableFrom<Bitmap>(window.FindControl<Image>("Fondo")!.Source);
                     Assert.Same(LauncherSkin.LoadImage(picture.File), shown);
                     Assert.Equal(16 / 9d, shown.Size.AspectRatio, 2);
-                    var credit = window.FindControl<TextBlock>("BackgroundCredit")!;
-                    Assert.Equal(picture.Artist.Length > 0, credit.IsVisible);
-                    Assert.Contains(picture.Artist, credit.Text ?? "");
+                    Assert.EndsWith(picture.Artist, (string)window.FindControl<ComboBox>("BackgroundSelector")!.SelectedItem!);
                     foreach (string section in new[] { "jugar", "ajustes" })
                     {
                         window.MostrarSeccionDeMentira(section, instalado: true);
@@ -66,9 +64,9 @@ namespace Jondo.Unity.Tests.Launcher
         {
             foreach (var language in Enum.GetValues<Language>())
             {
-                Assert.Equal(LauncherBackground.All.Count, LauncherBackground.All.Select(each => each.Name(language)).Distinct().Count());
+                Assert.Equal(LauncherBackground.All.Count, LauncherBackground.All.Select(each => each.Label(language)).Distinct().Count());
                 Assert.All(LauncherBackground.All.Where(each => each.Artist.Length > 0), each =>
-                    Assert.Contains(each.Artist, each.Credit(language)));
+                    Assert.Contains(each.Artist, each.Label(language)));
             }
 
             Assert.Same(LauncherBackground.All[0], LauncherBackground.Of("of a later version"));

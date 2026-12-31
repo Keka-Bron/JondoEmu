@@ -1009,18 +1009,16 @@ namespace Jondo.Unity.Launcher.UI
             }
         }
 
-        /// <summary>The picture chosen, its name in the language of the launcher and whose it is.</summary>
+        /// <summary>The picture chosen, its name in the language of the launcher and who made it.</summary>
         private void ShowBackground()
         {
             var chosen = LauncherBackground.Of(LauncherPreferences.Background);
             Fondo.Source = LauncherSkin.LoadImage(chosen.File) ?? LauncherSkin.LoadImage(LauncherBackground.All[0].File);
-            BackgroundLabel.Text = LauncherBackground.Label(_idioma);
-            BackgroundCredit.Text = chosen.Credit(_idioma);
-            BackgroundCredit.IsVisible = chosen.Artist.Length > 0;
+            BackgroundLabel.Text = LauncherBackground.Title(_idioma);
             _fillingBackgrounds = true;
             try
             {
-                BackgroundSelector.ItemsSource = LauncherBackground.All.Select(each => each.Name(_idioma)).ToList();
+                BackgroundSelector.ItemsSource = LauncherBackground.All.Select(each => each.Label(_idioma)).ToList();
                 BackgroundSelector.SelectedIndex = LauncherBackground.All.ToList().IndexOf(chosen);
             }
             finally
