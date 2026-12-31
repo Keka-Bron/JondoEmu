@@ -33,6 +33,7 @@
   <ItemGroup>
     <!-- The admin window's key rule from the client mod, which has no Unity in it. -->
     <Compile Include="..\JondoFix\AdminWindowKeys.cs" Link="JondoFix\AdminWindowKeys.cs" />
+    <Compile Include="..\JondoFix\NativeBakTexts.cs" Link="JondoFix\NativeBakTexts.cs" />
   </ItemGroup>
 
   <ItemGroup>

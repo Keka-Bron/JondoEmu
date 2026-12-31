@@ -69,6 +69,9 @@ public static class RawMessages
     /// <summary>The answer to the request with that id. Null when this client's dictionary does not have it.</summary>
     public static byte[]? Answer(string letters, ReadOnlySpan<byte> payload, long requestId) => Frame("response", letters, payload, requestId);
 
+    /// <summary>A request as this client sends it, from its 3.6.10.10 letters: for whoever plays without the client. Null when the dictionary does not have it.</summary>
+    public static byte[]? Ask(string letters, ReadOnlySpan<byte> payload, long requestId) => Frame("request", letters, payload, requestId);
+
     /// <summary>A frame of this client's as 3.6.10.10 would have sent it. Null when the dictionary does not have it.</summary>
     public static byte[]? Request(ReadOnlySpan<byte> frame)
     {

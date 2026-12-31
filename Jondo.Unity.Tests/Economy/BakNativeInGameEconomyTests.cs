@@ -281,6 +281,16 @@ public sealed class BakNativeInGameEconomyTests : IDisposable
             await Dispatch(pipe, collect);
             Assert.NotEqual(KamaExchangeResult.Success, (await pipe.NextEvent<KamaExchangeResultEvent>()).Result);
             Assert.Equal(500_000, Bank.KamasOf(bank));
+
+            // JondoFix's panel asks for a part of them by HTTP: to the bank as well, and never more than there is.
+            var buffer = BakExchangeStore.Live.TransferKamas(account, _server, character, 90_000, deposit: true);
+            Task<BakHttpApi.Response> Ask(long amount) => BakHttpApi.RespondAsync(BakHttpApi.Prefix + "ConsumeBufferKamas", "POST",
+                $"{{\"bufferId\":{buffer.Id},\"amount\":{amount}}}", new(), account);
+            Assert.Equal(200, (await Ask(60_000)).StatusCode);
+            Assert.Equal(560_000, Bank.KamasOf(bank));
+            Assert.Equal(410_000, BakExchangeStore.Live.CharacterKamas(account, _server, character));
+            Assert.Equal(402, (await Ask(60_000)).StatusCode);
+            Assert.Equal((560_000, 30_000), (Bank.KamasOf(bank), BakExchangeStore.Live.Buffer(account, _server).Kamas));
         }
         finally { DatabaseManager.DeleteCharacter(character, account); }
     }

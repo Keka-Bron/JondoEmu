@@ -42,12 +42,9 @@ public static class PrivateMessageHandler
         var links = ChatLinkResolver.Resolve(request.Content, owner.MapId, request.Links);
         var copy = new ChatPrivateCopyMessageEvent(DateTimeOffset.Now.ToString("yyyy-MM-ddTHH:mm:sszzz", System.Globalization.CultureInfo.InvariantCulture),
             links, recipient.CharacterId, recipient.State.CharacterName ?? "", request.Content);
-        await DeliverAsync(recipient, owner, copy);
+        // The copy reads "to" whoever it names; the one written to reads a line of the private channel, "from" the sender.
+        await recipient.SendAsync(new ChatChannelMessageEvent(null, "", copy.Date, owner.State.CharacterName ?? "", owner.CharacterId,
+            owner.AccountId, copy.Content, ChatChannel.Private, false, links));
         await owner.SendAsync(copy);
     }
-
-    // Only the sender's copy is confirmed. Preserve Jondo's reversed identity for the
-    // recipient until there is independent evidence for the receiving client.
-    private static Task DeliverAsync(GameSession recipient, GameSession sender, ChatPrivateCopyMessageEvent copy)
-        => recipient.SendAsync(copy with { TargetCharacterId = sender.CharacterId, TargetName = sender.State.CharacterName ?? "" });
 }

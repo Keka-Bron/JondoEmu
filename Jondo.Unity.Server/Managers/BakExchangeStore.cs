@@ -411,16 +411,16 @@ internal sealed class BakExchangeStore
     }
 
     /// <summary>
-    /// Every kama waiting, into the account's bank: «The kamas you purchased via the Kama Exchange have been
+    /// The kamas waiting, or some of them, into the account's bank: «The kamas you purchased via the Kama Exchange have been
     /// transferred to your bank», says the client. What was moved, zero with nothing waiting.
     /// </summary>
-    internal long CollectToBank(long account, int server)
+    internal long CollectToBank(long account, int server, long some = 0)
     {
         Require(account, server);
         Bank.EnsureTables();
         using var db = Ready();
         using var tx = db.BeginTransaction();
-        long amount = LoadBuffer(db, tx, account, server).Kamas;
+        long amount = some > 0 ? some : LoadBuffer(db, tx, account, server).Kamas;
         if (amount <= 0) return 0;
         DebitKamas(db, tx, account, server, amount);
         if (!Bank.TryAddKamas(db, tx, new AccountOnServer(account, server), amount))

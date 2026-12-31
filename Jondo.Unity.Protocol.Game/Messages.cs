@@ -256,7 +256,7 @@ public enum CharacterStatusStatus { Offline, Available, Idle, Afk, Private, Solo
 
 public sealed record CharacterToRemodelInformation(int MandatoryChangeMask, int PossibleChangeMask);
 
-public enum ChatChannel { General, Team, Guild, Alliance, Group, Trade, Recruitment, Noob, Admin, Private, Information, Fight, Promotional, Arena, Community, Unknown15, Unknown16, Unknown17, Unknown18, Unknown19 }
+public enum ChatChannel { General, Team, Guild, Alliance, Group, Trade, Recruitment, Noob, Admin, Unknown9, Private, Fight, Promotional, Arena, Community, Unknown15, Unknown16, Unknown17, Unknown18, Unknown19 }
 
 public sealed record ChatChannelMessageEvent(int? OriginServerId, string SenderPrefix, string Date, string SenderName, long SenderCharacterId, long SenderAccountId, string Content, ChatChannel Channel, bool FromAdmin, ChatLinks? Links = null) : GameEvent;
 

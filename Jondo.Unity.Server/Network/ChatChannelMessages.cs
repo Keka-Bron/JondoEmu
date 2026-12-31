@@ -14,8 +14,8 @@ internal static class ChatChannelMessages
     // they start disabled but a client's explicit subscription can retain them.
     private static readonly ChatChannel[] Channels = Enum.GetValues<ChatChannel>();
     private static readonly ChatChannel[] Defaults = [ChatChannel.General, ChatChannel.Team, ChatChannel.Guild,
-        ChatChannel.Alliance, ChatChannel.Group, ChatChannel.Admin, ChatChannel.Private,
-        ChatChannel.Information, ChatChannel.Fight, ChatChannel.Arena, ChatChannel.Trade, ChatChannel.Recruitment,
+        ChatChannel.Alliance, ChatChannel.Group, ChatChannel.Admin, ChatChannel.Unknown9,
+        ChatChannel.Private, ChatChannel.Fight, ChatChannel.Arena, ChatChannel.Trade, ChatChannel.Recruitment,
         ChatChannel.Community];
 
     internal static ChatChannelsEnabledEvent Snapshot(SessionState state)

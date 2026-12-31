@@ -79,10 +79,11 @@ public sealed class SocialDispatchTests
             await a.DispatchAsync(request with { TargetCase = new ChatPrivateMessageRequestCaseTag(target with { Tag = "0158" }) });
             Assert.Equal(ChatErrorReason.ReceiverNotFound, (await a.NextEvent<ChatErrorEvent>()).Error);
             await a.DispatchAsync(request);
-            var received = await b.NextEvent<ChatPrivateCopyMessageEvent>();
+            var received = await b.NextEvent<ChatChannelMessageEvent>();
             var sent = await a.NextEvent<ChatPrivateCopyMessageEvent>();
-            Assert.Equal((A, B), (received.TargetCharacterId, sent.TargetCharacterId));
-            foreach (var copy in new[] { sent, received })
+            // The channel the 3.8.2.5 client writes as «(Private) from»: its number, not its name, is what it reads.
+            Assert.Equal((A, B, 10), (received.SenderCharacterId, sent.TargetCharacterId, (int)received.Channel));
+            foreach (var copy in new[] { (sent.Content, sent.Links), (received.Content, received.Links) })
             {
                 Assert.Equal(request.Content, copy.Content);
                 Assert.Equal(567, Assert.Single(copy.Links!.Object).Uid);

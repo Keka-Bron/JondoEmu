@@ -109,9 +109,9 @@ namespace Jondo.Unity.Tests.Social
             Assert.Equal(Game.ChatErrorReason.ReceiverNotFound, (await c.NextEvent<Game.ChatErrorEvent>()).Error);
 
             await b.DispatchAsync(whisper);
-            var received = await a.NextEvent<Game.ChatPrivateCopyMessageEvent>();
+            var received = await a.NextEvent<Game.ChatChannelMessageEvent>();
             var sent = await b.NextEvent<Game.ChatPrivateCopyMessageEvent>();
-            Assert.Equal((CharacterB, "Estado-Dos"), (received.TargetCharacterId, received.TargetName));
+            Assert.Equal((Game.ChatChannel.Private, CharacterB, "Estado-Dos"), (received.Channel, received.SenderCharacterId, received.SenderName));
             Assert.Equal((CharacterA, "Estado-Uno"), (sent.TargetCharacterId, sent.TargetName));
             Assert.Equal(received.Date, sent.Date);
             Assert.Null(sent.Links);

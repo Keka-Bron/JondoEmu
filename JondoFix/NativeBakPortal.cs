@@ -77,14 +77,14 @@ namespace JondoFix
             // wrappers, never equal, and each look added one more button beside the others.
             if (temporary != null && FindAny(temporary, RecoverActionName, 0) == null)
             {
-                // The native "RÉCUPÉRER" button is disabled by the official
+                // The native collect button is disabled by the official
                 // client and cannot fire even with extra Clickable handlers.
                 // Keep the correct native header layout, replacing only this
                 // nonfunctional child with a small private, live action.
                 var stockAction = FindAnyNamed("btn_transfer");
                 if (stockAction != null)
                     stockAction.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
-                var action = Button("RÉCUPÉRER", OpenNativeRecover);
+                var action = Button(T("RÉCUPÉRER"), OpenNativeRecover);
                 action.name = RecoverActionName;
                 action.style.paddingTop = new StyleLength(2f);
                 action.style.paddingBottom = new StyleLength(2f);
@@ -243,17 +243,17 @@ namespace JondoFix
 
             var header = Row();
             header.style.alignItems = new StyleEnum<Align>(Align.Center);
-            header.Add(Label(_screen == "course" ? "COURS DE L'OGRINE" : "MA BANQUE KAMAS / OGRINES", true));
+            header.Add(Label(_screen == "course" ? T("COURS DE L'OGRINE") : T("MA BANQUE KAMAS / OGRINES"), true));
             header.Add(Space());
-            header.Add(Button("ACTUALISER", Refresh));
-            header.Add(Button("RETOUR À LA BOURSE", RemovePortal));
+            header.Add(Button(T("ACTUALISER"), Refresh));
+            header.Add(Button(T("RETOUR À LA BOURSE"), RemovePortal));
             _portal.Add(header);
             _body = new ScrollView(ScrollViewMode.Vertical) { name = "NativeBakPortalContent" };
             _body.style.flexGrow = new StyleFloat(1);
             _body.style.marginTop = new StyleLength(12f);
             _portal.Add(_body);
             _host.Add(_portal);
-            ShowMessage("Lecture du marché de notre serveur…");
+            ShowMessage(T("Lecture du marché de notre serveur…"));
             Refresh();
             return true;
             }
@@ -267,6 +267,9 @@ namespace JondoFix
                 return false;
             }
         }
+
+        /// <summary>A text of these panels in the client's language.</summary>
+        private static string T(string french, params object[] values) => NativeBakTexts.For(KoliseoUi.Language, french, values);
 
         private static VisualElement FindNativeBak() => FindVisibleNamed("bakTab");
 
@@ -445,17 +448,17 @@ namespace JondoFix
         {
             DismissConfirmation();
             if (_confirmationHost == null || _pending) return;
-            var card = Card("CONFIRMER L'OPÉRATION");
+            var card = Card(T("CONFIRMER L'OPÉRATION"));
             card.Add(Label(explanation));
             var actions = Row();
             actions.style.marginTop = new StyleLength(12f);
-            actions.Add(Button("CONFIRMER", () =>
+            actions.Add(Button(T("CONFIRMER"), () =>
             {
                 if (_pending || _confirmation != card) return;
                 DismissConfirmation();
                 action();
             }));
-            actions.Add(Button("ANNULER", DismissConfirmation));
+            actions.Add(Button(T("ANNULER"), DismissConfirmation));
             card.Add(actions);
             _confirmationHost.Add(card);
             _confirmation = card;
@@ -475,13 +478,13 @@ namespace JondoFix
             string token = NativeShop.LocalToken;
             if (string.IsNullOrWhiteSpace(token))
             {
-                ShowMessage("Votre session a expiré. Reconnectez-vous au serveur privé.");
+                ShowMessage(T("Votre session a expiré. Reconnectez-vous au serveur privé."));
                 return;
             }
             int generation = ++_generation;
             _pending = true;
             _tokenSnapshot = token;
-            ShowMessage("Actualisation des données de notre serveur…");
+            ShowMessage(T("Actualisation des données de notre serveur…"));
             string screen = _screen;
             _ = Task.Run(async () =>
             {
@@ -518,8 +521,7 @@ namespace JondoFix
                                 _recoverAllAfterOpen = false;
                                 if (bank.BufferId > 0 && bank.BufferKamas > 0)
                                 {
-                                    AskConfirmation("Envoyer " + Format(bank.BufferKamas) +
-                                        " Kamas de la réserve au personnage connecté ?",
+                                    AskConfirmation(T("Transférer {0} kamas de la réserve dans votre banque ?", Format(bank.BufferKamas)),
                                         () => ExecuteTransferKamas(bank.BufferKamas, bank.BufferId, false));
                                 }
                             }
@@ -530,10 +532,10 @@ namespace JondoFix
                 {
                     // Error types only: never print query strings, response bodies or credentials.
                     string error = ex is UnauthorizedAccessException
-                        ? "Session boutique expirée. Reconnectez-vous."
+                        ? T("Session boutique expirée. Reconnectez-vous.")
                         : ex is HttpRequestException { StatusCode: HttpStatusCode.Conflict }
-                            ? "Connectez-vous avec un personnage actif sur votre serveur privé pour utiliser la Bourse."
-                            : "Impossible de charger les données du serveur privé (" + ex.GetType().Name + ").";
+                            ? T("Connectez-vous avec un personnage actif sur votre serveur privé pour utiliser la Bourse.")
+                            : T("Impossible de charger les données du serveur privé ({0}).", ex.GetType().Name);
                     NativeShop.PostOnUnity(() => Finish(generation, token, () => ShowMessage(error)));
                 }
             });
@@ -551,7 +553,7 @@ namespace JondoFix
             try { render(); }
             catch (Exception ex)
             {
-                ShowMessage("Données de la Bourse indisponibles (" + ex.GetType().Name + ").");
+                ShowMessage(T("Données de la Bourse indisponibles ({0}).", ex.GetType().Name));
             }
         }
 
@@ -620,19 +622,19 @@ namespace JondoFix
             if (_body == null) return;
             _body.Clear();
             var intro = Card();
-            intro.Add(Label("Le cours dépend des offres déposées par les joueurs du serveur.",
+            intro.Add(Label(T("Le cours dépend des offres déposées par les joueurs du serveur."),
                 false, Muted));
-            intro.Add(Label("Les montants ci-dessous proviennent exclusivement du marché local.",
+            intro.Add(Label(T("Les montants ci-dessous proviennent exclusivement du marché local."),
                 false, Muted));
             _body.Add(intro);
 
             var figures = Row();
-            figures.Add(Metric("ACHETER DES OGRINES", Rate(course.Ask)));
-            figures.Add(Metric("VENDRE DES OGRINES", Rate(course.Bid), Color.white));
-            figures.Add(Metric("COURS MOYEN", Rate(course.Average), Accent));
+            figures.Add(Metric(T("ACHETER DES OGRINES"), Rate(course.Ask)));
+            figures.Add(Metric(T("VENDRE DES OGRINES"), Rate(course.Bid), Color.white));
+            figures.Add(Metric(T("COURS MOYEN"), Rate(course.Average), Accent));
             _body.Add(figures);
 
-            var history = Card("COURS DE L'OGRINE • 30 DERNIERS JOURS");
+            var history = Card(T("COURS DE L'OGRINE • 30 DERNIERS JOURS"));
             long max = 1;
             foreach (var day in course.Days)
                 if (day.Trades > 0) max = Math.Max(max, day.Rate);
@@ -654,15 +656,14 @@ namespace JondoFix
                 bar.style.backgroundColor = new StyleColor(Gold);
                 track.Add(bar);
                 row.Add(track);
-                row.Add(Label(Rate(day.Rate) + " • " + Format(day.Trades) +
-                    " échange(s) • " + Format(day.Ogrines) + " OG"));
+                row.Add(Label(T("{0} • {1} échange(s) • {2} OG", Rate(day.Rate), Format(day.Trades), Format(day.Ogrines))));
                 history.Add(row);
             }
             if (traded == 0)
-                history.Add(Label("Aucun échange sur cette période. Il n'existe pas encore de cours historique.",
+                history.Add(Label(T("Aucun échange sur cette période. Il n'existe pas encore de cours historique."),
                     false, Muted));
             _body.Add(history);
-            _body.Add(Label("Les taux varient selon les offres disponibles. Aucun cours fictif n'est injecté.",
+            _body.Add(Label(T("Les taux varient selon les offres disponibles. Aucun cours fictif n'est injecté."),
                 false, Muted));
         }
 
@@ -699,19 +700,18 @@ namespace JondoFix
             row.style.paddingBottom = new StyleLength(7f);
             var details = new VisualElement();
             details.style.flexGrow = new StyleFloat(1f);
-            details.Add(Label("OFFRE N°" + offer.Id + " • VENTE DE " + offer.Side.ToUpperInvariant(),
+            details.Add(Label(T(offer.Side == "Kamas" ? "OFFRE N°{0} • VENTE DE KAMAS" : "OFFRE N°{0} • VENTE D'OGRINES", offer.Id),
                 true));
-            details.Add(Label(Format(offer.Remaining) +
-                (offer.Side == "Kamas" ? " Kamas" : " Ogrines") +
-                " restant(s) • " + Rate(offer.Rate), false, Muted));
+            details.Add(Label(T(offer.Side == "Kamas" ? "{0} kamas restants • {1}" : "{0} ogrines restantes • {1}",
+                Format(offer.Remaining), Rate(offer.Rate)), false, Muted));
             row.Add(details);
-            string state = offer.Status == "ACTIVE" ? "EN COURS" :
-                offer.Status == "SOLD" ? "TERMINÉE" : "ANNULÉE";
+            string state = offer.Status == "ACTIVE" ? T("EN COURS") :
+                offer.Status == "SOLD" ? T("TERMINÉE") : T("ANNULÉE");
             row.Add(Label(state, true, offer.Status == "ACTIVE" ? Accent : Muted));
             if (offer.Status == "ACTIVE")
             {
                 long id = offer.Id;
-                row.Add(Button("ANNULER L'OFFRE", () => Cancel(id)));
+                row.Add(Button(T("ANNULER L'OFFRE"), () => Cancel(id)));
             }
             owner.Add(row);
         }
@@ -722,22 +722,21 @@ namespace JondoFix
             DismissConfirmation();
             _body.Clear();
             var explanation = Card();
-            explanation.Add(Label("MA BANQUE DOFUS", true, Gold));
-            explanation.Add(Label("Soldes et offres de votre compte sur le serveur connecté uniquement.",
+            explanation.Add(Label(T("MA BANQUE DOFUS"), true, Gold));
+            explanation.Add(Label(T("Soldes et offres de votre compte sur le serveur connecté uniquement."),
                 false, Muted));
-            explanation.Add(Label("Les Kamas obtenus à la Bourse sont à récupérer avant de pouvoir les jouer.",
+            explanation.Add(Label(T("Les Kamas obtenus à la Bourse sont à récupérer avant de pouvoir les jouer."),
                 false, Muted));
             _body.Add(explanation);
 
             var balances = Row();
-            balances.Add(Metric("KAMAS À ENVOYER EN JEU", Format(bank.BufferKamas) + " K"));
-            balances.Add(Metric("KAMAS SUR LE PERSONNAGE", Format(bank.CharacterKamas) + " K",
+            balances.Add(Metric(T("KAMAS À ENVOYER EN JEU"), Format(bank.BufferKamas) + " K"));
+            balances.Add(Metric(T("KAMAS SUR LE PERSONNAGE"), Format(bank.CharacterKamas) + " K",
                 Color.white));
             _body.Add(balances);
 
-            var transfers = Card("GÉRER MES KAMAS");
-            transfers.Add(Label("Envoyez les Kamas récupérés vers votre personnage, ou ajoutez des fonds " +
-                "à votre réserve de Bourse.", false, Muted));
+            var transfers = Card(T("GÉRER MES KAMAS"));
+            transfers.Add(Label(T("Transférez les kamas de la réserve dans votre banque, ou ajoutez des fonds à votre réserve de Bourse."), false, Muted));
             var amountRow = Row();
             amountRow.style.marginTop = new StyleLength(10f);
             var amountInput = new TextField { name = "NativeBakPrivateKamaAmount" };
@@ -754,22 +753,21 @@ namespace JondoFix
             amountInput.style.borderRightColor = new StyleColor(Muted);
             amountInput.style.borderBottomColor = new StyleColor(Muted);
             amountInput.style.borderLeftColor = new StyleColor(Muted);
-            amountRow.Add(Label("MONTANT EN KAMAS", true, Muted));
+            amountRow.Add(Label(T("MONTANT EN KAMAS"), true, Muted));
             amountRow.Add(amountInput);
-            amountRow.Add(Button("ENVOYER EN JEU", () =>
+            amountRow.Add(Button(T("VERS LA BANQUE"), () =>
                 TransferKamas(amountInput.value, bank, false)));
-            amountRow.Add(Button("DÉPOSER À LA BOURSE", () =>
+            amountRow.Add(Button(T("DÉPOSER À LA BOURSE"), () =>
                 TransferKamas(amountInput.value, bank, true)));
             transfers.Add(amountRow);
             _confirmationHost = new VisualElement { name = "NativeBakConfirmationHost" };
             transfers.Add(_confirmationHost);
-            transfers.Add(Label("Chaque mouvement nécessite une confirmation distincte. " +
-                "Si la réponse est interrompue, actualisez les soldes avant de recommencer.",
+            transfers.Add(Label(T("Chaque mouvement nécessite une confirmation distincte. Si la réponse est interrompue, actualisez les soldes avant de recommencer."),
                 false, Muted));
             _body.Add(transfers);
 
-            var offers = Card("MES OFFRES EN COURS");
-            var history = Card("HISTORIQUE DE MES OFFRES");
+            var offers = Card(T("MES OFFRES EN COURS"));
+            var history = Card(T("HISTORIQUE DE MES OFFRES"));
             int active = 0, finished = 0;
             foreach (var offer in bank.Offers)
             {
@@ -785,14 +783,14 @@ namespace JondoFix
                 }
             }
             if (active == 0)
-                offers.Add(Label("Vous n'avez aucune offre en cours. Créez-en une dans l'onglet Bourse.",
+                offers.Add(Label(T("Vous n'avez aucune offre en cours. Créez-en une dans l'onglet Bourse."),
                     false, Muted));
             if (finished == 0)
-                history.Add(Label("Aucun échange ou annulation enregistré pour ce compte.",
+                history.Add(Label(T("Aucun échange ou annulation enregistré pour ce compte."),
                     false, Muted));
             _body.Add(offers);
             _body.Add(history);
-            _body.Add(Label("Une offre annulée restitue les fonds qui n'ont pas été échangés.",
+            _body.Add(Label(T("Une offre annulée restitue les fonds qui n'ont pas été échangés."),
                 false, Muted));
         }
 
@@ -804,25 +802,23 @@ namespace JondoFix
             if (!long.TryParse(normalized, NumberStyles.None, CultureInfo.InvariantCulture,
                     out long amount) || amount <= 0 || amount > 1_000_000_000_000)
             {
-                Notice("MONTANT INCORRECT", "Saisissez un montant valide et positif, en Kamas.");
+                Notice(T("MONTANT INCORRECT"), T("Saisissez un montant valide et positif, en Kamas."));
                 return;
             }
             if (deposit && amount > bank.CharacterKamas)
             {
-                Notice("SOLDE INSUFFISANT", "Vous n'avez pas autant de Kamas sur votre personnage.");
+                Notice(T("SOLDE INSUFFISANT"), T("Vous n'avez pas autant de Kamas sur votre personnage."));
                 return;
             }
             if (!deposit && (bank.BufferId <= 0 || amount > bank.BufferKamas))
             {
-                Notice("RÉSERVE INSUFFISANTE", "Le montant disponible à envoyer en jeu est inférieur à votre demande.");
+                Notice(T("RÉSERVE INSUFFISANTE"), T("La réserve contient moins que ce que vous demandez."));
                 return;
             }
             // A visible confirmation prevents an accidental one-click debit.
             // The server rechecks availability when the operation is committed.
-            string explanation = (deposit ? "Déposer " : "Envoyer en jeu ") +
-                Format(amount) + " Kamas ? Le montant sera " +
-                (deposit ? "retiré du personnage et ajouté à la réserve de Bourse."
-                    : "retiré de la réserve de Bourse et crédité au personnage connecté.");
+            string explanation = T(deposit ? "Déposer {0} kamas ? Le montant sera retiré du personnage et ajouté à la réserve de Bourse."
+                : "Transférer {0} kamas ? Le montant sera retiré de la réserve de Bourse et ajouté à votre banque.", Format(amount));
             AskConfirmation(explanation, () => ExecuteTransferKamas(amount, bank.BufferId, deposit));
         }
 
@@ -832,12 +828,12 @@ namespace JondoFix
             string token = NativeShop.LocalToken;
             if (string.IsNullOrWhiteSpace(token))
             {
-                ShowMessage("Votre session a expiré. Reconnectez-vous.");
+                ShowMessage(T("Votre session a expiré. Reconnectez-vous."));
                 return;
             }
             int generation = ++_generation;
             _pending = true;
-            ShowMessage("Transfert en cours, vérification du reçu…");
+            ShowMessage(T("Transfert en cours, vérification du reçu…"));
             string route = deposit ? "PushKamasToBuffer" : "ConsumeBufferKamas";
             object payload = deposit ? (object)new { server = _server, amount }
                 : new { bufferId, amount };
@@ -865,11 +861,10 @@ namespace JondoFix
                     // A timed-out HTTP response is NOT proof the debit was rolled back.
                     // Refresh first; never automatically retry a monetary operation.
                     string error = ex is UnauthorizedAccessException
-                        ? "Session expirée : reconnectez-vous."
+                        ? T("Session expirée : reconnectez-vous.")
                         : ex is HttpRequestException { StatusCode: HttpStatusCode.PaymentRequired }
-                            ? "Solde insuffisant pour le transfert. Actualisez la banque."
-                            : "Transfert non confirmé (" + ex.GetType().Name +
-                              "). Actualisez le solde avant toute nouvelle tentative.";
+                            ? T("Solde insuffisant pour le transfert. Actualisez la banque.")
+                            : T("Transfert non confirmé ({0}). Actualisez le solde avant toute nouvelle tentative.", ex.GetType().Name);
                     NativeShop.PostOnUnity(() => Finish(generation, token, () => ShowMessage(error)));
                 }
             });
@@ -878,8 +873,7 @@ namespace JondoFix
         private static void Cancel(long bidId)
         {
             if (bidId <= 0 || _pending || _confirmationHost == null) return;
-            AskConfirmation("Annuler l'offre n°" + bidId +
-                " ? La partie non échangée sera restituée à votre réserve.",
+            AskConfirmation(T("Annuler l'offre n°{0} ? La partie non échangée sera restituée à votre réserve.", bidId),
                 () => ExecuteCancel(bidId));
         }
 
@@ -889,12 +883,12 @@ namespace JondoFix
             string token = NativeShop.LocalToken;
             if (string.IsNullOrWhiteSpace(token))
             {
-                ShowMessage("Votre session a expiré. Reconnectez-vous.");
+                ShowMessage(T("Votre session a expiré. Reconnectez-vous."));
                 return;
             }
             int generation = ++_generation;
             _pending = true;
-            ShowMessage("Annulation de l'offre en cours…");
+            ShowMessage(T("Annulation de l'offre en cours…"));
             _ = Task.Run(async () =>
             {
                 try
@@ -906,8 +900,7 @@ namespace JondoFix
                 }
                 catch (Exception ex)
                 {
-                    string message = "Annulation non confirmée (" + ex.GetType().Name +
-                        "). Actualisez pour vérifier l'état de votre offre.";
+                    string message = T("Annulation non confirmée ({0}). Actualisez pour vérifier l'état de votre offre.", ex.GetType().Name);
                     NativeShop.PostOnUnity(() => Finish(generation, token, () => ShowMessage(message)));
                 }
             });

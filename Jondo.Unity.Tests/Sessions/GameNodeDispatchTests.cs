@@ -36,8 +36,9 @@ public sealed class GameNodeDispatchTests
         pipe.Start(LegacyRequest());
         if (scenario == "handled")
             Assert.Equal(new PongEvent(false), Assert.IsType<PongEvent>(Wire.Decode(await pipe.Next()).Content));
-        else
-            Assert.Equal(ConnectionProtocol.UriPrefix + "hwb", Wire.ReadEnvelope(await pipe.Next()).Content.TypeUrl);
+        // A frame that a newer client's dictionary cannot read is written down as rejected and goes no further.
+        else if (scenario == "unhandled" || !RawMessages.Available)
+            Assert.Equal(ConnectionProtocol.UriPrefix + Letters("hwb"), Wire.ReadEnvelope(await pipe.Next()).Content.TypeUrl);
         await pipe.Finish();
         Assert.Equal(1, codec.Decodes);
         Assert.Equal(scenario == "handled" ? 1 : 0, codec.Encodes);
@@ -198,7 +199,7 @@ public sealed class GameNodeDispatchTests
             var key = Wire.Decode(await pipe.Next());
             Assert.Null(key.Uid);
             Assert.Equal("", Assert.IsType<BakApiKeyEvent>(key.Content).Token);
-            await pipe.Send(Request(pingAlias, [0x08, 0x80])); // Invalid mapped payload still falls through.
+            await pipe.Send(Frame(pingAlias, [0x08, 0x80])); // Invalid mapped payload still falls through.
             await pipe.Send(Request("unmapped-proxy-test", []));
             await pipe.Send(ping); // A barrier after the unhandled packets.
             Assert.IsType<PongEvent>(Wire.Decode(await pipe.Next()).Content);
@@ -210,6 +211,20 @@ public sealed class GameNodeDispatchTests
         string[] decodeDiagnostics = capture.ToString().Split('\n')
             .Where(line => line.Contains("[Game Node] Typed request decode unavailable:", StringComparison.Ordinal)).ToArray();
         Assert.Single(decodeDiagnostics);
+        if (RawMessages.Available)
+        {
+            string[] rejected = capture.ToString().Split('\n')
+                .Where(line => line.Contains("[Game Node] Rejected request:", StringComparison.Ordinal)).ToArray();
+            Assert.Equal(2, rejected.Length);
+            Assert.Single(rejected, line => line.Contains($"alias={pingAlias} ", StringComparison.Ordinal));
+            Assert.Single(rejected, line => line.Contains("alias=unmapped-proxy-test ", StringComparison.Ordinal)
+                && line.Contains("reason=missing_mapping", StringComparison.Ordinal));
+            Assert.DoesNotContain("UNHANDLED CLIENT PACKET DETECTED:", capture.ToString(), StringComparison.Ordinal);
+            Assert.Equal((pingBefore, refreshBefore), (Recorded(pingAlias), Recorded(refreshAlias)));
+            Assert.Equal((5, 3), (codec.Decodes, codec.Encodes));
+            Assert.False(pipe.ClientStream.DataAvailable);
+            return;
+        }
         Assert.DoesNotContain("Unknown mapped payload", capture.ToString(), StringComparison.Ordinal);
         string[] warnings = capture.ToString().Split('\n')
             .Where(line => line.Contains("UNHANDLED CLIENT PACKET DETECTED:", StringComparison.Ordinal)).ToArray();
@@ -235,20 +250,20 @@ public sealed class GameNodeDispatchTests
         const long account = 9_100_870_101;
         var codec = new CountingCodec();
         await using var pipe = await Pipe.OpenAsync(codec);
-        long kpb = Recorded("kpb"), koc = Recorded("koc"), mdm = Recorded("mdm");
+        long kpb = Recorded(Letters("kpb")), koc = Recorded(Letters("koc")), mdm = Recorded(Letters("mdm"));
         try
         {
             pipe.Start(Request("kpb", [0x08, 0x01]));
             await pipe.Send(Request("koc", [0x10, 0x01]));
             await pipe.Send(Request("mdm", Pb.New().Str(1, "2026-12-14T00:00:00Z").Str(2, "2026-12-20T23:59:59Z").Build()));
             var answer = Wire.ReadEnvelope(await pipe.Next());
-            Assert.Equal(ConnectionProtocol.UriPrefix + "mdq", answer.Content.TypeUrl);
+            Assert.Equal(ConnectionProtocol.UriPrefix + Letters("mdq"), answer.Content.TypeUrl);
             Assert.Equal(GameMessageKind.Response, answer.Kind);
             Assert.Equal(7, answer.Uid);
             await pipe.Finish();
             Assert.True(Jondo.Unity.Server.Managers.Contacts.WarnsOnAchievement(account));
             Assert.True(Jondo.Unity.Server.Managers.Contacts.WarnsOnPermanentDeath(account));
-            Assert.Equal((kpb, koc, mdm), (Recorded("kpb"), Recorded("koc"), Recorded("mdm")));
+            Assert.Equal((kpb, koc, mdm), (Recorded(Letters("kpb")), Recorded(Letters("koc")), Recorded(Letters("mdm"))));
             Assert.False(pipe.ClientStream.DataAvailable);
         }
         finally
@@ -261,8 +276,18 @@ public sealed class GameNodeDispatchTests
     private static long Recorded(string alias) => UnknownPackets.Top(1000)
         .Where(row => row.Opcode == alias && row.Kind == UnknownPackets.Kind.Unhandled).Sum(row => row.Occurrences);
 
-    private static byte[] Request(string alias, byte[] body) => Pb.New().Msg(2, Pb.New()
-        .Msg(1, Pb.New().Str(1, ConnectionProtocol.UriPrefix + alias).Bytes(2, body)).Var(2, 7)).Build();
+    /// <summary>A request by its 3.6.10.10 letters, in the letters, fields and envelope of the client this build speaks to.</summary>
+    private static byte[] Request(string alias, byte[] body)
+        => (RawMessages.Available ? RawMessages.Ask(alias, body, 7) : null) ?? Frame(alias, body);
+
+    /// <summary>The same letters as they come, for what no dictionary has.</summary>
+    private static byte[] Frame(string alias, byte[] body)
+    {
+        var any = Pb.New().Str(1, ConnectionProtocol.UriPrefix + alias).Bytes(2, body);
+        return Pb.New().Msg(2, RawMessages.Available ? Pb.New().Var(1, 7).Msg(2, any) : Pb.New().Msg(1, any).Var(2, 7)).Build();
+    }
+
+    private static string Letters(string old) => RawMessages.Available ? Wire.ReadEnvelope(RawMessages.Event(old, [])!).Alias : old;
 
     // Keep this scenario independent of newly implemented production request handlers.
     private sealed record UnhandledRequest : GameRequest;

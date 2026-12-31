@@ -31,7 +31,7 @@ public sealed class EntryStatusProtocolTests
     [InlineData(true)]
     public void Chat_snapshot_decodes_packed_and_unpacked_channels_including_zero_duplicates_and_opaque_slots(bool packed)
     {
-        var active = new[] { ChatChannel.General, ChatChannel.Private, ChatChannel.General, ChatChannel.Unknown17 };
+        var active = new[] { ChatChannel.General, ChatChannel.Unknown9, ChatChannel.General, ChatChannel.Unknown17 };
         var disabled = new[] { ChatChannel.Trade, ChatChannel.Fight, ChatChannel.Unknown19 };
         byte[] Payload(bool usePacked) => [.. Channels(1, [0, 9, 0, 17], usePacked), .. Channels(2, [5, 11, 19], usePacked)];
         AssertChannels(new(active, disabled), _codec.Decode(CodecTests.Frame(1, "kto", Payload(packed))).Content);
@@ -112,7 +112,7 @@ public sealed class EntryStatusProtocolTests
         var frame = _codec.Decode(CodecTests.Frame(2, "ktn", payload, uid));
         Assert.Equal(uid, frame.Uid);
         var request = Assert.IsType<ChatChannelSubscriptionRequest>(frame.Content);
-        Assert.Equal(new[] { ChatChannel.General, ChatChannel.Private }, request.ActiveChannels);
+        Assert.Equal(new[] { ChatChannel.General, ChatChannel.Unknown9 }, request.ActiveChannels);
         Assert.Equal(new[] { ChatChannel.Fight }, request.DisabledChannels);
         var envelope = _codec.ReadEnvelope(_codec.Encode(new(request, uid)));
         Assert.Equal(GameMessageKind.Request, envelope.Kind);

@@ -181,7 +181,9 @@ internal static class BakHttpApi
                         throw new ShopException(403, "buffer_not_owned");
                     if (exchange is not null)
                         throw new ShopException(409, "live_character_transfer_required");
-                    await BakExchangeService.TransferAsync(account, server, amount, deposit: false);
+                    // To the bank, as the client's own «Collect» does: its text says the kamas go there.
+                    store.CollectToBank(account, checked((int)server), amount);
+                    await Handlers.BankHandler.RefreshWindowsAsync(new AccountOnServer(account, (int)server), null);
                     return Json(200, true);
                 }
                 default: throw new ShopException(404, "route_not_found");
