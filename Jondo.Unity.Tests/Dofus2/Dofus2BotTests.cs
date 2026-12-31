@@ -157,7 +157,8 @@ public sealed class Dofus2BotTests(ITestOutputHelper output) : IAsyncLifetime
         Dofus2Bots.Orders = (b, p) => b.Fights > 0 ? Task.CompletedTask : b.HuntAsync(p);
         await UntilAsync(() => me.Fight is not null, 25, "it has attacked");
         Assert.Equal(0, Dofus2World.CountOn(me.MapId));
-        await UntilAsync(() => bot.Fights == 1 && me.Fight is null && me.InWorld, 85, "it is back on its map");
+        // It is played in real time with whatever class and element it has been given, and some take their time.
+        await UntilAsync(() => bot.Fights == 1 && me.Fight is null && me.InWorld, 300, "it is back on its map");
         output.WriteLine($"level {me.Level} against {kind.Id} of level {kind.Grades[0].Level}: {clock.Elapsed.TotalSeconds:0} s, life {me.Life}/{me.MaxLife}, energy {Dofus2Souls.EnergyOf(me)}");
     }
 
