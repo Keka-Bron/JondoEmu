@@ -6,10 +6,13 @@ namespace Jondo.Wakfu.Server.Fights;
 /// <summary>What stays on the ground of a fight and acts on whoever starts or ends a turn there, comes in or goes out.</summary>
 public sealed partial class Fight
 {
-    /// <summary>What makes areas act, by the client's numbers.</summary>
+    /// <summary>
+    /// What makes areas act, by the client's numbers. It never raises 10007, which only two rows ask for: that it is to begin a turn there is ours, for one of
+    /// them is the Quicksand of the Tofus, which also acts so as players of the game tell, and does not ask for 10000 as all the others that do.
+    /// </summary>
     private static class GroundEvent
     {
-        public const int TurnStart = 10000, ComesIn = 10001, GoesOut = 10002, IsPutUnder = 10006, StopsIn = 10008, IsCleared = 10011, IsBroken = 10014, TurnEnd = 10016;
+        public const int TurnStart = 10000, ComesIn = 10001, GoesOut = 10002, IsPutUnder = 10006, BeginsIn = 10007, StopsIn = 10008, IsCleared = 10011, IsBroken = 10014, TurnEnd = 10016;
     }
 
     private readonly List<Zone> _zones = [];
@@ -313,6 +316,6 @@ public sealed partial class Fight
     {
         foreach (Zone zone in _zones.Where(each => each.Touches(fighter)).ToList())
             if (zone.Touches(fighter))
-                Act(zone, fighter, starting ? GroundEvent.TurnStart : GroundEvent.TurnEnd);
+                Act(zone, fighter, starting ? [GroundEvent.TurnStart, GroundEvent.BeginsIn] : [GroundEvent.TurnEnd]);
     }
 }

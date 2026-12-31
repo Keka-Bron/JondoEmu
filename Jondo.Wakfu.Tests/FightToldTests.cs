@@ -42,6 +42,21 @@ public sealed class FightToldTests
         Assert.Contains(told.OfType<EffectApplication>(), each => each.Effect.TargetId == Assert.Single(fight.Zones).Body.Id && each.Effect.Kind == EffectAction.State);
     }
 
+    /// <summary>The client lists a state by the row of it that says so, and a property only once it has happened: the icon of a Living-Dead.</summary>
+    [Fact]
+    public void A_state_is_listed_by_the_row_that_says_so_and_a_property_once_it_has_happened()
+    {
+        const int silent = 22;
+        SpellEffect mark = Does(EffectAction.Nothing, EffectTargets.InArea) with { Id = silent, Turns = new PerLevel(-1, 0) };
+        SpellEffect property = Does(EffectAction.Property, EffectTargets.InArea, FightProperty.Undead) with { Id = Inner, Turns = new PerLevel(-1, 0), ListsState = true };
+        var state = new SpellState(8, MaxLevel: 1) { Turns = new PerLevel(-1, 0), IsSeen = true, Effects = [silent, Inner] };
+        FightSpell spell = Spell(Does(EffectAction.PutState, EffectTargets.InArea, 8, 1, -1)) with { StateOf = _ => state, EffectOf = id => id == silent ? mark : property };
+        var (fight, me, _, _, told) = Heard(spell);
+        new SpellRun(fight, spell).Go(me, me.Cell);
+        Assert.Single(told.OfType<EffectApplication>(), each => each.Effect.EffectUid == Inner);
+        Assert.Single(told.OfType<EffectExecution>(), each => each.EffectUid == Inner);
+    }
+
     /// <summary>The last blow says all the harm it did, and not only the health that was left.</summary>
     [Theory]
     [InlineData(30, 0, 100, 100, 30)]

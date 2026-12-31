@@ -109,7 +109,7 @@
     { "world": 1460, "rooms": [46] },
     { "world": 1086, "rooms": [46] },
     { "world": 1459, "rooms": [46] },
-    { "world": 1087, "rooms": [46] },
+    { "world": 1087, "rooms": [194] },                                 // the Tofus: Quicksand, by its name; the others here have Mud
     { "world": 1091, "rooms": [46] },
     { "world": 1159, "rooms": [46] },
     { "world": 1394, "rooms": [46] },

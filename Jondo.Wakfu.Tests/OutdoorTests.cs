@@ -35,6 +35,7 @@ public sealed class OutdoorTests
         Assert.False(mud.Touches(me));
         Assert.True(mud.Touches(ally));
         ally.MovementPoints = 6;
+        ally.SetStat(FighterStat.Willpower, -100);                        // it goes by the will: without any, all of it
         run.Act(mud, ally);
         Assert.Equal(4, ally.MovementPoints);
         run.Act(mud, ally);
@@ -250,7 +251,7 @@ public sealed class OutdoorTests
         var dungeons = new Dungeons(folder, new WorldMaps(folder), kinds, new WakfuSettings().ContentFolder);
         var book = new SpellBook(folder);
         Monster Of(int family) => kinds.Values.First(kind => kind.Family == family);
-        foreach (var (family, area) in new[] { (68, 46), (147, 1117), (110, 1117), (99, 928), (219, 1339), (561, 596), (553, 585), (982, 46), (291, 423), (71, 0) })
+        foreach (var (family, area) in new[] { (68, 46), (81, 194), (829, 46), (79, 46), (655, 1122), (147, 1117), (110, 1117), (99, 928), (219, 1339), (561, 596), (553, 585), (982, 46), (291, 423), (71, 0) })
             Assert.Equal((family, area), (family, dungeons.EdgeOf([Of(family)])));
         Assert.Equal(1117, dungeons.EdgeOf([Of(68), Of(147), Of(147)]));
         Assert.All(kinds.Values.DistinctBy(kind => kind.Family).Select(kind => dungeons.EdgeOf([kind])).Where(area => area != 0), area => Assert.Equal("BATTLEGROUND_BORDER", book.Area(area)?.Kind));

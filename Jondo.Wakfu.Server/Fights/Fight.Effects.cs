@@ -575,7 +575,8 @@ public sealed partial class Fight
     /// <summary>
     /// The client lists the states of somebody by what is active of each (bke.w and bmL.dww): one that only waits for something,
     /// such as the shields of the Feca, has nothing there for its icon. One of those that wait is told then, without carrying it out; and
-    /// when none waits, whatever else there is of it, as the property of those that only give one.
+    /// when none waits, whatever else there is of it, as the property of those that only give one. It lists them only by the rows that say so: without one of
+    /// those among what it has been told, such as in Putrefaction, it is told of that one too.
     /// </summary>
     internal void Reveal(Lasting state)
     {
@@ -590,10 +591,14 @@ public sealed partial class Fight
         // What its row gives no turns, such as a change of a characteristic for good, happens for the client and is over.
         static bool IsKept(Lasting each) => each.Effect.Turns is not { Base: 0, Step: 0 } || each.Effect.EndsWithTurn;
         its.RemoveAll(each => !IsKept(each));
+        if (its.Exists(each => each.Effect.ListsState))
+            its.RemoveAll(each => !each.Effect.ListsState);
         if (its.Exists(each => each.Shown) || its.OrderByDescending(each => each.Waits).ThenByDescending(each => each.Times < 0).FirstOrDefault() is not { } waiting)
             return;
         waiting.Shown = true;
         Tell(new EffectApplication(Of(waiting)));
+        if (waiting is { Waits: false, Effect.Action: EffectAction.Property }) // it has it from now on, and only so is it listed: Living-Dead
+            Tell(Of(waiting));
     }
 
     /// <summary>Takes away something that lasted, and with a state all that came with it.</summary>

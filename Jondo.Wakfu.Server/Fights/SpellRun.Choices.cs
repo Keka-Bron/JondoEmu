@@ -12,7 +12,7 @@ internal sealed partial class SpellRun
     internal bool NeedsSupport(Fighter caster, Fighter target, SpellEffect effect)
     {
         if (EffectAction.HealElement(effect.Action) is not null)
-            return target.Health < target.MostHealth;
+            return !HurtsInstead(effect, target) && target.Health < target.MostHealth;
         if (effect.Action is EffectAction.ArmorGain or EffectAction.ArmorGift && target.Armor > 0)
             return false;
         return Amount(effect, new Scene(caster, target.Cell, target, spell.Level), target, bonus: 0, preview: true) > 0;

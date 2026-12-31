@@ -910,13 +910,15 @@ public sealed partial class RanchHandler(IWakfuRanches store, WorldEntry worlds,
             {
                 int mood = Feel(kind, ranch, creature, sort, news);
                 DateTimeOffset when = creature.Since + cycle;
-                foreach (var (item, quantity) in _loot.GetValueOrDefault(sort.LootList) is { } list ? WellBeing.Gifts(list, mood, creature.Cycles + 1, _luck) : [])
+                bool ends = creature.Cycles + 1 >= Lifetime;
+                foreach (var (item, quantity) in _loot.GetValueOrDefault(sort.LootList) is { } list
+                    ? WellBeing.Gifts(list, mood, creature.Cycles + 1, _luck).Concat(ends ? WellBeing.Remains(list, mood, _luck) : []) : [])
                 {
                     gifts.Add(new RanchReward(NewUid(book), item, quantity, creature.Uid, when.ToUnixTimeMilliseconds()));
                     creature.Gave[item] = creature.Gave.GetValueOrDefault(item) + quantity;
                 }
 
-                creature = creature with { Since = when, Cycles = creature.Cycles + 1, Cared = false, Done = [], Dirty = creature.Dirty || WellBeing.GetsDirty(creature), Mood = mood, Alive = creature.Cycles + 1 < Lifetime };
+                creature = creature with { Since = when, Cycles = creature.Cycles + 1, Cared = false, Done = [], Dirty = creature.Dirty || WellBeing.GetsDirty(creature), Mood = mood, Alive = !ends };
                 news.Add(TraitNews(kind, creature));
                 dirty.Add((creature, mood > 1 ? Dung : Vomit));
                 if (!creature.Alive)

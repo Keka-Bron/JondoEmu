@@ -621,7 +621,7 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         if (!Eligible(effect, target))
             return null;
         bool indirect = IsIndirect(effect, scene), fromBehind = Blow.IsFromBehind(scene.Caster, target);
-        var what = new Happening(FightEvent.Of(effect, indirect, fromBehind), scene.Caster, target)
+        var what = new Happening(HurtsInstead(effect, target) ? new HashSet<int>() : FightEvent.Of(effect, indirect, fromBehind), scene.Caster, target)
         {
             Effect = effect, Spell = spell, Indirect = indirect, OfGround = scene.From is not null, Critical = effect.Critical, State = scene.State?.State?.Id ?? 0,
             AppliedState = effect.Action == EffectAction.PutState ? ValueOf(effect, 0, scene.Level) ?? 0 : 0,
@@ -777,17 +777,43 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         _ => StatChange.Of(effect) is { } change ? target.Gauge(change.Stat).Now : null,
     };
 
-    /// <summary>Half of what would be taken, more or less by the difference between the wills of both.</summary>
+    /// <summary>
+    /// Half of what would be taken, more or less by the difference between the wills of both. The two movement points of the edges, Mud and Quicksand, go by it
+    /// as well: their rows in the client (3641 and 177622) have no mark to pass over the will, and players of the game tell that it is an attempt against it.
+    /// </summary>
     private int ByWill(Fighter caster, Fighter target, SpellEffect effect, int amount, Scene scene, bool preview)
     {
         if (amount == TheSame)
             amount = scene.Cause?.Value ?? 0;
-        if ((fight.Arena.Outdoor || fight.RiftBattle is not null) && scene.From?.Row is { Id: 46, Kind: "BATTLEGROUND_BORDER" })
-            return Math.Max(0, amount);
         int difference = caster == target || effect.Has(EffectMark.IgnoresWillpower)
             ? 0 : caster.Stat(FighterStat.Willpower) - target.Stat(FighterStat.Willpower);
         float loss = amount * 0.5f * (1 + difference / 100f);
         return Math.Clamp(preview ? (int)MathF.Ceiling(loss) : ByLot(loss), 0, Math.Max(0, amount));
+    }
+
+    /// <summary>Whether it is a heal for somebody that heals hurt.</summary>
+    private static bool HurtsInstead(SpellEffect effect, Fighter target) =>
+        EffectAction.HealElement(effect.Action) is not null && target.Has(FightProperty.Undead) && !effect.Has(EffectMark.HealsUndead);
+
+    /// <summary>
+    /// A blow of its element for as much as the heal had come to, with nothing more worked out of it. It sets off what a blow does, and the heal nothing (fbH.c and
+    /// fbH.baN of the client).
+    /// </summary>
+    private int HurtWithHeal(Element element, Scene scene, Fighter target, int amount, int deep)
+    {
+        const int light = 1083;
+        int action = element switch
+        {
+            Element.Fire => EffectKind.FireDamage, Element.Earth => EffectKind.EarthDamage, Element.Water => EffectKind.WaterDamage, Element.Air => EffectKind.AirDamage,
+            Element.Light => light, _ => EffectKind.NeutralDamage,
+        };
+        var blow = new SpellEffect((int)EffectExecution.NoRow, action, 0) { Values = [new(amount, 0)] };
+        bool indirect = IsIndirect(blow, scene);
+        OnTarget(blow, scene, target, deep, ready: new Happening(FightEvent.Of(blow, indirect, fromBehind: false), scene.Caster, target)
+        {
+            Effect = blow, Spell = spell, Indirect = indirect, OfGround = scene.From is not null, State = scene.State?.State?.Id ?? 0, Value = amount,
+        });
+        return 0;
     }
 
     /// <summary>Does it, and says how much of it there really was.</summary>
@@ -795,8 +821,8 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
     {
         Fighter caster = scene.Caster;
         int amount = what.Value, turns = effect.Turns.Whole(scene.Level);
-        if (EffectAction.HealElement(effect.Action) is not null)
-            return fight.Heal(caster, target, effect, amount);
+        if (EffectAction.HealElement(effect.Action) is { } element)
+            return HurtsInstead(effect, target) ? HurtWithHeal(element, scene, target, amount, deep) : fight.Heal(caster, target, effect, amount);
         if (effect.DamageElement is not null)
             return fight.Hurt(caster, target, effect, amount, what);
         switch (effect.Action)

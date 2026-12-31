@@ -76,8 +76,53 @@ public sealed class RanchTests : IAsyncLifetime
             return;
         LootList list = LootList.All(client)[4126];
         Assert.Empty(WellBeing.Gifts(list, 0, 1, new Random(1)));
-        Assert.InRange(WellBeing.Gifts(list, 1, 1, new Random(1)).Single().Quantity, 25, 50);
-        Assert.InRange(WellBeing.Gifts(list, 3, 1, new Random(1)).Single().Quantity, 75, 100);
+        Assert.InRange(WellBeing.Remains(list, 1, new Random(1)).Single().Quantity, 25, 50);
+        Assert.InRange(WellBeing.Remains(list, 3, new Random(1)).Single().Quantity, 50, 75);
+        Assert.InRange(WellBeing.Remains(list, WellBeing.Best, new Random(1)).Single().Quantity, 75, 100);
+    }
+
+    /// <summary>
+    /// Each day powder, what a trapper takes from it alive and what it often drops, and at times what it seldom does; the part that only a dead monster gives, at its end.
+    /// </summary>
+    [Fact]
+    public void The_carcass_of_a_creature_is_for_its_end_and_not_for_each_day()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        const int whiteBowMeow = 10, carcass = 20599, hairs = 6254, humus = 6363, tooth = 20600, powder = 33044, charm = 33038, days = 5_000;
+        var creatures = RanchCreature.All(folder);
+        var lists = LootList.All(folder);
+        LootList list = lists[creatures[whiteBowMeow].LootList];
+        var luck = new Random(5);
+        foreach (int mood in Enumerable.Range(1, WellBeing.Best))
+        {
+            var all = Enumerable.Range(0, days).Select(_ => WellBeing.Gifts(list, mood, 1, luck)).ToList();
+            Assert.All(all, day =>
+            {
+                Assert.DoesNotContain(day, gift => gift.Item is carcass or charm);
+                Assert.InRange(Assert.Single(day, gift => gift.Item == hairs).Quantity, 5, 25);
+                Assert.InRange(Assert.Single(day, gift => gift.Item == humus).Quantity, 5, 25);
+                Assert.InRange(Assert.Single(day, gift => gift.Item == powder).Quantity, mood == WellBeing.Best ? 7 : 1, mood == WellBeing.Best ? 7 : 2);
+            });
+            Assert.InRange(all.Count(day => day.Any(gift => gift.Item == tooth)) / (double)days, mood / 10.0 - 0.03, mood / 10.0 + 0.03);
+            Assert.Equal(carcass, Assert.Single(WellBeing.Remains(list, mood, luck)).Item);
+        }
+
+        // By the harvests of the monsters: what is left at the end is never only for a live one, nor is what is left each day only for a dead one.
+        var monsters = Monster.All(folder);
+        int parts = 0;
+        foreach (RanchCreature creature in creatures.Values)
+        {
+            var harvests = monsters[creature.Breed].Collects.Where(each => lists.ContainsKey(each.LootList)).ToLookup(each => each.Dead, each => lists[each.LootList]);
+            bool From(bool dead, int item) => harvests[dead].Any(each => each.Entries.Any(entry => entry.Item == item));
+            foreach (int item in WellBeing.Remains(lists[creature.LootList], 3, luck).Select(gift => gift.Item))
+            {
+                parts += From(dead: true, item) ? 1 : 0;
+                Assert.False(From(dead: false, item) && !From(dead: true, item));
+            }
+            Assert.All(WellBeing.Gifts(lists[creature.LootList], 1, 1, luck), gift => Assert.False(From(dead: true, gift.Item) && !From(dead: false, gift.Item)));
+        }
+        Assert.Equal(127, parts);
     }
 
     /// <summary>The lucky charm of a creature comes from its fourth day on, the more the better it feels, and its chest is not one.</summary>
@@ -453,6 +498,45 @@ public sealed class RanchTests : IAsyncLifetime
         }
 
         Assert.Equal(now - TimeSpan.FromHours(40), _store.Storage.Ranches.Of(account).Ranches[1].Visited);
+    }
+
+    /// <summary>The last days of a creature: what it leaves on the one before is what it has left on all, and its carcass comes with its end.</summary>
+    [Fact]
+    public async Task A_creature_leaves_its_carcass_when_its_life_ends()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        const long cat = 503;
+        const int whiteBowMeow = 10, carcass = 20599, hairs = 6254;
+        long account = FakeAccounts.Staff.Length;
+        RanchBuilding feeder = RanchBuilding.All(folder)[Feeder];
+        RanchSupply food = feeder.Supplies.First(supply => RanchCreature.All(folder)[whiteBowMeow].Traits.Contains(supply.Diet));
+        DateTimeOffset now = _clock.GetUtcNow();
+        RanchBook book = _store.Storage.Ranches.Of(account);
+        Ranch ranch = book.Ranches[1] = new Ranch { Visited = now - TimeSpan.FromHours(25) };
+        foreach (var (cell, at) in Square((8, 8)).Where(cell => cell.X is 8 or 12 || cell.Y is 8 or 12).Select((cell, at) => (cell, at)))
+            ranch.Buildings.Add(new PlacedBuilding(at + 1, Fence, 1, true, 0, cell.X, cell.Y));
+        ranch.Buildings.Add(new PlacedBuilding(501, Feeder, 1, false, 1, 9, 9) { Supply = food.Slot, Quantity = 9 });
+        book.Creatures.Add(new Creature(cat, whiteBowMeow, now - TimeSpan.FromDays(29), "Minou") { Ranch = 1, X = 10, Y = 11, Since = now - TimeSpan.FromHours(25), Cycles = 28 });
+        _store.Storage.Ranches.Save(book);
+
+        async Task<(int Cycles, bool Alive, List<int> Left)> LookAsync()
+        {
+            using (FakeClient client = await FakeClient.EnterAsync(_server.Port, FakeAccounts.Staff))
+                await CreatureAsync(client);
+            RanchBook kept = _store.Storage.Ranches.Of(account);
+            Creature it = kept.Creatures.Single();
+            return (it.Cycles, it.Alive, [.. kept.Ranches[1].Rewards.Select(reward => reward.Item)]);
+        }
+
+        var (age, alive, left) = await LookAsync();
+        Assert.Equal((29, true), (age, alive));
+        Assert.Contains(hairs, left);
+        Assert.DoesNotContain(carcass, left);
+        await BeginAgainAsync(TimeSpan.FromHours(23));
+        (age, alive, left) = await LookAsync();
+        Assert.Equal((30, false), (age, alive));
+        Assert.Equal((2, 1), (left.Count(item => item == hairs), left.Count(item => item == carcass)));
     }
 
     [Fact]

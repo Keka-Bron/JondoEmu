@@ -94,6 +94,9 @@ public enum EffectMark
     ThroughArmor = 28,
     IgnoresWillpower = 30,
 
+    /// <summary>A heal that heals also whoever the others hurt.</summary>
+    HealsUndead = 33,
+
     /// <summary>What a group gathers takes the level of the group, though it has not worked out one of its own.</summary>
     HandsOnLevel = 16,
 
@@ -221,6 +224,9 @@ public sealed record SpellEffect(int Id, int Action, int Parent)
     /// <summary>Marks of the client: 2 cannot be blocked, 4 area, 22 single target, 23 close, 24 far, 28 goes through armour…</summary>
     public IReadOnlyList<int> Marks { get; init; } = [];
 
+    /// <summary>Whether the client lists the state it is of, with its icon, while it has it: of the others it does not (cyI of its rows, bSt.c).</summary>
+    public bool ListsState { get; init; }
+
     /// <summary>What the client plays when it is told of it, such as somebody coming into sight again; 0 is nothing.</summary>
     public int Script { get; init; }
 
@@ -298,7 +304,9 @@ public sealed record SpellEffect(int Id, int Action, int Parent)
         int script = row.Int();
         bool castersTurns = row.Bool();
         int[] marks = row.Ints();
-        for (int flag = 0; flag < 5; flag++)
+        row.Bool();
+        bool listed = row.Bool();
+        for (int flag = 0; flag < 3; flag++)
             row.Bool();
 
         return new SpellEffect(id, action, parent)
@@ -329,6 +337,7 @@ public sealed record SpellEffect(int Id, int Action, int Parent)
             MaxLevel = maxLevel,
             Criterion = criterion,
             Marks = marks,
+            ListsState = listed,
             Script = script,
             Picture = picture,
             PlaysOnce = picture.Length > 0 && picture.Split('~').All(each => each.Contains(EndsByItself, StringComparison.Ordinal)),
