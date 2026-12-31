@@ -624,14 +624,9 @@ namespace Jondo.Unity.Server.Managers
         }
 
         /// <summary>The NPCs on a map that are there for the character of the session. Empty if there are none.</summary>
-        public static IReadOnlyList<Spawn> OnMap(long mapId)
+                public static IReadOnlyList<Spawn> OnMap(long mapId)
         {
-            var all = Of(mapId);
-            foreach (var spawn in all)
-            {
-                if (!string.IsNullOrEmpty(spawn.Criterion)) return all.Where(VisibleNow).ToList();
-            }
-            return all;
+            return Of(mapId).Where(VisibleNow).ToList();
         }
 
         /// <summary>Who the negative the client has just clicked is -- if it is there for him.</summary>
