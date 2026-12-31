@@ -1,7 +1,9 @@
 {
   "about": "Ours: Ohwymi: the lost expedition, the abandoned village, the Castucs, their paradise and the Fungopole.",
   "npcs": [
-    {"name": "Little-Feet the Cutshort, in the inn", "kind": 2993, "world": 799, "x": 6, "y": -4, "altitude": -1, "direction": 3, "dialog": 2563, "dialogs": [2543, 2568]},
+    {"name": "Little-Feet the Cutshort, in the inn", "kind": 2993, "world": 799, "x": 6, "y": -4, "altitude": -1, "direction": 3, "dialog": 0, "dialogs": [2543, 2568],
+     "onTalk": {"when": "IsAchievementRunning(1746) or IsAchievementRunning(1747)", "goals": [3432], "scene": [1665, 13376], "cast": [2993], "sceneDurationMs": 3000,
+       "then": {"when": "IsAchievementRunning(1747)", "fight": 2995, "with": [2994, 2996, 2995, 2994, 2996], "won": {"goals": [3433]}}}},
     {"name": "Ahabar Bar'Habi, near the mountains", "kind": 2978, "world": 792, "x": -121, "y": -91, "altitude": -80, "direction": 3, "dialog": 2544, "dialogs": [2574, 2544]},
     {"name": "Castuc Chief, in the village", "kind": 2997, "world": 800, "x": -15, "y": -11, "altitude": 1, "direction": 3, "dialog": 2546, "dialogs": [2546, 2548]},
     {"name": "Castuc Chief, in the cemetery", "kind": 3037, "world": 801, "x": 3, "y": -3, "altitude": 0, "direction": 3, "dialog": 2582, "dialogs": [2582, 2583]},
@@ -11,12 +13,13 @@
     {"name": "Frightened Blackspore", "kind": 3025, "world": 796, "x": 2, "y": 37, "altitude": 0, "direction": 3, "dialog": 0, "acts": {"529": {"when": "IsAchievementRunning(1766)", "goals": [3838]}}}
   ],
   "welcomes": [
+    {"world": 799, "until": -1, "deed": {"when": "IsAchievementRunning(1746) or IsAchievementRunning(1747)", "scene": [1665, 13443], "cast": [2993]}},
     {"world": 527, "until": 0, "deed": {"quests": [1845]}},
     {"world": 527, "until": 0, "deed": {"quests": [1743]}},
     {"world": 792, "until": 0, "deed": {"quests": [1744]}}
   ],
   "replies": {
-    "6178": 0,
+    "6178": 2578,
     "6131": 0,
     "6184": 2569,
     "6185": 2570,
@@ -26,7 +29,7 @@
     "6189": 2579,
     "6201": 0,
     "6183": 0,
-    "6133": 2578,
+    "6133": 2563,
     "6200": 2573,
     "6191": 0,
     "6134": 0,
@@ -79,7 +82,6 @@
   },
   "deeds": {
     "6231": {"goals": [3825]},
-    "6178": {"when": "IsAchievementRunning(1747)", "fight": 2995, "with": [2995, 2995], "won": {"goals": [3433]}},
     "6131": {"when": "IsAchievementRunning(1748)", "goals": [3467]},
     "6193": {"when": "IsAchievementRunning(1751)", "goals": [3802]},
     "6202": {"when": "IsAchievementRunning(1847)", "goals": [3845]},
@@ -123,7 +125,7 @@
     "3430": {},
     "3842": {},
     "3431": {},
-    "3432": {"talk": [2993]},
+    "3432": {},
     "3433": {},
     "3467": {},
     "3800": {"talk": [2978]},
