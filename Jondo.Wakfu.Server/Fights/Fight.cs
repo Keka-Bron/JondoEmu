@@ -1406,6 +1406,7 @@ public sealed partial class Fight
 
     private void End(int winner)
     {
+        RaiseEnd();
         _phase = FightPhase.Over;
         _step++;
         if (Contest is { Hides: > 0 } shown)

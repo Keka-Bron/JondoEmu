@@ -26,6 +26,8 @@ internal sealed class FightQuestions(
     /// </summary>
     private const int AgainstMonsters = 2;
 
+    internal static int ModelOf(FightKind kind) => kind == FightKind.Monsters ? AgainstMonsters : (int)kind;
+
     /// <summary>Those that cannot be the target of an effect are not counted.</summary>
     private const int NotCounted = 42;
 
@@ -193,7 +195,7 @@ internal sealed class FightQuestions(
             "hassummonwithbreed" => Yes(fight.Fighters.Any(each => each.Alive && !each.Gone && each.Summoner == caster && each.Who.Breed == (int)first)),
             "rangemax" => spell.MaxRange,
             "cost" => spell.Cost,
-            "getfightmodel" => fight.Kind == FightKind.Monsters ? AgainstMonsters : (int)fight.Kind,
+            "getfightmodel" => ModelOf(fight.Kind),
             "getdungeondifficulty" => fight.DungeonRun?.Level ?? 0,
             "dungeonminlevel" => fight.DungeonRun?.Dungeon.Level ?? 0,
             "isinfight" => 1,

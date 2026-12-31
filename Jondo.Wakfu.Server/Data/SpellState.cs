@@ -36,6 +36,15 @@ public sealed record SpellState(int Id, int MaxLevel)
     /// <summary>Whether the client keeps it on somebody who comes out of a fight; it forgets the others by itself (cxz of its states).</summary>
     public bool OutlivesFights { get; init; }
 
+    /// <summary>
+    /// Whether its seconds go by while nobody plays its holder too. The rest are of the time that is played, by the words of the game ("playing time"). The table marks
+    /// one potion and the services; of three more only their items say it ("real time").
+    /// </summary>
+    public bool InRealTime { get; init; }
+
+    /// <summary>What items 22146, 22490 and 22491 put: the used potions of experience and of loot, and the one of regeneration.</summary>
+    private static readonly HashSet<int> SaidInRealTime = [4872, 6873, 4877];
+
     public IReadOnlyList<int> Effects { get; init; } = [];
 
     /// <summary>The states that whoever is in this one cannot get.</summary>
@@ -53,8 +62,7 @@ public sealed record SpellState(int Id, int MaxLevel)
         bool replaceable = row.Bool(), outlives = row.Bool();
         row.Text();                                      // what the client draws on whoever is in it: it does so by itself
         row.Text();
-        bool cumulative = row.Bool(), countsCasterTurns = row.Bool();
-        row.Bool();
+        bool cumulative = row.Bool(), countsCasterTurns = row.Bool(), realTime = row.Bool();
         int[] effects = row.Ints(), immunities = row.Ints();
         row.Bool();
         row.Bool();
@@ -72,6 +80,7 @@ public sealed record SpellState(int Id, int MaxLevel)
             EndsWithTurn = endsWithTurn,
             Replaceable = replaceable,
             OutlivesFights = outlives,
+            InRealTime = realTime || SaidInRealTime.Contains(id),
             RenewedAtMost = renewed,
             IsSeen = seen,
             Cumulative = cumulative,

@@ -888,6 +888,47 @@ public sealed partial class HeroTests
         Assert.True(Has(_first).Count(Balm) > 999);                                                  // what has no room there
     }
 
+    /// <summary>What was eaten for some fights has one less for each of them once one is won, and the client is told as it closes that fight; what was drunk goes on.</summary>
+    [Fact]
+    public async Task A_fight_that_is_won_is_one_less_for_the_dishes_of_the_leader_and_of_its_hero()
+    {
+        if (MapTests.Client is null)
+            return;
+        const int broth = 5010, flask = 18351, harvest = 27579, brothState = 4436, flaskState = 2752, harvestState = 6256;
+        long[] all = [Give(_first, broth), Give(_first, harvest), Give(_first, flask), Give(_hero, broth), Give(_hero, harvest)];
+        using FakeClient client = await EnterWithHeroAsync();
+        foreach (long uid in all)
+        {
+            await client.SayAsync("ItemEffectsRequest", WorldChannel, new WireWriter().Long(uid).Byte(0).ToArray());
+            await SettleAsync(client);
+        }
+
+        WakfuConnection me = Of(Player);
+        Assert.Equal(new[] { (brothState, 5), (flaskState, 5), (harvestState, 1) }.Order(), _server.States.LastingOf(_first).Order());
+        Assert.Equal(new[] { (brothState, 5), (harvestState, 1) }.Order(), _server.States.LastingOf(_hero).Order());
+        await FightAsync(client);
+        Fight fight = _server.Parts.Fights.Of(me)!;
+        await client.SayAsync("FightReadyRequest", WorldChannel, new WireWriter().Bool(true).ToArray());
+        for (int left = 200; left > 0 && fight.Round == 0; left--)
+            await Task.Delay(25);
+        Fighter leader = fight.Fighters.Single(each => each.Id == _first);
+        int wisdom = leader.Stat(FighterStat.Wisdom);
+        long inFight = leader.InState(brothState)!.Uid;
+        client.Heard.Clear();
+        await WinAsync();
+        await client.WaitForAsync("FightReport");
+        await SettleAsync(client);
+        Assert.Equal(wisdom + 40, leader.Stat(FighterStat.Wisdom));                                  // the flask gives its own as the fight ends
+        Assert.True(client.HasHeard("EffectRemoval", inFight));                                      // or the dish is twice in the bar, before and after
+        Assert.Equal(new[] { (brothState, 4), (flaskState, 4), (harvestState, 1) }.Order(), _server.States.LastingOf(_first).Order());
+        Assert.Equal(new[] { (brothState, 4), (harvestState, 1) }.Order(), _server.States.LastingOf(_hero).Order());
+        client.Heard.Clear();
+        await client.SayAsync("FightLeft", WorldChannel, []);
+        await SettleAsync(client);
+        Assert.Equal((4, 4), (me.States[brothState].Level, me.States[flaskState].Level));
+        Assert.True(client.Heard.Count(each => each.Name == "WorldEffect") > 2 && me.States.ContainsKey(harvestState));
+    }
+
     /// <summary>A hero is of a guild as whoever leads it is: it earns for the fights that are won, and does the quests of the day of its own.</summary>
     [Fact]
     public async Task A_hero_earns_for_its_guild_with_fights_and_with_the_quests_of_the_day()

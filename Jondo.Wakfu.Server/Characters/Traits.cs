@@ -11,6 +11,9 @@ public interface IWakfuTraits
 
     /// <summary>Those whose name starts with something.</summary>
     IReadOnlyDictionary<string, long> Starting(long characterId, string prefix);
+
+    /// <summary>The same of every character.</summary>
+    IReadOnlyList<(long Character, string Name, long Value)> OfAll(string prefix);
 }
 
 public static class Trait
@@ -86,6 +89,19 @@ public sealed class SqliteTraits : IWakfuTraits
         Dictionary<string, long> found = [];
         while (row.Read())
             found[row.GetString(0)] = row.GetInt64(1);
+        return found;
+    }
+
+    public IReadOnlyList<(long Character, string Name, long Value)> OfAll(string prefix)
+    {
+        using SqliteConnection db = Open();
+        using SqliteCommand command = db.CreateCommand();
+        command.CommandText = "SELECT Character, Name, Value FROM WakfuTraits WHERE substr(Name, 1, length($prefix)) = $prefix";
+        command.Parameters.AddWithValue("$prefix", prefix);
+        using SqliteDataReader row = command.ExecuteReader();
+        List<(long, string, long)> found = [];
+        while (row.Read())
+            found.Add((row.GetInt64(0), row.GetString(1), row.GetInt64(2)));
         return found;
     }
 

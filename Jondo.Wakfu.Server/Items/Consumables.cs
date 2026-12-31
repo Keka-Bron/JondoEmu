@@ -28,7 +28,8 @@ public sealed class Consumables(ItemHandler items, QuestHandler quests, WorldSta
     /// <summary>One of an item is spent for what it does; false, and it stays, when that is nothing.</summary>
     private async Task<bool> ConsumeAsync(WakfuConnection client, Belongings belongings, OwnedItem item, Item kind)
     {
-        IReadOnlyList<SpellEffect> effects = [.. (items.Effects?.UsesOf(kind) ?? []).Where(effect => !effect.Critical && effect.IsAt(kind.Level))];
+        IReadOnlyList<SpellEffect> effects = [.. (items.Effects?.UsesOf(kind) ?? []).Where(effect => !effect.Critical && effect.IsAt(kind.Level))
+            .OrderByDescending(WorldStates.EndsOthers)];     // what was eaten before goes first
         if (!effects.Any(states.DoesSomething))
             return false;
         if (belongings.Owner != client.Character?.Id)

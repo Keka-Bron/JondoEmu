@@ -160,6 +160,12 @@ public static class FightEvent
     /// <summary>The fight begins, before its first round; somebody has fallen, and somebody will not come back.</summary>
     public const int FightStart = 1028, KnockedOut = 1013, OutOfPlay = 1012;
 
+    /// <summary>
+    /// The fight ends, with its gains still to be worked out (the flasks of wisdom and of prospecting give theirs then, and the potion of regeneration its health); a side has
+    /// won it, which is what the dishes that last for some fights count; and it is over for whoever was in it, won or not (the ways of running come back then).
+    /// </summary>
+    public const int FightEnds = 1026, FightWon = 1030, FightOver = 1043;
+
     private const int FromBehind = 29, Area = 2215, SingleTarget = 2216, Far = 2217, Close = 2218, Indirect = 2268;
 
     /// <summary>Either of the two teleports, that of the caster and that of the target (fdQ of the client, from which both come).</summary>

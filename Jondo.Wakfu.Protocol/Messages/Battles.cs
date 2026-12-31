@@ -173,6 +173,16 @@ public sealed record WorldEffect(EffectExecution Effect) : IToClient
     }
 }
 
+/// <summary>The same of one that somebody has had for a while: the client notes it down and says nothing of it, and does nothing when it has it already (L56 of cll, Qk.p). It is not for a state itself: made this way it is of no action, and the client does not take it for one.</summary>
+public sealed record WorldEffectKept(EffectExecution Effect) : IToClient
+{
+    public void Write(WireWriter writer)
+    {
+        byte[] bytes = Effect.Body();
+        writer.Long(Effect.TargetId).Int(Effect.Kind).Short(bytes.Length).Raw(bytes);
+    }
+}
+
 /// <summary>It has stopped working.</summary>
 public sealed record WorldEffectEnds(long ActorId, long Uid) : IToClient
 {

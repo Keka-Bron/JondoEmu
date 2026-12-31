@@ -631,13 +631,14 @@ public sealed partial class Fight
 
     /// <summary>
     /// What a fight has put on the players ends with it. The client forgets most of it by itself, but not the states that are also for the world, such as the
-    /// bonus to the loot of a rift, which stayed for good. Those that they brought from the world go on there.
+    /// bonus to the loot of a rift, which stayed for good. Of those that they brought from the world it has two then, its own and the one of the fight: this one ends as
+    /// well, and what the first brings is told again once the fight is closed (<see cref="World.WorldStates.AgainAsync"/>).
     /// </summary>
     private void LeaveBehind()
     {
         bool any = false;
         foreach (Fighter fighter in _fighters.Where(each => !each.Gone && (each.Who.Kind == ActorKind.Player || each.Who.Hero is not null)))
-            foreach (Lasting state in fighter.Lasting.Where(each => each is { Shown: true, State.OutlivesFights: true } && fighter.Who.Client?.States.ContainsKey(each.State.Id) != true).ToList())
+            foreach (Lasting state in fighter.Lasting.Where(each => each is { Shown: true, State.OutlivesFights: true }).ToList())
                 foreach (Lasting each in Holders.SelectMany(holder => holder.Lasting).Where(each => each.Source == state && each.Shown).Append(state).ToList())
                 {
                     Tell(new EffectRemoval(Of(each)));

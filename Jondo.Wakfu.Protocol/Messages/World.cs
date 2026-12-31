@@ -28,9 +28,14 @@ public sealed record HeroInformation(CharacterInformation Information) : IToClie
     public void Write(WireWriter writer) => writer.Block(Information.Character).Block(Information.Builds.Pack()).Block(Information.Aptitudes);
 }
 
-/// <summary>The levels of difficulty of a place: a dungeon has some, and anywhere else says it has none.</summary>
-public sealed record PlaceDifficulty(int MinLevel = 0, int MaxLevel = 0, int Level = 0)
+/// <summary>
+/// The levels of difficulty of a place: a dungeon has some, and anywhere else says it has none. The client opens the page of a monster at the level of where its player is
+/// (btA.dKb), so that of anywhere else is the second one, which is the one the client begins with itself (eZo, bty).
+/// </summary>
+public sealed record PlaceDifficulty(int MinLevel = 0, int MaxLevel = 0, int Level = PlaceDifficulty.Usual)
 {
+    public const int Usual = 2;
+
     public bool Available { get; init; }
     public bool CanBeRaised { get; init; }
     public bool FightGoingOn { get; init; }

@@ -181,6 +181,7 @@
     "GiftList": { "opcode": 12171, "class": "czf" },
     "GiftTaken": { "opcode": 12456, "class": "cze" },
     "WorldEffect": { "opcode": 13815, "class": "cEo" },
+    "WorldEffectKept": { "opcode": 12196, "class": "cEp" },
     "WorldEffectEnds": { "opcode": 12789, "class": "cEq" },
     "ActorParticle": { "opcode": 12864, "class": "cEf" },
     "PactBag": { "opcode": 300, "class": "cAJ" },

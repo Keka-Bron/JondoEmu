@@ -166,6 +166,9 @@ public sealed partial class FightHandler(
 
     public Func<WakfuConnection, IReadOnlyList<int>, MonsterGroup?, Task> Won { get; set; } = (_, _, _) => Task.CompletedTask;
 
+    /// <summary>A character, of those that a player leads or its heroes, has come out of a fight: whether its side has won, whether it lay on the ground, and what kind it was.</summary>
+    internal Action<WakfuConnection, long, bool, bool, FightKind> CameOut { get; set; } = (_, _, _, _, _) => { };
+
     /// <summary>What else than winning is looked at in the fight against a group.</summary>
     internal Func<MonsterGroup, World.FightWatch?> WatchOf { get; set; } = _ => null;
 
@@ -951,6 +954,9 @@ public sealed partial class FightHandler(
             long before = fight.Game is { Bworkball: > 0 } ? client.Character.Experience : Settle(client, fighter, earned);
             shares.Add(ShareOf(fighter, before, earned, won && !scenario && !client.IsSimulated ? await LootAsync(client, fighter, beaten, run, result.DungeonBoss, fight, tries) : []));
         }
+
+        foreach (Fighter fighter in fight.Fighters.Where(each => each.Summoner is null && each.Who.Client is { IsSimulated: false } && (each.Who.Hero is not null || each.Who.IsPlayer)))
+            CameOut(fighter.Who.Client!, fighter.Who.Hero?.Id ?? fighter.Id, !fighter.Gone && fighter.Team == winner, !fighter.Alive, fight.Kind);
 
         var report = ReportOf(fight, winner, shares) with
         {

@@ -18,7 +18,7 @@ public class ProtoTests
 
     [Fact]
     public void A_place_without_difficulty_still_carries_every_required_field() =>
-        Assert.Equal([0x08, 0, 0x10, 0, 0x18, 0, 0x20, 0, 0x28, 0, 0x30, 0, 0x40, 0], new PlaceDifficulty().Pack());
+        Assert.Equal([0x08, 0, 0x10, 2, 0x18, 0, 0x20, 0, 0x28, 0, 0x30, 0, 0x40, 0], new PlaceDifficulty().Pack());
 
     [Fact]
     public void Builds_say_which_one_is_worn_even_the_first()

@@ -118,6 +118,22 @@ public sealed partial class Fight
         _ => what.Target == waiting.Holder,
     };
 
+    /// <summary>
+    /// The fight is about to end, and what somebody brought to it from the world and waits for that does its part in what it gives, such as a flask of wisdom.
+    /// What has been put on in the fight goes with it.
+    /// </summary>
+    private void RaiseEnd()
+    {
+        if (_phase != FightPhase.Going)
+            return;
+        _setOff = 0;
+        var end = new Happening(new HashSet<int> { FightEvent.FightEnds }, null, null) { ToAll = true };
+        foreach (Lasting each in Holders.SelectMany(holder => holder.Lasting)
+                     .Where(each => each is { Waits: true, Source.State: { OutlivesFights: true, IsSeen: true } } && Meets(each.Effect, (int)Moment.Event, end)).ToList())
+            if (!each.Holder.Gone && each.Holder.Lasting.Contains(each))
+                SetOff(each, end);
+    }
+
     private void SetOff(Lasting waiting, Happening what)
     {
         Fighter? target = waiting.Effect.HitsWhenSetOff switch

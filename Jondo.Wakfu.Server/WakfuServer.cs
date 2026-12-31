@@ -95,7 +95,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
     /// <summary>Whose words the server is minding, in whatever comes of them.</summary>
     private readonly AsyncLocal<WakfuConnection?> _minding = new();
     private readonly Action<string> _log;
-    private Task _accepting = Task.CompletedTask;
+    private Task _accepting = Task.CompletedTask, _settling = Task.CompletedTask;
 
     public WakfuServer(
         WakfuSettings settings, IWakfuAccounts accounts, WakfuStorage storage, Action<string> log,
@@ -161,7 +161,11 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _quests.HasCraftOf = _crafts.Has;
         var pets = new PetHandler(_items, looks, _population, clock ?? TimeProvider.System, log) { DressedAsync = _builds.TellAgainAsync };
         pets.AddTo(_handlers);
-        _builds.Dressed = pets.ShowAsync;
+        _builds.Dressed = async client =>
+        {
+            await pets.ShowAsync(client);
+            await WorldStates.ShowAsync(client);
+        };
         _fights.Begins = async client =>
         {
             await _pacts!.StopAsync(client);
@@ -323,7 +327,12 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _quests.NationScoresOf = storage.Nations.ScoresOf;
         (_quests.HasCompanion, _quests.IsBattleground) = ((account, kind) => storage.Companions.Of(account).Any(each => each.Kind == kind), world => _battles!.IsField(world));
         world.Traits = storage.Traits;
-        _parties.Followed = (client, with) => Remember(client, with, storage.Traits);
+        _parties.Followed = (client, with) =>
+        {
+            Remember(client, with, storage.Traits);
+            if (client.Character is { } leader)
+                _states?.Count(client, [leader.Id, .. with]);
+        };
         (_quests.HasGuildBonus, _quests.CompanyRankOf, _quests.MeritRankOf) = ((client, bonus) => _guilds.Of(client)?.Active(bonus) == true, companions.RankOf, character => _pacts!.RankOf(character));
         _challenges.Served = nations.ServeAsync;
         _guilds.RankOf = world.RankOf = nations.RankOf;
@@ -420,7 +429,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
             shop.Notify = ShowPurchases;
             world.Arrivals.Add(client => client.Greeted || !settings.HasShop || !shop.Ascension ? Task.CompletedTask : shop.ShowBalanceAsync(client, remind: true));
         }
-        _states = new WorldStates(_population) { GameTime = now => Jondo.Wakfu.Server.World.YearOfEvents.At(now, settings.Rules().Calendar), Traits = storage.Traits, Clock = clock ?? TimeProvider.System, Holds = (client, when) => _quests.QuestionsOf(client)?.Holds(when) != false };
+        _states = new WorldStates(_population) { GameTime = now => Jondo.Wakfu.Server.World.YearOfEvents.At(now, settings.Rules().Calendar), Traits = storage.Traits, Clock = clock ?? TimeProvider.System, IsFighting = _fights.IsFighting, Holds = (client, when) => _quests.QuestionsOf(client)?.Holds(when) != false };
         new ShortcutHandler(storage.Shortcuts, characters).AddTo(_handlers);
         var faster = new SecondaryBonus(characters, storage.Traits);
         faster.AddTo(_handlers);
@@ -725,6 +734,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
             await _states!.AgainAsync(client);
         };
         _quests.MonstersIn = _population.Monsters.Count;
+        _fights.CameOut = (client, who, won, fell, kind) => _states!.Fought(client, who, won, fell, FightQuestions.ModelOf(kind));
         _fights.GroupBeaten = _challenges.BeatenAsync;
         _fights.GuildVictory = _guilds.VictoryAsync;
         _fights.Won = async (client, beaten, group) =>
@@ -753,6 +763,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _havens.UseClient(folder, _walks.Maps);
         var spells = new SpellBook(folder);
         _world.Spells = _states.Spells = spells;
+        _states.Upgrade();
         _items.UseClient(folder, spells);
         _art = _items.Book is { } things ? new Shop.ShopArt(folder, things) : null;
         _seasons.Load(folder, _items.Book!);
@@ -795,6 +806,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
     public void Start()
     {
         _accepting = AcceptAsync();
+        _settling = _states.WatchAsync(_stop.Token);
         _bots.Start();
     }
 
@@ -929,6 +941,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _pacts.Forget(client);
         await _bags.QuitAsync(client);
         _prisons.Quit(client);
+        _states.Count(client, []);
         await _battles.PartAsync(client);
         _scenery.Forget(client);
         _quests.Forget(client);
@@ -970,6 +983,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         await _stop.CancelAsync();
         _listener.Stop();
         await _accepting;
+        await _settling;
         await _challenges.DisposeAsync();
         await _battles.DisposeAsync();
         await _havens.DisposeAsync();
