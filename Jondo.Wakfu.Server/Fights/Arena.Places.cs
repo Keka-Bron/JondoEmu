@@ -57,7 +57,7 @@ public sealed partial class Arena
     public bool Share(Cell first, Cell second, int cells, int needed, Random lots)
     {
         _sides.Clear();
-        IReadOnlyList<Cell> good = [.. All.Where(cell => !Outdoor || Interior(cell)).OrderBy(cell => cell.X).ThenBy(cell => cell.Y)];
+        IReadOnlyList<Cell> good = [.. All.Where(MayStart).OrderBy(cell => cell.X).ThenBy(cell => cell.Y)];
         if (Rooms is { } rooms && rooms.Together(World, good, first, second) is var room && room.Count >= 2 * needed)
             good = room;
         if (good.Where(IsClear).ToArray() is var clear && clear.Length >= 2 * needed)

@@ -75,9 +75,35 @@ public sealed class RanchTests : IAsyncLifetime
         if (MapTests.Client is not { } client)
             return;
         LootList list = LootList.All(client)[4126];
-        Assert.Empty(WellBeing.Gifts(list, 0, new Random(1)));
-        Assert.InRange(WellBeing.Gifts(list, 1, new Random(1)).Single().Quantity, 25, 50);
-        Assert.InRange(WellBeing.Gifts(list, 3, new Random(1)).Single().Quantity, 75, 100);
+        Assert.Empty(WellBeing.Gifts(list, 0, 1, new Random(1)));
+        Assert.InRange(WellBeing.Gifts(list, 1, 1, new Random(1)).Single().Quantity, 25, 50);
+        Assert.InRange(WellBeing.Gifts(list, 3, 1, new Random(1)).Single().Quantity, 75, 100);
+    }
+
+    /// <summary>The lucky charm of a creature comes from its fourth day on, the more the better it feels, and its chest is not one.</summary>
+    [Fact]
+    public void Lucky_charms_come_from_the_fourth_day_on()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        const int gobball = 3, charm = 33039, days = 20_000;
+        var creatures = RanchCreature.All(folder);
+        var lists = LootList.All(folder);
+        LootList list = lists[creatures[gobball].LootList];
+        double Share(int mood, int day)
+        {
+            var luck = new Random(3);
+            return Enumerable.Range(0, days).Count(_ => WellBeing.Gifts(list, mood, day, luck).Any(gift => gift.Item == charm)) / (double)days;
+        }
+
+        Assert.Equal(0, Share(WellBeing.Best, 1));
+        Assert.Equal(0, Share(WellBeing.Best, 3));
+        Assert.Equal(0, Share(0, 10));
+        Assert.InRange(Share(1, 4), 0.04, 0.06);
+        Assert.InRange(Share(WellBeing.Best, 4), 0.23, 0.27);
+        Assert.InRange(Share(WellBeing.Best, 30), 0.23, 0.27);
+        // All of them have one in the client.
+        Assert.All(creatures.Values, creature => Assert.Single(lists[creature.LootList].Entries, entry => entry.List is { } own && own.Entries.All(each => !each.Always)));
     }
 
     [Fact]

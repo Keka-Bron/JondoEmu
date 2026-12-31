@@ -8,7 +8,7 @@ using Xunit;
 
 namespace Jondo.Wakfu.Tests;
 
-/// <summary>Monsters that are attacked outdoors where the way is too narrow for the ground to be given a shape.</summary>
+/// <summary>Monsters that are attacked outdoors where the ground is too narrow for a fair one.</summary>
 public sealed class NarrowGroundTests : IAsyncLifetime
 {
     private const byte Channel = 2, WorldChannel = 3;
@@ -41,8 +41,8 @@ public sealed class NarrowGroundTests : IAsyncLifetime
             return;
         // It is as narrow as that from both sides.
         var maps = new WorldMaps(folder);
-        Assert.False(Arena.Between(Mine, Its, maps).ShapeOutdoor(Mine, Its, 1));
-        Assert.False(Arena.Between(Its, Mine, maps).ShapeOutdoor(Its, Mine, 1));
+        Assert.InRange(Arena.InTheOpen(Mine, Its, 1, maps)!.Count, 12, 49);
+        Assert.InRange(Arena.InTheOpen(Its, Mine, 1, maps)!.Count, 12, 49);
 
         long id = _store.Add(new WakfuCharacter(0, 3, "Belnador", 8, [1, 2], Mine) { IsNew = false, Experience = Experience.Of(50) })!.Id;
         (FakeClient client, _) = await FakeClient.ArriveAsync(_server.Port, "one");
@@ -61,7 +61,7 @@ public sealed class NarrowGroundTests : IAsyncLifetime
 
         Fight fight = _server.Parts.Fights.Of(me)!;
         Assert.NotNull(fight);
-        Assert.False(fight.Arena.Outdoor);
+        Assert.True(fight.Arena.Outdoor);
         Assert.True(fight.Arena.Holds(Mine) && fight.Arena.Holds(Its));
         Assert.Equal(1 + group.Monsters.Count, fight.Fighters.Select(each => each.Cell).Distinct().Count());
     }

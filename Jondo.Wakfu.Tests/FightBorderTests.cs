@@ -14,7 +14,7 @@ public sealed class FightBorderTests : IAsyncLifetime
 {
     private const byte Channel = 2, WorldChannel = 3;
     private const long Pasturizer = 493;
-    private const int OldDung = 1339, RoyalDung = 1342, Dung = 1340, Nauseating = 5608, NoBorder = 378;
+    private const int OldDung = 1339, RoyalDung = 1342, Dung = 1340, Nauseating = 5608, NoBorder = 378, OfTheFamily = 0;
 
     private readonly CharacterStore _store = new();
     private WakfuServer _server = null!;
@@ -41,7 +41,7 @@ public sealed class FightBorderTests : IAsyncLifetime
     /// <summary>What the client draws and names: the area of the edge, and which cells of the ground are of it.</summary>
     [Theory]
     [InlineData(Pasturizer, -20, 3, OldDung)]
-    [InlineData(527, -91, -86, NoBorder)]
+    [InlineData(527, -91, -86, OfTheFamily)]
     public async Task The_client_is_told_what_goes_along_the_edge_and_on_which_cells(long world, int x, int y, int border)
     {
         if (MapTests.Client is null)
@@ -59,6 +59,9 @@ public sealed class FightBorderTests : IAsyncLifetime
             await Task.Delay(25);
         WakfuConnection me = _server.Parts.Population.Everybody().Single();
         MonsterGroup group = _server.Parts.Population.Monsters!.With(me.Character!.Place).OrderBy(each => Math.Abs(each.Middle.X - x) + Math.Abs(each.Middle.Y - y)).First();
+        bool open = border == OfTheFamily;
+        if (open)
+            border = _server.Parts.Population.Monsters.Dungeons!.EdgeOf(group.Monsters.Select(each => each.Kind)) is > 0 and var known ? known : NoBorder;
         await _server.Parts.Fights.AttackAsync(me, group.Monsters[0].Id);
 
         WireReader told = await client.WaitForAsync("FightCreation");
@@ -75,8 +78,8 @@ public sealed class FightBorderTests : IAsyncLifetime
         foreach (Cell cell in arena.All)
         {
             bool marked = (cells[(cell.Y - top) * width + cell.X - left0] & mark) != 0;
-            // At the sides of the square everything is edge; with ground on its four sides nothing is.
-            if (cell.X == left0 || cell.X == left0 + width - 1 || cell.Y == top || cell.Y == top + height - 1)
+            // At the sides of the square everything is edge, but where a wall ends the ground in the open; with ground on its four sides nothing is.
+            if (!open && (cell.X == left0 || cell.X == left0 + width - 1 || cell.Y == top || cell.Y == top + height - 1))
                 Assert.True(marked);
             if (new[] { (1, 0), (-1, 0), (0, 1), (0, -1) }.All(way => arena.At(cell.X + way.Item1, cell.Y + way.Item2) is not null))
                 Assert.False(marked);
@@ -148,6 +151,59 @@ public sealed class FightBorderTests : IAsyncLifetime
         fight.Walk(player, [inside, edge]);
         Assert.Equal(wakfu, player.WakfuPoints);
         Assert.InRange(had - player.ActionPoints, 0, actions);            // these can be dodged
+    }
+
+    /// <summary>The client draws as in the way every row and column that it is told with no cell of the fight in it: no room has one, and all its cells are told.</summary>
+    [Fact]
+    public void The_client_is_told_no_more_than_the_ground_of_a_room()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        Dungeons dungeons = Load(folder);
+        int rooms = 0;
+        foreach (long world in new long[] { 477, 1398, 456, 311, 1087, 1249, Pasturizer })
+            foreach (Arena room in dungeons.AreasOf(world).Select(area => dungeons.FieldOf(area)).OfType<Arena>())
+            {
+                rooms++;
+                FightGround told = room.Describe([]);
+                bool IsIn(int x, int y) => told.Cells[y * told.Width + x] != FightGround.Outside;
+                Assert.Equal(told.Width * told.Height, told.Cells.Count);
+                Assert.Equal((told.X, told.Y), (room.Corner.X, room.Corner.Y));
+                Assert.All(Enumerable.Range(0, told.Height), y => Assert.Contains(Enumerable.Range(0, told.Width), x => IsIn(x, y)));
+                Assert.All(Enumerable.Range(0, told.Width), x => Assert.Contains(Enumerable.Range(0, told.Height), y => IsIn(x, y)));
+                Assert.Equal(room.Count, told.Cells.Count(cell => cell != FightGround.Outside));
+                Assert.All(room.All, cell => Assert.Equal(room.IsEdge(cell), (told.Cells[room.IndexOf(cell)] & FightGround.Edge) != 0));
+            }
+        Assert.True(rooms > 12);
+    }
+
+    /// <summary>In the open the edge is that of the family of the monsters: every one we know works there, and it acts where one steps on it and nowhere else.</summary>
+    [Fact]
+    public void In_the_open_the_edge_of_every_family_acts_on_whoever_steps_on_it()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        Challengers challengers = Challengers.From(folder);
+        Dungeons dungeons = Load(folder);
+        int[] areas = [.. Monster.All(folder).Values.DistinctBy(kind => kind.Family).Select(kind => dungeons.EdgeOf([kind])).Where(area => area != 0).Distinct()];
+        Assert.True(areas.Length > 25);
+        foreach (int area in areas)
+        {
+            Place here = new(1, 0, 0, 0), there = new(1, 3, 0, 0);
+            Arena arena = Arena.InTheOpen(here, there, 1, null)!;
+            var player = new Challenger(1, ActorKind.Player, 8, 50, here) { Health = 1000, ActionPoints = 6, MovementPoints = 6, WakfuPoints = 6, Initiative = 100, Name = "Belnador" };
+            var bag = new Challenger(-1, ActorKind.Monster, 0, 1, there) { Health = 1000 };
+            var fight = new Fight(1, arena, [player], [bag], TimeProvider.System, _ => Task.CompletedTask, startsInPlace: true)
+                { Border = challengers.BorderOf(new MonsterGroup(5, new MonsterArea(1, 0, 0, 1, 1, [1]), []), area) };
+            fight.DrawEdge();
+            Zone zone = Assert.Single(fight.Zones, each => each.Row.Id == area);
+            Cell edge = arena.All.First(arena.IsEdge), inside = arena.Around(edge).First(cell => !arena.IsEdge(cell));
+            Assert.True(zone.Covers(edge));
+            Assert.False(zone.Covers(inside));
+            Fighter me = fight.Fighters.Single(each => each.Id == 1);
+            me.Cell = inside;
+            Assert.True(fight.Walk(me, [inside, edge]));                  // some push away or kill whoever comes
+        }
     }
 
     [Fact]

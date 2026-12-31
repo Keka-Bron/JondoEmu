@@ -51,7 +51,7 @@ public sealed class Challengers(
     /// <summary>What Donalangelo teaches for the fight in the nest: the state his adepts have.</summary>
     internal FightSpell NestLesson => spells.Being(3134, 1);
 
-    /// <summary>What goes along the edge of the fights in a room of a dungeon; null in the rest.</summary>
+    /// <summary>What goes along the edge of the fights in a room of a dungeon, or in the open; null in the rest.</summary>
     internal FightSpell? BorderOf(MonsterGroup group, int outdoor = 0) => outdoor != 0 ? spells.Ground(outdoor) : group.Area.Border == 0 ? null : spells.Ground(group.Area.Border);
 
     /// <summary>What goes along the edge of a ground that is told cell by cell; null where it is not.</summary>

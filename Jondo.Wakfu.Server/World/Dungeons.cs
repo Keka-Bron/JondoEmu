@@ -49,6 +49,7 @@ public sealed class Dungeons
         _laid = (told.Laid ?? []).ToLookup(thing => thing.World);
         _stands = (told.Stands ?? []).ToDictionary(standing => standing.World);
         _edges = (told.Borders ?? []).ToDictionary(edge => edge.World);
+        _ofKin = (told.Families ?? []).ToDictionary(kin => kin.Family, kin => kin.Area);
         (_maps, _elements, _teleporters, _kinds) = (maps, new WorldElements(clientFolder), Teleporter.All(clientFolder), kinds);
         _byWorld = Dungeon.All(clientFolder).Values.Concat(told.Unlisted ?? []).Where(dungeon => dungeon.World != 0 && dungeon.Monsters.Count > 0)
             .DistinctBy(dungeon => dungeon.World).ToDictionary(dungeon => dungeon.World);
@@ -62,7 +63,7 @@ public sealed class Dungeons
     /// <summary>The bosses that the client's lists leave out, by world.</summary>
     private readonly IReadOnlyDictionary<long, int> _bosses;
 
-    private sealed record Rooms(IReadOnlyList<Dungeon>? Unlisted, IReadOnlyList<Company>? Groups, IReadOnlyList<Company>? Drawn, IReadOnlyList<Edge>? Borders, IReadOnlyList<Vow>? AllAlive, IReadOnlyList<Thing>? Laid, IReadOnlyList<Standing>? Stands);
+    private sealed record Rooms(IReadOnlyList<Dungeon>? Unlisted, IReadOnlyList<Company>? Groups, IReadOnlyList<Company>? Drawn, IReadOnlyList<Edge>? Borders, IReadOnlyList<Vow>? AllAlive, IReadOnlyList<Thing>? Laid, IReadOnlyList<Standing>? Stands, IReadOnlyList<Kin>? Families = null);
 
     /// <summary>Where a boss waits, where the client says it: by its scenes, as a rule.</summary>
     private sealed record Standing(long World, int X, int Y);
@@ -97,6 +98,28 @@ public sealed class Dungeons
 
     /// <summary>What goes along the edge of the fights in the first room of a dungeon, which is ours for whoever is called to it.</summary>
     internal int BorderOf(long world) => _edges.GetValueOrDefault(world)?.In(0, last: false) ?? 0;
+
+    /// <summary>What goes along the edge of the fights of a family in the open, where its dungeon does not say it.</summary>
+    private sealed record Kin(int Family, int Area);
+
+    private readonly IReadOnlyDictionary<int, int> _ofKin;
+    private readonly ConcurrentDictionary<int, int> _edgeOfFamily = new();
+
+    /// <summary>
+    /// What goes along the edge of a fight in the open against some monsters: that of their family, wherever they are, as players of the game tell. It is that of the
+    /// first room of its dungeon, the one with most of its kinds among those where it is most of who there is; 0 when nothing is known of it.
+    /// </summary>
+    internal int EdgeOf(IEnumerable<Monster> monsters) =>
+        monsters.GroupBy(each => each.Family).OrderByDescending(same => same.Count()).Select(same => _edgeOfFamily.GetOrAdd(same.Key, EdgeOfFamily)).FirstOrDefault();
+
+    private int EdgeOfFamily(int family)
+    {
+        if (_ofKin.TryGetValue(family, out int told))
+            return told;
+        int In(Dungeon dungeon) => dungeon.Monsters.Count(kind => _kinds.GetValueOrDefault(kind)?.Family == family);
+        return All.Where(dungeon => BorderOf(dungeon.World) != 0 && 2 * In(dungeon) > dungeon.Monsters.Count).OrderByDescending(In).ThenBy(dungeon => dungeon.World)
+            .Select(dungeon => BorderOf(dungeon.World)).FirstOrDefault();
+    }
 
     /// <summary>Who waits in the rooms of a dungeon, in the order in which one gets to them.</summary>
     /// <param name="Size">How many are drawn from those of each room; 0 is all of them, as many times as they are there.</param>

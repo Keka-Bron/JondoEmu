@@ -388,47 +388,39 @@ public sealed partial class FightHandler(
             return;
         }
 
-        // Whoever stands on a ledge has no ground around: then it is fought where the other one is.
         IReadOnlyList<IReadOnlyList<int>>? starts = group.Ordeal.Starts is { Count: > 0 } told ? told : null;
         Place At(Place place, int which) => starts is not null && which < starts.Count ? place with { X = starts[which][0], Y = starts[which][1] } : place;
         Func<int, int, bool>? shut = Shut(client, character.Place);
         Func<Cell, bool> taken = walks.TakenUp(client, character.Place);
         bool outdoor = starts is null && group is { After: null, Area: { Dungeon: 0, Placement: null, Staged: false, Ally: 0, When: "" } }
             && character.Place.Copy == 0 && client.Run is null && monsters.Dungeons?.Of(character.Place.World) is null;
-        Arena[] Grounds() => [Arena.Between(character.Place, attacked.Place, walks.Maps, shut, taken), Arena.Between(attacked.Place, character.Place, walks.Maps, shut, taken)];
-        Arena? shaped = outdoor ? Grounds().Where(each => each.ShapeOutdoor(character.Place, attacked.Place, group.Monsters.Count, walks.Rooms)).MaxBy(each => each.Count) : null;
-        // Do not reintroduce a hidden room through the unfiltered fallback: in Astrub too it is fought in a nook, on what is seen of it.
-        if (outdoor && character.Place.World == 527 && shaped is null)
-            shaped = Grounds().Where(each => each.WayWithin(character.Place, attacked.Place, walks.Rooms) is not null).MaxBy(each => each.Count);
-        if (outdoor && character.Place.World == 527 && shaped is null)
+        Arena? open = null;
+        // Whoever stands on a ledge has no ground around: then it is fought where the other one is.
+        if (outdoor && (open = Arena.InTheOpen(character.Place, attacked.Place, group.Monsters.Count, walks.Maps, walks.Rooms, shut, taken)) is null)
         {
-            log($"character {character.Id} attacks {target} without connected visible ground");
+            log($"character {character.Id} attacks {target}, and one of them is in a house");
             await StaffCommands.SayAsync(client, Texts.NoGroundToFight(client.Language));
             return;
         }
-        // Where the way between the two is too narrow to be shaped, on a ledge or a bridge, it is fought on the ground that there is.
+
         Arena arena = starts is not null ? new Arena(At(character.Place, 0), walks.Maps, shut: shut, taken: taken,
                 centre: group.Ordeal.Ground is [var x, var y, _] ? (x, y) : null, reach: group.Ordeal.Ground is [_, _, var reach] ? reach : null)
-            : shaped ?? Grounds().MaxBy(each => each.Count)!;
+            : open ?? new[] { Arena.Between(character.Place, attacked.Place, walks.Maps, shut, taken), Arena.Between(attacked.Place, character.Place, walks.Maps, shut, taken) }.MaxBy(each => each.Count)!;
+        int edge = outdoor ? monsters.Dungeons?.EdgeOf(group.Monsters.Select(each => each.Kind)) ?? 0 : 0;
         if (outdoor)
-        {
-            // Tainela, as identified by the client's worlds.lib.
-            if (monsters.Territories?.At(attacked.Place)?.Zone == 76101)
-                arena.Border = 46;
-            log($"fight outdoor {arena.Count} cells, border {arena.Border}");
-        }
+            log($"a fight in the open on {arena.Count} cells, with {edge} along its edge");
         arena.Rooms = walks.Rooms;
         // Nobody is attacked through a door that is shut.
         if (walks.Barriers(client, character.Place.World) is not null && !(arena.Holds(character.Place) && arena.Holds(attacked.Place)))
             return;
-        if (arena.Count < LeastGround + group.Monsters.Count)
+        if (arena.Count < LeastGround + group.Monsters.Count || arena.Outdoor && arena.All.Count(arena.MayStart) < 2 * group.Monsters.Count)
         {
             log($"character {character.Id} attacks {target} where there is no ground to fight on");
             await StaffCommands.SayAsync(client, Texts.NoGroundToFight(client.Language));
             return;
         }
 
-        if (starts is null)
+        if (starts is null && !arena.Outdoor)
             arena = arena.OnOneSide(character.Place, attacked.Place, walks.Maps, LeastGround + group.Monsters.Count, shut, taken);
 
         // A room of a dungeon has one ground, and whoever attacks from any side of it goes there; where the cells of the game are known, to those.
@@ -501,8 +493,10 @@ public sealed partial class FightHandler(
             clock, EndAsync, startsInPlace: starts is not null, placement: placement)
             { Log = log, Elsewhere = Ask, Bonuses = challengers.SpeedBonuses, BonusOf = challengers.SpeedBonus,
                 NestLesson = group.Area is { World: 728, Staged: true } && attacked.Kind.Id == Fight.NannyLarva ? challengers.NestLesson : null,
-                Against = group, StartedBy = group.After is null ? client : null, Border = challengers.BorderOf(group, arena.Border), Laid = challengers.LaidIn(group), DungeonRun = run, Being = challengers.BeingIn, Challenges = challengers.Challenges, Watch = WatchOf(group) });
+                Against = group, StartedBy = group.After is null ? client : null, Border = challengers.BorderOf(group, edge), Growing = () => GrowingAt(attacked.Place), Laid = challengers.LaidIn(group), DungeonRun = run, Being = challengers.BeingIn, Challenges = challengers.Challenges, Watch = WatchOf(group) });
     }
+
+    private HashSet<(int X, int Y)> GrowingAt(Place place) => [.. walks.Growing(place)];
 
     /// <summary>A player fights somebody that was not about, and that goes again afterwards.</summary>
     /// <param name="kinds">Who it is, and those at its side.</param>
@@ -758,19 +752,22 @@ public sealed partial class FightHandler(
         }
 
         Func<Cell, bool> taken = walks.TakenUp(first, one.Place);
-        Arena arena = new Arena[] { new(one.Place, walks.Maps, taken: taken), new(other.Place, walks.Maps, taken: taken) }.MaxBy(each => each.Count)!;
-        arena.Rooms = walks.Rooms;
-        if (arena.Count < LeastGround)
+        bool outdoor = one.Place.Copy == 0 && first.Run is null && population.Monsters?.Dungeons?.Of(one.Place.World) is null;
+        Arena? arena = outdoor ? Arena.InTheOpen(one.Place, other.Place, 1, walks.Maps, walks.Rooms, taken: taken)
+            : new Arena[] { new(one.Place, walks.Maps, taken: taken), new(other.Place, walks.Maps, taken: taken) }.MaxBy(each => each.Count)!;
+        if (arena is null || arena.Count < LeastGround)
         {
             await Population.TellAsync([(first, new DuelAnswer(DuelAnswer.NoGround)), (second, new DuelAnswer(DuelAnswer.NoGround))]);
             return;
         }
 
-        arena = arena.OnOneSide(one.Place, other.Place, walks.Maps, LeastGround, taken: taken);
+        arena.Rooms = walks.Rooms;
+        if (!outdoor)
+            arena = arena.OnOneSide(one.Place, other.Place, walks.Maps, LeastGround, taken: taken);
 
         log($"character {one.Id} {(kind == FightKind.Duel ? "fights" : "attacks")} character {other.Id}");
         await BeginAsync(new Fight(Interlocked.Increment(ref _lastId), arena, [challengers.Of(one, first, first.Builds)], [challengers.Of(other, second, second.Builds)],
-            clock, EndAsync) { Log = log, Elsewhere = Ask, Bonuses = challengers.SpeedBonuses, BonusOf = challengers.SpeedBonus, Kind = kind, StartedBy = first });
+            clock, EndAsync) { Log = log, Elsewhere = Ask, Bonuses = challengers.SpeedBonuses, BonusOf = challengers.SpeedBonus, Kind = kind, StartedBy = first, Growing = () => GrowingAt(one.Place) });
     }
 
     /// <summary>Gives one of the winners its share of what the monsters leave.</summary>

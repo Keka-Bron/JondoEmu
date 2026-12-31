@@ -3,74 +3,208 @@ using Jondo.Wakfu.Server.World;
 
 namespace Jondo.Wakfu.Server.Fights;
 
+/// <summary>
+/// The ground of a fight in the open, which the client calls a dynamic one and works nothing out of: it is told every cell. It is the area of a spell, a circle, laid
+/// over the map from where the fight begins: it goes on as far as one walks, and cliffs, water and houses cut it. A rock, a doorstep or a tree in the
+/// middle is no cell of it either, and the client draws it flat, as something in the way (aJA.c and aJx.a). Only at the edge is there a cell under a tree.
+/// </summary>
 public sealed partial class Arena
 {
-    internal int Border { get; set; } = 0;
-    internal bool Outdoor { get; private set; }
+    /// <summary>
+    /// Ours: how far it goes by how many there are to beat, the last for four or more. Of the areas of the client's spells only the circle grows by more each time
+    /// (85, 113, 145 and 181 cells), and with these it has the 50 to 200 cells, and the twenty or so from side to side, that players of the game tell of.
+    /// </summary>
+    private static readonly int[] Radii = [6, 7, 8, 9];
 
-    private IEnumerable<Cell> Walking(Cell from) => Around(from).Where(next => IsStep(next, from));
-    internal bool Interior(Cell cell) => !IsEdge(cell) && Walking(cell).Count() == Ways.Length;
+    /// <summary>Ours: with fewer cells than these, because something cuts it, it goes on up to the most it can.</summary>
+    private const int Fair = 50;
 
-    // Keep the walk between the two participants, including bends around obstacles.
-    // Grow from that path in layers. The size budget is a server tuning parameter.
-    internal bool ShapeOutdoor(Place first, Place second, int opponents, WorldRooms? rooms = null)
+    /// <summary>A cell with a tree or a statue on it: the client lets nobody into it for as long as that stands.</summary>
+    private readonly record struct Hurdle(short Altitude, ushort Floor);
+
+    private readonly Dictionary<(int, int), Hurdle> _hurdles = [];
+
+    /// <summary>Whether it is one of these, and not the ground of a room.</summary>
+    internal bool Outdoor { get; private init; }
+
+    /// <summary>The cells of it where something stands.</summary>
+    internal IEnumerable<Cell> Hurdles => _hurdles.Select(each => new Cell(each.Key.Item1, each.Key.Item2, each.Value.Altitude));
+
+    /// <summary>The cells of its edge, those where a tree stands too: what goes along it is there when the tree falls.</summary>
+    internal IEnumerable<Cell> EdgeCells => Outdoor ? All.Concat(Hurdles).Where(cell => _edge!.Contains((cell.X, cell.Y))) : All.Where(IsEdge);
+
+    /// <summary>What can be aimed at: its cells, whatever stands there, as in the client (fgy.a).</summary>
+    internal Cell? Aimed(int x, int y) => At(x, y) ?? (_hurdles.TryGetValue((x, y), out Hurdle hurdle) ? new Cell(x, y, hurdle.Altitude) : null);
+
+    /// <summary>How far one goes, by how many there are to beat.</summary>
+    internal static int RadiusFor(int enemies) => Radii[Math.Clamp(enemies, 1, Radii.Length) - 1];
+
+    /// <summary>The ground of a fight that breaks out in the open between two.</summary>
+    /// <param name="enemies">How many the second one and those with it are.</param>
+    /// <param name="shut">The cells that something closes.</param>
+    /// <param name="taken">The floors that something takes up, such as a statue or a tree.</param>
+    /// <returns>Null when one of them is in a house and the other is not, or when it cannot be begun.</returns>
+    internal static Arena? InTheOpen(Place first, Place second, int enemies, WorldMaps? maps, WorldRooms? rooms = null, Func<int, int, bool>? shut = null, Func<Cell, bool>? taken = null)
     {
-        if (WayWithin(first, second, rooms) is not { } previous)
-            return false;
-        Cell a = new(first.X, first.Y, first.Altitude), b = new(second.X, second.Y, second.Altitude);
-        Queue<Cell> pending = [];
-        HashSet<Cell> kept = [];
-        for (Cell cell = b; kept.Add(cell); cell = previous[cell])
-            pending.Enqueue(cell);
-        int budget = Math.Clamp(72 + 12 * opponents + 3 * kept.Count, 80, 200);
-        if (kept.Count > budget)
-            return false;
-        while (kept.Count < budget && pending.TryDequeue(out var from))
-            foreach (var next in Walking(from))
-                if (kept.Count < budget && kept.Add(next))
-                    pending.Enqueue(next);
-        if (kept.Count < 50)
-            return false;
-        foreach (var cell in All.Except(kept).ToArray())
-            _ground.Remove((cell.X, cell.Y));
-        return Outdoor = All.Count(Interior) >= 2 * Math.Max(6, opponents);
+        Cell one = new(first.X, first.Y, first.Altitude), other = new(second.X, second.Y, second.Altitude);
+        var near = new Arena(second, maps, shut: shut, taken: taken, reach: 0);
+        bool indoors = near.IsIndoors(other);
+        if (near.IsIndoors(one) != indoors && (indoors || near.IsInside(one)))
+            return null;
+        IReadOnlyList<Cell>? way = near.WayInTheOpen(one, other, indoors, shut);
+        Arena From(Func<int, Cell> middleOf, bool isIndoors)
+        {
+            for (int radius = RadiusFor(enemies); ; radius++)
+            {
+                Cell middle = middleOf(radius);
+                var ground = new Arena(second with { X = middle.X, Y = middle.Y, Altitude = middle.Altitude }, maps, shut: shut, taken: taken, reach: 0) { Outdoor = true, Rooms = rooms };
+                ground.Spread(middle, radius, isIndoors, rooms, shut, [middle, other, one]);
+                if (ground.Count >= Fair || radius >= Reach)
+                    return ground;
+            }
+        }
+
+        Arena ground = From(radius => way is not null && way.Count / 2 <= radius ? way[way.Count / 2] : other, indoors);
+        // The other one can be on a ledge with nothing around: then it is fought where the first one is.
+        if (ground.Count < Fair && way is null && From(_ => one, near.IsIndoors(one)) is var own && own.Count > ground.Count)
+            ground = own;
+        return ground.Count == 0 ? null : ground;
+    }
+
+    private bool IsIndoors(Cell cell) => _maps is not null && Floor(cell) is { NoFights: true };
+
+    private bool IsInside(Cell cell) => _maps is not null && Floor(cell) is { IsInside: true };
+
+    /// <summary>The way on foot from one to the other, when it is not too long for both to be in one ground.</summary>
+    private IReadOnlyList<Cell>? WayInTheOpen(Cell from, Cell to, bool indoors, Func<int, int, bool>? shut)
+    {
+        Dictionary<Cell, Cell> before = new() { [from] = from };
+        Queue<Cell> left = new([from]);
+        while (left.TryDequeue(out Cell at))
+        {
+            if (at == to)
+            {
+                List<Cell> way = [at];
+                while (at != from)
+                    way.Add(at = before[at]);
+                way.Reverse();
+                return way.Count <= 2 * Reach + 1 ? way : null;
+            }
+
+            foreach (Cell next in Beside(at))
+                if (Distance(next, to) <= 2 * Reach && Distance(next, from) <= 2 * Reach && shut?.Invoke(next.X, next.Y) != true
+                    && (next == to || !IsTaken(next) && IsIndoors(next) == indoors) && before.TryAdd(next, at))
+                    left.Enqueue(next);
+        }
+
+        return null;
+    }
+
+    /// <summary>The floors beside one that are a step away both ways, the most level of each cell, whatever stands there.</summary>
+    private IEnumerable<Cell> Beside(Cell from)
+    {
+        foreach (var (dx, dy) in Ways)
+        {
+            (int x, int y) = (from.X + dx, from.Y + dy);
+            if (_maps is null)
+                yield return new Cell(x, y, from.Altitude);
+            else if (FloorsOf(x, y).Where(floor => floor.Walkable).Select(floor => new Cell(x, y, floor.Altitude)).Where(cell => IsStep(from, cell) && IsStep(cell, from))
+                         .OrderBy(cell => Math.Abs(cell.Altitude - from.Altitude)).Take(1).ToArray() is [var next])
+                yield return next;
+        }
+    }
+
+    private void Spread(Cell middle, int radius, bool indoors, WorldRooms? rooms, Func<int, int, bool>? shut, Cell[] from)
+    {
+        _ground.Clear();
+        HashSet<Cell>? seen = null;
+        List<Cell> Reached()
+        {
+            Dictionary<(int, int), Cell> reached = [];
+            Queue<Cell> left = [];
+            void Add(Cell cell)
+            {
+                if (Distance(cell, middle) <= radius && shut?.Invoke(cell.X, cell.Y) != true && !IsTaken(cell) && IsIndoors(cell) == indoors
+                    && (_maps is null || Floor(cell) is { IsWater: false }) && seen?.Contains(cell) != false && reached.TryAdd((cell.X, cell.Y), cell))
+                    left.Enqueue(cell);
+            }
+
+            // A tree can have come to stand on the very middle of it: it goes on from beside it.
+            Add(middle);
+            if (reached.Count == 0)
+                foreach (Cell cell in Beside(middle))
+                    Add(cell);
+            while (left.TryDequeue(out Cell at))
+                foreach (Cell next in Beside(at))
+                    Add(next);
+            return [.. reached.Values];
+        }
+
+        List<Cell> all = Reached();
+        if (rooms is not null && all.Count > 0)
+        {
+            // The client hides from its player what is behind a wall or a door: that is not of the fight.
+            seen = [.. rooms.Together(World, all, [.. from.Where(all.Contains).DefaultIfEmpty(all[0])])];
+            if (seen.Count < all.Count)
+                all = Reached();
+        }
+
+        foreach (Cell cell in all)
+            _ground[(cell.X, cell.Y)] = (cell.Altitude, IndexOfFloor(cell));
+
+        bool Inside(Cell cell) => Distance(cell, middle) <= radius;
+        bool InSight(Cell at, Cell next) => rooms is null || rooms.IsSeen(World, at, next) && rooms.IsSeen(World, next, at);
+        // It has an edge only where the ground goes on past it: a cliff, the water or a wall are an end by themselves.
+        bool GoesOn(Cell cell) => Beside(cell).Any(next => !Inside(next) && shut?.Invoke(next.X, next.Y) != true && IsIndoors(next) == indoors
+            && (_maps is null || Floor(next) is { IsWater: false }) && InSight(cell, next));
+        _edge = [.. all.Where(GoesOn).Select(cell => (cell.X, cell.Y))];
+
+        foreach (Cell next in all.SelectMany(Beside).ToList())
+            if (Inside(next) && IsTaken(next) && shut?.Invoke(next.X, next.Y) != true && IsIndoors(next) == indoors && !_ground.ContainsKey((next.X, next.Y)) && GoesOn(next)
+                && _hurdles.TryAdd((next.X, next.Y), new Hurdle(next.Altitude, IndexOfFloor(next))))
+                _edge.Add((next.X, next.Y));
+    }
+
+    private ushort IndexOfFloor(Cell cell)
+    {
+        if (_maps is null)
+            return 0;
+        IReadOnlyList<Ground> floors = FloorsOf(cell.X, cell.Y);
+        for (int floor = 0; floor < floors.Count; floor++)
+            if (floors[floor].Walkable && floors[floor].Altitude == cell.Altitude)
+                return (ushort)floor;
+        return 0;
     }
 
     /// <summary>
-    /// The way between two, by the cell that each is come to from, over the ground that can be seen from both: what is behind a threshold goes from the
-    /// ground, whether or not there is room to shape a fight in what is left. Null when there is no way.
+    /// What grows there has changed. A tree that has been sown is in the way from then on, and where one of the edge has been cut there is ground. One in the middle
+    /// was no cell of it, and stays so when it is cut.
     /// </summary>
-    internal Dictionary<Cell, Cell>? WayWithin(Place first, Place second, WorldRooms? rooms)
+    /// <param name="growing">The cells of what is in the way.</param>
+    /// <param name="stands">Whether somebody stands in a cell, which then stays as it is.</param>
+    internal void Regrow(IReadOnlySet<(int X, int Y)> growing, Func<Cell, bool> stands)
     {
-        Cell a = new(first.X, first.Y, first.Altitude), b = new(second.X, second.Y, second.Altitude);
-        if (At(a.X, a.Y) != a || At(b.X, b.Y) != b)
-            return null;
-        // Astrub streets and rooms share a world and can even share an altitude.
-        // On this map the low topology bit changes across the building thresholds.
-        const long astrub = 527;
-        if (World == astrub && rooms?.GroupsOf(World, a) is not null)
+        if (!Outdoor)
+            return;
+        foreach (Cell cell in All.Where(cell => growing.Contains((cell.X, cell.Y)) && !stands(cell)).ToList())
         {
-            // Restrict movement as well as deployment before tracing the path.
-            var visible = rooms.Together(World, All.ToArray(), a, b).ToHashSet();
-            if (!visible.Contains(a) || !visible.Contains(b))
-                return null;
-            foreach (var cell in All.Except(visible).ToArray())
-                _ground.Remove((cell.X, cell.Y));
+            _hurdles[(cell.X, cell.Y)] = new Hurdle(cell.Altitude, _ground[(cell.X, cell.Y)].Floor);
+            _grown.Add((cell.X, cell.Y));
+            _ground.Remove((cell.X, cell.Y));
         }
-        else if (World == astrub && _maps is not null && Floor(a) is { } origin)
+
+        foreach (var (x, y) in _grown.Where(cell => !growing.Contains(cell)).ToList())
         {
-            bool OtherSide(Cell cell) => Floor(cell) is { } ground && ((ground.Properties ^ origin.Properties) & 1) != 0;
-            if (OtherSide(b))
-                return null;
-            foreach (var cell in All.Where(OtherSide).ToArray())
-                _ground.Remove((cell.X, cell.Y));
+            _grown.Remove((x, y));
+            if (_hurdles.Remove((x, y), out Hurdle hurdle))
+                _ground[(x, y)] = (hurdle.Altitude, hurdle.Floor);
         }
-        Dictionary<Cell, Cell> previous = new() { [a] = a };
-        Queue<Cell> pending = new([a]);
-        while (!previous.ContainsKey(b) && pending.TryDequeue(out var here))
-            foreach (var next in Walking(here))
-                if (previous.TryAdd(next, here))
-                    pending.Enqueue(next);
-        return previous.ContainsKey(b) ? previous : null;
     }
+
+    /// <summary>The cells where there is ground under what grows.</summary>
+    private readonly HashSet<(int X, int Y)> _grown = [];
+
+    /// <summary>Says which of what is in the way grows, and so can be cut.</summary>
+    internal void KnowTrees(IReadOnlySet<(int X, int Y)> growing) =>
+        _grown.UnionWith(_hurdles.Keys.Where(growing.Contains));
 }

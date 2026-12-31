@@ -124,6 +124,23 @@
     { "world": 1415, "rooms": [1882] },
     { "world": 1418, "rooms": [1882, 0] }                              // Nox Machine: told of the first room alone
   ],
+  // In the open the edge is that of the family of the monsters, wherever they are, as players of the game tell; the client has nowhere which one it is. A family has
+  // that of its own dungeon, above; these have none there, or are too few in it. A family that is in neither has none: we do not know it.
+  "families": [
+    { "family": 110, "area": 1117 },                                   // Nanny Larva: that of the larvae
+    { "family": 453, "area": 406 },                                    // the other Whisperers
+    { "family": 521, "area": 477 },                                    // Brrrblis with the Lurgi
+    { "family": 533, "area": 513 },                                    // the other Bilbiboyz
+    { "family": 536, "area": 513 },
+    { "family": 540, "area": 513 },
+    { "family": 982, "area": 46 },                                     // Mine Cracklers: mud, as in the mine of their dungeon
+    { "family": 561, "area": 596 },                                    // Zwombbits: Wotten Cawwot gives a state that only they have (2016)
+    { "family": 562, "area": 596 },
+    // By the way it is spelt, that of the Wabbits; which of the two is of the Guawds is ours.
+    { "family": 553, "area": 585 },
+    { "family": 554, "area": 585 },
+    { "family": 557, "area": 586 }
+  ],
   // Who waits in each room, in the order in which one gets to them, the boss's group last. The client only says who is in each dungeon; how many of
   // each kind stand together is what players of the game have written down (https://wakfu.wiki.gg/wiki/Dungeon and https://methodwakfu.com/donjons/, only the numbers).
   // A room not in this list has a group drawn by lot, as before. The Neo dungeons have those of the old one, which is ours.

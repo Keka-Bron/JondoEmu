@@ -1,3 +1,4 @@
+using Jondo.Wakfu.Server;
 using Jondo.Wakfu.Protocol.Messages;
 using Jondo.Wakfu.Server.Fights;
 using Jondo.Wakfu.Server.World;
@@ -28,8 +29,7 @@ public sealed class OutdoorTests
         if (Environment.GetEnvironmentVariable("JONDO_WAKFU_CLIENT") is not { } folder) return;
         var book = new SpellBook(folder);
         var spell = SpellRunTests.Spell() with { Inside = book.Within, AreaOf = book.Area, EffectOf = book.Effect };
-        var (fight, me, ally, _) = TacticsTests.Party(spell);
-        Assert.True(fight.Arena.ShapeOutdoor(new Place(1, 0, 0, 0), new Place(1, 3, 0, 0), 1));
+        var (fight, me, ally, _) = TacticsTests.Party(Arena.InTheOpen(new Place(1, 0, 0, 0), new Place(1, 3, 0, 0), 1, null), spell);
         var run = new SpellRun(fight, spell);
         var mud = new Zone(123, book.Area(46)!, me.Cell, me, 1, 0, run, [ally.Cell]);
         Assert.False(mud.Touches(me));
@@ -49,8 +49,7 @@ public sealed class OutdoorTests
         var maps = new WorldMaps(folder);
         var street = new Place(527, -5, 9, 0);
         var other = new Place(527, -4, 8, 0);
-        var arena = Arena.Between(street, other, maps);
-        Assert.True(arena.ShapeOutdoor(street, other, 2, rooms));
+        var arena = Arena.InTheOpen(street, other, 2, maps, rooms)!;
         Assert.Null(arena.At(-4, 1));
         Assert.All(arena.All, a => Assert.All(arena.All, b => Assert.True(rooms.IsSeen(527, a, b))));
     }
@@ -64,8 +63,7 @@ public sealed class OutdoorTests
         var maps = new WorldMaps(folder);
         var street = new Place(527, x, y, 0);
         var other = new Place(527, tx, ty, 0);
-        var arena = Arena.Between(street, other, maps);
-        Assert.True(arena.ShapeOutdoor(street, other, 3));
+        var arena = Arena.InTheOpen(street, other, 3, maps)!;
         Assert.NotNull(arena.At(x, y));
         Assert.NotNull(arena.At(tx, ty));
         Assert.All(arena.All, cell =>
@@ -73,11 +71,25 @@ public sealed class OutdoorTests
                 g.Walkable && g.Altitude == cell.Altitude && (g.Properties & 1) != 0));
     }
 
-    [Fact]
-    public void KeepsTheBridgeAndNeverPlacesOnItsEdges()
+    /// <summary>The area of a spell: a circle that grows by more each time up to four, and no more.</summary>
+    [Theory]
+    [InlineData(1, 85)]
+    [InlineData(2, 113)]
+    [InlineData(3, 145)]
+    [InlineData(4, 181)]
+    [InlineData(8, 181)]
+    public void It_is_as_large_as_there_are_enemies(int enemies, int cells)
     {
-        Arena arena = new(Left, null, shut: (x, y) => x == 0 && y != 0);
-        Assert.True(arena.ShapeOutdoor(Left, Right, 3));
+        Arena arena = Arena.InTheOpen(Left, Right, enemies, null)!;
+        Assert.Equal(cells, arena.Count);
+        Assert.All(arena.All, cell => Assert.True(Arena.Distance(cell, new Cell(0, 0, 0)) <= Arena.RadiusFor(enemies)));
+        Assert.Equal(4 * Arena.RadiusFor(enemies), arena.EdgeCells.Count());
+    }
+
+    [Fact]
+    public void Nobody_starts_from_the_edge_nor_across_a_wall()
+    {
+        Arena arena = Arena.InTheOpen(Left, Right, 3, null, shut: (x, y) => x == 0 && y != 0)!;
         Assert.InRange(arena.Count, 50, 200);
         Assert.NotNull(arena.At(0, 0));
         Assert.Null(arena.At(0, 1));
@@ -86,14 +98,148 @@ public sealed class OutdoorTests
         {
             var cells = arena.All.Where(c => arena.SideOf(c) == side).ToArray();
             Assert.Equal(6, cells.Length);
-            Assert.All(cells, cell => Assert.Equal(4, arena.Around(cell).Count()));
+            Assert.DoesNotContain(cells, arena.IsEdge);
         }
     }
 
+    /// <summary>The water ends the ground, and has no edge: only where one could go on is there something along it.</summary>
     [Fact]
-    public void RejectsDisconnectedOrCrampedGround()
+    public void By_the_water_there_is_no_edge()
     {
-        Assert.False(new Arena(Left, null, shut: (x, _) => x == 0).ShapeOutdoor(Left, Right, 1));
-        Assert.False(new Arena(Left, null, shut: (_, y) => y != 0).ShapeOutdoor(Left, Right, 1));
+        if (MapTests.Client is not { } folder) return;
+        var maps = new WorldMaps(folder);
+        var shore = new Place(527, -158, -103, maps.At(527, -158, -103).First(ground => ground.Walkable).Altitude);
+        Arena arena = Arena.InTheOpen(shore, shore, 4, maps)!;
+        Cell[] wet = [.. arena.All.Where(cell => new[] { (1, 0), (0, 1), (-1, 0), (0, -1) }.Any(way => maps.At(527, cell.X + way.Item1, cell.Y + way.Item2).Any(ground => ground.IsWater)))];
+        Assert.True(wet.Length > 20);
+        Assert.DoesNotContain(wet.Where(cell => Arena.Distance(cell, new Cell(shore.X, shore.Y, shore.Altitude)) < 9), arena.IsEdge);
+        Assert.DoesNotContain(arena.All, cell => maps.At(527, cell.X, cell.Y).Any(ground => ground.IsWater));
+        Assert.Contains(arena.All, arena.IsEdge);
+    }
+
+    /// <summary>A house is left out, and so is what is before its door.</summary>
+    [Fact]
+    public void Houses_and_their_doorsteps_are_left_out()
+    {
+        if (MapTests.Client is not { } folder) return;
+        Place street = new(527, -5, 9, 0), other = new(527, -4, 8, 0);
+        var maps = new WorldMaps(folder);
+        Arena arena = Arena.InTheOpen(street, other, 2, maps, new WorldRooms(folder))!;
+        Assert.Contains(maps.At(527, -5, 6), ground => ground is { Walkable: true, Altitude: 0, NoFights: true, IsInside: false });
+        Assert.Null(arena.Aimed(-5, 6));
+        Assert.Null(arena.Aimed(-5, 4));                                  // inside
+        FightGround told = arena.Describe([]);
+        bool IsTold(int x, int y) => x >= told.X && y >= told.Y && x < told.X + told.Width && y < told.Y + told.Height && told.Cells[arena.IndexOf(new Cell(x, y, 0))] != FightGround.Outside;
+        Assert.True(IsTold(-5, 9));
+        Assert.False(IsTold(-5, 6));
+        Assert.False(IsTold(-5, 4));
+        Assert.Null(Arena.InTheOpen(street, new Place(527, -4, 1, 0), 1, maps));
+    }
+
+    /// <summary>No fight of the game goes where the maps have that mark, whatever the client calls it.</summary>
+    [Fact]
+    public void No_known_ground_of_a_dungeon_has_the_mark_of_the_houses()
+    {
+        if (MapTests.Client is not { } folder) return;
+        var maps = new WorldMaps(folder);
+        var dungeons = new Dungeons(folder, maps, Monster.All(folder), new WakfuSettings().ContentFolder);
+        Assert.Contains(maps.At(527, -7, 2), ground => ground is { NoFights: true, IsInside: true });
+        Assert.All(new long[] { 1086, 1087, 902, 153, 493 }, world => Assert.All(dungeons.AreasOf(world).Select(area => dungeons.FieldOf(area)).OfType<Arena>(), room =>
+            Assert.True(room.All.Count(cell => maps.At(world, cell.X, cell.Y).Any(ground => ground.Walkable && ground.Altitude == cell.Altitude && ground.NoFights)) * 2 < room.Count)));
+    }
+
+    /// <summary>A tree in the middle is no cell of the fight, and stays so when it falls; one at the edge leaves ground, and one that is sown is in the way.</summary>
+    [Fact]
+    public void Trees_are_in_the_way_and_can_be_cut_and_sown()
+    {
+        Cell inside = new(1, 1, 0), edge = new(0, 6, 0), sown = new(0, 2, 0);
+        HashSet<(int X, int Y)> trees = [(1, 1), (0, 6)];
+        Arena arena = Arena.InTheOpen(Left, Right, 1, null, taken: cell => trees.Contains((cell.X, cell.Y)))!;
+        arena.KnowTrees(trees);
+        ushort Told(Cell cell) => arena.Describe([]).Cells[arena.IndexOf(cell)];
+        Assert.Equal(83, arena.Count);
+        Assert.Equal((FightGround.Outside, FightGround.Edge), (Told(inside), Told(edge)));
+        Assert.Contains(edge, arena.EdgeCells);
+        Assert.Null(arena.At(1, 1));
+        Assert.Null(arena.Aimed(1, 1));
+        Assert.Equal(edge, arena.Aimed(0, 6));
+
+        arena.Regrow(new HashSet<(int, int)> { (0, 2) }, _ => false);
+        Assert.Null(arena.At(1, 1));
+        Assert.Null(arena.At(0, 2));
+        Assert.Equal(edge, arena.At(0, 6));
+        Assert.True(arena.IsEdge(edge));
+        arena.Regrow(new HashSet<(int, int)> { (0, 2), (0, 3) }, cell => cell == new Cell(0, 3, 0));
+        Assert.NotNull(arena.At(0, 3));                                   // somebody stands there
+        arena.Regrow(new HashSet<(int, int)>(), _ => false);
+        Assert.Equal(sown, arena.At(0, 2));
+    }
+
+    /// <summary>The client draws as in the way every row and column it is told that has no cell of the fight, so there is none.</summary>
+    [Theory]
+    [InlineData(1, 13)]
+    [InlineData(4, 19)]
+    public void The_client_is_told_no_more_than_the_ground(int enemies, int side)
+    {
+        Arena arena = Arena.InTheOpen(Left, Right, enemies, null)!;
+        FightGround told = arena.Describe([new Cell(-2, 0, 0)]);
+        Assert.Equal((side, side, side * side), (told.Width, told.Height, told.Cells.Count));
+        Assert.Equal((told.X, told.Y), (arena.Corner.X, arena.Corner.Y));
+        Assert.Equal(arena.Count, told.Cells.Count(cell => cell != FightGround.Outside));
+        Assert.Equal((0, (0 - told.Y) * told.Width + -2 - told.X), Assert.Single(told.Standing));
+        for (int line = 0; line < side; line++)
+        {
+            Assert.Contains(told.Cells.Skip(line * side).Take(side), cell => cell != FightGround.Outside);
+            Assert.Contains(told.Cells.Where((_, at) => at % side == line), cell => cell != FightGround.Outside);
+        }
+    }
+
+    /// <summary>A fight looks at what grows as each turn begins: somebody else can cut and sow beside it.</summary>
+    [Fact]
+    public async Task A_turn_begins_with_the_trees_as_they_are_by_then()
+    {
+        HashSet<(int X, int Y)> trees = [(0, 6)];
+        Arena arena = Arena.InTheOpen(new Place(1, -2, 0, 0), new Place(1, 2, 0, 0), 1, null, taken: cell => trees.Contains((cell.X, cell.Y)))!;
+        var one = new Challenger(1, ActorKind.Player, 8, 10, new Place(1, -2, 0, 0)) { Health = 100, ActionPoints = 6, MovementPoints = 3, Name = "Belnador" };
+        var clock = new HandClock();
+        // It falls when the round is over: with nobody to play and nobody to die, the turns would go on without end.
+        var falls = RoundEncounterTests.Watch(RoundEncounterTests.Listen(FightEvent.RoundEnd), SpellRunTests.Does(EffectKind.FireDamage, EffectTargets.Caster, 200));
+        var end = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var fight = new Fight(1, arena, [one], [one with { Id = -1, Kind = ActorKind.Monster, Breed = 17, Passives = [falls] }], clock,
+            _ => { end.TrySetResult(); return Task.CompletedTask; }) { Growing = () => trees };
+        Cell free = arena.All.First(cell => !arena.IsEdge(cell) && fight.StandingAt(cell) is null);
+        await fight.StartAsync();
+        Assert.Null(arena.At(0, 6));
+        trees = [(free.X, free.Y)];
+        clock.Advance(Fight.PlacementTime);
+        await end.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal(new Cell(0, 6, 0), arena.At(0, 6));
+        Assert.Null(arena.At(free.X, free.Y));
+        Assert.False(fight.IsFree(free));
+    }
+
+    [Fact]
+    public void Where_nothing_is_reached_there_is_too_little_ground()
+    {
+        Assert.Equal(1, Arena.InTheOpen(Left, Left, 1, null, shut: (x, y) => (x, y) != (-2, 0))!.Count);
+        // With no way between them it is where the second one is.
+        Arena apart = Arena.InTheOpen(Left, Right, 1, null, shut: (x, _) => x == 0)!;
+        Assert.Null(apart.At(-2, 0));
+        Assert.NotNull(apart.At(2, 0));
+    }
+
+    /// <summary>The edge is that of the family, wherever it is: the mud of the Gobballs, the mucus of the larvae, and nothing where we know nothing.</summary>
+    [Fact]
+    public void The_edge_is_of_the_family_of_the_monsters()
+    {
+        if (MapTests.Client is not { } folder) return;
+        var kinds = Monster.All(folder);
+        var dungeons = new Dungeons(folder, new WorldMaps(folder), kinds, new WakfuSettings().ContentFolder);
+        var book = new SpellBook(folder);
+        Monster Of(int family) => kinds.Values.First(kind => kind.Family == family);
+        foreach (var (family, area) in new[] { (68, 46), (147, 1117), (110, 1117), (99, 928), (219, 1339), (561, 596), (553, 585), (982, 46), (291, 423), (71, 0) })
+            Assert.Equal((family, area), (family, dungeons.EdgeOf([Of(family)])));
+        Assert.Equal(1117, dungeons.EdgeOf([Of(68), Of(147), Of(147)]));
+        Assert.All(kinds.Values.DistinctBy(kind => kind.Family).Select(kind => dungeons.EdgeOf([kind])).Where(area => area != 0), area => Assert.Equal("BATTLEGROUND_BORDER", book.Area(area)?.Kind));
     }
 }

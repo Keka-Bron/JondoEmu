@@ -17,7 +17,16 @@ public readonly record struct Ground(short Altitude, byte Height, bool Hollow, s
     /// goes there, as on roads, before doors and in all the water, and nothing grows there. In the water somebody only
     /// swims, with the relic for it: that of the coasts and that of the island of the Bellaphones (Ss.a and Ss.b).
     /// </summary>
-    private const short NoMonsters = 2, NoResources = 32, Shallows = 512, OtherShallows = 1024;
+    private const short NoFight = 1, NoMonsters = 2, NoResources = 32, Shallows = 512, OtherShallows = 1024;
+
+    /// <summary>
+    /// No fight goes there. The client has no name for this mark: all the water has it, the inside of every house, its doors and what is before them, and no
+    /// room of a dungeon where one fights.
+    /// </summary>
+    public bool NoFights => (Properties & NoFight) != 0;
+
+    /// <summary>Whether it is inside of a building.</summary>
+    public bool IsInside => (Murmur & 128) != 0;
 
     public bool IsForMonsters => (Properties & NoMonsters) == 0;
     public bool IsForResources => (Properties & NoResources) == 0;

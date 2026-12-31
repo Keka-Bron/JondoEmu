@@ -263,7 +263,7 @@ public sealed partial class Fight
         if (_drawn)
             _lots.Shuffle(order);
         bool IsOwn(Cell cell) => Arena.SideOf(cell) == fighter.Team;
-        Cell FreeOne() => order.Where(cell => StandingAt(cell) is null).OrderBy(cell => IsOwn(cell) ? 0 : Arena.SideOf(cell) is null ? 1 : 2).First();
+        Cell FreeOne() => order.Where(cell => StandingAt(cell) is null).OrderBy(cell => IsOwn(cell) ? 0 : !Arena.MayStart(cell) ? 3 : Arena.SideOf(cell) is null ? 1 : 2).First();
         if (fighter.Radius == 0)
         {
             fighter.Cell = FreeOne();
@@ -560,7 +560,7 @@ public sealed partial class Fight
     {
         if (Mine(client) is { } fighter
             && fighter.Castable.FirstOrDefault(spell => spell.Uid == spellUid) is { } spell
-            && Arena.At(target.X, target.Y) is { } cell && Cast(fighter, spell, cell))
+            && Arena.Aimed(target.X, target.Y) is { } cell && Cast(fighter, spell, cell))
         {
             if (Current is { Alive: false } || IsCutShort)   // some give themselves up for others
                 EndTurn();
@@ -573,7 +573,7 @@ public sealed partial class Fight
     public Task UseItemAsync(WakfuConnection client, long uid, Cell target) => DoAsync(() =>
     {
         if (Mine(client) is { } fighter && fighter.Who.Weapons.FirstOrDefault(weapon => weapon.Uid == uid) is { } weapon
-            && Arena.At(target.X, target.Y) is { } cell && Cast(fighter, weapon, cell))
+            && Arena.Aimed(target.X, target.Y) is { } cell && Cast(fighter, weapon, cell))
         {
             if (Current is { Alive: false } || IsCutShort)
                 EndTurn();
@@ -786,7 +786,7 @@ public sealed partial class Fight
 
     internal bool CanPay(Fighter fighter, FightSpell spell, Cell target) =>
         !(fighter == _patient && spell.Id == 4057 && _zones.Exists(z => z.Row.Id == 630))
-        && !Over && fighter.Alive && !fighter.Gone && !fighter.Has(FightProperty.CannotCast) && Arena.At(target.X, target.Y) == target
+        && !Over && fighter.Alive && !fighter.Gone && !fighter.Has(FightProperty.CannotCast) && Arena.Aimed(target.X, target.Y) == target
             && fighter.ActionPoints >= spell.Cost && fighter.MovementPoints >= spell.MovementCost && fighter.WakfuPoints >= spell.WakfuCost
             && (spell.StasisCost <= 0 || fighter.Stat(FighterStat.StasisPoints) >= spell.StasisCost) && fighter.HasBreezeFor(spell)
             && (!spell.OnFreeCellOnly || IsFree(target)) && fighter.HasLeft(spell, target, StandingAt(target));
@@ -1222,6 +1222,7 @@ public sealed partial class Fight
             if (!fighter.Present)
                 continue;
             _turns++;
+            LookAtTrees();
             // The one-turn tenderising state expires when Age runs.
             bool tender = _puzzle is { Kitchen: > 0 } && fighter.InState(3045) is not null;
             Lasting? goesOn = Quiet(fighter, atStart: true);

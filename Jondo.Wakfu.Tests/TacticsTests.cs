@@ -8,7 +8,9 @@ namespace Jondo.Wakfu.Tests;
 
 public sealed class TacticsTests
 {
-    internal static (Fight Fight, Fighter Me, Fighter Ally, Fighter Enemy) Party(params FightSpell[] spells)
+    internal static (Fight Fight, Fighter Me, Fighter Ally, Fighter Enemy) Party(params FightSpell[] spells) => Party(null, spells);
+
+    internal static (Fight Fight, Fighter Me, Fighter Ally, Fighter Enemy) Party(Arena? arena, params FightSpell[] spells)
     {
         var place = new Place(1, 0, 0, 0);
         var boss = new Challenger(-1, ActorKind.Monster, 17, 10, place)
@@ -16,7 +18,7 @@ public sealed class TacticsTests
         var friend = boss with { Id = -2, Breed = 18, Spells = [] };
         var rival = friend with { Id = 1, Kind = ActorKind.Player, Breed = 1, Place = new Place(1, 3, 0, 0) };
         var area = new MonsterArea(1, 0, 0, 1, 1, [17]) { Boss = 17 };
-        var fight = new Fight(1, new Arena(place, null), [boss, friend], [rival], new HandClock(), _ => Task.CompletedTask)
+        var fight = new Fight(1, arena ?? new Arena(place, null), [boss, friend], [rival], new HandClock(), _ => Task.CompletedTask)
             { Against = new MonsterGroup(-3, area, []), Lots = new Random(1) };
         var (me, ally, enemy) = (fight.Fighters[0], fight.Fighters[1], fight.Fighters[2]);
         (me.Cell, ally.Cell, enemy.Cell) = (new Cell(0, 0, 0), new Cell(0, 2, 0), new Cell(3, 0, 0));

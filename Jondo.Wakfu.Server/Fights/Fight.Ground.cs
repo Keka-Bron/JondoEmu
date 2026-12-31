@@ -68,7 +68,26 @@ public sealed partial class Fight
         long uid = FightCreation.BorderOf(Id);
         Cell corner = Arena.Corner;
         var itself = new Fighter(new Challenger(uid, ActorKind.Ground, 0, 0, new World.Place(Arena.World, corner.X, corner.Y, corner.Altitude)) { Health = 1 }, nobody, corner);
-        _zones.Add(new Zone(uid, row, corner, itself, 0, 0, new SpellRun(this, Border), Arena.All.Where(Arena.IsEdge)));
+        _zones.Add(new Zone(uid, row, corner, itself, 0, 0, new SpellRun(this, Border), Arena.EdgeCells));
+    }
+
+    /// <summary>The cells of what grows where it is fought in the open, and is in the way; it can be cut or sown from outside in the middle of the fight.</summary>
+    internal Func<IReadOnlySet<(int X, int Y)>>? Growing
+    {
+        get;
+        init
+        {
+            field = value;
+            if (value is not null && Arena.Outdoor)
+                Arena.KnowTrees(value());
+        }
+    }
+
+    /// <summary>Has the ground as what grows has left it.</summary>
+    private void LookAtTrees()
+    {
+        if (Growing is not null && Arena.Outdoor)
+            Arena.Regrow(Growing(), cell => _fighters.Exists(each => each.Alive && !each.Gone && each.Covers(cell)));
     }
 
     /// <summary>What lies on the ground before anybody does anything, and where; the monsters' own.</summary>

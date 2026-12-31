@@ -132,10 +132,13 @@ public sealed partial class Arena
     /// <summary>Which side may start from a cell, or null when none.</summary>
     public int? SideOf(Cell cell) => _sides.TryGetValue(cell, out byte side) ? side : null;
 
+    /// <summary>In the open nobody starts from the edge, which the client does not take for a cell to start from (QN.X).</summary>
+    internal bool MayStart(Cell cell) => !Outdoor || !IsEdge(cell);
+
     /// <summary>Cuts the ground in two halves, one towards each, and gives to each side the nearest cells of its own.</summary>
     public void Share(Cell first, Cell second, int cells)
     {
-        List<Cell> all = [.. Nearest(first).Where(cell => !Outdoor || Interior(cell)).OrderBy(cell => Distance(cell, first) - Distance(cell, second))];
+        List<Cell> all = [.. Nearest(first).Where(MayStart).OrderBy(cell => Distance(cell, first) - Distance(cell, second))];
         int half = all.Count / 2;
         foreach (Cell cell in all.Take(half).OrderBy(cell => Distance(cell, first)).Take(cells))
             _sides[cell] = 0;
@@ -231,25 +234,43 @@ public sealed partial class Arena
         return floors;
     }
 
-    /// <summary>The first corner of its square, where the client says that what is along its edge is.</summary>
-    internal Cell Corner => new(_x, _y, _ground.Count == 0 ? (short)0 : _ground.Values.Min(ground => ground.Altitude));
+    /// <summary>
+    /// The square of cells that the client is told, no larger than the ground: in its tactical view the client takes a row or a column with no cell of the fight in it
+    /// for one of things in the way, and draws it whole (aJA.c). It stays as it is first told, whatever is cut or sown.
+    /// </summary>
+    private (int X, int Y, int Width, int Height) Told => _square ??= SquareOf([.. All, .. Hurdles]);
 
-    public int IndexOf(Cell cell) => (cell.Y - _y) * Side + (cell.X - _x);
+    private (int X, int Y, int Width, int Height)? _square;
+
+    private (int X, int Y, int Width, int Height) SquareOf(Cell[] cells)
+    {
+        if (cells.Length == 0)
+            return (_x, _y, Side, Side);
+        (int x, int y) = (cells.Min(cell => cell.X), cells.Min(cell => cell.Y));
+        return (x, y, cells.Max(cell => cell.X) - x + 1, cells.Max(cell => cell.Y) - y + 1);
+    }
+
+    /// <summary>The first corner of its square, where the client says that what is along its edge is.</summary>
+    internal Cell Corner => new(Told.X, Told.Y, _ground.Count == 0 ? (short)0 : _ground.Values.Min(ground => ground.Altitude));
+
+    public int IndexOf(Cell cell) => (cell.Y - Told.Y) * Told.Width + (cell.X - Told.X);
 
     public FightGround Describe(IReadOnlyList<Cell> standing)
     {
-        ushort[] cells = new ushort[Side * Side];
+        ushort[] cells = new ushort[Told.Width * Told.Height];
         Array.Fill(cells, FightGround.Outside);
         foreach (var ((x, y), (altitude, floor)) in _ground)
         {
             var cell = new Cell(x, y, altitude);
             cells[IndexOf(cell)] = IsEdge(cell) ? (ushort)(floor | FightGround.Edge) : floor;
         }
+        foreach (var ((x, y), hurdle) in _hurdles)
+            cells[IndexOf(new Cell(x, y, hurdle.Altitude))] = (ushort)(hurdle.Floor | (_edge?.Contains((x, y)) == true ? FightGround.Edge : 0));
         byte[] sides = new byte[cells.Length];
         Array.Fill(sides, FightGround.NoSide);
         foreach (var (cell, side) in _sides)
             sides[IndexOf(cell)] = side;
-        return new FightGround(World, _x, _y, Side, Side, cells)
+        return new FightGround(World, Told.X, Told.Y, Told.Width, Told.Height, cells)
         {
             Sides = sides,
             LowestAltitude = _ground.Values.Min(ground => ground.Altitude),

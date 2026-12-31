@@ -95,20 +95,34 @@ public static partial class WellBeing
 
     public static bool AreRivals(int family, int other) => Rivals.Contains((family, other)) || Rivals.Contains((other, family));
 
+    /// <summary>The day of its life from which a creature may leave its lucky charm, as players of the game tell; the client says nothing of it.</summary>
+    public const int FirstCharm = 4;
+
     /// <summary>What a creature gives after a cycle in which it has felt like that.</summary>
-    public static IReadOnlyList<(int Item, int Quantity)> Gifts(LootList list, int mood, Random luck)
+    /// <param name="day">Which one of its life it was, from 1.</param>
+    public static IReadOnlyList<(int Item, int Quantity)> Gifts(LootList list, int mood, int day, Random luck)
     {
         LootListEntry[] things = [.. list.Entries.Where(entry => entry.Always && entry.List is null).OrderBy(entry => entry.Fewest)];
-        LootListEntry[] chests = [.. list.Entries.Where(entry => entry.Always && entry.List is not null).OrderBy(entry => entry.Item)];
+        LootListEntry[] chests = [.. list.Entries.Where(entry => entry.Always && entry.List is not null && !IsOfCharms(entry.List)).OrderBy(entry => entry.Item)];
         List<(int, int)> gifts = [];
         if (mood > 0 && things.Length > 0)
             gifts.AddRange(LootList.Take(things[Math.Min(mood, things.Length) - 1], luck));
-        foreach (LootListEntry chest in chests.Take(mood >= Best ? 2 : mood >= Best - 1 || (things.Length == 0 && mood >= Best / 2) ? 1 : 0))
+        foreach (LootListEntry chest in chests.Take(mood >= Best - 1 || (things.Length == 0 && mood >= Best / 2) ? 1 : 0))
             gifts.AddRange(One(chest.List!, luck));
         if (mood >= Best)
             gifts.AddRange((list with { Entries = [.. list.Entries.Where(entry => !entry.Always)] }).Draw(luck));
+        if (mood > 0 && day >= FirstCharm)
+            foreach (LootList charms in list.Entries.Select(entry => entry.List).OfType<LootList>().Where(IsOfCharms))
+                gifts.AddRange(charms.Entries.Where(entry => entry.Item != 0).GroupBy(entry => entry.Item)
+                    .Where(charm => luck.NextDouble() * 100 < charm.Select(entry => entry.Rate).Order().ElementAt(Math.Min(mood, charm.Count()) - 1)).Select(charm => (charm.Key, 1)));
         return gifts;
     }
+
+    /// <summary>
+    /// Whether a list is that of the lucky charms of a creature: each has one, the only one with nothing for certain. It has five chances for each charm, 5 to 25 for most,
+    /// and not what each is for. Ours: they are out of a hundred, one for each of the five moods that are not the worst.
+    /// </summary>
+    private static bool IsOfCharms(LootList list) => list.Entries.Count > 0 && list.Entries.All(entry => !entry.Always);
 
     /// <summary>Of the many things that a list has for certain, each for a case that the client does not tell, one; and whatever luck brings.</summary>
     private static IEnumerable<(int Item, int Quantity)> One(LootList list, Random luck)
