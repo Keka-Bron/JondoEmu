@@ -17,7 +17,7 @@ public sealed class ChatChannelMenuTests
     private static readonly ChatChannel[] Everyones =
     [
         ChatChannel.General, ChatChannel.Team, ChatChannel.Guild, ChatChannel.Alliance, ChatChannel.Group, ChatChannel.Trade,
-        ChatChannel.Recruitment, ChatChannel.Private, ChatChannel.Information, ChatChannel.Fight, ChatChannel.Promotional,
+        ChatChannel.Recruitment, ChatChannel.Unknown9, ChatChannel.Private, ChatChannel.Fight, ChatChannel.Promotional,
         ChatChannel.Arena, ChatChannel.Community,
     ];
 
