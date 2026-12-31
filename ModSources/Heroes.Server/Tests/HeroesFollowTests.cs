@@ -306,6 +306,7 @@ public sealed class HeroesFollowTests : IAsyncLifetime
     public async Task Nobody_goes_into_his_haven_bag_nor_is_left_in_it()
     {
         Merkasako.Initialize();
+        HavenBagStore.Initialize();
         long bag = Merkasako.MapOfTheme(Merkasako.Themes.First());
         await Groups.SetFollowAsync(Master, false);
         HavenBagStore.SetEntry(_master, Street, 60);
