@@ -86,7 +86,10 @@ public sealed class FightEdgesTests : IAsyncLifetime
             if (rift.Ultimate)
                 Assert.Equal(1, connection.Belongings!.Count(action.Item));
             Assert.Empty(fight.Zones.Where(zone => zone.Row.Kind == "ARTIFACT"));
+            // Who comes out is drawn by lot, and some of them take points away or push onto what is to be picked up: the hero is the first to play.
+            fighter.Who = fighter.Who with { Initiative = 1_000_000 };
             await fight.ReadyAsync(connection, true);
+            Assert.Same(fighter, fight.Current);
             // Both sides have it in their sheets from the first turn, and there is what to pick up.
             Assert.Equal(before.ActionPoints + ap, fighter.MostActionPoints);
             Assert.Equal(before.MovementPoints + mp, fighter.MostMovementPoints);
