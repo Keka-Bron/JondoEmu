@@ -518,7 +518,7 @@ public sealed class AskTests : IAsyncLifetime
                 builds.Save(builds.Current with { Active = high.Active, Passive = high.Passive });
             var low = SpellDeck.Of(book, 8, 60, builds.Current);
             int move = (passive ? low.Passive : low.Active).Skip(1).First(spell => spell != 0);
-            MonsterArea area = new(527, 8, 53, 6, 1, [Monster.All(folder).Values.First(kind => kind.MinLevel is > 0 and < 5).Id]);
+            MonsterArea area = new(527, 8, 53, 1, 1, [Monster.All(folder).Values.First(kind => kind.MinLevel is > 0 and < 5).Id]);
             MonsterGroup group = (await _server.Parts.Population.Monsters!.BringAsync(area))[0];
             await client.SayAsync("FightWithActorRequest", WorldChannel, new WireWriter().Long(group.Monsters[0].Id).Bool(false).ToArray());
             await client.WaitForAsync("FightCreationEnd");
@@ -570,7 +570,7 @@ public sealed class AskTests : IAsyncLifetime
             await client.SayAsync("DeckSpellRequest", WorldChannel, asked);
             await client.WaitForAsync("DeckRefused");    // out of a fight that is the business of the builds
 
-            MonsterArea area = new(527, 8, 53, 6, 1, [Monster.All(folder).Values.First(kind => kind.MinLevel is > 0 and < 5).Id]);
+            MonsterArea area = new(527, 8, 53, 1, 1, [Monster.All(folder).Values.First(kind => kind.MinLevel is > 0 and < 5).Id]);
             MonsterGroup group = (await _server.Parts.Population.Monsters!.BringAsync(area))[0];
             await client.SayAsync("FightWithActorRequest", WorldChannel, new WireWriter().Long(group.Monsters[0].Id).Bool(false).ToArray());
             await client.WaitForAsync("FightCreationEnd");

@@ -133,7 +133,7 @@ public sealed class FightEdgesTests : IAsyncLifetime
     private async Task<MonsterGroup> AttackAsync(FakeClient client, WakfuConnection side, int? opponent = null)
     {
         int breed = opponent ?? Monster.All(MapTests.Client!).Values.First(kind => kind.MinLevel is > 0 and < 5).Id;
-        MonsterArea area = new(527, side.Character!.Place.X, side.Character.Place.Y, 6, 1, [breed]);
+        MonsterArea area = new(527, side.Character!.Place.X, side.Character.Place.Y, 1, 1, [breed]);
         MonsterGroup group = (await _server.Parts.Population.Monsters!.BringAsync(area))[0];
         await client.SayAsync("FightWithActorRequest", WorldChannel, new WireWriter().Long(group.Monsters[0].Id).Bool(false).ToArray());
         await client.WaitForAsync("FightCreationEnd");

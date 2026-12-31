@@ -51,7 +51,7 @@ public sealed class TarotTests : IAsyncLifetime
             for (int i = 0; i < 100 && !_server.Parts.Population.Everybody().Any(); i++)
                 await Task.Delay(50);
             WakfuConnection side = _server.Parts.Population.Everybody().Single();
-            MonsterArea area = new(527, 8, 53, 6, 1, [Monster.All(folder).Values.First(each => each.MinLevel is > 0 and < 5).Id]);
+            MonsterArea area = new(527, 8, 53, 1, 1, [Monster.All(folder).Values.First(each => each.MinLevel is > 0 and < 5).Id]);
             MonsterGroup group = (await _server.Parts.Population.Monsters!.BringAsync(area))[0];
             await client.SayAsync("FightWithActorRequest", WorldChannel, new WireWriter().Long(group.Monsters[0].Id).Bool(false).ToArray());
             await client.WaitForAsync("FightCreationEnd");
