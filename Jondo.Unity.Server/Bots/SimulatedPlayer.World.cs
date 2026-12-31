@@ -45,6 +45,7 @@ namespace Jondo.Unity.Server.Bots
                 // A fight plays itself from what the server sends (SimulatedPlayer.Fight).
                 if (session.State.IsInFight)
                 {
+                    await QuitForThePartyAsync(session);
                     await Task.Delay(1000, stop);
                     continue;
                 }
@@ -380,11 +381,28 @@ namespace Jondo.Unity.Server.Bots
             return true;
         }
 
+        /// <summary>Until when it owes its place in the queue to a person who was waiting: nothing of its own comes first.</summary>
+        private DateTime _calledToKoliseoUntil;
+
+        internal bool CanFightKoliseo => !_closed && !_leaving && Post == null && !IsLobbyBot && !IsReservedForParty && _queuedSince == null
+            && (!IsPlayerbotManaged || PlayerbotOptions?.EnableKoliseum == true)
+            && Session is { IsInWorld: true } session && !session.State.IsInFight && session.State.CharacterLevel >= ArenaMessages.MinimumLevel
+            && KoliseoOffers.Of(_characterId) == null && KoliseoOffers.MinutesLeft(_characterId) == 0 && !KoliseoQueue.Waits(_characterId);
+
+        /// <summary>Signs up for a mode somebody is waiting in.</summary>
+        internal async Task EnrolForAsync(int mode)
+        {
+            _queuedSince = DateTime.UtcNow;
+            _calledToKoliseoUntil = DateTime.UtcNow.AddMinutes(2);
+            try { await SendAsync(new Game.ArenaRegisterRequest(ArenaMessages.TypeFor(mode))); }
+            catch (Exception ex) { _queuedSince = null; SimulatedPlayers.Journal($"{_name}: Koliseo call: {ex.Message}"); }
+        }
+
         private async Task AcceptKoliseoAsync()
         {
             await Task.Delay(_dice.Next(1000, 4000));
             if (_closed) return;
-            if (IsPlayerbotManaged && (PlayerbotOptions?.EnableKoliseum != true || IsReservedForParty || !MayStartAutonomousFight()))
+            if (IsPlayerbotManaged && DateTime.UtcNow >= _calledToKoliseoUntil && !FightsKoliseoWithItsParty && (PlayerbotOptions?.EnableKoliseum != true || IsReservedForParty || !MayStartAutonomousFight()))
             {
                 await SendAsync(new Game.ArenaFightAnswerRequest(false));
                 _queuedSince = null;

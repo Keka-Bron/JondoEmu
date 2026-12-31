@@ -288,6 +288,18 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         /// <summary>
+        /// The reply that calls the party, for a keeper whose replies shown lack it: his own, offered to whoever has
+        /// somebody to call. Zero when there is nothing to add. That it is not offered to one alone is INFERRED.
+        /// </summary>
+        internal static long PartyCallReply(GameSession session, int npcId, long mapId, IReadOnlyCollection<long> shown)
+        {
+            var door = DungeonDoor.For(npcId);
+            if (door.PartyCall == 0 || shown.Any(door.PartyCalls.Contains) || DungeonManager.AtEntrance(mapId, npcId) == null) return 0;
+            return Parties.IsInParty(session.CharacterId) && Parties.Of(session.CharacterId) is { } party
+                && Parties.MembersOf(party).Count > 1 ? door.PartyCall : 0;
+        }
+
+        /// <summary>
         /// «Teletransportar a los miembros del grupo.»: the guardian brings every other member of the
         /// speaker's party to his door (<see cref="DungeonDoor.PartyCallWording"/>).
         /// </summary>
@@ -313,8 +325,16 @@ namespace Jondo.Unity.Server.Handlers
                 if (member == state.CharacterId) continue;
                 var target = SessionRegistry.FindByCharacter(member);
                 if (target == null || !target.HasTransport) continue;
-                // We hold the caller's turn. Concurrent party calls must never wait on each other.
-                using var turn = await target.TryEnterTurnAsync(TimeSpan.Zero);
+                // One in a fight of its own leaves it and comes by itself.
+                if (target.State.IsInFight && Bots.SimulatedPlayers.ManagedBot(member)?.ComeToDoor(door) == true)
+                {
+                    called++;
+                    continue;
+                }
+                // We hold the caller's turn. Concurrent party calls must never wait on each other; a simulated
+                // player calls nobody, and is always at something: it is given a moment to finish it.
+                using var turn = await target.TryEnterTurnAsync(Bots.SimulatedPlayers.IsSimulated(target.AccountId)
+                    ? TimeSpan.FromSeconds(1) : TimeSpan.Zero);
                 if (turn == null || !target.IsInWorld || target.CharacterId != member
                     || SessionRegistry.FindByCharacter(member) != target || Parties.Of(member) != party
                     || Parties.Of(session.CharacterId) != party || !Parties.IsInParty(member)

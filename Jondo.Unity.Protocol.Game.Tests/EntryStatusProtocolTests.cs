@@ -112,8 +112,10 @@ public sealed class EntryStatusProtocolTests
         var frame = _codec.Decode(CodecTests.Frame(2, "ktn", payload, uid));
         Assert.Equal(uid, frame.Uid);
         var request = Assert.IsType<ChatChannelSubscriptionRequest>(frame.Content);
-        Assert.Equal(new[] { ChatChannel.General, ChatChannel.Unknown9 }, request.ActiveChannels);
-        Assert.Equal(new[] { ChatChannel.Fight }, request.DisabledChannels);
+        // The first list is what the player has switched OFF: in a capture and in the client, a channel unticked
+        // goes to it, and the official answer to one in the second list is that it is on.
+        Assert.Equal(new[] { ChatChannel.General, ChatChannel.Unknown9 }, request.DisabledChannels);
+        Assert.Equal(new[] { ChatChannel.Fight }, request.ActiveChannels);
         var envelope = _codec.ReadEnvelope(_codec.Encode(new(request, uid)));
         Assert.Equal(GameMessageKind.Request, envelope.Kind);
         Assert.Equal(uid, envelope.Uid);

@@ -127,7 +127,7 @@ namespace Jondo.Unity.Launcher.Setup
         /// </remarks>
         public static async Task<string> FetchAsync(HttpClient http, string version, string platform, string folder,
                                                     IProgress<PackProgress>? reading, IProgress<ClientCdnProgress>? progress,
-                                                    CancellationToken cancel)
+                                                    CancellationToken cancel, Action<DownloadRetry>? retrying = null)
         {
             string target = Path.GetFullPath(folder);
             string executable = Path.Combine(target, ExecutableFor(platform, version));
@@ -136,8 +136,8 @@ namespace Jondo.Unity.Launcher.Setup
                 throw new SetupException($"«{target}» holds the {other} client; each platform's client needs a folder of its own.");
 
             bool pointed = PointsAtTheEmulator(target);
-            var manifest = await ManifestAsync(http, version, platform, reading, cancel);
-            await DownloadAsync(http, Fragments(manifest), target, progress, cancel, ManifestStore.SourceOf(version).Game);
+            var manifest = await ManifestAsync(http, version, platform, reading, cancel, retrying);
+            await DownloadAsync(http, Fragments(manifest), target, progress, cancel, ManifestStore.SourceOf(version).Game, retrying);
             if (!File.Exists(executable)) throw new SetupException("The CDN's files did not make a client.");
             if (IsWakfu(version)) return executable;
 
@@ -186,17 +186,35 @@ namespace Jondo.Unity.Launcher.Setup
         /// </summary>
         public static long SpaceNeeded(long size) => size + (1L << 30);
 
+        /// <summary>The bytes a folder already holds, whole files and halves.</summary>
+        internal static long SizeThere(string folder)
+            => Directory.Exists(folder) ? new DirectoryInfo(folder).EnumerateFiles("*", SearchOption.AllDirectories).Sum(f => f.Length) : 0;
+
         /// <summary>
         /// Whether the CDN serves that version for that platform: sixteen bytes of its manifest, not its 50 MB. A
-        /// refusal (403, 404) is a no; the network failing throws.
+        /// refusal (403, 404) is a no; the network failing throws, once it has failed a few times.
         /// </summary>
-        public static async Task<bool> IsServedAsync(HttpClient http, string version, string platform, CancellationToken cancel)
+        public static async Task<bool> IsServedAsync(HttpClient http, string version, string platform, CancellationToken cancel,
+                                                     Action<DownloadRetry>? retrying = null, Func<int, TimeSpan>? backoff = null)
         {
-            using var request = new HttpRequestMessage(HttpMethod.Get, ManifestStore.UrlFor(version, platform));
-            request.Headers.Range = new RangeHeaderValue(0, 15);
-            using var answer = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancel);
-            if ((int)answer.StatusCode >= 500) answer.EnsureSuccessStatusCode();
-            return answer.IsSuccessStatusCode;
+            const int attempts = 3;
+            for (int attempt = 1; ; attempt++)
+            {
+                try
+                {
+                    using var request = new HttpRequestMessage(HttpMethod.Get, ManifestStore.UrlFor(version, platform));
+                    request.Headers.Range = new RangeHeaderValue(0, 15);
+                    using var answer = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancel);
+                    if (DownloadFailure.IsBusy(answer.StatusCode) || answer.StatusCode == System.Net.HttpStatusCode.ProxyAuthenticationRequired)
+                        answer.EnsureSuccessStatusCode();
+                    return answer.IsSuccessStatusCode;
+                }
+                catch (Exception ex) when (attempt < attempts && !cancel.IsCancellationRequested && DownloadFailure.IsTransient(ex))
+                {
+                    retrying?.Invoke(new DownloadRetry("served", attempt, attempts, ex));
+                    await Task.Delay(backoff?.Invoke(attempt) ?? TimeSpan.FromSeconds(1 << attempt), cancel);
+                }
+            }
         }
 
         /// <summary>
@@ -204,8 +222,9 @@ namespace Jondo.Unity.Launcher.Setup
         /// same one later, so it is fetched once.
         /// </summary>
         public static Task<CytrusManifest> ManifestAsync(HttpClient http, string version, string platform,
-                                                        IProgress<PackProgress>? progress, CancellationToken cancel)
-            => new ManifestStore(http, ManifestStore.DefaultFolder, platform).GetAsync(version, new ProgressMeter(progress), cancel);
+                                                        IProgress<PackProgress>? progress, CancellationToken cancel,
+                                                        Action<DownloadRetry>? retrying = null)
+            => new ManifestStore(http, ManifestStore.DefaultFolder, platform) { Retrying = retrying }.GetAsync(version, new ProgressMeter(progress), cancel);
 
         /// <summary>
         /// Puts every file of <paramref name="fragments"/> under <paramref name="folder"/>, one
@@ -213,7 +232,7 @@ namespace Jondo.Unity.Launcher.Setup
         /// </summary>
         public static async Task DownloadAsync(HttpClient http, IReadOnlyList<CytrusFragment> fragments, string folder,
                                                IProgress<ClientCdnProgress>? progress, CancellationToken cancel,
-                                               string game = ManifestStore.Game)
+                                               string game = ManifestStore.Game, Action<DownloadRetry>? retrying = null)
         {
             string target = Path.GetFullPath(folder);
             string prefix = target + Path.DirectorySeparatorChar;
@@ -229,7 +248,7 @@ namespace Jondo.Unity.Launcher.Setup
             Directory.CreateDirectory(work);
             long total = fragments.Sum(f => f.Size);
             long before = 0;
-            var downloader = new PackDownloader(http) { Game = game };
+            var downloader = new PackDownloader(http) { Game = game, Retrying = retrying };
 
             foreach (var fragment in fragments)
             {

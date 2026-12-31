@@ -175,9 +175,12 @@ namespace Jondo.Unity.Server
 
         /// <summary>
         /// The haven bag's lottery machine (<see cref="Managers.Lottery"/>): on, it draws a piece of
-        /// equipment with effects no item of the game carries, as often as it is used; off, it refuses.
+        /// equipment with effects no item of the game carries, once a day for each account; off, it refuses.
         /// </summary>
         public bool HavenBagLottery { get; set; } = true;
+
+        /// <summary>The equipment lottery without its limit of one draw a day. The daily gift catalogue always keeps it.</summary>
+        public bool HavenBagLotteryUnlimited { get; set; }
 
         /// <summary>Item template ids and relative weights for a daily account gift. An empty catalogue uses the equipment lottery.</summary>
         public Dictionary<int, int> HavenBagLotteryPrizes { get; set; } = new();
@@ -242,6 +245,12 @@ namespace Jondo.Unity.Server
 
         /// <summary>The most simulated players in the world at once; how many are in varies under it.</summary>
         public int SimulatedPlayersMax { get; set; } = 20;
+
+        /// <summary>
+        /// Seconds somebody waits in a Koliseo queue before bots take the places left, while there are simulated
+        /// players in the world; zero never fills them.
+        /// </summary>
+        public int KoliseoBotSeconds { get; set; } = 20;
 
         /// <summary>
         /// EXPERIMENTAL. Open world: the players get the open-world client mod (<see cref="OpenWorldClientDll"/> from the

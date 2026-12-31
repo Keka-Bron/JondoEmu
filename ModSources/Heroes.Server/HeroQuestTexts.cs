@@ -6,7 +6,7 @@ internal static class HeroQuestTexts
 {
     internal static string Get(string language, string key, params object[] args)
     {
-        var texts = language.Trim().ToLowerInvariant() switch { "es" => Spanish, "fr" => French, _ => English };
+        var texts = language.Trim().ToLowerInvariant() switch { "es" => Spanish, "fr" => French, "pt" => Portuguese, _ => English };
         return string.Format(CultureInfo.InvariantCulture, texts[key], args);
     }
 
@@ -50,6 +50,20 @@ internal static class HeroQuestTexts
         ["hero.quest.why.behind"] = "il n'était pas à la même étape",
         ["hero.quest.why.requirements"] = "il ne remplit pas les conditions de la quête",
         ["hero.quest.teamshort"] = "Personne n'avance dans la quête : il manque à ton équipe {0} des objets demandés pour tout le monde. Coupe le partage des quêtes d'un héros pour avancer sans lui.",
+    };
+
+    private static readonly Dictionary<string, string> Portuguese = new()
+    {
+        ["hero.quest.behind"] = "{0} não acompanhou a sua missão: {1}. Os detalhes estão no botão de missões da janela de heróis.",
+        ["hero.quest.why.elsewhere"] = "não estava no seu mapa",
+        ["hero.quest.why.infight"] = "estava em combate",
+        ["hero.quest.why.notinthefight"] = "não venceu esse combate com você",
+        ["hero.quest.why.missingitems"] = "faltam {0} dos itens pedidos",
+        ["hero.quest.why.notshared"] = "esta etapa não é compartilhada (o NPC pede itens ou kamas, ou leva você a outro lugar)",
+        ["hero.quest.why.notstarted"] = "não tem esta missão",
+        ["hero.quest.why.behind"] = "não estava na mesma etapa",
+        ["hero.quest.why.requirements"] = "não cumpre as condições da missão",
+        ["hero.quest.teamshort"] = "Ninguém avança na missão: faltam à sua equipe {0} dos itens pedidos para todos. Desative o compartilhamento de missões de um herói para seguir sem ele.",
     };
 
 }

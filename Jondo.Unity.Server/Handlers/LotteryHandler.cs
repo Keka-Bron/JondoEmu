@@ -5,7 +5,6 @@ using System.Linq;
 using System.Threading.Tasks;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
-using Jondo.Unity.World.Quests;
 using Game = Jondo.Unity.Protocol.Game;
 
 namespace Jondo.Unity.Server.Handlers
@@ -48,9 +47,21 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
 
+            // Once a day for the account, as the real machine, unless the server's owner has lifted it. The day
+            // is spent before the prize is made: two clicks at once are two requests, and one of them has it.
+            bool counted = !ServerSettings.Current.HavenBagLotteryUnlimited;
+            var today = Gifts.LotteryDay(DateTimeOffset.UtcNow);
+            if (counted && !Gifts.ReserveHavenBagLottery(session.AccountId, today))
+            {
+                await session.SendAsync(Refused);
+                return;
+            }
+
             var prize = Lottery.Draw(session);
             if (prize == null)
             {
+                if (counted) Gifts.ReleaseHavenBagLottery(session.AccountId, today);
+                await session.SendAsync(new Game.HavenBagLotteryResultEvent(null, Game.DailyLotteryResult.HavenBagDailyLotteryError));
                 Console.WriteLine("[Lottery] The draw gave nothing.");
                 ActivityJournal.Current.Write("lottery.empty",
                     session.AccountId, session.CharacterId,
@@ -90,8 +101,7 @@ namespace Jondo.Unity.Server.Handlers
                     {
                         roll -= prize.Value;
                         if (roll >= 0) continue;
-                        var day = DateOnly.FromDateTime(QuestCriterion.OnParisClock(now.UtcDateTime));
-                        giftId = Gifts.GrantHavenBagLottery(session.AccountId, prize.Key, day);
+                        giftId = Gifts.GrantHavenBagLottery(session.AccountId, prize.Key, Gifts.LotteryDay(now));
                         break;
                     }
                 }

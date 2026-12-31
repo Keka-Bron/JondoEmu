@@ -225,13 +225,22 @@ namespace Jondo.Unity.Launcher.Setup
                 }
                 else
                 {
-                    if (await Guard(step, () => ClientCdn.IsServedAsync(Http.Shared, version, clientPlatform, cancel)))
+                    var retrying = DownloadFailure.Telling(dlStep, _lang, version, clientPlatform);
+                    if (await Guard(step, () => DownloadFailure.ToldAsync(_lang, version, clientPlatform, cancel,
+                            () => ClientCdn.IsServedAsync(Http.Shared, version, clientPlatform, cancel, retrying))))
                     {
                         step.Say(UI.SetupTexts.FromAnkama(_lang, version, clientPlatform));
                         var reading = new Progress<Packs.PackProgress>(p => dlStep.Report(0, UI.SetupTexts.ReadingFileList(_lang, p.Fraction)));
                         var fetching = FromCdn(dlStep);
-                        client = await Guard(step, () => Task.Run(
-                            () => ClientCdn.FetchAsync(Http.Shared, version, clientPlatform, folder, reading, fetching, cancel), cancel));
+                        client = await Guard(step, () => DownloadFailure.ToldAsync(_lang, version, clientPlatform, cancel, () => Task.Run(async () =>
+                        {
+                            // What a download cut short has already put there does not have to fit again.
+                            var manifest = await ClientCdn.ManifestAsync(Http.Shared, version, clientPlatform, reading, cancel, retrying);
+                            long needed = ClientCdn.SpaceNeeded(ClientCdn.Size(manifest)) - ClientCdn.SizeThere(folder);
+                            if (ClientDownload.FreeSpace(folder) is var free && free < needed)
+                                throw new SetupException(UI.SetupTexts.NotEnoughSpace(_lang, Format.Bytes(needed), Format.Bytes(free)));
+                            return await ClientCdn.FetchAsync(Http.Shared, version, clientPlatform, folder, reading, fetching, cancel, retrying);
+                        }, cancel)));
                     }
                     else
                     {

@@ -353,21 +353,25 @@ namespace Jondo.Unity.Launcher.Setup
             => File.Exists(path) && new FileInfo(path).Length == file.Size
                && UpdatePlan.HashOf(path).Equals(file.Sha256, StringComparison.OrdinalIgnoreCase);
 
-        private async Task<string> ClientAsync(SetupStep step, ClientPlan plan, CancellationToken cancel)
+        private Task<string> ClientAsync(SetupStep step, ClientPlan plan, CancellationToken cancel)
+            => DownloadFailure.ToldAsync(_lang, _game.Client, plan.Platform, cancel, () => FetchClientAsync(step, plan, cancel));
+
+        private async Task<string> FetchClientAsync(SetupStep step, ClientPlan plan, CancellationToken cancel)
         {
+            var retrying = DownloadFailure.Telling(step, _lang, _game.Client, plan.Platform);
+            var reading = new Progress<PackProgress>(p => step.Report(0, UI.SetupTexts.ReadingFileList(_lang, p.Fraction)));
             step.Say(UI.SetupTexts.FromAnkama(_lang, _game.Client, plan.Platform));
-            if (!await ClientCdn.IsServedAsync(Http.Shared, _game.Client, plan.Platform, cancel))
+            if (!await ClientCdn.IsServedAsync(Http.Shared, _game.Client, plan.Platform, cancel, retrying))
                 throw new SetupException(UI.SetupTexts.ClientNotOnCdn(_lang, _game.Client, plan.Platform));
             if (!plan.There)
             {
-                var manifest = await ClientCdn.ManifestAsync(Http.Shared, _game.Client, plan.Platform, null, cancel);
+                var manifest = await ClientCdn.ManifestAsync(Http.Shared, _game.Client, plan.Platform, reading, cancel, retrying);
                 long needed = ClientCdn.SpaceNeeded(ClientCdn.Size(manifest));
                 long free = new DriveInfo(Path.GetPathRoot(Path.GetFullPath(plan.Folder))!).AvailableFreeSpace;
                 if (free < needed) throw new SetupException(UI.SetupTexts.NotEnoughSpace(_lang, Format.Bytes(needed), Format.Bytes(free)));
             }
-            var reading = new Progress<PackProgress>(p => step.Report(0, UI.SetupTexts.ReadingFileList(_lang, p.Fraction)));
             Client = await ClientCdn.FetchAsync(Http.Shared, _game.Client, plan.Platform, plan.Folder, reading,
-                                                Installer.FromCdn(step, _lang), cancel);
+                                                Installer.FromCdn(step, _lang), cancel, retrying);
             if (!_game.UsesClientMods && !_game.PlayedByAnyServer) new ClientInstallation(Client).Configure();
             return plan.Folder;
         }
@@ -423,11 +427,12 @@ namespace Jondo.Unity.Launcher.Setup
             return folder;
         }
 
-        private static async Task<string> FlashRuntimeAsync(SetupStep step, CancellationToken cancel)
-        {
-            await FlashClient.DownloadRuntimeAsync(step, cancel);
-            return FlashClient.Folder;
-        }
+        private Task<string> FlashRuntimeAsync(SetupStep step, CancellationToken cancel)
+            => DownloadFailure.ToldAsync(_lang, _game.Client, "air", cancel, async () =>
+            {
+                await FlashClient.DownloadRuntimeAsync(step, cancel, DownloadFailure.Telling(step, _lang, _game.Client, "air", DownloadFailure.GitHubHost));
+                return FlashClient.Folder;
+            }, DownloadFailure.GitHubHost);
 
         private async Task<string> ServerAsync(SetupStep step, CancellationToken cancel)
         {

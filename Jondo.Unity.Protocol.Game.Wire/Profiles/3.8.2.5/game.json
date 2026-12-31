@@ -3525,8 +3525,8 @@
     "kuv": {
       "name": "ChatChannelSubscriptionRequest",
       "fields": {
-        "gdht": "ActiveChannels",
-        "gdhu": "DisabledChannels"
+        "gdht": "DisabledChannels",
+        "gdhu": "ActiveChannels"
       },
       "oneofs": {},
       "ignoredStableMembers": [],

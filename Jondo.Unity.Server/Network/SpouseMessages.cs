@@ -82,6 +82,7 @@ internal static class SpouseMessages
         {
             "fr" => "Impossible de rejoindre votre conjoint pour le moment.",
             "es" => "No puedes reunirte con tu pareja en este momento.",
+            "pt" => "Você não pode se juntar ao seu cônjuge agora.",
             _ => "You cannot join your spouse right now."
         }));
     }

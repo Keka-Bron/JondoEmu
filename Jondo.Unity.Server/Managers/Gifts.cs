@@ -51,6 +51,63 @@ namespace Jondo.Unity.Server.Managers
             }
         }
 
+        /// <summary>The day the lottery counts by: the server's clock on the game's (Paris) time.</summary>
+        internal static DateOnly LotteryDay(DateTimeOffset now)
+            => DateOnly.FromDateTime(Jondo.Unity.World.Quests.QuestCriterion.OnParisClock(now.UtcDateTime));
+
+        /// <summary>
+        /// Spends the account's draw of the day, for a prize that is no gift. False when it was spent
+        /// already: of two clicks at once only one gets it, and it is in the database, so neither
+        /// another character, nor logging in again, nor a restart gives it back.
+        /// </summary>
+        internal static bool ReserveHavenBagLottery(long accountId, DateOnly day)
+        {
+            if (accountId <= 0) return false;
+            try
+            {
+                EnsureTable();
+                using var connection = Open();
+                return Reserve(connection, null, accountId, day);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[Gifts] Could not write down the lottery draw of account {accountId}: {ex.Message}");
+                return false;
+            }
+        }
+
+        /// <summary>Gives the draw of the day back: the machine could not hand its prize out.</summary>
+        internal static void ReleaseHavenBagLottery(long accountId, DateOnly day)
+        {
+            try
+            {
+                using var connection = Open();
+                using var command = connection.CreateCommand();
+                command.CommandText = "DELETE FROM AccountHavenBagLottery WHERE AccountId = $account AND DrawDay = $day;";
+                command.Parameters.AddWithValue("$account", accountId);
+                command.Parameters.AddWithValue("$day", day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+                command.ExecuteNonQuery();
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[Gifts] Could not give the lottery draw back to account {accountId}: {ex.Message}");
+            }
+        }
+
+        private static bool Reserve(SqliteConnection connection, SqliteTransaction? transaction, long accountId, DateOnly day)
+        {
+            using var reserve = connection.CreateCommand();
+            reserve.Transaction = transaction;
+            reserve.CommandText = """
+                INSERT INTO AccountHavenBagLottery (AccountId, DrawDay) VALUES ($account, $day)
+                ON CONFLICT(AccountId) DO UPDATE SET DrawDay = excluded.DrawDay
+                WHERE AccountHavenBagLottery.DrawDay < excluded.DrawDay;
+                """;
+            reserve.Parameters.AddWithValue("$account", accountId);
+            reserve.Parameters.AddWithValue("$day", day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+            return reserve.ExecuteNonQuery() == 1;
+        }
+
         /// <summary>Commit the daily draw and its gift together.</summary>
         internal static int GrantHavenBagLottery(long accountId, int gid, DateOnly day)
         {
@@ -60,16 +117,7 @@ namespace Jondo.Unity.Server.Managers
                 EnsureTable();
                 using var connection = Open();
                 using var transaction = connection.BeginTransaction();
-                using var reserve = connection.CreateCommand();
-                reserve.Transaction = transaction;
-                reserve.CommandText = """
-                    INSERT INTO AccountHavenBagLottery (AccountId, DrawDay) VALUES ($account, $day)
-                    ON CONFLICT(AccountId) DO UPDATE SET DrawDay = excluded.DrawDay
-                    WHERE AccountHavenBagLottery.DrawDay < excluded.DrawDay;
-                    """;
-                reserve.Parameters.AddWithValue("$account", accountId);
-                reserve.Parameters.AddWithValue("$day", day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
-                if (reserve.ExecuteNonQuery() != 1) return 0;
+                if (!Reserve(connection, transaction, accountId, day)) return 0;
                 int id = Insert(connection, transaction, accountId, gid, 1, "Loterie du Havre-sac", "");
                 if (id <= 0) return 0;
                 transaction.Commit();

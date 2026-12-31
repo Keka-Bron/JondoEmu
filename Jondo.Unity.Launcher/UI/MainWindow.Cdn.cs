@@ -153,27 +153,33 @@ namespace Jondo.Unity.Launcher.UI
                     paso.Start(SetupTexts.FromAnkama(_idioma, plan.Version, plataforma));
                     try
                     {
-                        if (!await ClientCdn.IsServedAsync(Http.Shared, plan.Version, plataforma, cancelar))
+                        return await DownloadFailure.ToldAsync(_idioma, plan.Version, plataforma, cancelar, TraerAsync);
+                    }
+                    catch (OperationCanceledException) { paso.Fail("—"); throw; }
+                    catch (Exception ex) { paso.Fail(ex.Message); throw; }
+
+                    async Task<string> TraerAsync()
+                    {
+                        var reintentando = DownloadFailure.Telling(paso, _idioma, plan.Version, plataforma);
+                        var leyendo = new Progress<PackProgress>(p => paso.Report(0, SetupTexts.ReadingFileList(_idioma, p.Fraction)));
+                        if (!await ClientCdn.IsServedAsync(Http.Shared, plan.Version, plataforma, cancelar, reintentando))
                             throw new SetupException(SetupTexts.ClientNotOnCdn(_idioma, plan.Version, plataforma));
 
                         // Only a client that is not there yet has to fit: a check rewrites what is damaged, in place.
                         if (!plan.Verifies)
                         {
-                            var manifiesto = await ClientCdn.ManifestAsync(Http.Shared, plan.Version, plataforma, null, cancelar);
+                            var manifiesto = await ClientCdn.ManifestAsync(Http.Shared, plan.Version, plataforma, leyendo, cancelar, reintentando);
                             long falta = ClientCdn.SpaceNeeded(ClientCdn.Size(manifiesto));
                             long libre = SafeFreeSpace(Directory.Exists(plan.Folder) ? plan.Folder : Path.GetDirectoryName(plan.Folder) ?? plan.Folder);
                             if (libre < falta)
                                 throw new SetupException(SetupTexts.NotEnoughSpace(_idioma, Format.Bytes(falta), Format.Bytes(libre)));
                         }
 
-                        var leyendo = new Progress<PackProgress>(p => paso.Report(0, SetupTexts.ReadingFileList(_idioma, p.Fraction)));
                         string hecho = await ClientCdn.FetchAsync(Http.Shared, plan.Version, plataforma, plan.Folder, leyendo,
-                                                                  Installer.FromCdn(paso, _idioma), cancelar);
+                                                                  Installer.FromCdn(paso, _idioma), cancelar, reintentando);
                         paso.Finish(plan.Folder);
                         return hecho;
                     }
-                    catch (OperationCanceledException) { paso.Fail("—"); throw; }
-                    catch (Exception ex) { paso.Fail(ex.Message); throw; }
                 });
             }
             catch (Exception ex) when (ex is SetupException or PackException or OperationCanceledException or IOException

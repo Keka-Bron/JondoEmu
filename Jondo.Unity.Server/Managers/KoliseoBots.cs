@@ -98,6 +98,8 @@ namespace Jondo.Unity.Server.Managers
             public int Breed { get; init; }
             public int Sex { get; init; }
             public string Name { get; init; } = "";
+            /// <summary>The level it fights at: its own, or that of whom it fills a place for.</summary>
+            public int Level { get; init; } = KoliseoBots.Level;
             public IReadOnlyDictionary<int, int> Choices { get; init; } = new Dictionary<int, int>();
 
             /// <summary>The NPC it looks like, if its class has a notable one; else its class's look.</summary>
@@ -265,7 +267,7 @@ namespace Jondo.Unity.Server.Managers
         /// none of the last <see cref="RecentClasses"/> he faced: a fair draw among nineteen gave
         /// the same player four Forjalanzas in nine fights, twice two in a row.
         /// </summary>
-        public static Spec Create(int breed = 0, long against = 0)
+        public static Spec Create(int breed = 0, long against = 0, int level = Level)
         {
             var classes = SpellTable.ClassBreeds;
             if (breed == 0 || !classes.Contains(breed))
@@ -304,6 +306,7 @@ namespace Jondo.Unity.Server.Managers
             {
                 Id = System.Threading.Interlocked.Increment(ref _lastId),
                 Breed = breed,
+                Level = Math.Clamp(level, 1, Level),
                 Sex = npc != null ? (BreedLookCatalog.Get(breed, 1)?.Skins.FirstOrDefault() == npc.Skins[0] ? 1 : 0) : sex,
                 Name = "JondoBot " + (ClassNames.TryGetValue(breed, out var name) ? name : breed.ToString()),
                 Choices = choices,
@@ -321,7 +324,7 @@ namespace Jondo.Unity.Server.Managers
 
         /// <summary>The spells a JondoBot knows: a level-200 character's of its class, with its picks.</summary>
         public static List<(int Spell, int Grade)> SpellsOf(Spec spec)
-            => SpellTable.KnownFor(spec.Breed, Level, spec.Choices).Select(k => (k.SpellId, k.Grade)).ToList();
+            => SpellTable.KnownFor(spec.Breed, spec.Level, spec.Choices).Select(k => (k.SpellId, k.Grade)).ToList();
 
         // The queued spec can be forgotten before this fight stops showing its fighter.
         private sealed record Looks(Jondo.Unity.Protocol.Game.EntityLook Normal, Jondo.Unity.Protocol.Game.EntityLook OnFoot);
@@ -334,31 +337,37 @@ namespace Jondo.Unity.Server.Managers
         {
             var look = SemanticLookOf(spec);
             var onFoot = SemanticLookOf(spec, onFoot: true);
+            // Below 200 its sheet shrinks as a character's does: life and elements with level and gear alike, the
+            // points and the percentages slower. The curve is INFERRED.
+            double part = spec.Level / (double)Level;
+            int life = (int)Math.Round(Life * Math.Pow(part, 1.5)), elements = (int)Math.Round(Elements * Math.Pow(part, 1.5));
+            int actionPoints = 6 + (int)Math.Round((ActionPoints - 6) * part), movementPoints = 3 + (int)Math.Round((MovementPoints - 3) * part);
+            int resistance = (int)Math.Round(Resistance * part);
             var fighter = new Fighter
             {
                 Id = spec.Id,
                 Name = spec.Name,
                 Breed = spec.Breed,
                 Sex = spec.Sex,
-                Level = Level,
-                MaxHP = Life,
-                CurrentHP = Life,
-                MaxAP = ActionPoints,
-                CurrentAP = ActionPoints,
-                MaxMP = MovementPoints,
-                CurrentMP = MovementPoints,
-                Strength = Elements,
-                Intelligence = Elements,
-                Chance = Elements,
-                Agility = Elements,
-                Initiative = Elements * 4,
-                Range = Range,
-                CriticalBonus = Critical,
-                EarthResPct = Resistance,
-                FireResPct = Resistance,
-                WaterResPct = Resistance,
-                AirResPct = Resistance,
-                NeutralResPct = Resistance,
+                Level = spec.Level,
+                MaxHP = life,
+                CurrentHP = life,
+                MaxAP = actionPoints,
+                CurrentAP = actionPoints,
+                MaxMP = movementPoints,
+                CurrentMP = movementPoints,
+                Strength = elements,
+                Intelligence = elements,
+                Chance = elements,
+                Agility = elements,
+                Initiative = elements * 4,
+                Range = (int)Math.Round(Range * part),
+                CriticalBonus = (int)Math.Round(Critical * part),
+                EarthResPct = resistance,
+                FireResPct = resistance,
+                WaterResPct = resistance,
+                AirResPct = resistance,
+                NeutralResPct = resistance,
                 LookBoneId = 744,
                 IsMonster = false,
                 IsBot = true,
@@ -370,8 +379,8 @@ namespace Jondo.Unity.Server.Managers
 
             // The rest of the sheet as a character's is filled: flee and tackle a tenth of agility,
             // and the erosion every fighter starts with.
-            fighter.Otras[78] = Elements / 10;
-            fighter.Otras[79] = Elements / 10;
+            fighter.Otras[78] = elements / 10;
+            fighter.Otras[79] = elements / 10;
             fighter.Otras[75] = Fighter.ErosionBase;
             fighter.Otras[26] = Summons;
 

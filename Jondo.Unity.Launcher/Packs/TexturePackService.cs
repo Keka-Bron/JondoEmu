@@ -35,25 +35,13 @@ namespace Jondo.Unity.Launcher.Packs
         /// <summary>Kept free on top of the pack itself, so the download never fills the disk.</summary>
         private const long SpaceMargin = 256L << 20;
 
-        private static readonly Lazy<HttpClient> SharedHttp = new(() =>
-        {
-            // No overall timeout: bundles are tens of megabytes on slow lines. Transfers are cut
-            // when they stall instead, see PackDownloader.StallTimeout.
-            var http = new HttpClient(new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(10) })
-            {
-                Timeout = Timeout.InfiniteTimeSpan,
-            };
-            http.DefaultRequestHeaders.UserAgent.ParseAdd("Jondo/1.0");
-            return http;
-        });
-
         private readonly HttpClient _http;
 
         public TexturePackService(string clientRoot, string cacheFolder, HttpClient? http = null)
         {
             ClientRoot = clientRoot ?? "";
             CacheFolder = cacheFolder;
-            _http = http ?? SharedHttp.Value;
+            _http = http ?? Setup.Http.Shared;
         }
 
         /// <summary>The service for the client the launcher starts, or for no client at all.</summary>

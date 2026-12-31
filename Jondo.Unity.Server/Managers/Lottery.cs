@@ -10,7 +10,7 @@ namespace Jondo.Unity.Server.Managers
     /// The haven bag lottery: the machine next to the chest, with drawing 51031, which only
     /// exists inside the haven bag and on one more map in the whole world.
     ///
-    /// Here it has no limit on rolls, and what it drops is not junk: it takes a real piece of equipment
+    /// It gives once a day to each account (<see cref="Handlers.LotteryHandler"/>), and what it drops is not junk: it takes a real piece of equipment
     /// from the game's catalogue and brings it out with exaggerated effects. A ring with +3 AP and +3 MP, a
     /// cape with 500 of an element, that sort of thing. The effects are the real ones —111 is AP,
     /// 128 MP, 118 strength and so on— with values no item of the game carries.

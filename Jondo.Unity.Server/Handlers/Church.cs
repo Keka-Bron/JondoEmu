@@ -61,8 +61,8 @@ internal static class Church
         await Ask(session, 613, 559, Marriages.SpouseOf(session.CharacterId) == 0 ? 518 : 2582, 560, 11039);
     }
 
-    private static Task Notice(GameSession s, string fr, string en, string es) =>
-        s.SendAsync(InfoMessages.Notice(s.State.Language switch { "fr" => fr, "es" => es, _ => en }));
+    private static Task Notice(GameSession s, string fr, string en, string es, string pt) =>
+        s.SendAsync(InfoMessages.Notice(s.State.Language switch { "fr" => fr, "es" => es, "pt" => pt, _ => en }));
 
     internal static async Task ReplyAsync(GameSession session, long reply)
     {
@@ -102,14 +102,15 @@ internal static class Church
         {
             await Notice(session, "Placez-vous à deux devant le prêtre, chacun avec son alliance équipée.",
                 "Stand together in front of the priest with both rings equipped.",
-                "Colocaos juntos delante del sacerdote con los anillos equipados.");
+                "Colocaos juntos delante del sacerdote con los anillos equipados.",
+                "Fiquem juntos diante do sacerdote com os dois anéis equipados.");
             await NpcHandler.CloseAsync(session);
             return;
         }
         var other = candidates[0];
         lock (Gate) Offers.AddOrUpdate(session, new(session.CharacterId, other.CharacterId, DateTime.UtcNow.AddMinutes(2), false));
         var name = other.State.CharacterName;
-        await Notice(session, $"Mariage avec {name}", $"Marriage to {name}", $"Matrimonio con {name}");
+        await Notice(session, $"Mariage avec {name}", $"Marriage to {name}", $"Matrimonio con {name}", $"Casamento com {name}");
         await Ask(session, 7582, 7580, 7581);
     }
 
@@ -153,11 +154,13 @@ internal static class Church
             await Ask(session, 7582, 7581);
             await Notice(session, "Attendez la réponse de votre partenaire. Fermez la fenêtre pour annuler.",
                 "Waiting for your partner. Close the window to cancel.",
-                "Espera a tu pareja. Cierra la ventana para cancelar.");
+                "Espera a tu pareja. Cierra la ventana para cancelar.",
+                "Espere a resposta do seu par. Feche a janela para cancelar.");
             var name = session.State.CharacterName;
             await Notice(other, $"{name} souhaite vous épouser. Parlez au prêtre pour répondre.",
                 $"{name} wants to marry you. Speak to the priest to answer.",
-                $"{name} quiere casarse contigo. Habla con el sacerdote para responder.");
+                $"{name} quiere casarse contigo. Habla con el sacerdote para responder.",
+                $"{name} quer se casar com você. Fale com o sacerdote para responder.");
             return;
         }
         await Task.WhenAll(AnnounceAsync(session), AnnounceAsync(other));
@@ -168,7 +171,7 @@ internal static class Church
         await NpcHandler.CloseAsync(session);
         await session.SendAsync(new Game.SpouseStatusEvent(true));
         await SpouseMessages.SendAsync(session);
-        await Notice(session, "Vous êtes mariés !", "You are married!", "¡Os habéis casado!");
+        await Notice(session, "Vous êtes mariés !", "You are married!", "¡Os habéis casado!", "Vocês se casaram!");
     }
 
     private static async Task DivorceAsync(GameSession session)
@@ -191,7 +194,8 @@ internal static class Church
         if (partner == 0)
         {
             if (session.State.Kamas < Marriages.DivorceFee)
-                await Notice(session, "Le divorce coûte 50 000 kamas.", "Divorce costs 50,000 kamas.", "El divorcio cuesta 50 000 kamas.");
+                await Notice(session, "Le divorce coûte 50 000 kamas.", "Divorce costs 50,000 kamas.", "El divorcio cuesta 50 000 kamas.",
+                    "O divórcio custa 50.000 kamas.");
             await NpcHandler.CloseAsync(session);
             return;
         }

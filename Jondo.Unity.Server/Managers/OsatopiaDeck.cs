@@ -127,15 +127,9 @@ internal static class OsatopiaDeck
         return null;
     }
 
-    /// <summary>
-    /// The server's texts come in three languages and the session keeps one of those (a Portuguese client's is
-    /// English); these exist in Portuguese too, and only the launch still knows that is what the client speaks.
-    /// </summary>
     private static async Task Say(GameSession session, string key, params object[] values)
     {
-        string language = ClientLaunchRegistry.TryGetByAccount(session.AccountId, out var launch) && launch?.Language == "pt"
-            ? "pt" : session.State.Language;
-        await session.SendAsync(InfoMessages.Notice(Handlers.CommandTexts.Get(language, key, values)));
+        await session.SendAsync(InfoMessages.Notice(Handlers.CommandTexts.Get(session.State.Language, key, values)));
     }
 
     private static async Task Update(GameSession session, Form[] team)

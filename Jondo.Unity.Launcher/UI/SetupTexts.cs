@@ -156,6 +156,87 @@ namespace Jondo.Unity.Launcher.UI
                     $"Il faut {needed} libres sur ce disque ; il y en a {free}.",
                     $"São necessários {needed} livres nesse disco; há {free}.");
 
+        // ─── A download that stops ─────────────────────────────────────────────
+
+        /// <summary>Why a client's download stopped, and what the player can do about it.</summary>
+        public static string DownloadStopped(Language i, Exception ex, string host)
+        {
+            int code = (int)(Setup.DownloadFailure.StatusOf(ex) ?? 0);
+            return Setup.DownloadFailure.Of(ex) switch
+            {
+                Setup.DownloadFault.Dns => T(i,
+                    $"No se encuentra la dirección de {host}: falla el DNS o no hay internet. Prueba con otro DNS (1.1.1.1 o 8.8.8.8).",
+                    $"The address of {host} cannot be found: the DNS fails or there is no internet. Try another DNS (1.1.1.1 or 8.8.8.8).",
+                    $"L'adresse de {host} est introuvable : le DNS ne répond pas ou il n'y a pas d'internet. Essaie un autre DNS (1.1.1.1 ou 8.8.8.8).",
+                    $"Não foi possível encontrar o endereço de {host}: o DNS falha ou não há internet. Tente outro DNS (1.1.1.1 ou 8.8.8.8)."),
+                Setup.DownloadFault.Proxy => T(i,
+                    "El proxy de esta red no deja pasar la descarga. Quítalo o prueba en otra red.",
+                    "This network's proxy does not let the download through. Turn it off or try another network.",
+                    "Le proxy de ce réseau ne laisse pas passer le téléchargement. Désactive-le ou essaie un autre réseau.",
+                    "O proxy desta rede não deixa o download passar. Desative-o ou tente outra rede."),
+                Setup.DownloadFault.Secure => T(i,
+                    $"No se ha podido abrir una conexión segura con {host}. Mira la fecha del equipo y si el antivirus analiza las conexiones HTTPS.",
+                    $"A secure connection to {host} could not be opened. Check the computer's date and whether the antivirus inspects HTTPS connections.",
+                    $"Impossible d'ouvrir une connexion sécurisée avec {host}. Vérifie la date de l'ordinateur et si l'antivirus analyse les connexions HTTPS.",
+                    $"Não foi possível abrir uma conexão segura com {host}. Confira a data do computador e se o antivírus inspeciona conexões HTTPS."),
+                Setup.DownloadFault.DiskFull => T(i,
+                    "El disco se ha llenado. Libera sitio y reintenta.",
+                    "The disk is full. Free some space and retry.",
+                    "Le disque est plein. Libère de l'espace et réessaie.",
+                    "O disco ficou cheio. Libere espaço e tente de novo."),
+                Setup.DownloadFault.Disk => T(i,
+                    "No se puede escribir en la carpeta del cliente: está protegida, la bloquea el antivirus o la usa otro programa.",
+                    "The client's folder cannot be written to: it is protected, blocked by the antivirus or in use by another program.",
+                    "Impossible d'écrire dans le dossier du client : il est protégé, bloqué par l'antivirus ou utilisé par un autre programme.",
+                    "Não é possível gravar na pasta do cliente: ela está protegida, bloqueada pelo antivírus ou em uso por outro programa."),
+                Setup.DownloadFault.Refused => T(i,
+                    $"{host} se niega a dar un archivo (HTTP {code}). Prueba en otra red o sin VPN.",
+                    $"{host} refuses to give a file (HTTP {code}). Try another network or without a VPN.",
+                    $"{host} refuse de donner un fichier (HTTP {code}). Essaie un autre réseau ou sans VPN.",
+                    $"{host} se recusa a entregar um arquivo (HTTP {code}). Tente outra rede ou sem VPN."),
+                Setup.DownloadFault.Busy => T(i,
+                    $"{host} no puede atender ahora (HTTP {code}). Reintenta dentro de un rato.",
+                    $"{host} cannot serve it right now (HTTP {code}). Retry in a while.",
+                    $"{host} ne peut pas répondre pour le moment (HTTP {code}). Réessaie dans un moment.",
+                    $"{host} não consegue atender agora (HTTP {code}). Tente de novo daqui a pouco."),
+                Setup.DownloadFault.Damaged => T(i,
+                    $"Lo que llega de {host} no es lo que debería: puede que la red o el antivirus lo cambien.",
+                    $"What arrives from {host} is not what it should be: the network or the antivirus may be changing it.",
+                    $"Ce qui arrive de {host} n'est pas ce qui était attendu : le réseau ou l'antivirus le modifie peut-être.",
+                    $"O que chega de {host} não é o que deveria: a rede ou o antivírus pode estar alterando."),
+                Setup.DownloadFault.NoAnswer => T(i,
+                    $"{host} no contesta. Suele ser un cortafuegos, un antivirus, un proxy o una VPN: prueba sin ellos o en otra red.",
+                    $"{host} does not answer. It is usually a firewall, an antivirus, a proxy or a VPN: try without them or on another network.",
+                    $"{host} ne répond pas. C'est souvent un pare-feu, un antivirus, un proxy ou un VPN : essaie sans eux ou sur un autre réseau.",
+                    $"{host} não responde. Costuma ser um firewall, um antivírus, um proxy ou uma VPN: tente sem eles ou em outra rede."),
+                Setup.DownloadFault.Connection => T(i,
+                    $"La conexión con {host} falla o se corta. Mira la red, el cortafuegos o la VPN.",
+                    $"The connection to {host} fails or is cut. Check the network, the firewall or the VPN.",
+                    $"La connexion avec {host} échoue ou est coupée. Vérifie le réseau, le pare-feu ou le VPN.",
+                    $"A conexão com {host} falha ou cai. Confira a rede, o firewall ou a VPN."),
+                _ => T(i, $"La descarga se ha parado: {ex.Message}", $"The download stopped: {ex.Message}",
+                          $"Le téléchargement s'est arrêté : {ex.Message}", $"O download parou: {ex.Message}"),
+            };
+        }
+
+        public static string DownloadLogIs(Language i, string path)
+            => T(i, $"Si sigue igual, mándanos {path}.", $"If it goes on, send us {path}.",
+                    $"Si ça continue, envoie-nous {path}.", $"Se continuar, envie-nos {path}.");
+
+        public static string DownloadRetrying(Language i, Setup.DownloadRetry retry)
+        {
+            string why = Setup.DownloadFailure.Of(retry.Why) switch
+            {
+                Setup.DownloadFault.Dns => T(i, "el DNS no encuentra el servidor", "the DNS does not find the server", "le DNS ne trouve pas le serveur", "o DNS não encontra o servidor"),
+                Setup.DownloadFault.NoAnswer => T(i, "el servidor no contesta", "the server does not answer", "le serveur ne répond pas", "o servidor não responde"),
+                Setup.DownloadFault.Busy => T(i, "el servidor está ocupado", "the server is busy", "le serveur est occupé", "o servidor está ocupado"),
+                Setup.DownloadFault.Damaged => T(i, "ha llegado dañado", "it arrived damaged", "reçu endommagé", "chegou danificado"),
+                _ => T(i, "la conexión se ha cortado", "the connection was cut", "la connexion a été coupée", "a conexão caiu"),
+            };
+            return T(i, $"Reintentando ({retry.Attempt + 1} de {retry.Of}): {why}…", $"Retrying ({retry.Attempt + 1} of {retry.Of}): {why}…",
+                        $"Nouvel essai ({retry.Attempt + 1} sur {retry.Of}) : {why}…", $"Tentando de novo ({retry.Attempt + 1} de {retry.Of}): {why}…");
+        }
+
         // ─── The installer's page ──────────────────────────────────────────────
 
         public static string InstallTitle(Language i) => T(i, "Instalar Jondo Emulator", "Install Jondo Emulator", "Installer Jondo Emulator", "Instalar o Jondo Emulator");

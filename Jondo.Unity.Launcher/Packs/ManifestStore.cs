@@ -37,7 +37,14 @@ namespace Jondo.Unity.Launcher.Packs
             UserDirectories.Data, "Jondo", "cytrus");
 
         /// <summary>How long a transfer may go without a single byte before it is abandoned.</summary>
-        public TimeSpan StallTimeout { get; init; } = TimeSpan.FromSeconds(60);
+        public TimeSpan StallTimeout { get; init; } = TimeSpan.FromSeconds(30);
+
+        public int Attempts { get; init; } = 4;
+
+        public Func<int, TimeSpan> Backoff { get; init; } = attempt => TimeSpan.FromSeconds(1 << attempt);
+
+        /// <summary>Told before each new try.</summary>
+        public Action<Setup.DownloadRetry>? Retrying { get; init; }
 
         /// <summary>The CDN's name for a client version: 3.6.10.11 is <c>6.0_3.6.10.11</c>.</summary>
         public static string ReleaseName(string version) => CytrusCdn.ReleasePrefix + (SourceOf(version).Build ?? version);
@@ -73,19 +80,55 @@ namespace Jondo.Unity.Launcher.Packs
             string url = UrlFor(version, _platform);
             string half = file + ".download";
 
+            for (int attempt = 1; ; attempt++)
+            {
+                try
+                {
+                    var manifest = await FetchAsync(url, half, meter, cancel);
+                    File.Move(half, file, overwrite: true);
+                    PruneOthers(file);
+                    return manifest;
+                }
+                catch (PackException ex) when (attempt < Attempts && !cancel.IsCancellationRequested && IsWorthAnother(ex))
+                {
+                    Program.LogDebug($"[Packs] The manifest, attempt {attempt} failed: {ex.Message}");
+                    Retrying?.Invoke(new Setup.DownloadRetry("manifest", attempt, Attempts, ex));
+                    await Task.Delay(Backoff(attempt), cancel);
+                }
+            }
+        }
+
+        /// <summary>A page of a network's own in its place comes as a damaged one: the next try may get the real one.</summary>
+        private static bool IsWorthAnother(PackException ex)
+            => ex.Error == PackError.ManifestCorrupt || ex.InnerException is { } why && Setup.DownloadFailure.IsTransient(why);
+
+        /// <summary>One try, from where the one before left <paramref name="half"/>; what has arrived stays when the network cuts it.</summary>
+        private async Task<CytrusManifest> FetchAsync(string url, string half, ProgressMeter meter, CancellationToken cancel)
+        {
             try
             {
+                long have = File.Exists(half) ? new FileInfo(half).Length : 0;
                 using var stall = CancellationTokenSource.CreateLinkedTokenSource(cancel);
                 stall.CancelAfter(StallTimeout);
 
-                using var response = await _http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, stall.Token);
+                using var request = new HttpRequestMessage(HttpMethod.Get, url);
+                if (have > 0) request.Headers.Range = new System.Net.Http.Headers.RangeHeaderValue(have, null);
+                using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, stall.Token);
+                if (have > 0 && response.StatusCode == System.Net.HttpStatusCode.RequestedRangeNotSatisfiable)
+                {
+                    // It was all there, or is something else: read, it says which.
+                    return await ReadAsync(url, half, cancel);
+                }
                 if (!response.IsSuccessStatusCode)
-                    throw new PackException(PackError.ManifestUnavailable, url + ": HTTP " + (int)response.StatusCode);
+                    throw new PackException(PackError.ManifestUnavailable, url + ": HTTP " + (int)response.StatusCode,
+                                            new HttpRequestException(null, null, response.StatusCode));
+                // Whoever ignores the range sends it all again.
+                if (response.StatusCode != System.Net.HttpStatusCode.PartialContent || response.Content.Headers.ContentRange?.From != have) have = 0;
 
-                long? expected = response.Content.Headers.ContentLength;
-                meter.Start(PackPhase.Manifest, expected ?? 0);
+                long? expected = have + response.Content.Headers.ContentLength;
+                meter.Start(PackPhase.Manifest, expected ?? 0, have);
 
-                await using (var output = new FileStream(half, FileMode.Create, FileAccess.Write, FileShare.None))
+                await using (var output = new FileStream(half, have > 0 ? FileMode.Append : FileMode.Create, FileAccess.Write, FileShare.None))
                 await using (var input = await response.Content.ReadAsStreamAsync(stall.Token))
                 {
                     var buffer = new byte[81920];
@@ -99,40 +142,35 @@ namespace Jondo.Unity.Launcher.Packs
                     }
 
                     if (expected is long length && output.Length != length)
-                        throw new PackException(PackError.ManifestUnavailable,
-                            url + ": got " + output.Length + " bytes of " + length);
+                    {
+                        string got = url + ": got " + output.Length + " bytes of " + length;
+                        throw new PackException(PackError.ManifestUnavailable, got, new EndOfStreamException(got));
+                    }
                 }
             }
             catch (OperationCanceledException) when (!cancel.IsCancellationRequested)
             {
-                TryDelete(half);
-                throw new PackException(PackError.ManifestUnavailable, url + ": the transfer stalled");
+                throw new PackException(PackError.ManifestUnavailable, url + ": the transfer stalled", new HttpRequestException(null, new TimeoutException()));
             }
-            catch (HttpRequestException ex)
+            catch (Exception ex) when (ex is HttpRequestException or IOException)
             {
-                TryDelete(half);
-                throw new PackException(PackError.ManifestUnavailable, url + ": " + ex.Message, ex);
+                bool disk = Setup.DownloadFailure.Of(ex) is Setup.DownloadFault.DiskFull or Setup.DownloadFault.Disk;
+                throw new PackException(disk ? PackError.DiskError : PackError.ManifestUnavailable, url + ": " + ex.Message, ex);
             }
-            catch
-            {
-                TryDelete(half);
-                throw;
-            }
+            return await ReadAsync(url, half, cancel);
+        }
 
-            CytrusManifest manifest;
+        private static async Task<CytrusManifest> ReadAsync(string url, string half, CancellationToken cancel)
+        {
             try
             {
-                manifest = CytrusManifest.Parse(await File.ReadAllBytesAsync(half, cancel));
+                return CytrusManifest.Parse(await File.ReadAllBytesAsync(half, cancel));
             }
             catch (InvalidDataException ex)
             {
                 TryDelete(half);
                 throw new PackException(PackError.ManifestCorrupt, url, ex);
             }
-
-            File.Move(half, file, overwrite: true);
-            PruneOthers(file);
-            return manifest;
         }
 
         /// <summary>Deletes the manifests of other versions: they no longer match the client.</summary>
@@ -146,6 +184,7 @@ namespace Jondo.Unity.Launcher.Packs
                     if (!string.Equals(Path.GetFullPath(other), Path.GetFullPath(keep), StringComparison.OrdinalIgnoreCase))
                         TryDelete(other);
                 }
+                foreach (string cut in Directory.GetFiles(folder, CytrusCdn.ReleasePrefix + "*.manifest.download")) TryDelete(cut);
 
                 // Before the cache was split by platform, the Windows manifests lay one folder up.
                 // Nothing reads them there any more.

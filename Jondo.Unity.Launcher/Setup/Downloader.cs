@@ -27,7 +27,7 @@ namespace Jondo.Unity.Launcher.Setup
 
         public static async Task DownloadAsync(string url, string target, long expectedSize, string? sha256,
                                                IProgress<Transfer>? progress, CancellationToken cancel,
-                                               HttpClient? http = null)
+                                               HttpClient? http = null, Action<DownloadRetry>? retrying = null)
         {
             http ??= Http.Shared;
             Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(target))!);
@@ -110,7 +110,11 @@ namespace Jondo.Unity.Launcher.Setup
                 {
                     last = ex;
                     Console.WriteLine($"[Setup] {url}: attempt {attempt} failed ({ex.Message}).");
+                    // Neither a file that is not there nor a full disk gets better by waiting.
+                    if (!DownloadFailure.IsTransient(ex) || attempt == Attempts) break;
                 }
+                if (attempt < Attempts)
+                    retrying?.Invoke(new DownloadRetry(Path.GetFileName(target), attempt, Attempts, last ?? new InvalidDataException()));
                 await Task.Delay(TimeSpan.FromSeconds(Math.Min(30, 2 * attempt * attempt)), cancel);
             }
             throw new SetupException($"Could not download {Path.GetFileName(target)}: {last?.Message ?? "it kept arriving damaged"}.", last);

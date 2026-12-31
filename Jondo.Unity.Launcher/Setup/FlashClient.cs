@@ -64,7 +64,7 @@ namespace Jondo.Unity.Launcher.Setup
                && File.Exists(Path.Combine(folder, "META-INF", "AIR", "application.xml"));
 
         /// <summary>The runtime from the repository's release into <see cref="Folder"/>, checked against its known hash.</summary>
-        public static async Task DownloadRuntimeAsync(SetupStep step, CancellationToken cancel)
+        public static async Task DownloadRuntimeAsync(SetupStep step, CancellationToken cancel, Action<DownloadRetry>? retrying = null)
         {
             var state = Program.Installation?.Load() ?? new InstallState();
             string repository = state.Repository.Length > 0 && ReleaseFeed.IsGitHubRepository(state.Repository)
@@ -78,7 +78,7 @@ namespace Jondo.Unity.Launcher.Setup
             try
             {
                 await Downloader.DownloadAsync(url, zip, RuntimeSize, RuntimeSha256,
-                    new Progress<Transfer>(t => step.Report(0.9 * t.Fraction, $"{RuntimeAsset} · {Format.Bytes(t.Done)} / {Format.Bytes(t.Total)}")), cancel);
+                    new Progress<Transfer>(t => step.Report(0.9 * t.Fraction, $"{RuntimeAsset} · {Format.Bytes(t.Done)} / {Format.Bytes(t.Total)}")), cancel, retrying: retrying);
                 await Task.Run(() => ArchiveExtractor.Extract(zip, Folder, ArchiveExtractor.CommonRoot(zip), null, cancel), cancel);
             }
             finally

@@ -60,12 +60,14 @@ internal sealed class ServerSettingsView : SettingsForm
             Number("JobXp", null, s.JobExperienceBonusPercent, 0, 10000, 10, "%", v => { if (s.JobExperienceBonusPercent != (int)v) s.JobExperienceBonusPercent = (int)v; }),
             Number("Drop", null, s.DropBonusPercent, 0, 10000, 10, "%", v => { if (s.DropBonusPercent != (int)v) s.DropBonusPercent = (int)v; }),
             Number("Kamas", null, s.KamasBonusPercent, 0, 10000, 10, "%", v => s.KamasBonusPercent = (int)v), CardHint("RatesHint"));
+        var drawsAtWill = Toggle("LotteryUnlimited", "LotteryUnlimitedHint", s.HavenBagLotteryUnlimited, v => s.HavenBagLotteryUnlimited = v);
         var characters = Card("Characters",
             Number("MaxAp", null, s.MaxActionPoints, 0, 30, 1, "", v => s.MaxActionPoints = (int)v),
             Number("MaxMp", "CapHint", s.MaxMovementPoints, 0, 20, 1, "", v => s.MaxMovementPoints = (int)v),
             Toggle("NoEnergy", "NoEnergyHint", s.NoEnergyLoss, v => s.NoEnergyLoss = v),
             Toggle("Hardcore", "HardcoreHint", s.Hardcore, v => s.Hardcore = v),
-            Toggle("Lottery", "LotteryHint", s.HavenBagLottery, v => s.HavenBagLottery = v));
+            Toggle("Lottery", "LotteryHint", s.HavenBagLottery, v => { s.HavenBagLottery = v; drawsAtWill.IsEnabled = v; }), drawsAtWill);
+        drawsAtWill.IsEnabled = s.HavenBagLottery;
         var tactical = Toggle("EpicTactical", "EpicTacticalHint", s.EpicServer.TacticalFightDeath, v => Epic(s.EpicServer with { TacticalFightDeath = v }));
         var epicDeath = Toggle("EpicDeath", "EpicDeathHint", s.EpicServer.PermanentDeath,
             v => { Epic(s.EpicServer with { PermanentDeath = v }); tactical.IsEnabled = s.EpicServer.Enabled && v; });
@@ -91,8 +93,9 @@ internal sealed class ServerSettingsView : SettingsForm
             Number("Protection", "ProtectionHint", s.PrismProtectionMinutes, 0, 1440, 10, "min", v => s.PrismProtectionMinutes = (int)v));
         var welcome = Line("WelcomeMessage", s.WelcomeMessage, "WelcomePlaceholder", v => s.WelcomeMessage = v);
         var welcomeCard = Card("Welcome", CardHint("WelcomeHint"), welcome);
+        var koliseoBots = Number("KoliseoBots", null, s.KoliseoBotSeconds, 0, 600, 5, "s", v => s.KoliseoBotSeconds = (int)v);
         var botsMax = Number("BotsMax", "BotsMaxHint", s.SimulatedPlayersMax, 1, Bots.SimulatedPlayers.Most, 5, "", v => s.SimulatedPlayersMax = (int)v);
-        var bots = Card("Bots", Toggle("BotsOn", "BotsOnHint", s.SimulatedPlayers, v => { s.SimulatedPlayers = v; botsMax.IsEnabled = v; }), botsMax);
+        var bots = Card("Bots", Toggle("BotsOn", "BotsOnHint", s.SimulatedPlayers, v => { s.SimulatedPlayers = v; botsMax.IsEnabled = v; }), botsMax, koliseoBots);
         botsMax.IsEnabled = s.SimulatedPlayers;
         var chance = Number("Chance", "ChanceHint", (decimal)Math.Clamp(double.IsFinite(s.RandomLootChancePercent) ? s.RandomLootChancePercent : 10, 0, 100),
             0, 100, 1, "%", v => s.RandomLootChancePercent = (double)v, 2);

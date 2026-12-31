@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 using System.Linq;
 using System.Net;
@@ -64,6 +65,25 @@ namespace Jondo.Unity.Server.Bots
 
         /// <summary>How many are connected now.</summary>
         public static int Online => _online.Count;
+
+        /// <summary>For tests: whether there are any in the world, whatever is connected.</summary>
+        internal static bool? InTheWorldForTests;
+
+        /// <summary>Whether the owner has peopled the world with them.</summary>
+        internal static bool InTheWorld => InTheWorldForTests ?? !_online.IsEmpty;
+
+        /// <summary>
+        /// Up to <paramref name="howMany"/> free bots of a level to meet <paramref name="level"/> sign up for a
+        /// Koliseo mode, the nearest ones first. Answers how many did.
+        /// </summary>
+        internal static async Task<int> CallToKoliseoAsync(int mode, int level, int howMany)
+        {
+            if (howMany <= 0) return 0;
+            var free = _online.Values.Where(b => b.CanFightKoliseo && Math.Abs(b.PartyLevel - level) <= KoliseoQueue.LevelGap)
+                              .OrderBy(b => Math.Abs(b.PartyLevel - level)).Take(howMany).ToArray();
+            foreach (var bot in free) await bot.EnrolForAsync(mode);
+            return free.Length;
+        }
 
         /// <summary>Whether an account is one of the bots'.</summary>
         public static bool IsSimulated(long accountId) => _accounts.ContainsKey(accountId);

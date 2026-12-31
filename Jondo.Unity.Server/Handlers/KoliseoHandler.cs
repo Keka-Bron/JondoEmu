@@ -227,20 +227,51 @@ public static class KoliseoHandler
     private static async Task TryMatchAsync(int mode, int teamSize)
     {
         var match = KoliseoQueue.TryMatch(mode, teamSize, out var waiting);
-        if (match == null) return;
-        var (blue, red) = match.Value;
+        if (match != null) await OfferAsync(mode, teamSize, match.Value, waiting);
+    }
+
+    private static async Task OfferAsync(int mode, int teamSize, (List<long> Blue, List<long> Red) match, IReadOnlyList<KoliseoQueue.Unit> waiting)
+    {
+        var (blue, red) = match;
+        var filling = blue.Concat(red).Where(KoliseoBots.IsBot).ToArray();
         using var quiet = ConsoleLogBuffer.QuietWhile(Bots.SimulatedPlayers.OnlyBots(blue.Concat(red)));
         var players = blue.Concat(red).Select(id => SessionRegistry.FindByCharacter(id))
             .OfType<GameSession>().Where(s => s.IsInWorld).ToArray();
-        if (players.Length != teamSize * 2)
+        if (players.Length + filling.Length != teamSize * 2)
         {
+            foreach (long bot in filling) KoliseoBots.Forget(bot);
             KoliseoQueue.Restore(mode, waiting, players.Select(player => player.CharacterId).ToHashSet());
             return;
         }
         var offer = KoliseoOffers.Open(mode, teamSize, blue, red, waiting);
+        foreach (long bot in filling) KoliseoOffers.Accept(offer, bot);
         var message = ArenaMessages.Offer();
         foreach (var player in players) await NotifyAsync(player, message);
         _ = ExpireAsync(offer);
+    }
+
+    /// <summary>
+    /// A person who has been waiting is not left to the chance of a simulated player signing up, each of which does it
+    /// now and then for a mode drawn at random: after half the owner's time the free ones of a level to meet him
+    /// are called to the queue, and at the end of it the places left are taken by JondoBots of his level. As in
+    /// every fight with one of those, the ladder does not move. Only with simulated players on: a server
+    /// of people alone pairs people.
+    /// </summary>
+    private static async Task FillAsync(Mode mode)
+    {
+        int seconds = ServerSettings.Current.KoliseoBotSeconds;
+        if (seconds <= 0 || !Bots.SimulatedPlayers.InTheWorld) return;
+        static bool IsPerson(long id) => SessionRegistry.FindByCharacter(id) is { } session && !Bots.SimulatedPlayers.IsSimulated(session.AccountId);
+
+        var patience = TimeSpan.FromSeconds(seconds);
+        foreach (var (members, waited) in KoliseoQueue.WaitingWith(mode.Index, IsPerson))
+            if (waited >= patience / 2 && waited < patience)
+                await Bots.SimulatedPlayers.CallToKoliseoAsync(mode.Index, members[0].Profile.Level,
+                    mode.TeamSize * 2 - KoliseoQueue.CountIn(mode.Index));
+        await TryMatchAsync(mode.Index, mode.TeamSize);
+
+        while (KoliseoQueue.TryFill(mode.Index, mode.TeamSize, patience, IsPerson, level => KoliseoBots.Create(level: level).Id, out var waiting) is { } match)
+            await OfferAsync(mode.Index, mode.TeamSize, match, waiting);
     }
 
     // Retry as the rating window widens with time spent waiting.
@@ -248,7 +279,9 @@ public static class KoliseoHandler
     {
         foreach (var mode in Modes)
         {
-            if (!mode.Open || mode.Index == JondoBotMode || KoliseoQueue.CountIn(mode.Index) < mode.TeamSize * 2) continue;
+            if (!mode.Open || mode.Index == JondoBotMode) continue;
+            await FillAsync(mode);
+            if (KoliseoQueue.CountIn(mode.Index) < mode.TeamSize * 2) continue;
             int before;
             do
             {

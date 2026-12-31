@@ -218,15 +218,19 @@ namespace Jondo.Unity.Launcher.Setup
     {
         public static HttpClient Shared { get; } = Create();
 
-        private static HttpClient Create()
+        /// <param name="patience">How long it waits for an answer to begin or go on; the usual when null.</param>
+        internal static HttpClient Create(TimeSpan? patience = null)
         {
             var handler = new SocketsHttpHandler
             {
                 AutomaticDecompression = System.Net.DecompressionMethods.All,
                 PooledConnectionLifetime = TimeSpan.FromMinutes(5),
-                ConnectTimeout = TimeSpan.FromSeconds(20),
+                ConnectTimeout = TimeSpan.FromSeconds(30),
+                ConnectCallback = PatientHttp.ConnectAsync,
+                // A company's proxy that asks who it is gets the Windows session, as from the browser.
+                DefaultProxyCredentials = System.Net.CredentialCache.DefaultCredentials,
             };
-            var http = new HttpClient(handler) { Timeout = System.Threading.Timeout.InfiniteTimeSpan };
+            var http = new HttpClient(patience is { } limit ? new PatientHttp(handler) { AnswerTimeout = limit, StallTimeout = limit } : new PatientHttp(handler)) { Timeout = System.Threading.Timeout.InfiniteTimeSpan };
             string version = typeof(Http).Assembly.GetName().Version?.ToString() ?? "0";
             http.DefaultRequestHeaders.UserAgent.ParseAdd($"JondoEmu-Launcher/{version}");
             http.DefaultRequestHeaders.Accept.ParseAdd("*/*");

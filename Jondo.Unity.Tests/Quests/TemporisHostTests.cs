@@ -157,11 +157,10 @@ public sealed class TemporisHostTests : IDisposable
         => Assert.StartsWith(start, CommandTexts.Get(language, "alteres.team", 2, 6, "1. A"));
 
     [Fact]
-    public void Portuguese_has_the_teams_messages_and_English_for_the_rest()
+    public void Portuguese_has_the_teams_messages_of_its_own()
     {
         CommandTexts.AssertCatalogs();
         Assert.NotEqual(CommandTexts.Get("en", "alteres.locked"), CommandTexts.Get("pt", "alteres.locked"));
         Assert.NotEqual(CommandTexts.Get("es", "alteres.locked"), CommandTexts.Get("pt", "alteres.locked"));
-        Assert.Equal(CommandTexts.Get("en", "skin.removed"), CommandTexts.Get("pt", "skin.removed"));
     }
 }

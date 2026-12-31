@@ -432,6 +432,10 @@ namespace Jondo.Unity.Server.Handlers
             bool farOff = respuestas.Length == 0 && DungeonHandler.OnlySaysToComeCloser(escrito, primera);
             if (resume != 0 && !farOff && !respuestas.Contains(resume)) respuestas = respuestas.Append(resume).ToArray();
 
+            // The keeper of a dungeon brings the party to his door, which few written conversations say.
+            long call = farOff ? 0 : DungeonHandler.PartyCallReply(session, npc.NpcId, mapId, respuestas);
+            if (call != 0) respuestas = respuestas.Append(call).ToArray();
+
             // And a jailer takes the criminals carried and sells the news of those still out.
             long[] wanted = WantedHandler.OpeningReplies(npc.NpcId, mapId);
             if (wanted.Length > 0) respuestas = wanted.Concat(respuestas.Where(r => !wanted.Contains(r))).ToArray();

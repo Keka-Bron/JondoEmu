@@ -3521,8 +3521,8 @@
     "ktn": {
       "name": "ChatChannelSubscriptionRequest",
       "fields": {
-        "fzdh": "ActiveChannels",
-        "fzdi": "DisabledChannels"
+        "fzdh": "DisabledChannels",
+        "fzdi": "ActiveChannels"
       },
       "oneofs": {},
       "ignoredStableMembers": [],

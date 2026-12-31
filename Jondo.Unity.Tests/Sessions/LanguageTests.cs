@@ -30,18 +30,19 @@ namespace Jondo.Unity.Tests.Sessions
         [InlineData("en", "en")]
         [InlineData("FR", "fr")]
         [InlineData("de", "en")]
-        [InlineData("pt", "en")]
+        [InlineData("pt", "pt")]
+        [InlineData("PT", "pt")]
         [InlineData("0", "es")]
         [InlineData("", "es")]
         public void A_game_language_the_server_has_no_texts_for_is_answered_in_English(string launched, string answered)
         {
             // The launcher can start the game in any pack the client brings; the server's own
-            // texts are in three. A German player gets English, not Spanish.
+            // texts are in four. A German player gets English, not Spanish.
             Assert.Equal(answered, SessionRegistry.NormalizeLanguage(launched));
         }
 
         [Fact]
-        public void Every_command_text_exists_in_all_three_languages()
+        public void Every_command_text_exists_in_all_four_languages()
         {
             // A missing key does not throw when it is looked up: it falls back, and the player gets
             // one line in Spanish in the middle of a French conversation. Nobody reports that.
@@ -52,6 +53,7 @@ namespace Jondo.Unity.Tests.Sessions
         [InlineData("es", "Apariencia de prueba retirada.", "Ejecutado: .skin (ver el chat)", "sabiduría")]
         [InlineData("en", "Trial skin removed.", "Done: .skin (see the chat)", "wisdom")]
         [InlineData("fr", "Apparence d'essai retirée.", "Exécuté : .skin (voir le chat)", "sagesse")]
+        [InlineData("pt", "Aparência de teste removida.", "Executado: .skin (veja o chat)", "sabedoria")]
         public void Skin_console_and_stat_replies_use_the_requested_language(string language, string skin, string console, string stat)
         {
             Assert.Equal(skin, CommandTexts.Get(language, "skin.removed"));
