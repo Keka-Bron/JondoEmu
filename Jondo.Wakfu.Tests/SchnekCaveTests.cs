@@ -1,3 +1,6 @@
+using Jondo.Wakfu.Protocol.Messages;
+using Jondo.Wakfu.Protocol.Wire;
+using Jondo.Wakfu.Server.World;
 using Jondo.Wakfu.Server;
 using Jondo.Wakfu.Server.Data;
 using Jondo.Wakfu.Server.Quests;
@@ -6,6 +9,33 @@ namespace Jondo.Wakfu.Tests;
 
 public sealed class SchnekCaveTests
 {
+    [Fact]
+    public void SwimmingUsesTheFarShoreInsteadOfTheEarlierWaterInspection()
+    {
+        var folder = new WakfuSettings().ContentFolder;
+        Assert.Empty(QuestContent.Load(folder).Goals[6929].Use);
+        var snares = NpcContent.Load(folder).Snares;
+        var shore = Assert.Single(snares, s => s.World == 1119 && s.Zone == 27581);
+        Assert.True(shore.AlongPath);
+        Assert.Contains(6929, shore.Deed.Goals);
+        Assert.Contains("GetItemQuantity(21599) > 0", shore.When);
+        var door = Assert.Single(snares, s => s.World == 1119 && s.Door == 27583);
+        Assert.Equal((-106, -3, 0), (door.X, door.Y, door.Reach));
+        if (MapTests.Client is not { } client) return;
+        var elements = new WorldElements(client).Of(1119);
+        Assert.Contains(elements[27581].Cells, c => c.Item1 == -96 && c.Item2 == -1);
+        var exit = Assert.Single(Teleporter.All(client)[int.Parse(elements[27583].Parameter)].Exits);
+        Assert.Equal(new[] { exit.World, exit.X, exit.Y, exit.Altitude }, door.Deed.Travel);
+    }
+
+    [Fact]
+    public void SwimmingUpdateCarriesOneWorldProperty()
+    {
+        var writer = new WireWriter();
+        new SwimmingAbility(1, true).Write(writer);
+        Assert.Equal(new byte[] { 0,0,0,0,0,0,0,1, 0,6, 27,1, 0,1, 118,1 }, writer.ToArray());
+    }
+
     [Fact]
     public void ClearingTheFirstRoomDoesNotCountAsDefeatingTheQueen()
     {

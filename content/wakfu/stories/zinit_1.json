@@ -10,6 +10,8 @@
     "9802": {"takes": {"21697": 1}, "goals": [6899]}
   },
   "snares": [
+    {"world": 1119, "door": 27583, "x": -106, "y": -3, "reach": 0, "when": "IsAchievementObjectiveComplete(6929) and GetItemQuantity(21599) > 0 and not IsInFight()", "deed": {"goals": [6930], "travel": [1120, 5, -19, 0]}},
+    {"world": 1119, "x": -96, "y": -1, "zone": 27581, "alongPath": true, "when": "IsAchievementRunning(3094) and not IsAchievementObjectiveComplete(6929) and GetItemQuantity(21599) > 0", "deed": {"goals": [6929]}},
     {"world": 1119, "x": 4, "y": -53, "reach": 0, "when": "GetRealLevel() >= 81 and not IsInFight()", "deed": {"travel": [1126, -14, -42, -11]}},
     {"world": 1138, "x": -2, "y": -15, "zone": 27577, "alongPath": true, "when": "IsAchievementRunning(3224) and IsAchievementObjectiveComplete(6742) and IsAchievementObjectiveComplete(6743) and IsAchievementObjectiveComplete(6744) and not IsAchievementObjectiveComplete(6745)", "deed": {"fight": 4303, "won": {"goals": [6745]}}},
     {"world": 986, "x": -4, "y": -14, "reach": 0, "when": "IsAchievementComplete(3013) and IsAchievementComplete(3091)", "deed": {"travel": [986, -5, -25, 0]}},
