@@ -8,6 +8,49 @@ namespace Jondo.Wakfu.Tests;
 public sealed class OhwymiTests
 {
     [Fact]
+    public void ChiefNeedsAllThreeSpeakersThenTheLastReply()
+    {
+        var story = NpcContent.Load(new WakfuSettings().ContentFolder);
+        var chief = Assert.Single(story.Npcs, n => n.Kind == 2997 && n.World == 800);
+        var trial = Assert.IsType<Deed>(chief.OnTalk);
+        Assert.Equal("IsAchievementRunning(1755) and not IsAchievementObjectiveComplete(3836)", trial.When);
+        Assert.Empty(trial.Goals);
+        var game = Assert.IsType<Jondo.Wakfu.Server.Fights.Puzzle>(trial.Puzzle);
+        Assert.Equal(8, game.CastucLevel);
+        Assert.Equal(new[] { 3017, 3019, 3020 }, Enumerable.Range(0, game.Crates.Count).Select(game.PieceKind));
+        Assert.Equal(3836, Assert.Single(trial.Won!.Goals));
+        Assert.False(story.Deeds.ContainsKey(6137));
+        Assert.Equal("IsAchievementRunning(1755) and IsAchievementObjectiveComplete(3836)", story.Deeds[6203].When);
+        Assert.Equal(3818, Assert.Single(story.Deeds[6203].Goals));
+    }
+
+    [Theory]
+    [InlineData(3017, 522, 3815, 1)]
+    [InlineData(3019, 523, 3816, 2)]
+    [InlineData(3020, 524, 3817, 4)]
+    public void PacificRhymesRequiresWinningEachExchange(int kind, int action, int goal, int level)
+    {
+        var folder = new WakfuSettings().ContentFolder;
+        Assert.Empty(QuestContent.Load(folder).Goals[goal].Use);
+        var speaker = Assert.Single(NpcContent.Load(folder).Npcs, n => n.Kind == kind && n.World == 800);
+        var challenge = speaker.Acts[action];
+        Assert.Empty(challenge.Goals);
+        var puzzle = Assert.IsType<Jondo.Wakfu.Server.Fights.Puzzle>(challenge.Puzzle);
+        Assert.Equal(kind, puzzle.Crate);
+        Assert.Equal(level, puzzle.CastucLevel);
+        Assert.Equal(goal, Assert.Single(challenge.Won!.Goals));
+        if (MapTests.Client is not { } client) return;
+        var monsters = Monster.All(client);
+        Assert.Contains(monsters[kind].Actions, a => a.Id == action);
+        foreach (var phrase in monsters[kind].Spells.Where(s => s.Spell != 4184))
+        {
+            Assert.Contains(monsters[3021].Spells, s => s.Spell == phrase.Spell + 5);
+            if (phrase.Spell == 4175) Assert.Equal(0, level % 2);
+            if (phrase.Spell == 4176) Assert.True(level >= 4);
+        }
+    }
+
+    [Fact]
     public void HabarTradesTheThornAndSapForTheFoldedDisguise()
     {
         var story = NpcContent.Load(new WakfuSettings().ContentFolder);

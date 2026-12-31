@@ -172,6 +172,11 @@ public sealed class Challengers(
             Spells = [], Weapons = [], Initiative = 1000, ActionPoints = 6, MovementPoints = 3, Health = 1,
             Passives = [citron]
         } :
+        game.IsCastuc ? Of(character, client) with
+        {
+            Spells = [], Weapons = [], Initiative = 0, ActionPoints = game.CastucLevel == 8 ? 12 : 6, MovementPoints = 3,
+            Passives = [spells.Being(2614, game.CastucLevel)]
+        } :
         game.IsDance && spells.Bonus(94724, 1) is { } deck ? Of(character, client) with
         {
             Spells = [], Weapons = [], Initiative = 1000, ActionPoints = 4, MovementPoints = 10, Health = 300,
