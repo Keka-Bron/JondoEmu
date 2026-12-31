@@ -72,6 +72,7 @@ public sealed class BellaphoneIslandTests : IAsyncLifetime
         await client.WaitForAsync("EnterWorld");
         await client.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
         await client.WaitForAsync("ActorSpawnPhase");
+        await client.WaitForAsync("ActorSpawnPhase");             // once it is all told
         await SettleAsync(client);
         return (client, _server.Parts.Population.Everybody().Single(each => each.Character?.Id == id));
     }

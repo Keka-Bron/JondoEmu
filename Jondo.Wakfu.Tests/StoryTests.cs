@@ -97,6 +97,8 @@ public sealed class StoryTests
         HashSet<int> goals = [.. quests.Values.SelectMany(quest => quest.Goals).Select(goal => goal.Id)], monsters = [.. Monster.All(client).Keys], items = [.. new ItemBook(client).Items.Keys];
         IReadOnlyDictionary<int, Dialog> dialogs = Dialog.All(client);
         HashSet<int> replies = [.. dialogs.Values.SelectMany(dialog => dialog.Replies).Select(reply => reply.Id)];
+        // The stands of the jellies in the Gelax Show, where nobody walks: the client's own scene lights each of them there (scenario 1575).
+        HashSet<(long, int, int, int)> stands = [(554, -7, 4, 1), (554, -5, 4, 1), (554, -3, 4, 1)];
         List<string> wrong = [];
         foreach (string file in NpcContent.Stories(Shipped))
         {
@@ -109,7 +111,7 @@ public sealed class StoryTests
             NpcContent people = NpcContent.Read(file);
             foreach (Npc npc in people.Npcs ?? [])
             {
-                Check(maps.CanStand(new Place(npc.World, npc.X, npc.Y, npc.Altitude)) || npc.Dialogs.Append(npc.Dialog).Any(dialog => dialogs.GetValueOrDefault(dialog)?.Replies.Any(reply => reply.Criterion.Contains($"GetX(\"target\") == {npc.X} ")) == true), $"{npc.Name} has no ground at {npc.World} {npc.X} {npc.Y} {npc.Altitude}");
+                Check(maps.CanStand(new Place(npc.World, npc.X, npc.Y, npc.Altitude)) || stands.Contains((npc.World, npc.X, npc.Y, npc.Altitude)) || npc.Dialogs.Append(npc.Dialog).Any(dialog => dialogs.GetValueOrDefault(dialog)?.Replies.Any(reply => reply.Criterion.Contains($"GetX(\"target\") == {npc.X} ")) == true), $"{npc.Name} has no ground at {npc.World} {npc.X} {npc.Y} {npc.Altitude}");
                 Check(monsters.Contains(npc.Kind), $"{npc.Name} is of no kind");
                 foreach (int dialog in npc.Dialogs.Concat(npc.Actions.Values).Concat(npc.Says.Select(each => each.Dialog)).Append(npc.Dialog).Where(dialog => dialog != 0))
                     Check(dialogs.ContainsKey(dialog), $"{npc.Name} says {dialog}");
@@ -128,7 +130,8 @@ public sealed class StoryTests
                 {
                     long where = (people.Npcs ?? []).Where(npc => npc.Acts.Values.SelectMany(act => act.All).Contains(deed)).Select(npc => npc.World)
                         .Concat(people.Snares.Where(snare => snare.Deed.All.Contains(deed)).Select(snare => snare.World))
-                        .Concat(people.Touches.Where(t => t.Deed.All.Contains(deed) && elements.Of(t.World).ContainsKey(t.Element)).Select(t => t.World)).First();
+                        .Concat(people.Touches.Where(t => t.Deed.All.Contains(deed) && elements.Of(t.World).ContainsKey(t.Element)).Select(t => t.World))
+                        .Concat(people.Welcomes.Where(welcome => welcome.Deed.All.Contains(deed)).Select(welcome => welcome.World)).First();
                     Check(puzzle.Crates.Concat(puzzle.Targets).Concat(puzzle.Fetch).Append(puzzle.Start).All(cell => maps.CanStand(new Place(where, cell[0], cell[1], (short)cell[2]))) && puzzle.Crates.Count >= puzzle.Targets.Count
                         && monsters.Contains(puzzle.Crate), $"the crates of {where}");
                 }

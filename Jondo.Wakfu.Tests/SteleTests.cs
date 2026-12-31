@@ -183,6 +183,7 @@ public sealed class SteleTests : IAsyncLifetime
             await client.WaitForAsync("EnterWorld");
             await client.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
             await client.WaitForAsync("ActorSpawnPhase");
+            await client.WaitForAsync("ActorSpawnPhase");             // once it is all told
             WakfuConnection side = _server.Parts.Population.Everybody().Single();
             await client.SayAsync("TeleporterUseRequest", WorldChannel, new WireWriter().Long(Door).Int(Exit).Bool(true).Int(Normal).ToArray());
             await client.WaitForAsync("EnterWorld");

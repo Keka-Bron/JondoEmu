@@ -59,6 +59,7 @@ public sealed class CommunityTests
             await client.WaitForAsync("EnterWorld");
             await client.SayAsync("PlayerLanguage", 3, "fr"u8.ToArray());
             await client.WaitForAsync("ActorSpawnPhase");
+            await client.WaitForAsync("ActorSpawnPhase");             // once it is all told
             var player = server.Parts.Population.Everybody().Single(p => p.Character?.Id == id);
             await client.SayAsync("ProgrestRequest", 3, new WireWriter().Byte(2).Int(131).ToArray());
             var bar = await client.WaitForAsync("ProgrestBar");

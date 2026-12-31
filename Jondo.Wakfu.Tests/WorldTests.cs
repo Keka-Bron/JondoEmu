@@ -83,6 +83,7 @@ public sealed class WorldTests : IAsyncLifetime
         await player.WaitForAsync("EnterWorld");
         await player.SayAsync("PlayerLanguage", WorldChannel, "fr"u8.ToArray());
         await player.WaitForAsync("ActorSpawnPhase");
+        await player.WaitForAsync("ActorSpawnPhase");             // once it is all told
         Assert.Equal(new ShopReply(true, 0), _shop.Exchange(claim));
         Assert.Empty(_store.Storage.Prizes.Of(hero.Id));
         Assert.Single(_shop.GiftsOf(_server.Parts.Population.Everybody().Single()));
