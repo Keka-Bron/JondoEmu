@@ -385,6 +385,7 @@ public sealed partial class FightHandler(
         if (outdoor && character.Place.World == 527 && shaped is null)
         {
             log($"character {character.Id} attacks {target} without connected visible ground");
+            await StaffCommands.SayAsync(client, Texts.NoGroundToFight(client.Language));
             return;
         }
         // Where the way between the two is too narrow to be shaped, on a ledge or a bridge, it is fought on the ground that there is.
@@ -405,6 +406,7 @@ public sealed partial class FightHandler(
         if (arena.Count < LeastGround + group.Monsters.Count)
         {
             log($"character {character.Id} attacks {target} where there is no ground to fight on");
+            await StaffCommands.SayAsync(client, Texts.NoGroundToFight(client.Language));
             return;
         }
 

@@ -161,6 +161,12 @@ internal static class Texts
         "The way stays closed until the monsters of this room are beaten.", "El paso sigue cerrado hasta que se venza a los monstruos de esta sala.",
         "Le passage reste fermé tant que les monstres de cette salle ne sont pas vaincus.", "A passagem fica fechada até que os monstros desta sala sejam vencidos.");
 
+    public static string NoGroundToFight(string language) => In(language,
+        "There is no open ground between the two of you to fight on. Come nearer, or try from another side.",
+        "No hay terreno despejado entre los dos para combatir. Acércate más o prueba desde otro lado.",
+        "Il n'y a pas de terrain dégagé entre vous deux pour combattre. Approchez-vous, ou essayez d'un autre côté.",
+        "Não há terreno livre entre os dois para lutar. Chegue mais perto ou tente de outro lado.");
+
     public static string LowerRanksFirst(string language) => In(language,
         "Finish the contracts of the lower ranks of this board first.", "Acaba antes los contratos de los rangos inferiores de este tablón.",
         "Terminez d'abord les contrats des rangs inférieurs de ce panneau.", "Termine antes os contratos dos níveis inferiores deste quadro.");

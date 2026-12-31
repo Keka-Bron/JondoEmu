@@ -55,7 +55,7 @@ public sealed class DeathTests : IAsyncLifetime
     /// <summary>It goes against somebody near and gives up at once, which is losing.</summary>
     private async Task LoseAsync(FakeClient client, WakfuConnection side)
     {
-        MonsterArea area = new(side.Character!.Place.World, side.Character.Place.X, side.Character.Place.Y, 6, 1, [Monster.All(MapTests.Client!).Values.First(kind => kind.MinLevel is > 0 and < 5).Id]);
+        MonsterArea area = new(side.Character!.Place.World, side.Character.Place.X, side.Character.Place.Y, 1, 1, [Monster.All(MapTests.Client!).Values.First(kind => kind.MinLevel is > 0 and < 5).Id]);
         MonsterGroup group = (await _server.Parts.Population.Monsters!.BringAsync(area))[0];
         await client.SayAsync("FightWithActorRequest", WorldChannel, new WireWriter().Long(group.Monsters[0].Id).Bool(false).ToArray());
         await client.WaitForAsync("FightCreationEnd");
