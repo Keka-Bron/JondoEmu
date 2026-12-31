@@ -61,7 +61,7 @@ internal sealed class BotLink : IDisposable
     private static void Expect(WireReader answer)
     {
         if (answer.Byte() is not 0 and var code)
-            throw new InvalidDataException($"it is not let in: {code}");
+            throw new NotLetInException(code);
     }
 
     private static async Task<BotLink> ConnectAsync(IPEndPoint server, ProtocolProfile profile, CancellationToken stop)
@@ -130,3 +130,6 @@ internal sealed class BotLink : IDisposable
 
     public void Dispose() => _socket.Dispose();
 }
+
+/// <summary>The door has said no to a simulated player: what it came with is of no use any more, or never was.</summary>
+internal sealed class NotLetInException(int code) : IOException($"it is not let in: {code}");

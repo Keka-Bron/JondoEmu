@@ -84,14 +84,22 @@ internal sealed partial class SimulatedPlayer(SimulatedPlayers all, long account
         {
             if (all.Maker is not { } maker || all.Ground is not { } ground || Whoever(maker, ground) is not { } character)
                 return;
-            string word = all.Accounts.Expect(account, character.Name);
-            try
+            // What it comes in with is only good for a moment: when the clock of the machine leaps meanwhile, it asks for another.
+            const int most = 3;
+            for (int tries = 1; _link is null; tries++)
             {
-                _link = await BotLink.EnterAsync(all.Server, all.Profile, word, _going.Token);
-            }
-            finally
-            {
-                all.Accounts.Forget(word);
+                string word = all.Accounts.Expect(account, character.Name);
+                try
+                {
+                    _link = await BotLink.EnterAsync(all.Server, all.Profile, word, _going.Token);
+                }
+                catch (NotLetInException) when (tries < most)
+                {
+                }
+                finally
+                {
+                    all.Accounts.Forget(word);
+                }
             }
 
             hearing = HearAsync(deaf.Token);
