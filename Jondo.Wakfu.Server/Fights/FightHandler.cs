@@ -517,11 +517,17 @@ public sealed partial class FightHandler(
     /// <param name="after">What happens when it ends, and whether every crate was in its place.</param>
     public async Task PuzzleAsync(WakfuConnection client, Puzzle puzzle, Func<WakfuConnection, bool, Task> after)
     {
-        if (client.Character is not { } character || IsFighting(client) || Challengers is not { } challengers || population.Monsters is not { } monsters
-            || puzzle.Crates.Count > 0 && challengers.KindOf(puzzle.Crate) is null)
+        if (client.Character is not { } character || IsFighting(client) || Challengers is not { } challengers || population.Monsters is not { } monsters)
             return;
         Place start = character.Place with { X = puzzle.Start[0], Y = puzzle.Start[1], Altitude = (short)puzzle.Start[2] };
-        List<WorldMonster> pieces = [.. puzzle.Crates.Select(cell => new WorldMonster(monsters.NextId(), challengers.KindOf(puzzle.Crate)!, challengers.KindOf(puzzle.Crate)!.MinLevel, start with { X = cell[0], Y = cell[1], Altitude = (short)cell[2] }))];
+        List<WorldMonster> pieces = [];
+        for (int i = 0; i < puzzle.Crates.Count; i++)
+        {
+            if (challengers.KindOf(puzzle.PieceKind(i)) is not { } kind)
+                return;
+            var cell = puzzle.Crates[i];
+            pieces.Add(new WorldMonster(monsters.NextId(), kind, kind.MinLevel, start with { X = cell[0], Y = cell[1], Altitude = (short)cell[2] }));
+        }
         if (puzzle.Bworkball > 0)
         {
             if (start.World != 719 || puzzle.Crate != 2783 || pieces.Count != 1)
@@ -844,7 +850,7 @@ public sealed partial class FightHandler(
         bool rift = fight.NextWave is not null;
         var rewards = new FightRewards(result);
         // Minigames award progress through their own callback, without combat drops or kill credit.
-        bool scenario = fight.Game is { IsCitron: true } or { IsDance: true } or { Kitchen: > 0 } or { Bworkball: > 0 };
+        bool scenario = fight.Game is { IsCastuc: true } or { IsCitron: true } or { IsDance: true } or { Kitchen: > 0 } or { Bworkball: > 0 };
         var beaten = rewards.Beaten(id => Challengers?.KindOf(id));
         // Ours, and players like it better: out of a rift with all that was beaten in it, however it ends. In the game a party that falls
         // before the fortieth turn gets no loot and little experience.

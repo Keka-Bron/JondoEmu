@@ -246,6 +246,11 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         // A draw already tested its original target. Other recipients in the area
         // still need their own checks. Waiting effects check when triggered.
         bool CanGo(Fighter target) => effect.Waits || screened && target == scene.Target || Allows(effect, scene, target);
+        // Satisfaction ends the exchange with its bearer at level five. The player
+        // supplied the answer, so using the spell caster’s allies would kill the player.
+        if (effect.Id == 110137 && fight.Game is { IsCastuc: true }
+            && scene.State is { State.Id: 2613, Holder: { Team: 1 } speaker })
+            return [speaker];
         EffectTargets who = effect.Targets & ~EffectTargets.EvenHidden;
         // A state on an object (and its listeners) belongs to that object alone,
         // even if someone can stand on its cell. Ordinary area hits still reach occupants. And so does what comes to somebody that its spell

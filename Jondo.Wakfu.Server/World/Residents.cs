@@ -872,6 +872,9 @@ public sealed partial class Residents(NpcContent content, QuestHandler quests, A
         if (dialog != 0)
             await client.SendAsync(new DialogOpen(dialog, id));
         await quests.TalkedAsync(client, npc.Kind);
+        // The three classrooms are reached without leaving the village world.
+        if (npc.Kind == 2997)
+            await RefreshResidentsAsync(client);
     }
 
     /// <summary>What somebody says first to a player: what goes with its quests, or else what it always says.</summary>

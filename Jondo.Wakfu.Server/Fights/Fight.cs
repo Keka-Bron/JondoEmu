@@ -1248,6 +1248,18 @@ public sealed partial class Fight
                 MoveJelly(fighter);
             else if (_puzzle is { Kitchen: > 0 })
                 CrossKitchen(fighter, tender);
+            else if (_puzzle is { IsCastuc: true })
+            {
+                // Initiative can split a round around the player's turn. Count unanswered
+                // questions across that boundary: two six-AP replies in the chief's trial.
+                static bool Waiting(Fighter speaker) => Enumerable.Range(2608, 5).Any(id => speaker.InState(id) != null);
+                var phrases = fighter.Castable.Where(s => s.Id is >= 4172 and <= 4176).ToArray();
+                if (fighter.InState(2613) is null && fighter.Castable.FirstOrDefault(s => s.Id == 4184) is { } angry)
+                    Cast(fighter, angry, fighter.Cell);
+                else if (phrases.Length > 0 && !Waiting(fighter)
+                    && _fighters.Count(f => f.Team == fighter.Team && f.Alive && !f.Gone && Waiting(f)) < 2)
+                    Cast(fighter, phrases[Random.Shared.Next(phrases.Length)], fighter.Cell);
+            }
             else if (IsCrateCarrier(fighter))
                 AdvanceCrate(fighter);
             else if (_puzzle is not { IsDance: true } && !fighter.Has(FightProperty.SkipsTurn) && fighter.ActsAlone != false)

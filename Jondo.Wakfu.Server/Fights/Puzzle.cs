@@ -63,6 +63,11 @@ public sealed record Puzzle(IReadOnlyList<int> Start)
 
     internal bool IsCitron => Crate == 2534 && Crates.Count > 0;
 
+    // Reply 4180 requires an even disguise level, 4181 requires level four.
+    internal int CastucLevel => Crate == 3017 && Crates.Count == 3 ? 8 : Crate switch { 3017 => 1, 3019 => 2, 3020 => 4, _ => 0 };
+    internal int PieceKind(int index) => CastucLevel == 8 ? index switch { 1 => 3019, 2 => 3020, _ => Crate } : Crate;
+    internal bool IsCastuc => CastucLevel != 0;
+
     internal bool IsDance => Crate == 2502 && Crates.Count == 1;
 
     internal bool IsCatching => Targets.Count + Fetch.Count == 0;
