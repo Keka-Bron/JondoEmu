@@ -47,14 +47,14 @@ namespace Jondo.Unity.Launcher.UI
             _ => "La de Jondo",
         };
 
-        /// <summary>Whose it is: the art of the game, and who worked on it for the launcher.</summary>
+        /// <summary>Who worked on it for the launcher.</summary>
         internal string Credit(Language language) => Artist.Length == 0 ? "" : language switch
         {
-            Language.En => $"Dofus art by Ankama, retouched by {Artist}",
-            Language.Fr => $"Illustration de Dofus par Ankama, retouchée par {Artist}",
-            Language.Pt => $"Arte de Dofus da Ankama, retocada por {Artist}",
-            Language.Ru => $"Иллюстрация Dofus от Ankama, доработал {Artist}",
-            _ => $"Arte de Dofus de Ankama, retocada por {Artist}",
+            Language.En => $"Retouched by {Artist}",
+            Language.Fr => $"Retouchée par {Artist}",
+            Language.Pt => $"Retocada por {Artist}",
+            Language.Ru => $"Доработка: {Artist}",
+            _ => $"Retocada por {Artist}",
         };
     }
 }

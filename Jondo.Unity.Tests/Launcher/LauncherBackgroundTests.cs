@@ -68,10 +68,7 @@ namespace Jondo.Unity.Tests.Launcher
             {
                 Assert.Equal(LauncherBackground.All.Count, LauncherBackground.All.Select(each => each.Name(language)).Distinct().Count());
                 Assert.All(LauncherBackground.All.Where(each => each.Artist.Length > 0), each =>
-                {
-                    Assert.Contains("Ankama", each.Credit(language));
-                    Assert.Contains(each.Artist, each.Credit(language));
-                });
+                    Assert.Contains(each.Artist, each.Credit(language)));
             }
 
             Assert.Same(LauncherBackground.All[0], LauncherBackground.Of("of a later version"));
