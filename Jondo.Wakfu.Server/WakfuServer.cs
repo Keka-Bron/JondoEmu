@@ -405,7 +405,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _decks.AddTo(_handlers);
         new ReportHandler(_population, log).AddTo(_handlers);
         _devices.PutState = (client, state) => _states.PutAsync(client, state, WorldStates.AnyRow);
-        DeathHandler deaths = _deaths = new DeathHandler(characters, storage.Traits, _items, world, _population, _scenery, _walks, _states, log) { Start = settings.Start };
+        DeathHandler deaths = _deaths = new DeathHandler(characters, storage.Traits, _items, world, _population, _scenery, _walks, _states, log) { Start = settings.Start, ArrivalOf = _quests.ArrivalOf };
         deaths.AddTo(_handlers);
         (world.PhoenixOf, _devices.LinkAsync) = (deaths.PhoenixOf, deaths.LinkAsync);
         _fights.Lost = client => _battles!.IsIn(client) ? Task.CompletedTask : deaths.BeatenAsync(client); // the battles have their own way back

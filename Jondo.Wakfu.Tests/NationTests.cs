@@ -68,4 +68,23 @@ public sealed class NationTests : IAsyncLifetime
             Assert.Equal(1, _store.Citizens()[Bonta]);
         }
     }
+
+    /// <summary>
+    /// The number on the icon of the territories is a level and not how many there are: the client adds 2 for each that has all it wishes, 1 for
+    /// some of it and -2 for nothing of it, and none for those that wish nothing (eKt.a, fBm). It does so with what it is told of its nation.
+    /// </summary>
+    [Theory]
+    [InlineData(30, 24, 46)]
+    [InlineData(31, 23, 44)]
+    [InlineData(32, 23, 42)]
+    [InlineData(33, 23, 42)]
+    public void The_bonus_of_the_territories_is_the_level_that_the_client_reckons(int nation, int territories, int level)
+    {
+        if (MapTests.Client is null)
+            return;
+        HeldTerritory[] told = [.. _server.Parts.Nations.ProtectorsOf(nation).Select(_server.Parts.Nations.HoldingOf)];
+        Assert.Equal(territories, told.Length);
+        Assert.Equal(level, told.Sum(each => each.Wishes == 0 ? 0 : each.Granted == 0 ? -2 : each.Granted == each.Wishes ? 2 : 1));
+        Assert.Equal(level, _server.Items.FromLands(nation));
+    }
 }

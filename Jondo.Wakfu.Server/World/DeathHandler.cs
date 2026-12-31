@@ -30,6 +30,15 @@ public sealed class DeathHandler(
     /// <summary>Where the characters begin. Ours: whoever dies in that world, which has no phoenix, comes back there.</summary>
     public Place? Start { get; init; }
 
+    /// <summary>Who a character has to go back to while it is on the quest of its arrival; null once it is over, or if it was never given it.</summary>
+    public Func<long, Place?> ArrivalOf { get; set; } = _ => null;
+
+    /// <summary>
+    /// Ours: how far from who it goes back to. The client has no statue there: of the six that can be used one is in Astrub, by the zaap,
+    /// one in each capital and one in an old world. These cells are open ground in front of Goultard, where the story walks too.
+    /// </summary>
+    private const int AsideX = -2, AsideY = 2;
+
     /// <summary>The prison of who has been arrested as it fell; null for everybody else.</summary>
     public Func<WakfuCharacter, Place?> CellOf { get; set; } = _ => null;
 
@@ -46,10 +55,16 @@ public sealed class DeathHandler(
     /// <summary>Told of whoever is on its feet again in the world where it had fallen.</summary>
     public Func<WakfuConnection, Task> Stands { get; set; } = _ => Task.CompletedTask;
 
-    /// <summary>Somebody has lost its fight: it will be dead as soon as its client has left the fight.</summary>
+    /// <summary>
+    /// Somebody has lost its fight: it will be dead as soon as its client has left the fight. Who has gone from the game meanwhile has no
+    /// client to lie dead in: it is where it comes back the next time it is played.
+    /// </summary>
     public Task BeatenAsync(WakfuConnection client)
     {
-        _beaten[client] = 0;
+        if (!client.Lost)
+            _beaten[client] = 0;
+        else if (client.Character is { } character)
+            characters.Save((characters.Find(character.Id) ?? character) with { Place = PlaceOf(character) });
         return Task.CompletedTask;
     }
 
@@ -103,19 +118,23 @@ public sealed class DeathHandler(
         await Stands(target);
     }
 
-    /// <summary>Somebody leaves the game: if it is dead, it is at its phoenix when it comes again.</summary>
+    /// <summary>Somebody leaves the game: if it is dead, or was about to be, it is at its phoenix when it comes again.</summary>
     public void Leave(WakfuConnection client)
     {
-        _beaten.TryRemove(client, out _);
-        if (_dead.TryRemove(client, out _) && client.Character is { } character)
+        if ((_beaten.TryRemove(client, out _) | _dead.TryRemove(client, out _)) && client.Character is { } character)
             characters.Save(character with { Place = PlaceOf(character) });
     }
 
-    /// <summary>Where a character comes back: at the statue it is linked to, at that of the world it is in, or at that of its nation.</summary>
+    /// <summary>
+    /// Where a character comes back: beside Goultard while it is on its first quest, and then at the statue it is linked to, at that of the
+    /// world it is in, or at that of its nation. For those with heroes it is the one they lead that counts: they all go with it.
+    /// </summary>
     public Place PlaceOf(WakfuCharacter character)
     {
         if (CellOf(character) is { } cell)
             return cell;
+        if (ArrivalOf(character.Id) is { } whom)         // whatever statue it is linked to
+            return walks.Maps?.Nearest(whom.World, whom.X + AsideX, whom.Y + AsideY) ?? whom;
         if (character.Place.World == Start?.World)
             return Start.Value;
         if (scenery.Elements is not { } elements)

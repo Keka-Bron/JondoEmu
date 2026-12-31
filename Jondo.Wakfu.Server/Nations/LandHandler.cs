@@ -361,7 +361,10 @@ public sealed class LandHandler(IWakfuLands store, NationHandler nations, ItemHa
             await nations.BreakAsync(client, protector.Nation, LawKind.CollectProtected);
     }
 
-    /// <summary>What all the territories of a nation give to its people, by how each of them is found, as the client counts it.</summary>
+    /// <summary>
+    /// What all the territories of a nation give to its people, by how each of them is found, as the client counts it (eKt.a and fBm). It is the
+    /// level of a state, which its icon shows, and not how many there are: 23 territories, two of which wish nothing, make 42.
+    /// </summary>
     public int BonusOf(int nation)
     {
         const int most = 124;

@@ -196,6 +196,14 @@ public sealed partial class QuestHandler(
     public IReadOnlyList<int> MapMarksOf(long character) => Book is not { } book ? []
         : [.. LogOf(character).Finished.Keys.SelectMany(quest => book.Quests.GetValueOrDefault(quest)?.Rewards ?? []).Where(reward => reward is { Kind: QuestReward.Landmark, Values.Count: > 0 }).Select(reward => reward.Values[0]).Distinct().Order()];
 
+    /// <summary>The quest of who has just come into the World of Twelve, A Fateful Encounter, which ends with the one it is sent to first.</summary>
+    private const int Arrival = 5568;
+
+    /// <summary>Where Goultard stands, for who has been given that quest and has not finished it: the client has it as the place of its last goal.</summary>
+    public World.Place? ArrivalOf(long character) => Book?.Quests.GetValueOrDefault(Arrival) is { } quest && LogOf(character) is var log
+        && log.Started.ContainsKey(Arrival) && !log.Finished.ContainsKey(Arrival) && quest.Goals is [.., { Places: [var at, ..] }]
+            ? new World.Place(at.World, at.X, at.Y, (short)at.Altitude) : null;
+
     /// <summary>What the operator of the server has changed, as it stands now.</summary>
     public Func<WakfuRules> Rules { get; set; } = () => new WakfuRules();
 
