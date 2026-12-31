@@ -156,6 +156,13 @@ public sealed record SpellEffect(int Id, int Action, int Parent)
     public AreaShape Area { get; init; }
     public IReadOnlyList<int> AreaSize { get; init; } = [];
 
+    /// <summary>The cells that have to be there with nobody and nothing on them for it to happen, around the same cell and turned the same way as the others; most ask for none.</summary>
+    public AreaShape EmptyArea { get; init; } = AreaShape.Nothing;
+    public IReadOnlyList<int> EmptySize { get; init; } = [];
+
+    /// <summary>Whether it only happens with some cells empty (eZT.fOC of the client).</summary>
+    public bool WantsEmpty => EmptyArea is > 0 and not AreaShape.Nothing;
+
     public EffectTargets Targets { get; init; }
 
     /// <summary>True for what happens only on a critical hit; the others, only without one.</summary>
@@ -275,8 +282,8 @@ public sealed record SpellEffect(int Id, int Action, int Parent)
         int[] size = row.Ints();
         short area = row.Short();
         row.Short();                                     // the area that has to be empty: order, sizes and shape
-        row.Ints();
-        row.Short();
+        int[] emptySize = row.Ints();
+        short empty = row.Short();
         int[][] triggers = [.. Enumerable.Range(0, 7).Select(_ => row.Ints())]; // what sets it off, what ends it, and what it sets off
         bool critical = row.Text().StartsWith("CRITICAL", StringComparison.Ordinal);
         long[] targets = row.Longs();
@@ -314,6 +321,8 @@ public sealed record SpellEffect(int Id, int Action, int Parent)
             ParentKind = string.Intern(kind.TrimEnd()),
             Area = (AreaShape)area,
             AreaSize = size,
+            EmptyArea = (AreaShape)empty,
+            EmptySize = emptySize,
             Targets = targets.Length == 1 ? (EffectTargets)targets[0] : EffectTargets.Anybody,
             Critical = critical,
             Delay = delay,

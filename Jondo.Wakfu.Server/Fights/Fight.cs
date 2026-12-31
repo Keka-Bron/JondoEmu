@@ -290,6 +290,17 @@ public sealed partial class Fight
     /// <summary>Whether somebody could go to a cell.</summary>
     public bool IsFree(Cell cell) => IsFreeFor(cell, null, null);
 
+    /// <summary>Whether a cell is one of the fight, walked on or not, with nobody and nothing on it (QN.a of the client).</summary>
+    /// <param name="leaving">Who is not there any more, for one that thinks of casting from somewhere else.</param>
+    internal bool IsEmpty(int x, int y, Fighter? leaving = null) => Arena.Aimed(x, y) is { } cell
+        && !_fighters.Exists(each => each != leaving && each.Alive && !each.Gone && each.CarriedBy is null && each.Covers(cell))
+        && !_zones.Exists(zone => zone.Fills && zone.Covers(cell));
+
+    /// <summary>Whether the cells that the effects of a spell ask to be empty are so: with one of them that is not, the client does not let it be cast (fgy.a, tJW).</summary>
+    private bool HasItsRoom(Fighter fighter, FightSpell spell, Cell from, Cell target) => spell.Effects.All(effect => !effect.WantsEmpty || !effect.IsAt(spell.Level)
+        || EffectArea.Cells(effect.EmptyArea, effect.EmptySize, target, from == target ? fighter.Direction : Towards(from, target))
+            .All(cell => IsEmpty(cell.X, cell.Y, from == fighter.Cell ? null : fighter)));
+
     private bool IsFreeFor(Cell cell, Fighter? who, Fighter? leaving) => Arena.At(cell.X, cell.Y) == cell
         && !_fighters.Exists(each => each != who && each != leaving && each.Alive && !each.Gone && each.CarriedBy is null && each.Covers(cell))
         && !_zones.Exists(zone => zone.Blocks && zone.Covers(cell));
@@ -794,7 +805,7 @@ public sealed partial class Fight
             && (!spell.OnFreeCellOnly || IsFree(target)) && fighter.HasLeft(spell, target, StandingAt(target));
 
     internal bool InReach(Fighter fighter, FightSpell spell, Cell from, Cell target) =>
-        Reaches(fighter, spell, from, target, from != fighter.Cell ? fighter : null) || ExitGate(fighter, spell, from, target) is not null;
+        (Reaches(fighter, spell, from, target, from != fighter.Cell ? fighter : null) || ExitGate(fighter, spell, from, target) is not null) && HasItsRoom(fighter, spell, from, target);
 
     internal bool MeetsCondition(Fighter fighter, FightSpell spell, Cell target) =>
         spell.Criterion.Length == 0 || Holds(fighter, spell, target);
@@ -806,6 +817,7 @@ public sealed partial class Fight
         : !LegalPlay(fighter, spell.Id, target) ? "ineligible Bworkball target or possession"
         : !Reaches(fighter, spell = ResolveCast(fighter, spell, target), fighter.Cell, target) ? $"out of reach{(Sees(fighter.Cell, target) ? "" : " or of sight")}"
         : spell.OnFreeCellOnly && !IsFree(target) ? "the cell is taken"
+        : !HasItsRoom(fighter, spell, fighter.Cell, target) ? "a cell that it wants empty is taken"
         : !fighter.HasLeft(spell, target, StandingAt(target)) ? "cast enough already"
         : spell.Criterion.Length > 0 && !Holds(fighter, spell, target) ? "its condition does not hold"
         : "not enough points";

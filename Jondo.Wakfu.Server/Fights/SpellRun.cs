@@ -151,7 +151,7 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
 
     private Outcome Run(SpellEffect effect, Scene scene, int deep, bool certain = false, bool screened = false, bool due = false)
     {
-        if (fight.Over || deep == 0 || !effect.IsAt(scene.Level))
+        if (fight.Over || deep == 0 || !effect.IsAt(scene.Level) || !due && !HasItsRoom(effect, scene))
             return default;
         if (!due && effect.Delay.Whole(scene.Level) is > 0 and var turns)
         {
@@ -194,6 +194,20 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
                 fight.Raise(hit, Moment.AfterAll);
         return result;
     }
+
+    /// <summary>
+    /// Whether the cells that an effect asks to be empty are so: they are all of the fight, with nobody and nothing on them, and nobody whom it is for lies there either, such
+    /// as one that has been knocked out (eZT.a of the client). It is asked as the effect comes, and no more once it is set off by something. A state does not ask for it
+    /// (fdz.c). The client looks for whom it is for everywhere when the effect has no mark for cells, which would stop for ever the only ones that are so, of the jump of
+    /// a monster (Air Current) and of some traps: ours, only in those cells.
+    /// </summary>
+    private bool HasItsRoom(SpellEffect effect, Scene scene) => !effect.WantsEmpty || effect.ParentKind == "STATE"
+        || EmptyOf(effect, scene) is var cells && cells.All(cell => fight.IsEmpty(cell.X, cell.Y)) && !IsSomebodyIn(effect, scene, cells);
+
+    private bool IsSomebodyIn(SpellEffect effect, Scene scene, HashSet<(int, int)> cells) =>
+        fight.Fighters.Any(each => !each.Gone && (each.Alive || fight.CanBeRaised(each)) && each.Body(each.Cell).Any(cells.Contains) && Fits(effect.Targets, each, scene));
+
+    private HashSet<(int X, int Y)> EmptyOf(SpellEffect effect, Scene scene) => [.. EffectArea.Cells(effect.EmptyArea, effect.EmptySize, scene.Cell, FacingOf(scene))];
 
     /// <summary>Those who come first, for what does not take them all.</summary>
     private static IEnumerable<Fighter> InOrder(SpellEffect effect, Scene scene, IEnumerable<Fighter> all)
@@ -248,11 +262,6 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         // A draw already tested its original target. Other recipients in the area
         // still need their own checks. Waiting effects check when triggered.
         bool CanGo(Fighter target) => effect.Waits || screened && target == scene.Target || Allows(effect, scene, target);
-        // Satisfaction ends the exchange with its bearer at level five. The player
-        // supplied the answer, so using the spell caster’s allies would kill the player.
-        if (effect.Id == 110137 && fight.Game is { IsCastuc: true }
-            && scene.State is { State.Id: 2613, Holder: { Team: 1 } speaker })
-            return [speaker];
         EffectTargets who = effect.Targets & ~EffectTargets.EvenHidden;
         // A state on an object (and its listeners) belongs to that object alone,
         // even if someone can stand on its cell. Ordinary area hits still reach occupants. And so does what comes to somebody that its spell
@@ -277,6 +286,11 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         if (scene.Target is { Who.Kind: not ActorKind.Ground, CarriedBy: null } sharing && who == EffectTargets.InArea && effect.Area == AreaShape.Point
             && sharing.Cell == scene.Cell && fight.Fighters.Any(other => other != sharing && other.Alive && !other.Gone && other.CarriedBy is null && other.Cell == sharing.Cell))
             return CanGo(sharing) ? [sharing] : [];
+        // A state does all of its own to who is in it, whatever side a row of it names when it has no cells to look in (fdz.c of the client, that hands it on and looks at no
+        // mark): the strength of a Moowolf in the full moon is its own, where with three of them each had it three times, and Satisfaction is the end of the Castuc that has it.
+        if (scene.State is { State: { } itsState, Holder: { } bearer } && effect.ParentKind == "STATE" && effect.Parent == itsState.Id && !effect.Targets.HasFlag(EffectTargets.InArea)
+            && (who & (Sides | EffectTargets.NotCaster)) != 0 && effect.Action != EffectAction.GroupOnTargets)
+            return CanGo(bearer) ? [bearer] : [];
         // Its group has already gone over the very same area: what it says again is only for the client to show, and it is for the one
         // that has been found. Shiny Orbs and Moonbeam have it so in the rows of a hit, or of a critical one, and a single cell in the others.
         if (scene.Target is { Who.Kind: not ActorKind.Ground } found && Repeats(effect, scene) && Fits(effect.Targets, found, scene))
@@ -334,14 +348,17 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
     /// <summary>The marks that several may have at once.</summary>
     private const EffectTargets Sides = EffectTargets.Enemies | EffectTargets.Allies | EffectTargets.OtherAllies | EffectTargets.Players;
 
+    /// <summary>The way in which the areas are turned: from who casts to where it is cast.</summary>
+    private int FacingOf(Scene scene) =>
+        scene.Cell == scene.Caster.Cell ? scene.Facing ?? scene.Caster.Direction : Fight.Towards(fight.CastFrom ?? scene.Caster.Cell, scene.Cell);
+
     private IEnumerable<(int X, int Y)> AreaOf(SpellEffect effect, Scene scene, int? areaFacing = null)
     {
         // Linked Soul in 1.94.3 repeats the left offset and omits the rear.
         // Its final pulse hits all four adjacent cells regardless of facing.
         if (effect.Id == 183970 && effect.Area == AreaShape.FreeCells && effect.AreaSize is [1, 0, 0, -1, 0, 1, 0, -1])
             return EffectArea.Cells(AreaShape.Ring, [1, 1], scene.Cell, 1);
-        return EffectArea.Cells(effect.Area, effect.AreaSize, scene.Cell,
-            areaFacing ?? (scene.Cell == scene.Caster.Cell ? scene.Facing ?? scene.Caster.Direction : Fight.Towards(fight.CastFrom ?? scene.Caster.Cell, scene.Cell)));
+        return EffectArea.Cells(effect.Area, effect.AreaSize, scene.Cell, areaFacing ?? FacingOf(scene));
     }
 
     private bool Fits(EffectTargets marks, Fighter fighter, Scene scene)

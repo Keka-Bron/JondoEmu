@@ -96,6 +96,13 @@ internal sealed class Zone(long uid, GroundArea row, Cell cell, Fighter caster, 
     public bool Blocks => Says(Row.Kind == "WALL" ? 2 : 3);
     public bool Hides => Says(Row.Kind == "WALL" ? 3 : 4) && !Has(SeenThrough);
 
+    /// <summary>
+    /// Whether the cells it is on are taken for what asks for empty ones: a wall or a thing with a body that cannot be walked or seen through, one of the two being enough,
+    /// and all beacons, barrels and things that are picked up. The client has nothing down on the map of the fight for the rest: bombs, glyphs, traps, auras, hours, gates
+    /// and deposits (bcf of ffk and of those that come from it).
+    /// </summary>
+    public bool Fills => Row.Kind is "BEACON" or "BARREL" or "SIMPLE_WITH_REM" || Blocks || Says(Row.Kind == "WALL" ? 3 : 4);
+
     private const int SparesFriends = 1, KeptOff = 2, HarmlessForMonsters = 3, EndsTurnHere = 6, SeenThrough = 10;
 
     /// <summary>

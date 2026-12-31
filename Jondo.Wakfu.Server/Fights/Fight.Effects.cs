@@ -232,7 +232,7 @@ public sealed partial class Fight
     /// <summary>Only players can be brought back, and not for ever.</summary>
     private readonly HashSet<Fighter> _outOfPlay = [];
     internal bool IsOutOfPlay(Fighter fighter) => fighter.Gone || _outOfPlay.Contains(fighter);
-    private bool CanBeRaised(Fighter fighter) =>
+    internal bool CanBeRaised(Fighter fighter) =>
         fighter.Who.Kind == ActorKind.Player && fighter.Summoner is null
         && !IsOutOfPlay(fighter) && !fighter.Has(FightProperty.CannotBeRaised);
 
