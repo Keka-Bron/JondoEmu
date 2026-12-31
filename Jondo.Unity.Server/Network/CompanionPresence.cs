@@ -9,21 +9,20 @@ namespace Jondo.Unity.Server.Network
         /// <summary>A companion drawn on a map: who, where, facing where, and his account.</summary>
         internal readonly record struct Shown(DbCharacter Character, int Cell, int Facing, long AccountId, GameSession? Session);
 
-        /// <summary>The companions standing on a map: those of the people on it, out of any fight.</summary>
+        /// <summary>The companions standing on a map, out of any fight: those of the people on it, and those left there.</summary>
         public static IEnumerable<Shown> On(long mapId)
         {
             var movement = ServerModHooks.Get<ICompanionMovement>();
             if (movement == null) yield break;
 
-            foreach (var master in SessionRegistry.OnMap(mapId).ToList())
+            var standing = SessionRegistry.OnMap(mapId).ToList().SelectMany(master => movement.VisibleFollowers(master, mapId))
+                .Concat(movement.LeftOn(mapId));
+            foreach (var companion in standing)
             {
-                foreach (var companion in movement.VisibleFollowers(master, mapId))
-                {
-                    var position = companion.Session.Position;
-                    var character = DatabaseManager.GetCharacterById(companion.CharacterId);
-                    if (character != null) yield return new Shown(character, position.CellId, position.Orientation,
-                        master.AccountId, companion.Session as GameSession);
-                }
+                var position = companion.Session.Position;
+                var character = DatabaseManager.GetCharacterById(companion.CharacterId);
+                if (character != null) yield return new Shown(character, position.CellId, position.Orientation,
+                    companion.Session.AccountId, companion.Session as GameSession);
             }
         }
 

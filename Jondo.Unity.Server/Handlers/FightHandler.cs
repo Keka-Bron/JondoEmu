@@ -14618,6 +14618,7 @@ namespace Jondo.Unity.Server.Handlers
             ReleaseControlledParticipants(fight, leaving);
             await TerminarParaUnoAsync(SessionContext.Current, fight, gane: false, azulGana: blueWins);
             await BackOnTheMapAsync(SessionContext.Current);
+            if (FightParticipants.Policy is { } policy) await policy.RestoreFollowerPresenceAsync(SessionContext.Current);
             Program.LogDebug($"[Fight] {quitter.Id} left fight #{fight.FightId}, which goes on without him.");
 
             if (!hisTurn) return;

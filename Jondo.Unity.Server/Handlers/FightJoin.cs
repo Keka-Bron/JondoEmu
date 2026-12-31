@@ -1060,6 +1060,7 @@ namespace Jondo.Unity.Server.Handlers
                              "during its placement.");
 
             await BackOnTheMapAsync(SessionContext.Current);
+            if (FightParticipants.Policy is { } policy) await policy.RestoreFollowerPresenceAsync(SessionContext.Current);
 
             bool anybodyLeft = fight.Todos.Any(f => !f.IsMonster && !f.EsInvocado);
             if (!anybodyLeft)

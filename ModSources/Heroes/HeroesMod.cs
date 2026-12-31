@@ -36,7 +36,7 @@ namespace Heroes
     /// Opened and closed with Ctrl+Tab. Built from the client's own pieces, as Headhunters is.
     /// </para>
     /// </remarks>
-    public class HeroesMod : MelonMod
+    public partial class HeroesMod : MelonMod
     {
         private static string Api => Jondo.Unity.Launcher.LaunchPorts.Current.ApiUrl;
         private const int Places = 8;
@@ -900,6 +900,7 @@ namespace Heroes
                 _footer.style.letterSpacing = new StyleLength(2f);
                 _footer.style.marginBottom = new StyleLength(0f);
                 footer.Add(_footer);
+                BuildFollowSwitch(footer);
                 window.Add(footer);
 
                 layer.Add(window);
@@ -927,6 +928,7 @@ namespace Heroes
             _grid = null;
             _footer = null;
             _say = null;
+            ForgetFollowSwitch();
             _aiControl = _aiButton = _aiMark = null;
             _aiStatus = null;
         }
@@ -942,6 +944,7 @@ namespace Heroes
         private static void Render()
         {
             RefreshAiControl();
+            RefreshFollowSwitch();
             if (_grid == null) return;
             if (_creating) { RenderCreation(); return; }
             // Keep the live displayers attached when polling an unchanged list.

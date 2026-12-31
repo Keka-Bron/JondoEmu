@@ -40,6 +40,26 @@ For his guild and his alliance he is in the world (`SessionRegistry.IsOnline`): 
 show him connected, and they are told as he connects or is let go. His friends see his account
 playing, as they see any character of it.
 
+### Heroes who stay
+
+«Heroes follow me», at the left of the window's footer, or `.hfollow on|off` in the chat (any player; alone it says how
+it is). It is the account's, on by default, and kept in `mods/data/heroes/stay.json` (`HeroGroups.Following.cs`). Off:
+
+| When | What the heroes do |
+| --- | --- |
+| The master walks or changes map | They stay on their cells, and whoever comes to that map sees them |
+| He opens or joins a fight | Those on his map go in, and are back on their cells after it; those elsewhere do not |
+| The fight takes him elsewhere (a dungeon's next room, his save point) | Those who fought go with him |
+| He goes into a dungeon, or on through it, or out | Those on his map go with him and pay their key; those elsewhere stay out and pay none. So too in expeditions, anomalies, dreams and guild raids |
+| He goes into a haven bag or a house | They wait outside; one who was inside comes out with him |
+| He moves a quest | As ever: those on his map do it, the others are told of as behind |
+| He takes in hand a hero on another map | The client goes to that map, and the former master stays where he was, or outside his haven bag |
+| He disconnects and comes back within the three minutes | They are where he had left them |
+| He connects a hero | He appears beside him, and stays there |
+
+Turned on again, those on his map walk to him and the others appear beside him: at once, or when his fight is over. In
+a dungeon too, as a hero connected there does.
+
 ## In the game's party
 
 The package supplies party behavior through the host's party hooks. A connected hero is a member
@@ -230,6 +250,7 @@ within the three minutes brings the group back the same way.
 | `POST /api/heroes/portrait` `{ id }` | `{ png }` in base64, or 404 when it cannot be drawn |
 | `POST /api/heroes/autopass` `{ id, on }` | a hero's turns passed on their own, or not |
 | `POST /api/heroes/loot` `{ id }` | the group's items to him; the same one again, back to each his own |
+| `POST /api/heroes/follow` `{ on }` | `{ followsMaster }`, which `heroes/list` carries too; `storage` when it could not be kept |
 | `POST /api/heroes/harvest` `{ elements }` | `{ accepted }`, the resources a hero is on; or `off`, `world`, `map`, `fight`. 64 elements at most (`400 elements`) |
 | `POST /api/heroes/harvest/cancel` `{ elements }` | `{ cancelled }`, how many were let go; all of them when none is named |
 
@@ -239,12 +260,12 @@ character (`409 world`). Disabling the package removes the routes (`404 ruta`) a
 
 ## Not yet
 
-- A switch to stop the heroes following, or to hide them from the map.
+- A switch to hide the heroes from the map.
 - Joining a fight somebody else opened, a duel, the Koliseo, an aggression: only the master's own
   fights against monsters bring his heroes in.
 - A defeat's consequences on a hero beyond the fight; the master walking out of a fight leaves his
   heroes in it with nobody to play them.
-- The group panel's own «follow» and «show on the map» switches.
+- The group panel's own «show on the map» switch.
 - The spell book (the client's own) shows the master's spells, not the hero's.
 
 The core `.allycontrol` command opens a developer test fight in which an administrator controls allied JondoBots.

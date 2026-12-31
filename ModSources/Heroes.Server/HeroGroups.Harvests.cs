@@ -137,6 +137,7 @@ internal sealed partial class HeroGroups
         using var turn = await master.EnterTurnAsync();
         var position = master.Position;
         if (Find(hero.CharacterId) != hero || hero.ControllerId != master.CharacterId || IsHarvesting(hero.CharacterId)
+            || !Follows(master.AccountId)
             || !master.IsInWorld || master.IsInFight || hero.Session.IsInFight || hero.Session.Position.MapId != position.MapId
             || movement.WalkableCells(position.MapId) is not { } cells) return;
 

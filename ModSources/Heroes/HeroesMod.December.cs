@@ -841,6 +841,7 @@ namespace Heroes
                 _footer.style.letterSpacing = new StyleLength(2f);
                 _footer.style.marginBottom = new StyleLength(0f);
                 footer.Add(_footer);
+                BuildFollowSwitch(footer);
                 window.Add(footer);
 
                 layer.Add(window);
@@ -867,6 +868,7 @@ namespace Heroes
             _grid = null;
             _footer = null;
             _say = null;
+            ForgetFollowSwitch();
         }
 
         private static void Say(string text, bool good = false)
@@ -879,6 +881,7 @@ namespace Heroes
         /// <summary>The cards: the master, his heroes, the others of the account, and empty places to eight.</summary>
         private static void Render()
         {
+            RefreshFollowSwitch();
             if (_grid == null) return;
             if (_creating) { RenderCreation(); return; }
             _grid.Clear();

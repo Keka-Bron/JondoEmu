@@ -79,6 +79,7 @@ public sealed partial class HeroesMod
                 inFight = master.IsInFight,
                 lootTo = groups.LootTo(masterId),
                 simultaneousHarvesting = groups.HarvestsTogether,
+                followsMaster = groups.Follows(master.AccountId),
                 slotsLeft = world.CharacterSlotsLeft(master),
                 characters,
             });

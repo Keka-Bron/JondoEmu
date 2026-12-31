@@ -54,8 +54,22 @@ public interface IPartyWorld
     Task SendPartyAsync(ICharacterSession session, int partyId);
 }
 
+/// <summary>How a group whose heroes stay where they are goes in and out of a map.</summary>
+public enum GroupPlace
+{
+    /// <summary>Open ground: whoever stays, stays.</summary>
+    Open,
+    /// <summary>A dungeon's room and the like: those beside their master pass its doors with him, in, on and out.</summary>
+    Together,
+    /// <summary>A haven bag or a house's inside: they wait outside, and nobody is left in it.</summary>
+    Private,
+}
+
 public interface IMovementWorld
 {
+    GroupPlace PlaceOf(long mapId) => GroupPlace.Open;
+    /// <summary>Where a character comes out of the private place he is in; his own position anywhere else.</summary>
+    CharacterPosition WayOut(ICharacterSession character) => character.Position;
     IReadOnlyCollection<int>? WalkableCells(long mapId);
     int CellDistance(int from, int to);
     IReadOnlyList<int> FindPath(int from, int to, HashSet<int> walkable);

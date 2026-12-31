@@ -16,8 +16,10 @@ internal sealed partial class HeroGroups
         CancelHarvests(formerId);
         var group = Of(formerId);
         long lootTo = LootTo(formerId);
-        var position = master.Position;
-        bool reload = settings.ReloadMapOnSwitch;
+        // One who stays is played from where he stands, and the other keeps his own place too.
+        bool stay = !Follows(master.AccountId);
+        var position = stay ? hero.Session.Position : master.Position;
+        bool reload = settings.ReloadMapOnSwitch || position.MapId != master.Position.MapId;
         long[] held = parties.IsInParty(formerId)
             ? group.Select(h => h.CharacterId).Prepend(formerId).ToArray()
             : [];
@@ -33,7 +35,7 @@ internal sealed partial class HeroGroups
                 {
                     lock (_gate)
                         if (_byMaster.TryGetValue(heroId, out var remaining)) Reassign(heroId, formerId, remaining);
-                    if (Connect(master, heroId) == "ok")
+                    if (Connect(master, heroId, stay) == "ok")
                     {
                         PlaceAt(formerId, heroId, group.Count - 1 - place);
                         SetAutoPass(formerId, heroId, hero.AutoPass);
@@ -53,7 +55,7 @@ internal sealed partial class HeroGroups
                 // Complete the group handover even if sending initial state to the client fails.
                 if (place >= 0 && master.CharacterId == heroId)
                 {
-                    if (Connect(master, formerId) == "ok") PlaceAt(heroId, formerId, place);
+                    if (Connect(master, formerId, stay) == "ok") PlaceAt(heroId, formerId, place);
                     if (lootTo != 0) SetLootTo(heroId, lootTo);
                 }
             }
@@ -71,6 +73,7 @@ internal sealed partial class HeroGroups
             if (_transitioning.Contains(heroId) || !_byHero.TryGetValue(heroId, out var hero)
                 || hero.ControllerId != masterId) return -1;
             taken = hero;
+            _beforeFight.Remove(heroId);
             var list = _byMaster[masterId];
             int at = list.IndexOf(taken);
             var others = list.Skip(at + 1).Concat(list.Take(at)).ToList();
@@ -194,6 +197,7 @@ internal sealed partial class HeroGroups
             taken.Add(position.CellId);
             position = position with { CellId = NearestFree(position.CellId, cells, taken) };
         }
+        lock (_gate) _beforeFight.Remove(hero.CharacterId);
         hero.Session.Position = position;
         movement.DiscoverZaap(hero.CharacterId, position.MapId);
         await movement.DrawFollowerAsync(master, hero.Session);
@@ -202,15 +206,19 @@ internal sealed partial class HeroGroups
     public Task MasterMovedAsync(ICharacterSession master, long mapLeft)
     {
         CancelHarvests(master.CharacterId);
-        return MoveFollowersAsync(master, mapLeft, Of(master.CharacterId).Where(hero => !hero.Session.IsInFight));
+        return Follows(master.AccountId)
+            ? MoveFollowersAsync(master, mapLeft, Of(master.CharacterId).Where(hero => !hero.Session.IsInFight))
+            : LeaveBehindAsync(master, mapLeft);
     }
 
     private async Task MoveFollowersAsync(ICharacterSession master, long mapLeft, IEnumerable<ICompanion> followers)
     {
         foreach (var hero in followers)
         {
-            if (mapLeft > 0 && mapLeft != master.Position.MapId)
-                await movement.RemoveActorAsync(mapLeft, hero.CharacterId);
+            // Off the map he left, and off the one he had been left on.
+            foreach (long left in new[] { mapLeft, hero.Session.Position.MapId }.Distinct())
+                if (left > 0 && left != master.Position.MapId)
+                    await movement.RemoveActorAsync(left, hero.CharacterId);
             await ArriveAsync(master, hero);
             try { await movement.UpdateAchievementsAsync(master, hero.Session); }
             catch (Exception ex) { log($"{hero.CharacterId}'s achievements could not be updated: {ex.Message}"); }
@@ -219,7 +227,7 @@ internal sealed partial class HeroGroups
 
     public async Task MasterWalkedAsync(ICharacterSession master, IReadOnlyList<int> cells)
     {
-        if (cells.Count == 0) return;
+        if (cells.Count == 0 || !Follows(master.AccountId)) return;
         var position = master.Position;
         var cellsOfMap = movement.WalkableCells(position.MapId);
         if (cellsOfMap == null) return;

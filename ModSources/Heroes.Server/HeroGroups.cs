@@ -3,7 +3,7 @@ using Jondo.Unity.ServerMods;
 namespace Heroes.Server;
 
 internal sealed partial class HeroGroups(ICompanionWorld companions, IPartyWorld parties, IMovementWorld movement,
-    IHarvestWorld harvests, IQuestWorld questWorld, HeroesSettings settings, Action<string> log, string? aiPreferencesPath = null)
+    IHarvestWorld harvests, IQuestWorld questWorld, HeroesSettings settings, Action<string> log, string? aiPreferencesPath = null, string? followPreferencesPath = null)
     : ICompanionSessionPolicy, IPartyMembershipPolicy, ITradeRoutingPolicy, ICompanionMovement, IQuestSharingPolicy, IDungeonPartyPolicy
 {
     internal sealed class Member(ICharacterSession master, ICharacterSession session) : ICompanion
@@ -104,7 +104,8 @@ internal sealed partial class HeroGroups(ICompanionWorld companions, IPartyWorld
         }
     }
 
-    public string Connect(ICharacterSession master, long heroId)
+    /// <param name="whereHeWas">He stands where he was saved, not beside his master: one who was left there before.</param>
+    public string Connect(ICharacterSession master, long heroId, bool whereHeWas = false)
     {
         long masterId = master.CharacterId;
         if (heroId == masterId) return "self";
@@ -138,7 +139,7 @@ internal sealed partial class HeroGroups(ICompanionWorld companions, IPartyWorld
         try
         {
             log($"{master.CharacterName} connects {hero.Session.CharacterName} ({heroId}) as a hero.");
-            if (master.HasClient) Run(() => ArriveAsync(master, hero), heroId, "appear");
+            if (master.HasClient) Run(() => whereHeWas ? StandAsync(master, hero) : ArriveAsync(master, hero), heroId, "appear");
             ChangeParty(() => AddFollowerToPartyAsync(master, heroId), heroId);
             companions.NotifyPresence(heroId);
             return "ok";
@@ -237,8 +238,9 @@ internal sealed partial class HeroGroups(ICompanionWorld companions, IPartyWorld
         }
         if (DateTime.UtcNow - group.LeftAt > GroupWaits) return;
         long id = master.CharacterId;
+        bool stay = !Follows(master.AccountId);
         foreach (var (member, autoPass) in group.Heroes.Prepend((group.ControllerId, false)))
-            if (member != id && Connect(master, member) == "ok" && autoPass) SetAutoPass(id, member, true);
+            if (member != id && Connect(master, member, stay) == "ok" && autoPass) SetAutoPass(id, member, true);
         if (group.LootTo != 0) SetLootTo(id, group.LootTo);
     }
 
@@ -277,6 +279,7 @@ internal sealed partial class HeroGroups(ICompanionWorld companions, IPartyWorld
         StopHarvest(hero.CharacterId);
         long masterId = hero.ControllerId;
         _byHero.Remove(hero.CharacterId);
+        _beforeFight.Remove(hero.CharacterId);
         if (LootTo(masterId) == hero.CharacterId) _lootTo.Remove(masterId);
         var list = _byMaster[masterId];
         list.Remove(hero);

@@ -7,7 +7,9 @@ internal sealed partial class HeroGroups : IFightParticipantPolicy
     public IReadOnlyList<ControlledFightParticipant> SelectOpeningParticipants(long openerId, int places)
     {
         CancelHarvests(openerId);
-        return Of(openerId).Where(hero => !hero.Session.IsInFight).Take(places)
+        var ready = Of(openerId).OfType<Member>().Where(CanJoin).ToArray();
+        RememberPlaces(ready, places);
+        return ready.Take(places)
             .Select(hero => new ControlledFightParticipant(hero.Session, hero.ControllerId)).ToArray();
     }
 

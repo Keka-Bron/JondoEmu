@@ -53,6 +53,8 @@ public interface ITradeRoutingPolicy
 public interface ICompanionMovement
 {
     IEnumerable<ICompanion> VisibleFollowers(ICharacterSession controller, long mapId);
+    /// <summary>The companions left standing on a map their controller is not on.</summary>
+    IEnumerable<ICompanion> LeftOn(long mapId) => [];
     Task MasterMovedAsync(ICharacterSession controller, long mapLeft);
     Task MasterWalkedAsync(ICharacterSession controller, IReadOnlyList<int> cells);
 }

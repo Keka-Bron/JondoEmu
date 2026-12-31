@@ -10,7 +10,7 @@ internal sealed partial class HeroGroups
         => followers.All(hero => savedRoom(hero.CharacterId) == room);
 
     public IReadOnlyList<ICompanion> DungeonFollowers(ICharacterSession master)
-        => Of(master.CharacterId).Where(hero => !hero.Session.IsInFight).ToArray();
+        => Of(master.CharacterId).OfType<Member>().Where(CanJoin).ToArray();
 
     public DungeonAdmissionPlan PlanDungeonAdmission(DungeonAdmissionRequest request)
     {

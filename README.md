@@ -1124,7 +1124,7 @@ Client integration and optional packages:
 
 * **`JondoFix`** — core MelonLoader client integration.
 * **`Headhunters`** and **`Headhunters.Server`** — optional head hunters client and server code.
-* **`Heroes`** and **`Heroes.Server`** — optional hero mode client and server code.
+* **`Heroes`** and **`Heroes.Server`** — optional hero mode client and server code: the account's characters fight beside the one played, and follow him or stay where they are, as each player chooses; [how it works](docs/heroes.md).
 * **`StuffHelper`** and **`StuffHelper.Server`** — optional window to plan a character's equipment (Huz's sets, Dofusbook import or slot by slot), with what is owned, the bonuses and the resources to craft the rest; [how it works](docs/stuff-helper.md). To build from source: the releases do not carry it until the site it searches agrees.
 * **`Playerbots.Server`** — optional persistent population, quests, economy and dungeon recruitment; [configuration and limits](docs/playerbots.md).
 

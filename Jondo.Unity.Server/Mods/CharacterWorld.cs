@@ -149,6 +149,24 @@ internal sealed partial class CharacterWorld : ICharacterWorld, ICompanionWorld,
     public Task SendPartyAsync(ICharacterSession session, int partyId)
         => PartyHandler.SendPartyAsync((GameSession)session, partyId);
 
+    public GroupPlace PlaceOf(long mapId)
+        => Merkasako.IsHavenBag(mapId) || Houses.IsInterior(mapId) ? GroupPlace.Private
+            : DungeonManager.IsRoom(mapId) || Expeditions.IsExpeditionRoom(mapId) || AnomalyPlaces.ByRoom(mapId) != null
+                || Dreams.IsDreamMap(mapId) || GuildRaidManager.IsRaidMap(mapId) ? GroupPlace.Together
+            : GroupPlace.Open;
+
+    public CharacterPosition WayOut(ICharacterSession character)
+    {
+        var at = character.Position;
+        var (map, cell) = (0L, 0);
+        if (Merkasako.IsHavenBag(at.MapId)) (map, cell) = HavenBagStore.EntryOf(character.CharacterId);
+        else if (Houses.TryGetWayBack(at.MapId, out var door)) (map, cell) = (door.MapId, door.Cell);
+        else return at;
+        // As MerkasakoHandler.LeaveAsync: with no way in kept, out to the starting point rather than locked in.
+        if (map == 0 || PlaceOf(map) == GroupPlace.Private) (map, cell) = (DatabaseManager.StartingMap, DatabaseManager.StartingCell);
+        return new(map, MapManager.GetNearestWalkableCell(map, cell), at.Orientation);
+    }
+
     public IReadOnlyCollection<int>? WalkableCells(long mapId)
         => MapManager.WalkableCells.GetValueOrDefault(mapId);
     public int CellDistance(int from, int to) => MapGeometry.Distance(from, to);

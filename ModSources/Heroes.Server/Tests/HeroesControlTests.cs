@@ -28,7 +28,7 @@ public sealed class HeroesControlTests
     private static readonly string[] Routes =
     [
         "list", "connect", "disconnect", "portrait", "quests", "autopass",
-        "loot", "sheet", "switch", "create", "name", "preview", "harvest", "harvest/cancel",
+        "loot", "sheet", "switch", "create", "name", "preview", "harvest", "harvest/cancel", "follow",
     ];
 
     [Fact]
@@ -130,6 +130,13 @@ public sealed class HeroesControlTests
             Assert.Equal("""{"connected":true}""", await Ask("connect", new { token, id = hero }));
             Assert.Equal("""{"error":"already"}""", await Ask("connect", new { token, id = hero }, 409));
             Assert.Equal("""{"error":"none"}""", await Ask("autopass", new { token, id = stranger, on = 1 }, 409));
+            foreach (bool follow in new[] { false, true })
+            {
+                Assert.Equal(follow ? """{"followsMaster":true}""" : """{"followsMaster":false}""",
+                    await Ask("follow", new { token, on = follow ? 1 : 0 }));
+                using var told = JsonDocument.Parse(await Ask("list", new { token }));
+                Assert.Equal(follow, told.RootElement.GetProperty("followsMaster").GetBoolean());
+            }
             Assert.Equal("""{"error":"none"}""", await Ask("loot", new { token, id = stranger }, 409));
             Assert.Equal($"{{\"lootTo\":{hero}}}", await Ask("loot", new { token, id = hero }));
             Assert.Equal("""{"error":"hero"}""", await Ask("sheet", new { token, id = stranger }, 404));

@@ -7,7 +7,7 @@ internal sealed partial class HeroGroups
 {
     // Account preference, not a character flag: changing the played character never makes
     // the new master eligible, and disconnecting a follower removes its eligibility at once.
-    private readonly HashSet<long> _aiPlayAccounts = ReadAiPreferences(aiPreferencesPath, log);
+    private readonly HashSet<long> _aiPlayAccounts = ReadAccounts(aiPreferencesPath, "AI preferences", log);
 
     public bool AiPlayEnabled(long accountId)
     {
@@ -27,7 +27,7 @@ internal sealed partial class HeroGroups
             var next = new HashSet<long>(_aiPlayAccounts);
             if (enabled) next.Add(master.AccountId);
             else next.Remove(master.AccountId);
-            if (!WriteAiPreferences(next)) return "storage";
+            if (!WriteAccounts(aiPreferencesPath, "AI preferences", next)) return "storage";
             _aiPlayAccounts.Clear();
             _aiPlayAccounts.UnionWith(next);
             return "ok";
@@ -44,7 +44,7 @@ internal sealed partial class HeroGroups
                 && _aiPlayAccounts.Contains(hero.Session.AccountId);
     }
 
-    private static HashSet<long> ReadAiPreferences(string? path, Action<string> writeLog)
+    private static HashSet<long> ReadAccounts(string? path, string what, Action<string> writeLog)
     {
         if (string.IsNullOrEmpty(path) || !File.Exists(path)) return [];
         try
@@ -54,26 +54,26 @@ internal sealed partial class HeroGroups
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
         {
-            writeLog($"Heroes AI preferences could not be read ({ex.GetType().Name}); automation stays off.");
+            writeLog($"Heroes {what} could not be read ({ex.GetType().Name}); each account has the default.");
             return [];
         }
     }
 
-    private bool WriteAiPreferences(HashSet<long> accounts)
+    private bool WriteAccounts(string? path, string what, HashSet<long> accounts)
     {
-        if (string.IsNullOrEmpty(aiPreferencesPath)) return true;
-        string temporary = aiPreferencesPath + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        if (string.IsNullOrEmpty(path)) return true;
+        string temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
         {
-            string? directory = System.IO.Path.GetDirectoryName(aiPreferencesPath);
+            string? directory = System.IO.Path.GetDirectoryName(path);
             if (!string.IsNullOrEmpty(directory)) Directory.CreateDirectory(directory);
             File.WriteAllText(temporary, JsonSerializer.Serialize(accounts.OrderBy(id => id).ToArray()));
-            File.Move(temporary, aiPreferencesPath, overwrite: true);
+            File.Move(temporary, path, overwrite: true);
             return true;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            log($"Heroes AI preferences could not be saved ({ex.GetType().Name}); the previous setting is kept.");
+            log($"Heroes {what} could not be saved ({ex.GetType().Name}); the previous setting is kept.");
             return false;
         }
         finally

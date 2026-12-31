@@ -22,6 +22,11 @@ internal static class HeroQuestTexts
         ["hero.quest.why.behind"] = "no estaba en el mismo paso",
         ["hero.quest.why.requirements"] = "no cumple las condiciones de la misión",
         ["hero.quest.teamshort"] = "Nadie avanza en la misión: a tu equipo le faltan {0} de los objetos pedidos para todos. Desactiva el reparto de misiones de un héroe para avanzar sin él.",
+        ["hero.follow.on"] = "Tus héroes te siguen otra vez y vienen contigo.",
+        ["hero.follow.off"] = "Tus héroes se quedan donde están. Al combate y a la mazmorra solo entran los que estén en tu mapa. Escribe .hfollow on para que vuelvan contigo.",
+        ["hero.follow.ison"] = "Tus héroes te siguen. Escribe .hfollow off para que se queden donde están.",
+        ["hero.follow.isoff"] = "Tus héroes se quedan donde están. Escribe .hfollow on para que vuelvan contigo.",
+        ["hero.follow.storage"] = "No se pudo guardar el ajuste. Inténtalo de nuevo.",
     };
 
     private static readonly Dictionary<string, string> English = new()
@@ -36,6 +41,11 @@ internal static class HeroQuestTexts
         ["hero.quest.why.behind"] = "not on the same step",
         ["hero.quest.why.requirements"] = "the quest's conditions are not met",
         ["hero.quest.teamshort"] = "Nobody moves on in the quest: your team lacks {0} of the items asked for everyone. Turn a hero's quest sharing off to go on without him.",
+        ["hero.follow.on"] = "Your heroes follow you again and come to you.",
+        ["hero.follow.off"] = "Your heroes stay where they are. Only those on your map join a fight or go into a dungeon. Type .hfollow on to have them back.",
+        ["hero.follow.ison"] = "Your heroes follow you. Type .hfollow off to have them stay where they are.",
+        ["hero.follow.isoff"] = "Your heroes stay where they are. Type .hfollow on to have them back.",
+        ["hero.follow.storage"] = "The setting could not be saved. Try again.",
     };
 
     private static readonly Dictionary<string, string> French = new()
@@ -50,6 +60,11 @@ internal static class HeroQuestTexts
         ["hero.quest.why.behind"] = "il n'était pas à la même étape",
         ["hero.quest.why.requirements"] = "il ne remplit pas les conditions de la quête",
         ["hero.quest.teamshort"] = "Personne n'avance dans la quête : il manque à ton équipe {0} des objets demandés pour tout le monde. Coupe le partage des quêtes d'un héros pour avancer sans lui.",
+        ["hero.follow.on"] = "Vos héros vous suivent à nouveau et vous rejoignent.",
+        ["hero.follow.off"] = "Vos héros restent où ils sont. Seuls ceux qui sont sur votre carte entrent en combat ou en donjon. Tapez .hfollow on pour les faire revenir.",
+        ["hero.follow.ison"] = "Vos héros vous suivent. Tapez .hfollow off pour qu'ils restent où ils sont.",
+        ["hero.follow.isoff"] = "Vos héros restent où ils sont. Tapez .hfollow on pour les faire revenir.",
+        ["hero.follow.storage"] = "Le réglage n'a pas pu être enregistré. Réessayez.",
     };
 
     private static readonly Dictionary<string, string> Portuguese = new()
@@ -64,6 +79,11 @@ internal static class HeroQuestTexts
         ["hero.quest.why.behind"] = "não estava na mesma etapa",
         ["hero.quest.why.requirements"] = "não cumpre as condições da missão",
         ["hero.quest.teamshort"] = "Ninguém avança na missão: faltam à sua equipe {0} dos itens pedidos para todos. Desative o compartilhamento de missões de um herói para seguir sem ele.",
+        ["hero.follow.on"] = "Seus heróis seguem você de novo e vêm até você.",
+        ["hero.follow.off"] = "Seus heróis ficam onde estão. Só os que estiverem no seu mapa entram em combate ou na masmorra. Digite .hfollow on para trazê-los de volta.",
+        ["hero.follow.ison"] = "Seus heróis seguem você. Digite .hfollow off para que fiquem onde estão.",
+        ["hero.follow.isoff"] = "Seus heróis ficam onde estão. Digite .hfollow on para trazê-los de volta.",
+        ["hero.follow.storage"] = "Não foi possível salvar a configuração. Tente novamente.",
     };
 
 }
