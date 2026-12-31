@@ -39,16 +39,9 @@ public sealed class ItemNamesTests : IDisposable
         Assert.Equal("Tofu Helmet", new ItemNames(_root, translations: Path.Combine(_root, "nowhere")).Of(1, "ru"));
 
     /// <summary>The Russian of this repository.</summary>
-    internal static string Ours
-    {
-        get
-        {
-            string folder = AppContext.BaseDirectory;
-            while (!Directory.Exists(Path.Combine(folder, "content", "i18n")))
-                folder = Path.GetDirectoryName(folder.TrimEnd(Path.DirectorySeparatorChar))!;
-            return Path.Combine(folder, "content", "i18n");
-        }
-    }
+    internal static string Ours { get; } = Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(Here()))!, "content", "i18n");
+
+    private static string Here([System.Runtime.CompilerServices.CallerFilePath] string file = "") => file;
 
     [Theory]
     [InlineData(ItemNames.Items)]
