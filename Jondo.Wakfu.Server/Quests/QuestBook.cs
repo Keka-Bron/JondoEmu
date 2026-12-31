@@ -26,6 +26,7 @@ public sealed class QuestBook
         ByTalk = Look(goal => goal.Talk);
         ByKill = Look(goal => goal.Kill);
         ByUse = content.Goals.SelectMany(goal => goal.Value.Use.Select(element => (element, goal: goal.Key))).ToLookup(each => each.element, each => each.goal);
+        ByItem = Look(goal => goal.Item);
         ByCollect = Look(goal => goal.Collect);
         ByGather = Look(goal => goal.Gather);
         ByPlant = Look(goal => goal.Plant);
@@ -73,6 +74,7 @@ public sealed class QuestBook
     public ILookup<int, int> ByKill { get; }
     public ILookup<int, int> ByDungeon { get; }
     public ILookup<long, int> ByUse { get; }
+    public ILookup<int, int> ByItem { get; }
     public ILookup<int, int> ByCollect { get; }
     public ILookup<int, int> ByGather { get; }
     public ILookup<int, int> ByPlant { get; }

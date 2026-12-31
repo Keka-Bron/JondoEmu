@@ -632,7 +632,7 @@ public sealed partial class QuestHandler(
         }
         quests.Started[quest] = Now;
         // What comes by itself every day does not push out what the player has at the side of the screen.
-        bool follows = what.Kind != 0 && (quest != Almanax || quests.Followed.Count < QuestLog.MostFollowed);
+        bool follows = what is { Kind: not 0, Visible: true } && (quest != Almanax || quests.Followed.Count < QuestLog.MostFollowed);
         IReadOnlyList<int> gone = follows ? quests.Follow(quest) ?? [] : [];
         store.Save(character.Id, quests);
         log($"character {character.Id} starts quest {quest}");
@@ -675,7 +675,8 @@ public sealed partial class QuestHandler(
         foreach (var (goal, times) in which(book).ToList())
         {
             if (quests.Goals.Contains(goal) || QuestionsOf(client) is not { } questions || !book.OfGoal.TryGetValue(goal, out Quest? quest)
-                || !questions.IsRunning(quest.Id) || !Eligible(client, quests, quest) || !questions.Holds(book.Goals[goal].Before))
+                || !questions.IsRunning(quest.Id) || !Eligible(client, quests, quest)
+                || content.Goals.GetValueOrDefault(goal)?.Always != true && !questions.Holds(book.Goals[goal].Before))
                 continue;
             quests.DiscipleVictories.Remove(goal);       // it counts now, and not again when it comes back
             GoalContent? how = content.Goals.GetValueOrDefault(goal);
@@ -814,11 +815,16 @@ public sealed partial class QuestHandler(
     }
 
     /// <summary>An item has been used, which is all that some counts want.</summary>
-    public Task UsedItemAsync(WakfuConnection client, int item) => CountAsync(client, how => how.Item.Contains(item) ? 1 : 0);
+    public async Task UsedItemAsync(WakfuConnection client, int item)
+    {
+        await DoAsync(client, book => book.ByItem[item].Select(goal => (goal, 1)));
+        await CountAsync(client, how => how.Item.Contains(item) ? 1 : 0);
+    }
 
     /// <summary>Whether using an item counts for something that a player is at.</summary>
-    public bool Wants(WakfuConnection client, int item) => Book is { } book && client.Quests is { } quests && content.Counters.Any(counter => counter.Value.Item.Contains(item)
-        && book.ByCount[counter.Key].Any(goal => !quests.Goals.Contains(goal) && QuestionsOf(client)?.IsRunning(book.OfGoal[goal].Id) == true));
+    public bool Wants(WakfuConnection client, int item) => Book is { } book && client.Quests is { } quests
+        && content.Counters.Where(counter => counter.Value.Item.Contains(item)).SelectMany(counter => book.ByCount[counter.Key]).Concat(book.ByItem[item])
+            .Any(goal => !quests.Goals.Contains(goal) && QuestionsOf(client)?.IsRunning(book.OfGoal[goal].Id) == true);
 
     internal static bool RequiresHandIn(bool hero, int category, GoalContent goal, bool alreadyPaid) =>
         !hero || category == OfDisciples || goal.IndividualHandIn || !alreadyPaid;

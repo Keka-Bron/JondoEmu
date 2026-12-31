@@ -68,6 +68,12 @@ public sealed record GoalContent
     /// <summary>Using one of these things of the world.</summary>
     public IReadOnlyList<long> Use { get; init; } = [];
 
+    /// <summary>Using one of these items of the bags, as reading a book is.</summary>
+    public IReadOnlyList<int> Item { get; init; } = [];
+
+    /// <summary>Whether it counts although its own condition says never: the client leaves so what only a talk or a thing looked at marks, for other conditions to ask about.</summary>
+    public bool Always { get; init; }
+
     /// <summary>A prior objective required for this character when the client delegates ordering to a scenario.</summary>
     public int RequiresGoal { get; init; }
 

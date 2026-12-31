@@ -1,0 +1,17 @@
+{
+  "about": "Ours: the hidden quest of Crocoburio's tomb (5320) and what is read for it (5319). The boards and the boat are the client's; it does not say who gives the quest: Jenry Hones Jr. asks nothing of who comes, so it begins on coming to Bonta.",
+  "npcs": [
+    {"name": "Jenry Hones Jr., at Crocoburio's tomb", "kind": 3828, "world": 1211, "x": 8539, "y": 8538, "altitude": 0, "direction": 1, "dialog": 0, "dialogs": [6247]},
+    {"name": "Crocoburio's skeleton", "kind": 1288, "world": 1211, "x": 8541, "y": 8538, "altitude": 0, "direction": 3, "dialog": 0, "acts": {"1319": {"goals": [11024]}}}
+  ],
+  "welcomes": [
+    {"world": 1136, "until": 0, "deed": {"quests": [5320]}}
+  ],
+  "goals": {
+    "11013": {"use": [34935], "always": true},
+    "11014": {"use": [34934], "always": true},
+    "11015": {"use": [34936], "always": true},
+    "11024": {"always": true},
+    "11198": {"item": [32350]}
+  }
+}

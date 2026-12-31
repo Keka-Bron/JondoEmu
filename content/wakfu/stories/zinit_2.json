@@ -7,12 +7,12 @@
     {"name": "Kali, in the second part of the Upper Slope", "kind": 4278, "world": 1122, "x": 89, "y": -35, "altitude": -50, "direction": 1, "dialog": 3917}
   ],
   "replies": {
-    "9849": 3891,
-    "9871": 3893,
-    "9854": 3894,
-    "9873": 3894,
-    "9869": 3892,
-    "9920": 3895
+    "9849": 3894,
+    "9871": 3907,
+    "9854": 3903,
+    "9873": 3909,
+    "9869": 3908,
+    "9920": 0
   },
   "touches": [
     {"element": 28091, "when": "IsAchievementRunning(3608) and IsAchievementObjectiveComplete(7393) and not IsAchievementObjectiveComplete(7394)", "deed": {"goals": [7394]}},

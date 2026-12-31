@@ -1,0 +1,12 @@
+{
+  "about": "Ours: what small errands take and give. Katrina Slevastan's of Al Howin (the amounts are those of the client's conditions; 1582 everybody has from the start), the Chafer Bone the Ouginak guard lets one in for, and the journal Zulnara lends.",
+  "starts": {"5499": 1581, "5500": 1579, "5501": 1580},
+  "deeds": {
+    "5489": {"takes": {"17689": 10, "17695": 10, "17696": 10}, "goals": [2967]},
+    "5490": {"takes": {"17690": 3}, "goals": [2965]},
+    "5491": {"takes": {"17691": 3}, "goals": [2966]},
+    "5505": {"takes": {"17691": 10, "17690": 10}, "goals": [2968]},
+    "10157": {"takes": {"8224": 1}},
+    "14260": {"gives": {"32350": 1}}
+  }
+}

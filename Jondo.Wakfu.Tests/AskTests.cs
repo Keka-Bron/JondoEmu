@@ -209,6 +209,24 @@ public sealed class AskTests : IAsyncLifetime
         }
     }
 
+    /// <summary>The client opens a book by itself and says so: that is how one reads the journal of Zulnara, which a talk of hers asks about.</summary>
+    [Fact]
+    public async Task Reading_a_book_is_what_its_quest_asks_for()
+    {
+        const int journal = 32350, read = 11198;
+        if (MapTests.Client is not { } folder)
+            return;
+        (FakeClient client, long id) = await EnterAsync("one", 3, "Belnador");
+        using FakeClient me = client;
+        await _server.Parts.Residents.GiveAsync(SideOf(id), journal, 1);
+        var belongings = SideOf(id).Belongings!;
+        long uid = belongings.Bags.ToList().SelectMany(bag => belongings.In(bag.Uid)).First(item => item.Kind == journal).Uid;
+        await me.SayAsync("ItemUseRequest", WorldChannel, new WireWriter().Int(new ItemBook(folder).Items[journal].Actions[0].Id).Long(uid).ToArray());
+        WireReader goal = await me.WaitForAsync("QuestGoalDone");
+        Assert.Equal((id, read), (goal.Long(), goal.Int()));
+        Assert.Equal(1, belongings.Count(journal));      // it is still there to read again
+    }
+
     [Theory]
     [InlineData(1, LookChange.NewBreed, 11, "Belnador")]        // another breed, and not another name
     [InlineData(2, LookChange.Sex | LookChange.Colour | LookChange.Look, 8, "Belnador")]

@@ -1088,7 +1088,8 @@ public sealed class QuestTests : IAsyncLifetime
         var people = NpcContent.Load(new WakfuSettings().ContentFolder);
         Assert.Equal(4240, Assert.Single(content.Goals[6731].Kill));
         Assert.DoesNotContain(9672, content.Ends.Keys);
-        Assert.Equal(3806, people.Replies[9648]);
+        // She thanks for the egg, tells of Kali and says what she wants next: there it is handed over.
+        Assert.Equal([3820, 3821, 3822, 3823, 3806], new[] { 9648, 9677, 9678, 9679, 9680 }.Select(reply => people.Replies[reply]));
         Assert.Equal(3807, people.Replies[9651]);
         Assert.Equal(3826, people.Replies[9656]);
         Assert.Equal(3808, people.Replies[9687]);
@@ -1308,6 +1309,33 @@ public sealed class QuestTests : IAsyncLifetime
         int[] treasures = [.. Activable.All(folder).Values.SelectMany(each => each.Actions).SelectMany(action => action.Groups).Select(group => group.Treasure).Where(each => each > 0)];
         Assert.Equal(172, treasures.Length);
         Assert.Equal([1190], treasures.Where(each => book.Quests[each].Goals.Count != 1));                       // a door with three keys
+    }
+
+    /// <summary>The client says "never" of the goals that only remember what has been read, for the talks to ask about.</summary>
+    [Fact]
+    public async Task What_a_board_tells_is_remembered_although_its_goal_says_never()
+    {
+        const int stele = 34936, prophecy = 11015;
+        const short uses = 0;                            // what the client sends for a board
+        if (MapTests.Client is null)
+            return;
+        _store.Add(new WakfuCharacter(0, 3, "Belnador", 8, [1, 2], new Place(1211, 8541, 8541, 0)) { Experience = 25 * Level10, IsNew = false });
+        long id = _store.Of(3).Single().Id;
+        (FakeClient client, _) = await FakeClient.ArriveAsync(_server.Port, "one");
+        using FakeClient me = client;
+        await me.SayAsync("CharacterSelectionRequest", Channel, new WireWriter().Long(id).LongText("Belnador").ToArray());
+        await me.WaitForAsync("EnterWorld");
+        await me.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+
+        await me.SayAsync("ElementActionRequest", WorldChannel, new WireWriter().Long(stele).Short(uses).Short(0).ToArray());
+        (long Who, int What) done = default;             // coming in has done one already
+        for (int seen = 0; seen < 5 && done.What != prophecy; seen++)
+        {
+            WireReader goal = await me.WaitForAsync("QuestGoalDone");
+            done = (goal.Long(), goal.Int());
+        }
+
+        Assert.Equal((id, prophecy), done);
     }
 
     [Fact]

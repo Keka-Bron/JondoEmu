@@ -656,7 +656,7 @@ internal sealed partial class StoryPlayer : IDisposable
             await CommandAsync($".kamas {action.Kamas}");
         await SayAsync("ElementActionRequest", new WireWriter().Long(element).Short((short)(asked ?? action?.Id ?? where.Element.Kind switch
         {
-            ElementKind.Stool => 6, ElementKind.RiftEntrance => 11, ElementKind.LootChest => 22, ElementKind.PictureBoard => 28, _ => 0,
+            ElementKind.Stool => 6, ElementKind.RiftEntrance => 11, ElementKind.LootChest => 22, _ => 0,
         })));
         await SettleAsync();
         if (action?.Groups.SelectMany(group => group.Steps).Select(step => step.Delay).DefaultIfEmpty().Max() is { } delay && delay > TimeSpan.Zero)

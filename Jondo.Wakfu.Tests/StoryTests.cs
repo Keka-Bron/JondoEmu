@@ -134,6 +134,17 @@ public sealed class StoryTests
     [InlineData(10928, 4449)]
     [InlineData(12694, 5407)] // Badd'Luk hears that Vaal'Enthia has been beaten
     [InlineData(14422, 6534)] // Laura goes on about the Ebony Dofus instead of beginning again
+    [InlineData(5990, 2476)] // Donalangelo has met the Astrub Knight
+    [InlineData(6115, 2538)] // "You need me, don't you?" - "Exactly"
+    [InlineData(8651, 3472)] // Jacky talks to his ball or to me
+    [InlineData(9853, 3897)] // Ullu gets the last artifact
+    [InlineData(10147, 4030)] // three virtues of an Ouginak, the only ones that are
+    [InlineData(10148, 4033)]
+    [InlineData(11559, 4673)] // the blacksmith of Sufokia, not the Pandawa of the burnt forest
+    [InlineData(12103, 5017)] // fate, skill, luck, will and legacy
+    [InlineData(12107, 5021)]
+    [InlineData(14006, 6262)] // Jenry goes over the tomb, not over the gifts of Kwismas
+    [InlineData(14785, 6828)]
     [InlineData(7940, 0)] // without the kamas there is no licence, and no talk of contracts
     [InlineData(8161, 3301)] // "I still have questions": the list again, not the answer to the next one
     [InlineData(9973, 3960)] // Kali says why she waited, and only then sends for the basalt
@@ -146,6 +157,18 @@ public sealed class StoryTests
     [InlineData(13452, 5858)] // the great king of the Lenalds warns whoever has just landed
     [InlineData(14164, 6336)] // the Bworkettes are impressed; Milo has nothing to say there
     public void A_reply_is_answered_by_who_hears_it(int reply, int next) => Assert.Equal(next, NpcContent.Load(Shipped).Replies[reply]);
+
+    /// <summary>What is promised in a talk changes hands with it.</summary>
+    [Theory]
+    [InlineData(14260, 32350, 1)] // Zulnara lends her journal
+    [InlineData(10157, 8224, -1)] // the Ouginak guard smells a Chafer Bone
+    [InlineData(5490, 17690, -3)] // the wool for the boots of Katrina Slevastan
+    [InlineData(11311, 26583, -1)]
+    public void A_reply_gives_or_takes_what_it_says(int reply, int item, int quantity)
+    {
+        Deed deed = NpcContent.Load(Shipped).Deeds[reply];
+        Assert.Equal(quantity, deed.Gives.GetValueOrDefault(item) - deed.Takes.GetValueOrDefault(item));
+    }
 
     /// <summary>Which goals a reply waits for.</summary>
     private static HashSet<int> WaitsFor(string criterion) =>
