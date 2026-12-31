@@ -7,6 +7,19 @@ public sealed class QuestBook
 {
     public QuestBook(IReadOnlyDictionary<int, Quest> quests, IReadOnlyDictionary<string, int> variables, QuestContent content, IEnumerable<int>? givenByPeople = null)
     {
+        // Bilbyza's two equivalent invitations require each other in 1.94.3.
+        // Keep the level-gated welcome and support journals with the older variant.
+        const string cycle = "&& IsAchievementActive(1510)";
+        if (quests.TryGetValue(1512, out var invite) && quests.TryGetValue(1510, out var legacy)
+            && invite.When.TrimEnd().EndsWith(cycle, StringComparison.Ordinal)
+            && legacy.When.TrimEnd().EndsWith("&& IsAchievementActive(1512)", StringComparison.Ordinal))
+        {
+            quests = new Dictionary<int, Quest>(quests)
+            {
+                [1512] = invite with { When = invite.When.Replace(cycle, "&& !IsAchievementActive(1510) && !IsAchievementActive(1260)") },
+                [1510] = legacy with { When = "GetRealLevel() >= 85 && " + legacy.When.Replace("&& IsAchievementActive(1512)", "&& !IsAchievementActive(1512) && !IsAchievementActive(1260)") }
+            };
+        }
         (Quests, Variables, Content) = (quests, variables, content);
         OfGoal = quests.Values.SelectMany(quest => quest.Goals.Select(goal => (goal.Id, quest))).DistinctBy(each => each.Id).ToDictionary(each => each.Id, each => each.quest);
         Goals = quests.Values.SelectMany(quest => quest.Goals).DistinctBy(goal => goal.Id).ToDictionary(goal => goal.Id);

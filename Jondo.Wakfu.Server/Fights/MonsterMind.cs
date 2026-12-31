@@ -104,6 +104,13 @@ public static class MonsterMind
             RoyalTofu(fight, self);
             return;
         }
+        // Edredon applies two states to other allies. Check its actual footprint
+        // before spending the AP on a second Royal Peck or leaving the flock.
+        if (self.Who is { Kind: ActorKind.Monster, Breed: 1187 } && self.Summoner is null
+            && self.Castable.FirstOrDefault(s => s.Id == 1507) is { } quilt
+            && quilt.Effects.FirstOrDefault() is { } aura && fight.CanCast(self, quilt, self.Cell, self.Cell)
+            && new SpellRun(fight, quilt).ProjectedTargets(self, self.Cell, aura).Any(ally => ally.Present))
+            fight.Cast(self, quilt, self.Cell);
         // Last Stand targets the caster but grants a team state. Reserve its AP
         // before selecting attacks, and let Cast enforce the four-turn cooldown.
         if (self.Who.Kind == ActorKind.Monster && self.Summoner is null && !IsTooSoon(self, LastRampart)

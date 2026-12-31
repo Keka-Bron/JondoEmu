@@ -9,6 +9,78 @@ namespace Jondo.Wakfu.Tests;
 public sealed class BossMindTests
 {
     [Theory]
+    [InlineData(4, true)]
+    [InlineData(5, false)]
+    public void Royal_piwi_keeps_four_AP_for_nearby_allies(int distance, bool helps)
+    {
+        if (MapTests.Client is not { } folder) return;
+        var here = new Place(1, 0, 0, 0);
+        var deck = new FightSpells(new SpellBook(folder));
+        var boss = deck.Of(Monster.All(folder)[1187], 40, -1, here) with { MovementPoints = 0 };
+        var friend = new Challenger(-2, ActorKind.Monster, 87, 25, here) { Health = 100 };
+        var foe = new Challenger(1, ActorKind.Player, 1, 20, here) { Health = 1000 };
+        var fight = new Fight(1, new Arena(here, null), [boss, friend], [foe, foe with { Id = 2 }],
+            new HandClock(), _ => Task.CompletedTask);
+        Fighter bird = fight.Fighters[0], ally = fight.Fighters[1];
+        bird.Cell = new Cell(0, 0, 0);
+        ally.Cell = new Cell(-distance, 0, 0);
+        fight.Fighters[2].Cell = new Cell(1, 0, 0);
+        fight.Fighters[3].Cell = new Cell(0, 1, 0);
+        MonsterMind.Play(fight, bird);
+        var quilt = boss.Spells.Single(s => s.Id == 1507);
+        Assert.Equal(helps, !bird.HasLeft(quilt, bird.Cell));
+        Assert.Equal(helps, ally.InState(4456) is not null);
+        Assert.Equal(helps, ally.InState(4457) is not null);
+        Assert.Null(bird.InState(4456));
+        Assert.All(fight.Fighters.Skip(2), enemy => Assert.Null(enemy.InState(4457)));
+        Assert.Contains(fight.Fighters.Skip(2), enemy => enemy.Health < 1000);
+        if (!helps) return;
+        bird.StartTurn();
+        Assert.False(bird.HasLeft(quilt, bird.Cell));
+        bird.StartTurn();
+        Assert.True(bird.HasLeft(quilt, bird.Cell));
+    }
+
+    [Theory]
+    [InlineData(704, 50, 1, true)]
+    [InlineData(4092, 39, 1, true)]
+    [InlineData(704, 51, 1, false)]
+    [InlineData(4092, 45, 2, false)]
+    public void Frightened_tofu_escapes_once_at_turn_start(int breed, int hp, int distance, bool escapes)
+    {
+        if (MapTests.Client is not { } folder) return;
+        var here = new Place(1, 0, 0, 0);
+        var deck = new FightSpells(new SpellBook(folder));
+        var monster = deck.Of(Monster.All(folder)[breed], 16, -1, here) with { Health = 100 };
+        var player = new Challenger(1, ActorKind.Player, 1, 20, here) { Health = 1000 };
+        var fight = new Fight(1, new Arena(here, null), [monster], [player], new HandClock(), _ => Task.CompletedTask);
+        var bird = fight.Fighters[0];
+        var start = bird.Cell = new Cell(0, 0, 0);
+        bird.Rise(hp);
+        var enemy = fight.Fighters[1];
+        enemy.Cell = new Cell(distance, 0, 0);
+        foreach (var passive in monster.Passives) new SpellRun(fight, passive).Stand(bird);
+        int ap = bird.ActionPoints;
+        fight.Raise(FightEvent.TurnStart, bird);
+        Assert.Equal(escapes ? ap - 2 : ap, bird.ActionPoints);
+        if (!escapes)
+        {
+            Assert.Equal(start, bird.Cell);
+            return;
+        }
+        Assert.InRange(bird.DistanceTo(start), 5, 8);
+        Assert.True(bird.DistanceTo(enemy) > 1);
+        for (int turn = 1; turn <= 3; turn++)
+        {
+            bird.Cell = start;
+            bird.StartTurn();
+            fight.Raise(FightEvent.TurnStart, bird);
+            Assert.Equal(turn == 3, bird.Cell != start);
+            Assert.Equal(turn == 3 ? ap - 4 : ap - 2, bird.ActionPoints);
+        }
+    }
+
+    [Theory]
     [InlineData(4, 1, true)]
     [InlineData(5, 1, true)]
     [InlineData(6, 1, false)]

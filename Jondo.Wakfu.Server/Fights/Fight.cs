@@ -888,7 +888,19 @@ public sealed partial class Fight
                 if (fighter.ActionPoints < Casting.Cost || fighter.MovementPoints < Casting.MovementCost || fighter.WakfuPoints < Casting.WakfuCost
                     || Casting.StasisCost > 0 && fighter.Stat(FighterStat.StasisPoints) < Casting.StasisCost || !fighter.HasBreezeFor(Casting))
                     return false;
-                Pay(fighter, Casting);
+                // Paid monster reactions such as Forced Escape use their own cooldown.
+                // Reserve it before payment listeners can trigger another cast.
+                if (fighter.Who.Kind == ActorKind.Monster && Casting.Cooldown > 0)
+                {
+                    var target = StandingAt(cell);
+                    if (!fighter.HasLeft(Casting, cell, target))
+                        return false;
+                    fighter.Spend(Casting, cell, target);
+                    TellCost(fighter, Casting);
+                    RaisePaid(fighter, Casting.Cost, Casting.MovementCost, Casting.WakfuCost, Casting);
+                }
+                else
+                    Pay(fighter, Casting);
                 if (!fighter.Alive || fighter.Gone || Over)
                     return false;
             }
