@@ -27,8 +27,7 @@ namespace Jondo.Unity.Server.Handlers
         /// <summary>
         /// Where to aim when there is no specific cell to land on.
         ///
-        /// It is the approximate centre of the board -- the same 280 a character is born with in GameState
-        /// -- and it is not used as is: <see cref="MapManager.GetNearestWalkableCell"/> looks from there
+        /// It is the approximate centre of the board. <see cref="MapManager.GetNearestWalkableCell"/> looks from there
         /// for the nearest walkable one. Landing in the centre and not in a corner matters because from
         /// the edge the client can ask for a map exit right on arriving.
         /// </summary>

@@ -78,17 +78,7 @@ namespace Jondo.Unity.Server.Network
                     Console.WriteLine($"[+] Client connected to Game Node! ({client.Client.RemoteEndPoint})");
                     var stream = client.GetStream();
 
-                    // The session of THIS connection, bound to the thread before reading anything.
-                    //
-                    // Without this nothing worked: there are 295 places asking for SessionContext.State and
-                    // there was not a single Push in the whole project, so the first one asking for
-                    // the state got an exception thrown at it and the connection closed. It is
-                    // the "No game session is bound to the current async flow" that came out right after
-                    // choosing a character.
-                    //
-                    // It goes here and wrapping the whole loop because AsyncLocal is inherited
-                    // inwards: everything awaited from this point sees the same session without
-                    // having to pass it by hand through two hundred signatures.
+                    // This session owns the connection. Legacy handlers also need it bound to the async flow.
                     var sesion = new GameSession(stream);
                     // Counted against its address until it presents a ticket, and given a time to
                     // do it: a place in the registry is the server's capacity (ConnectionGuard).
@@ -145,11 +135,7 @@ namespace Jondo.Unity.Server.Network
 
             while (_isRunning)
             {
-                // Never trust a context inherited across the lifetime of a connection here.
-                // Several connections execute this loop concurrently, and every packet must be
-                // rebound from the GameSession that OWNS this exact NetworkStream before any
-                // GameState/SessionContext facade is read. This is deliberately repeated for
-                // every packet rather than relying on the outer connection scope.
+                // Rebind the verified stream owner for each packet before invoking legacy handlers.
                 using var packetSession = SessionContext.Push(session);
 
                 // And the session's turn, for the whole packet. It was taken only for the fight's

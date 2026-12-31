@@ -18,8 +18,8 @@ namespace Jondo.Unity.Server.Managers
     /// character's normal size -- whether it is 43 or 55 inside -- and 200 is double, which is what was
     /// asked.
     ///
-    /// It lives here and not in GameState because the look is also built for characters not being
-    /// played -- the selection screen draws them all -- and each has his own.
+    /// Size is keyed by character because the selection screen draws every character,
+    /// even before one has been loaded into the session.
     /// </summary>
     public static class CharacterSize
     {

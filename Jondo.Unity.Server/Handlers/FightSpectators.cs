@@ -355,29 +355,26 @@ namespace Jondo.Unity.Server.Handlers
         /// <summary>One spectator out: a placement's way out, jxa, kml, kmp and the map he was on.</summary>
         private static async Task SendSpectatorHomeAsync(GameSession me)
         {
-            using (SessionContext.Push(me))
-            {
-                var state = me.State;
-                long fightId = state.SpectatingFightId;
-                if (_spectators.TryGetValue(fightId, out var watching)) watching.TryRemove(me.CharacterId, out _);
-                bool boardShown = !state.SpectatorBoardPending, sawTheEnd = state.SpectatorSawTheEnd;
-                state.SpectatingFightId = 0;
-                state.SpectatorBoardPending = false;
-                state.SpectatorSawTheEnd = false;
-                state.FightId = 0;
-                BackToRoleplayMap(me);
+            var state = me.State;
+            long fightId = state.SpectatingFightId;
+            if (_spectators.TryGetValue(fightId, out var watching)) watching.TryRemove(me.CharacterId, out _);
+            bool boardShown = !state.SpectatorBoardPending, sawTheEnd = state.SpectatorSawTheEnd;
+            state.SpectatingFightId = 0;
+            state.SpectatorBoardPending = false;
+            state.SpectatorSawTheEnd = false;
+            state.FightId = 0;
+            BackToRoleplayMap(me);
 
-                // An end with no results is how the client knows that a spectator goes: it puts away
-                // the panel of the fighter in play, which stayed over the bar of whoever left before.
-                if (boardShown && !sawTheEnd) await me.SendAsync(new Game.FightEndEvent(null, [], [], 0, 0, null, 0));
-                await SendLeaveContextAsync(me);
-                await me.SendAsync(new Game.MapCurrentEvent(state.MapId));
-                await me.SendAsync(ServerTimeMessages.Snapshot());
-                // His own life and points again: after the end screen his bar kept those of the last fighter he saw.
-                await me.SendAsync(CharacteristicsMessages.Live.Snapshot(me));
-                await BackOnTheMapAsync(me);
-                Program.LogDebug($"[Fight] {state.CharacterName} stops watching fight #{fightId}.");
-            }
+            // An end with no results is how the client knows that a spectator goes: it puts away
+            // the panel of the fighter in play, which stayed over the bar of whoever left before.
+            if (boardShown && !sawTheEnd) await me.SendAsync(new Game.FightEndEvent(null, [], [], 0, 0, null, 0));
+            await SendLeaveContextAsync(me);
+            await me.SendAsync(new Game.MapCurrentEvent(me.MapId));
+            await me.SendAsync(ServerTimeMessages.Snapshot());
+            // His own life and points again: after the end screen his bar kept those of the last fighter he saw.
+            await me.SendAsync(CharacteristicsMessages.Live.Snapshot(me));
+            await BackOnTheMapAsync(me);
+            Program.LogDebug($"[Fight] {state.CharacterName} stops watching fight #{fightId}.");
         }
 
         // ─── The spectator window's lists ───────────────────────────────────────

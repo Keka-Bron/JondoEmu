@@ -39,6 +39,9 @@ one TCP game connection
         -> one NetworkStream
 ```
 
+Controlled characters can also have their own socketless `GameSession`. They share the controller's
+client for input and display, but own their own `SessionState`.
+
 Server-wide data remains shared. Map definitions, item catalogues, database access, listeners and
 the ticket store do not belong to one player and therefore stay static.
 
@@ -48,7 +51,7 @@ the ticket store do not belong to one player and therefore stay static.
 
 ### 2.1 `ClientLaunchRegistry`
 
-File: `Jondo.Unity.Launcher/Network/ClientLaunchRegistry.cs`
+File: `Jondo.Unity.Server/Network/ClientLaunchRegistry.cs`
 
 This is the launcher-process registry, not the map-session registry. Every Dofus process receives
 its own `InstanceId`, random hash, account id, launcher token and language. The local Zaap service
@@ -60,7 +63,7 @@ entry is removed when the child process exits. See `launcher.md` for the full UI
 
 ### 2.2 `SessionState`
 
-File: `Jondo.Unity.Launcher/SessionState.cs`
+File: `Jondo.Unity.Server/Sessions/SessionState.cs`
 
 `SessionState` is an ordinary sealed class. None of its player properties are static. Every
 `GameSession` constructs its own instance.
@@ -78,19 +81,20 @@ It owns:
 Inventory and equipment operations retain an instance lock. The lock now protects one character's
 collections instead of serialising unrelated clients around one global collection.
 
-`GameState.cs` still exists as a compatibility facade for legacy handlers, but stores no player
-fields. Every property forwards to `SessionContext.State`.
+The temporary `GameState` forwarding class has been removed. The inventory models live alongside
+`SessionState` in `PlayerItem.cs` and `EquippedItemInfo.cs`. Keep `PlayerItem.RawEffects` when
+persisting items: the effect-value dictionary alone cannot represent weapon dice.
 
 ### 2.3 `GameSession`
 
-File: `Jondo.Unity.Launcher/Network/GameSession.cs`
+File: `Jondo.Unity.Server/Network/GameSession.cs`
 
 `GameSession` is the connection-level object. It contains:
 
 | Member | Meaning |
 |---|---|
 | `Id` | Fresh internal UUID for this connection |
-| `Stream` | The `NetworkStream` belonging to this client's socket |
+| `Stream` | The client's `NetworkStream`, or `null` for a socketless session |
 | `AccountId` | Account obtained by redeeming the connection ticket |
 | `ServerId` | Selected game server from the same ticket |
 | `State` | This session's `SessionState` instance |
@@ -111,37 +115,22 @@ specific client.
 
 ### 2.4 `SessionContext`
 
-The current handler surface predates `GameSession`: most methods accept a `NetworkStream` and a
-payload, not a session. Changing every handler and every packet builder signature in one step would
-make the protocol migration unnecessarily risky.
+Pass the owning `GameSession` to handlers. Helpers that only need a character ID, a fighter,
+`SessionState` or a snapshot can take that narrower input. A stream identifies a transport;
+it cannot identify which character a player is controlling.
 
-`SessionContext` is the compatibility bridge. It stores the current `GameSession` in an
-`AsyncLocal<GameSession>`. The context flows through `await`, but each asynchronous connection flow
-has a different value.
+`SessionContext` binds a session to the current async flow for legacy code. `Actual` returns the
+binding or `null`. With no binding, `Current` returns a **shared** socketless fallback (`Suelta`)
+and `State` returns its state. This fallback cannot stand in for a participant. Tests and controlled
+characters that need an independent session can use `GameSession.SinSocket()`.
 
-Important distinction: `SessionContext` is static, but it stores **no global character data**. It
-only resolves which session owns the currently executing handler. The mutable data remains in that
-session's `SessionState`.
-
-Code inside the game pipeline reads:
-
-```csharp
-SessionContext.State.CharacterId
-SessionContext.State.MapId
-SessionContext.Current.AccountId
-```
-
-Startup code, catalogue loaders and tests may run without a client and use the socketless fallback
-session named `Suelta`. A real game connection must never use it. Both game entry paths create a
-`GameSession`, and the dispatcher explicitly pushes the stream-owning session again before every
-packet. It also rejects a `GameSession` whose `Stream` is not the stream passed to the dispatcher.
-
-New APIs may accept `GameSession` explicitly. Existing APIs can be migrated gradually because both
-forms address the same session object.
+When a legacy dependency requires a binding, use `using (SessionContext.Push(session))` around
+the call with the **explicit owner**. Disposal restores the previous binding, including across
+`await`. Avoid optional session parameters that silently fall back to the ambient caller.
 
 ### 2.5 `SessionRegistry`
 
-File: `Jondo.Unity.Launcher/Network/SessionRegistry.cs`
+File: `Jondo.Unity.Server/Network/SessionRegistry.cs`
 
 The registry now owns two independent concurrent dictionaries:
 
@@ -153,8 +142,8 @@ session UUID  -> active GameSession
 Both use `System.Collections.Concurrent.ConcurrentDictionary`. Tickets remain single-use and expire
 after five minutes. Active sessions remain registered until their socket loop ends.
 
-Registration is independently capped at eight game sockets. This protects the server even if a
-client reaches port 5555 without having been started by the native launcher.
+The registry limits ordinary game sockets independently of the launcher. Managed bots have
+separate capacity.
 
 The public active-session operations are:
 
@@ -172,8 +161,8 @@ network writes.
 
 ## 3. Session lifecycle
 
-Implemented jointly by `Jondo.Unity.Launcher/Network/GameServerProxy.cs` and
-`Jondo.Unity.Launcher/Network/GameNodeProxy.cs`.
+Implemented jointly by `Jondo.Unity.Server/Network/GameServerProxy.cs` and
+`Jondo.Unity.Server/Network/GameNodeProxy.cs`.
 
 ### 3.1 Connection and registration
 
@@ -236,7 +225,7 @@ Returning to character selection and losing the connection both perform the same
 1. capture the current map and character id;
 2. broadcast actor-left to the remaining sessions, explicitly excluding the departing UUID;
 3. set `IsInWorld` to false;
-4. save with that session explicitly pushed;
+4. save the departing character with `DatabaseManager.SaveCharacter(session.State)`;
 5. unregister the session when the connection itself ends.
 
 ---
@@ -321,29 +310,25 @@ map index to update and accidentally leave stale.
 
 ## 6. Writing a multi-session-safe handler
 
-For a handler already called inside `GameNodeProxy`, use the bound session:
+Pass the session through dispatch and save the exact state that was changed:
 
 ```csharp
-public static async Task HandleSomething(NetworkStream stream, byte[] payload)
+internal static async Task HandleSomething(GameSession session, byte[] payload)
 {
-    GameSession session = SessionContext.Current;
     SessionState state = session.State;
 
     state.CellId = ReadCell(payload);
-    DatabaseManager.SaveCurrentCharacter();
+    DatabaseManager.SaveCharacter(state);
 
-    byte[] packet = BuildSomething(state.CharacterId, state.CellId);
-    await SessionRegistry.BroadcastToMapAsync(state.MapId, packet);
+    byte[] packet = BuildSomething(session.CharacterId, state.CellId);
+    await SessionRegistry.BroadcastToMapAsync(session.MapId, packet);
 }
 ```
 
-For a helper that can reasonably accept dependencies explicitly, prefer:
+The builder needs only the public movement data:
 
 ```csharp
-public static byte[] BuildSomething(GameSession session)
-{
-    return BuildPacket(session.CharacterId, session.State.CellId);
-}
+private static byte[] BuildSomething(long characterId, int cellId) => BuildPacket(characterId, cellId);
 ```
 
 Use these rules:
@@ -352,12 +337,24 @@ Use these rules:
 2. Put persistent character data in the database and its live copy in `SessionState`.
 3. Put connection-only state in `GameSession` or `SessionState`.
 4. Keep immutable catalogues and genuinely server-wide registries shared.
-5. Bind the stream-owning `GameSession` before legacy code reads `GameState`.
+5. Bind a known session only where legacy dependencies still need `SessionContext`.
 6. Use `session.SendAsync` for a known recipient.
 7. Use `BroadcastToMapAsync` for an event visible to nearby players.
 8. Decide explicitly whether the sender belongs in the audience.
 9. Do not call `NetworkStream.WriteAsync` directly for a framed game packet.
 10. Pass `GameSession` explicitly to background work that outlives a packet scope.
+
+### Combat ownership
+
+- The controller sends the request and receives control messages. The acting fighter can belong
+  to a different character. Resolve weapons and equipment spells from that character's session.
+- `FightInstance` owns the shared board, turn and pending finish. Build shared messages from
+  fight data with `ATodosAsync`. Use `ACadaUnoAsync` for a different view per recipient.
+- Delayed work that needs both locks takes the session turn before the fight turn. After waiting,
+  verify the character, registered fight instance and relevant turn, timer or choice identity.
+- Claim settlement once per fight. Plan shares before sending results, then grant and persist
+  each beneficiary's rewards. An attached hero keeps its own session even if its controller leaves.
+  Only the participant's own row uses exact post-fight totals. Spectators receive public rows.
 
 ### What may remain static
 
@@ -378,7 +375,7 @@ an intentional broadcast or shared-world rule, it belongs to a session.
 
 The implementation guarantees:
 
-- at most eight active launcher processes and eight registered game sockets;
+- separate capacity checks for launcher processes and registered game sockets;
 - one `SessionState` instance per game connection;
 - a validated `GameSession` / `NetworkStream` pair at dispatcher entry;
 - explicit session rebinding before every incoming game packet;
@@ -386,8 +383,7 @@ The implementation guarantees:
 - thread-safe active-session registration and snapshots;
 - ordered, non-interleaved frame writes per socket;
 - concurrent delivery across different sockets;
-- removal of failed or disconnected recipients;
-- a compatibility `GameState` facade with no player storage of its own.
+- removal of failed or disconnected recipients.
 
 It does not make every property update transactional. Each socket loop normally handles that
 session's client packets sequentially. Collection operations that can be observed by other work
@@ -408,12 +404,10 @@ Long-running background jobs must never assume that a session context still exis
 - separation of equipment, spell choices, spell bars and dialog state between two sessions;
 - non-overlapping concurrent raw and dynamically framed writes to one stream.
 
-The project is also checked with `git diff --check` and compiled with its project references on
-.NET 10.
-
-The build completed with zero errors. The remaining warnings were unrelated package-audit/network
-warnings, an existing redundant `System.Text.Json` package reference, and an existing unused local
-variable in the traffic logger.
+`SessionIsolationTests` exercises explicit ownership with another session bound.
+`CharacteristicParityTests` reloads the controller and hero from SQLite after duplicate finish
+confirmations. `FightEndTests` checks participant and spectator results, and `FightArchitectureTests`
+scans shared combat messages for direct dependencies on recipient state.
 
 A useful runtime regression test is to connect two accounts on the same map and verify, in order:
 

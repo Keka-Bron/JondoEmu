@@ -35,7 +35,7 @@ namespace Jondo.Unity.Server
         /// </summary>
         /// <remarks>
         /// This one carries weight. CommandHandler uses it to decide whether to write
-        /// GameState.Experience at all, because with no table LevelFloor returns zero for every
+        /// the character's experience at all, because with no table LevelFloor returns zero for every
         /// level, and writing that does not floor the character's experience -- it erases it.
         /// </remarks>
         public static bool IsLoaded { get { Ensure(); return _floors.Count > 0; } }

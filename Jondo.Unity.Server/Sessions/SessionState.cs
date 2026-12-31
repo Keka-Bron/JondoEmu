@@ -667,6 +667,4 @@ namespace Jondo.Unity.Server
             }
         }
     }
-
-    // PlayerItem and EquippedItemInfo live in GameState.cs: the copy here lost RawEffects.
 }
