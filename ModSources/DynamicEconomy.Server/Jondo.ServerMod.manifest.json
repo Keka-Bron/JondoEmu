@@ -5,7 +5,8 @@
     "es": "Abastece los mercadillos a precios calculados a partir de las recetas y referencias, repone los artículos vendidos y ofrece recompra configurable.",
     "en": "Stocks marketplaces at prices calculated from recipes and references, replenishes sold items and provides configurable buyback.",
     "fr": "Approvisionne les hôtels de vente à des prix calculés à partir des recettes et des références, renouvelle les articles vendus et propose un rachat configurable.",
-    "pt": "Abastece os mercados com preços calculados a partir de receitas e referências, repõe os itens vendidos e oferece recompra configurável."
+    "pt": "Abastece os mercados com preços calculados a partir de receitas e referências, repõe os itens vendidos e oferece recompra configurável.",
+    "ru": "Наполняет рынки товаром по ценам, рассчитанным по рецептам и справочным ценам, возобновляет проданное и предлагает настраиваемый выкуп."
   },
   "version": "0.1.0",
   "author": "Koalition",
@@ -16,7 +17,8 @@
     "title": {
       "fr": "Économie dynamique",
       "en": "Dynamic economy",
-      "es": "Economía dinámica"
+      "es": "Economía dinámica",
+      "ru": "Динамическая экономика"
     },
     "activationSetting": "Enabled",
     "tabs": [
@@ -25,12 +27,14 @@
         "label": {
           "fr": "Général",
           "en": "General",
-          "es": "General"
+          "es": "General",
+          "ru": "Общие"
         },
         "hint": {
           "fr": "Le marché vend à prix fixes, remet aussitôt ce qui est acheté et rachète sous son prix.",
           "en": "The market sells at fixed prices, relists what is bought at once and buys back below its price.",
-          "es": "El mercado vende a precios fijos, repone enseguida lo comprado y recompra por debajo de su precio."
+          "es": "El mercado vende a precios fijos, repone enseguida lo comprado y recompra por debajo de su precio.",
+          "ru": "Рынок продает по фиксированным ценам, сразу возобновляет купленное и выкупает дешевле своей цены."
         }
       },
       {
@@ -38,12 +42,14 @@
         "label": {
           "fr": "Hôtels de vente",
           "en": "Marketplaces",
-          "es": "Mercadillos"
+          "es": "Mercadillos",
+          "ru": "Рынки"
         },
         "hint": {
           "fr": "Le mod garnit les hôtels dont la case Vente est cochée ; les autres restent aux seuls joueurs. Prix de vente : coût de la recette pour un objet fabriqué, sinon prix de référence.",
           "en": "The mod stocks the marketplaces whose Sale box is ticked; the others stay with players alone. Sale price: the recipe's cost for a crafted item, the reference price otherwise.",
-          "es": "El mod surte los mercadillos con la casilla Venta marcada; los demás quedan solo para los jugadores. Precio: coste de la receta para un objeto fabricado, si no precio de referencia."
+          "es": "El mod surte los mercadillos con la casilla Venta marcada; los demás quedan solo para los jugadores. Precio: coste de la receta para un objeto fabricado, si no precio de referencia.",
+          "ru": "Мод наполняет рынки, у которых отмечена «Продажа»; остальные остаются только игрокам. Цена продажи: стоимость рецепта для изготовленного предмета, иначе справочная цена."
         },
         "tabs": [
           {
@@ -51,7 +57,8 @@
             "label": {
               "fr": "Ressources",
               "en": "Resources",
-              "es": "Recursos"
+              "es": "Recursos",
+              "ru": "Материалы"
             }
           },
           {
@@ -59,7 +66,8 @@
             "label": {
               "fr": "Équipements",
               "en": "Equipment",
-              "es": "Equipamiento"
+              "es": "Equipamiento",
+              "ru": "Снаряжение"
             }
           },
           {
@@ -67,7 +75,8 @@
             "label": {
               "fr": "Consommables",
               "en": "Consumables",
-              "es": "Consumibles"
+              "es": "Consumibles",
+              "ru": "Расходуемые предметы"
             }
           },
           {
@@ -75,7 +84,8 @@
             "label": {
               "fr": "Runes",
               "en": "Runes",
-              "es": "Runas"
+              "es": "Runas",
+              "ru": "Руны"
             }
           },
           {
@@ -83,7 +93,8 @@
             "label": {
               "fr": "Créatures",
               "en": "Creatures",
-              "es": "Criaturas"
+              "es": "Criaturas",
+              "ru": "Существа"
             }
           },
           {
@@ -91,7 +102,8 @@
             "label": {
               "fr": "Âmes",
               "en": "Souls",
-              "es": "Almas"
+              "es": "Almas",
+              "ru": "Души"
             }
           },
           {
@@ -99,7 +111,8 @@
             "label": {
               "fr": "Cosmétiques",
               "en": "Cosmetics",
-              "es": "Cosméticos"
+              "es": "Cosméticos",
+              "ru": "Облики"
             }
           }
         ]
@@ -109,12 +122,14 @@
         "label": {
           "fr": "Simulateur FM",
           "en": "Smithmagic simulator",
-          "es": "Simulador de forjamagia"
+          "es": "Simulador de forjamagia",
+          "ru": "Симулятор магии"
         },
         "hint": {
           "fr": "Fabrique les jets de l'hôtel des équipements. Kit dynamiceconomy-fm-v0.9.31.",
           "en": "Makes the equipment marketplace's rolls. Kit dynamiceconomy-fm-v0.9.31.",
-          "es": "Fabrica las tiradas del mercadillo de equipamiento. Kit dynamiceconomy-fm-v0.9.31."
+          "es": "Fabrica las tiradas del mercadillo de equipamiento. Kit dynamiceconomy-fm-v0.9.31.",
+          "ru": "Создает роллы для рынка снаряжения. Набор dynamiceconomy-fm-v0.9.31."
         },
         "tabs": [
           {
@@ -122,12 +137,14 @@
             "label": {
               "fr": "Profils",
               "en": "Profiles",
-              "es": "Perfiles"
+              "es": "Perfiles",
+              "ru": "Профили"
             },
             "hint": {
               "fr": "Tout objet a ses jets de base. En plus, il reçoit chaque profil dont il porte la caractéristique de détection ; le profil garde jusqu'à deux caractéristiques au maximum.",
               "en": "Every item has its base rolls. It also gets each profile whose detection characteristic it carries; the profile keeps up to two characteristics at their maximum.",
-              "es": "Todo objeto tiene sus tiradas base. Además recibe cada perfil cuya característica de detección lleva; el perfil mantiene hasta dos características al máximo."
+              "es": "Todo objeto tiene sus tiradas base. Además recibe cada perfil cuya característica de detección lleva; el perfil mantiene hasta dos características al máximo.",
+              "ru": "У каждого предмета есть базовые роллы. Он получает и каждый профиль, чья определяющая характеристика на нем есть; профиль держит до двух характеристик на максимуме."
             }
           },
           {
@@ -135,12 +152,14 @@
             "label": {
               "fr": "Objectifs",
               "en": "Objectives",
-              "es": "Objetivos"
+              "es": "Objetivos",
+              "ru": "Цели"
             },
             "hint": {
               "fr": "Chaque objectif ajoute une caractéristique : au-delà du maximum si l'objet la porte déjà, en plus sinon. Exo PA et PM : onglet suivant.",
               "en": "Each objective adds a characteristic: past its maximum when the item already has it, on top otherwise. AP and MP exo: next tab.",
-              "es": "Cada objetivo añade una característica: por encima del máximo si el objeto ya la tiene, además si no. Exo PA y PM: pestaña siguiente."
+              "es": "Cada objetivo añade una característica: por encima del máximo si el objeto ya la tiene, además si no. Exo PA y PM: pestaña siguiente.",
+              "ru": "Каждая цель добавляет характеристику: сверх максимума, если она уже есть на предмете, иначе дополнительно. Экзо ОД и ОП: следующая вкладка."
             }
           },
           {
@@ -148,7 +167,8 @@
             "label": {
               "fr": "Exo PA / PM",
               "en": "AP / MP exo",
-              "es": "Exo PA / PM"
+              "es": "Exo PA / PM",
+              "ru": "Экзо ОД / ОП"
             }
           },
           {
@@ -156,12 +176,14 @@
             "label": {
               "fr": "Protections",
               "en": "Protections",
-              "es": "Protecciones"
+              "es": "Protecciones",
+              "ru": "Защита"
             },
             "hint": {
               "fr": "Points qu'une ligne peut perdre sous son maximum. Restent toujours au maximum : PA, PM, Portée, Invocations, Critiques, résistances %, % dommages et % résistance mêlée et distance, et toute ligne gardée par un profil.",
               "en": "Points a line may lose under its maximum. Always at the maximum: AP, MP, Range, Summons, Critical, resistance %, % damage and % melee and ranged resistance, and any line a profile keeps.",
-              "es": "Puntos que una línea puede perder bajo su máximo. Siempre al máximo: PA, PM, Alcance, Invocaciones, Críticos, resistencias %, % daños y % resistencia, y toda línea que un perfil mantiene."
+              "es": "Puntos que una línea puede perder bajo su máximo. Siempre al máximo: PA, PM, Alcance, Invocaciones, Críticos, resistencias %, % daños y % resistencia, y toda línea que un perfil mantiene.",
+              "ru": "Сколько очков строка может потерять от своего максимума. Всегда на максимуме: ОД, ОП, дальность, лидерство, шанс крит., сопротивление в %, урон в %, сопротивление в % в ближнем и дальнем бою и любая строка, которую держит профиль."
             }
           },
           {
@@ -169,12 +191,14 @@
             "label": {
               "fr": "Sacrifices",
               "en": "Sacrifices",
-              "es": "Sacrificios"
+              "es": "Sacrificios",
+              "ru": "Жертвы"
             },
             "hint": {
               "fr": "Quelles lignes paient en premier. Chaque rang a son coefficient : une ligne déplacée prend celui de sa nouvelle place. Le tirage reste dynamique : selon la seed et l'objet, deux rangs voisins peuvent s'inverser. L'ordre sert à garder une régularité.",
               "en": "Which lines pay first. Each rank has its coefficient: a moved line takes its new place's. The draw stays dynamic: by seed and item, two neighbouring ranks may swap. The order keeps things regular.",
-              "es": "Qué líneas pagan primero. Cada rango tiene su coeficiente: una línea movida toma el de su nuevo lugar. Según la seed y el objeto, dos rangos vecinos pueden invertirse."
+              "es": "Qué líneas pagan primero. Cada rango tiene su coeficiente: una línea movida toma el de su nuevo lugar. Según la seed y el objeto, dos rangos vecinos pueden invertirse.",
+              "ru": "Какие строки платят первыми. У каждого места свой коэффициент: переставленная строка получает коэффициент нового места. Выбор остается живым: в зависимости от зерна и предмета два соседних места могут поменяться. Порядок лишь задает общее правило."
             }
           },
           {
@@ -182,7 +206,8 @@
             "label": {
               "fr": "Fonctionnement",
               "en": "How it works",
-              "es": "Funcionamiento"
+              "es": "Funcionamiento",
+              "ru": "Как это работает"
             }
           }
         ]
@@ -192,12 +217,14 @@
         "label": {
           "fr": "Prix de référence",
           "en": "Reference prices",
-          "es": "Precios de referencia"
+          "es": "Precios de referencia",
+          "ru": "Справочные цены"
         },
         "hint": {
           "fr": "Le prix d'un objet sans recette, relevé sur les serveurs officiels via MizanBot. Un objet à recette coûte toujours la somme de ses ingrédients.",
           "en": "The price of an item without a recipe, fetched from the official servers through MizanBot. An item with a recipe always costs the sum of its ingredients.",
-          "es": "El precio de un objeto sin receta, consultado en los servidores oficiales mediante MizanBot. Un objeto con receta cuesta siempre la suma de sus ingredientes."
+          "es": "El precio de un objeto sin receta, consultado en los servidores oficiales mediante MizanBot. Un objeto con receta cuesta siempre la suma de sus ingredientes.",
+          "ru": "Цена предмета без рецепта, полученная с официальных серверов через MizanBot. Предмет с рецептом всегда стоит столько, сколько его составляющие."
         }
       },
       {
@@ -205,12 +232,14 @@
         "label": {
           "fr": "Rachat",
           "en": "Buyback",
-          "es": "Recompra"
+          "es": "Recompra",
+          "ru": "Выкуп"
         },
         "hint": {
           "fr": "Le marché rachète au prix demandé, dans la limite du plafond applicable. Les hôtels se choisissent dans Hôtels de vente.",
           "en": "The market pays the asking price up to the applicable cap. Choose the active marketplaces in Marketplaces.",
-          "es": "El mercado paga el precio pedido hasta el tope aplicable. Selecciona los mercadillos activos en Mercadillos."
+          "es": "El mercado paga el precio pedido hasta el tope aplicable. Selecciona los mercadillos activos en Mercadillos.",
+          "ru": "Рынок платит запрошенную цену в пределах действующего потолка. Активные рынки выбираются на вкладке «Рынки»."
         }
       },
       {
@@ -218,12 +247,14 @@
         "label": {
           "fr": "Mode d'emploi",
           "en": "How to use",
-          "es": "Modo de empleo"
+          "es": "Modo de empleo",
+          "ru": "Как пользоваться"
         },
         "hint": {
           "fr": "Commandes de chat réservées aux administrateurs ; la réponse arrive dans le chat de celui qui tape.",
           "en": "Chat commands for administrators; the answer comes in the typist's chat.",
-          "es": "Comandos de chat reservados a los administradores; la respuesta llega al chat de quien escribe."
+          "es": "Comandos de chat reservados a los administradores; la respuesta llega al chat de quien escribe.",
+          "ru": "Команды чата для администраторов; ответ приходит в чат того, кто ввел команду."
         }
       }
     ],
@@ -234,7 +265,8 @@
         "label": {
           "fr": "Activer l'économie dynamique",
           "en": "Enable the dynamic economy",
-          "es": "Activar la economía dinámica"
+          "es": "Activar la economía dinámica",
+          "ru": "Включить динамическую экономику"
         }
       },
       {
@@ -249,17 +281,20 @@
         "label": {
           "fr": "Tout régénérer",
           "en": "Regenerate everything",
-          "es": "Regenerarlo todo"
+          "es": "Regenerarlo todo",
+          "ru": "Создать все заново"
         },
         "hint": {
           "fr": "Retire et remet aussitôt toutes les annonces du marché.",
           "en": "Removes and relists every market listing at once.",
-          "es": "Retira y vuelve a poner todos los anuncios del mercado."
+          "es": "Retira y vuelve a poner todos los anuncios del mercado.",
+          "ru": "Сразу снимает и заново выставляет все лоты рынка."
         },
         "confirm": {
           "fr": "Retirer et remettre aussitôt toutes les annonces du marché ?",
           "en": "Remove and relist every market listing at once?",
-          "es": "¿Retirar y volver a poner todos los anuncios del mercado?"
+          "es": "¿Retirar y volver a poner todos los anuncios del mercado?",
+          "ru": "Снять и заново выставить сразу все лоты рынка?"
         }
       },
       {
@@ -275,17 +310,20 @@
         "group": {
           "fr": "Vente et rachat",
           "en": "Sale and buyback",
-          "es": "Venta y recompra"
+          "es": "Venta y recompra",
+          "ru": "Продажа и выкуп"
         },
         "label": {
           "fr": "Vente",
           "en": "Sale",
-          "es": "Venta"
+          "es": "Venta",
+          "ru": "Продажа"
         },
         "hint": {
           "fr": "Le mod garde l'hôtel garni.",
           "en": "The mod keeps the marketplace stocked.",
-          "es": "El mod mantiene el mercadillo surtido."
+          "es": "El mod mantiene el mercadillo surtido.",
+          "ru": "Мод следит, чтобы на рынке был товар."
         }
       },
       {
@@ -296,17 +334,20 @@
         "group": {
           "fr": "Vente et rachat",
           "en": "Sale and buyback",
-          "es": "Venta y recompra"
+          "es": "Venta y recompra",
+          "ru": "Продажа и выкуп"
         },
         "label": {
           "fr": "Rachat",
           "en": "Buyback",
-          "es": "Recompra"
+          "es": "Recompra",
+          "ru": "Выкуп"
         },
         "hint": {
           "fr": "Lots des joueurs rachetés sous l'offre du mod.",
           "en": "Players' lots bought back below the mod's offer.",
-          "es": "Lotes de los jugadores recomprados por debajo de la oferta del mod."
+          "es": "Lotes de los jugadores recomprados por debajo de la oferta del mod.",
+          "ru": "Лоты игроков, выкупаемые дешевле предложения мода."
         }
       },
       {
@@ -316,17 +357,20 @@
         "label": {
           "fr": "Exemplaires par lot : 5",
           "en": "Copies per lot: 5",
-          "es": "Ejemplares por lote: 5"
+          "es": "Ejemplares por lote: 5",
+          "ru": "Экземпляров в лоте: 5"
         },
         "hint": {
           "fr": "Fixé par le mod, non réglable. Un lot acheté est remis aussitôt au même prix.",
           "en": "Set by the mod, not adjustable. A bought lot is relisted at once at the same price.",
-          "es": "Fijado por el mod. Un lote comprado se vuelve a poner enseguida al mismo precio."
+          "es": "Fijado por el mod. Un lote comprado se vuelve a poner enseguida al mismo precio.",
+          "ru": "Задано модом, не настраивается. Купленный лот сразу выставляется снова по той же цене."
         },
         "group": {
           "fr": "Vente et rachat",
           "en": "Sale and buyback",
-          "es": "Venta y recompra"
+          "es": "Venta y recompra",
+          "ru": "Продажа и выкуп"
         }
       },
       {
@@ -341,17 +385,20 @@
         "group": {
           "fr": "Vente et rachat",
           "en": "Sale and buyback",
-          "es": "Venta y recompra"
+          "es": "Venta y recompra",
+          "ru": "Продажа и выкуп"
         },
         "label": {
           "fr": "Vente",
           "en": "Sale",
-          "es": "Venta"
+          "es": "Venta",
+          "ru": "Продажа"
         },
         "hint": {
           "fr": "Le mod garde l'hôtel garni.",
           "en": "The mod keeps the marketplace stocked.",
-          "es": "El mod mantiene el mercadillo surtido."
+          "es": "El mod mantiene el mercadillo surtido.",
+          "ru": "Мод следит, чтобы на рынке был товар."
         }
       },
       {
@@ -361,17 +408,20 @@
         "group": {
           "fr": "Vente et rachat",
           "en": "Sale and buyback",
-          "es": "Venta y recompra"
+          "es": "Venta y recompra",
+          "ru": "Продажа и выкуп"
         },
         "label": {
           "fr": "Rachat",
           "en": "Buyback",
-          "es": "Recompra"
+          "es": "Recompra",
+          "ru": "Выкуп"
         },
         "hint": {
           "fr": "Reprend les objets achetés au mod et les équipements dont le jet de craft est intact. Montants et quota dans l’onglet Rachat.",
           "en": "Buys back items purchased from the mod and equipment with its original crafted roll. See Buyback for rates and quota.",
-          "es": "Recompra los objetos comprados al mod y los equipamientos con su tirada de fabricación intacta. Importes y cupo en Recompra."
+          "es": "Recompra los objetos comprados al mod y los equipamientos con su tirada de fabricación intacta. Importes y cupo en Recompra.",
+          "ru": "Выкупает предметы, купленные у мода, и снаряжение с исходным роллом изготовления. Ставки и квота — на вкладке «Выкуп»."
         }
       },
       {
@@ -381,12 +431,14 @@
         "group": {
           "fr": "Jets proposés",
           "en": "Rolls on sale",
-          "es": "Tiradas en venta"
+          "es": "Tiradas en venta",
+          "ru": "Роллы в продаже"
         },
         "label": {
           "fr": "Jets proposés",
           "en": "Rolls on sale",
-          "es": "Tiradas en venta"
+          "es": "Tiradas en venta",
+          "ru": "Роллы в продаже"
         },
         "options": [
           {
@@ -394,7 +446,8 @@
             "label": {
               "fr": "Variés",
               "en": "Varied",
-              "es": "Variadas"
+              "es": "Variadas",
+              "ru": "Разные"
             }
           },
           {
@@ -402,7 +455,8 @@
             "label": {
               "fr": "Parfaits uniquement",
               "en": "Perfect only",
-              "es": "Solo perfectas"
+              "es": "Solo perfectas",
+              "ru": "Только идеальные"
             }
           }
         ]
@@ -416,12 +470,14 @@
         "group": {
           "fr": "Jets proposés",
           "en": "Rolls on sale",
-          "es": "Tiradas en venta"
+          "es": "Tiradas en venta",
+          "ru": "Роллы в продаже"
         },
         "label": {
           "fr": "Jets craft par objet",
           "en": "Crafted rolls per item",
-          "es": "Tiradas de fabricación por objeto"
+          "es": "Tiradas de fabricación por objeto",
+          "ru": "Роллов изготовления на предмет"
         },
         "visibleWhen": {
           "key": "equipmentFamilies.simulator.perfectRolls",
@@ -437,17 +493,20 @@
         "group": {
           "fr": "Jets proposés",
           "en": "Rolls on sale",
-          "es": "Tiradas en venta"
+          "es": "Tiradas en venta",
+          "ru": "Роллы в продаже"
         },
         "label": {
           "fr": "Jets forgemagés par objet, au moins",
           "en": "Smithmagic rolls per item, at least",
-          "es": "Tiradas forjamagiadas por objeto, como mínimo"
+          "es": "Tiradas forjamagiadas por objeto, como mínimo",
+          "ru": "Роллов кузнечной магии на предмет, не меньше"
         },
         "hint": {
           "fr": "Jets tirés au hasard, puis forgemagés selon les profils et les objectifs.",
           "en": "Rolls drawn at random, then smithmagicked by profile and objective.",
-          "es": "Tiradas al azar, luego forjamagiadas según perfiles y objetivos."
+          "es": "Tiradas al azar, luego forjamagiadas según perfiles y objetivos.",
+          "ru": "Роллы выбираются случайно, затем улучшаются кузнечной магией по профилю и цели."
         },
         "visibleWhen": {
           "key": "equipmentFamilies.simulator.perfectRolls",
@@ -464,17 +523,20 @@
         "group": {
           "fr": "Jets proposés",
           "en": "Rolls on sale",
-          "es": "Tiradas en venta"
+          "es": "Tiradas en venta",
+          "ru": "Роллы в продаже"
         },
         "label": {
           "fr": "Exemplaires par objet",
           "en": "Copies per item",
-          "es": "Ejemplares por objeto"
+          "es": "Ejemplares por objeto",
+          "ru": "Экземпляров на предмет"
         },
         "hint": {
           "fr": "Un seul jet par objet, toutes lignes au maximum, plus ses objectifs. Pas de jets craft ; profils et sacrifices ne servent plus.",
           "en": "A single roll per item, every line at its maximum, plus its objectives. No crafted rolls; profiles and sacrifices no longer apply.",
-          "es": "Una sola tirada por objeto, todas las líneas al máximo, más sus objetivos. Sin tiradas de fabricación."
+          "es": "Una sola tirada por objeto, todas las líneas al máximo, más sus objetivos. Sin tiradas de fabricación.",
+          "ru": "Один ролл на предмет, все строки на максимуме, плюс его цели. Без роллов изготовления; профили и жертвы не действуют."
         },
         "visibleWhen": {
           "key": "equipmentFamilies.simulator.perfectRolls",
@@ -489,17 +551,20 @@
         "group": {
           "fr": "Prix",
           "en": "Prices",
-          "es": "Precios"
+          "es": "Precios",
+          "ru": "Цены"
         },
         "label": {
           "fr": "Prix = coût de craft + supplément de l'objectif le plus cher de l'annonce",
           "en": "Price = crafting cost + the supplement of the listing's dearest objective",
-          "es": "Precio = coste de fabricación + el suplemento del objetivo más caro del anuncio"
+          "es": "Precio = coste de fabricación + el suplemento del objetivo más caro del anuncio",
+          "ru": "Цена = стоимость изготовления + надбавка за самую дорогую цель лота"
         },
         "hint": {
           "fr": "Parfaits uniquement : le jet parfait coûte le prix « Jet craft », et chaque objectif s'ajoute au prix du jet parfait.",
           "en": "Perfect only: the perfect roll costs the crafted roll price, and each objective adds to the perfect roll's price.",
-          "es": "Solo perfectas: la tirada perfecta cuesta el precio de fabricación, y cada objetivo se suma a ese precio."
+          "es": "Solo perfectas: la tirada perfecta cuesta el precio de fabricación, y cada objetivo se suma a ese precio.",
+          "ru": "Только идеальные: идеальный ролл стоит как ролл изготовления, а каждая цель прибавляется к цене идеального ролла."
         },
         "columns": [
           {
@@ -508,7 +573,8 @@
             "label": {
               "fr": "Objectif",
               "en": "Objective",
-              "es": "Objetivo"
+              "es": "Objetivo",
+              "ru": "Цель"
             },
             "options": [
               {
@@ -516,12 +582,14 @@
                 "label": {
                   "fr": "Jet craft",
                   "en": "Crafted roll",
-                  "es": "Tirada de fabricación"
+                  "es": "Tirada de fabricación",
+                  "ru": "Ролл изготовления"
                 },
                 "hint": {
                   "fr": "jet parfait en mode Parfaits uniquement",
                   "en": "the perfect roll in Perfect only",
-                  "es": "tirada perfecta en Solo perfectas"
+                  "es": "tirada perfecta en Solo perfectas",
+                  "ru": "идеальный ролл в режиме «Только идеальные»"
                 }
               },
               {
@@ -529,12 +597,14 @@
                 "label": {
                   "fr": "Vitalité",
                   "en": "Vitality",
-                  "es": "Vitalidad"
+                  "es": "Vitalidad",
+                  "ru": "Живучесть"
                 },
                 "hint": {
                   "fr": "over ou exo · sur le craft (sur le jet parfait en mode Parfaits uniquement)",
                   "en": "over or exo · on the crafted cost (on the perfect roll in Perfect only)",
-                  "es": "over o exo"
+                  "es": "over o exo",
+                  "ru": "овер или экзо · к стоимости изготовления (к идеальному роллу в режиме «Только идеальные»)"
                 }
               },
               {
@@ -542,12 +612,14 @@
                 "label": {
                   "fr": "Résistance élémentaire %",
                   "en": "Elemental resistance %",
-                  "es": "Resistencia elemental %"
+                  "es": "Resistencia elemental %",
+                  "ru": "Сопротивление стихиям, %"
                 },
                 "hint": {
                   "fr": "over ou exo",
                   "en": "over or exo",
-                  "es": "over o exo"
+                  "es": "over o exo",
+                  "ru": "овер или экзо"
                 }
               },
               {
@@ -555,12 +627,14 @@
                 "label": {
                   "fr": "% dommages, % résistance mêlée et distance",
                   "en": "% damage, % melee and ranged resistance",
-                  "es": "% daños, % resistencia"
+                  "es": "% daños, % resistencia",
+                  "ru": "Урон, %; сопротивление в ближнем и дальнем бою, %"
                 },
                 "hint": {
                   "fr": "over ou exo",
                   "en": "over or exo",
-                  "es": "over o exo"
+                  "es": "over o exo",
+                  "ru": "овер или экзо"
                 }
               },
               {
@@ -568,12 +642,14 @@
                 "label": {
                   "fr": "Invocation",
                   "en": "Summon",
-                  "es": "Invocación"
+                  "es": "Invocación",
+                  "ru": "Призыв"
                 },
                 "hint": {
                   "fr": "exo",
                   "en": "exo",
-                  "es": "exo"
+                  "es": "exo",
+                  "ru": "экзо"
                 }
               },
               {
@@ -581,12 +657,14 @@
                 "label": {
                   "fr": "Portée",
                   "en": "Range",
-                  "es": "Alcance"
+                  "es": "Alcance",
+                  "ru": "Дальность"
                 },
                 "hint": {
                   "fr": "exo",
                   "en": "exo",
-                  "es": "exo"
+                  "es": "exo",
+                  "ru": "экзо"
                 }
               },
               {
@@ -594,12 +672,14 @@
                 "label": {
                   "fr": "Presque parfait",
                   "en": "Nearly perfect",
-                  "es": "Casi perfecto"
+                  "es": "Casi perfecto",
+                  "ru": "Почти идеальный"
                 },
                 "hint": {
                   "fr": "2 points manquants au plus · niveau 190 et plus · sur le craft",
                   "en": "2 points missing at most · level 190 and above",
-                  "es": "2 puntos como máximo · nivel 190 o más"
+                  "es": "2 puntos como máximo · nivel 190 o más",
+                  "ru": "не хватает не больше 2 очков · уровень 190 и выше"
                 }
               },
               {
@@ -607,12 +687,14 @@
                 "label": {
                   "fr": "PA ou PM",
                   "en": "AP or MP",
-                  "es": "PA o PM"
+                  "es": "PA o PM",
+                  "ru": "ОД или ОП"
                 },
                 "hint": {
                   "fr": "exo",
                   "en": "exo",
-                  "es": "exo"
+                  "es": "exo",
+                  "ru": "экзо"
                 }
               },
               {
@@ -620,12 +702,14 @@
                 "label": {
                   "fr": "Parfait",
                   "en": "Perfect",
-                  "es": "Perfecto"
+                  "es": "Perfecto",
+                  "ru": "Идеальный"
                 },
                 "hint": {
                   "fr": "toutes les lignes au maximum · niveau 190 et plus · sur le craft",
                   "en": "every line at its maximum · level 190 and above",
-                  "es": "todas las líneas al máximo · nivel 190 o más"
+                  "es": "todas las líneas al máximo · nivel 190 o más",
+                  "ru": "все строки на максимуме · уровень 190 и выше"
                 }
               }
             ]
@@ -639,7 +723,8 @@
             "label": {
               "fr": "Supplément",
               "en": "Supplement",
-              "es": "Suplemento"
+              "es": "Suplemento",
+              "ru": "Надбавка"
             }
           },
           {
@@ -651,7 +736,8 @@
             "label": {
               "fr": "Minimum",
               "en": "Minimum",
-              "es": "Mínimo"
+              "es": "Mínimo",
+              "ru": "Минимум"
             }
           },
           {
@@ -663,7 +749,8 @@
             "label": {
               "fr": "Maximum",
               "en": "Maximum",
-              "es": "Máximo"
+              "es": "Máximo",
+              "ru": "Максимум"
             }
           }
         ]
@@ -678,12 +765,14 @@
         "group": {
           "fr": "Prix",
           "en": "Prices",
-          "es": "Precios"
+          "es": "Precios",
+          "ru": "Цены"
         },
         "label": {
           "fr": "Jet rare : en plus",
           "en": "Rare roll: on top",
-          "es": "Tirada rara: además"
+          "es": "Tirada rara: además",
+          "ru": "Редкий ролл: дополнительно"
         }
       },
       {
@@ -696,12 +785,14 @@
         "group": {
           "fr": "Prix",
           "en": "Prices",
-          "es": "Precios"
+          "es": "Precios",
+          "ru": "Цены"
         },
         "label": {
           "fr": "Qualité du jet : jusqu'à, en plus",
           "en": "Roll quality: up to, on top",
-          "es": "Calidad de la tirada: hasta, además"
+          "es": "Calidad de la tirada: hasta, además",
+          "ru": "Качество ролла: до, дополнительно"
         }
       },
       {
@@ -712,17 +803,20 @@
         "group": {
           "fr": "Finitions",
           "en": "Finishing",
-          "es": "Acabados"
+          "es": "Acabados",
+          "ru": "Отделка"
         },
         "label": {
           "fr": "Armes de chasse",
           "en": "Hunting weapons",
-          "es": "Armas de caza"
+          "es": "Armas de caza",
+          "ru": "Охотничье оружие"
         },
         "hint": {
           "fr": "Quelles armes du marché portent la rune de chasse.",
           "en": "Which market weapons carry the hunting rune.",
-          "es": "Qué armas del mercado llevan la runa de caza."
+          "es": "Qué armas del mercado llevan la runa de caza.",
+          "ru": "На каком оружии рынка есть охотничья руна."
         },
         "options": [
           {
@@ -730,7 +824,8 @@
             "label": {
               "fr": "Toutes",
               "en": "All",
-              "es": "Todas"
+              "es": "Todas",
+              "ru": "Все"
             }
           },
           {
@@ -738,7 +833,8 @@
             "label": {
               "fr": "Une part",
               "en": "A share",
-              "es": "Una parte"
+              "es": "Una parte",
+              "ru": "Часть"
             }
           }
         ]
@@ -754,12 +850,14 @@
         "group": {
           "fr": "Finitions",
           "en": "Finishing",
-          "es": "Acabados"
+          "es": "Acabados",
+          "ru": "Отделка"
         },
         "label": {
           "fr": "Part des armes",
           "en": "Share of weapons",
-          "es": "Parte de las armas"
+          "es": "Parte de las armas",
+          "ru": "Доля оружия"
         },
         "visibleWhen": {
           "key": "equipmentFamilies.simulator.hunting.mode",
@@ -774,17 +872,20 @@
         "group": {
           "fr": "Finitions",
           "en": "Finishing",
-          "es": "Acabados"
+          "es": "Acabados",
+          "ru": "Отделка"
         },
         "label": {
           "fr": "Objets signés",
           "en": "Signed items",
-          "es": "Objetos firmados"
+          "es": "Objetos firmados",
+          "ru": "Подписанные предметы"
         },
         "hint": {
           "fr": "Comme une rune de signature : « Fabriqué par » et le nom choisi.",
           "en": "Like a signature rune: \"Crafted by\" and the chosen name.",
-          "es": "Como una runa de firma: «Fabricado por» y el nombre elegido."
+          "es": "Como una runa de firma: «Fabricado por» y el nombre elegido.",
+          "ru": "Как руна подписи: «Изготовлено» и выбранное имя."
         }
       },
       {
@@ -795,12 +896,14 @@
         "group": {
           "fr": "Finitions",
           "en": "Finishing",
-          "es": "Acabados"
+          "es": "Acabados",
+          "ru": "Отделка"
         },
         "label": {
           "fr": "Signature",
           "en": "Signature",
-          "es": "Firma"
+          "es": "Firma",
+          "ru": "Подпись"
         },
         "visibleWhen": {
           "key": "equipmentFamilies.simulator.signature.enabled",
@@ -820,17 +923,20 @@
         "group": {
           "fr": "Vente et rachat",
           "en": "Sale and buyback",
-          "es": "Venta y recompra"
+          "es": "Venta y recompra",
+          "ru": "Продажа и выкуп"
         },
         "label": {
           "fr": "Vente",
           "en": "Sale",
-          "es": "Venta"
+          "es": "Venta",
+          "ru": "Продажа"
         },
         "hint": {
           "fr": "Le mod garde l'hôtel garni.",
           "en": "The mod keeps the marketplace stocked.",
-          "es": "El mod mantiene el mercadillo surtido."
+          "es": "El mod mantiene el mercadillo surtido.",
+          "ru": "Мод следит, чтобы на рынке был товар."
         }
       },
       {
@@ -841,17 +947,20 @@
         "group": {
           "fr": "Vente et rachat",
           "en": "Sale and buyback",
-          "es": "Venta y recompra"
+          "es": "Venta y recompra",
+          "ru": "Продажа и выкуп"
         },
         "label": {
           "fr": "Rachat",
           "en": "Buyback",
-          "es": "Recompra"
+          "es": "Recompra",
+          "ru": "Выкуп"
         },
         "hint": {
           "fr": "Lots des joueurs rachetés sous l'offre du mod.",
           "en": "Players' lots bought back below the mod's offer.",
-          "es": "Lotes de los jugadores recomprados por debajo de la oferta del mod."
+          "es": "Lotes de los jugadores recomprados por debajo de la oferta del mod.",
+          "ru": "Лоты игроков, выкупаемые дешевле предложения мода."
         }
       },
       {
@@ -861,17 +970,20 @@
         "label": {
           "fr": "Exemplaires par lot : 5",
           "en": "Copies per lot: 5",
-          "es": "Ejemplares por lote: 5"
+          "es": "Ejemplares por lote: 5",
+          "ru": "Экземпляров в лоте: 5"
         },
         "hint": {
           "fr": "Fixé par le mod, non réglable. Un lot acheté est remis aussitôt au même prix.",
           "en": "Set by the mod, not adjustable. A bought lot is relisted at once at the same price.",
-          "es": "Fijado por el mod. Un lote comprado se vuelve a poner enseguida al mismo precio."
+          "es": "Fijado por el mod. Un lote comprado se vuelve a poner enseguida al mismo precio.",
+          "ru": "Задано модом, не настраивается. Купленный лот сразу выставляется снова по той же цене."
         },
         "group": {
           "fr": "Vente et rachat",
           "en": "Sale and buyback",
-          "es": "Venta y recompra"
+          "es": "Venta y recompra",
+          "ru": "Продажа и выкуп"
         }
       },
       {
@@ -887,17 +999,20 @@
         "group": {
           "fr": "Vente et rachat",
           "en": "Sale and buyback",
-          "es": "Venta y recompra"
+          "es": "Venta y recompra",
+          "ru": "Продажа и выкуп"
         },
         "label": {
           "fr": "Vente",
           "en": "Sale",
-          "es": "Venta"
+          "es": "Venta",
+          "ru": "Продажа"
         },
         "hint": {
           "fr": "Le mod garde l'hôtel garni.",
           "en": "The mod keeps the marketplace stocked.",
-          "es": "El mod mantiene el mercadillo surtido."
+          "es": "El mod mantiene el mercadillo surtido.",
+          "ru": "Мод следит, чтобы на рынке был товар."
         }
       },
       {
@@ -907,17 +1022,20 @@
         "label": {
           "fr": "Rachat",
           "en": "Buyback",
-          "es": "Recompra"
+          "es": "Recompra",
+          "ru": "Выкуп"
         },
         "hint": {
           "fr": "Jamais : les runes ne sont pas rachetées.",
           "en": "Never: runes are not bought back.",
-          "es": "Nunca: las runas no se recompran."
+          "es": "Nunca: las runas no se recompran.",
+          "ru": "Никогда: руны не выкупаются."
         },
         "group": {
           "fr": "Vente et rachat",
           "en": "Sale and buyback",
-          "es": "Venta y recompra"
+          "es": "Venta y recompra",
+          "ru": "Продажа и выкуп"
         }
       },
       {
@@ -927,17 +1045,20 @@
         "label": {
           "fr": "Exemplaires par lot : 5",
           "en": "Copies per lot: 5",
-          "es": "Ejemplares por lote: 5"
+          "es": "Ejemplares por lote: 5",
+          "ru": "Экземпляров в лоте: 5"
         },
         "hint": {
           "fr": "Fixé par le mod, non réglable. Un lot acheté est remis aussitôt au même prix.",
           "en": "Set by the mod, not adjustable. A bought lot is relisted at once at the same price.",
-          "es": "Fijado por el mod. Un lote comprado se vuelve a poner enseguida al mismo precio."
+          "es": "Fijado por el mod. Un lote comprado se vuelve a poner enseguida al mismo precio.",
+          "ru": "Задано модом, не настраивается. Купленный лот сразу выставляется снова по той же цене."
         },
         "group": {
           "fr": "Vente et rachat",
           "en": "Sale and buyback",
-          "es": "Venta y recompra"
+          "es": "Venta y recompra",
+          "ru": "Продажа и выкуп"
         }
       },
       {
@@ -953,17 +1074,20 @@
         "group": {
           "fr": "Vente et rachat",
           "en": "Sale and buyback",
-          "es": "Venta y recompra"
+          "es": "Venta y recompra",
+          "ru": "Продажа и выкуп"
         },
         "label": {
           "fr": "Vente",
           "en": "Sale",
-          "es": "Venta"
+          "es": "Venta",
+          "ru": "Продажа"
         },
         "hint": {
           "fr": "Le mod garde l'hôtel garni.",
           "en": "The mod keeps the marketplace stocked.",
-          "es": "El mod mantiene el mercadillo surtido."
+          "es": "El mod mantiene el mercadillo surtido.",
+          "ru": "Мод следит, чтобы на рынке был товар."
         }
       },
       {
@@ -974,17 +1098,20 @@
         "group": {
           "fr": "Vente et rachat",
           "en": "Sale and buyback",
-          "es": "Venta y recompra"
+          "es": "Venta y recompra",
+          "ru": "Продажа и выкуп"
         },
         "label": {
           "fr": "Rachat",
           "en": "Buyback",
-          "es": "Recompra"
+          "es": "Recompra",
+          "ru": "Выкуп"
         },
         "hint": {
           "fr": "Lots des joueurs rachetés sous l'offre du mod.",
           "en": "Players' lots bought back below the mod's offer.",
-          "es": "Lotes de los jugadores recomprados por debajo de la oferta del mod."
+          "es": "Lotes de los jugadores recomprados por debajo de la oferta del mod.",
+          "ru": "Лоты игроков, выкупаемые дешевле предложения мода."
         }
       },
       {
@@ -994,17 +1121,20 @@
         "label": {
           "fr": "Exemplaires par lot : 5, et 2 pour familiers, montures et montiliers",
           "en": "Copies per lot: 5, and 2 for pets, mounts and petsmounts",
-          "es": "Ejemplares por lote: 5, y 2 para mascotas, monturas y mascoturas"
+          "es": "Ejemplares por lote: 5, y 2 para mascotas, monturas y mascoturas",
+          "ru": "Экземпляров в лоте: 5, а для питомцев, скакунов и питомцев-скакунов — 2"
         },
         "hint": {
           "fr": "Fixé par le mod, non réglable. Un lot acheté est remis aussitôt au même prix.",
           "en": "Set by the mod, not adjustable. A bought lot is relisted at once at the same price.",
-          "es": "Fijado por el mod. Un lote comprado se vuelve a poner enseguida al mismo precio."
+          "es": "Fijado por el mod. Un lote comprado se vuelve a poner enseguida al mismo precio.",
+          "ru": "Задано модом, не настраивается. Купленный лот сразу выставляется снова по той же цене."
         },
         "group": {
           "fr": "Vente et rachat",
           "en": "Sale and buyback",
-          "es": "Venta y recompra"
+          "es": "Venta y recompra",
+          "ru": "Продажа и выкуп"
         }
       },
       {
@@ -1015,17 +1145,20 @@
         "group": {
           "fr": "Familiers",
           "en": "Pets",
-          "es": "Mascotas"
+          "es": "Mascotas",
+          "ru": "Питомцы"
         },
         "label": {
           "fr": "Prix",
           "en": "Price",
-          "es": "Precio"
+          "es": "Precio",
+          "ru": "Цена"
         },
         "hint": {
           "fr": "Plafond : prix de référence de chaque familier, sans dépasser le montant de son niveau. Prix unique : même prix pour tous les familiers du niveau. 0 : prix de référence.",
           "en": "Cap: each one's reference price, up to its level's amount. Single price: the same price for all at that level. 0: reference price.",
-          "es": "Tope: precio de referencia, sin superar el importe de su nivel. Precio único: el mismo precio para todos. 0: precio de referencia."
+          "es": "Tope: precio de referencia, sin superar el importe de su nivel. Precio único: el mismo precio para todos. 0: precio de referencia.",
+          "ru": "Потолок: справочная цена каждого, но не выше суммы для его уровня. Единая цена: одна цена для всех на этом уровне. 0: справочная цена."
         },
         "options": [
           {
@@ -1033,7 +1166,8 @@
             "label": {
               "fr": "Plafond",
               "en": "Cap",
-              "es": "Tope"
+              "es": "Tope",
+              "ru": "Потолок"
             }
           },
           {
@@ -1041,7 +1175,8 @@
             "label": {
               "fr": "Prix unique",
               "en": "Single price",
-              "es": "Precio único"
+              "es": "Precio único",
+              "ru": "Единая цена"
             }
           }
         ]
@@ -1053,12 +1188,14 @@
         "group": {
           "fr": "Familiers",
           "en": "Pets",
-          "es": "Mascotas"
+          "es": "Mascotas",
+          "ru": "Питомцы"
         },
         "label": {
           "fr": "Niveaux en vente",
           "en": "Levels on sale",
-          "es": "Niveles en venta"
+          "es": "Niveles en venta",
+          "ru": "Уровни в продаже"
         },
         "options": [
           {
@@ -1066,7 +1203,8 @@
             "label": {
               "fr": "Neuf",
               "en": "New",
-              "es": "Nuevo"
+              "es": "Nuevo",
+              "ru": "Новый"
             }
           },
           {
@@ -1074,7 +1212,8 @@
             "label": {
               "fr": "Niveau 80",
               "en": "Level 80",
-              "es": "Nivel 80"
+              "es": "Nivel 80",
+              "ru": "Уровень 80"
             }
           },
           {
@@ -1082,7 +1221,8 @@
             "label": {
               "fr": "Niveau maximum",
               "en": "Top level",
-              "es": "Nivel máximo"
+              "es": "Nivel máximo",
+              "ru": "Высший уровень"
             }
           }
         ]
@@ -1099,12 +1239,14 @@
         "group": {
           "fr": "Familiers",
           "en": "Pets",
-          "es": "Mascotas"
+          "es": "Mascotas",
+          "ru": "Питомцы"
         },
         "label": {
           "fr": "Neuf",
           "en": "New",
-          "es": "Nuevo"
+          "es": "Nuevo",
+          "ru": "Новый"
         },
         "visibleWhen": {
           "key": "catalog.levels.pets",
@@ -1123,12 +1265,14 @@
         "group": {
           "fr": "Familiers",
           "en": "Pets",
-          "es": "Mascotas"
+          "es": "Mascotas",
+          "ru": "Питомцы"
         },
         "label": {
           "fr": "Niveau 80",
           "en": "Level 80",
-          "es": "Nivel 80"
+          "es": "Nivel 80",
+          "ru": "Уровень 80"
         },
         "visibleWhen": {
           "key": "catalog.levels.pets",
@@ -1147,12 +1291,14 @@
         "group": {
           "fr": "Familiers",
           "en": "Pets",
-          "es": "Mascotas"
+          "es": "Mascotas",
+          "ru": "Питомцы"
         },
         "label": {
           "fr": "Niveau maximum",
           "en": "Top level",
-          "es": "Nivel máximo"
+          "es": "Nivel máximo",
+          "ru": "Высший уровень"
         },
         "visibleWhen": {
           "key": "catalog.levels.pets",
@@ -1167,17 +1313,20 @@
         "group": {
           "fr": "Montures",
           "en": "Mounts",
-          "es": "Monturas"
+          "es": "Monturas",
+          "ru": "Скакуны"
         },
         "label": {
           "fr": "Prix",
           "en": "Price",
-          "es": "Precio"
+          "es": "Precio",
+          "ru": "Цена"
         },
         "hint": {
           "fr": "Plafond : prix de référence de chaque monture, sans dépasser le montant de son niveau. Prix unique : même prix pour tous les montures du niveau. 0 : prix de référence.",
           "en": "Cap: each one's reference price, up to its level's amount. Single price: the same price for all at that level. 0: reference price.",
-          "es": "Tope: precio de referencia, sin superar el importe de su nivel. Precio único: el mismo precio para todos. 0: precio de referencia."
+          "es": "Tope: precio de referencia, sin superar el importe de su nivel. Precio único: el mismo precio para todos. 0: precio de referencia.",
+          "ru": "Потолок: справочная цена каждого, но не выше суммы для его уровня. Единая цена: одна цена для всех на этом уровне. 0: справочная цена."
         },
         "options": [
           {
@@ -1185,7 +1334,8 @@
             "label": {
               "fr": "Plafond",
               "en": "Cap",
-              "es": "Tope"
+              "es": "Tope",
+              "ru": "Потолок"
             }
           },
           {
@@ -1193,7 +1343,8 @@
             "label": {
               "fr": "Prix unique",
               "en": "Single price",
-              "es": "Precio único"
+              "es": "Precio único",
+              "ru": "Единая цена"
             }
           }
         ]
@@ -1205,12 +1356,14 @@
         "group": {
           "fr": "Montures",
           "en": "Mounts",
-          "es": "Monturas"
+          "es": "Monturas",
+          "ru": "Скакуны"
         },
         "label": {
           "fr": "Niveaux en vente",
           "en": "Levels on sale",
-          "es": "Niveles en venta"
+          "es": "Niveles en venta",
+          "ru": "Уровни в продаже"
         },
         "options": [
           {
@@ -1218,7 +1371,8 @@
             "label": {
               "fr": "Niveau 1",
               "en": "Level 1",
-              "es": "Nivel 1"
+              "es": "Nivel 1",
+              "ru": "Уровень 1"
             }
           },
           {
@@ -1226,7 +1380,8 @@
             "label": {
               "fr": "Niveau maximum",
               "en": "Top level",
-              "es": "Nivel máximo"
+              "es": "Nivel máximo",
+              "ru": "Высший уровень"
             }
           }
         ]
@@ -1243,12 +1398,14 @@
         "group": {
           "fr": "Montures",
           "en": "Mounts",
-          "es": "Monturas"
+          "es": "Monturas",
+          "ru": "Скакуны"
         },
         "label": {
           "fr": "Niveau 1",
           "en": "Level 1",
-          "es": "Nivel 1"
+          "es": "Nivel 1",
+          "ru": "Уровень 1"
         },
         "visibleWhen": {
           "key": "catalog.levels.mounts",
@@ -1267,12 +1424,14 @@
         "group": {
           "fr": "Montures",
           "en": "Mounts",
-          "es": "Monturas"
+          "es": "Monturas",
+          "ru": "Скакуны"
         },
         "label": {
           "fr": "Niveau maximum",
           "en": "Top level",
-          "es": "Nivel máximo"
+          "es": "Nivel máximo",
+          "ru": "Высший уровень"
         },
         "visibleWhen": {
           "key": "catalog.levels.mounts",
@@ -1287,17 +1446,20 @@
         "group": {
           "fr": "Montiliers · pas de niveau",
           "en": "Petsmounts · no level",
-          "es": "Mascoturas · sin nivel"
+          "es": "Mascoturas · sin nivel",
+          "ru": "Питомцы-скакуны · без уровня"
         },
         "label": {
           "fr": "Prix",
           "en": "Price",
-          "es": "Precio"
+          "es": "Precio",
+          "ru": "Цена"
         },
         "hint": {
           "fr": "Plafond : chaque objet garde son prix de référence, sans dépasser le montant. Prix unique : le montant pour tous. 0 : prix de référence.",
           "en": "Cap: each item keeps its reference price, up to the amount. Single price: the amount for all. 0: reference price.",
-          "es": "Tope: cada objeto conserva su precio de referencia, sin superar el importe. Precio único: el importe para todos. 0: precio de referencia."
+          "es": "Tope: cada objeto conserva su precio de referencia, sin superar el importe. Precio único: el importe para todos. 0: precio de referencia.",
+          "ru": "Потолок: у каждого предмета своя справочная цена, но не выше суммы. Единая цена: эта сумма для всех. 0: справочная цена."
         },
         "options": [
           {
@@ -1305,7 +1467,8 @@
             "label": {
               "fr": "Plafond",
               "en": "Cap",
-              "es": "Tope"
+              "es": "Tope",
+              "ru": "Потолок"
             }
           },
           {
@@ -1313,7 +1476,8 @@
             "label": {
               "fr": "Prix unique",
               "en": "Single price",
-              "es": "Precio único"
+              "es": "Precio único",
+              "ru": "Единая цена"
             }
           }
         ]
@@ -1330,12 +1494,14 @@
         "group": {
           "fr": "Montiliers · pas de niveau",
           "en": "Petsmounts · no level",
-          "es": "Mascoturas · sin nivel"
+          "es": "Mascoturas · sin nivel",
+          "ru": "Питомцы-скакуны · без уровня"
         },
         "label": {
           "fr": "Montant",
           "en": "Amount",
-          "es": "Importe"
+          "es": "Importe",
+          "ru": "Сумма"
         }
       },
       {
@@ -1351,17 +1517,20 @@
         "group": {
           "fr": "Vente et rachat",
           "en": "Sale and buyback",
-          "es": "Venta y recompra"
+          "es": "Venta y recompra",
+          "ru": "Продажа и выкуп"
         },
         "label": {
           "fr": "Vente",
           "en": "Sale",
-          "es": "Venta"
+          "es": "Venta",
+          "ru": "Продажа"
         },
         "hint": {
           "fr": "Le mod garde l'hôtel garni.",
           "en": "The mod keeps the marketplace stocked.",
-          "es": "El mod mantiene el mercadillo surtido."
+          "es": "El mod mantiene el mercadillo surtido.",
+          "ru": "Мод следит, чтобы на рынке был товар."
         }
       },
       {
@@ -1372,17 +1541,20 @@
         "group": {
           "fr": "Vente et rachat",
           "en": "Sale and buyback",
-          "es": "Venta y recompra"
+          "es": "Venta y recompra",
+          "ru": "Продажа и выкуп"
         },
         "label": {
           "fr": "Rachat",
           "en": "Buyback",
-          "es": "Recompra"
+          "es": "Recompra",
+          "ru": "Выкуп"
         },
         "hint": {
           "fr": "Lots des joueurs rachetés sous l'offre du mod.",
           "en": "Players' lots bought back below the mod's offer.",
-          "es": "Lotes de los jugadores recomprados por debajo de la oferta del mod."
+          "es": "Lotes de los jugadores recomprados por debajo de la oferta del mod.",
+          "ru": "Лоты игроков, выкупаемые дешевле предложения мода."
         }
       },
       {
@@ -1392,17 +1564,20 @@
         "label": {
           "fr": "Exemplaires par lot : 2",
           "en": "Copies per lot: 2",
-          "es": "Ejemplares por lote: 2"
+          "es": "Ejemplares por lote: 2",
+          "ru": "Экземпляров в лоте: 2"
         },
         "hint": {
           "fr": "Fixé par le mod, non réglable. Un lot acheté est remis aussitôt au même prix.",
           "en": "Set by the mod, not adjustable. A bought lot is relisted at once at the same price.",
-          "es": "Fijado por el mod. Un lote comprado se vuelve a poner enseguida al mismo precio."
+          "es": "Fijado por el mod. Un lote comprado se vuelve a poner enseguida al mismo precio.",
+          "ru": "Задано модом, не настраивается. Купленный лот сразу выставляется снова по той же цене."
         },
         "group": {
           "fr": "Vente et rachat",
           "en": "Sale and buyback",
-          "es": "Venta y recompra"
+          "es": "Venta y recompra",
+          "ru": "Продажа и выкуп"
         }
       },
       {
@@ -1418,17 +1593,20 @@
         "group": {
           "fr": "Vente et rachat",
           "en": "Sale and buyback",
-          "es": "Venta y recompra"
+          "es": "Venta y recompra",
+          "ru": "Продажа и выкуп"
         },
         "label": {
           "fr": "Vente",
           "en": "Sale",
-          "es": "Venta"
+          "es": "Venta",
+          "ru": "Продажа"
         },
         "hint": {
           "fr": "Le mod garde l'hôtel garni.",
           "en": "The mod keeps the marketplace stocked.",
-          "es": "El mod mantiene el mercadillo surtido."
+          "es": "El mod mantiene el mercadillo surtido.",
+          "ru": "Мод следит, чтобы на рынке был товар."
         }
       },
       {
@@ -1439,17 +1617,20 @@
         "group": {
           "fr": "Vente et rachat",
           "en": "Sale and buyback",
-          "es": "Venta y recompra"
+          "es": "Venta y recompra",
+          "ru": "Продажа и выкуп"
         },
         "label": {
           "fr": "Rachat",
           "en": "Buyback",
-          "es": "Recompra"
+          "es": "Recompra",
+          "ru": "Выкуп"
         },
         "hint": {
           "fr": "Lots des joueurs rachetés sous l'offre du mod.",
           "en": "Players' lots bought back below the mod's offer.",
-          "es": "Lotes de los jugadores recomprados por debajo de la oferta del mod."
+          "es": "Lotes de los jugadores recomprados por debajo de la oferta del mod.",
+          "ru": "Лоты игроков, выкупаемые дешевле предложения мода."
         }
       },
       {
@@ -1459,17 +1640,20 @@
         "label": {
           "fr": "Exemplaires par lot : 2",
           "en": "Copies per lot: 2",
-          "es": "Ejemplares por lote: 2"
+          "es": "Ejemplares por lote: 2",
+          "ru": "Экземпляров в лоте: 2"
         },
         "hint": {
           "fr": "Fixé par le mod, non réglable. Un lot acheté est remis aussitôt au même prix.",
           "en": "Set by the mod, not adjustable. A bought lot is relisted at once at the same price.",
-          "es": "Fijado por el mod. Un lote comprado se vuelve a poner enseguida al mismo precio."
+          "es": "Fijado por el mod. Un lote comprado se vuelve a poner enseguida al mismo precio.",
+          "ru": "Задано модом, не настраивается. Купленный лот сразу выставляется снова по той же цене."
         },
         "group": {
           "fr": "Vente et rachat",
           "en": "Sale and buyback",
-          "es": "Venta y recompra"
+          "es": "Venta y recompra",
+          "ru": "Продажа и выкуп"
         }
       },
       {
@@ -1480,17 +1664,20 @@
         "group": {
           "fr": "Prix pour tout l'hôtel",
           "en": "Price for the whole marketplace",
-          "es": "Precio para todo el mercadillo"
+          "es": "Precio para todo el mercadillo",
+          "ru": "Цена для всего рынка"
         },
         "label": {
           "fr": "Prix",
           "en": "Price",
-          "es": "Precio"
+          "es": "Precio",
+          "ru": "Цена"
         },
         "hint": {
           "fr": "Plafond : chaque objet garde son prix de référence, sans dépasser le montant. Prix unique : le montant pour tous. 0 : prix de référence.",
           "en": "Cap: each item keeps its reference price, up to the amount. Single price: the amount for all. 0: reference price.",
-          "es": "Tope: cada objeto conserva su precio de referencia, sin superar el importe. Precio único: el importe para todos. 0: precio de referencia."
+          "es": "Tope: cada objeto conserva su precio de referencia, sin superar el importe. Precio único: el importe para todos. 0: precio de referencia.",
+          "ru": "Потолок: у каждого предмета своя справочная цена, но не выше суммы. Единая цена: эта сумма для всех. 0: справочная цена."
         },
         "options": [
           {
@@ -1498,7 +1685,8 @@
             "label": {
               "fr": "Plafond",
               "en": "Cap",
-              "es": "Tope"
+              "es": "Tope",
+              "ru": "Потолок"
             }
           },
           {
@@ -1506,7 +1694,8 @@
             "label": {
               "fr": "Prix unique",
               "en": "Single price",
-              "es": "Precio único"
+              "es": "Precio único",
+              "ru": "Единая цена"
             }
           }
         ]
@@ -1523,12 +1712,14 @@
         "group": {
           "fr": "Prix pour tout l'hôtel",
           "en": "Price for the whole marketplace",
-          "es": "Precio para todo el mercadillo"
+          "es": "Precio para todo el mercadillo",
+          "ru": "Цена для всего рынка"
         },
         "label": {
           "fr": "Montant",
           "en": "Amount",
-          "es": "Importe"
+          "es": "Importe",
+          "ru": "Сумма"
         }
       },
       {
@@ -1543,7 +1734,8 @@
             "label": {
               "fr": "Actif",
               "en": "Active",
-              "es": "Activo"
+              "es": "Activo",
+              "ru": "Включен"
             }
           },
           {
@@ -1552,7 +1744,8 @@
             "label": {
               "fr": "Profil",
               "en": "Profile",
-              "es": "Perfil"
+              "es": "Perfil",
+              "ru": "Профиль"
             },
             "options": [
               {
@@ -1560,7 +1753,8 @@
                 "label": {
                   "fr": "Drop",
                   "en": "Drop",
-                  "es": "Drop"
+                  "es": "Drop",
+                  "ru": "Трофеи"
                 }
               },
               {
@@ -1568,7 +1762,8 @@
                 "label": {
                   "fr": "Soigneur",
                   "en": "Soigneur",
-                  "es": "Soigneur"
+                  "es": "Soigneur",
+                  "ru": "Целитель"
                 }
               },
               {
@@ -1576,7 +1771,8 @@
                 "label": {
                   "fr": "Tank",
                   "en": "Tank",
-                  "es": "Tank"
+                  "es": "Tank",
+                  "ru": "Танк"
                 }
               },
               {
@@ -1584,7 +1780,8 @@
                 "label": {
                   "fr": "Poussée",
                   "en": "Poussée",
-                  "es": "Poussée"
+                  "es": "Poussée",
+                  "ru": "Отталкивание"
                 }
               },
               {
@@ -1592,7 +1789,8 @@
                 "label": {
                   "fr": "Utilitaire",
                   "en": "Utilitaire",
-                  "es": "Utilitaire"
+                  "es": "Utilitaire",
+                  "ru": "Поддержка"
                 }
               },
               {
@@ -1600,7 +1798,8 @@
                 "label": {
                   "fr": "Renvoi",
                   "en": "Renvoi",
-                  "es": "Renvoi"
+                  "es": "Renvoi",
+                  "ru": "Отражение"
                 }
               }
             ]
@@ -1611,7 +1810,8 @@
             "label": {
               "fr": "Détection",
               "en": "Detection",
-              "es": "Detección"
+              "es": "Detección",
+              "ru": "Определяет"
             },
             "options": [
               {
@@ -1619,7 +1819,8 @@
                 "label": {
                   "fr": "Prospection",
                   "en": "Prospecting",
-                  "es": "Prospección"
+                  "es": "Prospección",
+                  "ru": "Обыск"
                 }
               },
               {
@@ -1627,7 +1828,8 @@
                 "label": {
                   "fr": "Soins",
                   "en": "Heals",
-                  "es": "Curas"
+                  "es": "Curas",
+                  "ru": "Лечение"
                 }
               },
               {
@@ -1635,7 +1837,8 @@
                 "label": {
                   "fr": "Tacle",
                   "en": "Lock",
-                  "es": "Placaje"
+                  "es": "Placaje",
+                  "ru": "Блок"
                 }
               },
               {
@@ -1643,7 +1846,8 @@
                 "label": {
                   "fr": "Dommages Poussée",
                   "en": "Pushback damage",
-                  "es": "Daños de empuje"
+                  "es": "Daños de empuje",
+                  "ru": "Урон при отталкивании"
                 }
               },
               {
@@ -1651,7 +1855,8 @@
                 "label": {
                   "fr": "Pods",
                   "en": "Pods",
-                  "es": "Pods"
+                  "es": "Pods",
+                  "ru": "Поды"
                 }
               },
               {
@@ -1659,7 +1864,8 @@
                 "label": {
                   "fr": "Dommages renvoyés",
                   "en": "Reflected damage",
-                  "es": "Daños reenviados"
+                  "es": "Daños reenviados",
+                  "ru": "Отраженный урон"
                 }
               }
             ]
@@ -1670,7 +1876,8 @@
             "label": {
               "fr": "Gardées au maximum",
               "en": "Kept at maximum",
-              "es": "Al máximo"
+              "es": "Al máximo",
+              "ru": "На максимуме"
             },
             "options": [
               {
@@ -1678,7 +1885,8 @@
                 "label": {
                   "fr": "Prospection",
                   "en": "Prospecting",
-                  "es": "Prospección"
+                  "es": "Prospección",
+                  "ru": "Обыск"
                 }
               },
               {
@@ -1686,7 +1894,8 @@
                 "label": {
                   "fr": "Soins",
                   "en": "Heals",
-                  "es": "Curas"
+                  "es": "Curas",
+                  "ru": "Лечение"
                 }
               },
               {
@@ -1694,7 +1903,8 @@
                 "label": {
                   "fr": "Tacle",
                   "en": "Lock",
-                  "es": "Placaje"
+                  "es": "Placaje",
+                  "ru": "Блок"
                 }
               },
               {
@@ -1702,7 +1912,8 @@
                 "label": {
                   "fr": "Dommages Poussée",
                   "en": "Pushback damage",
-                  "es": "Daños de empuje"
+                  "es": "Daños de empuje",
+                  "ru": "Урон при отталкивании"
                 }
               },
               {
@@ -1710,7 +1921,8 @@
                 "label": {
                   "fr": "Pods",
                   "en": "Pods",
-                  "es": "Pods"
+                  "es": "Pods",
+                  "ru": "Поды"
                 }
               },
               {
@@ -1718,7 +1930,8 @@
                 "label": {
                   "fr": "Dommages renvoyés",
                   "en": "Reflected damage",
-                  "es": "Daños reenviados"
+                  "es": "Daños reenviados",
+                  "ru": "Отраженный урон"
                 }
               }
             ]
@@ -1730,7 +1943,8 @@
             "label": {
               "fr": "Objets",
               "en": "Items",
-              "es": "Objetos"
+              "es": "Objetos",
+              "ru": "Предметы"
             }
           }
         ]
@@ -1743,12 +1957,14 @@
         "group": {
           "fr": "Créer un profil",
           "en": "Create a profile",
-          "es": "Crear un perfil"
+          "es": "Crear un perfil",
+          "ru": "Создать профиль"
         },
         "hint": {
           "fr": "Toujours actif. Au maximum : la caractéristique de détection, ou une autre ; « Et » : une seconde au plus.",
           "en": "Always active. At maximum: the detection characteristic or another; \"And\": a second one at most.",
-          "es": "Siempre activo. Al máximo: la característica de detección u otra; «Y»: una segunda como máximo."
+          "es": "Siempre activo. Al máximo: la característica de detección u otra; «Y»: una segunda como máximo.",
+          "ru": "Включен всегда. На максимуме: определяющая характеристика или другая; «И»: не больше одной второй."
         },
         "columns": [
           {
@@ -1757,7 +1973,8 @@
             "label": {
               "fr": "Nom",
               "en": "Name",
-              "es": "Nombre"
+              "es": "Nombre",
+              "ru": "Название"
             }
           },
           {
@@ -1766,7 +1983,8 @@
             "label": {
               "fr": "Détection",
               "en": "Detection",
-              "es": "Detección"
+              "es": "Detección",
+              "ru": "Определяет"
             },
             "options": [
               {
@@ -1774,7 +1992,8 @@
                 "label": {
                   "fr": "Pièges",
                   "en": "Traps",
-                  "es": "Trampas"
+                  "es": "Trampas",
+                  "ru": "Ловушки"
                 }
               },
               {
@@ -1782,7 +2001,8 @@
                 "label": {
                   "fr": "Pods",
                   "en": "Pods",
-                  "es": "Pods"
+                  "es": "Pods",
+                  "ru": "Поды"
                 }
               },
               {
@@ -1790,7 +2010,8 @@
                 "label": {
                   "fr": "Dommages renvoyés",
                   "en": "Reflected damage",
-                  "es": "Daños reenviados"
+                  "es": "Daños reenviados",
+                  "ru": "Отраженный урон"
                 }
               },
               {
@@ -1798,7 +2019,8 @@
                 "label": {
                   "fr": "Soins",
                   "en": "Heals",
-                  "es": "Curas"
+                  "es": "Curas",
+                  "ru": "Лечение"
                 }
               },
               {
@@ -1806,7 +2028,8 @@
                 "label": {
                   "fr": "Esquive PA et PM",
                   "en": "AP and MP dodge",
-                  "es": "Esquiva PA y PM"
+                  "es": "Esquiva PA y PM",
+                  "ru": "Сопротивление потере ОД и ОП"
                 }
               },
               {
@@ -1814,7 +2037,8 @@
                 "label": {
                   "fr": "Résistance Poussée",
                   "en": "Pushback resistance",
-                  "es": "Resistencia a empuje"
+                  "es": "Resistencia a empuje",
+                  "ru": "Сопротивление отталкиванию"
                 }
               },
               {
@@ -1822,7 +2046,8 @@
                 "label": {
                   "fr": "Dommages Poussée",
                   "en": "Pushback damage",
-                  "es": "Daños de empuje"
+                  "es": "Daños de empuje",
+                  "ru": "Урон при отталкивании"
                 }
               },
               {
@@ -1830,7 +2055,8 @@
                 "label": {
                   "fr": "Tacle",
                   "en": "Lock",
-                  "es": "Placaje"
+                  "es": "Placaje",
+                  "ru": "Блок"
                 }
               },
               {
@@ -1838,7 +2064,8 @@
                 "label": {
                   "fr": "Retrait PA et PM",
                   "en": "AP and MP reduction",
-                  "es": "Retirada PA y PM"
+                  "es": "Retirada PA y PM",
+                  "ru": "Снижение ОД и ОП"
                 }
               },
               {
@@ -1846,7 +2073,8 @@
                 "label": {
                   "fr": "Résistances fixes",
                   "en": "Fixed resistances",
-                  "es": "Resistencias fijas"
+                  "es": "Resistencias fijas",
+                  "ru": "Постоянное сопротивление"
                 }
               },
               {
@@ -1854,7 +2082,8 @@
                 "label": {
                   "fr": "Résistance Critiques",
                   "en": "Critical resistance",
-                  "es": "Resistencia a críticos"
+                  "es": "Resistencia a críticos",
+                  "ru": "Сопротивление крит. урону"
                 }
               },
               {
@@ -1862,7 +2091,8 @@
                 "label": {
                   "fr": "Fuite",
                   "en": "Dodge",
-                  "es": "Huida"
+                  "es": "Huida",
+                  "ru": "Уклонение"
                 }
               },
               {
@@ -1870,7 +2100,8 @@
                 "label": {
                   "fr": "Initiative",
                   "en": "Initiative",
-                  "es": "Iniciativa"
+                  "es": "Iniciativa",
+                  "ru": "Инициатива"
                 }
               },
               {
@@ -1878,7 +2109,8 @@
                 "label": {
                   "fr": "Prospection",
                   "en": "Prospecting",
-                  "es": "Prospección"
+                  "es": "Prospección",
+                  "ru": "Обыск"
                 }
               },
               {
@@ -1886,7 +2118,8 @@
                 "label": {
                   "fr": "Sagesse",
                   "en": "Wisdom",
-                  "es": "Sabiduría"
+                  "es": "Sabiduría",
+                  "ru": "Мудрость"
                 }
               }
             ]
@@ -1897,7 +2130,8 @@
             "label": {
               "fr": "Au maximum",
               "en": "At maximum",
-              "es": "Al máximo"
+              "es": "Al máximo",
+              "ru": "На максимуме"
             },
             "options": [
               {
@@ -1905,7 +2139,8 @@
                 "label": {
                   "fr": "Pièges",
                   "en": "Traps",
-                  "es": "Trampas"
+                  "es": "Trampas",
+                  "ru": "Ловушки"
                 }
               },
               {
@@ -1913,7 +2148,8 @@
                 "label": {
                   "fr": "Pods",
                   "en": "Pods",
-                  "es": "Pods"
+                  "es": "Pods",
+                  "ru": "Поды"
                 }
               },
               {
@@ -1921,7 +2157,8 @@
                 "label": {
                   "fr": "Dommages renvoyés",
                   "en": "Reflected damage",
-                  "es": "Daños reenviados"
+                  "es": "Daños reenviados",
+                  "ru": "Отраженный урон"
                 }
               },
               {
@@ -1929,7 +2166,8 @@
                 "label": {
                   "fr": "Soins",
                   "en": "Heals",
-                  "es": "Curas"
+                  "es": "Curas",
+                  "ru": "Лечение"
                 }
               },
               {
@@ -1937,7 +2175,8 @@
                 "label": {
                   "fr": "Esquive PA et PM",
                   "en": "AP and MP dodge",
-                  "es": "Esquiva PA y PM"
+                  "es": "Esquiva PA y PM",
+                  "ru": "Сопротивление потере ОД и ОП"
                 }
               },
               {
@@ -1945,7 +2184,8 @@
                 "label": {
                   "fr": "Résistance Poussée",
                   "en": "Pushback resistance",
-                  "es": "Resistencia a empuje"
+                  "es": "Resistencia a empuje",
+                  "ru": "Сопротивление отталкиванию"
                 }
               },
               {
@@ -1953,7 +2193,8 @@
                 "label": {
                   "fr": "Dommages Poussée",
                   "en": "Pushback damage",
-                  "es": "Daños de empuje"
+                  "es": "Daños de empuje",
+                  "ru": "Урон при отталкивании"
                 }
               },
               {
@@ -1961,7 +2202,8 @@
                 "label": {
                   "fr": "Tacle",
                   "en": "Lock",
-                  "es": "Placaje"
+                  "es": "Placaje",
+                  "ru": "Блок"
                 }
               },
               {
@@ -1969,7 +2211,8 @@
                 "label": {
                   "fr": "Retrait PA et PM",
                   "en": "AP and MP reduction",
-                  "es": "Retirada PA y PM"
+                  "es": "Retirada PA y PM",
+                  "ru": "Снижение ОД и ОП"
                 }
               },
               {
@@ -1977,7 +2220,8 @@
                 "label": {
                   "fr": "Résistances fixes",
                   "en": "Fixed resistances",
-                  "es": "Resistencias fijas"
+                  "es": "Resistencias fijas",
+                  "ru": "Постоянное сопротивление"
                 }
               },
               {
@@ -1985,7 +2229,8 @@
                 "label": {
                   "fr": "Résistance Critiques",
                   "en": "Critical resistance",
-                  "es": "Resistencia a críticos"
+                  "es": "Resistencia a críticos",
+                  "ru": "Сопротивление крит. урону"
                 }
               },
               {
@@ -1993,7 +2238,8 @@
                 "label": {
                   "fr": "Fuite",
                   "en": "Dodge",
-                  "es": "Huida"
+                  "es": "Huida",
+                  "ru": "Уклонение"
                 }
               },
               {
@@ -2001,7 +2247,8 @@
                 "label": {
                   "fr": "Initiative",
                   "en": "Initiative",
-                  "es": "Iniciativa"
+                  "es": "Iniciativa",
+                  "ru": "Инициатива"
                 }
               },
               {
@@ -2009,7 +2256,8 @@
                 "label": {
                   "fr": "Prospection",
                   "en": "Prospecting",
-                  "es": "Prospección"
+                  "es": "Prospección",
+                  "ru": "Обыск"
                 }
               },
               {
@@ -2017,7 +2265,8 @@
                 "label": {
                   "fr": "Sagesse",
                   "en": "Wisdom",
-                  "es": "Sabiduría"
+                  "es": "Sabiduría",
+                  "ru": "Мудрость"
                 }
               }
             ]
@@ -2029,7 +2278,8 @@
             "label": {
               "fr": "Et",
               "en": "And",
-              "es": "Y"
+              "es": "Y",
+              "ru": "И"
             },
             "options": [
               {
@@ -2037,7 +2287,8 @@
                 "label": {
                   "fr": "rien d'autre",
                   "en": "nothing else",
-                  "es": "nada más"
+                  "es": "nada más",
+                  "ru": "ничего больше"
                 }
               },
               {
@@ -2045,7 +2296,8 @@
                 "label": {
                   "fr": "Pièges",
                   "en": "Traps",
-                  "es": "Trampas"
+                  "es": "Trampas",
+                  "ru": "Ловушки"
                 }
               },
               {
@@ -2053,7 +2305,8 @@
                 "label": {
                   "fr": "Pods",
                   "en": "Pods",
-                  "es": "Pods"
+                  "es": "Pods",
+                  "ru": "Поды"
                 }
               },
               {
@@ -2061,7 +2314,8 @@
                 "label": {
                   "fr": "Dommages renvoyés",
                   "en": "Reflected damage",
-                  "es": "Daños reenviados"
+                  "es": "Daños reenviados",
+                  "ru": "Отраженный урон"
                 }
               },
               {
@@ -2069,7 +2323,8 @@
                 "label": {
                   "fr": "Soins",
                   "en": "Heals",
-                  "es": "Curas"
+                  "es": "Curas",
+                  "ru": "Лечение"
                 }
               },
               {
@@ -2077,7 +2332,8 @@
                 "label": {
                   "fr": "Esquive PA et PM",
                   "en": "AP and MP dodge",
-                  "es": "Esquiva PA y PM"
+                  "es": "Esquiva PA y PM",
+                  "ru": "Сопротивление потере ОД и ОП"
                 }
               },
               {
@@ -2085,7 +2341,8 @@
                 "label": {
                   "fr": "Résistance Poussée",
                   "en": "Pushback resistance",
-                  "es": "Resistencia a empuje"
+                  "es": "Resistencia a empuje",
+                  "ru": "Сопротивление отталкиванию"
                 }
               },
               {
@@ -2093,7 +2350,8 @@
                 "label": {
                   "fr": "Dommages Poussée",
                   "en": "Pushback damage",
-                  "es": "Daños de empuje"
+                  "es": "Daños de empuje",
+                  "ru": "Урон при отталкивании"
                 }
               },
               {
@@ -2101,7 +2359,8 @@
                 "label": {
                   "fr": "Tacle",
                   "en": "Lock",
-                  "es": "Placaje"
+                  "es": "Placaje",
+                  "ru": "Блок"
                 }
               },
               {
@@ -2109,7 +2368,8 @@
                 "label": {
                   "fr": "Retrait PA et PM",
                   "en": "AP and MP reduction",
-                  "es": "Retirada PA y PM"
+                  "es": "Retirada PA y PM",
+                  "ru": "Снижение ОД и ОП"
                 }
               },
               {
@@ -2117,7 +2377,8 @@
                 "label": {
                   "fr": "Résistances fixes",
                   "en": "Fixed resistances",
-                  "es": "Resistencias fijas"
+                  "es": "Resistencias fijas",
+                  "ru": "Постоянное сопротивление"
                 }
               },
               {
@@ -2125,7 +2386,8 @@
                 "label": {
                   "fr": "Résistance Critiques",
                   "en": "Critical resistance",
-                  "es": "Resistencia a críticos"
+                  "es": "Resistencia a críticos",
+                  "ru": "Сопротивление крит. урону"
                 }
               },
               {
@@ -2133,7 +2395,8 @@
                 "label": {
                   "fr": "Fuite",
                   "en": "Dodge",
-                  "es": "Huida"
+                  "es": "Huida",
+                  "ru": "Уклонение"
                 }
               },
               {
@@ -2141,7 +2404,8 @@
                 "label": {
                   "fr": "Initiative",
                   "en": "Initiative",
-                  "es": "Iniciativa"
+                  "es": "Iniciativa",
+                  "ru": "Инициатива"
                 }
               },
               {
@@ -2149,7 +2413,8 @@
                 "label": {
                   "fr": "Prospection",
                   "en": "Prospecting",
-                  "es": "Prospección"
+                  "es": "Prospección",
+                  "ru": "Обыск"
                 }
               },
               {
@@ -2157,7 +2422,8 @@
                 "label": {
                   "fr": "Sagesse",
                   "en": "Wisdom",
-                  "es": "Sabiduría"
+                  "es": "Sabiduría",
+                  "ru": "Мудрость"
                 }
               }
             ]
@@ -2169,7 +2435,8 @@
             "label": {
               "fr": "Objets",
               "en": "Items",
-              "es": "Objetos"
+              "es": "Objetos",
+              "ru": "Предметы"
             }
           }
         ]
@@ -2189,7 +2456,8 @@
         "hint": {
           "fr": "Exemple : Résistance élémentaire à 1 jet par élément, ce sont 4 annonces par objet, une Terre, une Feu, une Eau, une Air. Apparition : part des objets du niveau qui y ont droit. Over sous : over seulement si le maximum de l'objet est en dessous (au-delà, la limite de 101 du jeu le rend inutile) ; 0 : exo seulement.",
           "en": "Example: Elemental resistance at 1 roll per element gives 4 listings per item, one each for Earth, Fire, Water and Air. Occurrence: share of the items of those levels that get it. Over below: an over only when the item's maximum is below (beyond, the game's 101 limit makes it useless); 0: exo only.",
-          "es": "Ejemplo: Resistencia elemental a 1 tirada por elemento son 4 anuncios por objeto. Aparición: parte de los objetos de esos niveles que lo reciben. Over bajo: over solo si el máximo del objeto es inferior; 0: solo exo."
+          "es": "Ejemplo: Resistencia elemental a 1 tirada por elemento son 4 anuncios por objeto. Aparición: parte de los objetos de esos niveles que lo reciben. Over bajo: over solo si el máximo del objeto es inferior; 0: solo exo.",
+          "ru": "Пример: «Сопротивление стихиям» с 1 роллом на стихию дает 4 лота на предмет: Земля, Огонь, Вода и Воздух. Частота: доля предметов этих уровней, которые его получают. Овер ниже: овер, только если максимум предмета ниже (дальше предел игры в 101 делает его бесполезным); 0: только экзо."
         },
         "columns": [
           {
@@ -2198,7 +2466,8 @@
             "label": {
               "fr": "Objectif",
               "en": "Objective",
-              "es": "Objetivo"
+              "es": "Objetivo",
+              "ru": "Цель"
             },
             "options": [
               {
@@ -2206,12 +2475,14 @@
                 "label": {
                   "fr": "Vitalité",
                   "en": "Vitality",
-                  "es": "Vitalidad"
+                  "es": "Vitalidad",
+                  "ru": "Живучесть"
                 },
                 "hint": {
                   "fr": "over ou exo",
                   "en": "over or exo",
-                  "es": "over o exo"
+                  "es": "over o exo",
+                  "ru": "овер или экзо"
                 }
               },
               {
@@ -2219,12 +2490,14 @@
                 "label": {
                   "fr": "Résistance élémentaire %",
                   "en": "Elemental resistance %",
-                  "es": "Resistencia elemental %"
+                  "es": "Resistencia elemental %",
+                  "ru": "Сопротивление стихиям, %"
                 },
                 "hint": {
                   "fr": "over ou exo · Terre, Feu, Eau, Air, jamais Neutre",
                   "en": "over or exo · Earth, Fire, Water, Air, never Neutral",
-                  "es": "over o exo · nunca Neutral"
+                  "es": "over o exo · nunca Neutral",
+                  "ru": "овер или экзо · Земля, Огонь, Вода, Воздух, но не нейтральное"
                 }
               },
               {
@@ -2232,12 +2505,14 @@
                 "label": {
                   "fr": "% dommages",
                   "en": "% damage",
-                  "es": "% daños"
+                  "es": "% daños",
+                  "ru": "Урон, %"
                 },
                 "hint": {
                   "fr": "over ou exo · arme, mêlée, sort, distance",
                   "en": "over or exo · weapon, melee, spell, ranged",
-                  "es": "over o exo"
+                  "es": "over o exo",
+                  "ru": "овер или экзо · оружие, ближний бой, заклинания, дальний бой"
                 }
               },
               {
@@ -2245,12 +2520,14 @@
                 "label": {
                   "fr": "% résistance",
                   "en": "% resistance",
-                  "es": "% resistencia"
+                  "es": "% resistencia",
+                  "ru": "Сопротивление, %"
                 },
                 "hint": {
                   "fr": "over ou exo · mêlée, distance",
                   "en": "over or exo · melee, ranged",
-                  "es": "over o exo"
+                  "es": "over o exo",
+                  "ru": "овер или экзо · ближний бой, дальний бой"
                 }
               },
               {
@@ -2258,12 +2535,14 @@
                 "label": {
                   "fr": "Portée",
                   "en": "Range",
-                  "es": "Alcance"
+                  "es": "Alcance",
+                  "ru": "Дальность"
                 },
                 "hint": {
                   "fr": "exo · jets de base seulement",
                   "en": "exo · base rolls only",
-                  "es": "exo · solo tiradas base"
+                  "es": "exo · solo tiradas base",
+                  "ru": "экзо · только базовые роллы"
                 }
               },
               {
@@ -2271,12 +2550,14 @@
                 "label": {
                   "fr": "Invocation",
                   "en": "Summon",
-                  "es": "Invocación"
+                  "es": "Invocación",
+                  "ru": "Призыв"
                 },
                 "hint": {
                   "fr": "exo · jets de base seulement",
                   "en": "exo · base rolls only",
-                  "es": "exo · solo tiradas base"
+                  "es": "exo · solo tiradas base",
+                  "ru": "экзо · только базовые роллы"
                 }
               },
               {
@@ -2284,7 +2565,8 @@
                 "label": {
                   "fr": "Exo PA",
                   "en": "AP exo",
-                  "es": "Exo PA"
+                  "es": "Exo PA",
+                  "ru": "Экзо ОД"
                 }
               },
               {
@@ -2292,7 +2574,8 @@
                 "label": {
                   "fr": "Exo PM",
                   "en": "MP exo",
-                  "es": "Exo PM"
+                  "es": "Exo PM",
+                  "ru": "Экзо ОП"
                 }
               }
             ]
@@ -2305,7 +2588,8 @@
             "label": {
               "fr": "Du niveau",
               "en": "From level",
-              "es": "Desde el nivel"
+              "es": "Desde el nivel",
+              "ru": "От уровня"
             }
           },
           {
@@ -2316,7 +2600,8 @@
             "label": {
               "fr": "Au niveau",
               "en": "To level",
-              "es": "Hasta el nivel"
+              "es": "Hasta el nivel",
+              "ru": "До уровня"
             }
           },
           {
@@ -2330,7 +2615,8 @@
             "label": {
               "fr": "Apparition",
               "en": "Occurrence",
-              "es": "Aparición"
+              "es": "Aparición",
+              "ru": "Частота"
             }
           },
           {
@@ -2341,7 +2627,8 @@
             "label": {
               "fr": "Mis en vente",
               "en": "On sale",
-              "es": "En venta"
+              "es": "En venta",
+              "ru": "В продаже"
             }
           },
           {
@@ -2350,7 +2637,8 @@
             "label": {
               "fr": "par objet",
               "en": "per item",
-              "es": "por objeto"
+              "es": "por objeto",
+              "ru": "на предмет"
             },
             "options": [
               {
@@ -2358,7 +2646,8 @@
                 "label": {
                   "fr": "jets",
                   "en": "rolls",
-                  "es": "tiradas"
+                  "es": "tiradas",
+                  "ru": "роллов"
                 }
               },
               {
@@ -2366,7 +2655,8 @@
                 "label": {
                   "fr": "par élément",
                   "en": "per element",
-                  "es": "por elemento"
+                  "es": "por elemento",
+                  "ru": "на стихию"
                 }
               },
               {
@@ -2374,7 +2664,8 @@
                 "label": {
                   "fr": "par caractéristique",
                   "en": "per characteristic",
-                  "es": "por característica"
+                  "es": "por característica",
+                  "ru": "на хар-ку"
                 }
               },
               {
@@ -2382,7 +2673,8 @@
                 "label": {
                   "fr": "par caractéristique",
                   "en": "per characteristic",
-                  "es": "por característica"
+                  "es": "por característica",
+                  "ru": "на хар-ку"
                 }
               },
               {
@@ -2390,7 +2682,8 @@
                 "label": {
                   "fr": "jet",
                   "en": "roll",
-                  "es": "tirada"
+                  "es": "tirada",
+                  "ru": "ролл"
                 }
               },
               {
@@ -2398,7 +2691,8 @@
                 "label": {
                   "fr": "jet",
                   "en": "roll",
-                  "es": "tirada"
+                  "es": "tirada",
+                  "ru": "ролл"
                 }
               },
               {
@@ -2406,7 +2700,8 @@
                 "label": {
                   "fr": "jet",
                   "en": "roll",
-                  "es": "tirada"
+                  "es": "tirada",
+                  "ru": "ролл"
                 }
               },
               {
@@ -2414,7 +2709,8 @@
                 "label": {
                   "fr": "jet",
                   "en": "roll",
-                  "es": "tirada"
+                  "es": "tirada",
+                  "ru": "ролл"
                 }
               }
             ]
@@ -2427,7 +2723,8 @@
             "label": {
               "fr": "Over sous",
               "en": "Over below",
-              "es": "Over bajo"
+              "es": "Over bajo",
+              "ru": "Овер ниже"
             }
           },
           {
@@ -2436,7 +2733,8 @@
             "label": {
               "fr": "Montant",
               "en": "Amount",
-              "es": "Importe"
+              "es": "Importe",
+              "ru": "Сумма"
             },
             "options": [
               {
@@ -2444,7 +2742,8 @@
                 "label": {
                   "fr": "pas de 5",
                   "en": "steps of 5",
-                  "es": "de 5 en 5"
+                  "es": "de 5 en 5",
+                  "ru": "шаг 5"
                 }
               },
               {
@@ -2452,7 +2751,8 @@
                 "label": {
                   "fr": "1 à 3 %",
                   "en": "1 to 3 %",
-                  "es": "1 a 3 %"
+                  "es": "1 a 3 %",
+                  "ru": "от 1 до 3 %"
                 }
               },
               {
@@ -2460,7 +2760,8 @@
                 "label": {
                   "fr": "+ 1 %",
                   "en": "+ 1 %",
-                  "es": "+ 1 %"
+                  "es": "+ 1 %",
+                  "ru": "+ 1 %"
                 }
               },
               {
@@ -2468,7 +2769,8 @@
                 "label": {
                   "fr": "+ 1 %",
                   "en": "+ 1 %",
-                  "es": "+ 1 %"
+                  "es": "+ 1 %",
+                  "ru": "+ 1 %"
                 }
               },
               {
@@ -2476,7 +2778,8 @@
                 "label": {
                   "fr": "+ 1",
                   "en": "+ 1",
-                  "es": "+ 1"
+                  "es": "+ 1",
+                  "ru": "+ 1"
                 }
               },
               {
@@ -2484,7 +2787,8 @@
                 "label": {
                   "fr": "+ 1",
                   "en": "+ 1",
-                  "es": "+ 1"
+                  "es": "+ 1",
+                  "ru": "+ 1"
                 }
               },
               {
@@ -2492,7 +2796,8 @@
                 "label": {
                   "fr": "+ 1",
                   "en": "+ 1",
-                  "es": "+ 1"
+                  "es": "+ 1",
+                  "ru": "+ 1"
                 }
               },
               {
@@ -2500,7 +2805,8 @@
                 "label": {
                   "fr": "+ 1",
                   "en": "+ 1",
-                  "es": "+ 1"
+                  "es": "+ 1",
+                  "ru": "+ 1"
                 }
               }
             ]
@@ -2519,17 +2825,20 @@
         "group": {
           "fr": "Jets rares · le jet rare remplace le jet habituel, avec la chance indiquée",
           "en": "Rare rolls · the rare roll replaces the usual one, with the chance shown",
-          "es": "Tiradas raras"
+          "es": "Tiradas raras",
+          "ru": "Редкие роллы · редкий ролл заменяет обычный с указанной вероятностью"
         },
         "label": {
           "fr": "Vitalité : + 150 au lieu de + 100",
           "en": "Vitality: + 150 instead of + 100",
-          "es": "Vitalidad: + 150 en lugar de + 100"
+          "es": "Vitalidad: + 150 en lugar de + 100",
+          "ru": "Живучесть: + 150 вместо + 100"
         },
         "hint": {
           "fr": "objets de 300 Vitalité ou plus",
           "en": "items with 300 Vitality or more",
-          "es": "objetos con 300 de Vitalidad o más"
+          "es": "objetos con 300 de Vitalidad o más",
+          "ru": "предметы с живучестью 300 и больше"
         }
       },
       {
@@ -2544,17 +2853,20 @@
         "group": {
           "fr": "Jets rares · le jet rare remplace le jet habituel, avec la chance indiquée",
           "en": "Rare rolls · the rare roll replaces the usual one, with the chance shown",
-          "es": "Tiradas raras"
+          "es": "Tiradas raras",
+          "ru": "Редкие роллы · редкий ролл заменяет обычный с указанной вероятностью"
         },
         "label": {
           "fr": "Résistance élémentaire : 4 % au lieu de 3 %",
           "en": "Elemental resistance: 4 % instead of 3 %",
-          "es": "Resistencia elemental: 4 % en lugar de 3 %"
+          "es": "Resistencia elemental: 4 % en lugar de 3 %",
+          "ru": "Сопротивление стихиям: 4 % вместо 3 %"
         },
         "hint": {
           "fr": "objets à PA ou PM",
           "en": "items with AP or MP",
-          "es": "objetos con PA o PM"
+          "es": "objetos con PA o PM",
+          "ru": "предметы с ОД или ОП"
         }
       },
       {
@@ -2569,17 +2881,20 @@
         "group": {
           "fr": "Jets rares · le jet rare remplace le jet habituel, avec la chance indiquée",
           "en": "Rare rolls · the rare roll replaces the usual one, with the chance shown",
-          "es": "Tiradas raras"
+          "es": "Tiradas raras",
+          "ru": "Редкие роллы · редкий ролл заменяет обычный с указанной вероятностью"
         },
         "label": {
           "fr": "% dommages, % résistance : + 2 % au lieu de + 1 %",
           "en": "% damage, % resistance: + 2 % instead of + 1 %",
-          "es": "% daños, % resistencia: + 2 % en lugar de + 1 %"
+          "es": "% daños, % resistencia: + 2 % en lugar de + 1 %",
+          "ru": "Урон, %, и сопротивление, %: + 2 % вместо + 1 %"
         },
         "hint": {
           "fr": "tous les objets",
           "en": "every item",
-          "es": "todos los objetos"
+          "es": "todos los objetos",
+          "ru": "любой предмет"
         }
       },
       {
@@ -2594,17 +2909,20 @@
         "group": {
           "fr": "Jets rares · le jet rare remplace le jet habituel, avec la chance indiquée",
           "en": "Rare rolls · the rare roll replaces the usual one, with the chance shown",
-          "es": "Tiradas raras"
+          "es": "Tiradas raras",
+          "ru": "Редкие роллы · редкий ролл заменяет обычный с указанной вероятностью"
         },
         "label": {
           "fr": "PM accompagné : exo PM + 1 % de résistance ou 50 à 55 Vitalité",
           "en": "Accompanied MP: MP exo + 1 % resistance or 50 to 55 Vitality",
-          "es": "PM acompañado: exo PM + 1 % de resistencia o 50 a 55 de Vitalidad"
+          "es": "PM acompañado: exo PM + 1 % de resistencia o 50 a 55 de Vitalidad",
+          "ru": "ОП с дополнением: экзо ОП + 1 % сопротивления или от 50 до 55 живучести"
         },
         "hint": {
           "fr": "exos PM",
           "en": "MP exos",
-          "es": "exos PM"
+          "es": "exos PM",
+          "ru": "экзо ОП"
         }
       },
       {
@@ -2619,17 +2937,20 @@
         "group": {
           "fr": "Jets rares · le jet rare remplace le jet habituel, avec la chance indiquée",
           "en": "Rare rolls · the rare roll replaces the usual one, with the chance shown",
-          "es": "Tiradas raras"
+          "es": "Tiradas raras",
+          "ru": "Редкие роллы · редкий ролл заменяет обычный с указанной вероятностью"
         },
         "label": {
           "fr": "Presque parfait : toutes les lignes à 2 points du maximum au plus",
           "en": "Nearly perfect: every line within 2 points of its maximum",
-          "es": "Casi perfecto: todas las líneas a 2 puntos del máximo como mucho"
+          "es": "Casi perfecto: todas las líneas a 2 puntos del máximo como mucho",
+          "ru": "Почти идеальный: все строки не дальше 2 очков от максимума"
         },
         "hint": {
           "fr": "objets de niveau 190 et plus, fixe",
           "en": "items of level 190 and above, fixed",
-          "es": "objetos de nivel 190 o más"
+          "es": "objetos de nivel 190 o más",
+          "ru": "предметы уровня 190 и выше, неизменно"
         }
       },
       {
@@ -2644,17 +2965,20 @@
         "group": {
           "fr": "Jets rares · le jet rare remplace le jet habituel, avec la chance indiquée",
           "en": "Rare rolls · the rare roll replaces the usual one, with the chance shown",
-          "es": "Tiradas raras"
+          "es": "Tiradas raras",
+          "ru": "Редкие роллы · редкий ролл заменяет обычный с указанной вероятностью"
         },
         "label": {
           "fr": "Parfait : toutes les lignes au maximum",
           "en": "Perfect: every line at its maximum",
-          "es": "Perfecto: todas las líneas al máximo"
+          "es": "Perfecto: todas las líneas al máximo",
+          "ru": "Идеальный: все строки на максимуме"
         },
         "hint": {
           "fr": "objets de niveau 190 et plus, fixe : en dessous, un jet parfait n'a rien d'exceptionnel",
           "en": "items of level 190 and above, fixed: below, a perfect roll is nothing special",
-          "es": "objetos de nivel 190 o más"
+          "es": "objetos de nivel 190 o más",
+          "ru": "предметы уровня 190 и выше, неизменно: ниже идеальный ролл — не редкость"
         }
       },
       {
@@ -2672,7 +2996,8 @@
         "hint": {
           "fr": "Un exo PA sur quatre est accompagné de 10 Initiative ou 5 Vitalité ; le PM accompagné est un jet rare (onglet Objectifs).",
           "en": "One AP exo in four comes with 10 Initiative or 5 Vitality; the accompanied MP is a rare roll (Objectives tab).",
-          "es": "Uno de cada cuatro exos PA va acompañado de 10 de Iniciativa o 5 de Vitalidad; el PM acompañado es una tirada rara."
+          "es": "Uno de cada cuatro exos PA va acompañado de 10 de Iniciativa o 5 de Vitalidad; el PM acompañado es una tirada rara.",
+          "ru": "Каждый четвертый экзо ОД идет с 10 инициативы или 5 живучести; ОП с дополнением — редкий ролл (вкладка «Цели»)."
         },
         "columns": [
           {
@@ -2681,7 +3006,8 @@
             "label": {
               "fr": "Exo",
               "en": "Exo",
-              "es": "Exo"
+              "es": "Exo",
+              "ru": "Экзо"
             },
             "options": [
               {
@@ -2689,12 +3015,14 @@
                 "label": {
                   "fr": "Vitalité",
                   "en": "Vitality",
-                  "es": "Vitalidad"
+                  "es": "Vitalidad",
+                  "ru": "Живучесть"
                 },
                 "hint": {
                   "fr": "over ou exo",
                   "en": "over or exo",
-                  "es": "over o exo"
+                  "es": "over o exo",
+                  "ru": "овер или экзо"
                 }
               },
               {
@@ -2702,12 +3030,14 @@
                 "label": {
                   "fr": "Résistance élémentaire %",
                   "en": "Elemental resistance %",
-                  "es": "Resistencia elemental %"
+                  "es": "Resistencia elemental %",
+                  "ru": "Сопротивление стихиям, %"
                 },
                 "hint": {
                   "fr": "over ou exo · Terre, Feu, Eau, Air, jamais Neutre",
                   "en": "over or exo · Earth, Fire, Water, Air, never Neutral",
-                  "es": "over o exo · nunca Neutral"
+                  "es": "over o exo · nunca Neutral",
+                  "ru": "овер или экзо · Земля, Огонь, Вода, Воздух, но не нейтральное"
                 }
               },
               {
@@ -2715,12 +3045,14 @@
                 "label": {
                   "fr": "% dommages",
                   "en": "% damage",
-                  "es": "% daños"
+                  "es": "% daños",
+                  "ru": "Урон, %"
                 },
                 "hint": {
                   "fr": "over ou exo · arme, mêlée, sort, distance",
                   "en": "over or exo · weapon, melee, spell, ranged",
-                  "es": "over o exo"
+                  "es": "over o exo",
+                  "ru": "овер или экзо · оружие, ближний бой, заклинания, дальний бой"
                 }
               },
               {
@@ -2728,12 +3060,14 @@
                 "label": {
                   "fr": "% résistance",
                   "en": "% resistance",
-                  "es": "% resistencia"
+                  "es": "% resistencia",
+                  "ru": "Сопротивление, %"
                 },
                 "hint": {
                   "fr": "over ou exo · mêlée, distance",
                   "en": "over or exo · melee, ranged",
-                  "es": "over o exo"
+                  "es": "over o exo",
+                  "ru": "овер или экзо · ближний бой, дальний бой"
                 }
               },
               {
@@ -2741,12 +3075,14 @@
                 "label": {
                   "fr": "Portée",
                   "en": "Range",
-                  "es": "Alcance"
+                  "es": "Alcance",
+                  "ru": "Дальность"
                 },
                 "hint": {
                   "fr": "exo · jets de base seulement",
                   "en": "exo · base rolls only",
-                  "es": "exo · solo tiradas base"
+                  "es": "exo · solo tiradas base",
+                  "ru": "экзо · только базовые роллы"
                 }
               },
               {
@@ -2754,12 +3090,14 @@
                 "label": {
                   "fr": "Invocation",
                   "en": "Summon",
-                  "es": "Invocación"
+                  "es": "Invocación",
+                  "ru": "Призыв"
                 },
                 "hint": {
                   "fr": "exo · jets de base seulement",
                   "en": "exo · base rolls only",
-                  "es": "exo · solo tiradas base"
+                  "es": "exo · solo tiradas base",
+                  "ru": "экзо · только базовые роллы"
                 }
               },
               {
@@ -2767,7 +3105,8 @@
                 "label": {
                   "fr": "Exo PA",
                   "en": "AP exo",
-                  "es": "Exo PA"
+                  "es": "Exo PA",
+                  "ru": "Экзо ОД"
                 }
               },
               {
@@ -2775,7 +3114,8 @@
                 "label": {
                   "fr": "Exo PM",
                   "en": "MP exo",
-                  "es": "Exo PM"
+                  "es": "Exo PM",
+                  "ru": "Экзо ОП"
                 }
               }
             ]
@@ -2788,7 +3128,8 @@
             "label": {
               "fr": "Du niveau",
               "en": "From level",
-              "es": "Desde el nivel"
+              "es": "Desde el nivel",
+              "ru": "От уровня"
             }
           },
           {
@@ -2799,7 +3140,8 @@
             "label": {
               "fr": "Au niveau",
               "en": "To level",
-              "es": "Hasta el nivel"
+              "es": "Hasta el nivel",
+              "ru": "До уровня"
             }
           },
           {
@@ -2810,7 +3152,8 @@
             "label": {
               "fr": "Mis en vente",
               "en": "On sale",
-              "es": "En venta"
+              "es": "En venta",
+              "ru": "В продаже"
             }
           },
           {
@@ -2819,7 +3162,8 @@
             "label": {
               "fr": "par objet",
               "en": "per item",
-              "es": "por objeto"
+              "es": "por objeto",
+              "ru": "на предмет"
             },
             "options": [
               {
@@ -2827,7 +3171,8 @@
                 "label": {
                   "fr": "jets",
                   "en": "rolls",
-                  "es": "tiradas"
+                  "es": "tiradas",
+                  "ru": "роллов"
                 }
               },
               {
@@ -2835,7 +3180,8 @@
                 "label": {
                   "fr": "par élément",
                   "en": "per element",
-                  "es": "por elemento"
+                  "es": "por elemento",
+                  "ru": "на стихию"
                 }
               },
               {
@@ -2843,7 +3189,8 @@
                 "label": {
                   "fr": "par caractéristique",
                   "en": "per characteristic",
-                  "es": "por característica"
+                  "es": "por característica",
+                  "ru": "на хар-ку"
                 }
               },
               {
@@ -2851,7 +3198,8 @@
                 "label": {
                   "fr": "par caractéristique",
                   "en": "per characteristic",
-                  "es": "por característica"
+                  "es": "por característica",
+                  "ru": "на хар-ку"
                 }
               },
               {
@@ -2859,7 +3207,8 @@
                 "label": {
                   "fr": "jet",
                   "en": "roll",
-                  "es": "tirada"
+                  "es": "tirada",
+                  "ru": "ролл"
                 }
               },
               {
@@ -2867,7 +3216,8 @@
                 "label": {
                   "fr": "jet",
                   "en": "roll",
-                  "es": "tirada"
+                  "es": "tirada",
+                  "ru": "ролл"
                 }
               },
               {
@@ -2875,7 +3225,8 @@
                 "label": {
                   "fr": "jet",
                   "en": "roll",
-                  "es": "tirada"
+                  "es": "tirada",
+                  "ru": "ролл"
                 }
               },
               {
@@ -2883,7 +3234,8 @@
                 "label": {
                   "fr": "jet",
                   "en": "roll",
-                  "es": "tirada"
+                  "es": "tirada",
+                  "ru": "ролл"
                 }
               }
             ]
@@ -2897,12 +3249,14 @@
         "group": {
           "fr": "Sur quels objets",
           "en": "On which items",
-          "es": "En qué objetos"
+          "es": "En qué objetos",
+          "ru": "На каких предметах"
         },
         "label": {
           "fr": "Types d'objets",
           "en": "Item types",
-          "es": "Tipos de objetos"
+          "es": "Tipos de objetos",
+          "ru": "Типы предметов"
         },
         "options": [
           {
@@ -2910,7 +3264,8 @@
             "label": {
               "fr": "Anneau",
               "en": "Ring",
-              "es": "Anillo"
+              "es": "Anillo",
+              "ru": "Кольцо"
             }
           },
           {
@@ -2918,7 +3273,8 @@
             "label": {
               "fr": "Bouclier",
               "en": "Shield",
-              "es": "Escudo"
+              "es": "Escudo",
+              "ru": "Щит"
             }
           },
           {
@@ -2926,7 +3282,8 @@
             "label": {
               "fr": "Amulette",
               "en": "Amulet",
-              "es": "Amuleto"
+              "es": "Amuleto",
+              "ru": "Амулет"
             }
           },
           {
@@ -2934,7 +3291,8 @@
             "label": {
               "fr": "Chapeau",
               "en": "Hat",
-              "es": "Sombrero"
+              "es": "Sombrero",
+              "ru": "Шляпа"
             }
           },
           {
@@ -2942,7 +3300,8 @@
             "label": {
               "fr": "Cape",
               "en": "Cloak",
-              "es": "Capa"
+              "es": "Capa",
+              "ru": "Плащ"
             }
           },
           {
@@ -2950,7 +3309,8 @@
             "label": {
               "fr": "Ceinture",
               "en": "Belt",
-              "es": "Cinturón"
+              "es": "Cinturón",
+              "ru": "Пояс"
             }
           },
           {
@@ -2958,7 +3318,8 @@
             "label": {
               "fr": "Bottes",
               "en": "Boots",
-              "es": "Botas"
+              "es": "Botas",
+              "ru": "Сапоги"
             }
           }
         ]
@@ -2971,12 +3332,14 @@
         "group": {
           "fr": "Objets ajoutés en dehors de ces niveaux et types",
           "en": "Items added outside these levels and types",
-          "es": "Objetos añadidos fuera de estos niveles y tipos"
+          "es": "Objetos añadidos fuera de estos niveles y tipos",
+          "ru": "Предметы, добавленные вне этих уровней и типов"
         },
         "hint": {
           "fr": "Ils reçoivent l'exo coché même si leur niveau ou leur type ne le permet pas. Un objet qui porte déjà un PA ou un PM ne reçoit jamais cet exo.",
           "en": "They get the ticked exo even when their level or type would not allow it. An item that already has an AP or MP never gets that exo.",
-          "es": "Reciben el exo marcado aunque su nivel o su tipo no lo permitan. Un objeto que ya lleva un PA o un PM nunca recibe ese exo."
+          "es": "Reciben el exo marcado aunque su nivel o su tipo no lo permitan. Un objeto que ya lleva un PA o un PM nunca recibe ese exo.",
+          "ru": "Они получают отмеченный экзо, даже если уровень или тип этого не допускает. Предмет, на котором уже есть ОД или ОП, такого экзо не получает."
         },
         "columns": [
           {
@@ -2988,7 +3351,8 @@
             "label": {
               "fr": "N° d'objet",
               "en": "Item number",
-              "es": "N.º de objeto"
+              "es": "N.º de objeto",
+              "ru": "Номер предмета"
             }
           },
           {
@@ -2998,7 +3362,8 @@
             "label": {
               "fr": "Objet",
               "en": "Item",
-              "es": "Objeto"
+              "es": "Objeto",
+              "ru": "Предмет"
             }
           },
           {
@@ -3007,7 +3372,8 @@
             "label": {
               "fr": "PA",
               "en": "PA",
-              "es": "PA"
+              "es": "PA",
+              "ru": "ОД"
             }
           },
           {
@@ -3016,7 +3382,8 @@
             "label": {
               "fr": "PM",
               "en": "PM",
-              "es": "PM"
+              "es": "PM",
+              "ru": "ОП"
             }
           }
         ]
@@ -3033,7 +3400,8 @@
             "label": {
               "fr": "Lignes",
               "en": "Lines",
-              "es": "Líneas"
+              "es": "Líneas",
+              "ru": "Строки"
             },
             "options": [
               {
@@ -3041,12 +3409,14 @@
                 "label": {
                   "fr": "Dommages élémentaires et critiques",
                   "en": "Elemental and critical damage",
-                  "es": "Daños elementales y críticos"
+                  "es": "Daños elementales y críticos",
+                  "ru": "Урон стихиями и критический урон"
                 },
                 "hint": {
                   "fr": "100 de poids dès 20",
                   "en": "100 weight from 20",
-                  "es": "100 de peso desde 20"
+                  "es": "100 de peso desde 20",
+                  "ru": "вес 100 — с 20"
                 }
               },
               {
@@ -3054,12 +3424,14 @@
                 "label": {
                   "fr": "Vitalité",
                   "en": "Vitality",
-                  "es": "Vitalidad"
+                  "es": "Vitalidad",
+                  "ru": "Живучесть"
                 },
                 "hint": {
                   "fr": "100 de poids dès 500",
                   "en": "100 weight from 500",
-                  "es": "100 de peso desde 500"
+                  "es": "100 de peso desde 500",
+                  "ru": "вес 100 — с 500"
                 }
               },
               {
@@ -3067,12 +3439,14 @@
                 "label": {
                   "fr": "Force, Intelligence, Chance, Agilité",
                   "en": "Strength, Intelligence, Chance, Agility",
-                  "es": "Fuerza, Inteligencia, Suerte, Agilidad"
+                  "es": "Fuerza, Inteligencia, Suerte, Agilidad",
+                  "ru": "Сила, Интеллект, Удача, Ловкость"
                 },
                 "hint": {
                   "fr": "100 de poids dès 100",
                   "en": "100 weight from 100",
-                  "es": "100 de peso desde 100"
+                  "es": "100 de peso desde 100",
+                  "ru": "вес 100 — со 100"
                 }
               },
               {
@@ -3080,12 +3454,14 @@
                 "label": {
                   "fr": "Puissance",
                   "en": "Power",
-                  "es": "Potencia"
+                  "es": "Potencia",
+                  "ru": "Мощь"
                 },
                 "hint": {
                   "fr": "100 de poids dès 50",
                   "en": "100 weight from 50",
-                  "es": "100 de peso desde 50"
+                  "es": "100 de peso desde 50",
+                  "ru": "вес 100 — с 50"
                 }
               },
               {
@@ -3093,12 +3469,14 @@
                 "label": {
                   "fr": "Sagesse, Prospection",
                   "en": "Wisdom, Prospecting",
-                  "es": "Sabiduría, Prospección"
+                  "es": "Sabiduría, Prospección",
+                  "ru": "Мудрость, Обыск"
                 },
                 "hint": {
                   "fr": "100 de poids dès 34 · perd au moins 1 point, au plus la valeur",
                   "en": "100 weight from 34 · loses at least 1 point, at most the value",
-                  "es": "100 de peso desde 34"
+                  "es": "100 de peso desde 34",
+                  "ru": "вес 100 — с 34 · теряет не меньше 1 очка и не больше указанного"
                 }
               }
             ]
@@ -3111,7 +3489,8 @@
             "label": {
               "fr": "Tolérance de base (points)",
               "en": "Base tolerance (points)",
-              "es": "Tolerancia base (puntos)"
+              "es": "Tolerancia base (puntos)",
+              "ru": "Базовый допуск (очки)"
             }
           },
           {
@@ -3122,7 +3501,8 @@
             "label": {
               "fr": "Tolérance à 100 de poids (points)",
               "en": "Tolerance at 100 weight (points)",
-              "es": "Tolerancia con 100 de peso (puntos)"
+              "es": "Tolerancia con 100 de peso (puntos)",
+              "ru": "Допуск при весе 100 (очки)"
             }
           }
         ]
@@ -3134,12 +3514,14 @@
         "label": {
           "fr": "Pourquoi 100 de poids",
           "en": "Why 100 weight",
-          "es": "Por qué 100 de peso"
+          "es": "Por qué 100 de peso",
+          "ru": "Почему вес 100"
         },
         "hint": {
           "fr": "Le jeu refuse une ligne en over au-delà de 101 de poids. Sur une Sagesse de maximum 40 (120 de poids), 41 est impossible : une Pa Sa (+3) ne passe plus à partir de 38, et une Sa (+1) passe trop rarement. D'où les jets réels à 38 ou 39. Même logique pour 500 Vitalité, 100 Force, 50 Puissance ou 20 Dommages Feu.",
           "en": "The game refuses an over line past 101 weight. On a 40 Wisdom maximum (120 weight), 41 is impossible: a Pa Sa (+3) no longer fits from 38, and a Sa (+1) fits too rarely. Hence real rolls at 38 or 39. Same for 500 Vitality, 100 Strength, 50 Power or 20 Fire damage.",
-          "es": "El juego rechaza una línea en over por encima de 101 de peso. Con una Sabiduría de máximo 40 (120 de peso), 41 es imposible: una Pa Sa (+3) ya no entra desde 38. De ahí las tiradas reales a 38 o 39."
+          "es": "El juego rechaza una línea en over por encima de 101 de peso. Con una Sabiduría de máximo 40 (120 de peso), 41 es imposible: una Pa Sa (+3) ya no entra desde 38. De ahí las tiradas reales a 38 o 39.",
+          "ru": "Игра не допускает строку-овер с весом больше 101. При максимуме в 40 мудрости (вес 120) 41 невозможно: с 38 уже не помещается Па Са (+3), а Са (+1) помещается слишком редко. Поэтому на деле встречаются роллы 38 или 39. То же для 500 живучести, 100 силы, 50 мощи или 20 урона огнем."
         }
       },
       {
@@ -3169,7 +3551,8 @@
             "label": {
               "fr": "Pièges",
               "en": "Traps",
-              "es": "Trampas"
+              "es": "Trampas",
+              "ru": "Ловушки"
             }
           },
           {
@@ -3177,7 +3560,8 @@
             "label": {
               "fr": "Pods",
               "en": "Pods",
-              "es": "Pods"
+              "es": "Pods",
+              "ru": "Поды"
             }
           },
           {
@@ -3185,7 +3569,8 @@
             "label": {
               "fr": "Dommages renvoyés",
               "en": "Reflected damage",
-              "es": "Daños reenviados"
+              "es": "Daños reenviados",
+              "ru": "Отраженный урон"
             }
           },
           {
@@ -3193,7 +3578,8 @@
             "label": {
               "fr": "Soins",
               "en": "Heals",
-              "es": "Curas"
+              "es": "Curas",
+              "ru": "Лечение"
             }
           },
           {
@@ -3201,7 +3587,8 @@
             "label": {
               "fr": "Esquive PA et PM",
               "en": "AP and MP dodge",
-              "es": "Esquiva PA y PM"
+              "es": "Esquiva PA y PM",
+              "ru": "Сопротивление потере ОД и ОП"
             }
           },
           {
@@ -3209,7 +3596,8 @@
             "label": {
               "fr": "Résistance Poussée",
               "en": "Pushback resistance",
-              "es": "Resistencia a empuje"
+              "es": "Resistencia a empuje",
+              "ru": "Сопротивление отталкиванию"
             }
           },
           {
@@ -3217,7 +3605,8 @@
             "label": {
               "fr": "Dommages Poussée",
               "en": "Pushback damage",
-              "es": "Daños de empuje"
+              "es": "Daños de empuje",
+              "ru": "Урон при отталкивании"
             }
           },
           {
@@ -3225,7 +3614,8 @@
             "label": {
               "fr": "Tacle",
               "en": "Lock",
-              "es": "Placaje"
+              "es": "Placaje",
+              "ru": "Блок"
             }
           },
           {
@@ -3233,7 +3623,8 @@
             "label": {
               "fr": "Retrait PA et PM",
               "en": "AP and MP reduction",
-              "es": "Retirada PA y PM"
+              "es": "Retirada PA y PM",
+              "ru": "Снижение ОД и ОП"
             }
           },
           {
@@ -3241,7 +3632,8 @@
             "label": {
               "fr": "Résistances fixes",
               "en": "Fixed resistances",
-              "es": "Resistencias fijas"
+              "es": "Resistencias fijas",
+              "ru": "Постоянное сопротивление"
             }
           },
           {
@@ -3249,7 +3641,8 @@
             "label": {
               "fr": "Résistance Critiques",
               "en": "Critical resistance",
-              "es": "Resistencia a críticos"
+              "es": "Resistencia a críticos",
+              "ru": "Сопротивление крит. урону"
             }
           },
           {
@@ -3257,7 +3650,8 @@
             "label": {
               "fr": "Fuite",
               "en": "Dodge",
-              "es": "Huida"
+              "es": "Huida",
+              "ru": "Уклонение"
             }
           },
           {
@@ -3265,7 +3659,8 @@
             "label": {
               "fr": "Initiative",
               "en": "Initiative",
-              "es": "Iniciativa"
+              "es": "Iniciativa",
+              "ru": "Инициатива"
             }
           },
           {
@@ -3273,7 +3668,8 @@
             "label": {
               "fr": "Prospection",
               "en": "Prospecting",
-              "es": "Prospección"
+              "es": "Prospección",
+              "ru": "Обыск"
             }
           },
           {
@@ -3281,14 +3677,16 @@
             "label": {
               "fr": "Sagesse",
               "en": "Wisdom",
-              "es": "Sabiduría"
+              "es": "Sabiduría",
+              "ru": "Мудрость"
             }
           }
         ],
         "label": {
           "fr": "Rang · ligne · coefficient",
           "en": "Rank · line · coefficient",
-          "es": "Rango · línea · coeficiente"
+          "es": "Rango · línea · coeficiente",
+          "ru": "Место · строка · коэффициент"
         }
       },
       {
@@ -3304,17 +3702,20 @@
         "group": {
           "fr": "Frein des deux derniers rangs",
           "en": "Brake on the last two ranks",
-          "es": "Freno de los dos últimos rangos"
+          "es": "Freno de los dos últimos rangos",
+          "ru": "Тормоз на двух последних местах"
         },
         "label": {
           "fr": "Sous",
           "en": "Below",
-          "es": "Por debajo de"
+          "es": "Por debajo de",
+          "ru": "Ниже"
         },
         "hint": {
           "fr": "Sous ce seuil, perdre un point de plus devient très improbable, sans être interdit.",
           "en": "Below this threshold, losing one more point becomes very unlikely, without being forbidden.",
-          "es": "Por debajo de este umbral, perder un punto más se vuelve muy improbable, sin estar prohibido."
+          "es": "Por debajo de este umbral, perder un punto más se vuelve muy improbable, sin estar prohibido.",
+          "ru": "Ниже этого порога потерять еще одно очко очень маловероятно, но не запрещено."
         }
       },
       {
@@ -3324,7 +3725,8 @@
         "label": {
           "fr": "Les lignes gardées par un profil sortent de cet ordre pour les objets de ce profil.",
           "en": "Lines a profile keeps leave this order for that profile's items.",
-          "es": "Las líneas que un perfil mantiene salen de este orden para los objetos de ese perfil."
+          "es": "Las líneas que un perfil mantiene salen de este orden para los objetos de ese perfil.",
+          "ru": "Строки, которые держит профиль, выпадают из этого порядка для предметов этого профиля."
         }
       },
       {
@@ -3334,12 +3736,14 @@
         "label": {
           "fr": "1. Un jet naturel",
           "en": "1. Un jet naturel",
-          "es": "1. Un jet naturel"
+          "es": "1. Un jet naturel",
+          "ru": "1. Естественный ролл"
         },
         "hint": {
           "fr": "Chaque annonce part d'un jet tiré dans les fourchettes de l'objet. Sa seed permet de le reproduire à l'identique.",
           "en": "Chaque annonce part d'un jet tiré dans les fourchettes de l'objet. Sa seed permet de le reproduire à l'identique.",
-          "es": "Chaque annonce part d'un jet tiré dans les fourchettes de l'objet. Sa seed permet de le reproduire à l'identique."
+          "es": "Chaque annonce part d'un jet tiré dans les fourchettes de l'objet. Sa seed permet de le reproduire à l'identique.",
+          "ru": "Каждый лот начинается с ролла, выбранного в пределах предмета. По его зерну ролл можно воспроизвести в точности."
         }
       },
       {
@@ -3349,12 +3753,14 @@
         "label": {
           "fr": "2. Les profils",
           "en": "2. Les profils",
-          "es": "2. Les profils"
+          "es": "2. Les profils",
+          "ru": "2. Профили"
         },
         "hint": {
           "fr": "Tout objet a ses jets de base. Il reçoit en plus chaque profil actif dont il porte la caractéristique de détection ; le profil garde ses caractéristiques au maximum.",
           "en": "Tout objet a ses jets de base. Il reçoit en plus chaque profil actif dont il porte la caractéristique de détection ; le profil garde ses caractéristiques au maximum.",
-          "es": "Tout objet a ses jets de base. Il reçoit en plus chaque profil actif dont il porte la caractéristique de détection ; le profil garde ses caractéristiques au maximum."
+          "es": "Tout objet a ses jets de base. Il reçoit en plus chaque profil actif dont il porte la caractéristique de détection ; le profil garde ses caractéristiques au maximum.",
+          "ru": "У каждого предмета есть базовые роллы. Кроме них он получает каждый включенный профиль, чья определяющая характеристика на нем есть; профиль держит свои характеристики на максимуме."
         }
       },
       {
@@ -3364,12 +3770,14 @@
         "label": {
           "fr": "3. Les objectifs",
           "en": "3. Les objectifs",
-          "es": "3. Les objectifs"
+          "es": "3. Les objectifs",
+          "ru": "3. Цели"
         },
         "hint": {
           "fr": "Une annonce peut viser un objectif : Vitalité, résistance, pourcentage, PA, PM… La caractéristique est poussée au-delà de son maximum si l'objet la porte, ajoutée sinon.",
           "en": "Une annonce peut viser un objectif : Vitalité, résistance, pourcentage, PA, PM… La caractéristique est poussée au-delà de son maximum si l'objet la porte, ajoutée sinon.",
-          "es": "Une annonce peut viser un objectif : Vitalité, résistance, pourcentage, PA, PM… La caractéristique est poussée au-delà de son maximum si l'objet la porte, ajoutée sinon."
+          "es": "Une annonce peut viser un objectif : Vitalité, résistance, pourcentage, PA, PM… La caractéristique est poussée au-delà de son maximum si l'objet la porte, ajoutée sinon.",
+          "ru": "У лота может быть цель: живучесть, сопротивление, проценты, ОД, ОП… Если характеристика есть на предмете, она поднимается выше максимума, иначе добавляется."
         }
       },
       {
@@ -3379,12 +3787,14 @@
         "label": {
           "fr": "4. Les sacrifices",
           "en": "4. Les sacrifices",
-          "es": "4. Les sacrifices"
+          "es": "4. Les sacrifices",
+          "ru": "4. Жертвы"
         },
         "hint": {
           "fr": "Pour rester crédible, d'autres lignes perdent des points : les sacrifiables d'abord, dans l'ordre de l'onglet Sacrifices. Les lignes protégées restent au maximum, aux tolérances près.",
           "en": "Pour rester crédible, d'autres lignes perdent des points : les sacrifiables d'abord, dans l'ordre de l'onglet Sacrifices. Les lignes protégées restent au maximum, aux tolérances près.",
-          "es": "Pour rester crédible, d'autres lignes perdent des points : les sacrifiables d'abord, dans l'ordre de l'onglet Sacrifices. Les lignes protégées restent au maximum, aux tolérances près."
+          "es": "Pour rester crédible, d'autres lignes perdent des points : les sacrifiables d'abord, dans l'ordre de l'onglet Sacrifices. Les lignes protégées restent au maximum, aux tolérances près.",
+          "ru": "Чтобы ролл оставался правдоподобным, другие строки теряют очки: сначала жертвуемые, в порядке вкладки «Жертвы». Защищенные строки остаются на максимуме с учетом допусков."
         }
       },
       {
@@ -3394,12 +3804,14 @@
         "label": {
           "fr": "5. Les armes",
           "en": "5. Les armes",
-          "es": "5. Les armes"
+          "es": "5. Les armes",
+          "ru": "5. Оружие"
         },
         "hint": {
           "fr": "La ligne de dommages Neutre d'une arme est mise en vente dans chaque élément de l'arme, au maximum (85 %, la meilleure potion du jeu), pour chaque profil : Force la laisse Neutre, Intelligence la passe en Feu, Chance en Eau, Agilité en Air, Puissance dans les quatre. Une arme à Force et Chance a donc au moins une version Neutre et une version Eau.",
           "en": "La ligne de dommages Neutre d'une arme est mise en vente dans chaque élément de l'arme, au maximum (85 %, la meilleure potion du jeu), pour chaque profil : Force la laisse Neutre, Intelligence la passe en Feu, Chance en Eau, Agilité en Air, Puissance dans les quatre. Une arme à Force et Chance a donc au moins une version Neutre et une version Eau.",
-          "es": "La ligne de dommages Neutre d'une arme est mise en vente dans chaque élément de l'arme, au maximum (85 %, la meilleure potion du jeu), pour chaque profil : Force la laisse Neutre, Intelligence la passe en Feu, Chance en Eau, Agilité en Air, Puissance dans les quatre. Une arme à Force et Chance a donc au moins une version Neutre et une version Eau."
+          "es": "La ligne de dommages Neutre d'une arme est mise en vente dans chaque élément de l'arme, au maximum (85 %, la meilleure potion du jeu), pour chaque profil : Force la laisse Neutre, Intelligence la passe en Feu, Chance en Eau, Agilité en Air, Puissance dans les quatre. Une arme à Force et Chance a donc au moins une version Neutre et une version Eau.",
+          "ru": "Строка нейтрального урона оружия продается во всех стихиях оружия, на максимуме (85 %, лучшее зелье игры), для каждого профиля: Сила оставляет ее нейтральной, Интеллект переводит в Огонь, Удача — в Воду, Ловкость — в Воздух, Мощь — во все четыре. Поэтому у оружия с Силой и Удачей есть как минимум нейтральная версия и версия Воды."
         }
       },
       {
@@ -3409,12 +3821,14 @@
         "label": {
           "fr": "6. Les limites du jeu",
           "en": "6. Les limites du jeu",
-          "es": "6. Les limites du jeu"
+          "es": "6. Les limites du jeu",
+          "ru": "6. Пределы игры"
         },
         "hint": {
           "fr": "Une ligne en over et un extra ne dépassent jamais 101 de poids. Un over n'est tenté que sous le seuil de son objectif (450 Vitalité, 15 % de résistance…). Un objectif impossible sur un objet est abandonné pour cet objet seulement.",
           "en": "Une ligne en over et un extra ne dépassent jamais 101 de poids. Un over n'est tenté que sous le seuil de son objectif (450 Vitalité, 15 % de résistance…). Un objectif impossible sur un objet est abandonné pour cet objet seulement.",
-          "es": "Une ligne en over et un extra ne dépassent jamais 101 de poids. Un over n'est tenté que sous le seuil de son objectif (450 Vitalité, 15 % de résistance…). Un objectif impossible sur un objet est abandonné pour cet objet seulement."
+          "es": "Une ligne en over et un extra ne dépassent jamais 101 de poids. Un over n'est tenté que sous le seuil de son objectif (450 Vitalité, 15 % de résistance…). Un objectif impossible sur un objet est abandonné pour cet objet seulement.",
+          "ru": "Вес строки-овера или дополнения никогда не превышает 101. Овер пробуется только ниже порога своей цели (450 живучести, 15 % сопротивления…). Если цель невозможна для предмета, она отбрасывается только для него."
         }
       },
       {
@@ -3424,12 +3838,14 @@
         "label": {
           "fr": "7. Le prix",
           "en": "7. Le prix",
-          "es": "7. Le prix"
+          "es": "7. Le prix",
+          "ru": "7. Цена"
         },
         "hint": {
           "fr": "Coût de craft, plus le supplément de l'objectif le plus cher de l'annonce : Hôtels de vente › Équipements.",
           "en": "Coût de craft, plus le supplément de l'objectif le plus cher de l'annonce : Hôtels de vente › Équipements.",
-          "es": "Coût de craft, plus le supplément de l'objectif le plus cher de l'annonce : Hôtels de vente › Équipements."
+          "es": "Coût de craft, plus le supplément de l'objectif le plus cher de l'annonce : Hôtels de vente › Équipements.",
+          "ru": "Стоимость изготовления плюс надбавка за самую дорогую цель лота: «Рынки» › «Снаряжение»."
         }
       },
       {
@@ -3439,7 +3855,8 @@
         "group": {
           "fr": "Dernier relevé",
           "en": "Last fetch",
-          "es": "Última consulta"
+          "es": "Última consulta",
+          "ru": "Последнее обновление"
         }
       },
       {
@@ -3449,22 +3866,26 @@
         "group": {
           "fr": "Dernier relevé",
           "en": "Last fetch",
-          "es": "Última consulta"
+          "es": "Última consulta",
+          "ru": "Последнее обновление"
         },
         "label": {
           "fr": "Relever maintenant",
           "en": "Fetch now",
-          "es": "Consultar ahora"
+          "es": "Consultar ahora",
+          "ru": "Обновить сейчас"
         },
         "hint": {
           "fr": "Environ 20 minutes pour 12 serveurs ; chaque relevé régénère tout le marché.",
           "en": "About 20 minutes for 12 servers; each fetch regenerates the whole market.",
-          "es": "Unos 20 minutos para 12 servidores; cada consulta regenera todo el mercado."
+          "es": "Unos 20 minutos para 12 servidores; cada consulta regenera todo el mercado.",
+          "ru": "Около 20 минут на 12 серверов; после каждого обновления весь рынок создается заново."
         },
         "confirm": {
           "fr": "Relever les prix maintenant ? Environ 20 minutes, puis tout le marché est régénéré.",
           "en": "Fetch prices now? About 20 minutes, then the whole market is regenerated.",
-          "es": "¿Consultar los precios ahora? Unos 20 minutos; después se regenera todo el mercado."
+          "es": "¿Consultar los precios ahora? Unos 20 minutos; después se regenera todo el mercado.",
+          "ru": "Обновить цены сейчас? Это займет около 20 минут, затем весь рынок будет создан заново."
         }
       },
       {
@@ -3476,12 +3897,14 @@
         "group": {
           "fr": "Relevé automatique",
           "en": "Automatic fetch",
-          "es": "Consulta automática"
+          "es": "Consulta automática",
+          "ru": "Автоматическое обновление"
         },
         "label": {
           "fr": "Tous les",
           "en": "Every",
-          "es": "Cada"
+          "es": "Cada",
+          "ru": "Каждые"
         }
       },
       {
@@ -3491,12 +3914,14 @@
         "group": {
           "fr": "Relevé automatique",
           "en": "Automatic fetch",
-          "es": "Consulta automática"
+          "es": "Consulta automática",
+          "ru": "Автоматическое обновление"
         },
         "label": {
           "fr": "Unité",
           "en": "Unit",
-          "es": "Unidad"
+          "es": "Unidad",
+          "ru": "Единица"
         },
         "options": [
           {
@@ -3504,7 +3929,8 @@
             "label": {
               "fr": "heure(s)",
               "en": "hour(s)",
-              "es": "hora(s)"
+              "es": "hora(s)",
+              "ru": "ч."
             }
           },
           {
@@ -3512,7 +3938,8 @@
             "label": {
               "fr": "jour(s)",
               "en": "day(s)",
-              "es": "día(s)"
+              "es": "día(s)",
+              "ru": "дн."
             }
           },
           {
@@ -3520,7 +3947,8 @@
             "label": {
               "fr": "mois",
               "en": "month(s)",
-              "es": "mes(es)"
+              "es": "mes(es)",
+              "ru": "мес."
             }
           }
         ]
@@ -3532,17 +3960,20 @@
         "group": {
           "fr": "Relevé automatique",
           "en": "Automatic fetch",
-          "es": "Consulta automática"
+          "es": "Consulta automática",
+          "ru": "Автоматическое обновление"
         },
         "label": {
           "fr": "Serveurs",
           "en": "Servers",
-          "es": "Servidores"
+          "es": "Servidores",
+          "ru": "Серверы"
         },
         "hint": {
           "fr": "Détectés par MizanBot, tous retenus par défaut.",
           "en": "Found by MizanBot, all used by default.",
-          "es": "Detectados por MizanBot, todos usados por defecto."
+          "es": "Detectados por MizanBot, todos usados por defecto.",
+          "ru": "Найдены MizanBot, по умолчанию используются все."
         },
         "options": [
           {
@@ -3550,7 +3981,8 @@
             "label": {
               "fr": "Tylezia",
               "en": "Tylezia",
-              "es": "Tylezia"
+              "es": "Tylezia",
+              "ru": "Tylezia"
             }
           },
           {
@@ -3558,7 +3990,8 @@
             "label": {
               "fr": "Hell Mina",
               "en": "Hell Mina",
-              "es": "Hell Mina"
+              "es": "Hell Mina",
+              "ru": "Hell Mina"
             }
           },
           {
@@ -3566,7 +3999,8 @@
             "label": {
               "fr": "Imagiro",
               "en": "Imagiro",
-              "es": "Imagiro"
+              "es": "Imagiro",
+              "ru": "Imagiro"
             }
           },
           {
@@ -3574,7 +4008,8 @@
             "label": {
               "fr": "Talkasha",
               "en": "Talkasha",
-              "es": "Talkasha"
+              "es": "Talkasha",
+              "ru": "Talkasha"
             }
           },
           {
@@ -3582,7 +4017,8 @@
             "label": {
               "fr": "Draconiros",
               "en": "Draconiros",
-              "es": "Draconiros"
+              "es": "Draconiros",
+              "ru": "Draconiros"
             }
           },
           {
@@ -3590,7 +4026,8 @@
             "label": {
               "fr": "Orukam",
               "en": "Orukam",
-              "es": "Orukam"
+              "es": "Orukam",
+              "ru": "Orukam"
             }
           },
           {
@@ -3598,7 +4035,8 @@
             "label": {
               "fr": "Mikhal",
               "en": "Mikhal",
-              "es": "Mikhal"
+              "es": "Mikhal",
+              "ru": "Mikhal"
             }
           },
           {
@@ -3606,7 +4044,8 @@
             "label": {
               "fr": "Dakal",
               "en": "Dakal",
-              "es": "Dakal"
+              "es": "Dakal",
+              "ru": "Dakal"
             }
           },
           {
@@ -3614,7 +4053,8 @@
             "label": {
               "fr": "Kourial",
               "en": "Kourial",
-              "es": "Kourial"
+              "es": "Kourial",
+              "ru": "Kourial"
             }
           },
           {
@@ -3622,7 +4062,8 @@
             "label": {
               "fr": "Brial",
               "en": "Brial",
-              "es": "Brial"
+              "es": "Brial",
+              "ru": "Brial"
             }
           },
           {
@@ -3630,7 +4071,8 @@
             "label": {
               "fr": "Rafal",
               "en": "Rafal",
-              "es": "Rafal"
+              "es": "Rafal",
+              "ru": "Rafal"
             }
           },
           {
@@ -3638,7 +4080,8 @@
             "label": {
               "fr": "Salar",
               "en": "Salar",
-              "es": "Salar"
+              "es": "Salar",
+              "ru": "Salar"
             }
           }
         ]
@@ -3651,12 +4094,14 @@
         "label": {
           "fr": "Rachat immédiat",
           "en": "Instant buyback",
-          "es": "Recompra inmediata"
+          "es": "Recompra inmediata",
+          "ru": "Мгновенный выкуп"
         },
         "hint": {
           "fr": "Le lot est racheté dès la fin du délai de sécurité, qui laisse au vendeur le temps de retirer une erreur.",
           "en": "The lot is bought back as soon as the safety delay ends, which leaves the seller time to withdraw a mistake.",
-          "es": "El lote se recompra en cuanto acaba el plazo de seguridad, que deja al vendedor tiempo para retirar un error."
+          "es": "El lote se recompra en cuanto acaba el plazo de seguridad, que deja al vendedor tiempo para retirar un error.",
+          "ru": "Лот выкупается, как только истечет защитная задержка: у продавца есть время снять лот, выставленный по ошибке."
         }
       },
       {
@@ -3670,7 +4115,8 @@
         "label": {
           "fr": "Délai de sécurité",
           "en": "Safety delay",
-          "es": "Plazo de seguridad"
+          "es": "Plazo de seguridad",
+          "ru": "Защитная задержка"
         },
         "visibleWhen": {
           "key": "buyback.instant",
@@ -3688,12 +4134,14 @@
         "label": {
           "fr": "Délai minimum",
           "en": "Shortest delay",
-          "es": "Plazo mínimo"
+          "es": "Plazo mínimo",
+          "ru": "Наименьшая задержка"
         },
         "hint": {
           "fr": "Tiré au hasard entre les deux.",
           "en": "Drawn at random between the two.",
-          "es": "Al azar entre ambos."
+          "es": "Al azar entre ambos.",
+          "ru": "Выбирается случайно между двумя."
         },
         "visibleWhen": {
           "key": "buyback.instant",
@@ -3711,7 +4159,8 @@
         "label": {
           "fr": "Délai maximum",
           "en": "Longest delay",
-          "es": "Plazo máximo"
+          "es": "Plazo máximo",
+          "ru": "Наибольшая задержка"
         },
         "visibleWhen": {
           "key": "buyback.instant",
@@ -3726,12 +4175,14 @@
         "label": {
           "fr": "Message au vendeur dans les autres hôtels",
           "en": "Seller message in other marketplaces",
-          "es": "Mensaje al vendedor en otros mercadillos"
+          "es": "Mensaje al vendedor en otros mercadillos",
+          "ru": "Сообщение продавцу на других рынках"
         },
         "hint": {
           "fr": "{prix} : le prix maximal du lot.",
           "en": "{prix}: the lot's highest price.",
-          "es": "{prix}: el precio máximo del lote."
+          "es": "{prix}: el precio máximo del lote.",
+          "ru": "{prix}: наибольшая цена лота."
         }
       },
       {
@@ -3744,7 +4195,8 @@
         "group": {
           "fr": "Équipements",
           "en": "Equipment",
-          "es": "Equipamiento"
+          "es": "Equipamiento",
+          "ru": "Снаряжение"
         },
         "visibleWhen": {
           "key": "buyback.equipment.enabled",
@@ -3753,12 +4205,14 @@
         "label": {
           "fr": "Part du prix payé au marchand",
           "en": "Share of the price paid to the market",
-          "es": "Parte del precio pagado al mercado"
+          "es": "Parte del precio pagado al mercado",
+          "ru": "Доля цены, уплаченной рынку"
         },
         "hint": {
           "fr": "À 100 %, reprise au prix payé. La signature affiche uniquement le prix d’achat.",
           "en": "At 100%, the buyback cap is the price paid. The signature shows the purchase price only.",
-          "es": "Al 100 %, el tope es el precio pagado. La firma solo muestra el precio de compra."
+          "es": "Al 100 %, el tope es el precio pagado. La firma solo muestra el precio de compra.",
+          "ru": "При 100% потолок выкупа равен уплаченной цене. В подписи видна только цена покупки."
         }
       },
       {
@@ -3770,7 +4224,8 @@
         "group": {
           "fr": "Équipements",
           "en": "Equipment",
-          "es": "Equipamiento"
+          "es": "Equipamiento",
+          "ru": "Снаряжение"
         },
         "visibleWhen": {
           "key": "buyback.equipment.enabled",
@@ -3779,12 +4234,14 @@
         "label": {
           "fr": "Quota craft par compte et par jour",
           "en": "Daily crafted item quota per account",
-          "es": "Cupo diario de fabricación por cuenta"
+          "es": "Cupo diario de fabricación por cuenta",
+          "ru": "Дневная квота изготовленных предметов на учетную запись"
         },
         "hint": {
           "fr": "Nombre de jets craft éligibles au bonus chaque jour. À 0, seul le tarif après quota s’applique.",
           "en": "Number of crafted items eligible for the daily bonus. At 0, only the post-quota rate applies.",
-          "es": "Número de objetos fabricados con derecho al bonus cada día. Con 0 solo se aplica la tarifa posterior al cupo."
+          "es": "Número de objetos fabricados con derecho al bonus cada día. Con 0 solo se aplica la tarifa posterior al cupo.",
+          "ru": "Сколько изготовленных предметов получают дневной бонус. При 0 действует только ставка сверх квоты."
         }
       },
       {
@@ -3797,7 +4254,8 @@
         "group": {
           "fr": "Équipements",
           "en": "Equipment",
-          "es": "Equipamiento"
+          "es": "Equipamiento",
+          "ru": "Снаряжение"
         },
         "visibleWhen": {
           "key": "buyback.equipment.enabled",
@@ -3806,12 +4264,14 @@
         "label": {
           "fr": "Bonus sur le coût des ingrédients",
           "en": "Bonus on ingredient cost",
-          "es": "Bonus sobre el coste de los ingredientes"
+          "es": "Bonus sobre el coste de los ingredientes",
+          "ru": "Бонус к стоимости материалов"
         },
         "hint": {
           "fr": "Dans le quota, le rachat est plafonné au coût des ingrédients avec le bonus et au prix du jet craft en HDV moins 1 kama.",
           "en": "Within quota, the cap is ingredient cost plus this bonus, up to the listed crafted price minus 1 kama.",
-          "es": "Dentro del cupo, el tope es el coste de los ingredientes con el bonus, hasta el precio de fabricación en venta menos 1 kama."
+          "es": "Dentro del cupo, el tope es el coste de los ingredientes con el bonus, hasta el precio de fabricación en venta menos 1 kama.",
+          "ru": "В пределах квоты потолок равен стоимости материалов плюс этот бонус, но не выше цены изготовленного предмета минус 1 кама."
         }
       },
       {
@@ -3824,7 +4284,8 @@
         "group": {
           "fr": "Équipements",
           "en": "Equipment",
-          "es": "Equipamiento"
+          "es": "Equipamiento",
+          "ru": "Снаряжение"
         },
         "visibleWhen": {
           "key": "buyback.equipment.enabled",
@@ -3833,12 +4294,14 @@
         "label": {
           "fr": "Part du coût des ingrédients après le quota",
           "en": "Share of ingredient cost once quota is used",
-          "es": "Parte del coste de los ingredientes tras agotar el cupo"
+          "es": "Parte del coste de los ingredientes tras agotar el cupo",
+          "ru": "Доля стоимости материалов сверх квоты"
         },
         "hint": {
           "fr": "Plafond pour les jets craft intacts après le quota, sans limite de quantité.",
           "en": "Cap for original crafted rolls after the quota, with no quantity limit.",
-          "es": "Tope para tiradas de fabricación intactas tras agotar el cupo, sin límite de cantidad."
+          "es": "Tope para tiradas de fabricación intactas tras agotar el cupo, sin límite de cantidad.",
+          "ru": "Потолок для исходных роллов изготовления после квоты, без ограничения количества."
         }
       },
       {
@@ -3848,12 +4311,14 @@
         "label": {
           "fr": ".economy",
           "en": ".economy",
-          "es": ".economy"
+          "es": ".economy",
+          "ru": ".economy"
         },
         "hint": {
           "fr": "Liste des commandes.",
           "en": "Liste des commandes.",
-          "es": "Liste des commandes."
+          "es": "Liste des commandes.",
+          "ru": "Список команд."
         }
       },
       {
@@ -3863,12 +4328,14 @@
         "label": {
           "fr": ".economy status",
           "en": ".economy status",
-          "es": ".economy status"
+          "es": ".economy status",
+          "ru": ".economy status"
         },
         "hint": {
           "fr": "État du marché : annonces, file de travail, rachat, dernier relevé de prix.",
           "en": "État du marché : annonces, file de travail, rachat, dernier relevé de prix.",
-          "es": "État du marché : annonces, file de travail, rachat, dernier relevé de prix."
+          "es": "État du marché : annonces, file de travail, rachat, dernier relevé de prix.",
+          "ru": "Состояние рынка: лоты, очередь работ, выкуп, последнее обновление цен."
         }
       },
       {
@@ -3878,12 +4345,14 @@
         "label": {
           "fr": ".economy regen",
           "en": ".economy regen",
-          "es": ".economy regen"
+          "es": ".economy regen",
+          "ru": ".economy regen"
         },
         "hint": {
           "fr": "Tout régénérer.",
           "en": "Tout régénérer.",
-          "es": "Tout régénérer."
+          "es": "Tout régénérer.",
+          "ru": "Создать все заново."
         }
       },
       {
@@ -3893,12 +4362,14 @@
         "label": {
           "fr": ".economy regen resources runes",
           "en": ".economy regen resources runes",
-          "es": ".economy regen resources runes"
+          "es": ".economy regen resources runes",
+          "ru": ".economy regen resources runes"
         },
         "hint": {
           "fr": "Régénérer les hôtels cités, séparés par un espace : resources, equipment, consumables, runes, creatures, souls, cosmetics.",
           "en": "Régénérer les hôtels cités, séparés par un espace : resources, equipment, consumables, runes, creatures, souls, cosmetics.",
-          "es": "Régénérer les hôtels cités, séparés par un espace : resources, equipment, consumables, runes, creatures, souls, cosmetics."
+          "es": "Régénérer les hôtels cités, séparés par un espace : resources, equipment, consumables, runes, creatures, souls, cosmetics.",
+          "ru": "Создать заново указанные рынки, через пробел: resources, equipment, consumables, runes, creatures, souls, cosmetics."
         }
       },
       {
@@ -3908,12 +4379,14 @@
         "label": {
           "fr": ".economy regen 2469 8463",
           "en": ".economy regen 2469 8463",
-          "es": ".economy regen 2469 8463"
+          "es": ".economy regen 2469 8463",
+          "ru": ".economy regen 2469 8463"
         },
         "hint": {
           "fr": "Régénérer les objets cités par leur numéro, séparés par un espace.",
           "en": "Régénérer les objets cités par leur numéro, séparés par un espace.",
-          "es": "Régénérer les objets cités par leur numéro, séparés par un espace."
+          "es": "Régénérer les objets cités par leur numéro, séparés par un espace.",
+          "ru": "Создать заново указанные предметы по номерам, через пробел."
         }
       },
       {
@@ -3923,12 +4396,14 @@
         "label": {
           "fr": ".economy reload",
           "en": ".economy reload",
-          "es": ".economy reload"
+          "es": ".economy reload",
+          "ru": ".economy reload"
         },
         "hint": {
           "fr": "Relire le config.json et ne remplacer que les annonces qui ne correspondent plus.",
           "en": "Relire le config.json et ne remplacer que les annonces qui ne correspondent plus.",
-          "es": "Relire le config.json et ne remplacer que les annonces qui ne correspondent plus."
+          "es": "Relire le config.json et ne remplacer que les annonces qui ne correspondent plus.",
+          "ru": "Перечитать config.json и заменить только те лоты, которые ему больше не соответствуют."
         }
       },
       {
@@ -3938,12 +4413,14 @@
         "label": {
           "fr": ".economy stop",
           "en": ".economy stop",
-          "es": ".economy stop"
+          "es": ".economy stop",
+          "ru": ".economy stop"
         },
         "hint": {
           "fr": "Arrêter la régénération en cours.",
           "en": "Arrêter la régénération en cours.",
-          "es": "Arrêter la régénération en cours."
+          "es": "Arrêter la régénération en cours.",
+          "ru": "Остановить идущее создание."
         }
       },
       {
@@ -3953,12 +4430,14 @@
         "label": {
           "fr": ".economy prices",
           "en": ".economy prices",
-          "es": ".economy prices"
+          "es": ".economy prices",
+          "ru": ".economy prices"
         },
         "hint": {
           "fr": "Relever les prix maintenant (environ 20 minutes), puis tout régénérer.",
           "en": "Relever les prix maintenant (environ 20 minutes), puis tout régénérer.",
-          "es": "Relever les prix maintenant (environ 20 minutes), puis tout régénérer."
+          "es": "Relever les prix maintenant (environ 20 minutes), puis tout régénérer.",
+          "ru": "Обновить цены сейчас (около 20 минут), затем создать все заново."
         }
       },
       {
@@ -3968,7 +4447,8 @@
         "label": {
           "fr": "Les commandes et les noms d'hôtels sont en anglais dans toutes les langues. Chemins et kit FM : relus au redémarrage.",
           "en": "Commands and marketplace names are in English in every language. Paths and FM kit: read again at restart.",
-          "es": "Los comandos y los nombres de los mercadillos están en inglés en todos los idiomas."
+          "es": "Los comandos y los nombres de los mercadillos están en inglés en todos los idiomas.",
+          "ru": "Команды и названия рынков во всех языках на английском. Пути и набор кузнечной магии перечитываются при перезапуске."
         }
       }
     ],

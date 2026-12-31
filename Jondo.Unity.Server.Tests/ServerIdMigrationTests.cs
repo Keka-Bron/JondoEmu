@@ -15,6 +15,7 @@ public sealed class ServerIdMigrationTests
     [InlineData(50, "es", "Sombra")]
     [InlineData(50, "de", "Schatten")]
     [InlineData(99, "pt", "Torneios")]
+    [InlineData(99, "ru", "Турниры")]
     [InlineData(501, "en", "Kideebom")]
     [InlineData(800, "fr", "Shukrute")]
     [InlineData(800, "pt", "[!] Shukrute")]

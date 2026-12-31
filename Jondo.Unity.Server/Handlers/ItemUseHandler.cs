@@ -267,6 +267,7 @@ namespace Jondo.Unity.Server.Handlers
                         "fr" => "Le contenu de cet objet n'est pas connu sur ce serveur : il reste dans votre inventaire.",
                         "es" => "El contenido de este objeto no se conoce en este servidor: sigue en tu inventario.",
                         "pt" => "O conteúdo deste item não é conhecido neste servidor: ele continua no seu inventário.",
+                        "ru" => "Содержимое этого предмета на этом сервере неизвестно: он остается в вашей сумке.",
                         _ => "What this item holds is not known on this server: it stays in your inventory.",
                     }));
                 Console.WriteLine($"[Items] Using item {item.Template} (uid {uid}) is not handled yet.");

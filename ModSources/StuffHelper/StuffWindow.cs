@@ -23,16 +23,16 @@ namespace StuffHelper
 
         private static readonly Dictionary<int, string[]> Classes = new Dictionary<int, string[]>
         {
-            [1] = new[] { "Feca", "Feca", "Féca" }, [2] = new[] { "Osamodas", "Osamodas", "Osamodas" },
-            [3] = new[] { "Anutrof", "Enutrof", "Enutrof" }, [4] = new[] { "Sram", "Sram", "Sram" },
-            [5] = new[] { "Xelor", "Xelor", "Xélor" }, [6] = new[] { "Zurcarák", "Ecaflip", "Ecaflip" },
-            [7] = new[] { "Aniripsa", "Eniripsa", "Eniripsa" }, [8] = new[] { "Yopuka", "Iop", "Iop" },
-            [9] = new[] { "Ocra", "Cra", "Crâ" }, [10] = new[] { "Sadida", "Sadida", "Sadida" },
-            [11] = new[] { "Sacrógrito", "Sacrier", "Sacrieur" }, [12] = new[] { "Pandawa", "Pandawa", "Pandawa" },
-            [13] = new[] { "Tymador", "Rogue", "Roublard" }, [14] = new[] { "Zobal", "Masqueraider", "Zobal" },
-            [15] = new[] { "Steamer", "Foggernaut", "Steamer" }, [16] = new[] { "Selatrop", "Eliotrope", "Eliotrope" },
-            [17] = new[] { "Hipermago", "Huppermage", "Huppermage" }, [18] = new[] { "Uginak", "Ouginak", "Ouginak" },
-            [20] = new[] { "Forjalanza", "Forgelance", "Forgelance" },
+            [1] = new[] { "Feca", "Feca", "Féca", "Кефо" }, [2] = new[] { "Osamodas", "Osamodas", "Osamodas", "Озамодас" },
+            [3] = new[] { "Anutrof", "Enutrof", "Enutrof", "Кладопат" }, [4] = new[] { "Sram", "Sram", "Sram", "Рамс" },
+            [5] = new[] { "Xelor", "Xelor", "Xélor", "Скелор" }, [6] = new[] { "Zurcarák", "Ecaflip", "Ecaflip", "Орлешка" },
+            [7] = new[] { "Aniripsa", "Eniripsa", "Eniripsa", "Анирипса" }, [8] = new[] { "Yopuka", "Iop", "Iop", "Иоп" },
+            [9] = new[] { "Ocra", "Cra", "Crâ", "Кул" }, [10] = new[] { "Sadida", "Sadida", "Sadida", "Садида" },
+            [11] = new[] { "Sacrógrito", "Sacrier", "Sacrieur", "Жертвор" }, [12] = new[] { "Pandawa", "Pandawa", "Pandawa", "Пандаван" },
+            [13] = new[] { "Tymador", "Rogue", "Roublard", "Бандит" }, [14] = new[] { "Zobal", "Masqueraider", "Zobal", "Маскадер" },
+            [15] = new[] { "Steamer", "Foggernaut", "Steamer", "Паровик" }, [16] = new[] { "Selatrop", "Eliotrope", "Eliotrope", "Элиотроп" },
+            [17] = new[] { "Hipermago", "Huppermage", "Huppermage", "Гиппермаг" }, [18] = new[] { "Uginak", "Ouginak", "Ouginak", "Угинак" },
+            [20] = new[] { "Forjalanza", "Forgelance", "Forgelance", "Копейщик" },
         };
 
         private static WindowFigma _window;

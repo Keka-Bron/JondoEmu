@@ -142,19 +142,20 @@ namespace JondoFix
 
         // ─── The words ───────────────────────────────────────────────────────────────────
 
-        private static Dictionary<string, string> L(string es, string en, string fr, string pt, string de)
-            => new Dictionary<string, string> { ["es"] = es, ["en"] = en, ["fr"] = fr, ["pt"] = pt, ["de"] = de };
+        private static Dictionary<string, string> L(string es, string en, string fr, string pt, string de, string ru)
+            => new Dictionary<string, string> { ["es"] = es, ["en"] = en, ["fr"] = fr, ["pt"] = pt, ["de"] = de, ["ru"] = ru };
 
         private static readonly Dictionary<string, Dictionary<string, string>> Texts = new Dictionary<string, Dictionary<string, string>>
         {
-            ["achievements"] = L("LOGROS POR DESBLOQUEAR", "ACHIEVEMENTS TO UNLOCK", "SUCCÈS À DÉBLOQUER", "CONQUISTAS A DESBLOQUEAR", "FREIZUSCHALTENDE ERFOLGE"),
-            ["loot"] = L("BOTÍN", "LOOT", "BUTINS", "ESPÓLIOS", "BEUTE"),
+            ["achievements"] = L("LOGROS POR DESBLOQUEAR", "ACHIEVEMENTS TO UNLOCK", "SUCCÈS À DÉBLOQUER", "CONQUISTAS A DESBLOQUEAR", "FREIZUSCHALTENDE ERFOLGE", "НЕПОЛУЧЕННЫЕ ДОСТИЖЕНИЯ"),
+            ["loot"] = L("BOTÍN", "LOOT", "BUTINS", "ESPÓLIOS", "BEUTE", "ТРОФЕИ"),
             ["footer"] = L("Probabilidades con {0} de prospección, sin retos.",
                            "Chances with {0} prospecting, without challenges.",
                            "Chances avec {0} de prospection, hors challenges.",
                            "Chances com {0} de prospecção, sem desafios.",
-                           "Chancen mit {0} Beutesuche, ohne Herausforderungen."),
-            ["loading"] = L("Cargando el botín…", "Loading the loot…", "Chargement des butins…", "Carregando os espólios…", "Beute wird geladen…"),
+                           "Chancen mit {0} Beutesuche, ohne Herausforderungen.",
+                           "Вероятность при обыске {0}, без учета задач."),
+            ["loading"] = L("Cargando el botín…", "Loading the loot…", "Chargement des butins…", "Carregando os espólios…", "Beute wird geladen…", "Загрузка трофеев…"),
         };
 
         private static string T(string key, params object[] args)

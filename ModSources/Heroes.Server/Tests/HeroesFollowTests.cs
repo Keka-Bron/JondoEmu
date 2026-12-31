@@ -332,6 +332,7 @@ public sealed class HeroesFollowTests : IAsyncLifetime
     [InlineData("en")]
     [InlineData("fr")]
     [InlineData("pt")]
+    [InlineData("ru")]
     public async Task Any_player_can_ask_for_it_in_the_chat(string language)
     {
         Master.State.Language = language;

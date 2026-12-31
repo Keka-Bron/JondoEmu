@@ -174,6 +174,8 @@ namespace Jondo.Unity.Server.Managers
         {
             if (!_names.TryGetValue(theme, out var byLanguage)) return "";
             if (language != null && byLanguage.TryGetValue(language, out var name) && name.Length > 0) return name;
+            // Without its Russian text the client shows the English one.
+            if (language == "ru" && byLanguage.TryGetValue("en", out var english) && english.Length > 0) return english;
             return byLanguage.TryGetValue("es", out var spanish) ? spanish : "";
         }
 

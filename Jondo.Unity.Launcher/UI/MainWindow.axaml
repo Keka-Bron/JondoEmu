@@ -104,6 +104,12 @@
                     <TextBlock Text="PT" VerticalAlignment="Center" FontSize="11.5" />
                   </StackPanel>
                 </Button>
+                <Button x:Name="BanderaRu" Classes="seg" Click="AlPulsarIdioma" Tag="ru" MinHeight="28" ToolTip.Tip="Русский">
+                  <StackPanel Orientation="Horizontal" Spacing="7">
+                    <w:FlagIcon Code="ru" VerticalAlignment="Center" />
+                    <TextBlock Text="RU" VerticalAlignment="Center" FontSize="11.5" />
+                  </StackPanel>
+                </Button>
               </StackPanel>
             </Border>
 

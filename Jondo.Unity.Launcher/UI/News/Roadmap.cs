@@ -9,7 +9,7 @@ namespace Jondo.Unity.Launcher.UI.News
 
     /// <summary>
     /// Where the emulator is going, as the News page shows it: what has just landed, what is being
-    /// done, and what comes next. Written here, in the launcher's four languages; a release brings
+    /// done, and what comes next. Written here, in the launcher's languages; a release brings
     /// the next version of it.
     /// </summary>
     internal static class Roadmap
@@ -42,6 +42,15 @@ namespace Jondo.Unity.Launcher.UI.News
                     "Cada calabouço jogado no cliente real, chefe por chefe, do nível 200 para baixo."),
                 new RoadmapStep(RoadmapState.Next, "Janeiro 2027", "Dofus 3.8",
                     "O emulador passa para o cliente 3.8, com a sua nova classe: o Bellephone."),
+            },
+            Language.Ru => new[]
+            {
+                new RoadmapStep(RoadmapState.Done, "Ноябрь 2026", "Сезонные события",
+                    "Окно сервера открывает и закрывает Остров Вождества, Холуин, Вулканию и другие события, а с ними их лодки, подземелья и монстров."),
+                new RoadmapStep(RoadmapState.Now, "Сейчас", "Проверка подземелий",
+                    "Каждое подземелье проходится в настоящем клиенте, босс за боссом, начиная с уровня 200."),
+                new RoadmapStep(RoadmapState.Next, "Январь 2027", "Dofus 3.8",
+                    "Эмулятор переходит на клиент 3.8 с его новым классом: Bellephone."),
             },
             _ => new[]
             {

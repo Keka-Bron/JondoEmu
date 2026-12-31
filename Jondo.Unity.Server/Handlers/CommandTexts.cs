@@ -10,7 +10,7 @@ namespace Jondo.Unity.Server.Handlers
     /// Player-facing command replies. The server console stays in its diagnostic language; only
     /// text sent to the game client is selected from this catalogue.
     /// </summary>
-    internal static class CommandTexts
+    internal static partial class CommandTexts
     {
         private static readonly IReadOnlyDictionary<string, string> Es = new Dictionary<string, string>
         {
@@ -1617,6 +1617,8 @@ namespace Jondo.Unity.Server.Handlers
 
         internal static void AssertCatalogs() { }
 
+        internal static IEnumerable<string> Keys => Es.Keys;
+
         internal static string Get(string language, string key, params object[] values)
         {
             var catalog = language.Trim().ToLowerInvariant() switch
@@ -1624,9 +1626,10 @@ namespace Jondo.Unity.Server.Handlers
                 "en" => En,
                 "fr" => Fr,
                 "pt" => Pt,
+                "ru" => Ru,
                 _ => Es,
             };
-            string format = catalog[key];
+            string format = catalog.TryGetValue(key, out string? text) ? text : catalog == Ru ? En[key] : catalog[key];
             return values.Length == 0
                 ? format
                 : string.Format(CultureInfo.InvariantCulture, format, values);

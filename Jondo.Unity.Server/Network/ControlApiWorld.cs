@@ -195,6 +195,7 @@ namespace Jondo.Unity.Server.Network
                 "en" => ("A gift from the administration", "Take it from the gifts window with whichever character you like."),
                 "fr" => ("Un cadeau de l'administration", "Récupérez-le dans la fenêtre des cadeaux avec le personnage de votre choix."),
                 "pt" => ("Um presente da administração", "Pegue-o na janela de presentes com o personagem que quiser."),
+                "ru" => ("Подарок от администрации", "Заберите его в окне подарков любым персонажем."),
                 _ => ("Un regalo de la administración", "Recógelo en la ventana de regalos con el personaje que quieras."),
             };
             int id = Gifts.Grant(target.AccountId, gid, quantity, title, description);

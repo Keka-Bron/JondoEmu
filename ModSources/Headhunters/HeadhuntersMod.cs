@@ -41,7 +41,6 @@ namespace Headhunters
         private static readonly ConcurrentQueue<Action> _toUnity = new ConcurrentQueue<Action>();
 
         private static string _token = "";
-        private static string _language;
 
         /// <summary>The server's last answer about this character, and when it came.</summary>
         private static JsonElement? _status;
@@ -96,73 +95,68 @@ namespace Headhunters
 
         // ─── The words ───────────────────────────────────────────────────────────────────
 
-        private static string Language
-        {
-            get
-            {
-                if (_language != null) return _language;
-                string[] args = Environment.GetCommandLineArgs();
-                for (int i = 0; i + 1 < args.Length; i++)
-                    if (string.Equals(args[i], "--langCode", StringComparison.OrdinalIgnoreCase))
-                        return _language = args[i + 1].Trim().ToLowerInvariant();
-                return _language = "es";
-            }
-        }
+        private static string Language => JondoFix.ModLanguage.Code;
 
-        private static Dictionary<string, string> L(string es, string en, string fr)
-            => new Dictionary<string, string> { ["es"] = es, ["en"] = en, ["fr"] = fr };
+        private static Dictionary<string, string> L(string es, string en, string fr, string ru)
+            => new Dictionary<string, string> { ["es"] = es, ["en"] = en, ["fr"] = fr, ["ru"] = ru };
 
         private static readonly Dictionary<string, Dictionary<string, string>> Texts = new Dictionary<string, Dictionary<string, string>>
         {
-            ["title"] = L("Cazacabezas", "Head hunters", "Chasseurs de têtes"),
-            ["button"] = L("CAZACABEZAS", "HEAD HUNTERS", "CHASSEURS DE TÊTES"),
-            ["tab.mine"] = L("Mi caza", "My hunt", "Ma traque"),
-            ["tab.board"] = L("Tablón", "Board", "Tableau"),
-            ["off"] = L("El servidor no tiene activados los cazacabezas.", "The server has the head hunters off.", "Le serveur n'a pas activé les chasseurs de têtes."),
-            ["world"] = L("Entra en el mundo con un personaje.", "Enter the world with a character.", "Entre dans le monde avec un personnage."),
-            ["unreachable"] = L("No se puede hablar con el servidor.", "The server cannot be reached.", "Le serveur est injoignable."),
-            ["loading"] = L("Preguntando al servidor...", "Asking the server...", "Demande au serveur..."),
-            ["record"] = L("Grado {0} · {1} de honor · {2} de deshonor", "Grade {0} · {1} honour · {2} dishonour", "Grade {0} · {1} d'honneur · {2} de déshonneur"),
+            ["title"] = L("Cazacabezas", "Head hunters", "Chasseurs de têtes", "Охотники за головами"),
+            ["button"] = L("CAZACABEZAS", "HEAD HUNTERS", "CHASSEURS DE TÊTES", "ОХОТНИКИ ЗА ГОЛОВАМИ"),
+            ["tab.mine"] = L("Mi caza", "My hunt", "Ma traque", "Моя охота"),
+            ["tab.board"] = L("Tablón", "Board", "Tableau", "Доска"),
+            ["off"] = L("El servidor no tiene activados los cazacabezas.", "The server has the head hunters off.", "Le serveur n'a pas activé les chasseurs de têtes.", "Охотники за головами на этом сервере выключены."),
+            ["world"] = L("Entra en el mundo con un personaje.", "Enter the world with a character.", "Entre dans le monde avec un personnage.", "Войдите в мир персонажем."),
+            ["unreachable"] = L("No se puede hablar con el servidor.", "The server cannot be reached.", "Le serveur est injoignable.", "Сервер недоступен."),
+            ["loading"] = L("Preguntando al servidor...", "Asking the server...", "Demande au serveur...", "Запрос к серверу..."),
+            ["record"] = L("Grado {0} · {1} de honor · {2} de deshonor", "Grade {0} · {1} honour · {2} dishonour", "Grade {0} · {1} d'honneur · {2} de déshonneur", "Ранг {0} · слава: {1} · бесчестье: {2}"),
             ["purse"] = L("{0} chapeuvepés — cámbialos con Tomás Sacre (Bonta) o Ema Sacre (Brakmar), en las milicias.",
                           "{0} Strokens — trade them with Thomas Sacre (Bonta) or Emma Sacre (Brakmar), at the militias.",
-                          "{0} pévétons — échange-les avec Thomas Sacre (Bonta) ou Emma Sacre (Brâkmar), dans les milices."),
+                          "{0} pévétons — échange-les avec Thomas Sacre (Bonta) ou Emma Sacre (Brâkmar), dans les milices.",
+                          "Побезнаки: {0} — обменяйте их в ополчении у Томаса Сакре (Бонта) или Эммы Сакре (Бракмар)."),
             ["tally"] = L("Cazas: {0} · Supervivencias: {1} · Fallidas: {2} · Racha: {3}", "Kills: {0} · Survived: {1} · Failed: {2} · Streak: {3}",
-                          "Traques réussies : {0} · Survies : {1} · Échouées : {2} · Série : {3}"),
-            ["cannot.neutral"] = L("Para cazar hay que jurar lealtad a Bonta o a Brakmar.", "To hunt you must swear to Bonta or Brakmar.", "Pour traquer il faut jurer fidélité à Bonta ou Brâkmar."),
-            ["cannot.pvp"] = L("Activa tu modo JcJ para poder cazar.", "Switch your PvP on to hunt.", "Active ton mode JcJ pour traquer."),
-            ["cannot.level"] = L("Hace falta nivel 50 para cazar cabezas.", "Head hunting needs level 50.", "La traque demande le niveau 50."),
+                          "Traques réussies : {0} · Survies : {1} · Échouées : {2} · Série : {3}",
+                          "Поймано: {0} · Спаслись сами: {1} · Неудач: {2} · Подряд: {3}"),
+            ["cannot.neutral"] = L("Para cazar hay que jurar lealtad a Bonta o a Brakmar.", "To hunt you must swear to Bonta or Brakmar.", "Pour traquer il faut jurer fidélité à Bonta ou Brâkmar.", "Чтобы охотиться, нужно присягнуть Бонте или Бракмару."),
+            ["cannot.pvp"] = L("Activa tu modo JcJ para poder cazar.", "Switch your PvP on to hunt.", "Active ton mode JcJ pour traquer.", "Чтобы охотиться, включите режим PvP."),
+            ["cannot.level"] = L("Hace falta nivel 50 para cazar cabezas.", "Head hunting needs level 50.", "La traque demande le niveau 50.", "Для охоты за головами нужен уровень 50."),
             ["cannot.dishonour"] = L("Tu deshonor no te permite cazar: límpialo ganando agresiones equilibradas.", "Your dishonour bars you from hunting: clean it by winning balanced aggressions.",
-                                     "Ton déshonneur t'interdit la traque : lave-le en gagnant des agressions équilibrées."),
-            ["cannot.locked"] = L("Debes esperar {0} para otra orden.", "You must wait {0} for another order.", "Tu dois attendre {0} pour un autre ordre."),
-            ["cannot.busy"] = L("Ya tienes una orden de caza.", "You already have a hunt order.", "Tu as déjà un ordre de traque."),
-            ["cannot.target"] = L("Esa presa ya no está en el tablón.", "That prey is no longer on the board.", "Cette proie n'est plus au tableau."),
-            ["cannot.full"] = L("Esa presa ya tiene tres cazadores.", "That prey already has three hunters.", "Cette proie a déjà trois chasseurs."),
-            ["cannot.off"] = L("El servidor no tiene activados los cazacabezas.", "The server has the head hunters off.", "Le serveur n'a pas activé les chasseurs de têtes."),
-            ["noorder"] = L("No tienes ninguna orden de caza. Elige una presa en el tablón.", "You have no hunt order. Pick a prey on the board.", "Tu n'as aucun ordre de traque. Choisis une proie au tableau."),
-            ["prey"] = L("Presa: {0}, {1} nivel {2}, grado {3}", "Prey: {0}, {1} level {2}, grade {3}", "Proie : {0}, {1} niveau {2}, grade {3}"),
-            ["open"] = L("¡CAZA ABIERTA! Quedan {0}.", "HUNT OPEN! {0} left.", "TRAQUE OUVERTE ! Il reste {0}."),
-            ["seen"] = L("Vista por última vez en [{0},{1}].", "Last seen at [{0},{1}].", "Vue pour la dernière fois en [{0},{1}]."),
-            ["rest"] = L("La presa descansa: la caza podrá reabrirse en {0}.", "The prey rests: the hunt may open again in {0}.", "La proie se repose : la traque pourra rouvrir dans {0}."),
+                                     "Ton déshonneur t'interdit la traque : lave-le en gagnant des agressions équilibrées.",
+                                     "Бесчестье не позволяет вам охотиться: смойте его, побеждая в равных нападениях."),
+            ["cannot.locked"] = L("Debes esperar {0} para otra orden.", "You must wait {0} for another order.", "Tu dois attendre {0} pour un autre ordre.", "До следующего заказа нужно подождать {0}."),
+            ["cannot.busy"] = L("Ya tienes una orden de caza.", "You already have a hunt order.", "Tu as déjà un ordre de traque.", "У вас уже есть заказ."),
+            ["cannot.target"] = L("Esa presa ya no está en el tablón.", "That prey is no longer on the board.", "Cette proie n'est plus au tableau.", "Этой добычи больше нет на доске."),
+            ["cannot.full"] = L("Esa presa ya tiene tres cazadores.", "That prey already has three hunters.", "Cette proie a déjà trois chasseurs.", "За этой добычей уже идут три охотника."),
+            ["cannot.off"] = L("El servidor no tiene activados los cazacabezas.", "The server has the head hunters off.", "Le serveur n'a pas activé les chasseurs de têtes.", "Охотники за головами на этом сервере выключены."),
+            ["noorder"] = L("No tienes ninguna orden de caza. Elige una presa en el tablón.", "You have no hunt order. Pick a prey on the board.", "Tu n'as aucun ordre de traque. Choisis une proie au tableau.", "У вас нет заказа. Выберите добычу на доске."),
+            ["prey"] = L("Presa: {0}, {1} nivel {2}, grado {3}", "Prey: {0}, {1} level {2}, grade {3}", "Proie : {0}, {1} niveau {2}, grade {3}", "Добыча: {0}, {1}, уровень {2}, ранг {3}"),
+            ["open"] = L("¡CAZA ABIERTA! Quedan {0}.", "HUNT OPEN! {0} left.", "TRAQUE OUVERTE ! Il reste {0}.", "ОХОТА ОТКРЫТА! Осталось {0}."),
+            ["seen"] = L("Vista por última vez en [{0},{1}].", "Last seen at [{0},{1}].", "Vue pour la dernière fois en [{0},{1}].", "Последний раз замечена в точке [{0},{1}]."),
+            ["rest"] = L("La presa descansa: la caza podrá reabrirse en {0}.", "The prey rests: the hunt may open again in {0}.", "La proie se repose : la traque pourra rouvrir dans {0}.", "Добыча отдыхает: охота может снова открыться через {0}."),
             ["offline"] = L("La presa no está conectada. La caza se abrirá cuando entre en el mundo.", "The prey is not online. The hunt opens when they enter the world.",
-                            "La proie n'est pas connectée. La traque s'ouvrira quand elle entrera dans le monde."),
-            ["waiting"] = L("La presa está conectada: la caza se abrirá en unos segundos.", "The prey is online: the hunt opens in a few seconds.", "La proie est connectée : la traque s'ouvre dans quelques secondes."),
-            ["bounty"] = L("Recompensa: {0} chapeuvepés · La orden caduca en {1}.", "Bounty: {0} Strokens · The order runs out in {1}.", "Prime : {0} pévétons · L'ordre expire dans {1}."),
-            ["abandon"] = L("Abandonar la orden", "Give the order up", "Abandonner l'ordre"),
-            ["abandoned"] = L("Orden abandonada.", "Order given up.", "Ordre abandonné."),
+                            "La proie n'est pas connectée. La traque s'ouvrira quand elle entrera dans le monde.",
+                            "Добыча не в сети. Охота откроется, когда она войдет в мир."),
+            ["waiting"] = L("La presa está conectada: la caza se abrirá en unos segundos.", "The prey is online: the hunt opens in a few seconds.", "La proie est connectée : la traque s'ouvre dans quelques secondes.", "Добыча в сети: охота откроется через несколько секунд."),
+            ["bounty"] = L("Recompensa: {0} chapeuvepés · La orden caduca en {1}.", "Bounty: {0} Strokens · The order runs out in {1}.", "Prime : {0} pévétons · L'ordre expire dans {1}.", "Награда, побезнаки: {0} · Заказ истекает через {1}."),
+            ["abandon"] = L("Abandonar la orden", "Give the order up", "Abandonner l'ordre", "Отказаться от заказа"),
+            ["abandoned"] = L("Orden abandonada.", "Order given up.", "Ordre abandonné.", "Вы отказались от заказа."),
             ["hunted"] = L("¡Te están cazando! Durante la caza no puedes ocultar tus alas.", "You are being hunted! During the hunt you cannot fold your wings.",
-                           "On te traque ! Pendant la traque tu ne peux pas replier tes ailes."),
-            ["huntedby"] = L("Hay {0} cazacabezas tras tu cabeza.", "{0} head hunter(s) are after your head.", "{0} chasseur(s) de têtes sont après ta tête."),
-            ["refresh"] = L("Actualizar", "Refresh", "Actualiser"),
+                           "On te traque ! Pendant la traque tu ne peux pas replier tes ailes.",
+                           "На вас охотятся! Во время охоты вы не можете сложить крылья."),
+            ["huntedby"] = L("Hay {0} cazacabezas tras tu cabeza.", "{0} head hunter(s) are after your head.", "{0} chasseur(s) de têtes sont après ta tête.", "Охотников за вашей головой: {0}."),
+            ["refresh"] = L("Actualizar", "Refresh", "Actualiser", "Обновить"),
             ["empty"] = L("No hay presas a tu alcance: enemigos con el modo JcJ activo, de nivel 30 o más, desde 20 niveles por debajo del tuyo hasta 50 por encima.",
                           "No prey within reach: enemies with PvP on, level 30 or more, from 20 levels below yours to 50 above.",
-                          "Aucune proie à ta portée : ennemis en mode JcJ, niveau 30 ou plus, de 20 niveaux sous le tien à 50 au-dessus."),
-            ["row"] = L("{0} · {1} {2} · grado {3}", "{0} · {1} {2} · grade {3}", "{0} · {1} {2} · grade {3}"),
-            ["rowpay"] = L("{0} chapeuvepés · cazadores {1}/3", "{0} Strokens · hunters {1}/3", "{0} pévétons · chasseurs {1}/3"),
-            ["online"] = L("conectado", "online", "connecté"),
-            ["take"] = L("Cazar", "Hunt", "Traquer"),
-            ["taken"] = L("¡Orden de caza aceptada!", "Hunt order taken!", "Ordre de traque accepté !"),
-            ["tracker.hunter"] = L("Caza: {0} · {1} · [{2},{3}]", "Hunt: {0} · {1} · [{2},{3}]", "Traque : {0} · {1} · [{2},{3}]"),
-            ["tracker.prey"] = L("¡Te cazan! ({0})", "You are hunted! ({0})", "On te traque ! ({0})"),
+                          "Aucune proie à ta portée : ennemis en mode JcJ, niveau 30 ou plus, de 20 niveaux sous le tien à 50 au-dessus.",
+                          "Подходящей добычи нет: нужны враги с включенным PvP, уровня 30 и выше, от 20 уровней ниже вашего до 50 выше."),
+            ["row"] = L("{0} · {1} {2} · grado {3}", "{0} · {1} {2} · grade {3}", "{0} · {1} {2} · grade {3}", "{0} · {1} {2} · ранг {3}"),
+            ["rowpay"] = L("{0} chapeuvepés · cazadores {1}/3", "{0} Strokens · hunters {1}/3", "{0} pévétons · chasseurs {1}/3", "Побезнаки: {0} · охотники {1}/3"),
+            ["online"] = L("conectado", "online", "connecté", "в сети"),
+            ["take"] = L("Cazar", "Hunt", "Traquer", "Охотиться"),
+            ["taken"] = L("¡Orden de caza aceptada!", "Hunt order taken!", "Ordre de traque accepté !", "Заказ принят!"),
+            ["tracker.hunter"] = L("Caza: {0} · {1} · [{2},{3}]", "Hunt: {0} · {1} · [{2},{3}]", "Traque : {0} · {1} · [{2},{3}]", "Охота: {0} · {1} · [{2},{3}]"),
+            ["tracker.prey"] = L("¡Te cazan! ({0})", "You are hunted! ({0})", "On te traque ! ({0})", "На вас охотятся! ({0})"),
         };
 
         private static string T(string key, params object[] values)
@@ -174,20 +168,20 @@ namespace Headhunters
 
         private static readonly Dictionary<int, string[]> Classes = new Dictionary<int, string[]>
         {
-            [1] = new[] { "Feca", "Feca", "Féca" }, [2] = new[] { "Osamodas", "Osamodas", "Osamodas" },
-            [3] = new[] { "Anutrof", "Enutrof", "Enutrof" }, [4] = new[] { "Sram", "Sram", "Sram" },
-            [5] = new[] { "Xelor", "Xelor", "Xélor" }, [6] = new[] { "Zurcarák", "Ecaflip", "Ecaflip" },
-            [7] = new[] { "Aniripsa", "Eniripsa", "Eniripsa" }, [8] = new[] { "Yopuka", "Iop", "Iop" },
-            [9] = new[] { "Ocra", "Cra", "Crâ" }, [10] = new[] { "Sadida", "Sadida", "Sadida" },
-            [11] = new[] { "Sacrógrito", "Sacrier", "Sacrieur" }, [12] = new[] { "Pandawa", "Pandawa", "Pandawa" },
-            [13] = new[] { "Tymador", "Rogue", "Roublard" }, [14] = new[] { "Zobal", "Masqueraider", "Zobal" },
-            [15] = new[] { "Steamer", "Foggernaut", "Steamer" }, [16] = new[] { "Selatrop", "Eliotrope", "Eliotrope" },
-            [17] = new[] { "Hipermago", "Huppermage", "Huppermage" }, [18] = new[] { "Uginak", "Ouginak", "Ouginak" },
-            [20] = new[] { "Forjalanza", "Forgelance", "Forgelance" },
+            [1] = new[] { "Feca", "Feca", "Féca", "Кефо" }, [2] = new[] { "Osamodas", "Osamodas", "Osamodas", "Озамодас" },
+            [3] = new[] { "Anutrof", "Enutrof", "Enutrof", "Кладопат" }, [4] = new[] { "Sram", "Sram", "Sram", "Рамс" },
+            [5] = new[] { "Xelor", "Xelor", "Xélor", "Скелор" }, [6] = new[] { "Zurcarák", "Ecaflip", "Ecaflip", "Орлешка" },
+            [7] = new[] { "Aniripsa", "Eniripsa", "Eniripsa", "Анирипса" }, [8] = new[] { "Yopuka", "Iop", "Iop", "Иоп" },
+            [9] = new[] { "Ocra", "Cra", "Crâ", "Кул" }, [10] = new[] { "Sadida", "Sadida", "Sadida", "Садида" },
+            [11] = new[] { "Sacrógrito", "Sacrier", "Sacrieur", "Жертвор" }, [12] = new[] { "Pandawa", "Pandawa", "Pandawa", "Пандаван" },
+            [13] = new[] { "Tymador", "Rogue", "Roublard", "Бандит" }, [14] = new[] { "Zobal", "Masqueraider", "Zobal", "Маскадер" },
+            [15] = new[] { "Steamer", "Foggernaut", "Steamer", "Паровик" }, [16] = new[] { "Selatrop", "Eliotrope", "Eliotrope", "Элиотроп" },
+            [17] = new[] { "Hipermago", "Huppermage", "Huppermage", "Гиппермаг" }, [18] = new[] { "Uginak", "Ouginak", "Ouginak", "Угинак" },
+            [20] = new[] { "Forjalanza", "Forgelance", "Forgelance", "Копейщик" },
         };
 
         private static string ClassOf(int breed)
-            => Classes.TryGetValue(breed, out var names) ? names[Language == "fr" ? 2 : Language == "en" ? 1 : 0] : "";
+            => Classes.TryGetValue(breed, out var names) ? names[Language == "fr" ? 2 : Language == "ru" ? 3 : Language == "es" ? 0 : 1] : "";
 
         private static string Clock(int seconds)
         {

@@ -86,15 +86,15 @@ public sealed class PriceSync
     /// <summary>Carte « Dernier relevé » de la fenêtre des réglages.</summary>
     public IReadOnlyList<(string Label, string Value)> Lines(string language)
     {
-        string L(string fr, string en, string es) => language == "fr" ? fr : language == "es" ? es : en;
+        string L(string fr, string en, string es, string ru) => language == "fr" ? fr : language == "es" ? es : language == "ru" ? ru : en;
         string When(long unix) => DateTimeOffset.FromUnixTimeSeconds(unix).ToLocalTime().ToString("dd/MM HH:mm");
         var lines = new List<(string, string)>
         {
-            (L("Dernier relevé", "Last fetch", "Última consulta"), Running ? L("en cours", "running", "en curso") : state.LastSuccessUnix > 0 ? When(state.LastSuccessUnix) : L("jamais", "never", "nunca")),
-            (L("Prochain relevé", "Next fetch", "Próxima consulta"), !settings.Enabled ? L("automatique désactivé", "automatic fetch off", "consulta automática desactivada")
+            (L("Dernier relevé", "Last fetch", "Última consulta", "Последнее обновление"), Running ? L("en cours", "running", "en curso", "идет") : state.LastSuccessUnix > 0 ? When(state.LastSuccessUnix) : L("jamais", "never", "nunca", "никогда")),
+            (L("Prochain relevé", "Next fetch", "Próxima consulta", "Следующее обновление"), !settings.Enabled ? L("automatique désactivé", "automatic fetch off", "consulta automática desactivada", "автоматическое обновление выключено")
                 : When(Math.Max(state.LastSuccessUnix + settings.IntervalSeconds, state.LastFailureUnix + 600))),
         };
-        if (state.LastResult.Length > 0) lines.Add((L("Résultat", "Result", "Resultado"), state.LastResult));
+        if (state.LastResult.Length > 0) lines.Add((L("Résultat", "Result", "Resultado", "Результат"), state.LastResult));
         return lines;
     }
 

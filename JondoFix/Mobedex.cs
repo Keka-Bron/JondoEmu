@@ -28,36 +28,36 @@ namespace JondoFix
         private const int Size=28;
         private static readonly Dictionary<string,string[]> Said=new()
         {
-            // es, en, fr, pt
-            ["collection"]=new[]{"Colección", "Collection", "Collection", "Coleção"},
-            ["myteam"]=new[]{"Mi equipo", "My team", "Mon équipe", "Minha equipe"},
-            ["search"]=new[]{"Buscar por nombre o número", "Search by name or number", "Rechercher un Altéré par nom ou numéro", "Buscar por nome ou número"},
-            ["passive"]=new[]{"Pasivo", "Passive", "Passif", "Passivo"},
-            ["goals"]=new[]{"Logros", "Achievements", "Succès", "Sucessos"},
-            ["done"]=new[]{"Validado", "Completed", "Validé", "Concluído"},
-            ["todo"]=new[]{"Pendiente", "Pending", "À accomplir", "Pendente"},
-            ["source"]=new[]{"Obtención", "Obtaining", "Obtention", "Obtenção"},
-            ["removeTeam"]=new[]{"Quitar del equipo", "Remove from team", "Retirer de l’équipe", "Remover da equipe"},
-            ["addTeam"]=new[]{"Añadir al equipo", "Add to team", "Ajouter à l’équipe", "Adicionar à equipe"},
-            ["absent"]=new[]{"Fuera del inventario", "Not in bag", "Absent du sac", "Fora do inventário"},
-            ["noResult"]=new[]{"Sin resultados", "No matches", "Aucun Altéré trouvé.", "Sem resultados"},
-            ["saving"]=new[]{"Guardando…","Saving…","Enregistrement…","Salvando…"},
-            ["loading"]=new[]{"Cargando…","Loading…","Chargement…","Carregando…"},
-            ["synced"]=new[]{"Equipo sincronizado","Team synchronised","Équipe synchronisée","Equipe sincronizada"},
-            ["refused"]=new[]{"Equipo rechazado. Revisa tu inventario y termina el combate.","Team refused. Check your bag and finish your fight.","Équipe refusée. Vérifie ton sac et termine ton combat.","Equipe recusada. Verifique o inventário e termine o combate."},
-            ["offline"]=new[]{"Colección sin conexión ({0})","Collection offline ({0})","Collection hors ligne ({0})","Coleção indisponível ({0})"},
-            ["all"]=new[]{"Todos","All","Tous","Todos"},
-            ["owned"]=new[]{"En el inventario","In the bag","Dans le sac","No inventário"},
-            ["missing"]=new[]{"Por conseguir","To obtain","À obtenir","A obter"},
-            ["previous"]=new[]{"Anterior","Previous","Précédent","Anterior"},
-            ["next"]=new[]{"Siguiente","Next","Suivant","Próximo"},
-            ["today"]=new[]{"Hoy","Today","Aujourd’hui","Hoje"},
-            ["choose"]=new[]{"Elige un Alterado para ver sus hechizos.","Choose a Modster to see its spells.","Choisis un Altéré pour découvrir ses sorts.","Escolha um Alterado para ver os feitiços."},
-            ["team"]=new[]{"Equipo","Team","Équipe","Equipe"},
-            ["add"]=new[]{"Añadir","Add","Ajouter","Adicionar"},
-            ["save"]=new[]{"Guardar","Save","Enregistrer","Salvar"},
-            ["refresh"]=new[]{"Actualizar","Refresh","Actualiser","Atualizar"},
-            ["close"]=new[]{"Cerrar","Close","Fermer","Fechar"},
+            // es, en, fr, pt, ru
+            ["collection"]=new[]{"Colección", "Collection", "Collection", "Coleção", "Коллекция"},
+            ["myteam"]=new[]{"Mi equipo", "My team", "Mon équipe", "Minha equipe", "Моя команда"},
+            ["search"]=new[]{"Buscar por nombre o número", "Search by name or number", "Rechercher un Altéré par nom ou numéro", "Buscar por nome ou número", "Поиск по названию или номеру"},
+            ["passive"]=new[]{"Pasivo", "Passive", "Passif", "Passivo", "Пассивное"},
+            ["goals"]=new[]{"Logros", "Achievements", "Succès", "Sucessos", "Достижения"},
+            ["done"]=new[]{"Validado", "Completed", "Validé", "Concluído", "Выполнено"},
+            ["todo"]=new[]{"Pendiente", "Pending", "À accomplir", "Pendente", "Не выполнено"},
+            ["source"]=new[]{"Obtención", "Obtaining", "Obtention", "Obtenção", "Как получить"},
+            ["removeTeam"]=new[]{"Quitar del equipo", "Remove from team", "Retirer de l’équipe", "Remover da equipe", "Убрать из команды"},
+            ["addTeam"]=new[]{"Añadir al equipo", "Add to team", "Ajouter à l’équipe", "Adicionar à equipe", "Добавить в команду"},
+            ["absent"]=new[]{"Fuera del inventario", "Not in bag", "Absent du sac", "Fora do inventário", "Нет в сумке"},
+            ["noResult"]=new[]{"Sin resultados", "No matches", "Aucun Altéré trouvé.", "Sem resultados", "Ничего не найдено"},
+            ["saving"]=new[]{"Guardando…","Saving…","Enregistrement…","Salvando…", "Сохранение…"},
+            ["loading"]=new[]{"Cargando…","Loading…","Chargement…","Carregando…", "Загрузка…"},
+            ["synced"]=new[]{"Equipo sincronizado","Team synchronised","Équipe synchronisée","Equipe sincronizada", "Команда синхронизирована"},
+            ["refused"]=new[]{"Equipo rechazado. Revisa tu inventario y termina el combate.","Team refused. Check your bag and finish your fight.","Équipe refusée. Vérifie ton sac et termine ton combat.","Equipe recusada. Verifique o inventário e termine o combate.", "Команда отклонена. Проверьте сумку и завершите бой."},
+            ["offline"]=new[]{"Colección sin conexión ({0})","Collection offline ({0})","Collection hors ligne ({0})","Coleção indisponível ({0})", "Коллекция недоступна ({0})"},
+            ["all"]=new[]{"Todos","All","Tous","Todos", "Все"},
+            ["owned"]=new[]{"En el inventario","In the bag","Dans le sac","No inventário", "В сумке"},
+            ["missing"]=new[]{"Por conseguir","To obtain","À obtenir","A obter", "Нужно получить"},
+            ["previous"]=new[]{"Anterior","Previous","Précédent","Anterior", "Назад"},
+            ["next"]=new[]{"Siguiente","Next","Suivant","Próximo", "Далее"},
+            ["today"]=new[]{"Hoy","Today","Aujourd’hui","Hoje", "Сегодня"},
+            ["choose"]=new[]{"Elige un Alterado para ver sus hechizos.","Choose a Modster to see its spells.","Choisis un Altéré pour découvrir ses sorts.","Escolha um Alterado para ver os feitiços.", "Выберите альтера, чтобы увидеть его заклинания."},
+            ["team"]=new[]{"Equipo","Team","Équipe","Equipe", "Команда"},
+            ["add"]=new[]{"Añadir","Add","Ajouter","Adicionar", "Добавить"},
+            ["save"]=new[]{"Guardar","Save","Enregistrer","Salvar", "Сохранить"},
+            ["refresh"]=new[]{"Actualizar","Refresh","Actualiser","Atualizar", "Обновить"},
+            ["close"]=new[]{"Cerrar","Close","Fermer","Fechar", "Закрыть"},
         };
 
         private static string Language => KoliseoUi.Language ?? "en";
@@ -65,7 +65,7 @@ namespace JondoFix
         private static string L(string key)
         {
             var all=Said[key];
-            return all[Language switch { "es"=>0, "fr"=>2, "pt"=>3, _=>1 }];
+            return all[Language switch { "es"=>0, "fr"=>2, "pt"=>3, "ru"=>4, _=>1 }];
         }
 
         // A catalogue text in the client's language, or the closest it has.

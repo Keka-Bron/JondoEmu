@@ -154,7 +154,7 @@ The provider and repository are saved together in the installation's `install.js
 
 Each forge needs public releases whose links carry the same asset names and manifest as the GitHub ones.
 
-The launcher and the server window speak Spanish, English, French and Brazilian Portuguese and start in the system's language; the game's own language is chosen apart in **Settings**.
+The launcher and the server window speak Spanish, English, French, Brazilian Portuguese and Russian, as does what the server says in the game, and start in the system's language; the game's own language is chosen apart in **Settings**.
 
 ### The test account
 

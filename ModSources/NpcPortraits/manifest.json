@@ -7,7 +7,8 @@
     "es": "Añade un retrato animado del PNJ sobre su diálogo, usando su apariencia en el juego o imágenes personalizadas de UserData/JondoNpcPortraits.",
     "en": "Adds an animated NPC portrait above its dialogue, using its in-game appearance or custom images from UserData/JondoNpcPortraits.",
     "fr": "Ajoute un portrait animé du PNJ au-dessus de son dialogue, à partir de son apparence en jeu ou d'images personnalisées dans UserData/JondoNpcPortraits.",
-    "pt": "Adiciona um retrato animado do NPC acima do diálogo, usando sua aparência no jogo ou imagens personalizadas de UserData/JondoNpcPortraits."
+    "pt": "Adiciona um retrato animado do NPC acima do diálogo, usando sua aparência no jogo ou imagens personalizadas de UserData/JondoNpcPortraits.",
+    "ru": "Добавляет над диалогом анимированный портрет NPC: его вид в игре или ваши изображения из UserData/JondoNpcPortraits."
   },
   "settings": {
     "name": "NpcPortraits",
@@ -15,7 +16,8 @@
       "es": "Retratos de PNJ",
       "en": "NPC portraits",
       "fr": "Portraits des PNJ",
-      "pt": "Retratos de NPCs"
+      "pt": "Retratos de NPCs",
+      "ru": "Портреты NPC"
     }
   }
 }

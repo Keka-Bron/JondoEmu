@@ -99,12 +99,12 @@ public sealed class ClientDataTests
     }
 
     [Fact]
-    public void What_is_wrong_is_told_in_the_four_languages()
+    public void What_is_wrong_is_told_in_every_language()
     {
-        Language[] all = [Language.Es, Language.En, Language.Fr, Language.Pt];
-        Assert.Equal(4, all.Select(language => GameDataTexts.Missing(language, "Wakfu")).Distinct().Count());
-        Assert.Equal(4, all.Select(language => GameDataTexts.Failed(language, "Wakfu", "C:/x")).Distinct().Count());
-        Assert.Equal(4, all.Select(language => GameDataTexts.NotHere(language, "Wakfu")).Distinct().Count());
-        Assert.Equal(4, all.Select(language => GameDataTexts.Loading(language, "Wakfu")).Distinct().Count());
+        Language[] all = [Language.Es, Language.En, Language.Fr, Language.Pt, Language.Ru];
+        Assert.Equal(all.Length, all.Select(language => GameDataTexts.Missing(language, "Wakfu")).Distinct().Count());
+        Assert.Equal(all.Length, all.Select(language => GameDataTexts.Failed(language, "Wakfu", "C:/x")).Distinct().Count());
+        Assert.Equal(all.Length, all.Select(language => GameDataTexts.NotHere(language, "Wakfu")).Distinct().Count());
+        Assert.Equal(all.Length, all.Select(language => GameDataTexts.Loading(language, "Wakfu")).Distinct().Count());
     }
 }

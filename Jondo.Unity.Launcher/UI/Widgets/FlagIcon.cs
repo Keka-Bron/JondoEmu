@@ -61,6 +61,7 @@ namespace Jondo.Unity.Launcher.UI.Widgets
                 case "en": ReinoUnido(context, r); break;
                 case "de": Alemania(context, r); break;
                 case "pt": Brasil(context, r); break;
+                case "ru": Rusia(context, r); break;
                 // A pack the client brings some day and this does not know: a blank flag rather
                 // than another country's, which would be telling a lie.
                 default: context.FillRectangle(new SolidColorBrush(Color.FromRgb(96, 84, 70)), r); break;
@@ -93,6 +94,15 @@ namespace Jondo.Unity.Launcher.UI.Widgets
             context.FillRectangle(Brushes.Black, new Rect(0, 0, r.Width, tercio));
             context.FillRectangle(new SolidColorBrush(Color.FromRgb(221, 0, 0)), new Rect(0, tercio, r.Width, tercio));
             context.FillRectangle(new SolidColorBrush(Color.FromRgb(255, 206, 0)), new Rect(0, tercio * 2, r.Width, tercio));
+        }
+
+        /// <summary>White, blue and red, in horizontal thirds.</summary>
+        private static void Rusia(DrawingContext context, Rect r)
+        {
+            double tercio = r.Height / 3;
+            context.FillRectangle(Brushes.White, new Rect(0, 0, r.Width, tercio));
+            context.FillRectangle(new SolidColorBrush(Color.FromRgb(0, 57, 166)), new Rect(0, tercio, r.Width, tercio));
+            context.FillRectangle(new SolidColorBrush(Color.FromRgb(213, 43, 30)), new Rect(0, tercio * 2, r.Width, tercio));
         }
 
         /// <summary>

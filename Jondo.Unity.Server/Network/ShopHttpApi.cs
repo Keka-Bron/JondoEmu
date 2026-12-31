@@ -266,7 +266,7 @@ internal static class ShopHttpApi
     {
         if (!path.StartsWith(Prefix, StringComparison.Ordinal)) throw new ShopException(404, "route_not_found");
         var parts = path[Prefix.Length..].Trim('/').Split('/');
-        if (parts.Length < 4 || parts[0] is not ("fr" or "en" or "de" or "es" or "pt")
+        if (parts.Length < 4 || parts[0] is not ("fr" or "en" or "de" or "es" or "pt" or "ru")
             || parts[1] != "shops" || parts[2] != NativeShop)
             throw new ShopException(404, "shop_not_found");
         return string.Join('/', parts[3..]);

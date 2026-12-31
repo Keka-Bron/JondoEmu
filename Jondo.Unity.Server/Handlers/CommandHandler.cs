@@ -241,9 +241,9 @@ namespace Jondo.Unity.Server.Handlers
                     var names = byUsage[usage];
                     return usage switch
                     {
-                        "usage.forgegod" => normalized switch { "fr" => ".forgedieu", "en" or "pt" => ".forgegod", _ => ".forjadios" },
-                        "usage.dream" => normalized switch { "fr" => ".reve", "en" or "pt" => ".dream", _ => ".sueno" },
-                        "usage.statistics" => normalized switch { "fr" => ".statistiques", "en" or "pt" => ".statistics", _ => ".estadisticas" },
+                        "usage.forgegod" => normalized switch { "fr" => ".forgedieu", "en" or "pt" or "ru" => ".forgegod", _ => ".forjadios" },
+                        "usage.dream" => normalized switch { "fr" => ".reve", "en" or "pt" or "ru" => ".dream", _ => ".sueno" },
+                        "usage.statistics" => normalized switch { "fr" => ".statistiques", "en" or "pt" or "ru" => ".statistics", _ => ".estadisticas" },
                         _ => names[0],
                     };
                 }).OrderBy(name => name, StringComparer.OrdinalIgnoreCase).ToArray();

@@ -11,12 +11,13 @@ namespace Jondo.Unity.Launcher.UI
         En,
         Fr,
         /// <summary>Brazilian Portuguese, the variant the Dofus client's pt pack is written in.</summary>
-        Pt
+        Pt,
+        Ru
     }
 
     /// <summary>
-    /// Interface texts in the three languages of the web launcher (the i18n object of
-    /// index.html), plus the chosen language, which is remembered across sessions the way
+    /// Interface texts in the languages of the launcher (they began as the i18n object of the web
+    /// one's index.html), plus the chosen language, which is remembered across sessions the way
     /// localStorage used to.
     /// </summary>
     public sealed class LauncherTexts
@@ -74,7 +75,7 @@ namespace Jondo.Unity.Launcher.UI
         public string PermissionDenied { get; init; } = "";
 
         // The server window. The launcher does not use them, but the catalogue is a single one: that way both
-        // speak the same three languages without two tables getting out of sync.
+        // speak the same languages without two tables getting out of sync.
         public string StatPlayers { get; init; } = "";
         public string StatClients { get; init; } = "";
         public string StatFights { get; init; } = "";
@@ -394,6 +395,79 @@ namespace Jondo.Unity.Launcher.UI
                 StatWorldMaps = "Mapas",
                 StatWorldGroups = "Grupos",
                 StatWorldNpcs = "NPCs"
+            },
+            [Language.Ru] = new LauncherTexts
+            {
+                LoginTab = "ВХОД",
+                RegisterTab = "РЕГИСТРАЦИЯ",
+                UsernameLabel = "Логин",
+                PasswordLabel = "Пароль",
+                NewUsernameLabel = "Новый логин",
+                NewPasswordLabel = "Пароль",
+                NicknameLabel = "Ник",
+                ConnectButton = "ВОЙТИ И ПОДКЛЮЧИТЬСЯ",
+                CreateButton = "СОЗДАТЬ УЧЕТНУЮ ЗАПИСЬ",
+                Welcome = "ДОБРО ПОЖАЛОВАТЬ,",
+                Subscription = "★ Неограниченная подписка ★",
+                PlayButton = "ИГРАТЬ",
+                LogOutButton = "Выйти",
+                AddAccountButton = "+ ДОБАВИТЬ УЧЕТНУЮ ЗАПИСЬ",
+                TeamAccountsFormat = "★ Учетных записей в команде: {0} ★",
+                TeamTitle = "КОМАНДА ({0}/8)",
+                SelectAll = "ВЫБРАТЬ ВСЕ",
+                DeselectAll = "СНЯТЬ ВЫБОР",
+                LaunchSelected = "ЗАПУСТИТЬ ВЫБРАННЫЕ ({0})",
+                RemoveSelected = "Убрать выбранные",
+                MaxAccountsError = "В команде уже 8 учетных записей, это максимум.",
+                SelectAccountError = "Выберите хотя бы одну учетную запись.",
+                BackToTeam = "← НАЗАД К КОМАНДЕ",
+                TeamSummaryFormat = "Выбрано: {0} · в игре: {1}",
+                InGame = "В ИГРЕ",
+                StatusChecking = "ПРОВЕРКА СОСТОЯНИЯ...",
+                StatusOnline = "ИГРОВОЙ СЕРВЕР: В СЕТИ",
+                StatusOffline = "ИГРОВОЙ СЕРВЕР: НЕ В СЕТИ",
+                AccountCreatedMessage = "Учетная запись создана! Теперь вы можете войти.",
+                DialogAccept = "ОК",
+                ClientStartedMessage = "Клиент игры запущен!",
+                ClearButton = "ОЧИСТИТЬ",
+                MusicOn = "МУЗЫКА: ВКЛ.",
+                MusicOff = "МУЗЫКА: ВЫКЛ.",
+                UsernamePlaceholder = "логин",
+                NewUsernamePlaceholder = "от 3 до 32 символов",
+                NicknamePlaceholder = "Ник",
+                AutoScroll = "Автопрокрутка",
+                GenericError = "Ошибка.",
+                SessionExpiredError = "Сеанс этой учетной записи истек. Войдите в нее заново, прежде чем играть.",
+                ClientStartFailed = "Не удалось запустить клиент Dofus.",
+                AccountAlreadyRunning = "Для этой учетной записи клиент уже открыт.",
+                MaxClientsError = "Уже открыто 8 клиентов, это максимум.",
+                ClientNotFound = "Исполняемый файл клиента Dofus не найден. Укажите его кнопкой пути к клиенту.",
+                AccountCreated = "Учетная запись создана.",
+                ServidorSinResponder = "Сервер не отвечает. Дождитесь окончания запуска или откройте его заново.",
+                PermissionDenied = "У этой учетной записи нет прав на это действие.",
+                StatPlayers = "Игроки",
+                StatClients = "Клиенты",
+                StatFights = "Бои",
+                StatMaps = "Карты",
+                StatMemory = "Память",
+                StatUptime = "Время работы",
+                StopServer = "ОСТАНОВИТЬ СЕРВЕР",
+                ServerSettingsButton = "НАСТРОЙКИ",
+                StopServerConfirm = "Остановить сервер?",
+                StopServerWithPlayers = "Игроков в сети: {0}. Их соединение будет разорвано.\n\nОстановить сервер?",
+                GroupWorld = "МИР",
+                GroupNetwork = "СЕТЬ",
+                GroupMachine = "КОМПЬЮТЕР",
+                GroupLoaded = "ЗАГРУЖЕНО",
+                StatInWorld = "На карте",
+                StatSent = "Отправлено",
+                StatReceived = "Получено",
+                StatRate = "Сейчас",
+                StatCpu = "Процессор",
+                StatThreads = "Потоки",
+                StatWorldMaps = "Карты",
+                StatWorldGroups = "Группы",
+                StatWorldNpcs = "NPC"
             }
         };
 
@@ -406,6 +480,7 @@ namespace Jondo.Unity.Launcher.UI
             Language.En => "en",
             Language.Fr => "fr",
             Language.Pt => "pt",
+            Language.Ru => "ru",
             _ => "es"
         };
 
@@ -415,6 +490,7 @@ namespace Jondo.Unity.Launcher.UI
             "en" => Language.En,
             "fr" => Language.Fr,
             "pt" => Language.Pt,
+            "ru" => Language.Ru,
             _ => Language.Es
         };
 

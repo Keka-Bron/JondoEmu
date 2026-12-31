@@ -501,12 +501,12 @@ public sealed class WebApiFlowTests : IDisposable
 #endif
         // The mods of one game, and what is only for Wakfu: here it is not running.
         foreach (string game in new[] { GameVersion.Compiled.Key, "flash", "wakfu" })
-            Assert.Equal(200, (await Call("GET", "admin/mods?game=" + game, token)).Status);
-        Assert.DoesNotContain("\"ascension\"", (await Call("GET", "admin/mods?game=wakfu", token)).Body.ToString());
-        Assert.Equal(404, (await Call("GET", "admin/mods?game=tetris", token)).Status);
+            Assert.Equal(200, (await Call("GET", "admin/mods", token, query: "game=" + game)).Status);
+        Assert.DoesNotContain("\"ascension\"", (await Call("GET", "admin/mods", token, query: "game=wakfu")).Body.ToString());
+        Assert.Equal(404, (await Call("GET", "admin/mods", token, query: "game=tetris")).Status);
         Assert.Equal(0, (await Call("GET", "admin/challenges", token)).Body.GetProperty("territories").GetArrayLength());
         Assert.Equal(404, (await Call("POST", "admin/challenges", token, new { territory = 1, challenge = 1 })).Status);
-        Assert.Equal(409, (await Call("POST", $"admin/accounts/{_account}/gift?game=wakfu", token, new { item = "24029" })).Status);
+        Assert.Equal(409, (await Call("POST", $"admin/accounts/{_account}/gift", token, new { item = "24029" }, query: "game=wakfu")).Status);
         Assert.Equal(404, (await Call("POST", $"admin/accounts/{_account}/gift", token, new { item = "24029" })).Status);
 
         // Refused before anything is written.
@@ -516,7 +516,7 @@ public sealed class WebApiFlowTests : IDisposable
 
         Sql("UPDATE Accounts SET Role = 1 WHERE Id = $id;");
         Assert.Equal(403, (await Call("GET", "admin/metrics", token)).Status);
-        Assert.Equal(403, (await Call("POST", $"admin/accounts/{_account}/gift?game=wakfu", token, new { item = "24029" })).Status);
+        Assert.Equal(403, (await Call("POST", $"admin/accounts/{_account}/gift", token, new { item = "24029" }, query: "game=wakfu")).Status);
         Assert.Equal(403, (await Call("GET", "admin/challenges", token)).Status);
     }
 }

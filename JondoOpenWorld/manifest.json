@@ -7,7 +7,8 @@
     "es": "Muestra los mapas vecinos y sus personajes alrededor del mapa actual y amplía la vista de la cámara. Modo experimental, activable con F9; Ctrl+F9 cambia el modo de visualización.",
     "en": "Displays neighbouring maps and their characters around the current map and expands the camera view. Experimental mode, toggled with F9; Ctrl+F9 changes the display mode.",
     "fr": "Affiche les cartes voisines et leurs personnages autour de la carte actuelle et élargit la vue de la caméra. Mode expérimental, activable avec F9 ; Ctrl+F9 change le mode d'affichage.",
-    "pt": "Exibe os mapas vizinhos e seus personagens ao redor do mapa atual e amplia a visão da câmera. Modo experimental, ativado com F9; Ctrl+F9 muda o modo de exibição."
+    "pt": "Exibe os mapas vizinhos e seus personagens ao redor do mapa atual e amplia a visão da câmera. Modo experimental, ativado com F9; Ctrl+F9 muda o modo de exibição.",
+    "ru": "Показывает соседние карты и их персонажей вокруг текущей карты и расширяет обзор камеры. Экспериментальный режим, включается клавишей F9; Ctrl+F9 меняет способ отображения."
   },
   "settings": {
     "name": "JondoOpenWorld",
@@ -15,7 +16,8 @@
       "es": "Mundo abierto (experimental)",
       "en": "Open world (experimental)",
       "fr": "Monde ouvert (expérimental)",
-      "pt": "Mundo aberto (experimental)"
+      "pt": "Mundo aberto (experimental)",
+      "ru": "Открытый мир (экспериментально)"
     }
   }
 }

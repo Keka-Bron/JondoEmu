@@ -81,6 +81,9 @@ namespace JondoFix
                     ["pt"] = "Não existe fora de Jondo: nenhum banco a reconhece, nenhum mercador "
                            + "a recusa. Cunhada por Keka Bron, DragonLord e Lux numa forja que não "
                            + "consta em nenhum mapa.",
+                    ["ru"] = "Вне Jondo ее не существует: ни один банк ее не признает, ни один "
+                           + "торговец от нее не откажется. Отчеканили Keka Bron, DragonLord и "
+                           + "Lux в кузнице, которой нет ни на одной карте.",
                 },
             },
         };
@@ -1538,7 +1541,7 @@ namespace JondoFix
                 if (__instance == null ||
                     !JondoRenames.ById.TryGetValue(__instance.id, out var renamed)) return;
 
-                string texto = renamed.DescriptionFor(JondoLanguage.Current);
+                string texto = renamed.DescriptionFor(ModLanguage.Code);
                 if (!string.IsNullOrEmpty(texto)) __result = texto;
             }
             catch (Exception ex)
@@ -1575,7 +1578,7 @@ namespace JondoFix
 
                 if (JondoRenames.ByDescriptionKey.TryGetValue(key, out var renamed))
                 {
-                    string texto = renamed.DescriptionFor(JondoLanguage.Current);
+                    string texto = renamed.DescriptionFor(ModLanguage.Code);
                     if (!string.IsNullOrEmpty(texto)) localization = texto;
                 }
             }

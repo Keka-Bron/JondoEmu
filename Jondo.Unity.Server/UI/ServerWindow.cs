@@ -232,9 +232,9 @@ internal sealed class ServerWindow : Window
         }
 
         var bottom = new StackPanel { Spacing = 14, Margin = new Thickness(18, 0, 18, 20) };
-        // Two by two: the four of them in a row are wider than the column.
-        var flags = new Grid { ColumnDefinitions = new ColumnDefinitions("*,8,*"), RowDefinitions = new RowDefinitions("Auto,8,Auto") };
-        foreach (var language in new[] { Language.Es, Language.En, Language.Fr, Language.Pt })
+        // Two to a line: all of them in a row are wider than the column.
+        var flags = new Grid { ColumnDefinitions = new ColumnDefinitions("*,8,*"), RowDefinitions = new RowDefinitions("Auto,8,Auto,8,Auto") };
+        foreach (var language in new[] { Language.Es, Language.En, Language.Fr, Language.Pt, Language.Ru })
         {
             var selected = language;
             var code = LauncherTexts.Code(language);
@@ -370,7 +370,8 @@ internal sealed class ServerWindow : Window
         _state.Foreground = ServerTheme.Brush(failed ? LauncherPalette.Red : ready && !_isShuttingDown() ? LauncherPalette.OnlineGreen : LauncherPalette.Warning);
         _dot.Online = ready && !failed && !_isShuttingDown();
         var up = DateTime.Now - _started;
-        _uptime.Text = string.Format(T("Uptime"), up.TotalHours >= 1 ? $"{(int)up.TotalHours} h {up.Minutes:00} min" : $"{up.Minutes} min {up.Seconds:00} s");
+        string h = ServerSettingsTexts.Unit(_language, "h"), min = ServerSettingsTexts.Unit(_language, "min"), s = ServerSettingsTexts.Unit(_language, "s");
+        _uptime.Text = string.Format(T("Uptime"), up.TotalHours >= 1 ? $"{(int)up.TotalHours} {h} {up.Minutes:00} {min}" : $"{up.Minutes} {min} {up.Seconds:00} {s}");
         int players;
         try { players = _services.Players().Count(p => !p.Simulated); } catch { players = 0; }
         _playerCount.Text = string.Format(T("PlayersCount"), players);

@@ -31,12 +31,12 @@ namespace JondoFix
             if (texts == null) return;
             var loc = LocalizedStringUtilities.s_localizationAccessor;
             if (loc?.m_integerKeyCache == null) return;
-            string language = LocalizedStringUtilities.SelectedLocale?.Split('-')[0] ?? "fr";
+            string language = ModLanguage.Code;
             foreach (var pair in texts)
             {
                 var key = 100000000 + pair.Key;
                 if (loc.m_integerKeyCache.TryGetValue(key, out _)) continue;
-                string text = pair.Value.TryGetValue(language, out var local) ? local : pair.Value["fr"];
+                string text = pair.Value.TryGetValue(language, out var local) || language == "ru" && pair.Value.TryGetValue("en", out local) ? local : pair.Value["fr"];
                 loc.m_integerKeyCache.TryAdd(key, text);
             }
         }

@@ -38,10 +38,15 @@ public sealed class LanguageFlagsTests
     [InlineData(1100, "Pt")]
     [InlineData(1280, "Pt")]
     [InlineData(1600, "Pt")]
+    [InlineData(1100, "Ru")]
+    [InlineData(1280, "Ru")]
+    [InlineData(1600, "Ru")]
     [InlineData(1100, "Es", "Verdana")]
     [InlineData(1100, "En", "Verdana")]
     [InlineData(1100, "Fr", "Verdana")]
     [InlineData(1100, "Pt", "Verdana")]
+    [InlineData(1100, "Ru", "Verdana")]
+    [InlineData(1280, "Ru", "Verdana")]
     [InlineData(1280, "Fr", "Verdana")]
     [InlineData(1600, "Fr", "Verdana")]
     public void The_flags_are_in_the_top_bar_and_fit(int width, string language, string? letters = null)
@@ -61,7 +66,7 @@ public sealed class LanguageFlagsTests
             var flags = window.GetControl<Border>("Banderas");
             Assert.True(flags.IsEffectivelyVisible);
             var icons = flags.GetVisualDescendants().OfType<FlagIcon>().ToArray();
-            Assert.Equal(["es", "en", "fr", "pt"], icons.Select(icon => icon.Code));
+            Assert.Equal(["es", "en", "fr", "pt", "ru"], icons.Select(icon => icon.Code));
             Assert.All(icons, icon => Assert.True(icon.IsEffectivelyVisible && icon.Bounds.Width >= 20));
             Fits(window, width);
             // Font widths differ between systems: the version may make way at 1280 but remains in the tooltip.
@@ -79,6 +84,8 @@ public sealed class LanguageFlagsTests
     /// <summary>The name of the active server beside its status, when there are several, and the version when there is room for it.</summary>
     [AvaloniaTheory]
     [InlineData(1100, "Pt")]
+    [InlineData(1100, "Ru")]
+    [InlineData(1280, "Ru")]
     [InlineData(1240, "Fr")]
     [InlineData(1280, "Pt")]
     [InlineData(1600, "Pt")]
@@ -114,7 +121,7 @@ public sealed class LanguageFlagsTests
         try
         {
             window.HablarDeMentira(Language.Es);
-            foreach (var (flag, word) in new[] { ("BanderaPt", "Configurações"), ("BanderaFr", "Options"), ("BanderaEn", "Settings"), ("BanderaEs", "Ajustes") })
+            foreach (var (flag, word) in new[] { ("BanderaRu", "Настройки"), ("BanderaPt", "Configurações"), ("BanderaFr", "Options"), ("BanderaEn", "Settings"), ("BanderaEs", "Ajustes") })
             {
                 window.GetControl<Button>(flag).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 Assert.Equal(word, window.GetControl<TextBlock>("TextoSeccionAjustes").Text);

@@ -41,11 +41,11 @@ internal static class ServerNames
         {
             ServerId.Ombre => lang switch
             {
-                "en" => "Shadow", "es" or "pt" => "Sombra", "de" => "Schatten", _ => "Ombre"
+                "en" => "Shadow", "es" or "pt" => "Sombra", "ru" => "Тень", "de" => "Schatten", _ => "Ombre"
             },
             ServerId.Tournois => lang switch
             {
-                "en" or "de" => "Tournaments", "es" => "Torneos", "pt" => "Torneios", _ => "Tournois"
+                "en" or "de" => "Tournaments", "es" => "Torneos", "pt" => "Torneios", "ru" => "Турниры", _ => "Tournois"
             },
             ServerId.TalKasha => "Tal Kasha",
             ServerId.Imagiro => "Imagiro",

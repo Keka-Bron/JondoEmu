@@ -97,7 +97,7 @@ namespace Jondo.Unity.Launcher.UI
         private bool _rellenandoIdiomas;
 
         /// <summary>The languages the launcher itself speaks, in the order its dropdown lists them.</summary>
-        private static readonly Language[] IdiomasDelLanzador = { Language.Es, Language.En, Language.Fr, Language.Pt };
+        private static readonly Language[] IdiomasDelLanzador = { Language.Es, Language.En, Language.Fr, Language.Pt, Language.Ru };
 
         /// <summary>Whoever draws the portraits, taking them from the Dofus client's bones.</summary>
         /// <remarks>
@@ -1393,6 +1393,7 @@ namespace Jondo.Unity.Launcher.UI
                     Language.En => "The server mods differ from your installed kit. Heroes and other session-backed features are disabled. Update to the matching kit from the server operator, then relaunch.",
                     Language.Fr => "Les mods du serveur diffèrent de votre kit installé. Le mode Héros et les autres fonctions liées à la session sont désactivés. Installez le kit correspondant fourni par le serveur, puis relancez le jeu.",
                     Language.Pt => "Os mods do servidor diferem do kit instalado. Heróis e outros recursos de sessão estão desativados. Atualize para o kit correspondente do servidor e reinicie o jogo.",
+                    Language.Ru => "Моды сервера отличаются от установленного набора. Герои и другие функции, связанные с сеансом, отключены. Установите набор, который предлагает владелец сервера, и запустите игру снова.",
                     _ => "Los mods del servidor no coinciden con el kit instalado. Héroes y otras funciones de sesión están desactivados. Instala el kit correspondiente del servidor y vuelve a iniciar el juego."
                 }, Tono.Atencion);
 
@@ -1427,6 +1428,10 @@ namespace Jondo.Unity.Launcher.UI
                     Title: "Aprovar mods do servidor",
                     Description: "Ao aprovar estes mods, você permite que o servidor {0} execute código no seu computador com as permissões da sua conta no sistema operacional, incluindo ler as sessões salvas por este inicializador. Enquanto eles rodam, a sessão de jogo não é passada aos mods do cliente. Confira a impressão digital com o responsável pelo servidor antes de aprovar.",
                     Fingerprint: "Impressão digital do manifesto", Approve: "Confiar e jogar", Cancel: "Cancelar"),
+                Language.Ru => (
+                    Title: "Разрешить моды сервера",
+                    Description: "Разрешив эти моды, вы позволяете серверу {0} выполнять код на вашем компьютере с правами вашей учетной записи в системе, в том числе читать сеансы, сохраненные этим лаунчером. Пока они работают, игровой сеанс не передается модам клиента. Прежде чем разрешить, сверьте отпечаток с владельцем сервера.",
+                    Fingerprint: "Отпечаток манифеста", Approve: "Доверять и играть", Cancel: "Отмена"),
                 _ => (
                     Title: "Aprobar mods del servidor",
                     Description: "Al aprobar estos mods, permites que el servidor {0} ejecute código en tu ordenador con los permisos de tu cuenta del sistema operativo, incluida la lectura de las sesiones que guarda este lanzador. Mientras se ejecutan, la sesión de juego no se entrega a los mods del cliente. Verifica la huella con el responsable del servidor antes de aprobar.",

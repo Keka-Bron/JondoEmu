@@ -126,14 +126,14 @@ public sealed class DynamicEconomyPlugin : IPlugin, IDisposable
     public IReadOnlyList<(string Label, string Value)> StatusLines(string group, string language)
     {
         if (group == "prices") return priceSync?.Lines(language) ?? [];
-        string L(string fr, string en, string es) => language == "fr" ? fr : language == "es" ? es : en;
-        var culture = System.Globalization.CultureInfo.GetCultureInfo(language == "fr" ? "fr-FR" : language == "es" ? "es-ES" : "en-GB");
+        string L(string fr, string en, string es, string ru) => language == "fr" ? fr : language == "es" ? es : language == "ru" ? ru : en;
+        var culture = System.Globalization.CultureInfo.GetCultureInfo(language == "fr" ? "fr-FR" : language == "es" ? "es-ES" : language == "ru" ? "ru-RU" : "en-GB");
         string N(long n) => n.ToString("N0", culture);
         // Un hôtel : objets prévus et annonces du mod (en-tête de son onglet).
         if (group.StartsWith("house.", StringComparison.Ordinal) && int.TryParse(group[6..], out int house))
             return house == 1262
-                ? [(L("Objets", "Items", "Objetos"), equipmentFamilies == null ? "—" : N(equipmentFamilies.ItemCount)), (L("Jets en vente", "Rolls on sale", "Tiradas en venta"), equipmentFamilies == null ? "—" : N(equipmentFamilies.ListingCount))]
-                : [(L("Objets", "Items", "Objetos"), catalogBootstrap == null ? "—" : N(catalogBootstrap.Items(house))), (L("Annonces", "Listings", "Anuncios"), catalogBootstrap == null ? "—" : N(catalogBootstrap.Listings(house)))];
+                ? [(L("Objets", "Items", "Objetos", "Предметы"), equipmentFamilies == null ? "—" : N(equipmentFamilies.ItemCount)), (L("Jets en vente", "Rolls on sale", "Tiradas en venta", "Роллы в продаже"), equipmentFamilies == null ? "—" : N(equipmentFamilies.ListingCount))]
+                : [(L("Objets", "Items", "Objetos", "Предметы"), catalogBootstrap == null ? "—" : N(catalogBootstrap.Items(house))), (L("Annonces", "Listings", "Anuncios", "Лоты"), catalogBootstrap == null ? "—" : N(catalogBootstrap.Listings(house)))];
         if (group != "general") return [];
         int[] lotHouses = { 1261, 1263, 1264, 1265, 1266, 1267 };
         int managed = (config.CatalogBootstrapEnabled ? lotHouses.Count(h => config.Catalog.Sells(h)) : 0) + (config.EquipmentFamilies.Enabled ? 1 : 0);
@@ -141,14 +141,14 @@ public sealed class DynamicEconomyPlugin : IPlugin, IDisposable
         var sim = config.EquipmentFamilies.Simulator;
         return
         [
-            (L("Hôtels de vente gérés", "Marketplaces managed", "Mercadillos gestionados"), $"{managed} / 7"),
-            (L("Annonces", "Listings", "Anuncios"), N(lots + (equipmentFamilies?.ListingCount ?? 0))),
-            (L("Équipements", "Equipment", "Equipamiento"), equipmentFamilies == null ? "—" : N(equipmentFamilies.ListingCount)),
-            (L("Prix de référence", "Reference prices", "Precios de referencia"), catalogBootstrap == null ? "—" : N(catalogBootstrap.ReferencePrices.Count)),
-            (L("Vendeur du marché", "Market seller", "Vendedor del mercado"), state.SellerName),
-            (L("Derniers prix", "Latest prices", "Últimos precios"), priceSync?.Status ?? "—"),
-            (L("Simulateur FM", "Smithmagic simulator", "Simulador de forjamagia"), sim == null ? "—" : $"{sim.Version} · {L("profils actifs", "active profiles", "perfiles activos")} {sim.Profiles.Length - 1 + sim.CustomProfiles.Length}"),
-            (L("Dernier cycle", "Last cycle", "Último ciclo"), catalogBootstrap?.Status ?? "—"),
+            (L("Hôtels de vente gérés", "Marketplaces managed", "Mercadillos gestionados", "Рынков под управлением"), $"{managed} / 7"),
+            (L("Annonces", "Listings", "Anuncios", "Лоты"), N(lots + (equipmentFamilies?.ListingCount ?? 0))),
+            (L("Équipements", "Equipment", "Equipamiento", "Снаряжение"), equipmentFamilies == null ? "—" : N(equipmentFamilies.ListingCount)),
+            (L("Prix de référence", "Reference prices", "Precios de referencia", "Справочные цены"), catalogBootstrap == null ? "—" : N(catalogBootstrap.ReferencePrices.Count)),
+            (L("Vendeur du marché", "Market seller", "Vendedor del mercado", "Продавец рынка"), state.SellerName),
+            (L("Derniers prix", "Latest prices", "Últimos precios", "Последние цены"), priceSync?.Status ?? "—"),
+            (L("Simulateur FM", "Smithmagic simulator", "Simulador de forjamagia", "Симулятор кузнечной магии"), sim == null ? "—" : $"{sim.Version} · {L("profils actifs", "active profiles", "perfiles activos", "активных профилей:")} {sim.Profiles.Length - 1 + sim.CustomProfiles.Length}"),
+            (L("Dernier cycle", "Last cycle", "Último ciclo", "Последний цикл"), catalogBootstrap?.Status ?? "—"),
         ];
     }
 

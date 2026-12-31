@@ -36,6 +36,7 @@ public sealed class ServerDesktopTests
     [InlineData(Language.En)]
     [InlineData(Language.Fr)]
     [InlineData(Language.Pt)]
+    [InlineData(Language.Ru)]
     public void Settings_render_and_edit_without_changing_running_rules(Language language)
     {
         var running = new ServerSettings { ExperienceBonusPercent = 20 };

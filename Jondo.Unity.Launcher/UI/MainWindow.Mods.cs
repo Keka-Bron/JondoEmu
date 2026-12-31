@@ -31,8 +31,8 @@ public sealed partial class MainWindow
 
     private void RenderMods()
     {
-        TextoSeccionMods.Text = "Mods";
-        TituloMods.Text = "Mods";
+        TextoSeccionMods.Text = ModsText.Title(_idioma);
+        TituloMods.Text = ModsText.Title(_idioma);
         IntroMods.Text = ModsText.Intro(_idioma);
         ModsVacios.Text = ModsText.Empty(_idioma);
         ModsVacios.IsVisible = _downloadedMods.Count == 0;
@@ -82,11 +82,13 @@ public sealed partial class MainWindow
 
 internal static class ModsText
 {
+    internal static string Title(Language language) => language == Language.Ru ? "Моды" : "Mods";
     internal static string Intro(Language language) => language switch
     {
         Language.En => "Downloaded mods and their status on the selected server.",
         Language.Fr => "Mods téléchargés et leur état sur le serveur sélectionné.",
         Language.Pt => "Mods baixados e seu estado no servidor selecionado.",
+        Language.Ru => "Скачанные моды и их состояние на выбранном сервере.",
         _ => "Mods descargados y su estado en el servidor seleccionado.",
     };
     internal static string Empty(Language language) => language switch
@@ -94,6 +96,7 @@ internal static class ModsText
         Language.En => "No downloaded mods.",
         Language.Fr => "Aucun mod téléchargé.",
         Language.Pt => "Nenhum mod baixado.",
+        Language.Ru => "Скачанных модов нет.",
         _ => "No hay mods descargados.",
     };
     internal static string NoDescription(Language language) => language switch
@@ -101,6 +104,7 @@ internal static class ModsText
         Language.En => "Description unavailable.",
         Language.Fr => "Description indisponible.",
         Language.Pt => "Descrição indisponível.",
+        Language.Ru => "Описание недоступно.",
         _ => "Descripción no disponible.",
     };
     internal static string State(Language language, bool? active) => (language, active) switch
@@ -112,8 +116,11 @@ internal static class ModsText
         (Language.Fr, false) => "Serveur : inactif",
         (Language.Fr, null) => "Serveur : inconnu",
         (Language.Pt, true) => "Servidor: ativo",
+        (Language.Ru, true) => "Сервер: включен",
         (Language.Pt, false) => "Servidor: inativo",
+        (Language.Ru, false) => "Сервер: выключен",
         (Language.Pt, null) => "Servidor: desconhecido",
+        (Language.Ru, null) => "Сервер: неизвестно",
         (_, true) => "Servidor: activo",
         (_, false) => "Servidor: inactivo",
         _ => "Servidor: desconocido",

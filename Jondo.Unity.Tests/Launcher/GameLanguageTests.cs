@@ -40,16 +40,16 @@ namespace Jondo.Unity.Tests.Launcher
         [Fact]
         public void The_packs_on_disk_are_listed_known_ones_first()
         {
-            Packs("pt.bin", "it.bin", "de.bin", "en.bin", "es.bin", "fr.bin", "notes.txt", "bad name.bin");
+            Packs("pt.bin", "ru.bin", "it.bin", "de.bin", "en.bin", "es.bin", "fr.bin", "notes.txt", "bad name.bin");
 
-            Assert.Equal(new[] { "es", "en", "fr", "de", "pt", "it" }, GameLanguages.Available(Client));
+            Assert.Equal(new[] { "es", "en", "fr", "de", "pt", "ru", "it" }, GameLanguages.Available(Client));
         }
 
         [Fact]
-        public void Without_a_client_the_five_of_3_6_are_offered()
+        public void Without_a_client_the_known_ones_are_offered()
         {
-            Assert.Equal(new[] { "es", "en", "fr", "de", "pt" }, GameLanguages.Available(""));
-            Assert.Equal(new[] { "es", "en", "fr", "de", "pt" }, GameLanguages.Available(Client));
+            Assert.Equal(new[] { "es", "en", "fr", "de", "pt", "ru" }, GameLanguages.Available(""));
+            Assert.Equal(new[] { "es", "en", "fr", "de", "pt", "ru" }, GameLanguages.Available(Client));
         }
 
         [Fact]
@@ -70,10 +70,21 @@ namespace Jondo.Unity.Tests.Launcher
         }
 
         [Fact]
+        public void A_client_without_the_launcher_s_language_starts_in_English()
+        {
+            Packs("es.bin", "en.bin", "fr.bin", "de.bin", "pt.bin");
+            Assert.Equal("en", GameLanguages.ForLaunch(Language.Ru, "", Client));
+
+            Packs("ru.bin");
+            Assert.Equal("ru", GameLanguages.ForLaunch(Language.Ru, "", Client));
+        }
+
+        [Fact]
         public void Unknown_codes_are_named_by_their_code()
         {
             Assert.Equal("Deutsch", GameLanguages.NameOf("de"));
             Assert.Equal("Português (Brasil)", GameLanguages.NameOf("pt"));
+            Assert.Equal("Русский", GameLanguages.NameOf("ru"));
             Assert.Equal("IT", GameLanguages.NameOf("it"));
         }
     }

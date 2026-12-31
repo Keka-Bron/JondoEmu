@@ -311,6 +311,7 @@ public sealed class AccountServicesWindowTests
     [InlineData(Language.En)]
     [InlineData(Language.Es)]
     [InlineData(Language.Pt)]
+    [InlineData(Language.Ru)]
     public async Task The_production_theme_renders_the_confirmation_and_actions_at_the_minimum_size(Language language)
     {
         var fixture = new ServiceFixture();

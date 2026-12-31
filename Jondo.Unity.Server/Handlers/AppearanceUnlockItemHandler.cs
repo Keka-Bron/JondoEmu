@@ -37,6 +37,7 @@ namespace Jondo.Unity.Server.Handlers
                     "fr" => "Cette apparence est déjà débloquée sur ton compte. Retrouve-la dans Apparences. Ton objet est conservé.",
                     "es" => "Esta apariencia ya está desbloqueada en tu cuenta. Búscala en Apariencias. Conservas el objeto.",
                     "pt" => "Esta aparência já foi desbloqueada na sua conta. Confira em Aparências. O item foi mantido.",
+                    "ru" => "Этот облик уже открыт на вашей учетной записи. Загляните в раздел обликов. Предмет остался у вас.",
                     "de" => "Dieses Aussehen ist für dein Konto bereits freigeschaltet. Der Gegenstand bleibt im Inventar.",
                     _ => "This appearance is already unlocked on your account. Check Appearances. Your item was kept."
                 }));

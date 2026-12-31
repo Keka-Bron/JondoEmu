@@ -5,7 +5,8 @@
     "es": "Añade órdenes de caza PvP contra personajes de la ciudad rival, con objetivos, recompensas y descansos entre cazas.",
     "en": "Adds PvP hunt orders against characters from the rival city, with targets, rewards and breaks between hunts.",
     "fr": "Ajoute des ordres de traque PvP contre les personnages de la cité rivale, avec des cibles, des récompenses et un délai entre les traques.",
-    "pt": "Adiciona ordens de caça PvP contra personagens da cidade rival, com alvos, recompensas e intervalos entre caçadas."
+    "pt": "Adiciona ordens de caça PvP contra personagens da cidade rival, com alvos, recompensas e intervalos entre caçadas.",
+    "ru": "Добавляет заказы на охоту PvP на персонажей вражеского города: с целями, наградами и перерывами между охотами."
   },
   "version": "1.0.0",
   "serverApiVersion": 2,
@@ -17,7 +18,8 @@
       "es": "Cazacabezas",
       "en": "Headhunters",
       "fr": "Chasseurs de têtes",
-      "pt": "Caçadores de cabeças"
+      "pt": "Caçadores de cabeças",
+      "ru": "Охотники за головами"
     },
     "fields": [
       {
@@ -28,13 +30,15 @@
           "es": "Órdenes de caza",
           "en": "Hunt orders",
           "fr": "Ordres de traque",
-          "pt": "Ordens de caça"
+          "pt": "Ordens de caça",
+          "ru": "Заказы на охоту"
         },
         "hint": {
           "es": "Órdenes de caza contra la otra ciudad (F7).",
           "en": "Hunt orders on the other city (F7).",
           "fr": "Des ordres de traque contre l’autre cité (F7).",
-          "pt": "Ordens de caça contra a outra cidade (F7)."
+          "pt": "Ordens de caça contra a outra cidade (F7).",
+          "ru": "Заказы на охоту на жителей другого города (F7)."
         }
       },
       {
@@ -49,7 +53,8 @@
           "es": "Minutos de una caza",
           "en": "Minutes of a hunt",
           "fr": "Minutes d’une traque",
-          "pt": "Minutos de uma caça"
+          "pt": "Minutos de uma caça",
+          "ru": "Длительность охоты в минутах"
         }
       },
       {
@@ -64,7 +69,8 @@
           "es": "Minutos de descanso entre cazas",
           "en": "Minutes of respite between hunts",
           "fr": "Minutes de répit entre traques",
-          "pt": "Minutos de descanso entre caças"
+          "pt": "Minutos de descanso entre caças",
+          "ru": "Перерыв между охотами в минутах"
         }
       }
     ]

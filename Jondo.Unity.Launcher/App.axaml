@@ -126,14 +126,6 @@
       <Setter Property="HorizontalAlignment" Value="Left" />
     </Style>
 
-    <!-- The flags of the top bar once installed: no letters, each names its language in its tip. -->
-    <Style Selector="Border.segment.solo Button.seg">
-      <Setter Property="Padding" Value="8,0" />
-    </Style>
-    <Style Selector="Border.segment.solo Button.seg TextBlock">
-      <Setter Property="IsVisible" Value="False" />
-    </Style>
-
     <!-- A little state label: EN JUEGO, EN CURSO, HECHO. -->
     <Style Selector="Border.pill">
       <Setter Property="CornerRadius" Value="20" />
@@ -364,6 +356,13 @@
       <Setter Property="FontWeight" Value="SemiBold" />
       <Setter Property="VerticalContentAlignment" Value="Center" />
       <Setter Property="HorizontalContentAlignment" Value="Center" />
+    </Style>
+    <!-- The flags of the top bar once installed: no letters, each names its language in its tip. After the general one: the last style wins. -->
+    <Style Selector="Border.segment.solo Button.seg">
+      <Setter Property="Padding" Value="8,0" />
+    </Style>
+    <Style Selector="Border.segment.solo Button.seg TextBlock">
+      <Setter Property="IsVisible" Value="False" />
     </Style>
     <Style Selector="Button.seg /template/ ContentPresenter">
       <Setter Property="Background" Value="Transparent" />

@@ -29,6 +29,7 @@ internal sealed class ModSettingsDialog : Window
         Language.En => text?.En ?? text?.Es,
         Language.Fr => text?.Fr ?? text?.En ?? text?.Es,
         Language.Pt => text?.Pt ?? text?.En ?? text?.Es,
+        Language.Ru => text?.Ru ?? text?.En ?? text?.Es,
         _ => text?.Es ?? text?.En,
     };
 
@@ -55,7 +56,7 @@ internal sealed class ModSettingsDialog : Window
         _live = live ?? (() => null);
         _schema = schema;
         _shown = schema.For(game);
-        _culture = CultureInfo.GetCultureInfo(language switch { Language.En => "en-GB", Language.Fr => "fr-FR", Language.Pt => "pt-BR", _ => "es-ES" });
+        _culture = CultureInfo.GetCultureInfo(language switch { Language.En => "en-GB", Language.Fr => "fr-FR", Language.Pt => "pt-BR", Language.Ru => "ru-RU", _ => "es-ES" });
         _values = ServerModConfiguration.Editable(edited, schema);
         var original = _values.DeepClone();
         bool tabbed = _shown.Tabs is { Length: > 0 };
@@ -281,7 +282,7 @@ internal sealed class ModSettingsDialog : Window
         }
         var controls = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, VerticalAlignment = VerticalAlignment.Center };
         controls.Children.Add(input);
-        if (!string.IsNullOrEmpty(field.Unit)) controls.Children.Add(ServerTheme.Text(field.Unit, 12, LauncherPalette.MutedGold));
+        if (!string.IsNullOrEmpty(field.Unit)) controls.Children.Add(ServerTheme.Text(ServerSettingsTexts.Unit(_language, field.Unit), 12, LauncherPalette.MutedGold));
         var row = new Grid { ColumnDefinitions = new ColumnDefinitions("*,12,Auto") };
         Grid.SetColumn(controls, 2);
         row.Children.Add(labels);
@@ -538,7 +539,7 @@ internal sealed class ModSettingsDialog : Window
             for (int c = 0; c < columns.Length; c++)
             {
                 string head = L(columns[c].Label) ?? columns[c].Key;
-                if (!string.IsNullOrEmpty(columns[c].Unit)) head += $" ({columns[c].Unit})";
+                if (!string.IsNullOrEmpty(columns[c].Unit)) head += $" ({ServerSettingsTexts.Unit(_language, columns[c].Unit!)})";
                 var cell = ServerTheme.Text(head, 12, LauncherPalette.MutedGold);
                 cell.Margin = new Thickness(0, 0, 10, 6);
                 // A long title wraps above its value instead of widening the column.

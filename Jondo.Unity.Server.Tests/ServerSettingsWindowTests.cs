@@ -56,6 +56,7 @@ public sealed class ServerSettingsWindowTests
     [InlineData(Language.En)]
     [InlineData(Language.Fr)]
     [InlineData(Language.Pt)]
+    [InlineData(Language.Ru)]
     public void Bot_controls_edit_settings_and_follow_toggle(Language language)
     {
         var settings = new ServerSettings { SimulatedPlayers = false };

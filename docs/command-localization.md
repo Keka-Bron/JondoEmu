@@ -13,7 +13,7 @@ regardless of role; the server checks permissions when they are run.
 
 The launcher already sends its two-letter language code when it requests a client launch. Dofus
 then presents that language during authentication. The connection server stores the normalized
-code (`es`, `en` or `fr`) in the same single-use ticket that carries the account and server ids.
+code (`es`, `en`, `fr`, `pt` or `ru`) in the same single-use ticket that carries the account and server ids.
 
 When the second socket redeems the ticket, `GameSession.BindAccount` copies the language to that
 session's `SessionState`. It is deliberately per-session: two connected accounts can use different
@@ -25,7 +25,8 @@ Spanish as well.
 
 ## Catalogue scope
 
-`Jondo.Unity.Server/Handlers/CommandTexts.cs` contains the three catalogues. It covers all
+`Jondo.Unity.Server/Handlers/CommandTexts.cs` contains the catalogues, and `CommandTexts.Ru.cs` the Russian
+one, where a key that is missing is said in English. It covers all
 player-facing replies produced by `CommandHandler`:
 
 - command usage, unknown-command, permission and failure messages;

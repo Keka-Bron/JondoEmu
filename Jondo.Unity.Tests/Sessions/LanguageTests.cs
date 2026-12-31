@@ -1,5 +1,6 @@
 ﻿using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Network;
+using System.Linq;
 using Xunit;
 
 namespace Jondo.Unity.Tests.Sessions
@@ -32,21 +33,38 @@ namespace Jondo.Unity.Tests.Sessions
         [InlineData("de", "en")]
         [InlineData("pt", "pt")]
         [InlineData("PT", "pt")]
+        [InlineData("ru", "ru")]
         [InlineData("0", "es")]
         [InlineData("", "es")]
         public void A_game_language_the_server_has_no_texts_for_is_answered_in_English(string launched, string answered)
         {
             // The launcher can start the game in any pack the client brings; the server's own
-            // texts are in four. A German player gets English, not Spanish.
+            // texts are in five. A German player gets English, not Spanish.
             Assert.Equal(answered, SessionRegistry.NormalizeLanguage(launched));
         }
 
         [Fact]
-        public void Every_command_text_exists_in_all_four_languages()
+        public void Every_command_text_exists_in_every_language()
         {
             // A missing key does not throw when it is looked up: it falls back, and the player gets
             // one line in Spanish in the middle of a French conversation. Nobody reports that.
             CommandTexts.AssertCatalogs();
+            Assert.Equal("Пробный облик снят.", CommandTexts.Get("ru", "skin.removed"));
+        }
+
+        /// <summary>A Russian text that is missing is said in English instead of failing, so it is here that it is missed.</summary>
+        [Fact]
+        public void The_Russian_catalogue_has_every_text_with_its_placeholders()
+        {
+            static string[] Holes(string text) => System.Text.RegularExpressions.Regex.Matches(text, @"\{\d+[^}]*\}").Select(m => m.Value).Distinct().Order().ToArray();
+            foreach (string key in CommandTexts.Keys)
+            {
+                Assert.True(CommandTexts.Ru.TryGetValue(key, out string? text) && text.Trim().Length > 0, key);
+                string english = CommandTexts.Get("en", key);
+                Assert.Equal(Holes(english), Holes(text!));
+                Assert.Equal((char.IsWhiteSpace(english[0]), char.IsWhiteSpace(english[^1])), (char.IsWhiteSpace(text![0]), char.IsWhiteSpace(text[^1])));
+            }
+            Assert.Equal(CommandTexts.Keys.Count(), CommandTexts.Ru.Count);
         }
 
         [Theory]
@@ -54,6 +72,7 @@ namespace Jondo.Unity.Tests.Sessions
         [InlineData("en", "Trial skin removed.", "Done: .skin (see the chat)", "wisdom")]
         [InlineData("fr", "Apparence d'essai retirée.", "Exécuté : .skin (voir le chat)", "sagesse")]
         [InlineData("pt", "Aparência de teste removida.", "Executado: .skin (veja o chat)", "sabedoria")]
+        [InlineData("ru", "Пробный облик снят.", "Выполнено: .skin (смотрите чат)", "мудрость")]
         public void Skin_console_and_stat_replies_use_the_requested_language(string language, string skin, string console, string stat)
         {
             Assert.Equal(skin, CommandTexts.Get(language, "skin.removed"));

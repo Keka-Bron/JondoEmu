@@ -148,6 +148,35 @@ namespace Jondo.Unity.Tests.Launcher
             Guardar(ventana, $"pt-{pantalla}.png");
         }
 
+        /// <summary>The longest words the launcher has: every screen, at the usual size and at the smallest.</summary>
+        [AvaloniaTheory]
+        [InlineData("instalador", 1280, 720)]
+        [InlineData("progreso", 1280, 720)]
+        [InlineData("jugar", 1280, 720)]
+        [InlineData("cuentas", 1280, 720)]
+        [InlineData("ajustes", 1280, 720)]
+        [InlineData("noticias", 1280, 720)]
+        [InlineData("jugar", 1100, 700)]
+        [InlineData("cuentas", 1100, 700)]
+        [InlineData("ajustes", 1100, 700)]
+        public void Una_foto_en_ruso(string pantalla, int ancho, int alto)
+        {
+            var ventana = new MainWindow { Width = ancho, Height = alto };
+            ventana.Show();
+            ventana.HablarDeMentira(Language.Ru);
+            switch (pantalla)
+            {
+                case "instalador": ventana.MostrarInstaladorDeMentira(true); break;
+                case "progreso": ventana.MostrarProgresoDeMentira(8, 0.42); break;
+                case "jugar":
+                    ventana.MeterCuentasDeMentira(3);
+                    ventana.MostrarSeccionDeMentira("jugar");
+                    break;
+                default: ventana.MostrarSeccionDeMentira(pantalla, instalado: true); break;
+            }
+            Guardar(ventana, $"ru-{pantalla}-{ancho}.png");
+        }
+
         /// <summary>The README's pictures: the installer, its progress, the team and the settings, in English.</summary>
         [AvaloniaTheory]
         [InlineData("instalador")]

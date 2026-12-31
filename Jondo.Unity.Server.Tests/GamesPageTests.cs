@@ -67,6 +67,7 @@ public sealed class GamesPageTests : IDisposable
     [InlineData(Language.En)]
     [InlineData(Language.Fr)]
     [InlineData(Language.Pt)]
+    [InlineData(Language.Ru)]
     public void Every_control_of_the_flash_game_reaches_its_settings_at_once(Language language) => With(false, language, (page, window) =>
     {
         Click(page, "Game.flash");
@@ -213,18 +214,21 @@ public sealed class GamesPageTests : IDisposable
 
     /// <summary>Each game's page is drawn; JONDO_WINDOW_SHOTS keeps the pictures in a folder, to look at them.</summary>
     [AvaloniaTheory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void Every_games_page_can_be_drawn(bool events) => With(events, Language.Es, (page, window) =>
+    [InlineData(false, Language.Es)]
+    [InlineData(true, Language.Es)]
+    [InlineData(false, Language.Ru)]
+    [InlineData(true, Language.Ru)]
+    public void Every_games_page_can_be_drawn(bool events, Language language) => With(events, language, (page, window) =>
     {
         foreach (var game in GameVersion.Offered)
         {
             Click(page, "Game." + game.Key);
             window.UpdateLayout();
+            Assert.Empty(ServerWindowTextsTests.Cut(window));
             using var picture = new RenderTargetBitmap(new PixelSize((int)window.Width, (int)window.Height));
             picture.Render(window);
             if (Environment.GetEnvironmentVariable("JONDO_WINDOW_SHOTS") is { Length: > 0 } folder)
-                picture.Save(Path.Combine(folder, $"{(events ? "events" : "settings")}-{game.Key}.png"));
+                picture.Save(Path.Combine(folder, $"{(events ? "events" : "settings")}-{game.Key}-{language}.png"));
         }
     });
 

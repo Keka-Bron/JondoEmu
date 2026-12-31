@@ -57,6 +57,7 @@ internal static class EquipmentProvenance
         {
             "fr" => ("Achat :", "Vente :", "fr-FR"),
             "es" => ("Compra:", "Venta:", "es-ES"),
+            "ru" => ("Покупка:", "Продажа:", "ru-RU"),
             _ => ("Buy:", "Resale:", "en-GB"),
         };
         var culture = CultureInfo.GetCultureInfo(locale);

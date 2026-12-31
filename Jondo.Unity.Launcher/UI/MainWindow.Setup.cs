@@ -225,6 +225,7 @@ namespace Jondo.Unity.Launcher.UI
             BanderaEn.Classes.Set("on", _idioma == Language.En);
             BanderaFr.Classes.Set("on", _idioma == Language.Fr);
             BanderaPt.Classes.Set("on", _idioma == Language.Pt);
+            BanderaRu.Classes.Set("on", _idioma == Language.Ru);
 
             TituloInstalar.Text = SetupTexts.InstallTitle(_idioma);
             IntroInstalar.Text = SetupTexts.InstallIntro(_idioma);
@@ -690,7 +691,7 @@ namespace Jondo.Unity.Launcher.UI
             BarraTotal.Fraction = 1;
             TituloProgreso.Text = titulo;
             PorcentajeTotal.Text = "100 %";
-            TiempoTotal.Text = SetupTexts.Elapsed(_idioma, Format.Duration(_cronometro.Elapsed));
+            TiempoTotal.Text = SetupTexts.Elapsed(_idioma, SetupTexts.Duration(_idioma, _cronometro.Elapsed));
 
             TarjetaPaso.IsVisible = false;
             FilaSiguiente.IsVisible = false;
@@ -758,8 +759,8 @@ namespace Jondo.Unity.Launcher.UI
             PorcentajeTotal.Text = Porcentaje(total);
             var restante = _restante();
             TiempoTotal.Text = _trabajando
-                ? (restante is { } r ? SetupTexts.Remaining(_idioma, Format.Duration(r)) : "…")
-                : SetupTexts.Elapsed(_idioma, Format.Duration(_cronometro.Elapsed));
+                ? (restante is { } r ? SetupTexts.Remaining(_idioma, SetupTexts.Duration(_idioma, r)) : "…")
+                : SetupTexts.Elapsed(_idioma, SetupTexts.Duration(_idioma, _cronometro.Elapsed));
 
             int hechos = _pasos.Count(p => p.State is StepState.Done or StepState.Skipped);
             PasoActual.Text = SetupTexts.StepsDone(_idioma, hechos, _pasos.Count);
@@ -840,8 +841,8 @@ namespace Jondo.Unity.Launcher.UI
 
             TiempoPaso.Text = paso.State switch
             {
-                StepState.Running => paso.Remaining is { } left && left.TotalSeconds >= 1 ? SetupTexts.Remaining(_idioma, Format.Duration(left)) : "…",
-                StepState.Done => SetupTexts.Elapsed(_idioma, Format.Duration(paso.Elapsed)),
+                StepState.Running => paso.Remaining is { } left && left.TotalSeconds >= 1 ? SetupTexts.Remaining(_idioma, SetupTexts.Duration(_idioma, left)) : "…",
+                StepState.Done => SetupTexts.Elapsed(_idioma, SetupTexts.Duration(_idioma, paso.Elapsed)),
                 _ => "",
             };
 
@@ -887,7 +888,7 @@ namespace Jondo.Unity.Launcher.UI
                 };
                 var tiempo = new TextBlock
                 {
-                    Text = hecho ? Format.Duration(paso.Elapsed) : SetupTexts.StateSkipped(_idioma).ToLowerInvariant(),
+                    Text = hecho ? SetupTexts.Duration(_idioma, paso.Elapsed) : SetupTexts.StateSkipped(_idioma).ToLowerInvariant(),
                     FontSize = 11.5,
                     VerticalAlignment = VerticalAlignment.Center,
                     Foreground = new SolidColorBrush(LauncherSkin.TextTertiary),

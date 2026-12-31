@@ -412,7 +412,7 @@ namespace Jondo.Unity.Server.Network
         }
 
         /// <summary>
-        /// The language of the server's own texts, which are in four: es, en, fr and pt.
+        /// The language of the server's own texts, which are in five: es, en, fr, pt and ru.
         /// </summary>
         /// <remarks>
         /// The game can be started in any language the client brings, and a German
@@ -423,7 +423,7 @@ namespace Jondo.Unity.Server.Network
         internal static string NormalizeLanguage(string? language)
         {
             string code = (language ?? "").Trim().ToLowerInvariant();
-            if (code is "es" or "en" or "fr" or "pt") return code;
+            if (code is "es" or "en" or "fr" or "pt" or "ru") return code;
             return code.Length is 2 or 3 && code.All(c => c is >= 'a' and <= 'z') ? "en" : "es";
         }
 

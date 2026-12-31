@@ -14,6 +14,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Include="..\..\JondoFix\ModLanguage.cs" Link="ModLanguage.cs" />
     <Compile Include="..\..\Jondo.Unity.Core\ClientPorts.cs" Link="ClientPorts.cs" />
     <Compile Include="..\..\Jondo.Unity.Core\LaunchPorts.cs" Link="LaunchPorts.cs" />
     <!-- Reference all assemblies in MelonLoader net6 folder for 3.6.10.10 -->

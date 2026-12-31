@@ -6,7 +6,7 @@ internal static class HeroQuestTexts
 {
     internal static string Get(string language, string key, params object[] args)
     {
-        var texts = language.Trim().ToLowerInvariant() switch { "es" => Spanish, "fr" => French, "pt" => Portuguese, _ => English };
+        var texts = language.Trim().ToLowerInvariant() switch { "es" => Spanish, "fr" => French, "pt" => Portuguese, "ru" => Russian, _ => English };
         return string.Format(CultureInfo.InvariantCulture, texts[key], args);
     }
 
@@ -84,6 +84,25 @@ internal static class HeroQuestTexts
         ["hero.follow.ison"] = "Seus heróis seguem você. Digite .hfollow off para que fiquem onde estão.",
         ["hero.follow.isoff"] = "Seus heróis ficam onde estão. Digite .hfollow on para trazê-los de volta.",
         ["hero.follow.storage"] = "Não foi possível salvar a configuração. Tente novamente.",
+    };
+
+    private static readonly Dictionary<string, string> Russian = new()
+    {
+        ["hero.quest.behind"] = "Герою {0} ваше задание не засчитано: {1}. Подробности — на кнопке заданий в окне героев.",
+        ["hero.quest.why.elsewhere"] = "нет на вашей карте",
+        ["hero.quest.why.infight"] = "в бою",
+        ["hero.quest.why.notinthefight"] = "нет среди победителей этого боя",
+        ["hero.quest.why.missingitems"] = "не хватает нужных предметов: {0}",
+        ["hero.quest.why.notshared"] = "этот шаг не общий (NPC берет предметы или камы либо перемещает вас)",
+        ["hero.quest.why.notstarted"] = "задание не начато",
+        ["hero.quest.why.behind"] = "на другом этапе",
+        ["hero.quest.why.requirements"] = "не выполнены условия задания",
+        ["hero.quest.teamshort"] = "Задание не продвигается ни у кого: вашей команде не хватает предметов на всех, еще {0}. Чтобы продолжить без одного из героев, отключите ему общие задания.",
+        ["hero.follow.on"] = "Герои снова следуют за вами и идут к вам.",
+        ["hero.follow.off"] = "Герои остаются на месте. В бой и в подземелье попадают только те, кто на вашей карте. Введите .hfollow on, чтобы вернуть их.",
+        ["hero.follow.ison"] = "Герои следуют за вами. Введите .hfollow off, чтобы они остались на месте.",
+        ["hero.follow.isoff"] = "Герои остаются на месте. Введите .hfollow on, чтобы вернуть их.",
+        ["hero.follow.storage"] = "Не удалось сохранить настройку. Попробуйте еще раз.",
     };
 
 }

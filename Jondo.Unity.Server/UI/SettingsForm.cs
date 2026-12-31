@@ -15,7 +15,7 @@ internal abstract class SettingsForm(Language language) : UserControl
     private protected Language Shown => language;
     private protected string T(string key) => ServerSettingsTexts.Get(language, key);
     private protected System.Globalization.CultureInfo Culture => System.Globalization.CultureInfo.GetCultureInfo(
-        language switch { Language.En => "en-GB", Language.Fr => "fr-FR", Language.Pt => "pt-BR", _ => "es-ES" });
+        language switch { Language.En => "en-GB", Language.Fr => "fr-FR", Language.Pt => "pt-BR", Language.Ru => "ru-RU", _ => "es-ES" });
 
     /// <summary>Something of the form is not as it was.</summary>
     private protected abstract void Changed();
@@ -148,7 +148,7 @@ internal abstract class SettingsForm(Language language) : UserControl
         number.PropertyChanged += (_, e) => { if (e.Property == NumericUpDown.TextProperty) Changed(); };
         var input = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, VerticalAlignment = VerticalAlignment.Center };
         input.Children.Add(number);
-        if (unit.Length > 0) input.Children.Add(ServerTheme.Text(unit, 12, LauncherPalette.MutedGold));
+        if (unit.Length > 0) input.Children.Add(ServerTheme.Text(ServerSettingsTexts.Unit(language, unit), 12, LauncherPalette.MutedGold));
         return Row(label, hint, input);
     }
 

@@ -86,6 +86,7 @@ namespace Jondo.Unity.Tests.Launcher
         [InlineData("es")]
         [InlineData("en")]
         [InlineData("fr")]
+        [InlineData("ru")]
         public void Las_banderas_se_dibujan(string codigo)
         {
             Dibujar(new FlagIcon { Code = codigo });
@@ -212,6 +213,7 @@ namespace Jondo.Unity.Tests.Launcher
         [InlineData("en")]
         [InlineData("fr")]
         [InlineData("pt")]
+        [InlineData("ru")]
         public void Long_active_server_names_do_not_hide_the_status_or_overlap_header_navigation(string language)
         {
             var server = new LauncherPreferences.SavedServer { Name = new string('W', 100), Host = "one.example" };
@@ -574,6 +576,11 @@ namespace Jondo.Unity.Tests.Launcher
         [InlineData(1100, 700, "fr", true)]
         [InlineData(1100, 700, "pt", false)]
         [InlineData(1100, 700, "pt", true)]
+        [InlineData(1280, 656, "ru", false)]
+        [InlineData(1280, 656, "ru", true)]
+        [InlineData(1280, 720, "ru", true)]
+        [InlineData(1100, 700, "ru", false)]
+        [InlineData(1100, 700, "ru", true)]
         public void El_instalador_cabe_sin_desplazarse(int ancho, int alto, string idioma, bool descargar)
         {
             var ventana = new MainWindow { Width = ancho, Height = alto, MinHeight = 0 };

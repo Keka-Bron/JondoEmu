@@ -20,25 +20,27 @@ namespace Heroes
 
         private static readonly Dictionary<string, string[]> FollowTexts = new Dictionary<string, string[]>
         {
-            ["label"] = new[] { "Los héroes me siguen", "Heroes follow me", "Les héros me suivent", "Os heróis me seguem" },
+            ["label"] = new[] { "Los héroes me siguen", "Heroes follow me", "Les héros me suivent", "Os heróis me seguem", "Герои следуют за мной" },
             ["hint"] = new[]
             {
                 "Desmarcado, tus héroes se quedan donde están cuando andas y cambias de mapa.\nAl combate y a la mazmorra solo entran los que estén en tu mapa.\nAl marcarlo vuelven contigo.",
                 "Unticked, your heroes stay where they are when you walk and change map.\nOnly those on your map join a fight or go into a dungeon.\nTicked again, they come back to you.",
                 "Décoché, vos héros restent où ils sont quand vous marchez et changez de carte.\nSeuls ceux qui sont sur votre carte entrent en combat ou en donjon.\nCoché à nouveau, ils reviennent vers vous.",
                 "Desmarcado, seus heróis ficam onde estão quando você anda e muda de mapa.\nSó os que estiverem no seu mapa entram em combate ou na masmorra.\nAo marcar de novo, eles voltam até você.",
+                "Если снять отметку, герои остаются на месте, когда вы идете и меняете карту.\nВ бой и в подземелье попадают только те, кто на вашей карте.\nЕсли отметить снова, они вернутся к вам.",
             },
-            ["on"] = new[] { "Tus héroes te siguen.", "Your heroes follow you.", "Vos héros vous suivent.", "Seus heróis seguem você." },
-            ["off"] = new[] { "Tus héroes se quedan donde están.", "Your heroes stay where they are.", "Vos héros restent où ils sont.", "Seus heróis ficam onde estão." },
+            ["on"] = new[] { "Tus héroes te siguen.", "Your heroes follow you.", "Vos héros vous suivent.", "Seus heróis seguem você.", "Герои следуют за вами." },
+            ["off"] = new[] { "Tus héroes se quedan donde están.", "Your heroes stay where they are.", "Vos héros restent où ils sont.", "Seus heróis ficam onde estão.", "Герои остаются на месте." },
             ["storage"] = new[]
             {
                 "No se pudo guardar el ajuste. Inténtalo de nuevo.", "The setting could not be saved. Try again.",
                 "Le réglage n'a pas pu être enregistré. Réessayez.", "Não foi possível salvar a configuração. Tente novamente.",
+                "Не удалось сохранить настройку. Попробуйте еще раз.",
             },
         };
 
         private static string FollowText(string key)
-            => FollowTexts[key][Language == "es" ? 0 : Language == "fr" ? 2 : Language == "pt" ? 3 : 1];
+            => FollowTexts[key][Language == "es" ? 0 : Language == "fr" ? 2 : Language == "pt" ? 3 : Language == "ru" ? 4 : 1];
 
         private static void BuildFollowSwitch(VisualElement footer)
         {

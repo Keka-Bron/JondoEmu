@@ -182,6 +182,7 @@ internal sealed partial class SimulatedPlayer
             {
                 "en" => $"Hello {other.State.CharacterName}!",
                 "pt" => $"Olá, {other.State.CharacterName}!",
+                "ru" => $"Привет, {other.State.CharacterName}!",
                 "es" => $"¡Hola {other.State.CharacterName}!",
                 _ => $"Salut {other.State.CharacterName} !"
             };

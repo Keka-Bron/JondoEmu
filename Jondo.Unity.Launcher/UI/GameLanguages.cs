@@ -6,7 +6,7 @@ using System.Linq;
 namespace Jondo.Unity.Launcher.UI
 {
     /// <summary>
-    /// The languages the game itself can start in, which are more than the launcher's three.
+    /// The languages the game itself can start in, which are not quite the launcher's own.
     /// </summary>
     /// <remarks>
     /// The client carries every language inside it: one text pack per language in
@@ -15,7 +15,7 @@ namespace Jondo.Unity.Launcher.UI
     /// read off the disk rather than written down here, so a pack a later patch adds shows up in
     /// the dropdown without touching this, with its code for a name and a blank flag.
     ///
-    /// The launcher's own texts stay in three languages. That a German player can start the game
+    /// That a German player can start the game
     /// in German does not oblige anyone to translate the launcher into German.
     /// </remarks>
     internal static class GameLanguages
@@ -28,6 +28,7 @@ namespace Jondo.Unity.Launcher.UI
             ("fr", "Français"),
             ("de", "Deutsch"),
             ("pt", "Português (Brasil)"),
+            ("ru", "Русский"),
         };
 
         /// <summary>The name a language has in itself; the code in capitals if it is not known.</summary>
@@ -47,7 +48,7 @@ namespace Jondo.Unity.Launcher.UI
         /// The codes of the packs the client has, the known ones first in their order.
         /// </summary>
         /// <remarks>
-        /// With no client found, or a folder that cannot be read, it answers the five of 3.6: the
+        /// With no client found, or a folder that cannot be read, it answers the known ones: the
         /// dropdown has to show something, and launching is not possible then anyway.
         /// </remarks>
         public static IReadOnlyList<string> Available(string clientExecutable)
@@ -101,12 +102,15 @@ namespace Jondo.Unity.Launcher.UI
         /// <param name="chosen">What the dropdown remembers; empty means "the launcher's".</param>
         /// <remarks>
         /// A choice the client no longer has —another client chosen, a patch that dropped a pack—
-        /// goes back to the launcher's language instead of starting a game that finds no texts.
+        /// goes back to the launcher's language instead of starting a game that finds no texts, and
+        /// to English when the client has not the launcher's either.
         /// </remarks>
         public static string ForLaunch(Language launcher, string chosen, string clientExecutable)
         {
-            if (chosen.Length > 0 && Available(clientExecutable).Contains(chosen)) return chosen;
-            return LauncherTexts.Code(launcher);
+            var available = Available(clientExecutable);
+            if (chosen.Length > 0 && available.Contains(chosen)) return chosen;
+            string own = LauncherTexts.Code(launcher);
+            return available.Contains(own) || !available.Contains("en") ? own : "en";
         }
 
         /// <summary>Two or three lowercase letters: what a pack's name is, and nothing that can go on a command line.</summary>

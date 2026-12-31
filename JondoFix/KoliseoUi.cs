@@ -31,26 +31,8 @@ namespace JondoFix
         public const float DesignWidth = 1328f;
         public const float FourCardsWidth = 1760f;
 
-        /// <summary>The language the client plays in: the launcher's --langCode, else what the texts gave away.</summary>
-        public static string Language
-        {
-            get
-            {
-                if (_language != null) return _language;
-                string[] args = Environment.GetCommandLineArgs();
-                for (int i = 0; i + 1 < args.Length; i++)
-                {
-                    if (string.Equals(args[i], "--langCode", StringComparison.OrdinalIgnoreCase))
-                    {
-                        _language = args[i + 1].Trim().ToLowerInvariant();
-                        return _language;
-                    }
-                }
-                return JondoLanguage.Current ?? JondoLanguage.Fallback;
-            }
-        }
-
-        private static string _language;
+        /// <summary>The language the game is played in (<see cref="ModLanguage"/>).</summary>
+        public static string Language => ModLanguage.Code;
 
         private static string Text(Dictionary<string, string> byLanguage)
             => byLanguage.TryGetValue(Language, out string text) ? text
@@ -65,6 +47,7 @@ namespace JondoFix
             ["fr"] = "JondoBots de l'Apocalypse",
             ["pt"] = "JondoBots Mortais",
             ["de"] = "Tödliche JondoBots",
+            ["ru"] = "Смертоносные JondoBot",
         };
 
         private static readonly Dictionary<string, string> Subtitle = new Dictionary<string, string>
@@ -74,6 +57,7 @@ namespace JondoFix
             ["fr"] = "1 contre 1 face à un bot de niveau 200",
             ["pt"] = "1 contra 1 contra um bot de nível 200",
             ["de"] = "1 gegen 1 gegen einen Bot der Stufe 200",
+            ["ru"] = "Бой 1 на 1 с ботом уровня 200",
         };
 
         /// <summary>The event card's texts, over what the client wrote there.</summary>
@@ -170,6 +154,7 @@ namespace JondoFix
             ["fr"] = "JondoBots de l'Apocalypse : les règles",
             ["pt"] = "JondoBots Mortais: as regras",
             ["de"] = "Tödliche JondoBots: die Regeln",
+            ["ru"] = "Смертоносные JondoBot: правила",
         };
 
         private static readonly Dictionary<string, string[]> Rules = new Dictionary<string, string[]>
@@ -190,11 +175,19 @@ namespace JondoFix
                 "How it plays: it reads every spell the way the fight applies it — whom it reaches, on which cells and what it does to them — and picks the best move: it finishes whoever is low, strikes where you resist least, casts its boosts before hitting, puts its summons down toward you and, when it fights at range, ends its turn out of your sight and not stuck next to you.",
                 "Rewards: a win pays like a Koliseo fight (experience, kamas, kolichas and vitorichas). It does not count for the ladder: your rating and your league stay as they are.",
             },
+            ["ru"] = new[]
+            {
+                "Бой 1 на 1 против JondoBot — бота уровня 200, за которого играет сам сервер. Его класс выбирается случайно среди всех, но не из восьми последних, что вам попались.",
+                "На нем подобранный комплект уровня 200: 12 ОД, 6 ОП, 1500 в каждой стихии, 6666 здоровья, +6 к дальности, 30 % критических ударов, 20 % сопротивления всему и +3 к лидерству. Из каждой пары заклинаний он использует один из двух вариантов, случайно.",
+                "Как участвовать: выберите эту карточку и нажмите кнопку поиска боя. Матч находится сразу, и у вас есть минута, чтобы принять его; если время выйдет, вы получите наказание Колизея. Пока вы ждете, кнопка выхода из очереди отменяет поиск без наказания.",
+                "Как он играет: он читает каждое заклинание так, как его применяет бой, — кого оно заденет, на каких клетках и что с ними сделает, — и выбирает лучший ход: добивает того, у кого мало здоровья, бьет туда, где ваше сопротивление ниже, усиливается перед ударом, ставит призванных существ ближе к вам, а в дальнем бою заканчивает ход вне вашей видимости и не вплотную к вам.",
+                "Награды: победа приносит столько же, сколько бой в Колизее (опыт, камы, kolichas и vitorichas). В рейтинге она не учитывается: ваши очки и лига не меняются.",
+            },
         };
 
         private static readonly Dictionary<string, string> Close = new Dictionary<string, string>
         {
-            ["es"] = "Cerrar", ["en"] = "Close", ["fr"] = "Fermer", ["pt"] = "Fechar", ["de"] = "Schließen",
+            ["es"] = "Cerrar", ["en"] = "Close", ["fr"] = "Fermer", ["pt"] = "Fechar", ["de"] = "Schließen", ["ru"] = "Закрыть",
         };
 
         private static WindowFigma _open;

@@ -8,7 +8,7 @@ internal sealed record DownloadedMod(string Id, string Name, Dictionary<string, 
     internal static string? Localize(Dictionary<string, string>? text, string language)
     {
         if (text == null) return null;
-        foreach (string code in new[] { language, "en", "es", "fr", "pt" }.Distinct())
+        foreach (string code in new[] { language, "en", "es", "fr", "pt", "ru" }.Distinct())
             if (text.TryGetValue(code, out string? value) && !string.IsNullOrWhiteSpace(value)) return value;
         return null;
     }

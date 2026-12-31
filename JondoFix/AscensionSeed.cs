@@ -37,7 +37,7 @@ internal static class AscensionSeed
             var items = DataCenterModule.itemsDataRoot?.objectsById;
             var loc = LocalizedStringUtilities.s_localizationAccessor;
             if (items == null || loc?.m_integerKeyCache == null || !items.ContainsKey(16147)) return;
-            var code = AscensionText.Locale(LocalizedStringUtilities.SelectedLocale ?? JondoLanguage.Current);
+            var code = AscensionText.Locale(ModLanguage.Code);
             if (items.Pointer == previous && code == language && loc.m_integerKeyCache.TryGetValue(100000000 + AscensionText.NameKey, out _) && loc.m_integerKeyCache.TryGetValue(100000000 + AscensionText.DescriptionKey, out _)) return;
             if (!items.ContainsKey(AscensionText.Gid))
                 items.Add(AscensionText.Gid, new ItemData {

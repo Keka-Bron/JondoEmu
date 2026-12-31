@@ -116,6 +116,7 @@ namespace Jondo.Unity.Tests.Launcher
         [InlineData(Language.En)]
         [InlineData(Language.Fr)]
         [InlineData(Language.Pt)]
+        [InlineData(Language.Ru)]
         public void The_roadmap_ends_on_the_3_8_client_with_the_bellephone_in_january_2027(Language language)
         {
             var steps = Roadmap.For(language);

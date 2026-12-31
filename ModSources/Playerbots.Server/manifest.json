@@ -5,7 +5,8 @@
     "es": "Puebla el mundo con personajes autónomos persistentes que realizan actividades y combates y pueden formar grupos con jugadores.",
     "en": "Populates the world with persistent autonomous characters that take part in activities and fights and can group with players.",
     "fr": "Peuple le monde de personnages autonomes persistants qui participent à des activités et des combats et peuvent rejoindre les groupes des joueurs.",
-    "pt": "Povoa o mundo com personagens autônomos persistentes que participam de atividades e combates e podem formar grupos com jogadores."
+    "pt": "Povoa o mundo com personagens autônomos persistentes que participam de atividades e combates e podem formar grupos com jogadores.",
+    "ru": "Населяет мир постоянными самостоятельными персонажами: они занимаются своими делами, сражаются и могут вступать в отряды с игроками."
   },
   "version": "0.1.0",
   "serverApiVersion": 2,
@@ -16,7 +17,8 @@
       "en": "Playerbots",
       "fr": "Playerbots",
       "es": "Playerbots",
-      "pt": "Playerbots"
+      "pt": "Playerbots",
+      "ru": "Playerbots"
     },
     "fields": [
       {
@@ -26,13 +28,15 @@
           "fr": "Activer Playerbots",
           "en": "Enable Playerbots",
           "es": "Activar Playerbots",
-          "pt": "Ativar Playerbots"
+          "pt": "Ativar Playerbots",
+          "ru": "Включить Playerbots"
         },
         "hint": {
           "fr": "Population persistante, chargée progressivement. Les personnages et leurs ressources restent sauvegardés lorsque le mod est désactivé.",
           "en": "Persistent population, connected gradually. Disabling preserves characters and their resources.",
           "es": "Población persistente, que se conecta poco a poco. Al desactivarla se conservan los personajes y sus recursos.",
-          "pt": "População persistente, conectada aos poucos. Desativar mantém os personagens e seus recursos."
+          "pt": "População persistente, conectada aos poucos. Desativar mantém os personagens e seus recursos.",
+          "ru": "Постоянное население, которое подключается постепенно. При отключении персонажи и их материалы сохраняются."
         }
       },
       {
@@ -42,7 +46,8 @@
           "fr": "Nombre de bots",
           "en": "Bot population",
           "es": "Número de bots",
-          "pt": "Número de bots"
+          "pt": "Número de bots",
+          "ru": "Число ботов"
         },
         "minimum": 1,
         "maximum": 10000,
@@ -50,7 +55,8 @@
           "fr": "700 par défaut. 10 000 est un plafond de configuration ; la capacité réelle dépend du serveur et des activités simultanées.",
           "en": "700 by default. 10,000 is a configuration ceiling; actual capacity depends on server hardware and concurrent activities.",
           "es": "700 por defecto. 10 000 es el tope de configuración; la capacidad real depende del equipo y de las actividades simultáneas.",
-          "pt": "700 por padrão. 10.000 é o teto da configuração; a capacidade real depende da máquina e das atividades simultâneas."
+          "pt": "700 por padrão. 10.000 é o teto da configuração; a capacidade real depende da máquina e das atividades simultâneas.",
+          "ru": "По умолчанию 700. 10 000 — предел настройки; реальная вместимость зависит от компьютера и одновременных занятий."
         },
         "type": "integer",
         "step": 1
@@ -62,7 +68,8 @@
           "fr": "Décisions autonomes par seconde",
           "en": "Background decisions per second",
           "es": "Decisiones autónomas por segundo",
-          "pt": "Decisões autônomas por segundo"
+          "pt": "Decisões autônomas por segundo",
+          "ru": "Самостоятельных решений в секунду"
         },
         "minimum": 1,
         "maximum": 500,
@@ -76,7 +83,8 @@
           "fr": "Activités autonomes simultanées",
           "en": "Concurrent background activities",
           "es": "Actividades autónomas simultáneas",
-          "pt": "Atividades autônomas simultâneas"
+          "pt": "Atividades autônomas simultâneas",
+          "ru": "Одновременных самостоятельных занятий"
         },
         "minimum": 1,
         "maximum": 256,
@@ -90,7 +98,8 @@
           "fr": "Bots en combat autonome ou en attente PvP",
           "en": "Bots fighting autonomously or waiting for PvP",
           "es": "Bots en combate autónomo o esperando JcJ",
-          "pt": "Bots em combate autônomo ou esperando JxJ"
+          "pt": "Bots em combate autônomo ou esperando JxJ",
+          "ru": "Ботов в самостоятельном бою или в ожидании PvP"
         },
         "minimum": 0,
         "maximum": 256,
@@ -98,7 +107,8 @@
           "fr": "Les groupes avec des joueurs ont un budget prioritaire distinct.",
           "en": "Groups with human players use a separate priority budget.",
           "es": "Los grupos con jugadores tienen un cupo prioritario aparte.",
-          "pt": "Grupos com jogadores usam uma cota prioritária separada."
+          "pt": "Grupos com jogadores usam uma cota prioritária separada.",
+          "ru": "У отрядов с игроками отдельный, приоритетный запас."
         },
         "type": "integer",
         "step": 1
@@ -110,7 +120,8 @@
           "fr": "Intervalle des connexions (ms)",
           "en": "Connection interval (ms)",
           "es": "Intervalo entre conexiones (ms)",
-          "pt": "Intervalo entre conexões (ms)"
+          "pt": "Intervalo entre conexões (ms)",
+          "ru": "Интервал между подключениями (мс)"
         },
         "minimum": 100,
         "maximum": 60000,
@@ -124,7 +135,8 @@
           "fr": "Pause minimale près des joueurs (ms)",
           "en": "Minimum think interval near players (ms)",
           "es": "Pausa mínima cerca de los jugadores (ms)",
-          "pt": "Pausa mínima perto dos jogadores (ms)"
+          "pt": "Pausa mínima perto dos jogadores (ms)",
+          "ru": "Минимальный интервал решений рядом с игроками (мс)"
         },
         "minimum": 1000,
         "maximum": 60000,
@@ -138,7 +150,8 @@
           "fr": "Pause loin des joueurs (ms)",
           "en": "Think interval away from players (ms)",
           "es": "Pausa lejos de los jugadores (ms)",
-          "pt": "Pausa longe dos jogadores (ms)"
+          "pt": "Pausa longe dos jogadores (ms)",
+          "ru": "Интервал решений вдали от игроков (мс)"
         },
         "minimum": 1000,
         "maximum": 300000,
@@ -152,7 +165,8 @@
           "fr": "Réserve pour la recherche de donjons",
           "en": "Dungeon finder reserve",
           "es": "Reserva para la búsqueda de mazmorras",
-          "pt": "Reserva para a busca de calabouços"
+          "pt": "Reserva para a busca de calabouços",
+          "ru": "Резерв для поиска подземелий"
         }
       },
       {
@@ -162,7 +176,8 @@
           "fr": "Réserve de donjon (%)",
           "en": "Dungeon reserve (%)",
           "es": "Reserva de mazmorra (%)",
-          "pt": "Reserva de calabouço (%)"
+          "pt": "Reserva de calabouço (%)",
+          "ru": "Резерв для подземелий (%)"
         },
         "minimum": 1,
         "maximum": 100,
@@ -176,7 +191,8 @@
           "fr": "Délai visé pour compléter une recherche (s)",
           "en": "Target dungeon recruitment delay (s)",
           "es": "Tiempo previsto para completar una búsqueda (s)",
-          "pt": "Tempo previsto para completar uma busca (s)"
+          "pt": "Tempo previsto para completar uma busca (s)",
+          "ru": "Желаемое время набора в подземелье (с)"
         },
         "minimum": 1,
         "maximum": 120,
@@ -184,7 +200,8 @@
           "fr": "Dépend des niveaux, des clés et des prérequis accessibles. Les membres engagés restent avec leur groupe.",
           "en": "Subject to eligible levels, keys and access requirements. Committed members stay with their party.",
           "es": "Depende de los niveles, las llaves y los requisitos de acceso. Los miembros comprometidos se quedan con su grupo.",
-          "pt": "Depende dos níveis, das chaves e dos requisitos de acesso. Os membros comprometidos ficam com o grupo."
+          "pt": "Depende dos níveis, das chaves e dos requisitos de acesso. Os membros comprometidos ficam com o grupo.",
+          "ru": "При подходящих уровнях, ключах и условиях входа. Набранные участники остаются в своем отряде."
         },
         "type": "integer",
         "step": 1
@@ -196,7 +213,8 @@
           "fr": "Niveau initial minimum",
           "en": "Minimum initial level",
           "es": "Nivel inicial mínimo",
-          "pt": "Nível inicial mínimo"
+          "pt": "Nível inicial mínimo",
+          "ru": "Минимальный начальный уровень"
         },
         "minimum": 1,
         "maximum": 200,
@@ -204,7 +222,8 @@
           "fr": "Uniquement à la création du personnage : les bots déjà créés gardent leur niveau et continuent de progresser.",
           "en": "Only when first creating a character: bots that already exist keep their level and go on levelling.",
           "es": "Solo al crear el personaje: los bots que ya existen conservan su nivel y siguen subiendo.",
-          "pt": "Só ao criar o personagem: os bots que já existem mantêm o nível e continuam subindo."
+          "pt": "Só ao criar o personagem: os bots que já existem mantêm o nível e continuam subindo.",
+          "ru": "Только при создании персонажа: уже созданные боты сохраняют свой уровень и продолжают расти."
         },
         "type": "integer",
         "step": 1
@@ -216,7 +235,8 @@
           "fr": "Niveau initial maximum",
           "en": "Maximum initial level",
           "es": "Nivel inicial máximo",
-          "pt": "Nível inicial máximo"
+          "pt": "Nível inicial máximo",
+          "ru": "Максимальный начальный уровень"
         },
         "minimum": 1,
         "maximum": 200,
@@ -224,7 +244,8 @@
           "fr": "Uniquement à la création du personnage : les bots déjà créés gardent leur niveau, même au-dessus de ce maximum. Les niveaux suivants, métiers, objets et récompenses suivent les règles du jeu.",
           "en": "Only when first creating a character: bots that already exist keep their level, even above this maximum. Later levels, jobs, items and rewards follow normal game rules.",
           "es": "Solo al crear el personaje: los bots que ya existen conservan su nivel, aunque pase de este máximo. Los niveles siguientes, oficios, objetos y recompensas siguen las reglas del juego.",
-          "pt": "Só ao criar o personagem: os bots que já existem mantêm o nível, mesmo acima deste máximo. Os níveis seguintes, profissões, itens e recompensas seguem as regras do jogo."
+          "pt": "Só ao criar o personagem: os bots que já existem mantêm o nível, mesmo acima deste máximo. Os níveis seguintes, profissões, itens e recompensas seguem as regras do jogo.",
+          "ru": "Только при создании персонажа: уже созданные боты сохраняют свой уровень, даже если он выше этого. Дальше уровни, ремесла, предметы и награды идут по обычным правилам игры."
         },
         "type": "integer",
         "step": 1
@@ -236,13 +257,15 @@
           "fr": "Naissance dans Astrub",
           "en": "Start new bots in Astrub",
           "es": "Los bots nuevos nacen en Astrub",
-          "pt": "Novos bots nascem em Astrub"
+          "pt": "Novos bots nascem em Astrub",
+          "ru": "Новые боты начинают в Аструбе"
         },
         "hint": {
           "fr": "Répartit uniquement les nouveaux personnages sur les cartes accessibles à pied autour du zaap. Ne valide aucune quête de tutoriel.",
           "en": "Only newly created characters start on walkable maps around the zaap. No tutorial quests are completed by seeding.",
           "es": "Solo los personajes nuevos, en mapas a pie alrededor del zaap. No completa ninguna misión del tutorial.",
-          "pt": "Só os personagens novos, em mapas acessíveis a pé ao redor do zaap. Nenhuma missão do tutorial é concluída."
+          "pt": "Só os personagens novos, em mapas acessíveis a pé ao redor do zaap. Nenhuma missão do tutorial é concluída.",
+          "ru": "Только новые персонажи начинают на проходимых картах вокруг заапа. Обучающие задания при этом не засчитываются."
         }
       },
       {
@@ -252,7 +275,8 @@
           "fr": "Quêtes autonomes",
           "en": "Autonomous quests",
           "es": "Misiones autónomas",
-          "pt": "Missões autônomas"
+          "pt": "Missões autônomas",
+          "ru": "Самостоятельные задания"
         }
       },
       {
@@ -262,7 +286,8 @@
           "fr": "Achats, ventes et artisanat",
           "en": "Buying, selling and crafting",
           "es": "Compras, ventas y fabricación",
-          "pt": "Compras, vendas e fabricação"
+          "pt": "Compras, vendas e fabricação",
+          "ru": "Покупка, продажа и изготовление"
         }
       },
       {
@@ -272,13 +297,15 @@
           "fr": "Panoplie initiale des bots",
           "en": "Initial bot equipment",
           "es": "Equipo inicial de los bots",
-          "pt": "Equipamento inicial dos bots"
+          "pt": "Equipamento inicial dos bots",
+          "ru": "Начальное снаряжение ботов"
         },
         "hint": {
           "fr": "Panoplie de rattrapage une fois par bot; les objets ne sont pas revendus a l'HDV.",
           "en": "One catch-up outfit per persistent bot; its starter gear is never listed on the marketplace by bots.",
           "es": "Un equipo inicial por bot, una sola vez; los bots nunca lo ponen a la venta en el mercadillo.",
-          "pt": "Um equipamento inicial por bot, uma única vez; os bots nunca o colocam à venda no mercado."
+          "pt": "Um equipamento inicial por bot, uma única vez; os bots nunca o colocam à venda no mercado.",
+          "ru": "Один стартовый комплект на каждого постоянного бота; боты никогда не выставляют его на рынок."
         }
       },
       {
@@ -288,7 +315,8 @@
           "fr": "Vie de guilde",
           "en": "Guild activities",
           "es": "Vida de gremio",
-          "pt": "Vida de guilda"
+          "pt": "Vida de guilda",
+          "ru": "Дела гильдии"
         }
       },
       {
@@ -298,7 +326,8 @@
           "fr": "Duels entre bots",
           "en": "Duels between bots",
           "es": "Desafíos entre bots",
-          "pt": "Desafios entre bots"
+          "pt": "Desafios entre bots",
+          "ru": "Поединки между ботами"
         }
       },
       {
@@ -308,7 +337,8 @@
           "fr": "Kolizéum",
           "en": "Koliseum",
           "es": "Koliseo",
-          "pt": "Koliseu"
+          "pt": "Koliseu",
+          "ru": "Колизей"
         }
       },
       {
@@ -318,7 +348,8 @@
           "fr": "Récolte",
           "en": "Gathering",
           "es": "Recolección",
-          "pt": "Coleta"
+          "pt": "Coleta",
+          "ru": "Добыча"
         }
       },
       {
@@ -328,7 +359,8 @@
           "fr": "Exploration du monde",
           "en": "World exploration",
           "es": "Exploración del mundo",
-          "pt": "Exploração do mundo"
+          "pt": "Exploração do mundo",
+          "ru": "Исследование мира"
         }
       },
       {
@@ -338,7 +370,8 @@
           "fr": "Messages contextuels discrets",
           "en": "Restrained contextual messages",
           "es": "Mensajes discretos según el contexto",
-          "pt": "Mensagens discretas conforme o contexto"
+          "pt": "Mensagens discretas conforme o contexto",
+          "ru": "Редкие сообщения по случаю"
         }
       },
       {
@@ -348,7 +381,8 @@
           "fr": "Budget HDV par visite (%)",
           "en": "Marketplace budget per visit (%)",
           "es": "Presupuesto de mercadillo por visita (%)",
-          "pt": "Orçamento de mercado por visita (%)"
+          "pt": "Orçamento de mercado por visita (%)",
+          "ru": "Бюджет рынка за посещение (%)"
         },
         "minimum": 1,
         "maximum": 50,
@@ -356,7 +390,8 @@
           "fr": "Part de ses propres kamas qu'un bot peut dépenser à chaque visite à l'HDV. Il garde le reste.",
           "en": "Share of its own kamas that a bot may spend on each visit to the marketplace. It keeps the rest.",
           "es": "Parte de sus propios kamas que un bot puede gastar en cada visita al mercadillo. Se queda con el resto.",
-          "pt": "Parte dos próprios kamas que um bot pode gastar em cada visita ao mercado. Ele guarda o resto."
+          "pt": "Parte dos próprios kamas que um bot pode gastar em cada visita ao mercado. Ele guarda o resto.",
+          "ru": "Какую долю своих кам бот может потратить за одно посещение рынка. Остальное он оставляет себе."
         },
         "type": "integer",
         "step": 1
@@ -368,7 +403,8 @@
           "fr": "Mises en vente par visite",
           "en": "Listings per visit",
           "es": "Ventas puestas por visita",
-          "pt": "Vendas anunciadas por visita"
+          "pt": "Vendas anunciadas por visita",
+          "ru": "Лотов за посещение"
         },
         "minimum": 0,
         "maximum": 10,
@@ -382,7 +418,8 @@
           "fr": "Pause entre visites HDV (min)",
           "en": "Interval between marketplace visits (min)",
           "es": "Pausa entre visitas al mercadillo (min)",
-          "pt": "Pausa entre visitas ao mercado (min)"
+          "pt": "Pausa entre visitas ao mercado (min)",
+          "ru": "Интервал между посещениями рынка (мин)"
         },
         "minimum": 5,
         "maximum": 1440,
@@ -396,7 +433,8 @@
           "fr": "Actions HDV par minute, tous bots",
           "en": "Marketplace actions per minute, whole population",
           "es": "Acciones de mercadillo por minuto, todos los bots",
-          "pt": "Ações de mercado por minuto, todos os bots"
+          "pt": "Ações de mercado por minuto, todos os bots",
+          "ru": "Действий на рынке в минуту, все население"
         },
         "minimum": 1,
         "maximum": 3600,
@@ -410,7 +448,8 @@
           "fr": "Pause entre initiatives sociales (min)",
           "en": "Social activity interval (min)",
           "es": "Pausa entre iniciativas sociales (min)",
-          "pt": "Pausa entre iniciativas sociais (min)"
+          "pt": "Pausa entre iniciativas sociais (min)",
+          "ru": "Интервал общения (мин)"
         },
         "minimum": 1,
         "maximum": 1440,
@@ -424,7 +463,8 @@
           "fr": "État de la population",
           "en": "Population status",
           "es": "Estado de la población",
-          "pt": "Estado da população"
+          "pt": "Estado da população",
+          "ru": "Состояние населения"
         }
       }
     ]
