@@ -8,6 +8,44 @@ namespace Jondo.Wakfu.Tests;
 public sealed class OhwymiTests
 {
     [Fact]
+    public void HabarTradesTheThornAndSapForTheFoldedDisguise()
+    {
+        var story = NpcContent.Load(new WakfuSettings().ContentFolder);
+        var trade = story.Deeds[6193];
+        Assert.Equal("IsAchievementRunning(1751)", trade.When);
+        Assert.Equal(1, trade.Takes[18246]);
+        Assert.Equal(10, trade.Takes[18247]);
+        Assert.Equal(1, trade.Gives[18192]);
+        Assert.Equal(3802, Assert.Single(trade.Goals));
+        if (MapTests.Client is not { } client) return;
+        Assert.True(new ItemBook(client).Items[18192].IsForQuests);
+        var goal = Assert.Single(Quest.All(client)[1750].Goals, g => g.Id == 3801);
+        Assert.Equal(trade.Takes[18247], goal.Wanted);
+        Assert.Contains("nbSaharachColleRecolted", goal.Names);
+    }
+
+    [Fact]
+    public void JuicyCactiAreChestsThatRequireReusableGloves()
+    {
+        var folder = new WakfuSettings().ContentFolder;
+        var story = NpcContent.Load(folder);
+        var gloves = story.Deeds[6177];
+        Assert.True(gloves.OnlyMissing);
+        Assert.Equal(1, gloves.Gives[18304]);
+        var count = QuestContent.Load(folder).Counters["nbSaharachColleRecolted"];
+        Assert.Empty(count.Collect);
+        Assert.Equal(318, Assert.Single(count.Chest));
+        if (MapTests.Client is not { } client) return;
+        Assert.Contains(Dialog.All(client)[2562].Replies, option => option.Id == 6177);
+        var cactus = LootChest.All(client)[318];
+        Assert.Equal(gloves.When, cactus.When);
+        Assert.Equal(18304, cactus.Item);
+        Assert.False(cactus.TakesIt);
+        Assert.True(new WorldElements(client).Of(814).Values.Count(e =>
+            e.Kind == ElementKind.LootChest && e.Parameter == "318") >= 10);
+    }
+
+    [Fact]
     public void TheSpringIsBeyondThePassageAndTheSentryReturnsTheCameraBeforeCombat()
     {
         var folder = new WakfuSettings().ContentFolder;

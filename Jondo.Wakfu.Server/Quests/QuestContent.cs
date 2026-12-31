@@ -102,6 +102,7 @@ public sealed record CounterContent
     public IReadOnlyList<int> Item { get; init; } = [];
     public IReadOnlyList<int> Make { get; init; } = [];
     public IReadOnlyList<int> Collect { get; init; } = [];
+    public IReadOnlyList<int> Chest { get; init; } = [];
     public IReadOnlyList<int> Plant { get; init; } = [];
     public IReadOnlyList<int> Quest { get; init; } = [];
     public IReadOnlyList<int> Category { get; init; } = [];

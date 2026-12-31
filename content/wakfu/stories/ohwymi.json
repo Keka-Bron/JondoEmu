@@ -1,11 +1,11 @@
 {
   "about": "Ours: Ohwymi: the lost expedition, the abandoned village, the Castucs, their paradise and the Fungopole.",
   "npcs": [
-    {"name": "Castuc sentry at the underground spring", "kind": 3027, "world": 813, "x": 4, "y": -5, "altitude": 0, "direction": 3, "dialog": 0, "when": "IsAchievementRunning(1846)"},
+    {"name": "Castuc sentry at the underground spring", "kind": 3027, "world": 813, "x": 0, "y": -8, "altitude": 0, "direction": 3, "dialog": 0, "when": "IsAchievementRunning(1846)"},
     {"name": "Little-Feet the Cutshort, in the inn", "kind": 2993, "world": 799, "x": 6, "y": -4, "altitude": -1, "direction": 3, "dialog": 0, "dialogs": [2543, 2568],
      "onTalk": {"when": "IsAchievementRunning(1746) or IsAchievementRunning(1747)", "goals": [3432], "scene": [1665, 13376], "cast": [2993], "sceneDurationMs": 3000,
        "then": {"when": "IsAchievementRunning(1747)", "fight": 2995, "with": [2994, 2996, 2995, 2994, 2996], "won": {"goals": [3433]}}}},
-    {"name": "Ahabar Bar'Habi, near the mountains", "kind": 2978, "world": 792, "x": -121, "y": -91, "altitude": -80, "direction": 3, "dialog": 2544, "dialogs": [2574, 2544], "says": [{"dialog": 2573, "when": "IsAchievementRunning(1846) and GetItemQuantity(18193) == 0"}]},
+    {"name": "Ahabar Bar'Habi, near the mountains", "kind": 2978, "world": 792, "x": -121, "y": -91, "altitude": -80, "direction": 3, "dialog": 2544, "dialogs": [2574, 2544], "says": [{"dialog": 2562, "when": "IsAchievementRunning(1750) and GetItemQuantity(18304) == 0"}, {"dialog": 2573, "when": "IsAchievementRunning(1846) and GetItemQuantity(18193) == 0"}]},
     {"name": "Castuc Chief, in the village", "kind": 2997, "world": 800, "x": -15, "y": -11, "altitude": 1, "direction": 3, "dialog": 2546, "dialogs": [2546, 2548]},
     {"name": "Castuc Chief, in the cemetery", "kind": 3037, "world": 801, "x": 3, "y": -3, "altitude": 0, "direction": 3, "dialog": 2582, "dialogs": [2582, 2583]},
     {"name": "Fungi Master, in the Spore Room", "kind": 2979, "world": 796, "x": 5, "y": 26, "altitude": 0, "direction": 3, "dialog": 2559, "dialogs": [2559, 2587, 2590, 2596], "says": [{"dialog": 2596, "when": "IsAchievementRunning(1763) or IsAchievementRunning(1762) and IsAchievementObjectiveComplete(3828)"}]},
@@ -85,7 +85,8 @@
     "6191": {"when": "IsAchievementRunning(1846)", "gives": {"18193": 1}, "onlyMissing": true},
     "6231": {"goals": [3825]},
     "6131": {"when": "IsAchievementRunning(1748)", "goals": [3467]},
-    "6193": {"when": "IsAchievementRunning(1751)", "goals": [3802]},
+    "6177": {"when": "IsAchievementRunning(1750)", "gives": {"18304": 1}, "onlyMissing": true},
+    "6193": {"when": "IsAchievementRunning(1751)", "takes": {"18246": 1, "18247": 10}, "gives": {"18192": 1}, "goals": [3802]},
     "6202": {"when": "IsAchievementRunning(1847)", "goals": [3845]},
     "6137": {"when": "IsAchievementRunning(1755)", "goals": [3836]},
     "6203": {"when": "IsAchievementRunning(1755)", "goals": [3818]},
@@ -120,7 +121,7 @@
     {"element": 21781, "when": "IsAchievementActive(1757)", "deed": {"travel": [801, 2, 0, 0]}}
   ],
   "counters": {
-    "nbSaharachColleRecolted": {"collect": [318]}
+    "nbSaharachColleRecolted": {"chest": [318]}
   },
   "goals": {
     "3429": {"world": 792},
