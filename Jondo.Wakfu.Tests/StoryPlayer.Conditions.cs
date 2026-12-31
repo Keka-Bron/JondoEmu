@@ -174,9 +174,12 @@ internal sealed partial class StoryPlayer
                     Log.Goals.Remove(number);
                 else
                 {
-                    Log.Goals.Add(number);
                     if (_book.Quests.OfGoal.GetValueOrDefault(number) is { } owner)
+                    {
                         Log.Started.TryAdd(owner.Id, 1);
+                        TakeForDone(owner, number);
+                    }
+                    Log.Goals.Add(number);
                 }
 
                 Note($"goal {number} of another quest was taken for {(value != 0 ? "done" : "not done")}");
@@ -186,6 +189,8 @@ internal sealed partial class StoryPlayer
                 break;
             case "getachievementvariable":
                 bool Noted() => Log.Variables.GetValueOrDefault(what.Text) == (long)value;
+                if (value != 0 && StoryBook.Digs.TryGetValue(what.Text, out var dig))
+                    return await HarvestAsync(dig.World, dig.Collect, Noted);
                 foreach (Route route in _book.Routes.Where(route => route.Leaf.Notes.Any(note => note.Value == (long)value && string.Equals(note.Key, what.Text, StringComparison.OrdinalIgnoreCase)))
                              .OrderByDescending(route => Holds(route.When)).Take(4).ToList())
                     if (await SetOffAsync(route, false, depth + 1, Noted))
@@ -257,6 +262,15 @@ internal sealed partial class StoryPlayer
 
         _server.Store.Storage.Quests.Save(_me.Character!.Id, Log);
         return true;
+    }
+
+    /// <summary>A goal of another quest was done, and so were those of the same one that it waits for: or their part of the story would come again.</summary>
+    private void TakeForDone(Quest owner, int goal)
+    {
+        if (owner.Goals.FirstOrDefault(each => each.Id == goal) is not { } what || !Log.Goals.Add(goal) || what.Before.Contains(" or ", StringComparison.OrdinalIgnoreCase) || what.Before.Contains("||"))
+            return;
+        foreach (Match before in Regex.Matches(what.Before, @"(?<!not\s*|!\s*)IsAchievementObjectiveComplete\((\d+)\)", RegexOptions.IgnoreCase))
+            TakeForDone(owner, int.Parse(before.Groups[1].Value));
     }
 
     /// <summary>The other quests that were given to it so as to go on.</summary>

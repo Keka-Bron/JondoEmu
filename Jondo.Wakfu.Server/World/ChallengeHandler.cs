@@ -116,6 +116,9 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
     private IReadOnlyDictionary<int, IReadOnlyList<(int Challenge, string When)>> _lists = new Dictionary<int, IReadOnlyList<(int, string)>>();
     private IReadOnlyDictionary<int, IReadOnlyList<int>> _groups = new Dictionary<int, IReadOnlyList<int>>();
 
+    /// <summary>Whether somebody has a fight before its eyes, and is told of an invasion once it is out of it.</summary>
+    internal Func<WakfuConnection, bool> IsShowingFight { get; set; } = _ => false;
+
     /// <summary>Told of whoever does one.</summary>
     public Func<WakfuConnection, Task> Done { get; set; } = _ => Task.CompletedTask;
 
@@ -271,7 +274,7 @@ public sealed class ChallengeHandler(Population population, QuestHandler quests,
     {
         long world = _territories!.LandOf(zone.Protector).World;
         var call = new SceneMoment(Crier, CrierComes, zone.Protector.Zone, zone.Began.ToUnixTimeMilliseconds(), zone.Until.ToUnixTimeMilliseconds(), now.ToUnixTimeMilliseconds());
-        List<WakfuConnection> fresh = [.. population.Everybody().Where(client => !client.IsSimulated && !client.AwaitingWorldLoad
+        List<WakfuConnection> fresh = [.. population.Everybody().Where(client => !client.IsSimulated && !client.AwaitingWorldLoad && !IsShowingFight(client)
             && client.Character is { Place: { Copy: 0 } place } && place.World == world && Suits(invasion, client) && zone.Heard.Add(client))];
         return Population.TellAsync(fresh.Select(client => (client, (IToClient)call)));
     }

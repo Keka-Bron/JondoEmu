@@ -472,6 +472,8 @@ public sealed partial class Residents(NpcContent content, QuestHandler quests, A
             await ShowAsync(client, deed);
     }
 
+    internal TimeProvider Clock { get; init; } = TimeProvider.System;
+
     public bool IsPlaying(WakfuConnection client) => _playing.TryGetValue(client, out _);
 
     /// <summary>A client has reached a moment of a scene, which may be the end of what it was playing.</summary>
@@ -502,7 +504,7 @@ public sealed partial class Residents(NpcContent content, QuestHandler quests, A
     {
         if (client.Character is not { Id: var id, Place: var origin })
             return;
-        await Task.Delay(playing.Deed.SceneDurationMs);
+        await Task.Delay(TimeSpan.FromMilliseconds(playing.Deed.SceneDurationMs), Clock);
         if (client.Lost || client.Character is not { } player || player.Id != id || !origin.IsWith(player.Place))
         {
             // It is somewhere else already: the scene is over for it, and what came after it does not happen.

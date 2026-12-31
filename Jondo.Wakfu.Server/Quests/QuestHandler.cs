@@ -361,7 +361,7 @@ public sealed partial class QuestHandler(
     internal const int Almanax = 5259;
 
     /// <summary>To pray, for that quest and for the achievement of fifty days. Their marker is on the boat to the temple, but it is the altar that counts.</summary>
-    private const int Prayer = 10934, Prayers = 8764;
+    internal const int Prayer = 10934, Prayers = 8764;
 
     /// <summary>Somebody has prayed at the altar of the Almanax.</summary>
     public async Task PrayAsync(WakfuConnection client)

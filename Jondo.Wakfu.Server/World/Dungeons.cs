@@ -146,6 +146,9 @@ public sealed class Dungeons
 
     private static readonly Dungeon Excavation = new(1666, 50, 711, 717, 3, [2802]);
 
+    /// <summary>The worlds of stories that go room by room.</summary>
+    internal static IReadOnlyList<long> StoryMaps { get; } = [Bovis.World, Excavation.World];
+
     private static Dungeon? Story(long world) => world == Bovis.World ? Bovis : world == Excavation.World ? Excavation : null;
 
     internal bool IsStoryMap(long world) => Story(world) is not null && Of(world) is null;

@@ -7,6 +7,7 @@ using Jondo.Wakfu.Server;
 using Jondo.Wakfu.Server.Characters;
 using Jondo.Wakfu.Server.Crafts;
 using Jondo.Wakfu.Server.Data;
+using Jondo.Wakfu.Server.Quests;
 using Jondo.Wakfu.Server.World;
 using Xunit;
 
@@ -141,6 +142,41 @@ public sealed class GrowthTests
         await UntilAsync(() => store.Storage.Ground.Of(World).Count(each => each.Sown) == sown.Length);
         await PassAsync(fields, TimeSpan.FromHours(5));
         Assert.Equal(sown.Length, Alive(wheat).Length);
+    }
+
+    /// <summary>What the quests ask to be cut, sown, carried or made of what is cut can always be had: once players have taken all there is of it, some comes again.</summary>
+    [Fact]
+    public async Task No_quest_is_left_without_its_plant_once_it_has_been_cut()
+    {
+        if (StoryBook.Shipped is not { } book)
+            return;
+        QuestContent quests = book.Quests.Content;
+        IReadOnlyDictionary<int, LootList> lists = LootList.All(book.Client);
+        HashSet<int> gathered = [.. quests.Goals.Values.SelectMany(goal => goal.Gather)];
+        HashSet<int> kinds = [.. quests.Goals.Values.SelectMany(goal => goal.Collect.Concat(goal.Plant)).Concat(quests.Counters.Values.SelectMany(count => count.Collect.Concat(count.Plant)))];
+        Queue<int> left = new(quests.Goals.Values.SelectMany(goal => goal.Items.Keys.Concat(goal.Make).Concat(goal.Merge)).Concat(quests.Counters.Values.SelectMany(count => count.Item.Concat(count.Make)))
+            .Concat(book.Routes.SelectMany(route => route.Takes.Keys)));
+        HashSet<int> items = [.. left];
+        while (left.TryDequeue(out int item))
+            foreach (int part in book.Recipes[item].SelectMany(recipe => recipe.Ingredients).Select(each => each.Item).Where(items.Add))
+                left.Enqueue(part);
+        bool Gives(LootList? list) => list is not null && list.Entries.Any(entry => items.Contains(entry.Item) || Gives(entry.List));
+        bool IsWanted(Resource kind) => kinds.Contains(kind.Id) || kind.Steps.Values.SelectMany(step => step).Any(each => gathered.Contains(each.Id) || Gives(lists.GetValueOrDefault(each.LootList)));
+
+        var maps = new WorldMaps(book.Client);
+        var territories = new Territories(book.Client, maps, book.Monsters, new Dungeons(book.Client, maps, book.Monsters));
+        await using var fields = new ResourceFields(book.Client, maps, book.Elements, territories, new Population(), _clock) { Rules = () => _rules, OfQuests = book.People.Growths };
+        long[] worlds = [.. territories.Worlds.Concat(book.People.Growths.Select(growth => growth.World)).Distinct()];
+        (long World, int Kind)[] Alive() => [.. worlds.SelectMany(world => fields.In(world)).Where(each => each.Step != Resource.Taken && IsWanted(each.Kind)).Select(each => (each.Place.World, each.Kind.Id)).Distinct().Order()];
+        var before = Alive();
+        Assert.True(before.Length > 50, $"{before.Length} kinds in their worlds");
+        foreach (GrowingResource each in worlds.SelectMany(world => fields.In(world)).Where(each => IsWanted(each.Kind) && GrowingResource.IsOfTheLand(each.Kind.Kind) || each.Always > 0).ToList())
+            await fields.LetGoAsync(each, taken: true);
+        var cut = Alive();
+        Assert.True(cut.Length < before.Length / 2, $"{cut.Length} of {before.Length} are left");
+        Assert.DoesNotContain(cut, each => book.People.Growths.Any(growth => (growth.World, growth.Resource) == each));
+        await PassAsync(fields, ResourceFields.Extinct + TimeSpan.FromMinutes(10));
+        Assert.Empty(before.Except(Alive()));
     }
 
     /// <summary>The garden of somebody's own is only looked at when it is there: what grew meanwhile has grown.</summary>

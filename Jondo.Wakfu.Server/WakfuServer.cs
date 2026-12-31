@@ -142,6 +142,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _walks = new WalkHandler(characters, _population, _scenery, log);
         _walks.AddTo(_handlers);
         _fights = new FightHandler(characters, _items, _quests, _population, _walks, clock ?? TimeProvider.System, log);
+        _challenges.IsShowingFight = _fights.IsShowingFight;
         _fights.AddTo(_handlers);
         _items.IsBusy = looks.IsBusy = _fights.IsFighting;
         _population.IsFightingWithout = _fights.IsFightingWithout;
@@ -324,7 +325,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _devices.Browsed[ElementKind.NationBoard] = (client, _) => nations.ReadAsync(client);
         NpcContent people = NpcContent.Load(settings.ContentFolder);
         _quests.GivenByPeople = people.Quests;
-        _residents = new Residents(people, _quests, log) { TeachAsync = _crafts.TeachAsync };
+        _residents = new Residents(people, _quests, log) { TeachAsync = _crafts.TeachAsync, Clock = clock ?? TimeProvider.System };
         _travels.IsHeld = _residents.IsPlaying;
         _travels.StoryExitAsync = _residents.TryExitAsync;
         _travels.JumpedAsync = _residents.JumpedAsync;
@@ -626,6 +627,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
     internal WorldEntry World => _world;
     internal (QuestHandler Quests, Population Population, FightHandler Fights, Residents Residents, NationHandler Nations, WorldEntry World, Scenery Scenery) Parts => (_quests, _population, _fights, _residents, _nations, _world, _scenery);
     internal WorldStates States => _states;
+    internal Crafts.ResourceFields? Fields => _crafts.Fields;
     internal RanchHandler Ranches => _ranches!;
 
     /// <summary>

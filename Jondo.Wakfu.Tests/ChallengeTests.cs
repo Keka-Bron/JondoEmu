@@ -205,6 +205,10 @@ public sealed class ChallengeTests
         await LookAsync();
         Assert.Empty(Calls());
         player.AwaitingWorldLoad = false;
+        server.Challenges.IsShowingFight = each => each == player;
+        await LookAsync();
+        Assert.Empty(Calls());                                       // in a fight its scene would be lost
+        server.Challenges.IsShowingFight = _ => false;
         await LookAsync();
         await LookAsync();
         long[] given = Assert.Single(Calls());                       // as soon as it is there, and once

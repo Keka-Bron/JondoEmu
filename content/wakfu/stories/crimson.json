@@ -1,6 +1,6 @@
 {
   "npcs": [
-    {"name": "Old Amnesiac, before the dragon", "kind": 5904, "world": 1488, "x": -24, "y": -126, "altitude": 0, "direction": 3, "dialog": 7369, "dialogs": [7378, 7370, 7379]},
+    {"name": "Old Amnesiac, before the dragon", "kind": 5904, "world": 1488, "x": -24, "y": -126, "altitude": 0, "direction": 3, "dialog": 7369, "dialogs": [7377, 7378, 7370, 7379]},
     {"name": "Old Amnesiac, at the end of the Stalagmotel", "kind": 5904, "world": 963, "x": 44, "y": -22, "altitude": -20, "direction": 3, "dialog": 7300},
     {"name": "Old Amnesiac, in the shop", "kind": 5904, "world": 944, "x": 2, "y": -13, "altitude": 4, "direction": 3, "dialog": 7287},
     {"name": "Old Amnesiac, in the Hooded Passage", "kind": 5904, "world": 1211, "x": 8364, "y": 8362, "altitude": 0, "direction": 3, "dialog": 7257},

@@ -39,6 +39,9 @@ internal sealed class StoryBook
     public static StoryBook? Shipped => _shipped.Value;
 
     public const string Base = "base";
+
+    /// <summary>What can be done with some things that make another when there are enough of them.</summary>
+    public const int JoinsInto = 20;
     private const int AtOnce = 60;
 
     private StoryBook(string client, string folder)
@@ -78,10 +81,12 @@ internal sealed class StoryBook
             .SelectMany(each => (each.Step.Effect == ActivableEffect.Item ? [First(each.Step)] : lists.GetValueOrDefault(First(each.Step))?.Entries.Select(entry => entry.Item) ?? [])
                 .Select(item => (item, each.Element, When: Both(each.Group.When, each.Step.When)))).ToLookup(each => each.item, each => (each.Element, each.When));
 
+        Piles = all.Where(each => each.Element.Kind == ElementKind.LootChest && MachineHandler.Named.ContainsKey(NumberOf(each.Element))).ToLookup(each => MachineHandler.Named[NumberOf(each.Element)], each => each.Element);
         Recipes = Recipe.All(client).Values.SelectMany(recipe => recipe.Products.Select(product => (product.Item, recipe))).ToLookup(each => each.Item, each => each.recipe);
         Tables = CraftTable.All(client);
         Sources = [.. ItemThings.Select(each => each.Key), .. Monsters.Values.SelectMany(monster => monster.Drops).Select(drop => drop.Item), .. Recipes.Select(each => each.Key),
             .. lists.Values.SelectMany(list => list.Entries).Select(entry => entry.Item), .. Routes.SelectMany(route => route.Leaf.Gives.Keys), .. People.Finds.Select(find => find.Item),
+            .. Items.Values.SelectMany(item => item.Actions).Where(action => action is { Kind: JoinsInto, Values.Count: > 1 }).Select(action => int.TryParse(action.Values[1], out int whole) ? whole : 0),
             .. Quests.Quests.Values.SelectMany(quest => quest.Rewards).Where(reward => reward.Kind == QuestReward.Item && reward.Values.Count > 0).Select(reward => reward.Values[0])];
         Areas = [.. MonsterArea.Load(folder)];
         Stories = Told(folder);
@@ -121,6 +126,21 @@ internal sealed class StoryBook
     public IReadOnlyDictionary<int, int> SceneEnds { get; }
     public ILookup<int, (WorldElement Element, string When)> QuestThings { get; }
     public ILookup<int, (WorldElement Element, string When)> ItemThings { get; }
+
+    /// <summary>What gives an item each time it is opened, and after a while gives it again.</summary>
+    public ILookup<int, WorldElement> Piles { get; }
+
+    /// <summary>The goals, and the notes of the server, that come of clearing or digging something out of the ground: in which world and by which action.</summary>
+    public static IReadOnlyDictionary<string, (long World, int Collect)> Digs { get; } = new Dictionary<string, (long, int)>(StringComparer.OrdinalIgnoreCase)
+    {
+        ["3105"] = (723, 1343), ["BontaExit"] = (713, 1347),
+    };
+
+    /// <summary>The goals that the server gives for using something that says nothing of them, and from where it is used.</summary>
+    public static IReadOnlyDictionary<int, (long Element, int X, int Y)> Devices { get; } = new Dictionary<int, (long, int, int)>
+    {
+        [6741] = (27540, 3, -99), [3107] = (20428, 3, -19),
+    };
 
     /// <summary>The items that come from somewhere.</summary>
     public HashSet<int> Sources { get; }
@@ -235,7 +255,7 @@ internal sealed class StoryBook
             told[Path.GetFileNameWithoutExtension(file)] = InOrder(all);
         }
 
-        int[] others = InOrder([.. Quests.Content.Goals.Keys.Where(Quests.OfGoal.ContainsKey).Select(goal => Quests.OfGoal[goal])
+        int[] others = InOrder([.. Quests.Content.Goals.Keys.Concat(Quests.Content.Ends.Values).Where(Quests.OfGoal.ContainsKey).Select(goal => Quests.OfGoal[goal])
             .Where(quest => quest.Kind is Quest.Main or Quest.Secondary).Select(quest => quest.Id).Where(id => IsQuest(id) && !known.Contains(id))]);
         foreach (var (at, some) in others.Chunk(AtOnce).Index())
             told[$"{Base}_{at + 1:00}"] = some;

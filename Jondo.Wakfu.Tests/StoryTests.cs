@@ -86,6 +86,23 @@ public sealed class StoryTests
     }
 
     /// <summary>Everybody stands on ground of the client, and whatever is named is one of its own.</summary>
+    /// <summary>A reply that ends a goal is said to nobody when no conversation comes to it: whoever has that goal can never finish its quest.</summary>
+    [Fact]
+    public void Somebody_says_what_each_reply_that_ends_a_goal_answers()
+    {
+        if (StoryBook.Shipped is not { } book)
+            return;
+        // Kwismas, the farms' event and the summer one, which nobody gives yet, and the journal of Zulnara, which has no name and gives nothing.
+        int[] notYet = [836, 856, 2913, 5460];
+        QuestContent content = book.Quests.Content;
+        HashSet<int> said = [.. book.People.Npcs.SelectMany(book.OpeningsOf).Select(each => each.Dialog).Concat(book.Routes.Select(route => route.Leaf.Dialog).Where(dialog => dialog != 0)).Distinct().SelectMany(book.From)];
+        bool IsSaid(int reply) => book.Holders[reply].Any(said.Contains);
+        bool IsDoneOtherwise(int goal) => book.ToGoal[goal].Any() || book.ByScript[goal].Any() || content.Goals.GetValueOrDefault(goal) is { } how && (how.Talk.Count + how.Use.Count + how.Kill.Count + how.Make.Count + how.Reach > 0 || how.World != 0 || how.Quest != 0);
+        string[] lost = [.. content.Ends.GroupBy(each => each.Value, each => each.Key).Where(goal => book.Quests.OfGoal.TryGetValue(goal.Key, out Quest? quest) && !notYet.Contains(quest.Id) && !goal.Any(IsSaid) && !IsDoneOtherwise(goal.Key))
+            .Select(goal => $"goal {goal.Key} of quest {book.Quests.OfGoal[goal.Key].Id}: reply {string.Join(',', goal)}")];
+        Assert.True(lost.Length == 0, string.Join(Environment.NewLine, lost));
+    }
+
     [Fact]
     public void Everything_the_stories_name_is_in_the_client()
     {

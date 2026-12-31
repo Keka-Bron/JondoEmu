@@ -202,7 +202,7 @@ public sealed class MachineHandler(ItemHandler items, QuestHandler quests, Trave
     /// Those that the client calls by the name of what they give: the wells, fountains and pumps have water in them, and so on.
     /// It says how long each takes to have some more; what has always some stays as it is.
     /// </summary>
-    private static readonly Dictionary<int, int> _named = new()
+    internal static readonly IReadOnlyDictionary<int, int> Named = new Dictionary<int, int>
     {
         [51] = Water, [52] = Water, [54] = Water, [55] = Water, [56] = Water, [67] = Water, [102] = Water,
         [53] = Pebbles, [57] = 7353, [260] = 16071, [314] = 17832, [318] = 18247, [360] = 14539, [364] = 28966,
@@ -225,7 +225,7 @@ public sealed class MachineHandler(ItemHandler items, QuestHandler quests, Trave
 
         if (chest.Item != 0 && chest.TakesIt)
             await items.TakeAsync(client, chest.Item, chest.Quantity);
-        if (_named.TryGetValue(id, out int own))
+        if (Named.TryGetValue(id, out int own))
         {
             if (chest.Rest != 0)
             {

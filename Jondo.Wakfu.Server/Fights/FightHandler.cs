@@ -189,6 +189,13 @@ public sealed partial class FightHandler(
 
     public bool IsFighting(WakfuConnection client) => _fights.ContainsKey(client);
 
+    /// <summary>Whether the client of somebody is in a fight, or still shows how it has ended: a scene that begins before it is out of it is lost.</summary>
+    internal bool IsShowingFight(WakfuConnection client)
+    {
+        lock (_notices)
+            return IsFighting(client) || _notices.ContainsKey(client);
+    }
+
     public bool IsWatching(WakfuConnection client) => _going.Values.Any(fight => fight.IsWatching(client));
 
     internal Fight? Of(WakfuConnection client) => _fights.GetValueOrDefault(client);

@@ -5,6 +5,7 @@ using Jondo.Wakfu.Protocol.Messages;
 using Jondo.Wakfu.Protocol.Wire;
 using Jondo.Wakfu.Server;
 using Jondo.Wakfu.Server.Characters;
+using Jondo.Wakfu.Server.Crafts;
 using Jondo.Wakfu.Server.Data;
 using Jondo.Wakfu.Server.Fights;
 using Jondo.Wakfu.Server.Quests;
@@ -290,10 +291,27 @@ internal sealed partial class StoryPlayer : IDisposable
             bool asks = await PingAsync();
             if (_server.Server.Parts.Fights.Of(_me) is { } fight)
                 await FightAsync(fight);
-            else if (!asks)
+            else if (!asks && !await WatchAsync())
                 return;
         }
     }
+
+    /// <summary>Sits through a scene that ends by the clock of the server, for its client says nothing of its end.</summary>
+    /// <returns>Whether there was one, after which something may have come.</returns>
+    private async Task<bool> WatchAsync()
+    {
+        bool played = false;
+        for (int left = 20; left > 0 && _server.Server.Parts.Residents.IsPlaying(_me); left--)
+        {
+            _server.Clock.Advance(LongestScene);
+            await Task.Delay(10);
+            played = true;
+        }
+
+        return played && !_server.Server.Parts.Residents.IsPlaying(_me);
+    }
+
+    private static readonly TimeSpan LongestScene = TimeSpan.FromMinutes(2);
 
     private async Task CommandAsync(string text)
     {
@@ -320,6 +338,18 @@ internal sealed partial class StoryPlayer : IDisposable
 
         if (past)
             await CommandAsync($".goto {world} {x} {y}");
+    }
+
+    /// <summary>Goes to a cell, and back to it if what happened on arriving, such as a fight, has left it elsewhere.</summary>
+    private async Task GoBesideAsync(long world, int x, int y)
+    {
+        const int near = 4;
+        for (int left = 3; left > 0; left--)
+        {
+            await GoAsync(world, x, y);
+            if (Here.World != world || Math.Abs(Here.X - x) <= near && Math.Abs(Here.Y - y) <= near)
+                return;
+        }
     }
 
     /// <summary>Goes to a world, wherever in it.</summary>
@@ -391,7 +421,7 @@ internal sealed partial class StoryPlayer : IDisposable
 
     private async Task<bool> AskAsync(Npc npc, long action)
     {
-        await GoAsync(npc.World, npc.X, npc.Y);
+        await GoBesideAsync(npc.World, npc.X, npc.Y);
         if (Here.World != npc.World)
         {
             Try($"cannot stay with {npc.Kind} in {npc.World}: is in {Here.World}");
@@ -577,7 +607,8 @@ internal sealed partial class StoryPlayer : IDisposable
     // ---- things
 
     /// <param name="goal">What is wanted of it: when it offers several things to do, the one that has to do with this.</param>
-    private async Task UseAsync(long element, int goal = 0)
+    /// <param name="asked">Which of the things to do with it, by the number the client says; null for whichever can be done.</param>
+    private async Task UseAsync(long element, int goal = 0, int? asked = null, (int X, int Y)? from = null)
     {
         if (!_book.Where.TryGetValue(element, out var where))
         {
@@ -585,7 +616,10 @@ internal sealed partial class StoryPlayer : IDisposable
             return;
         }
 
-        await GoAsync(where.World, where.Element.X, where.Element.Y);
+        foreach (Reveal reveal in _book.People.Reveals.Where(each => each.Element == element && !Holds(each.When)).Take(1).ToList())
+            if (_book.People.Reveals.Count(each => each.Element == element) == 1 && !await ArrangeAsync(reveal.When, false, 1))
+                Try($"element {element} is only there when {reveal.When}");
+        await GoBesideAsync(where.World, from?.X ?? where.Element.X, from?.Y ?? where.Element.Y);
         if (Here.World != where.World)
         {
             Try($"cannot stay beside {element} in {where.World}: is in {Here.World}");
@@ -616,15 +650,75 @@ internal sealed partial class StoryPlayer : IDisposable
 
         ActivableAction? action = where.Element.Kind == ElementKind.Activable && _book.Activables.GetValueOrDefault(number) is { } thing
             ? thing.Actions.FirstOrDefault(each => goal != 0 && each.Groups.Any(group => Holds(group.When) && group.Steps.Any(step => step.When.Contains($"({goal})") && Holds(step.When)))) ?? thing.Actions.FirstOrDefault(each => each.Groups.Any(group => Holds(group.When) && (group.Steps.Count == 0 || group.Steps.Any(step => Holds(step.When))))) ?? thing.Actions.FirstOrDefault(each => each.Groups.Count == 0) : null;
-        if (action is { Item: not 0 })
+        if (asked is null && action is { Item: not 0 })
             await ObtainAsync(action.Item, Math.Max(1, action.Quantity), 3);
         if (action is { Kamas: > 0 })
             await CommandAsync($".kamas {action.Kamas}");
-        await SayAsync("ElementActionRequest", new WireWriter().Long(element).Short(action?.Id ?? where.Element.Kind switch
+        await SayAsync("ElementActionRequest", new WireWriter().Long(element).Short((short)(asked ?? action?.Id ?? where.Element.Kind switch
         {
             ElementKind.Stool => 6, ElementKind.RiftEntrance => 11, ElementKind.LootChest => 22, ElementKind.PictureBoard => 28, _ => 0,
-        }));
+        })));
         await SettleAsync();
+        if (action?.Groups.SelectMany(group => group.Steps).Select(step => step.Delay).DefaultIfEmpty().Max() is { } delay && delay > TimeSpan.Zero)
+        {
+            await PingAsync();                           // it has begun to wait
+            _server.Clock.Advance(delay + TimeSpan.FromSeconds(1));
+            await Task.Delay(30);                        // and what comes of it is done by another hand
+            await SettleAsync();
+        }
+    }
+
+    /// <summary>Clears, digs out or cuts something as its client does, and waits for as long as it takes.</summary>
+    private async Task<bool> HarvestAsync(long world, int collect, Func<bool> done)
+    {
+        if (_server.Server.Fields is not { } fields)
+            return false;
+        bool Gives(GrowingResource each) => each.Kind.Steps.GetValueOrDefault(each.Step)?.Any(one => one.Id == collect) == true;
+        GrowingResource[] some = [.. fields.In(world).Where(Gives).Take(8)];
+        if (some.Length == 0)
+            Try($"nothing in {world} is there for action {collect}");
+        foreach (GrowingResource one in some)
+        {
+            Collect how = one.Kind.Steps[one.Step].First(each => each.Id == collect);
+            if (how.Craft != 0)
+                return false;                            // the crafts have tests of their own
+            if (GalleryOf(one.Place) is > 0 and var beaten && Log.Variables.GetValueOrDefault("BontaGallery") < beaten && !await ArrangeAsync($"GetAchievementVariable(\"BontaGallery\") == {beaten}", false, 1)
+                || !Holds(how.When) && !await ArrangeAsync(how.When, false, 1))
+                continue;
+            Place? beside = new[] { (1, 0), (-1, 0), (0, 1), (0, -1) }.Select(each => _book.Maps.Nearest(world, one.Place.X + each.Item1, one.Place.Y + each.Item2, 0)).FirstOrDefault(each => each is not null);
+            if (beside is not { } cell)
+                continue;
+            await GoAsync(world, cell.X, cell.Y);
+            if ((Here.X, Here.Y) != (cell.X, cell.Y))
+                await GoAsync(world, cell.X, cell.Y);
+            await SayAsync("CollectRequest", new WireWriter().Raw(new ProtoWriter().Number(1, collect).Number(2, one.Place.X).Number(3, one.Place.Y).ToArray()));
+            await PingAsync();
+            _server.Clock.Ahead += TimeSpan.FromMilliseconds(how.Milliseconds);
+            await SayAsync("OccupationEndRequest", new WireWriter().Byte(OccupationEndRequest.Done).Short(Occupation.Collecting));
+            await SettleAsync();
+            if (done())
+                return true;
+        }
+
+        return done();
+    }
+
+    /// <summary>How many of the fights of the gallery of Bonta come before each of its heaps of rubble.</summary>
+    private static int GalleryOf(Place heap) => (heap.World, heap.X) switch { (713, 11) => 1, (713, 18) => 2, (713, 29) => 3, _ => 0 };
+
+    /// <summary>Prays at the altar of the Almanax: once, and once more on the day that the last of so many is for.</summary>
+    private async Task<bool> PrayAsync(QuestGoal goal, Func<bool> done)
+    {
+        const long prays = 230;
+        Npc altar = _book.People.Npcs.First(npc => npc.Kind == Residents.AlmanaxAltar);
+        await AskAsync(altar, prays);
+        if (done() || goal.Wanted <= 1 || Log.Progress.GetValueOrDefault(goal.Id) == 0)
+            return done();
+        _notes.Add($"goal {goal.Id}: it prayed once and once more, the other days of the {goal.Wanted} counted");
+        Log.Progress[goal.Id] = goal.Wanted - 1;
+        (Log.Started[QuestHandler.Almanax], Log.Finished[QuestHandler.Almanax]) = (1, 1);
+        await AskAsync(altar, prays);
+        return done();
     }
 
     // ---- what our stories do
@@ -656,7 +750,7 @@ internal sealed partial class StoryPlayer : IDisposable
                     await EmoteAsync(snare.Emote);
                     break;
                 case Touch touch:
-                    await UseAsync(touch.Element);
+                    await UseAsync(touch.Element, asked: touch.Action);
                     break;
                 case (Npc npc, long action):
                     await AskAsync(npc, action);
@@ -690,6 +784,9 @@ internal sealed partial class StoryPlayer : IDisposable
         return done();
     }
 
+    /// <summary>What it goes looking for one by one.</summary>
+    private const int MostPiles = 12;
+
     private async Task EmoteAsync(int emote)
     {
         if (!Holds($"HasEmote({emote})"))
@@ -718,6 +815,14 @@ internal sealed partial class StoryPlayer : IDisposable
                 if (_me.Belongings!.Count(item) >= quantity)
                     return;
             }
+
+            if (_book.Piles[item].Any() && quantity <= MostPiles)
+                foreach (WorldElement pile in _book.Piles[item].ToList())
+                {
+                    await UseAsync(pile.Id);
+                    if (_me.Belongings!.Count(item) >= quantity)
+                        return;
+                }
 
             if (_book.People.Finds.FirstOrDefault(find => find.Item == item && Holds(find.When)) is { } found)
                 for (int left = 4; left > 0; left--)
@@ -866,6 +971,18 @@ internal sealed partial class StoryPlayer : IDisposable
             await ObtainAsync(item, quantity, depth);
         if (done())
             return true;
+        if (goal.Id is QuestHandler.Prayer or QuestHandler.Prayers && await PrayAsync(goal, done))
+            return true;
+        if (StoryBook.Digs.TryGetValue(goal.Id.ToString(), out var dig) && await HarvestAsync(dig.World, dig.Collect, done))
+            return true;
+        if (StoryBook.Devices.TryGetValue(goal.Id, out var device))
+        {
+            await UseAsync(device.Element, from: (device.X, device.Y));
+            if (done())
+                return true;
+            Try($"using {device.Element} did not do it");
+        }
+
         foreach (Route route in _book.ToGoal[goal.Id].OrderByDescending(route => Holds(route.When)).Take(8))
             if (await SetOffAsync(route, false, depth, done))
                 return true;
@@ -975,13 +1092,20 @@ internal sealed partial class StoryPlayer : IDisposable
             Try($"emote {emote} did not do it");
         }
 
-        bool plain = how is { Stasis: 0, Competitive: false, Steles: 0, AtLevel: 0 };
+        bool plain = how is { Stasis: 0, Competitive: false, Steles: 0 };
         if (how.Kill.Count > 0 && plain || how.Dungeon != 0 && plain)
         {
             int wanted = goal.Wanted is > 0 and var said ? said : how.Times;
             for (int left = 4; left > 0 && !done(); left--)
             {
                 int had = Log.Progress.GetValueOrDefault(goal.Id);
+                if (how.AtLevel > 0 && Experience.LevelAt(_me.Character!.Experience) > how.AtLevel)
+                {
+                    // It is played at the level of the dungeon, as the build one makes for it would be.
+                    _me.Character = _me.Character with { Experience = Experience.Of(how.AtLevel) };
+                    _server.Store.Save(_me.Character);
+                }
+
                 if (!await HuntAsync(how.Kill.Count > 0 ? how.Kill : null, goal.Places.FirstOrDefault().World, $"goal {goal.Id}", how.Kill.Count > 0 ? 0 : how.Dungeon, how.KillTerritories) || done())
                     break;
                 if (Log.Progress.GetValueOrDefault(goal.Id) <= had)
@@ -1030,6 +1154,27 @@ internal sealed partial class StoryPlayer : IDisposable
             if (done())
                 return true;
         }
+
+        foreach (int part in how.Merge.Take(3))
+        {
+            if (_book.Items.GetValueOrDefault(part)?.Actions.FirstOrDefault(each => each.Kind == StoryBook.JoinsInto) is not { Values: [var many, ..] } join || !int.TryParse(many, out int needed))
+                continue;
+            await ObtainAsync(part, needed, depth);
+            if (goal.Places.FirstOrDefault().World is not 0 and var there && Here.World != there)
+                await GoAsync(there, goal.Places.First().X, goal.Places.First().Y);
+            if (_me.Belongings!.Bags.SelectMany(bag => _me.Belongings.In(bag.Uid)).FirstOrDefault(each => each.Kind == part) is { } own)
+                await SayAsync("ItemUseRequest", new WireWriter().Int(join.Id).Long(own.Uid));
+            await SettleAsync();
+            if (done())
+                return true;
+            Try($"joining {needed} of {part} did not do it");
+        }
+
+        if (how.Gather.Count > 0)
+            foreach (long world in goal.Places.Select(place => place.World).Distinct().Take(2))
+                for (int left = Math.Max(1, how.Times); left > 0; left--)
+                    if (await HarvestAsync(world, how.Gather[0], done))
+                        return true;
 
         if (how.Collect.Count + how.Make.Count + how.Gather.Count + how.Plant.Count + how.Challenge.Count + how.Merge.Count > 0 || how.Level > 0 || !plain)
             return await SkipAsync(goal, how.Level > 0 ? "level" : !plain ? "dungeon rules" : how.Challenge.Count > 0 ? "challenge" : "craft");
