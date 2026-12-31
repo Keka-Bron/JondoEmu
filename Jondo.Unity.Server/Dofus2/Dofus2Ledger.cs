@@ -1,4 +1,5 @@
 using Jondo.Unity.Launcher;
+using Jondo.Unity.Server.Database;
 using Microsoft.Data.Sqlite;
 
 namespace Jondo.Unity.Server.Dofus2;
@@ -73,7 +74,7 @@ internal static class Dofus2Ledger
             Prepare(move.Connection, tables, move);
             return move.Connection;
         }
-        var connection = new SqliteConnection(ConnectionString);
+        var connection = new SqliteConnection(ConnectionString).WithNames();
         try
         {
             connection.Open();
@@ -124,6 +125,7 @@ internal static class Dofus2Ledger
             }
 
             var connection = new SharedConnection(ConnectionString);
+            connection.WithNames();
             try
             {
                 connection.Open();

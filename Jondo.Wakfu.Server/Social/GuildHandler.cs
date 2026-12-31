@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
+using Jondo.Unity.Core;
 using Jondo.Wakfu.Protocol;
 using Jondo.Wakfu.Protocol.Messages;
 using Jondo.Wakfu.Protocol.Wire;
@@ -269,10 +270,10 @@ public sealed partial class GuildHandler : IAsyncDisposable
 
     private GuildProblem Check(string name, long except = 0)
     {
-        if (!GoodName().IsMatch(name))
+        if (!GoodName().IsMatch(name) || !NameLetters.IsOneAlphabet(name))
             return GuildProblem.WrongName;
         lock (_gate)
-            return _guilds.Values.Any(guild => guild.Id != except && string.Equals(guild.Name, name, StringComparison.OrdinalIgnoreCase)) ? GuildProblem.NameTaken : GuildProblem.None;
+            return _guilds.Values.Any(guild => guild.Id != except && NameLetters.IsAlike(guild.Name, name)) ? GuildProblem.NameTaken : GuildProblem.None;
     }
 
     private bool IsPainted(long blazon)

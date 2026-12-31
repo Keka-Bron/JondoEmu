@@ -2,6 +2,8 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using Jondo.Unity.Core;
+using Jondo.Unity.Server.Database;
 using Microsoft.Data.Sqlite;
 using Jondo.Unity.Launcher;
 
@@ -54,7 +56,7 @@ internal sealed class AccountServicesStore
 
     private SqliteConnection Open()
     {
-        var connection = new SqliteConnection(_world);
+        var connection = new SqliteConnection(_world).WithNames();
         try
         {
             connection.Open();
@@ -344,8 +346,9 @@ internal sealed class AccountServicesStore
         using (var taken = connection.CreateCommand())
         {
             taken.Transaction = transaction;
-            taken.CommandText = "SELECT 1 FROM AccountPublicIdentities WHERE NormalizedName=$name AND AccountId<>$account;";
+            taken.CommandText = "SELECT 1 FROM AccountPublicIdentities WHERE (NormalizedName=$name OR name_look(Nickname)=name_look($nickname)) AND AccountId<>$account;";
             taken.Parameters.AddWithValue("$name", normalized);
+            taken.Parameters.AddWithValue("$nickname", nickname);
             taken.Parameters.AddWithValue("$account", account);
             if (taken.ExecuteScalar() is not null) throw new ShopException(409, "nickname_taken");
         }
@@ -361,12 +364,12 @@ internal sealed class AccountServicesStore
             {
                 long other = reader.GetInt64(0);
                 string current = AccountPublicIdentity.Read(connection, transaction, other)?.Nickname ?? reader.GetString(1);
-                if (AccountPublicIdentity.Normalize(current) == normalized) throw new ShopException(409, "nickname_taken");
+                if (NameLetters.IsAlike(current, nickname)) throw new ShopException(409, "nickname_taken");
             }
         }
         using var reserved = connection.CreateCommand();
         reserved.Transaction = transaction;
-        reserved.CommandText = "SELECT 1 FROM AccountServiceQuotes WHERE ReservedName=$name AND AccountId<>$account "
+        reserved.CommandText = "SELECT 1 FROM AccountServiceQuotes WHERE name_look(ReservedName)=name_look($name) AND AccountId<>$account "
             + "AND ReceiptId IS NULL AND ExpiresUtc>$now LIMIT 1;";
         reserved.Parameters.AddWithValue("$name", normalized);
         reserved.Parameters.AddWithValue("$account", account);
@@ -397,7 +400,7 @@ internal sealed class AccountServicesStore
     private static bool NameTaken(SqliteConnection connection, SqliteTransaction? transaction, string name)
     {
         using var command = connection.CreateCommand(); command.Transaction = transaction;
-        command.CommandText = "SELECT 1 FROM Characters WHERE Name=$name COLLATE NOCASE LIMIT 1;";
+        command.CommandText = $"SELECT 1 FROM Characters WHERE {NameFunctions.Alike} LIMIT 1;";
         command.Parameters.AddWithValue("$name", name); return command.ExecuteScalar() is not null;
     }
     private static string RestorationName(SqliteConnection connection, SqliteTransaction transaction, string original, string? requested)

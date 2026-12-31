@@ -1,3 +1,4 @@
+using Jondo.Unity.Core;
 using Jondo.Wakfu.Protocol;
 using Jondo.Wakfu.Protocol.Messages;
 using Jondo.Wakfu.Server.Data;
@@ -21,7 +22,7 @@ public sealed class PetHandler(ItemHandler items, LooksHandler looks, Population
         handlers["PetNameRequest"] = (client, body) =>
         {
             PetNameRequest asked = PetNameRequest.Read(body);
-            return ChangeAsync(client, asked.Pet, (_, pet) => asked.Name.Trim() is { Length: > 0 and <= LongestName } name ? pet with { Name = name } : null);
+            return ChangeAsync(client, asked.Pet, (_, pet) => asked.Name.Trim() is { Length: > 0 and <= LongestName } name && NameLetters.IsOneAlphabet(name) ? pet with { Name = name } : null);
         };
         handlers["PetDyeRequest"] = (client, body) => DyeAsync(client, PetLookRequest.Read(body));
         handlers["PetDressRequest"] = (client, body) =>

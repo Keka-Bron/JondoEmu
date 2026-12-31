@@ -70,15 +70,11 @@ internal static class Dofus2Roster
 
     public static long AccountOfName(string name) => Named("AccountId", name);
 
-    // NOCASE only joins the cases of A to Z: a name in other letters is also looked for in the spellings a name may have.
-    private static long Named(string column, string name)
-    {
-        name = name.Trim();
-        var (plain, capital) = Dofus2Names.Spellings(name);
-        return Number($"SELECT {column} FROM Dofus2Roster WHERE Name IN ($n, $p, $c);", ("$n", name), ("$p", plain), ("$c", capital));
-    }
+    private static long Named(string column, string name) =>
+        Number($"SELECT {column} FROM Dofus2Roster WHERE {NameFunctions.Same} ORDER BY Name <> $name COLLATE BINARY;", ("$name", name.Trim()));
 
-    public static bool NameTaken(string name) => IdOfName(name) != 0;
+    /// <summary>Whether somebody has that name, or one that passes for it.</summary>
+    public static bool NameTaken(string name) => Number($"SELECT COUNT(*) FROM Dofus2Roster WHERE {NameFunctions.Alike};", ("$name", name.Trim())) != 0;
 
     /// <summary>A new character at level 1; 0 when it cannot be, its name taken meanwhile or the account full.</summary>
     public static long Create(long accountId, string name, int breed, int sex, IReadOnlyList<long> colors, (long MapId, int CellId) start) =>
@@ -116,9 +112,9 @@ internal static class Dofus2Roster
                && Run("DELETE FROM Dofus2Roster WHERE Id = $i;", ("$i", id)) == 1;
     });
 
-    /// <summary>False when the name is somebody else's.</summary>
+    /// <summary>False when the name, or one that passes for it, is somebody else's.</summary>
     public static bool Rename(long id, string name) =>
-        Run("UPDATE Dofus2Roster SET Name = $n WHERE Id = $i AND NOT EXISTS (SELECT 1 FROM Dofus2Roster WHERE Name = $n AND Id <> $i);", ("$i", id), ("$n", name)) > 0;
+        Run($"UPDATE Dofus2Roster SET Name = $name WHERE Id = $i AND NOT EXISTS (SELECT 1 FROM Dofus2Roster WHERE {NameFunctions.Alike} AND Id <> $i);", ("$i", id), ("$name", name)) > 0;
 
     public static bool SetSex(long id, int sex) => Run("UPDATE Dofus2Roster SET Sex = $s WHERE Id = $i;", ("$i", id), ("$s", sex)) > 0;
 

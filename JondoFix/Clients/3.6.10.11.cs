@@ -19,6 +19,7 @@ global using RefreshOgrinesAction = Il2Cpp.djp;
 global using ShopConfirmation = Il2Cpp.cqs;
 global using ShopConfirmationReceiver = Il2Cpp.fxw;
 global using ShopPurchase = Il2Cpp.djg;
+global using TextRules = Il2Cpp.pu;
 global using WebService = Il2Cpp.dwe;
 
 using System.Reflection;
@@ -47,6 +48,19 @@ namespace JondoFix
         internal const string MenuShopPressed = nameof(BannerMenu.bgtp);
         internal const string Reconnect = nameof(ReconnectHandler.vtz);
         internal const string ReconnectTokenReceived = nameof(ReconnectTokenHandler.vub);
+
+        /// <summary>What the client takes out of the names and the lines of chat that are written: [^\u0000-\u017F]+.</summary>
+        internal static Il2CppSystem.Text.RegularExpressions.Regex Unwritten
+        {
+            get => TextRules.ddnv;
+            set => TextRules.ddnv = value;
+        }
+
+        /// <summary>What every text field makes of what is written in it: letter by letter, those that the client has.</summary>
+        internal const string FieldFilter = nameof(TextRules.pgh);
+
+        /// <summary>Whether a line has letters that the client does not send to a channel.</summary>
+        internal const string ChatRefuses = nameof(TextRules.pgi);
 
         // The windows' common base.
         internal static VisualElement Root<T>(this Il2Cpp.fzy<T> window) => window.fktr;

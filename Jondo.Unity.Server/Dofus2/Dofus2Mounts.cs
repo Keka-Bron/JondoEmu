@@ -1,4 +1,6 @@
 using Jondo.Dofus2.Protocol;
+using System.Text.RegularExpressions;
+using Jondo.Unity.Core;
 
 namespace Jondo.Unity.Server.Dofus2;
 
@@ -193,8 +195,10 @@ internal static class Dofus2Mounts
         return player.Connection.SendAsync(new MountXpRatioMessage { Ratio = (uint)rider.XpRatio });
     }
 
-    /// <summary>The client's own rule: letters and hyphens, 16 at most.</summary>
-    internal static bool IsName(string name) => name.Length is > 0 and <= NameLength && name.All(c => char.IsAsciiLetter(c) || c == '-');
+    private static readonly Regex Named = new("^" + NameLetters.InEither("[A-Za-z-]+") + @"\z", RegexOptions.CultureInvariant);
+
+    /// <summary>The client's own rule: letters and hyphens, 16 at most. All of them of one alphabet.</summary>
+    internal static bool IsName(string name) => name.Length <= NameLength && Named.IsMatch(name);
 
     private static async Task RenameAsync(Dofus2Player player, long id, string name)
     {

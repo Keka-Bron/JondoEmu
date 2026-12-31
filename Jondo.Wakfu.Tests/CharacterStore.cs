@@ -37,7 +37,7 @@ internal sealed class CharacterStore : IWakfuCharacters, IDisposable
 
     public WakfuCharacter? Called(string name) => _store.Called(name);
 
-    public bool IsTaken(string name) => _store.IsTaken(name);
+    public bool IsTaken(string name, long except = 0) => _store.IsTaken(name, except);
 
     public WakfuCharacter? Find(long id) => _store.Find(id);
 

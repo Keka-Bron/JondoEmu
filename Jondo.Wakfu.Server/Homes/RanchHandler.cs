@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Text.RegularExpressions;
+using Jondo.Unity.Core;
 using Jondo.Wakfu.Protocol;
 using Jondo.Wakfu.Protocol.Messages;
 using Jondo.Wakfu.Server.Characters;
@@ -728,7 +729,7 @@ public sealed partial class RanchHandler(IWakfuRanches store, WorldEntry worlds,
     private async Task RenameAsync(WakfuConnection client, long uid, string name)
     {
         name = name.Trim();
-        if (client.Character is not { AccountId: var account } || name.Length is 0 or > LongestName || !name.All(each => char.IsLetter(each) || each is ' ' or '-' or '\''))
+        if (client.Character is not { AccountId: var account } || name.Length is 0 or > LongestName || !NameLetters.IsOneAlphabet(name) || !name.All(each => char.IsLetter(each) || each is ' ' or '-' or '\''))
             return;
         lock (_gate)
         {

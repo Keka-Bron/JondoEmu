@@ -222,7 +222,7 @@ namespace Jondo.Unity.Server.Bots
                         string candidate = attempt < 0 ? PlayerbotIdentity.NameOf(_number)
                             : PlayerbotIdentity.Alternative(_number, attempt);
                         if (!Managers.CharacterNames.IsValid(candidate)
-                            || DatabaseManager.CharacterIdOfName(candidate) != 0) continue;
+                            || DatabaseManager.CharacterNameTaken(candidate)) continue;
                         _selectedDisplayName = candidate;
                         break;
                     }

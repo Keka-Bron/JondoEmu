@@ -15,6 +15,7 @@
     <Content Include="..\content\wakfu\stories\*.json" Link="wakfu\stories\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\Jondo.Unity.Core\Jondo.Unity.Core.csproj" />
     <ProjectReference Include="..\Jondo.Wakfu.Protocol\Jondo.Wakfu.Protocol.csproj" />
     <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.9" />
     <!-- The one Microsoft.Data.Sqlite brings carries CVE-2025-6965; Jondo.Unity.Server pins the same one. -->

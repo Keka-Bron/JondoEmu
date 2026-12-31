@@ -20,6 +20,7 @@ global using HaloRenderer = Il2Cpp.gas;
 global using ShopConfirmation = Il2Cpp.cru;
 global using ShopConfirmationReceiver = Il2Cpp.gpe;
 global using ShopPurchase = Il2Cpp.dky;
+global using TextRules = Il2Cpp.qv;
 global using WebService = Il2Cpp.eno;
 
 using Il2CppCore.Services.UI.MainMenu;
@@ -63,6 +64,19 @@ namespace JondoFix
             info = matches != null && matches.Count > 0 ? matches[0] : null;
             return info != null;
         }
+
+        /// <summary>What the client takes out of the names and the lines of chat that are written: [^\u0000-\u017F]+.</summary>
+        internal static Il2CppSystem.Text.RegularExpressions.Regex Unwritten
+        {
+            get => TextRules.dgfs;
+            set => TextRules.dgfs = value;
+        }
+
+        /// <summary>What every text field makes of what is written in it: letter by letter, those that the client has.</summary>
+        internal const string FieldFilter = nameof(TextRules.pwn);
+
+        /// <summary>Whether a line has letters that the client does not send to a channel.</summary>
+        internal const string ChatRefuses = nameof(TextRules.pwo);
 
         // The windows' common base.
         internal static VisualElement Root<T>(this Il2Cpp.gqx<T> window) => window.foyf;

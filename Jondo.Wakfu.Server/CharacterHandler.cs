@@ -64,7 +64,7 @@ public sealed class CharacterHandler(
 
     private Task SuggestAsync(WakfuConnection client, WireReader body) =>
         client.SendAsync(new CharacterNameSuggestions(
-            [.. Enumerable.Range(0, SuggestedNames).Select(_ => CharacterNames.MakeUp(Random.Shared)).Distinct()]));
+            [.. Enumerable.Range(0, SuggestedNames).Select(_ => CharacterNames.MakeUp(Random.Shared, client.Language)).Distinct()]));
 
     private async Task CreateAsync(WakfuConnection client, WireReader body)
     {
@@ -108,7 +108,7 @@ public sealed class CharacterHandler(
         int breed = May(LookChange.Breed) ? request.Breed : old.Breed;
         if (!CharacterNames.IsValid(name))
             return (CreationCode.InvalidName, null);
-        if (!name.Equals(old.Name, StringComparison.OrdinalIgnoreCase) && characters.IsTaken(name))
+        if (characters.IsTaken(name, old.Id))
             return (CreationCode.NameTaken, null);
         if (breed != old.Breed)
         {

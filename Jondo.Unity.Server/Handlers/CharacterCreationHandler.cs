@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using Jondo.Unity.Core;
 using Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
@@ -114,6 +115,7 @@ namespace Jondo.Unity.Server.Handlers
         public static async Task SuggestNameAsync(GameSession session)
         {
             string name = RandomName();
+            if (session.State.Language == "ru") name = NameLetters.InRussian(name);
             await session.SendAsync(new CharacterNameSuggestionEvent(name));
 
             Console.WriteLine($"[Characters] Suggested name: {name}");

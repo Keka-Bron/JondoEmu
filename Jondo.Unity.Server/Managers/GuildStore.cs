@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using Jondo.Unity.Server.Database;
 using Microsoft.Data.Sqlite;
 
 namespace Jondo.Unity.Server.Managers
@@ -337,7 +338,7 @@ namespace Jondo.Unity.Server.Managers
 
         internal static SqliteConnection Open()
         {
-            var conexion = new SqliteConnection(ConnectionStringOverride ?? DatabaseManager.WorldConnectionString);
+            var conexion = new SqliteConnection(ConnectionStringOverride ?? DatabaseManager.WorldConnectionString).WithNames();
             conexion.Open();
             EnsureTables(conexion);
             return conexion;
@@ -459,16 +460,19 @@ namespace Jondo.Unity.Server.Managers
             };
         }
 
-        /// <summary>A guild by its name, case-insensitive. Null if there is none like that.</summary>
+        /// <summary>
+        /// The guild that a name clashes with: whatever the case, and in letters of another alphabet that look the same.
+        /// Null if there is none like that.
+        /// </summary>
         public static Guild ByName(string name)
         {
             using var conexion = Open();
             var query = conexion.CreateCommand();
-            query.CommandText = @"
+            query.CommandText = $@"
                 SELECT Id, Name, Level, Experience, EmblemSymbol, EmblemSymbolColor,
                        EmblemBackground, EmblemSymbolRgb, FoundedUtc, GuildKamas
-                FROM Guilds WHERE Name = $n COLLATE NOCASE LIMIT 1;";
-            query.Parameters.AddWithValue("$n", name ?? "");
+                FROM Guilds WHERE {NameFunctions.Alike} ORDER BY name_fold(Name) <> name_fold($name) LIMIT 1;";
+            query.Parameters.AddWithValue("$name", name ?? "");
             using var lector = query.ExecuteReader();
             if (!lector.Read()) return null;
             return new Guild

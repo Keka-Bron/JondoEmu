@@ -87,6 +87,13 @@ namespace Jondo.Unity.Launcher.Setup
             return ["-cp", first + Path.PathSeparator + own[(own.StartsWith("-cp", StringComparison.Ordinal) ? 3 : 0)..].Trim()];
         }
 
+        /// <summary>What goes before the classes of the client: the letters its fonts lack, and names in Cyrillic.</summary>
+        private static string? Ours(string clientRoot, string texts, string folder)
+        {
+            string[] jars = [.. new[] { WakfuFonts.For(clientRoot, texts), WakfuNames.For(clientRoot, Path.Combine(folder, "names")) }.OfType<string>()];
+            return jars.Length > 0 ? string.Join(Path.PathSeparator, jars) : null;
+        }
+
         /// <summary>The client made ready to start, with the launch the server gave for the account.</summary>
         public static ProcessStartInfo StartInfo(string clientRoot, string host, string language, int instanceId, string hash,
                                                  string? into = null)
@@ -127,7 +134,7 @@ namespace Jondo.Unity.Launcher.Setup
                 "-Dsun.java2d.uiScale.enabled=false",
                 // Its error reports would go to Ankama, about a server that is not theirs.
                 "-Dsentry.dsn=noop://localhost",
-                "--add-opens=java.desktop/sun.awt=ALL-UNNAMED", "-Djava.library.path=natives", .. Classes(clientRoot, WakfuFonts.For(clientRoot, own)), MainClass,
+                "--add-opens=java.desktop/sun.awt=ALL-UNNAMED", "-Djava.library.path=natives", .. Classes(clientRoot, Ours(clientRoot, own, folder)), MainClass,
                 "--install-folder", ".", "--config-file-path", settings,
             ];
             foreach (string argument in arguments) start.ArgumentList.Add(argument);

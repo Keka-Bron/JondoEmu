@@ -1,6 +1,7 @@
 using System.Globalization;
-using System.Text;
 using System.Text.RegularExpressions;
+using Jondo.Unity.Core;
+using Jondo.Unity.Server.Database;
 using Microsoft.Data.Sqlite;
 
 namespace Jondo.Unity.Server.Managers;
@@ -12,12 +13,13 @@ internal static class AccountPublicIdentity
     // Registration and paid name reservations share this short synchronous boundary.
     internal static readonly object Gate = new();
     private static readonly Regex NameRule = new(@"^[\p{L}][\p{L}\p{Nd}_-]{2,23}\z", RegexOptions.CultureInvariant);
-    private static readonly HashSet<string> StaffNames = new(StringComparer.OrdinalIgnoreCase)
-        { "admin", "administrator", "administrateur", "moderator", "moderateur", "ankama", "support" };
+    private static readonly string[] StaffNames =
+        ["admin", "administrator", "administrateur", "moderator", "moderateur", "ankama", "support",
+         "админ", "администратор", "модератор", "анкама", "поддержка"];
 
-    internal static string Normalize(string name) => name.Normalize(NormalizationForm.FormC).ToUpperInvariant();
+    internal static string Normalize(string name) => NameLetters.Fold(name);
     internal static bool ValidName(string? name) => name is not null && name.Length is >= 3 and <= 24
-        && NameRule.IsMatch(name) && !StaffNames.Contains(name);
+        && NameRule.IsMatch(name) && NameLetters.IsOneAlphabet(name) && !StaffNames.Any(staff => NameLetters.IsAlike(staff, name));
 
     internal static void EnsureSchema(SqliteConnection connection, SqliteTransaction? transaction = null)
     {
@@ -103,14 +105,15 @@ internal static class AccountPublicIdentity
             if (HasTable(connection, "AccountPublicIdentities"))
             {
                 using var command = connection.CreateCommand();
-                command.CommandText = "SELECT 1 FROM AccountPublicIdentities WHERE NormalizedName=$name LIMIT 1;";
+                command.CommandText = "SELECT 1 FROM AccountPublicIdentities WHERE NormalizedName=$name OR name_look(Nickname)=name_look($nickname) LIMIT 1;";
                 command.Parameters.AddWithValue("$name", normalized);
+                command.Parameters.AddWithValue("$nickname", nickname);
                 if (command.ExecuteScalar() is not null) return true;
             }
             if (HasTable(connection, "AccountServiceQuotes"))
             {
                 using var command = connection.CreateCommand();
-                command.CommandText = "SELECT 1 FROM AccountServiceQuotes WHERE ReservedName=$name "
+                command.CommandText = "SELECT 1 FROM AccountServiceQuotes WHERE name_look(ReservedName)=name_look($name) "
                     + "AND ReceiptId IS NULL AND ExpiresUtc>$now LIMIT 1;";
                 command.Parameters.AddWithValue("$name", normalized);
                 command.Parameters.AddWithValue("$now", DateTimeOffset.UtcNow.ToUnixTimeSeconds());
@@ -119,6 +122,17 @@ internal static class AccountPublicIdentity
             return false;
         }
         catch (SqliteException) { return true; } // A failed uniqueness check cannot authorize registration.
+    }
+
+    /// <summary>
+    /// Whether a nickname looks like somebody else's, or like one of the staff's, written in another alphabet. Two
+    /// accounts may ask for the very same one, which each shows with its own tag; not for one that hides the difference.
+    /// </summary>
+    internal static bool PassesForAnother(string nickname)
+    {
+        string look = NameLetters.Look(nickname), same = NameLetters.Fold(nickname);
+        bool Passes(string other) => NameLetters.Look(other) == look && NameLetters.Fold(other) != same;
+        return StaffNames.Any(Passes) || DatabaseManager.AllAccounts().Any(account => Passes(account.Nickname));
     }
 
     private static Identity? ReadLive(long account)
@@ -138,7 +152,7 @@ internal static class AccountPublicIdentity
         var builder = new SqliteConnectionStringBuilder(DatabaseManager.WorldConnectionString)
             { Mode = SqliteOpenMode.ReadOnly };
         if (!File.Exists(builder.DataSource)) return null;
-        var connection = new SqliteConnection(builder.ToString());
+        var connection = new SqliteConnection(builder.ToString()).WithNames();
         try { connection.Open(); return connection; }
         catch { connection.Dispose(); throw; }
     }

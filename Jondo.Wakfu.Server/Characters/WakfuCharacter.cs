@@ -50,8 +50,9 @@ public interface IWakfuCharacters
 
     void Save(WakfuCharacter character);
 
-    /// <summary>Whether somebody is called so.</summary>
-    bool IsTaken(string name);
+    /// <summary>Whether somebody is called so, or in a way that passes for it in another alphabet.</summary>
+    /// <param name="except">One of them that may be: the character that wants the name.</param>
+    bool IsTaken(string name, long except = 0);
 
     /// <summary>Who is called so, whatever its capitals; null when nobody is.</summary>
     WakfuCharacter? Called(string name);

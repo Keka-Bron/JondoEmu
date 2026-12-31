@@ -73,6 +73,34 @@ public sealed class GuildTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_guild_may_be_called_in_Cyrillic_and_its_name_is_taken_in_every_alphabet()
+    {
+        if (MapTests.Client is null)
+            return;
+        (FakeClient first, _) = await EnterAsync(FakeAccounts.Staff, FakeAccounts.Staff.Length, "Belnador");
+        (FakeClient second, _) = await EnterAsync("other", 5, "Selmaris");
+        using (first)
+        using (second)
+        {
+            static byte[] Charter(string name) => new WireWriter().Long(0x0102).LongText(name).LongText("Best").LongText("Worst").ToArray();
+            async Task<int> RefusedAsync(string name)
+            {
+                await second.SayAsync("FoundGuildRequest", WorldChannel, Charter(name));
+                return (await second.WaitForAsync("GuildError")).Int();
+            }
+
+            await first.SayAsync("VicinityChatRequest", WorldChannel, new WireWriter().Text($".item {GuildTests.Charter} 1").ToArray());
+            await first.WaitForAsync("InventoryChanges");
+            await first.SayAsync("FoundGuildRequest", WorldChannel, Charter("Сосо Рех"));
+            Assert.Equal("Сосо Рех", (await first.WaitForAsync("GuildCreated")).ShortText());
+
+            Assert.Equal((int)GuildProblem.NameTaken, await RefusedAsync("СОСО РЕХ"));
+            Assert.Equal((int)GuildProblem.NameTaken, await RefusedAsync("Coco Pex"));      // in Latin letters
+            Assert.Equal((int)GuildProblem.WrongName, await RefusedAsync("Совет elders"));
+        }
+    }
+
+    [Fact]
     public async Task A_guild_is_founded_grows_and_ends()
     {
         if (MapTests.Client is null)

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Jondo.Unity.Server.Database;
 using Microsoft.Data.Sqlite;
 
 namespace Jondo.Unity.Server.Managers
@@ -170,7 +171,7 @@ namespace Jondo.Unity.Server.Managers
 
         internal static SqliteConnection Open()
         {
-            var conexion = new SqliteConnection(ConnectionStringOverride ?? DatabaseManager.WorldConnectionString);
+            var conexion = new SqliteConnection(ConnectionStringOverride ?? DatabaseManager.WorldConnectionString).WithNames();
             conexion.Open();
             EnsureTables(conexion);
             return conexion;
@@ -258,11 +259,12 @@ namespace Jondo.Unity.Server.Managers
 
         public static Alliance ByUuid(string uuid) => One("WHERE a.Uuid = $u", "$u", uuid ?? "");
 
-        /// <summary>An alliance by its name, whatever the case: two names that differ only in it clash.</summary>
-        public static Alliance ByName(string name) => One("WHERE a.Name = $n COLLATE NOCASE", "$n", name ?? "");
+        /// <summary>The alliance that a name clashes with: whatever the case, and in letters of another alphabet that look the same.</summary>
+        public static Alliance ByName(string name) => One($"WHERE {NameFunctions.Alike} ORDER BY name_fold(Name) <> name_fold($name)", "$name", name ?? "");
 
-        /// <summary>An alliance by its tag, whatever the case.</summary>
-        public static Alliance ByTag(string tag) => One("WHERE a.Tag = $t COLLATE NOCASE", "$t", tag ?? "");
+        /// <summary>The alliance that a tag clashes with, as with the names.</summary>
+        public static Alliance ByTag(string tag)
+            => One("WHERE name_fold(a.Tag) = name_fold($t) OR name_look(a.Tag) = name_look($t) ORDER BY name_fold(a.Tag) <> name_fold($t)", "$t", tag ?? "");
 
         /// <summary>Every alliance, oldest first.</summary>
         public static List<Alliance> All()

@@ -4,6 +4,7 @@ using System.Linq;
 using System.Net.Sockets;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
+using Jondo.Unity.Core;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 using Jondo.Unity.Protocol;
@@ -186,21 +187,21 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         /// <summary>
-        /// An alliance name: 3 to 30 letters, spaces, dashes or apostrophes (the client's naming
+        /// An alliance name: 3 to 30 letters of one alphabet, spaces, dashes or apostrophes (the client's naming
         /// rule 2), and what the editor itself refuses -- a dash first or last, two dashes together,
         /// the same character three times running.
         /// </summary>
         internal static bool IsValidName(string name)
         {
             if (name.Length < 3 || name.Length > 30) return false;
-            if (!Regex.IsMatch(name, "^[a-zA-Z' -]+$")) return false;
+            if (!Regex.IsMatch(name, "^" + NameLetters.InEither("[a-zA-Z' -]+") + @"\z")) return false;
             if (name.StartsWith('-') || name.EndsWith('-') || name.Contains("--")) return false;
             return !Regex.IsMatch(name, @"(.)\1\1");
         }
 
         /// <summary>An alliance tag: 3 to 5 letters, the client's naming rule 8.</summary>
         internal static bool IsValidTag(string tag)
-            => tag.Length >= 3 && tag.Length <= 5 && Regex.IsMatch(tag, "^[a-zA-Z]+$");
+            => tag.Length >= 3 && tag.Length <= 5 && Regex.IsMatch(tag, "^" + NameLetters.InEither("[a-zA-Z]+") + @"\z");
 
         // ─── Name and emblem, with a potion ─────────────────────────────────────
 

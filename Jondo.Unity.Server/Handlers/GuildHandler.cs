@@ -1,5 +1,6 @@
 ﻿using System.Collections.Generic;
 using System.Threading.Tasks;
+using Jondo.Unity.Core;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 using Result = Jondo.Unity.Protocol.Game.SocialGroupOperationResult;
@@ -278,7 +279,7 @@ namespace Jondo.Unity.Server.Handlers
         /// </remarks>
         internal static bool IsValidGuildName(string name)
         {
-            if (name.Length < 3 || name.Length > 30) return false;
+            if (name.Length < 3 || name.Length > 30 || !NameLetters.IsOneAlphabet(name)) return false;
             foreach (char character in name)
             {
                 if (!char.IsLetterOrDigit(character) && character != ' ' &&

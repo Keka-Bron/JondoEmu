@@ -59,7 +59,7 @@ internal static partial class Dofus2Game
         {
             uint result = !Dofus2Names.IsName(selection.Name) ? CharacterCreationResultEnum.ERR_INVALID_NAME
                 : selection.Name == character.Name ? CharacterCreationResultEnum.OK
-                : Dofus2Roster.NameTaken(selection.Name) || !Dofus2Roster.Rename(id, selection.Name)
+                : !Dofus2Roster.Rename(id, selection.Name)
                     ? CharacterCreationResultEnum.ERR_NAME_ALREADY_EXISTS
                     : CharacterCreationResultEnum.OK;
             if (result != CharacterCreationResultEnum.OK)

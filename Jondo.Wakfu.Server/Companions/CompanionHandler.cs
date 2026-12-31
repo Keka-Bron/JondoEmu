@@ -1,3 +1,4 @@
+using Jondo.Unity.Core;
 using Jondo.Wakfu.Protocol.Messages;
 using Jondo.Wakfu.Server.Characters;
 using Jondo.Wakfu.Server.Data;
@@ -109,7 +110,7 @@ public sealed class CompanionHandler(IWakfuCompanions store, IWakfuCharacters ch
     private async Task NameAsync(WakfuConnection client, CompanionNameRequest asked)
     {
         string name = asked.Name.Trim();
-        if (Find(client, asked.Uid) is not { } companion || name.Length is 0 or > LongestName || !name.All(sign => char.IsLetter(sign) || sign is ' ' or '-' or '\''))
+        if (Find(client, asked.Uid) is not { } companion || name.Length is 0 or > LongestName || !NameLetters.IsOneAlphabet(name) || !name.All(sign => char.IsLetter(sign) || sign is ' ' or '-' or '\''))
             return;
         store.Save(companion with { Name = name });
         await client.SendAsync(new CompanionNamed(asked.Uid, name));

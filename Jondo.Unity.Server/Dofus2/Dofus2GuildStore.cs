@@ -1,4 +1,5 @@
 using Jondo.Dofus2.Protocol;
+using Jondo.Unity.Core;
 using Microsoft.Data.Sqlite;
 
 namespace Jondo.Unity.Server.Dofus2;
@@ -207,7 +208,7 @@ internal static class Dofus2GuildStore
         With(() => _members.TryGetValue(characterId, out var member) ? _guilds.GetValueOrDefault(member.GuildId) : null);
 
     public static bool NameTaken(string name, long except = 0) =>
-        With(() => _guilds.Values.Any(g => g.Id != except && string.Equals(g.Name, name, StringComparison.OrdinalIgnoreCase)));
+        With(() => _guilds.Values.Any(g => g.Id != except && NameLetters.IsAlike(g.Name, name)));
 
     public static bool EmblemTaken(GuildEmblem e, long except = 0) => With(() => _guilds.Values.Any(g => g.Id != except
         && g.SymbolShape == e.SymbolShape && g.SymbolColor == e.SymbolColor && g.BackgroundShape == e.BackgroundShape && g.BackgroundColor == e.BackgroundColor));

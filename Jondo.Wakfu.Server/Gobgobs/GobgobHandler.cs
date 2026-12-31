@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using Jondo.Unity.Core;
 using Jondo.Wakfu.Protocol.Messages;
 using Jondo.Wakfu.Server.Characters;
 
@@ -21,7 +22,7 @@ public sealed class GobgobHandler(IWakfuGobgobs store, IWakfuCharacters characte
         {
             GobgobNameRequest asked = GobgobNameRequest.Read(body);
             string name = asked.Name.Trim();
-            return Change(client, asked.CharacterId, asked.Place, gobgob => name.Length is > 0 and <= LongestName && !name.Any(char.IsControl)
+            return Change(client, asked.CharacterId, asked.Place, gobgob => name.Length is > 0 and <= LongestName && NameLetters.IsOneAlphabet(name) && !name.Any(char.IsControl)
                 && (asked.ByPlayer || gobgob.At(asked.Place)?.Name == "") && gobgob.Rename(asked.Place, name));
         };
         handlers["GobgobChooseRequest"] = (client, body) =>

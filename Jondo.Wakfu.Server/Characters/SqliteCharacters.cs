@@ -1,3 +1,4 @@
+using Jondo.Unity.Core;
 using Jondo.Wakfu.Server.World;
 using Microsoft.Data.Sqlite;
 
@@ -97,6 +98,8 @@ public sealed class SqliteCharacters : IWakfuCharacters
         using SqliteConnection db = Open();
         // Waits for its turn to write before it begins: a row that gives its number back finds out too late that another is writing.
         using SqliteTransaction all = db.BeginTransaction();
+        if (IsTaken(db, all, character.Name, 0))
+            return null;
         using SqliteCommand command = db.CreateCommand();
         command.Transaction = all;
         command.CommandText =
@@ -148,17 +151,24 @@ public sealed class SqliteCharacters : IWakfuCharacters
     {
         using SqliteConnection db = Open();
         using SqliteCommand command = db.CreateCommand();
-        command.CommandText = "SELECT Id FROM WakfuCharacters WHERE Name = $name";
+        command.CommandText = "SELECT Id FROM WakfuCharacters WHERE name_fold(Name) = name_fold($name) ORDER BY Name <> $name COLLATE BINARY";
         command.Parameters.AddWithValue("$name", name);
         return command.ExecuteScalar() is long id ? Find(id) : null;
     }
 
-    public bool IsTaken(string name)
+    public bool IsTaken(string name, long except = 0)
     {
         using SqliteConnection db = Open();
+        return IsTaken(db, null, name, except);
+    }
+
+    private static bool IsTaken(SqliteConnection db, SqliteTransaction? all, string name, long except)
+    {
         using SqliteCommand command = db.CreateCommand();
-        command.CommandText = "SELECT COUNT(*) FROM WakfuCharacters WHERE Name = $name";
+        command.Transaction = all;
+        command.CommandText = "SELECT COUNT(*) FROM WakfuCharacters WHERE Id <> $except AND (name_fold(Name) = name_fold($name) OR name_look(Name) = name_look($name))";
         command.Parameters.AddWithValue("$name", name);
+        command.Parameters.AddWithValue("$except", except);
         return command.ExecuteScalar() is > 0L;
     }
 
@@ -219,6 +229,9 @@ public sealed class SqliteCharacters : IWakfuCharacters
     private SqliteConnection Open()
     {
         var db = new SqliteConnection(_connection);
+        // The table's own NOCASE knows the cases of A to Z alone.
+        db.CreateFunction("name_fold", (string name) => NameLetters.Fold(name), isDeterministic: true);
+        db.CreateFunction("name_look", (string name) => NameLetters.Look(name), isDeterministic: true);
         db.Open();
         return db;
     }

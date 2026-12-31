@@ -179,6 +179,11 @@ namespace Jondo.Unity.Tests.World
             Assert.Equal(alliance.Id, AllianceStore.ByUuid(alliance.Uuid)?.Id);
             Assert.Equal(alliance.Id, AllianceStore.ByName("jondo unidos")?.Id);
             Assert.Equal(alliance.Id, AllianceStore.ByTag("jon")?.Id);
+            Assert.Equal(alliance.Id, AllianceStore.ByTag("ЈОN")?.Id);     // two letters of another alphabet
+
+            var council = AllianceStore.Create(8199, "Совет", "СОВ", 408, 27, 3116544, 0, 15859463);
+            Assert.Equal(council.Id, AllianceStore.ByName("СОВЕТ")?.Id);
+            Assert.Equal(council.Id, AllianceStore.ByTag("сов")?.Id);
 
             var ranks = AllianceStore.Ranks(alliance.Id);
             Assert.Equal(new[] { 1, 2, 3, 4 }, ranks.Select(r => r.Id));

@@ -1,3 +1,4 @@
+using Jondo.Unity.Core;
 using Jondo.Unity.Launcher;
 using System;
 using System.IO;
@@ -1748,7 +1749,12 @@ namespace Jondo.Unity.Server
 
             lock (AccountPublicIdentity.Gate)
             {
-            if (AccountPublicIdentity.ProtectedNickname(nickname))
+            if (!NameLetters.IsOneAlphabet(nickname))
+            {
+                errorMessage = "The public nickname must not mix the letters of two alphabets.";
+                return false;
+            }
+            if (AccountPublicIdentity.ProtectedNickname(nickname) || AccountPublicIdentity.PassesForAnother(nickname))
             {
                 errorMessage = "That public nickname is already used or reserved.";
                 return false;
@@ -1956,10 +1962,10 @@ namespace Jondo.Unity.Server
         internal static HashSet<long> AccountsWithCharacterNamed(string text)
         {
             var owners = new HashSet<long>();
-            using var connection = new SqliteConnection(WorldConnectionString);
+            using var connection = new SqliteConnection(WorldConnectionString).WithNames();
             connection.Open();
             using var command = connection.CreateCommand();
-            command.CommandText = "SELECT DISTINCT AccountId FROM Characters WHERE INSTR(LOWER(Name), LOWER($text)) > 0;";
+            command.CommandText = "SELECT DISTINCT AccountId FROM Characters WHERE INSTR(name_fold(Name), name_fold($text)) > 0;";
             command.Parameters.AddWithValue("$text", text);
             using var reader = command.ExecuteReader();
             while (reader.Read()) owners.Add(reader.GetInt64(0));
@@ -3015,12 +3021,12 @@ namespace Jondo.Unity.Server
         {
             try
             {
-                using var connection = new SqliteConnection(WorldConnectionString);
+                using var connection = new SqliteConnection(WorldConnectionString).WithNames();
                 connection.Open();
                 var command = connection.CreateCommand();
-                command.CommandText = "UPDATE Characters SET Name = $n WHERE Id = $id AND NOT EXISTS " +
-                                      "(SELECT 1 FROM Characters WHERE Name = $n COLLATE NOCASE AND Id <> $id);";
-                command.Parameters.AddWithValue("$n", name);
+                command.CommandText = "UPDATE Characters SET Name = $name WHERE Id = $id AND NOT EXISTS " +
+                                      $"(SELECT 1 FROM Characters WHERE {NameFunctions.Alike} AND Id <> $id);";
+                command.Parameters.AddWithValue("$name", name);
                 command.Parameters.AddWithValue("$id", characterId);
                 return command.ExecuteNonQuery() > 0;
             }
@@ -3037,11 +3043,12 @@ namespace Jondo.Unity.Server
             if (string.IsNullOrWhiteSpace(name)) return 0;
             try
             {
-                using var connection = new SqliteConnection(WorldConnectionString);
+                using var connection = new SqliteConnection(WorldConnectionString).WithNames();
                 connection.Open();
                 var command = connection.CreateCommand();
-                command.CommandText = "SELECT Id FROM Characters WHERE Name = $n COLLATE NOCASE LIMIT 1;";
-                command.Parameters.AddWithValue("$n", name.Trim());
+                // Where two were called the same before, whoever is called exactly so.
+                command.CommandText = $"SELECT Id FROM Characters WHERE {NameFunctions.Same} ORDER BY Name <> $name LIMIT 1;";
+                command.Parameters.AddWithValue("$name", name.Trim());
                 return command.ExecuteScalar() is long id ? id : 0;
             }
             catch (Exception ex)
@@ -3057,11 +3064,11 @@ namespace Jondo.Unity.Server
             if (string.IsNullOrWhiteSpace(name)) return 0;
             try
             {
-                using var connection = new SqliteConnection(WorldConnectionString);
+                using var connection = new SqliteConnection(WorldConnectionString).WithNames();
                 connection.Open();
                 var command = connection.CreateCommand();
-                command.CommandText = "SELECT AccountId FROM Characters WHERE Name = $n COLLATE NOCASE LIMIT 1;";
-                command.Parameters.AddWithValue("$n", name.Trim());
+                command.CommandText = $"SELECT AccountId FROM Characters WHERE {NameFunctions.Same} ORDER BY Name <> $name LIMIT 1;";
+                command.Parameters.AddWithValue("$name", name.Trim());
                 return command.ExecuteScalar() is long accountId ? accountId : 0;
             }
             catch (Exception ex)
@@ -3080,13 +3087,13 @@ namespace Jondo.Unity.Server
             if (string.IsNullOrWhiteSpace(nickname)) return 0;
             try
             {
-                using var connection = new SqliteConnection(AuthConnectionString);
+                using var connection = new SqliteConnection(AuthConnectionString).WithNames();
                 connection.Open();
                 string sought = nickname.Trim();
                 long renamed = AccountPublicIdentity.Resolve(sought);
                 if (renamed > 0) return renamed;
                 using var command = connection.CreateCommand();
-                command.CommandText = "SELECT Id,Nickname FROM Accounts WHERE Nickname = $n COLLATE NOCASE;";
+                command.CommandText = "SELECT Id,Nickname FROM Accounts WHERE name_fold(Nickname) = name_fold($n);";
                 command.Parameters.AddWithValue("$n", sought);
                 using var reader = command.ExecuteReader();
                 while (reader.Read())
@@ -3478,17 +3485,17 @@ namespace Jondo.Unity.Server
             command.ExecuteNonQuery();
         }
 
-        /// <summary>Is there already somebody with that name? Names are unique across the whole server.</summary>
+        /// <summary>Is there already somebody with that name, or with one that passes for it? Names are unique across the whole server.</summary>
         public static bool CharacterNameTaken(string name)
         {
             try
             {
-                using var connection = new SqliteConnection(WorldConnectionString);
+                using var connection = new SqliteConnection(WorldConnectionString).WithNames();
                 connection.Open();
 
                 var command = connection.CreateCommand();
-                command.CommandText = "SELECT COUNT(*) FROM Characters WHERE Name = $n COLLATE NOCASE;";
-                command.Parameters.AddWithValue("$n", name);
+                command.CommandText = $"SELECT COUNT(*) FROM Characters WHERE {NameFunctions.Alike};";
+                command.Parameters.AddWithValue("$name", name);
                 return command.ExecuteScalar() is long n && n > 0;
             }
             catch { return false; }

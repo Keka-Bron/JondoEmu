@@ -30,6 +30,46 @@ public sealed class CharacterTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_name_in_Cyrillic_is_made_kept_and_found_in_any_case()
+    {
+        using (FakeClient maker = await ArriveAsync("one", 0))
+            Assert.Equal(0, await CreateAsync(maker, "Сосорех"));
+        WakfuCharacter made = _characters.Of(3).Single();
+        Assert.Equal("Сосорех", made.Name);
+        Assert.Equal(made.Id, _characters.Called("СОСОРЕХ")?.Id);
+        Assert.Equal(made.Id, _characters.Called("сосорех")?.Id);
+        Assert.Null(_characters.Called("Cocopex"));
+
+        Assert.True(_characters.IsTaken("сОСОРЕХ"));
+        Assert.True(_characters.IsTaken("Cocopex"));        // the same to the eye, in Latin letters
+        Assert.False(_characters.IsTaken("Cocopex", made.Id));
+        Assert.Null(_characters.Add(made with { Name = "Cocopex" }));
+        Assert.Null(_characters.Add(made with { Name = "СОСОРЕХ" }));
+        Assert.NotNull(_characters.Add(made with { Name = "Богданка" }));
+    }
+
+    [Theory]
+    [InlineData("Ярополк", true)]
+    [InlineData("Анна Мария", true)]
+    [InlineData("Belnador", true)]
+    [InlineData("Аdministra", false)]
+    [InlineData("Ярополk", false)]
+    [InlineData("Ярик", false)]
+    public void A_name_is_of_one_alphabet(string name, bool good) => Assert.Equal(good, CharacterNames.IsValid(name));
+
+    [Fact]
+    public void Names_are_made_up_in_the_letters_of_the_client()
+    {
+        for (int each = 0; each < 100; each++)
+        {
+            string name = CharacterNames.MakeUp(Random.Shared, "ru");
+            Assert.Matches("^[А-Я][а-я]+$", name);
+            Assert.True(CharacterNames.IsValid(name));
+            Assert.Matches("^[A-Z][a-z]+$", CharacterNames.MakeUp(Random.Shared, "es"));
+        }
+    }
+
+    [Fact]
     public async Task A_character_is_made_listed_and_taken_into_the_world()
     {
         using (FakeClient maker = await ArriveAsync("one", 0))

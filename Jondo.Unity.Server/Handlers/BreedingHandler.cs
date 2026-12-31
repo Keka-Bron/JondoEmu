@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
+using Jondo.Unity.Core;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 using Jondo.Unity.Protocol;
@@ -289,10 +290,10 @@ namespace Jondo.Unity.Server.Handlers
 
         /// <summary>
         /// A ride's name as the client's rules have it (ui.mount.renameInfoTooltip): up to twenty
-        /// characters, unaccented Latin letters, spaces and hyphens. Empty takes the name off.
+        /// characters, unaccented Latin letters or Cyrillic ones, spaces and hyphens. Empty takes the name off.
         /// </summary>
         public static bool IsValidName(string name)
-            => name.Length <= 20 && Regex.IsMatch(name, "^[A-Za-z -]*$");
+            => name.Length <= 20 && Regex.IsMatch(name, "^" + NameLetters.InEither("[A-Za-z -]*") + @"\z");
 
         /// <summary>hut: a ride renamed.</summary>
         public static async Task RenameAsync(GameSession session, PaddockRideRenameRequest request, int requestUid)

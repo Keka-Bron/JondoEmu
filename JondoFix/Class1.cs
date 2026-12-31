@@ -433,6 +433,7 @@ namespace JondoFix
             ContributorStatues.Load(LoggerInstance, DataFile(Path.Combine("content", "world", "contributor_statues.json")));
             UseLocalRedirect = IsEmulatorActive();
             BellauraRefresh.Install();
+            if (UseLocalRedirect) NameRules.Install();
 #if !JONDO_CLIENT_DECEMBER
             if (UseLocalRedirect) FightDisplayCleanup.Install();
 #endif
@@ -768,6 +769,7 @@ namespace JondoFix
             if (UseLocalRedirect) OsatopiaCatalogue.Tick();
 #endif
             NativeShop.Tick();
+            if (UseLocalRedirect) NameRules.Tick();
 
             // The monster group tooltip's loot and achievements, as the server answers them.
             MonsterGroupTooltip.Tick();
