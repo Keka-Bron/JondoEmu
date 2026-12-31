@@ -386,7 +386,8 @@ public sealed partial class WakfuServer : IAsyncDisposable
 
         if (settings.Store is { } shop)
         {
-            _shop = new Shop.CatalogHost(asked => Task.FromResult(settings.HasShop ? shop.Exchange(asked) : null), file => _art?.Get(file), listens: false, names: (item, language) => _items.Names?.Of(item, language) ?? "");
+            _shop = new Shop.CatalogHost(asked => Task.FromResult(settings.HasShop ? shop.Exchange(asked) : null), file => _art?.Get(file), listens: false, names: (item, language) => _items.Names?.Of(item, language) ?? "",
+                speaks: shop.LanguageOf);
             _gifts = new Shop.GiftHandler(shop, _items, log);
             _gifts.AddTo(_handlers);
             _send = async (account, item, quantity) =>

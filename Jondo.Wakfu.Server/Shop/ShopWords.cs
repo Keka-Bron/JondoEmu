@@ -43,6 +43,7 @@ internal sealed class ShopWords(string language, Func<int, string, string>? name
         "12" => Say("Current Offers", "Ofertas del momento", "Ventes du moment", "Ofertas do momento", "Сейчас в продаже"),
         "13" => Say("Mounts", "Monturas", "Montures", "Montarias", "Скакуны"),
         "14" => Say("Storage", "Almacenamiento", "Stockage", "Armazenamento", "Хранилище"),
+        "1" when language == "ru" => "Огрины",
         _ => category.Name,
     };
 

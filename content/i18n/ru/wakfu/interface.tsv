@@ -344,7 +344,7 @@ achievement.achievement	Достижение
 achievement.achievementUnlocked	Достижение выполнено!
 achievement.achievements	Достижения
 achievement.achievementsFollow	Отслеживание достижений
-achievement.buy.booster.tooltip	Посмотреть бустеры в лавке
+achievement.buy.booster.tooltip	Посмотреть бустеры в магазине
 achievement.cantFollowMoreAchievements	Вы уже отслеживаете максимальное число заданий.
 achievement.categories	Категории
 achievement.category	Категория
@@ -1784,8 +1784,8 @@ craft.frame.skillRank.6	Помощник
 craft.frame.skillRank.7	Последователь
 craft.frame.skillRank.8	Просвещенный
 craft.frame.skillRank.9	Подмастерье
-craft.getSeeds	Получить [#1]
-craft.harvests	Добычи
+craft.getSeeds	Получить: [#1]
+craft.harvests	Добыча
 craft.improvise	Придумать рецепт
 craft.ingredients	Изготавливается из:
 craft.invalidIngredients	Вы положили в сумку ремесленника не те ингредиенты.
@@ -1797,16 +1797,16 @@ craft.knownRecipeExecutionSuccess	Ваш рецепт удался: [#1].
 craft.knownRecipes	Известные рецепты
 craft.learn	Вы не знаете этого ремесла. Чтобы освоить его, поговорите с мастером-ремесленником Аструба.
 craft.level.too.low	Вашего уровня ремесла недостаточно для этого рецепта.
-craft.levelSort	Сортировать по уровню
+craft.levelSort	Сорт. по ур.
 craft.neededAtLevel	[#1], уровень [#2]
 craft.newRecipe	Вы освоили новый рецепт ([#1]): [#2]
 craft.noLocalizationFound	Местоположение не найдено.
 craft.noMoreRoom	Больше нет места, чтобы надеть новую сумку.
 craft.noRecipeFound	Рецепты не найдены
 craft.openedSecretsRecipes	Опробованные секретные рецепты
-craft.possible.recipe	Возможный рецепт
+craft.possible.recipe	Доступные
 craft.possible.recipe.popup	Показывает только рецепты, ингредиенты для которых есть, а уровень не выше уровня ремесла.
-craft.proficiencyModification	Поздравляем, ваше владение <b color="red">[#1]</b> выросло на [#2]!
+craft.proficiencyModification	Поздравляем, ваше мастерство (<b color="red">[#1]</b>) выросло на [#2]!
 craft.quantity.none	У вас нет ни одного такого предмета.
 craft.quantity.ok	Этого предмета достаточно в основном инвентаре.
 craft.quantity.partial	Этого предмета недостаточно, или он в другом инвентаре (герои, снаряжение, сундук учетной записи).
@@ -1834,7 +1834,7 @@ craft.seedsHarvested	Собрано: [#1]
 craft.seedsPlanted	Посажено: [#1]
 craft.selectRecipe	Выберите рецепт.
 craft.sufficient.level.popup	Показывает только добычи, уровень которых не выше уровня ремесла.
-craft.sufficientLevel	Уровень достаточен
+craft.sufficientLevel	По уровню
 craft.switchDisplayMode	Рецепты / добычи
 craft.table	Станок ремесла:
 craft.table.challenge	Стойка странствующих ремесленников ([#1])
@@ -1920,7 +1920,7 @@ critere.ferocity	Крит
 critere.getAchievementCategoryActiveCount	Число активных заданий [#1]
 critere.getCompanyRank	Ранг компании
 critere.getCrimeScore	Очки гражданства{[~1]? в нации [#1]:}
-critere.getInstanceId	быть в [#1]
+critere.getInstanceId	быть в месте: [#1]
 critere.getNationAlignment	Нация [#1] должна быть [#2] с нацией [#3].
 critere.getNationId	{[0>2]?Быть из нации [#1]:Быть без нации}
 critere.getNoNationAlignment	Нация [#1] не должна быть [#2] с нацией [#3].
@@ -2000,7 +2000,7 @@ critere.not.isInHavenBag	Не быть в сумке-убежище
 critere.not.isInNationJail	Не быть в тюрьме нации
 critere.not.isInRanch	Не быть в уголке-убежище
 critere.not.summoned	Выбранного существа не должно быть в бою
-critere.notGetInstanceId	Не быть в [#1]
+critere.notGetInstanceId	Не быть в месте: [#1]
 critere.notGetNationId	Не быть из нации [#1]
 critere.notHasCraft	Нет ремесла [#1]
 critere.notHasState	Нет состояния «[#1]»{[-1>2]? ур. [#2]:}
@@ -3376,7 +3376,7 @@ enchantment.pick.item.desc	Щелкните, чтобы выбрать пред�
 enchantment.pick.shard	Выбрать эффект
 enchantment.remove.bonus.level.text	на уровне [#1] позволит вернуть
 enchantment.remove.sublimation.confirmation	Вы действительно хотите убрать сублимацию [#1]?\nОна пропадет навсегда.
-enchantment.replace.sublimation.confirmation	Вы действительно хотите заменить сублимацию [#1] на [#2]?\nОна пропадет навсегда.
+enchantment.replace.sublimation.confirmation	Вы действительно хотите заменить сублимацию «[#1]» на «[#2]»?\nОна пропадет навсегда.
 enchantment.sacrifice.action.add.charges.description	Пожертвуйте предмет, похожий на текущий, чтобы получить заряды: [#1]. Затем эти заряды позволяют изменять гнезда действиями справа.
 enchantment.sacrifice.action.add.slot.description	Пожертвуйте предмет, похожий на текущий, чтобы гарантированно получить дополнительное гнездо. Оно может быть любого цвета.
 enchantment.sacrifice.action.description	Действия, расходующие предмет выше
@@ -3982,7 +3982,7 @@ fight.error.join.targetNotInParty	Нельзя присоединиться к �
 fight.error.join.targetTooFar	Нельзя присоединиться к бою: вы слишком далеко.
 fight.error.memberBusy	Монстр из группы занят.
 fight.error.monstertoofar	[#1] слишком далеко.
-fight.error.nopathtomonster	До [#1] не добраться.
+fight.error.nopathtomonster	Цель недоступна: [#1].
 fight.error.not.enemy.protector	Защитник не принадлежит вражеской нации.
 fight.error.notInBattleground	Чтобы говорить со своей стороной, нужно быть на поле битвы.
 fight.error.notInFight	Чтобы говорить с командой, нужно быть в бою.
@@ -4048,7 +4048,7 @@ fight.turnCount	Ходы: [#1]
 fight.unlockFight	[#1] разблокирует бой: теперь бой разблокирован.
 fight.unlockedBy	[#1] разблокирует бой.
 fight.waiting.for	Ожидание:
-fight.with	Начать бой с [#1]
+fight.with	Начать бой: [#1]
 fight.yourTurn.0	Ваш ход!
 fight.yourTurn.1	Дополнительный ход! (1/2)
 fight.yourTurn.2	Дополнительный ход! (2/2)
@@ -4468,7 +4468,7 @@ hardware.test.description.2	Проверка отрисовки шейдеров
 hardware.test.description.3	Проверка отрисовки в текстуру
 hardware.test.description.4	Проверка производительности в игре (выбранное разрешение: [#1]x[#2])
 harebourg.fight.player.infos	<b color="00C600" align="center">Текущий уровень вмешательства: [#1]</b>\n\nТелефраг\n{[+2]?<b color="007F0E">Четный</b>. Когда носителя состояния атакуют по прямой, <b color="007F0E">атакующий</b> симметрично телепортируется.:{[+3]?<b color="007F0E">Нечетный</b>. Когда носителя состояния атакуют по прямой, <b color="007F0E">носитель состояния</b> симметрично телепортируется.:}}{[+4]?\n\nСмещение заклинаний\nна <b color="007F0E">90</b> градусов:{[+5]?\n\nСмещение заклинаний\nна <b color="007F0E">180</b> градусов:{[+6]?\n\nСмещение заклинаний\nна <b color="007F0E">270</b> градусов:}}}
-harvest.action	[#1] с [#2]
+harvest.action	[#1] ([#2])
 harvest.bonusQuantity	Бонус добычи
 harvest.bonusQuantity.param	Бонус добычи: [#1] %
 harvest.duration	Длительность добычи
@@ -6458,11 +6458,11 @@ notification.citizenRankTitle	Новый ранг гражданина
 notification.copied.clipboard	[#1]: скопировано в буфер обмена
 notification.deconnection	Ankama благодарит вас за участие в этом показе Wakfu. Сейчас вы будете отключены от игры, чтобы и другие могли ее попробовать.
 notification.diplomacyAllianceText	Теперь ваша нация в союзе с нацией ##[#1]##.
-notification.diplomacyBreakAllianceText	Союз с ##[#1]## разорван.
+notification.diplomacyBreakAllianceText	Союз с нацией ##[#1]## разорван.
 notification.diplomacySuggestAllianceText	Ведутся переговоры о союзе с нацией ##[#1]##.
-notification.diplomacySuggestTruceText	Ведутся переговоры о перемирии с ##[#1]##.
+notification.diplomacySuggestTruceText	Ведутся переговоры о перемирии с нацией ##[#1]##.
 notification.diplomacyTitle	Дипломатическое событие
-notification.diplomacyTruceText	##[#1]## подписала перемирие с вашей нацией.
+notification.diplomacyTruceText	##Нация [#1]## подписала перемирие с вашей нацией.
 notification.diplomacyWarText	##Нация [#1]## и ваша нация теперь воюют!
 notification.ecosystemTitle	Экосистема
 notification.emptyField	Введите текст
@@ -6532,7 +6532,7 @@ notification.nationRankLostTitle	Смещение
 notification.newElectionText	В ##вашей нации## начались выборы.
 notification.newElectionTitle	Идут выборы
 notification.noGovernorEndElectionText	Ни один губернатор не избран.
-notification.outlaw.warning.text	Внимание! Вы нарушили закон на вражеской территории. Вы рискуете оказаться ##вне закона для [#1]##. Соблюдайте законы — или отвечайте за последствия!
+notification.outlaw.warning.text	Внимание! Вы нарушили закон на вражеской территории. Вы рискуете оказаться ##вне закона в нации [#1]##. Соблюдайте законы — или отвечайте за последствия!
 notification.outlawText	Теперь вы считаетесь ##вне закона в нации [#1].##
 notification.outlawTitle	Вне закона
 notification.plantationProblem	Хм, эта территория, похоже, переполнена. Сажать здесь нельзя.
@@ -6548,7 +6548,7 @@ notification.protectorBuffRemovedText	Утрачен бонус представ
 notification.protectorBuffRemovedTitle	Бонус территории утрачен
 notification.protectorBuffUpdatedText	Бонус территории [#1] изменен: был [#2], стал [#3].
 notification.protectorBuffUpdatedTitle	Бонус территории
-notification.protectorLostText	Ваша нация потеряла контроль над ##[#1]##.
+notification.protectorLostText	Ваша нация потеряла контроль над территорией ##[#1]##.
 notification.protectorLostTitle	Территория потеряна
 notification.qp.title	Основное задание
 notification.qp.wabbit.twone.description	Решетка заперта изнутри.
@@ -6628,7 +6628,7 @@ openCloseGiftDialog	Открыть/закрыть подарки
 openCloseItemDetails	Посмотреть подробности о предмете
 openCloseItemSetDetails	Подробнее о комплекте:
 openClosePvpDialog	Открыть/закрыть международные отношения
-openCloseShop	Открыть/закрыть лавку
+openCloseShop	Открыть/закрыть магазин
 openCosmeticsDialog	Инвентарь костюмов
 openPetCosmeticsDialog	Инвентарь снаряжения существа
 openStuffPreview	Предпросмотр предмета
@@ -6971,7 +6971,7 @@ passiveSpell.weapons	Уровень: по используемому оружи�
 passiveSpells	Пассивные умения
 passives	Пассивные умения
 passport	Паспорт
-passport.ChangeTooltip	Вы можете снова стать нейтралом в любое время, сходив к мастеру Филибоссу в центре города Аструба.\nСтав нейтралом, при желании можно выбрать другую нацию (или ту же самую).\nВнимание: снова стать нейтралом можно только раз в 30 дней или купив в лавке игры «Свиток нейтралитета».
+passport.ChangeTooltip	Вы можете снова стать нейтралом в любое время, сходив к мастеру Филибоссу в центре города Аструба.\nСтав нейтралом, при желании можно выбрать другую нацию (или ту же самую).\nВнимание: снова стать нейтралом можно только раз в 30 дней или купив в магазине игры «Свиток нейтралитета».
 passport.general.pvpActivation	PvP
 passport.general.pvpActivation.explaination	Включает или выключает режим PvP.
 passport.pvp.desc	Игрок против игрока
@@ -7208,7 +7208,7 @@ protector.noBuff	Нет бонусов
 protector.noWill	Нет пожеланий
 protector.notEnoughBudget	Вашего бюджета не хватает. Обратитесь к казначею своей нации.
 protector.nothingToBuy	Покупать нечего
-protector.question.askMoneyToFight	Согласны ли вы поставить кам: [#1], чтобы сразиться с [#2]?
+protector.question.askMoneyToFight	Согласны ли вы поставить кам: [#1], чтобы сразиться? Противник: [#2].
 protector.satisfactionLevel	Текущая удовлетворенность:
 protector.secret.desc	Тайны
 protector.secret.explaination	На каждой территории есть тайны, которые можно открыть. \nПопробуйте разгадать все!
@@ -12042,13 +12042,13 @@ shop.buy.conversion.stone	Камы-камень
 shop.buy.direct	Купить
 shop.buyOgrins	Купить огрины
 shop.buyVaultUpgrade	Купить дополнительные ячейки сундука
-shop.disabled	Лавка отключена.
-shop.missingAuth	Вы отключены от лавки. Повторите попытку через несколько мгновений.
+shop.disabled	Магазин отключен.
+shop.missingAuth	Вы отключены от магазина. Повторите попытку через несколько мгновений.
 shop.offers.list.kamas.price	Цена (камы)
 shop.offers.list.ogrines.price	Курс за единицу
 shop.offers.list.sale.duration	Давность
 shop.purchaseCharacterSlotSuccessWarning	Ваша покупка зарегистрирована!
-shop.purchaseConversionStoneSuccessWarning	Камы-камень куплен.\nЕго можно обменять в лавке на камы.
+shop.purchaseConversionStoneSuccessWarning	Камы-камень куплен.\nЕго можно обменять в магазине на камы.
 shop.purchaseSubSuccessWarning	Ваша покупка зарегистрирована! Дни бустера добавлены на ваш счетчик.
 shop.purchaseSuccessWarning	Ваша покупка зарегистрирована! Заберите предмет(ы) в окне подарков.
 shop.purchaseVaultUpgradeSuccessWarning	Ваша покупка зарегистрирована!
@@ -12056,11 +12056,11 @@ shop.purchaseWebRedirection	Чтобы открыть вашу Mystery Box, за
 shop.stone.buy	Купить
 shop.stone.buy.conversion.stone	Купить
 shop.stone.buy.conversion.stone.5	Купить x5
-shop.stone.buy.conversion.stone.desc	Камы-камни можно купить в лавке, а затем обменять на камы с другими игроками.
+shop.stone.buy.conversion.stone.desc	Камы-камни можно купить в магазине, а затем обменять на камы с другими игроками.
 shop.stone.buy.conversion.stone.title	Купить камы-камни
 shop.stone.exchange.conversion.stone	Обменять
 shop.stone.exchange.conversion.stone.desc	Камы-камни можно обменять с другими игроками на камы.
-shop.stone.exchange.conversion.stone.explanation.desc	Выставленные на продажу камы-камни могут купить за камы другие игроки вашего сервера.\nНа огрины из камы-камней они смогут купить на свою учетную запись любое содержимое лавки (бустеры, услуги, косметику и т. д.).
+shop.stone.exchange.conversion.stone.explanation.desc	Выставленные на продажу камы-камни могут купить за камы другие игроки вашего сервера.\nНа огрины из камы-камней они смогут купить на свою учетную запись любое содержимое магазина (бустеры, услуги, косметику и т. д.).
 shop.stone.exchange.conversion.stone.explanation.title	Сведения
 shop.stone.exchange.conversion.stone.post.sell	Выставить на продажу
 shop.stone.exchange.conversion.stone.price	Цена выставления
@@ -12473,7 +12473,7 @@ steam.genericError	Не удалось подключиться через Steam
 steam.linkAccount.explanation	Сейчас мы привяжем вашу учетную запись Ankama к учетной записи Steam
 steam.linkAccount.popupExplanation	Привязать учетную запись Steam
 steam.linkAccountTitle	Введите данные для входа в вашу учетную запись Ankama
-steam.needOverlayForShop	Чтобы открыть лавку, включите оверлей Steam (Настройки -> В игре).
+steam.needOverlayForShop	Чтобы открыть магазин, включите оверлей Steam (Настройки -> В игре).
 steamLinkAccountQuestion	У вас есть учетная запись Ankama?
 steamer.resource.fightBar.popup	[#1]/[#2] очк. стазиса
 steel.beak.01	Я на вас рассчитываю!
@@ -12605,7 +12605,7 @@ storageBox.itemMissing	Предмет отсутствует
 storageBox.missingCompartment	У вас нет этого отделения
 storageBox.title	Сундук
 storageBox.unlock	Израсходовать предмет, чтобы открыть это отделение
-storageBox.unlockQuestion	Вы действительно хотите использовать [#1], чтобы открыть это отделение?
+storageBox.unlockQuestion	Вы действительно хотите использовать предмет «[#1]», чтобы открыть это отделение?
 storageBox.unlockingInfo	Чтобы открыть это отделение, нужен предмет [#1].
 storageBox.withdrawals	Изъятия
 storageCompartmentBonusDesc	Отделение сундука гильдии, ячеек: [#1].
@@ -12660,7 +12660,7 @@ tacticalView.mode.desc.1	Показывает упрощенный вид, со�
 tacticalView.mode.desc.2	Показывает вид боя без атмосферы и цветов. [#1] переключает виды
 takeKamas	Забрать камы
 taque	В состоянии «Так»
-taxes	Налоги
+taxes	Сбор
 teleported.locked.hall.glorieux	Только самые храбрые могут пройти в эту дверь.
 teleported.royaume.chuchoku.donjon	У вас уже есть Хайку этого подземелья. Соберите все Хайку и сразитесь с мастером Шшудоку, чтобы снова войти.
 temporary.inventory.recycle.all	Переработать перерабатываемые предметы ([#1]) и получить:\n[#2]
@@ -12924,8 +12924,8 @@ tutorial.dodge.description	Блок позволяет удерживать вр
 tutorial.dodge.title	Блок и уклонение
 tutorial.downscaling.build.automatic	[#icon 119:center]\n<text align="center"><b>АВТОМАТИЧЕСКАЯ СБОРКА</b></text>\n\nЭта сборка видна и включается автоматически, когда вы используете <b>быстрое изменение уровня</b> или входите в <b>подземелье в автоматическом режиме</b>.\nТак можно пользоваться изменяемыми уровнями без настройки сборки для каждой ступени уровней, в ущерб специализации и оптимизации.\n\nСтраница снаряжения содержит снаряжение средней силы для уровня сборки.\nСтраница характеристик содержит общее распределение для уровня сборки.\nСтраница заклинаний — та же, что в сборке по умолчанию (уровень заклинаний приведен к уровню сборки).
 tutorial.downscaling.build.automatic.old	[#icon 119:center]\n<text align="center"><b>АВТОМАТИЧЕСКАЯ СБОРКА</b></text>\n\nЭта сборка видна и включается автоматически, когда вы используете <b>быстрое изменение уровня</b> или входите в <b>подземелье в автоматическом режиме</b>.\nТак можно пользоваться изменяемыми уровнями без настройки сборки для каждой ступени уровней, в ущерб специализации и оптимизации.\n\nСтраница снаряжения содержит снаряжение средней силы для уровня сборки.\nСтраница характеристик содержит общее распределение для уровня сборки.\nСтраница заклинаний — та же, что в сборке по умолчанию (уровень заклинаний приведен к уровню сборки).
-tutorial.downscaling.build.configuration	Для каждой сборки можно настроить значок и название.\n\nУровень сборки можно менять, пока уровень используемых страниц не превышает его. Иначе недопустимые страницы станут красными и не будут действовать.\nИзначально у вас есть по 15 страниц характеристик, заклинаний и снаряжения. Дополнительные страницы можно купить в лавке.\n\nИз этого окна можно открыть соответствующие страницы, чтобы изменить их или добавить новые.\n\nНе забудьте подтвердить изменения, когда закончите!
-tutorial.downscaling.build.configuration.old	Для каждой сборки можно настроить значок и название.\n\nУровень сборки можно менять, пока уровень используемых страниц не превышает его. Иначе недопустимые страницы станут красными и не будут действовать.\nИзначально у вас есть по 3 страницы характеристик, заклинаний и снаряжения. Дополнительные страницы можно купить в лавке.\n\nИз этого окна можно открыть соответствующие страницы, чтобы изменить их или добавить новые.\n\nНе забудьте подтвердить изменения, когда закончите!
+tutorial.downscaling.build.configuration	Для каждой сборки можно настроить значок и название.\n\nУровень сборки можно менять, пока уровень используемых страниц не превышает его. Иначе недопустимые страницы станут красными и не будут действовать.\nИзначально у вас есть по 15 страниц характеристик, заклинаний и снаряжения. Дополнительные страницы можно купить в магазине.\n\nИз этого окна можно открыть соответствующие страницы, чтобы изменить их или добавить новые.\n\nНе забудьте подтвердить изменения, когда закончите!
+tutorial.downscaling.build.configuration.old	Для каждой сборки можно настроить значок и название.\n\nУровень сборки можно менять, пока уровень используемых страниц не превышает его. Иначе недопустимые страницы станут красными и не будут действовать.\nИзначально у вас есть по 3 страницы характеристик, заклинаний и снаряжения. Дополнительные страницы можно купить в магазине.\n\nИз этого окна можно открыть соответствующие страницы, чтобы изменить их или добавить новые.\n\nНе забудьте подтвердить изменения, когда закончите!
 tutorial.downscaling.build.default	[#icon 120:center]\n<text align="center"><b>СБОРКА ПО УМОЛЧАНИЮ</b></text>\n\nОна отмечена значком и показывает состояние персонажа на настоящем уровне: в ней ваше нынешнее снаряжение, заклинания и характеристики.\nУровень этой сборки изменить нельзя, чтобы у вас всегда была сборка, отражающая настоящую силу персонажа.\nЗато связанные страницы можно изменять и менять, пока они настоящего уровня.\n\nНе будем на этом задерживаться, начнем с создания новой сборки!
 tutorial.downscaling.build.default.old	[#icon 120:center]\n<text align="center"><b>СБОРКА ПО УМОЛЧАНИЮ</b></text>\n\nОна отмечена значком и показывает состояние персонажа на настоящем уровне: в ней ваше нынешнее снаряжение, заклинания и характеристики.\nУровень этой сборки изменить нельзя, чтобы у вас всегда была сборка, отражающая настоящую силу персонажа.\nЗато связанные страницы можно изменять и менять, пока они настоящего уровня.\n\nНе будем на этом задерживаться, начнем с создания новой сборки!
 tutorial.downscaling.buildsheet	Вот окно для управления сборками вашего персонажа.\nЗдесь можно создать новую сборку, удалить ее, изменить и, наконец, включить, если хотите ее использовать.\n\nСборка состоит из:\n&gt; Названия и картинки.\n&gt; Уровня: уровня персонажа, когда сборка активна.\n&gt; Распределения характеристик: <b>страницы характеристик</b>.\n&gt; Колоды заклинаний: <b>страницы заклинаний</b>.\n&gt; Набора снаряжения: <b>страницы снаряжения</b>.\n\nУровень трех выбранных страниц не может превышать уровень сборки, к которой они привязаны.
@@ -13013,7 +13013,7 @@ tutorial.pet.book.title	Питомец
 tutorial.pet.description	- Наденьте питомца в инвентаре персонажа, чтобы получать бонусы в боях.\n\n- Кормите его не реже раза в день, чтобы он вырос до 50-го уровня и не остался без очков здоровья.\n\n- Смените ему облик с помощью внешности питомца. Его вид изменится, а характеристики, которые он дает персонажу, — нет!
 tutorial.pet.description1	Наденьте питомца в инвентаре персонажа, чтобы получать бонусы в боях.
 tutorial.pet.description2	Кормите питомца не реже раза в день, чтобы он вырос до 50-го уровня. Следите, чтобы он не остался без очков здоровья, иначе его бонусы пропадут.
-tutorial.pet.description3	Меняйте облик питомца с помощью внешностей из лавки.
+tutorial.pet.description3	Меняйте облик питомца с помощью внешностей из магазина.
 tutorial.pet.title	Надеть питомца
 tutorial.phenix.description	Привязав душу к фениксу, вы будете воскресать рядом с ним после гибели (они отмечены на карте)
 tutorial.phenix.title	Феникс
@@ -13156,7 +13156,7 @@ wakfu.informations.title	Равновесие экосистемы
 wakfu.maxValue	Идеальное максимальное значение
 wakfu.minValue	Идеальное минимальное значение
 wakfu.monster.zone	Монстры
-wakfu.protectorInterval	Сколько [#1] желает представитель клана: от [#2] до [#3]
+wakfu.protectorInterval	Сколько желает представитель клана ([#1]): от [#2] до [#3]
 wakfu.resource.densityLevel	Уровень плотности ресурсов
 wakfu.resource.zone	Ресурсы
 wakfu.wakfuInterval	Равновесие вакфу
@@ -13188,7 +13188,7 @@ webShop.conversion.stone.buy.success.message	Камы-камень куплен
 webShop.conversion.stone.cancel.error.message	Не удалось отменить
 webShop.conversion.stone.cancel.success.message	Выставление на продажу отменено
 webShop.conversion.stone.error.message.booked	Камы-камень купил другой игрок, сделка отменена.
-webShop.conversion.stone.error.message.conditions.not.met	Чтобы открыть покупку камы-камней, сначала сделайте в лавке покупку за реальные деньги.
+webShop.conversion.stone.error.message.conditions.not.met	Чтобы открыть покупку камы-камней, сначала сделайте в магазине покупку за реальные деньги.
 webShop.conversion.stone.error.message.generic	Ошибка.\nЕсли проблема сохранится, обратитесь в поддержку.
 webShop.conversion.stone.error.message.no.article	Камы-камень недоступен
 webShop.conversion.stone.error.message.paid	У вас недостаточно кам, чтобы купить этот камы-камень

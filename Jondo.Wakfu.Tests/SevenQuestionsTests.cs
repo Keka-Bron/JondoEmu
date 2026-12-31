@@ -161,6 +161,7 @@ public sealed class SevenQuestionsTests : IAsyncLifetime
                 Assert.True(Name(language, offer.Key) is { Length: > 0 } said && (said != offer.DisplayName || offer.Key is "packs6" or "packs10" or "packs0" or "packs14"), $"{language} {offer.Key}");
         // In Russian nothing is left in other letters, but the names that have none.
         Assert.All(PreviewCatalog.Offers, offer => Assert.Matches("[а-яё]{2}", Name("ru", offer.Key)));
+        Assert.All(PreviewCatalog.Categories, category => Assert.Matches("[а-яё]{2}", Words("ru").Category(category)));
         Assert.All(PreviewCatalog.Offers.Where(offer => Words("ru").Describe(offer).Length > 0), offer => Assert.Matches("[а-яё]{3}", Words("ru").Describe(offer)));
         Assert.DoesNotContain("Gratuit", Words("en").Describe(PreviewCatalog.Find("og1")!));
     }
@@ -181,6 +182,33 @@ public sealed class SevenQuestionsTests : IAsyncLifetime
 
         Assert.Equal(["Pets", "Mascotas", "Familiers", "Mascotes", "Питомцы", "Pets"],
             [await CategoryAsync("EN"), await CategoryAsync("es"), await CategoryAsync("fr"), await CategoryAsync("pt"), await CategoryAsync("ru"), await CategoryAsync("de")]);
+    }
+
+    [Fact]
+    public async Task Who_plays_in_Russian_is_answered_in_Russian_though_the_client_asks_in_English()
+    {
+        string russian = "pts-" + new string('A', 48), english = "pts-" + new string('B', 48), nobody = "pts-" + new string('C', 48);
+        using var host = new CatalogHost(speaks: key => key == russian ? "ru" : key == english ? "en" : null);
+        using var http = new HttpClient(new HttpClientHandler { UseProxy = false }) { BaseAddress = new Uri(host.Address) };
+        async Task<string> CategoryAsync(string language, string? key)
+        {
+            using var asked = new HttpRequestMessage(HttpMethod.Post, $"/{language}/shops/wakfu_ingame/categories") { Content = new StringContent("{}") };
+            if (key is not null)
+                asked.Headers.TryAddWithoutValidation("Authorization", "Bearer " + key);
+            using var answer = await http.SendAsync(asked);
+            using var all = JsonDocument.Parse(await answer.Content.ReadAsStringAsync());
+            return all.RootElement.GetProperty("values")[9].GetProperty("name").GetString()!;
+        }
+
+        Assert.Equal("Pets", await CategoryAsync("en", null));
+        Assert.Equal(["Питомцы", "Pets", "Pets", "Mascotas"],
+            [await CategoryAsync("en", russian), await CategoryAsync("en", english), await CategoryAsync("en", nobody), await CategoryAsync("es", russian)]);
+        // Without a key it is as the last one that came with its own: the key of nobody does not count.
+        Assert.Equal(["Питомцы", "Familiers"], [await CategoryAsync("en", null), await CategoryAsync("fr", null)]);
+        await CategoryAsync("en", nobody);
+        Assert.Equal("Питомцы", await CategoryAsync("en", null));
+        await CategoryAsync("en", english);
+        Assert.Equal("Pets", await CategoryAsync("en", null));
     }
 
     [Theory]

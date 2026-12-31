@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
@@ -19,13 +20,18 @@ public sealed class CatalogHost : IDisposable
     private readonly Checkout checkout;
     private readonly Func<string, byte[]?>? artwork;
     private readonly Func<int, string, string>? names;
+    private readonly Func<string, string?>? speaks;
+    private readonly ConcurrentDictionary<IPAddress, string> lastKeys = new();
 
     // The client names itself the address it has asked at, and the pictures are to be asked for there too.
     private static bool IsAddress(string host) => host.Length is > 0 and < 256 && host.All(each => char.IsAsciiLetterOrDigit(each) || each is '.' or '-' or ':' or '[' or ']');
 
-    public CatalogHost(Func<ShopRequest, Task<ShopReply?>>? exchange = null, Func<string, byte[]?>? artwork = null, bool listens = true, Func<int, string, string>? names = null)
+    /// <param name="speaks">The language of the client that a key was given to; null when it is nobody's.</param>
+    public CatalogHost(Func<ShopRequest, Task<ShopReply?>>? exchange = null, Func<string, byte[]?>? artwork = null, bool listens = true, Func<int, string, string>? names = null,
+        Func<string, string?>? speaks = null)
     {
         this.names = names;
+        this.speaks = speaks;
         this.artwork = artwork;
         relay = exchange;
         checkout = new(exchange);
@@ -98,7 +104,15 @@ public sealed class CatalogHost : IDisposable
             string? art = artwork == null ? null : Address.Length > 0 ? Address : IsAddress(host) ? "http://" + host : null;
             byte[]? png = route is ["pts", "art", var file] ? artwork?.Invoke(file) : null;
             string? reply = null;
-            ShopWords words = ShopWords.For(route is [var tongue, "shops", ..] ? tongue : null, names);
+            // The shop of the client knows no Russian and asks in English for it. Its categories are asked for without a key, so
+            // they are given in the language of whoever came last with one from the same machine.
+            string? asked = route is [var tongue, "shops", ..] ? tongue : null;
+            string? speaker = null;
+            if (peer.Client.RemoteEndPoint is IPEndPoint { Address: var machine })
+                if (!ShopRequest.ValidKey(key)) lastKeys.TryGetValue(machine, out speaker);
+                else if (speaks?.Invoke(key) is not null) lastKeys[machine] = speaker = key;
+            if ("en".Equals(asked, StringComparison.OrdinalIgnoreCase) && speaker is not null && speaks?.Invoke(speaker) == "ru") asked = "ru";
+            ShopWords words = ShopWords.For(asked, names);
             if (ShopRequest.ValidKey(key)) rateSession = key;
             if (route is ["OgrineToken", "GetRate"] && key.Length == 0) key = rateSession;
             bool stone = route is ["OgrineToken", _];

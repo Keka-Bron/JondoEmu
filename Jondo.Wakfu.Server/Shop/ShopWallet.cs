@@ -68,6 +68,9 @@ public sealed partial class ShopWallet
         return key;
     }
 
+    /// <summary>The language of the client that the key was given to; null when it is nobody's.</summary>
+    internal string? LanguageOf(string key) => _sessions.TryGetValue(key, out var session) ? session.Client.Language : null;
+
     internal int Credit(long account, int amount)
     {
         if (amount is < 0 or > Most) return -1;
