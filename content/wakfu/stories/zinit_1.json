@@ -11,6 +11,7 @@
     "9802": {"takes": {"21697": 1}, "goals": [6899]}
   },
   "snares": [
+    {"world": 1120, "x": -14, "y": 26, "zone": 27675, "alongPath": true, "when": "IsAchievementRunning(3235) and not IsAchievementObjectiveComplete(6763) and IsAchievementComplete(1848)", "deed": {"goals": [6763]}},
     {"world": 1119, "door": 27583, "x": -106, "y": -3, "reach": 0, "when": "IsAchievementObjectiveComplete(6929) and GetItemQuantity(21599) > 0 and not IsInFight()", "deed": {"goals": [6930], "travel": [1120, 5, -19, 0]}},
     {"world": 1119, "x": -96, "y": -1, "zone": 27581, "alongPath": true, "when": "IsAchievementRunning(3094) and not IsAchievementObjectiveComplete(6929) and GetItemQuantity(21599) > 0", "deed": {"goals": [6929]}},
     {"world": 1119, "x": 4, "y": -53, "reach": 0, "when": "GetRealLevel() >= 81 and not IsInFight()", "deed": {"travel": [1126, -14, -42, -11]}},
@@ -44,6 +45,7 @@
     {"name": "Bwork invasion, on the Lower Slope", "world": 1120, "x": -40, "y": 30, "radius": 6, "groups": 2, "smallest": 2, "biggest": 4, "maxLevel": 200, "monsters": [4292, 4293, 4297]}
   ],
   "touches": [
+    {"world": 1120, "element": 27674, "when": "IsAchievementRunning(3231) and not IsAchievementObjectiveComplete(6761)", "deed": {"goals": [6760], "scene": [2243, 18387], "sceneDurationMs": 53000, "then": {"goals": [6761]}}},
     {"element": 27575, "when": "IsAchievementRunning(3283) and not IsAchievementObjectiveComplete(6915)", "deed": {"fight": 4239, "with": [4237, 4238], "won": {"goals": [6915]}}},
     {"element": 27578, "when": "IsAchievementRunning(3283) and not IsAchievementObjectiveComplete(6914)", "deed": {"fight": 3783, "with": [3784, 3783, 3784], "won": {"goals": [6914]}}}
   ],

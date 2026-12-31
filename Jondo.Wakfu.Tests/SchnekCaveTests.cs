@@ -10,6 +10,21 @@ namespace Jondo.Wakfu.Tests;
 public sealed class SchnekCaveTests
 {
     [Fact]
+    public void UlluAnswersAtTheRocksBeforeCrossing()
+    {
+        var npcs = NpcContent.Load(new WakfuSettings().ContentFolder);
+        var rock = Assert.Single(npcs.Touches, t => t.Element == 27674);
+        Assert.Contains("IsAchievementRunning(3231)", rock.When);
+        Assert.Equal(6760, Assert.Single(rock.Deed.Goals));
+        Assert.Equal(new[] { 2243, 18387 }, rock.Deed.Scene);
+        Assert.Equal(53000, rock.Deed.SceneDurationMs);
+        Assert.Equal(6761, Assert.Single(rock.Deed.Then!.Goals));
+        var crossing = Assert.Single(npcs.Snares, t => t.World == 1120 && t.Zone == 27675);
+        Assert.Contains("IsAchievementComplete(1848)", crossing.When);
+        Assert.Equal(6763, Assert.Single(crossing.Deed.Goals));
+    }
+
+    [Fact]
     public void TearsAreHandedOverPerHeroAndTheSceneFinishesTheAntidote()
     {
         var folder = new WakfuSettings().ContentFolder;
