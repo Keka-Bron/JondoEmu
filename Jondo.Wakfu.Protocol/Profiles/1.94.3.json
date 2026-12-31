@@ -267,6 +267,7 @@
     "CandidateAnswer": { "opcode": 12019, "class": "cBq" },
     "VoteBegins": { "opcode": 15380, "class": "cBC" },
     "VoteEnds": { "opcode": 14091, "class": "cBz" },
+    "SwimmingAbility": { "opcode": 14422, "class": "cBk" },
     "CitizenScore": { "opcode": 14422, "class": "cBk" },
     "BagPutAway": { "opcode": 13754, "class": "cAc" },
     "HeroInformation": { "opcode": 13667, "class": "cxa" },

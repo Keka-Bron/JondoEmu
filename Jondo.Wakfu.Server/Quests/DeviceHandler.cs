@@ -216,6 +216,17 @@ public sealed class DeviceHandler(QuestHandler quests, ItemHandler items, Travel
                 }
                 continue;
             }
+            // The three Dathura flowers give personal quest items. Apply the same eligibility
+            // to both the tear and its objective, even if the leader picked this flower before.
+            if (step is { Effect: ActivableEffect.Item, Id: >= 2820 and <= 2822 } && Number(step, 0) == 21602)
+            {
+                foreach (long hero in ofHeroes.Keys.Where(Counts))
+                    await items.GiveToAsync(client, hero, 21602, 1);
+                if (Counts(character.Id))
+                    await items.GiveAsync(client, 21602, 1);
+                await quests.DoneAsync(client, step.Goals, Counts);
+                continue;
+            }
             if (steps.Contains(step))
                 await StepAsync(client, elementId, step);
             if (step.Effect == ActivableEffect.Quest)

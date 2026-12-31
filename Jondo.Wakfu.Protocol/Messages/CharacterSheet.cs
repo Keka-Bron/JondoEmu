@@ -34,6 +34,7 @@ public sealed record CharacterSheet(long Id, long OwnerId, string Name, int Bree
     public QuestSheet Quests { get; init; } = QuestSheet.Fresh;
 
     /// <summary>What it has for quests, by its kind.</summary>
+    public bool CanSwim { get; init; }
     public IReadOnlyDictionary<int, int> QuestItems { get; init; } = new Dictionary<int, int>();
     public GuildMark Guild { get; init; } = GuildMark.None;
 
@@ -155,7 +156,7 @@ public sealed record CharacterSheet(long Id, long OwnerId, string Name, int Bree
         writer.Short(0);                                 // locks
         writer.Short(0).Short(0).Short(0);               // personal effects
         writer.Bool(false);                              // playing time limits
-        writer.Bool(false);                              // properties in the world
+        SwimmingAbility.Pack(writer, CanSwim);
         writer.Bool(true);                               // visible
         writer.Bool(false);                              // occupation
         Spells.WriteDecks(writer);
@@ -258,8 +259,32 @@ public enum CharacterForm
     NationAndGuildOfOther = 12,
     CitizenScore = 15,
     OwnNationAndGuild = 22,
+    WorldProperties = 27,
     Position = 28,
     Pets = 29,
     Outfit = 30,
     OfItsBreed = 31,
+}
+
+/// <summary>World abilities on login and when an account obtains the Luminescent Amulet.</summary>
+public sealed record SwimmingAbility(long CharacterId, bool Enabled) : IToClient
+{
+    public const int Amulet = 21599;
+
+    public void Write(WireWriter writer)
+    {
+        var part = new WireWriter().Byte((int)CharacterForm.WorldProperties);
+        Pack(part, Enabled, refresh: true);
+        writer.Long(CharacterId).Short(part.Length).Raw(part.ToArray());
+    }
+
+    internal static void Pack(WireWriter writer, bool enabled, bool refresh = false)
+    {
+        // eKh.SPECIAL_SWIM_ITEM_ID grants eMa.RELIC_SPECIAL_SWIM. An empty list clears a previous grant.
+        writer.Bool(enabled || refresh);
+        if (enabled)
+            writer.Short(1).Byte(118).Byte(1);
+        else if (refresh)
+            writer.Short(0);
+    }
 }

@@ -232,6 +232,8 @@ public sealed class WakfuConnection(TcpClient client, ProtocolProfile profile)
         {
             _writing.Release();
         }
+        if (message is AccountItemChanged { Change.Kind: SwimmingAbility.Amulet } && Character is { } player && Belongings is { } bags)
+            await SendAsync(new SwimmingAbility(player.Id, bags.Count(SwimmingAbility.Amulet) > 0), stop);
     }
 
     private static string AddressOf(EndPoint? point) =>
