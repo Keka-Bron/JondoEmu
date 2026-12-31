@@ -100,7 +100,7 @@ namespace Jondo.Unity.Tests.Combat
             pipe.Session.State.CharacterLevel = 200;
 
             using (SessionContext.Push(pipe.Session))
-                await FightHandler.CastAsync(pipe.ToClient, fight, a.CellId, 32445);
+                await FightHandler.CastAsync(pipe.Session, fight, a.CellId, 32445);
 
             Assert.True(player.CurrentAP < player.MaxAP, "not cast");
             Assert.True(a.CurrentHP < a.MaxHP, "a not hit");

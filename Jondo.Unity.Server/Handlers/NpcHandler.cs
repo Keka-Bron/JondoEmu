@@ -639,7 +639,7 @@ namespace Jondo.Unity.Server.Handlers
                 // with its fight. Only where there is no Gigalodón to fight does taking it end the raid.
                 if (cual == Raids.Gigalodon)
                 {
-                    await Managers.GuildRaidManager.StartGigalodonAsync(session.Stream, who, mapa);
+                    await Managers.GuildRaidManager.StartGigalodonAsync(session, mapa);
                     return;
                 }
 
@@ -749,7 +749,7 @@ namespace Jondo.Unity.Server.Handlers
 
             Console.WriteLine($"[Kanojedo] Session at level {level} with {elegidos.Count} puch(s): " +
                               string.Join(", ", elegidos.Select(e => e.Monster)) + ".");
-            await FightHandler.InitiateFightFromMobCollision(session.Stream, grupo, mapa);
+            await FightHandler.InitiateFightFromMobCollision(session, grupo, mapa);
         }
 
         /// <summary>The chest placed on a map, to ask it again.</summary>
@@ -1800,7 +1800,7 @@ namespace Jondo.Unity.Server.Handlers
                 }
                 await CloseAsync(session);
                 if (reply == Managers.GuildRaidEfedra.Challenge)
-                    await Managers.GuildRaidEfedra.ChallengeAsync(stream, session.CharacterId);
+                    await Managers.GuildRaidEfedra.ChallengeAsync(session);
                 return;
             }
 

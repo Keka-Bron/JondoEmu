@@ -223,7 +223,7 @@ internal sealed class HeroesAiTestWorld : IAsyncDisposable
             MobId = -OriginalMaster,
             Members = [new() { Monster = new() { Id = 0, Look = "{1}" }, Level = 200 }],
         };
-        await FightHandler.InitiateFightFromMobCollision(Pipe.ToClient, group, Map, arenaMapId: RealMap);
+        await FightHandler.InitiateFightFromMobCollision(Pipe.Session, group, Map, arenaMapId: RealMap);
         var fight = Assert.IsType<FightInstance>(FightHandler.FightById(Pipe.Session.State.FightId));
         fight.CancelPlacementTimer();
         Assert.Equal(Heroes.Count + 1, fight.PeopleIn(FightInstance.Azules));

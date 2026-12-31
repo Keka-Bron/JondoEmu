@@ -41,13 +41,13 @@ internal sealed class ShortcutBarMessages(IShortcutBarBackend backend)
     private sealed class LiveBackend : IShortcutBarBackend
     {
         public IReadOnlyList<int>? MutationSpells(GameSession session)
-            => Mutations.Current() is { } mutation ? Mutations.SpellsOf(mutation).Select(entry => entry.Spell).ToArray() : null;
+            => Mutations.Current(session) is { } mutation ? Mutations.SpellsOf(mutation).Select(entry => entry.Spell).ToArray() : null;
 
         public IReadOnlyList<(int Slot, int Spell)> SpellLayout(GameSession session)
-            => FightSpellLayout.Current(session.State.Breed, session.State.CharacterLevel, session.AccountId).Bar;
+            => FightSpellLayout.Current(session).Bar;
 
         public void RememberBar(GameSession session, IReadOnlyList<(int Slot, int Spell)> slots)
-            => SpellChoices.RememberBar(slots.Select(entry => (entry.Slot, entry.Spell)));
+            => SpellChoices.RememberBar(session.State, slots);
 
         public IReadOnlyList<Shortcut> GeneralBar(long characterId)
         {

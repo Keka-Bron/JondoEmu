@@ -87,9 +87,9 @@ namespace Jondo.Unity.Server.Managers
             => (int)(effects.FirstOrDefault(e => e.Effect == ItemEffect).Value);
 
         /// <summary>The companion the character in session wears, or null.</summary>
-        public static Companion? Worn()
+        public static Companion? Worn(GameSession session)
         {
-            var item = Equipment.InSlot(SessionContext.Current, Equipment.CompanionSlot);
+            var item = Equipment.InSlot(session, Equipment.CompanionSlot);
             return item == null ? null : Of(IdOf(item.Effects));
         }
 

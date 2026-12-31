@@ -527,11 +527,8 @@ namespace Jondo.Unity.Server.Network
             var group = MobSpawnManager.ComposeOffMap(foes.Select(m => (m, grade)).ToList());
             if (group == null) return Mal(404, "no-monsters");
             long arena = Numero(body, "map");
-            var lines = RunInSession(session, async stream =>
-            {
-                await FightHandler.InitiateFightFromMobCollision(stream, group, session.State.MapId,
-                    arenaMapId: arena > 0 ? arena : 0);
-            });
+            var lines = RunInSession(session, _ => FightHandler.InitiateFightFromMobCollision(
+                session, group, session.MapId, arenaMapId: arena > 0 ? arena : 0));
             var fight = FightHandler.FightOf(session.State.CharacterId);
             return fight != null ? Bien(new { id = fight.FightId, lines }) : Mal(500, "not-started");
         }

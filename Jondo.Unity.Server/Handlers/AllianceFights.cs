@@ -169,7 +169,7 @@ namespace Jondo.Unity.Server.Handlers
             if (replace is long target && refusal == FightInstance.JoinRefusal.TeamFull)
             {
                 if (fight.EquipoDe(target) != FightInstance.Rojos || SessionRegistry.FindByCharacter(target) is not { } other) return;
-                using (SessionContext.Push(other)) await FightHandler.LeavePlacementAsync(fight);
+                await FightHandler.LeavePlacementAsync(other, fight);
                 refusal = fight.CanJoin(FightInstance.Rojos, FightHandler.CapOf(fight));
             }
             if (refusal != FightInstance.JoinRefusal.None) return;
@@ -199,7 +199,7 @@ namespace Jondo.Unity.Server.Handlers
                 if (Of(fight) != defence || fight.State != FightState.Placement
                     || fight.EquipoDe(me) != FightInstance.Rojos)
                     return;
-                await FightHandler.LeavePlacementAsync(fight);
+                await FightHandler.LeavePlacementAsync(session, fight);
             });
         }
 

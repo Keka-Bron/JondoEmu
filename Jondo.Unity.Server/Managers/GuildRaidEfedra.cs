@@ -281,16 +281,16 @@ namespace Jondo.Unity.Server.Managers
         /// The challenge accepted: Belladona's chess group, beside her or already out there, fought by
         /// whoever challenged; the others of the raid join it, four at most.
         /// </summary>
-        public static async Task ChallengeAsync(NetworkStream stream, long characterId)
+        public static async Task ChallengeAsync(GameSession session)
         {
-            var raid = GuildRaidManager.RaidOf(characterId);
+            var raid = GuildRaidManager.RaidOf(session.CharacterId);
             var work = raid == null ? null : WorkOf(Raids.Of(raid.RaidId));
-            if (work == null || Solved(raid) || stream == null) return;
+            if (work == null || Solved(raid) || session.Stream == null) return;
             var group = MobSpawnManager.GetMobsForMap(work.NpcMap)
                                        .FirstOrDefault(g => g.Members.Any(m => m.Monster.Id == Queen) && !Handlers.FightHandler.IsGroupFighting(g.MobId))
                         ?? MobSpawnManager.SpawnComposed(work.NpcMap, new[] { (Queen, 0) });
             if (group == null) return;
-            await Handlers.FightHandler.InitiateFightFromMobCollision(stream, group, work.NpcMap);
+            await Handlers.FightHandler.InitiateFightFromMobCollision(session, group, work.NpcMap);
         }
 
         /// <summary>A fight just built: one against the chess's Belladona is the raid's game, for four, decided by the server.</summary>

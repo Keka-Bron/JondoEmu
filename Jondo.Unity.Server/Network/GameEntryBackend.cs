@@ -228,11 +228,11 @@ internal sealed class GameEntryBackend : IGameEntryBackend
         // LeaveFight -- which throws the fight away -- is only for a fight he could not rejoin.
         if (CanResumeFight(session.CharacterId))
         {
-            FightHandler.BackToRoleplayMap();
+            FightHandler.BackToRoleplayMap(session);
             session.State.IsInFight = false;
             session.State.FightId = 0;
         }
-        else FightHandler.LeaveFight();
+        else FightHandler.LeaveFight(session);
     }
 
     public async Task RemoveFromMapAsync(GameSession session)

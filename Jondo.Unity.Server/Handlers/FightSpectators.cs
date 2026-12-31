@@ -367,7 +367,7 @@ namespace Jondo.Unity.Server.Handlers
                 state.SpectatorBoardPending = false;
                 state.SpectatorSawTheEnd = false;
                 state.FightId = 0;
-                BackToRoleplayMap();
+                BackToRoleplayMap(me);
 
                 // An end with no results is how the client knows that a spectator goes: it puts away
                 // the panel of the fighter in play, which stayed over the bar of whoever left before.

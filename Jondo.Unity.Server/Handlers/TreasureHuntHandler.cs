@@ -147,18 +147,18 @@ namespace Jondo.Unity.Server.Handlers
         /// The Treasure, at the hunter's grade, on the map he dug on: it summons its chests itself.
         /// Its ten grades go past the six a composed group is held to, so the grade is set after.
         /// </summary>
-        private static async Task FightTheTreasureAsync(NetworkStream stream, TreasureHunts.Hunt hunt)
+        private static async Task FightTheTreasureAsync(GameSession session)
         {
             var data = MobSpawnManager.GetMonsterData(TreasureFight.Treasure);
             if (data == null || data.Grades.Count == 0) return;
-            int grade = TreasureQuests.TreasureGrade(data.Grades.Select(g => g.Level).ToList(), SessionContext.State.CharacterLevel);
+            int grade = TreasureQuests.TreasureGrade(data.Grades.Select(g => g.Level).ToList(), session.State.CharacterLevel);
             var group = MobSpawnManager.ComposeOffMap(new[] { (TreasureFight.Treasure, grade) });
             if (group == null || group.Members.Count == 0) return;
             group.Members[0].GradeIndex = grade;
             group.Members[0].Level = data.Grades[grade].Level;
-            long mapId = SessionContext.State.MapId;
-            Console.WriteLine($"[Hunts] {SessionContext.State.CharacterName} digs up the Treasure (grade {grade + 1}) on {mapId}.");
-            await FightHandler.InitiateFightFromMobCollision(stream, group, mapId);
+            long mapId = session.MapId;
+            Console.WriteLine($"[Hunts] {session.State.CharacterName} digs up the Treasure (grade {grade + 1}) on {mapId}.");
+            await FightHandler.InitiateFightFromMobCollision(session, group, mapId);
         }
 
         /// <summary>A model's «Localizar una fisura»: its dimension's legendary hunt.</summary>
@@ -317,14 +317,14 @@ namespace Jondo.Unity.Server.Handlers
                     TreasureHunts.Save(hunt);
                     await session.SendAsync(TreasureHuntProtocol.Hunt(hunt));
                     if (hunt.Type == TreasureHunts.Classic || hunt.Legendary is >= 53 and <= 56)
-                        await FightTheTreasureAsync(session.Stream!, hunt);
-                    else await FightTheFissureAsync(session.Stream!, hunt);
+                        await FightTheTreasureAsync(session);
+                    else await FightTheFissureAsync(session, hunt);
                     return;
             }
         }
 
         /// <summary>The fissure and its company on the map one dug on, the fight opened at once.</summary>
-        private static async Task FightTheFissureAsync(NetworkStream stream, TreasureHunts.Hunt hunt)
+        private static async Task FightTheFissureAsync(GameSession session, TreasureHunts.Hunt hunt)
         {
             var legendary = LegendaryHunts.Of(hunt.Legendary);
             var dimension = TravelersTower.LegendaryOf(hunt.Legendary);
@@ -339,10 +339,10 @@ namespace Jondo.Unity.Server.Handlers
                 Console.WriteLine($"[Hunts] The fissure {legendary.Monster} could not be put together.");
                 return;
             }
-            long mapId = SessionContext.State.MapId;
-            Console.WriteLine($"[Hunts] {SessionContext.State.CharacterName} faces the fissure of hunt {hunt.Legendary} on {mapId}: " +
+            long mapId = session.MapId;
+            Console.WriteLine($"[Hunts] {session.State.CharacterName} faces the fissure of hunt {hunt.Legendary} on {mapId}: " +
                               string.Join(", ", members.Select(m => $"{m.Monster}#{m.Grade}")) + ".");
-            await FightHandler.InitiateFightFromMobCollision(stream, group, mapId);
+            await FightHandler.InitiateFightFromMobCollision(session, group, mapId);
         }
 
         /// <summary>

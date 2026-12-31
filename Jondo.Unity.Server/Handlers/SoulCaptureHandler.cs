@@ -221,7 +221,7 @@ namespace Jondo.Unity.Server.Handlers
             if (MobSpawnManager.ComposeOffMap(released) is not { } foes) return true;
             if (!await ItemUseHandler.SpendOneAsync(session, item.Uid)) return true;
 
-            await FightHandler.InitiateFightFromMobCollision(session.Stream, foes, session.MapId,
+            await FightHandler.InitiateFightFromMobCollision(session, foes, session.MapId,
                 arenaMapId: session.MapId, soulStoneFight: true);
             return true;
         }

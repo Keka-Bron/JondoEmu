@@ -31,7 +31,8 @@ namespace Jondo.Unity.Tests.Sessions
                 SpellChoices.PutInBar(1, 0);
                 session.State.SpellBarLevel = 50;
 
-                SpellChoices.PlaceNewlyUnlocked(Yopuka, 100);
+                using (SessionContext.Push(GameSession.SinSocket()))
+                    SpellChoices.PlaceNewlyUnlocked(session, Yopuka, 100);
 
                 var opened = SpellTable.KnownFor(Yopuka, 100, null, NoScrolls).Select(k => k.SpellId).Except(at50).ToList();
                 Assert.NotEmpty(opened);
@@ -57,7 +58,7 @@ namespace Jondo.Unity.Tests.Sessions
                 SpellChoices.PutInBar(0, Jondo.Unity.Server.Network.FightProtocol.Weapon);
                 SpellChoices.PutInBar(1, known[0]);
 
-                SpellChoices.PlaceNewlyUnlocked(Yopuka, 200);
+                SpellChoices.PlaceNewlyUnlocked(session, Yopuka, 200);
 
                 Assert.All(known, spell => Assert.Contains(spell, SpellChoices.Bar.Values));
                 Assert.Equal(known.Count + 1, SpellChoices.Bar.Count);
@@ -81,11 +82,11 @@ namespace Jondo.Unity.Tests.Sessions
                 foreach (int spell in at50) SpellChoices.PutInBar(slot++, spell);
                 session.State.SpellBarLevel = 1000;
 
-                SpellChoices.PlaceNewlyUnlocked(Yopuka, 50);
+                SpellChoices.PlaceNewlyUnlocked(session, Yopuka, 50);
                 Assert.Equal(50, SpellChoices.BarLevel);
                 Assert.Equal(at50.Count, SpellChoices.Bar.Count);
 
-                SpellChoices.PlaceNewlyUnlocked(Yopuka, 100);
+                SpellChoices.PlaceNewlyUnlocked(session, Yopuka, 100);
                 var opened = SpellTable.KnownFor(Yopuka, 100, null, NoScrolls).Select(k => k.SpellId).Except(at50).ToList();
                 Assert.NotEmpty(opened);
                 Assert.All(opened, spell => Assert.Contains(spell, SpellChoices.Bar.Values));
@@ -100,14 +101,14 @@ namespace Jondo.Unity.Tests.Sessions
             var session = GameSession.SinSocket();
             using (SessionContext.Push(session))
             {
-                SpellChoices.PlaceNewlyUnlocked(Yopuka, 60);
+                SpellChoices.PlaceNewlyUnlocked(session, Yopuka, 60);
 
                 Assert.Empty(SpellChoices.Bar);
                 Assert.Equal(60, SpellChoices.BarLevel);
 
                 // And a level already given changes nothing.
                 SpellChoices.PutInBar(3, 12345);
-                SpellChoices.PlaceNewlyUnlocked(Yopuka, 40);
+                SpellChoices.PlaceNewlyUnlocked(session, Yopuka, 40);
                 Assert.Single(SpellChoices.Bar);
             }
         }

@@ -427,7 +427,7 @@ namespace Jondo.Unity.Server.Handlers
                 Orientation = tc.Direction,
                 Members = { new MobSpawnManager.MobMember { Monster = monster, GradeIndex = 0, Level = monster.Grades[0].Level } },
             };
-            await FightHandler.InitiateFightFromMobCollision(session.Stream, alone, tc.MapId, rules: FightRules.ContraRecaudador);
+            await FightHandler.InitiateFightFromMobCollision(session, alone, tc.MapId, rules: FightRules.ContraRecaudador);
 
             var fight = FightHandler.FightOf(me.CharacterId);
             if (fight == null || fight.TaxCollectorUuid != tc.Uuid) return;

@@ -66,8 +66,8 @@ namespace Jondo.Unity.Tests.Combat
                 fight.StartFight();
                 try
                 {
-                    using (SessionContext.Push(pipe.Session))
-                        await FightHandler.CastAsync(pipe.ToClient, fight, theirs, 0);
+                    using (SessionContext.Push(GameSession.SinSocket()))
+                        await FightHandler.CastAsync(pipe.Session, fight, theirs, 0);
 
                     var frames = new List<(string Op, byte[] Payload)>();
                     int depth = 0;

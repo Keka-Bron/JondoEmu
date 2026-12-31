@@ -50,9 +50,9 @@ namespace Jondo.Unity.Server.Managers
         private static readonly ConcurrentDictionary<long, Catches> _fights = new();
 
         /// <summary>The net equipped in the consumables' slot of the character being served, and its data.</summary>
-        public static (Equipment.Item Item, Breeding.CaptureNet Net)? EquippedNet()
+        public static (Equipment.Item Item, Breeding.CaptureNet Net)? EquippedNet(GameSession session)
         {
-            foreach (var item in Equipment.All(SessionContext.Current))
+            foreach (var item in Equipment.All(session))
             {
                 if (item.Position != ConsumableSlot) continue;
                 if (Breeding.NetByItem(item.Template) is { } net) return (item, net);
@@ -61,7 +61,7 @@ namespace Jondo.Unity.Server.Managers
         }
 
         /// <summary>The domestication spell the character's equipped net gives for the fight, if any.</summary>
-        public static int SpellOfEquippedNet() => EquippedNet()?.Net.Spell ?? 0;
+        public static int SpellOfEquippedNet(GameSession session) => EquippedNet(session)?.Net.Spell ?? 0;
 
         public static bool IsDomestication(int spell) => Breeding.NetBySpell(spell) != null;
 
@@ -92,7 +92,7 @@ namespace Jondo.Unity.Server.Managers
             var catches = _fights.GetOrAdd(fight.FightId, _ => new Catches());
             if (!catches.Used.TryAdd(caster.Id, 0)) return new List<Fighter>();
 
-            if (EquippedNet() is { } equipped && equipped.Net.Spell == spell) await SpendAsync(session, equipped.Item);
+            if (EquippedNet(session) is { } equipped && equipped.Net.Spell == spell) await SpendAsync(session, equipped.Item);
 
             var reached = Reached(fight, net, cell);
             foreach (var wild in reached)

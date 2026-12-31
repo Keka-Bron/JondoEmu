@@ -39,7 +39,7 @@ internal static class MovementDispatch
             case MapMovementConfirmRequest:
                 await WorldMoveHandler.AllowMapExitAsync(session, frame.Uid.Value);
                 // Preserve the existing after-arrival party/fight joining notification.
-                if (session.Stream is { } arrivedStream) await FightHandler.AfterWalkAsync(arrivedStream);
+                if (session.Stream != null) await FightHandler.AfterWalkAsync(session);
                 break;
             case MapChangeRequest request:
                 onMapChange?.Invoke();

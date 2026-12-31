@@ -31,6 +31,28 @@ namespace Jondo.Unity.Tests.Combat
             => new Fighter { Id = id, IsMonster = true, MonsterId = monster, GradeIndex = gradeIndex,
                              MaxHP = 10, CurrentHP = 10 };
 
+        [Fact]
+        public async Task An_unaffordable_wager_cannot_use_another_sessions_balance_or_leave_the_opener_in_placement()
+        {
+            var opener = GameSession.SinSocket();
+            opener.State.CharacterId = 8_101_000_091;
+            opener.State.MapId = 188744196;
+            opener.State.Kamas = 99;
+            var other = GameSession.SinSocket();
+            other.State.CharacterId = 8_101_000_092;
+            other.State.Kamas = 500;
+            using var context = SessionContext.Push(other);
+            var group = new MobSpawnManager.MobGroup { MobId = -opener.CharacterId };
+            await FightHandler.InitiateFightFromMobCollision(opener, group, opener.MapId,
+                arenaMapId: 191105032, wagerKamas: 100);
+
+            Assert.False(opener.State.IsInFight);
+            Assert.Equal(0, opener.State.FightId);
+            Assert.Equal(99, opener.State.Kamas);
+            Assert.False(other.State.IsInFight);
+            Assert.Equal(500, other.State.Kamas);
+        }
+
         /// <summary>Two sides of 12 cells, the follow capture's kba of frame 167.</summary>
         private static FightInstance FollowFight()
         {
@@ -371,7 +393,7 @@ namespace Jondo.Unity.Tests.Combat
             }
             finally
             {
-                using (SessionContext.Push(follow.Session)) await FightHandler.AfterWalkAsync(follow.ToClient);
+                await FightHandler.AfterWalkAsync(follow.Session);
                 FightHandler.SetAutoOptions(follower, join: false, ready: false);
                 Parties.Dissolve(party);
             }

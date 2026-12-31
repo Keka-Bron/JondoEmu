@@ -402,7 +402,7 @@ public sealed class HeroesAiFightTests(ITestOutputHelper output)
         await FightHandler.RefreshCompanionAutomationAsync(world.Pipe.Session);
         Assert.Equal(before, hero.LanzadosEsteTurno.GetValueOrDefault(spell));
         using (SessionContext.Push(world.Pipe.Session))
-            await FightHandler.CastAsync(world.Pipe.ToClient, fight, enemy.CellId, spell);
+            await FightHandler.CastAsync(world.Pipe.Session, fight, enemy.CellId, spell);
         Assert.Equal(before + 1, hero.LanzadosEsteTurno.GetValueOrDefault(spell));
         Assert.True(enemy.CurrentHP < hp);
         Assert.InRange(hero.CurrentAP, 0, hero.MaxAP);

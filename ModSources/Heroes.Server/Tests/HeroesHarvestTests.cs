@@ -226,7 +226,7 @@ public sealed class HeroesHarvestTests : IAsyncLifetime
                     {
                         MobId = -_master, Members = [new() { Monster = new() { Id = 0, Look = "{1}" }, Level = 10 }],
                     };
-                    await FightHandler.InitiateFightFromMobCollision(_pipe.ToClient, group, Map);
+                    await FightHandler.InitiateFightFromMobCollision(_pipe.Session, group, Map);
                 }
                 Assert.True(hero.State.IsInFight);
                 break;

@@ -1792,8 +1792,7 @@ namespace Jondo.Unity.Tests.World
                 var saved = new System.Collections.Generic.List<(int Slot, int Spell)>();
                 using (SessionContext.Push(heroSession))
                 {
-                    var state = heroSession.State;
-                    var known = FightSpellLayout.Current(state.Breed, state.CharacterLevel, heroSession.AccountId)
+                    var known = FightSpellLayout.Current(heroSession)
                         .Spells.Select(spell => spell.Spell).ToList();
                     Assert.True(known.Count >= 2);
                     foreach (int slot in SpellChoices.Bar.Keys.ToList()) SpellChoices.RemoveFromBar(slot);
@@ -2029,13 +2028,13 @@ namespace Jondo.Unity.Tests.World
 
         private static async Task<FightInstance> OpenFightAsync(ClientPipe pipe, bool solo = false)
         {
-            using var context = SessionContext.Push(pipe.Session);
+            using var context = SessionContext.Push(GameSession.SinSocket());
             var group = new MobSpawnManager.MobGroup
             {
                 MobId = -pipe.Session.CharacterId,
                 Members = [new() { Monster = new() { Id = 0, Look = "{1}" }, Level = 10 }],
             };
-            await FightHandler.InitiateFightFromMobCollision(pipe.ToClient, group, Map, arenaMapId: RealMap, solo: solo);
+            await FightHandler.InitiateFightFromMobCollision(pipe.Session, group, Map, arenaMapId: RealMap, solo: solo);
             return Assert.IsType<FightInstance>(FightHandler.FightById(pipe.Session.State.FightId));
         }
 

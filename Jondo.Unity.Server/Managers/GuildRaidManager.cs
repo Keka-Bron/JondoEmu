@@ -443,11 +443,12 @@ namespace Jondo.Unity.Server.Managers
         /// chest's map and the one who took it fights it, the raid's others joining by its swords.
         /// Before, the raid simply ended there. Returns whether the fight started.
         /// </summary>
-        public static async Task<bool> StartGigalodonAsync(NetworkStream stream, long characterId, long mapId)
+        public static async Task<bool> StartGigalodonAsync(GameSession session, long mapId)
         {
+            long characterId = session.CharacterId;
             var raid = RaidOf(characterId);
             int monster = GigalodonMonster;
-            if (raid == null || raid.RaidId != Raids.Gigalodon || monster <= 0 || stream == null) return false;
+            if (raid == null || raid.RaidId != Raids.Gigalodon || monster <= 0 || session.Stream == null) return false;
             if (!raid.TryStartFinalFight(DateTimeOffset.UtcNow)) return false;
 
             MobSpawnManager.MobGroup? group = null;
@@ -455,7 +456,7 @@ namespace Jondo.Unity.Server.Managers
             {
                 group = MobSpawnManager.SpawnNamed(mapId, monster, 1);
                 if (group == null) return false;
-                await FightHandler.InitiateFightFromMobCollision(stream, group, mapId, 0,
+                await FightHandler.InitiateFightFromMobCollision(session, group, mapId, 0,
                     Jondo.Unity.World.Fights.FightRules.GigalodonEscape,
                     arenaMapId: MapManager.GetMapInfo(GigalodonArena) != null ? GigalodonArena : 0);
                 return IsGigalodonFight(characterId);

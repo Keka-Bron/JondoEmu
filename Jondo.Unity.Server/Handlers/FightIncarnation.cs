@@ -317,22 +317,22 @@ namespace Jondo.Unity.Server.Handlers
         {
             using var context = SessionContext.Push(session);
             long me = session.CharacterId;
-            if (GetCurrentFight() is { } temple && WithdrawalVotes.TryGetValue(temple, out var vote))
+            var fight = FightOf(me);
+            if (fight != null && WithdrawalVotes.TryGetValue(fight, out var vote))
             {
-                await AnswerWithdrawalAsync(session, temple, vote, answer);
+                await AnswerWithdrawalAsync(session, fight, vote, answer);
                 return true;
             }
             if (!_choices.ContainsKey(me)) return false;
 
             // A choice of a fight that is over is let go, and the kso is the ankla's.
-            var fight = GetCurrentFight();
             if (fight == null || !_choices.TryGetValue(me, out var pending) || pending.FightId != fight.FightId)
             {
                 _choices.TryRemove(me, out _);
                 return false;
             }
             if (ChoiceMessages.Position(pending.Shown, answer) is not int place) return true;
-            await InTurnAsync(fight, () => ReferenceEquals(GetCurrentFight(), fight) &&
+            await InTurnAsync(fight, () => session.CharacterId == me && ReferenceEquals(FightOf(me), fight) &&
                 _choices.TryGetValue(me, out var still) && ReferenceEquals(still, pending)
                 ? ChooseAsync(session.Stream, fight, me, place) : Task.CompletedTask);
             return true;

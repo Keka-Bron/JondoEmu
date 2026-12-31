@@ -26,11 +26,11 @@ namespace Jondo.Unity.Server.Managers
         private static readonly object _lock = new object();
 
         /// <summary>The spells the character being served gets from the items he wears.</summary>
-        public static IReadOnlyList<(int Spell, int Grade)> OfWornItems()
+        public static IReadOnlyList<(int Spell, int Grade)> OfWornItems(GameSession session)
         {
             Ensure();
             if (_rows.Count == 0) return Array.Empty<(int, int)>();
-            var worn = Equipment.WornTemplates(SessionContext.Current).ToHashSet();
+            var worn = Equipment.WornTemplates(session).ToHashSet();
             return _rows.Where(r => worn.Contains(r.Item)).Select(r => (r.Spell, r.Grade)).ToList();
         }
 

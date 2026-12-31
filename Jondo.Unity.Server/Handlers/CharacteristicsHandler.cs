@@ -8,11 +8,8 @@ namespace Jondo.Unity.Server.Handlers;
 /// not increments or characteristic gains; repeating a distribution is idempotent.</summary>
 internal sealed class CharacteristicsHandler(Action<GameSession> save, CharacteristicsMessages messages)
 {
-    internal static CharacteristicsHandler Live { get; } = new(session =>
-    {
-        using var context = SessionContext.Push(session);
-        DatabaseManager.SaveCurrentCharacter();
-    }, CharacteristicsMessages.Live);
+    internal static CharacteristicsHandler Live { get; } = new(
+        session => DatabaseManager.SaveCharacter(session.State), CharacteristicsMessages.Live);
 
     private static bool CanChange(GameSession session)
         => session.IsAuthenticated && session.HasCharacter && session.IsInWorld
@@ -45,11 +42,7 @@ internal sealed class CharacteristicsHandler(Action<GameSession> save, Character
         }
         // Refused distributions return an unchanged sheet, without charging a partial purchase.
         await AnswerAsync(session);
-        if (valid && session.Stream is { } stream)
-        {
-            using var context = SessionContext.Push(session);
-            await FightHandler.RefreshPlacementSheetAsync(stream);
-        }
+        if (valid) await FightHandler.RefreshPlacementSheetAsync(session);
         return true;
     }
 

@@ -1234,7 +1234,6 @@ namespace Jondo.Unity.Server.Managers
         /// </summary>
         private static async Task<bool> FightElsewhereAsync(GameSession session, QuestBinding binding)
         {
-            var stream = session.Stream;
             var log = Log;
             var fight = binding.Fight;
             if (log == null || _book == null || fight == null || binding.AnyOfMonsters.Count == 0) return false;
@@ -1253,7 +1252,7 @@ namespace Jondo.Unity.Server.Managers
             if (fight.Incarnates != 0)
                 Handlers.FightHandler.IncarnateInNextFight(session.CharacterId, fight.Incarnates,
                                                            fight.IncarnationGrade, false);
-            await Handlers.FightHandler.InitiateFightFromMobCollision(stream, group, session.MapId,
+            await Handlers.FightHandler.InitiateFightFromMobCollision(session, group, session.MapId,
                 arenaMapId: fight.ArenaMapId, winMapId: fight.WinMapId, winCellId: fight.WinCellId,
                 defeatFree: fight.DefeatFree, solo: fight.Solo,
                 loseMapId: fight.LoseMapId, loseCellId: fight.LoseCellId, tactical: fight.Incarnates != 0);
@@ -1721,8 +1720,7 @@ namespace Jondo.Unity.Server.Managers
             // «alone»: the playful puceronde is fought by whoever sampled its egg, nobody else.
             if (spawn.Attacks)
             {
-                using var context = SessionContext.Push(session); // Fight creation still reads the ambient actor.
-                await Handlers.FightHandler.InitiateFightFromMobCollision(session.Stream, grupo, mapId, solo: spawn.Alone, questFight: true);
+                await Handlers.FightHandler.InitiateFightFromMobCollision(session, grupo, mapId, solo: spawn.Alone, questFight: true);
             }
         }
 

@@ -18,8 +18,7 @@ public static partial class FightHandler
     {
         if (!fight.Reglas.EnfrenteHayMonstruos || !_controlledCharacters.TryGetValue(hero, out var character))
             return null;
-        using var context = SessionContext.Push(character.Session);
-        return AddCompanion(fight, hero, id);
+        return AddCompanion(character.Session, fight, hero, id);
     }
 
     private static void AdmitOpeningParticipants(FightInstance fight, GameSession opener,
@@ -84,18 +83,11 @@ public static partial class FightHandler
             || fight.Buscar(session.CharacterId) != null || EpicMode.IsDead(session.CharacterId))
             return null;
 
-        Fighter fighter;
-        FightSpellLayout.Layout layout;
-        IReadOnlyList<(int Slot, int Spell)> bar;
-        using (SessionContext.Push(session))
-        {
-            var state = session.State;
-            layout = FightSpellLayout.ForFight(state.Breed, state.CharacterLevel, session.AccountId);
-            SpellChoices.RememberBar(layout.Bar.Where(slot => slot.Spell != FightProtocol.HechizoCuerpoACuerpo));
-            bar = policy.ArrangeControlledBar(FightProtocol.HechizoCuerpoACuerpo,
-                layout.WithWeapon, layout.Bar, layout.Spells);
-            fighter = BuildPlayerFighter(fight);
-        }
+        var layout = FightSpellLayout.ForFight(session);
+        SpellChoices.RememberBar(session.State, layout.Bar.Where(slot => slot.Spell != FightProtocol.HechizoCuerpoACuerpo));
+        var bar = policy.ArrangeControlledBar(FightProtocol.HechizoCuerpoACuerpo,
+            layout.WithWeapon, layout.Bar, layout.Spells);
+        var fighter = BuildPlayerFighter(session, fight);
 
         fighter.IsReady = true;
         AssignAllyController(fighter, participant.ControllerId);
@@ -141,28 +133,7 @@ public static partial class FightHandler
         return (layout.Spells, layout.Bar, layout.WithWeapon);
     }
 
-    /// <summary>The session a fighter's bag is read from: a hero's own, else that of whoever is asking.</summary>
-    private static GameSession BagSessionOf(Fighter fighter)
-        => _controlledCharacters.TryGetValue(fighter, out var character) ? character.Session : SessionContext.Current;
-
-    /// <summary>The domestication spell of the net he wears (<see cref="RideCapture.SpellOfEquippedNet"/>).</summary>
-    private static int NetSpellOf(Fighter fighter)
-    {
-        using var context = SessionContext.Push(BagSessionOf(fighter));
-        return RideCapture.SpellOfEquippedNet();
-    }
-
-    private static async Task CastNetAsync(FightInstance fight, Fighter caster, int spell, int cell)
-    {
-        var session = BagSessionOf(caster);
-        using var context = SessionContext.Push(session);
-        await RideCapture.CastAsync(session, fight, caster, spell, cell);
-    }
-
-    internal static Fighter SheetOf(GameSession session)
-    {
-        using (SessionContext.Push(session)) return SheetFromState();
-    }
+    internal static Fighter SheetOf(GameSession session) => SheetFromState(session);
 
     private static GameSession? SessionToPay(Fighter fighter)
         => SessionRegistry.FindByCharacter(fighter.Id)
@@ -250,7 +221,6 @@ public static partial class FightHandler
                 continue;
 
             var session = participant.Session;
-            using var context = SessionContext.Push(session);
             session.State.IsInFight = false;
             session.State.FightId = 0;
             if (SessionRegistry.FindByCharacter(fighter.DrivenBy) is { } controller)
@@ -258,7 +228,7 @@ public static partial class FightHandler
                 session.State.MapId = fight.RoleplayMapId;
                 session.State.CellId = controller.State.CellId;
             }
-            DatabaseManager.SaveCurrentCharacter();
+            DatabaseManager.SaveCharacter(session.State);
         }
     }
 

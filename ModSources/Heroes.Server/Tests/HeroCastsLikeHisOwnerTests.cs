@@ -137,7 +137,7 @@ public sealed class HeroCastsLikeHisOwnerTests : IDisposable
         using (SessionContext.Push(pipe.Session))
         {
             var group = new MobSpawnManager.MobGroup { MobId = -owner, Members = [new() { Monster = new() { Id = 494, Look = "{1}" }, Level = 200 }] };
-            await FightHandler.InitiateFightFromMobCollision(pipe.ToClient, group, Map, arenaMapId: Board, solo: false);
+            await FightHandler.InitiateFightFromMobCollision(pipe.Session, group, Map, arenaMapId: Board, solo: false);
             var fight = Assert.IsType<FightInstance>(FightHandler.FightById(pipe.Session.State.FightId));
             await FightHandler.InTurnAsync(fight, () => FightHandler.StartFightAsync(fight));
             return new Table

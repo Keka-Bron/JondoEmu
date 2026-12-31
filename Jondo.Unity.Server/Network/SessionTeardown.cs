@@ -86,14 +86,11 @@ namespace Jondo.Unity.Server.Network
             {
                 try
                 {
-                    using (SessionContext.Push(session))
-                    {
-                        // Off the arena first, a spectator too: he keeps his roleplay map where a
-                        // fighter does. The fight goes on without him, and he can come back to it.
-                        FightHandler.ForgetSpectator(session);
-                        FightHandler.BackToRoleplayMap();
-                        DatabaseManager.SaveCurrentCharacter();
-                    }
+                    // Off the arena first, a spectator too: he keeps his roleplay map where a
+                    // fighter does. The fight goes on without him, and he can come back to it.
+                    FightHandler.ForgetSpectator(session);
+                    FightHandler.BackToRoleplayMap(session);
+                    DatabaseManager.SaveCharacter(session.State);
                     Console.WriteLine($"[{listener}] {session.State.CharacterName} saved on the way out: " +
                                       $"map {session.State.MapId}, cell {session.State.CellId}.");
                 }

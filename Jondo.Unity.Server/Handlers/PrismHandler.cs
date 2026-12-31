@@ -382,7 +382,7 @@ namespace Jondo.Unity.Server.Handlers
                 Orientation = prism.Direction,
                 Members = { new MobSpawnManager.MobMember { Monster = monster, GradeIndex = 0, Level = monster.Grades[0].Level } },
             };
-            await FightHandler.InitiateFightFromMobCollision(session.Stream, alone, prism.MapId, rules: FightRules.ContraPrisma);
+            await FightHandler.InitiateFightFromMobCollision(session, alone, prism.MapId, rules: FightRules.ContraPrisma);
 
             var fight = FightHandler.FightOf(me.CharacterId);
             if (fight == null || AllianceFights.Of(fight) == null) return;

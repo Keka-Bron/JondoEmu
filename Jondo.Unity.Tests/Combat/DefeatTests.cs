@@ -172,7 +172,7 @@ namespace Jondo.Unity.Tests.Combat
                     Assert.Equal(-576, CharacteristicsMessages.Live.ValueOf(Stat.HitPointLoss, 200, session));
 
                     // The next fight takes the life he has.
-                    Assert.Equal(577, FightHandler.BuildPlayerFighter(new FightInstance(9, 120195585)).CurrentHP);
+                    Assert.Equal(577, FightHandler.BuildPlayerFighter(session, new FightInstance(9, 120195585)).CurrentHP);
                 }
             }
             finally
@@ -247,7 +247,7 @@ namespace Jondo.Unity.Tests.Combat
                     Assert.Equal(DefeatPenalty.MaxEnergy, Energy.Of(Loser));
                     session.State.RegenerationStartedUtc = DateTime.UtcNow;
                     Assert.Equal(-300, CharacteristicsMessages.Live.ValueOf(Stat.HitPointLoss, 200, session));
-                    Assert.Equal(853, FightHandler.BuildPlayerFighter(new FightInstance(13, 120195585)).CurrentHP);
+                    Assert.Equal(853, FightHandler.BuildPlayerFighter(session, new FightInstance(13, 120195585)).CurrentHP);
                 }
             }
             finally

@@ -107,7 +107,7 @@ public static partial class FightHandler
         if (ChoiceMessages.Position(WithdrawalChoice, answer) is not int position) return;
         await InTurnAsync(fight, async () =>
         {
-            if (!ReferenceEquals(GetCurrentFight(), fight) || fight.State != FightState.Ongoing ||
+            if (!ReferenceEquals(FightOf(session.CharacterId), fight) || fight.State != FightState.Ongoing ||
                 fight.FinPendiente != 0 || !TempleFight(fight) || !fight.SigueVivo(FightInstance.Azules)) return;
             if (!vote.Open) return;
             if (vote.Answer(session.CharacterId, position, Environment.TickCount64))

@@ -31,7 +31,6 @@ namespace Jondo.Unity.Server.Handlers
         /// </summary>
         public static async Task<bool> StartAsync(GameSession session, NpcFights.Fight fight, long mapId)
         {
-            using var scope = SessionContext.Push(session);
             // On a map in adventure mode a monster with an adventure grade stands at it, whatever
             // the row says: the engine's one rule (AdventureMode), as for the groups of the map.
             long board = fight.ArenaMapId != 0 ? fight.ArenaMapId : mapId;
@@ -58,7 +57,7 @@ namespace Jondo.Unity.Server.Handlers
             // And what the quest adds to it: the Yokai Nana lent, Kuatinbe's Pandasiman.
             if (!fight.Rules.IsEmpty) FightHandler.RulesInNextFight(characterId, fight.Rules);
             long before = session.State.FightId;
-            await FightHandler.InitiateFightFromMobCollision(session.Stream, group, mapId,
+            await FightHandler.InitiateFightFromMobCollision(session, group, mapId,
                 arenaMapId: fight.ArenaMapId, allies: MobSpawnManager.ComposeMembers(AtHisLevel(fight.Allies)),
                 alliesMustLive: fight.AlliesMustLive,
                 winMapId: fight.WinMapId, winCellId: fight.WinCellId, winMarks: fight.Marks,

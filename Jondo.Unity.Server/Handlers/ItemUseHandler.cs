@@ -198,7 +198,7 @@ namespace Jondo.Unity.Server.Handlers
                     var fightEffect = itemEffects.FirstOrDefault(e => e.EffectId == FightEffect && e.DiceSide > 0);
                     if (fightEffect != null && journey == null
                         && MobSpawnManager.ComposeOffMap(new[] { (fightEffect.DiceSide, Math.Max(1, fightEffect.DiceNum)) }) is { } foes)
-                        await FightHandler.InitiateFightFromMobCollision(stream, foes, SessionContext.State.MapId);
+                        await FightHandler.InitiateFightFromMobCollision(session, foes, session.MapId);
                 }
                 return;
             }

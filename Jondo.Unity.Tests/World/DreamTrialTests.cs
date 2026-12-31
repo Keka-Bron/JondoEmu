@@ -233,12 +233,9 @@ namespace Jondo.Unity.Tests.World
                 Assert.Contains(31795, player.Buffs.Actitudes);
                 Assert.NotEqual("{4933}", player.IncarnationLook);
 
-                using (SessionContext.Push(pipe.Session))
-                {
-                    var layout = FightSpellLayout.ForFight(1, 200, who);
-                    Assert.False(layout.WithWeapon);
-                    Assert.Equal(player.GrantedSpells.Select(g => g.Spell).OrderBy(s => s), layout.Spells.Select(s => s.Spell).OrderBy(s => s));
-                }
+                var layout = FightSpellLayout.ForFight(pipe.Session);
+                Assert.False(layout.WithWeapon);
+                Assert.Equal(player.GrantedSpells.Select(g => g.Spell).OrderBy(s => s), layout.Spells.Select(s => s.Spell).OrderBy(s => s));
             }
             finally
             {

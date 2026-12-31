@@ -133,7 +133,7 @@ namespace Jondo.Unity.Tests.Combat
                 var who = Fight.CurrentFighter;
                 who.CurrentAP = who.MaxAP;
                 who.Recarga.Clear();
-                using (SessionContext.Push(PipeOf(who).Session)) await FightHandler.CastAsync(PipeOf(who).ToClient, Fight, cell, spell);
+                await FightHandler.CastAsync(PipeOf(who).Session, Fight, cell, spell);
                 await Task.Delay(40);
             }
 
@@ -142,9 +142,7 @@ namespace Jondo.Unity.Tests.Combat
             {
                 var who = Fight.CurrentFighter;
                 var keys = cells.Prepend(who.CellId).Select(c => c | (7 << 12)).ToArray();
-                using (SessionContext.Push(PipeOf(who).Session))
-                    await (Task)typeof(FightHandler).GetMethod("WalkAsync", BindingFlags.NonPublic | BindingFlags.Static)!
-                        .Invoke(null, new object[] { PipeOf(who).ToClient, Fight, new MapMovementRequest(Map, keys, false) })!;
+                await FightHandler.WalkAsync(PipeOf(who).Session, Fight, new MapMovementRequest(Map, keys, false));
             }
 
             public async Task PassAsync()

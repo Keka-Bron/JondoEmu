@@ -31,7 +31,7 @@ namespace Jondo.Unity.Tests.Combat
             try
             {
                 using (SessionContext.Push(mine.Session))
-                    await FightHandler.CastAsync(mine.Session.Stream, fight, cell, spell);
+                    await FightHandler.CastAsync(mine.Session, fight, cell, spell);
             }
             finally { active.TryRemove(fight.FightId, out _); }
         }
