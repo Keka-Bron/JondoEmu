@@ -60,14 +60,11 @@ internal sealed class ServerSettingsView : SettingsForm
             Number("JobXp", null, s.JobExperienceBonusPercent, 0, 10000, 10, "%", v => { if (s.JobExperienceBonusPercent != (int)v) s.JobExperienceBonusPercent = (int)v; }),
             Number("Drop", null, s.DropBonusPercent, 0, 10000, 10, "%", v => { if (s.DropBonusPercent != (int)v) s.DropBonusPercent = (int)v; }),
             Number("Kamas", null, s.KamasBonusPercent, 0, 10000, 10, "%", v => s.KamasBonusPercent = (int)v), CardHint("RatesHint"));
-        var drawsAtWill = Toggle("LotteryUnlimited", "LotteryUnlimitedHint", s.HavenBagLotteryUnlimited, v => s.HavenBagLotteryUnlimited = v);
         var characters = Card("Characters",
             Number("MaxAp", null, s.MaxActionPoints, 0, 30, 1, "", v => s.MaxActionPoints = (int)v),
             Number("MaxMp", "CapHint", s.MaxMovementPoints, 0, 20, 1, "", v => s.MaxMovementPoints = (int)v),
             Toggle("NoEnergy", "NoEnergyHint", s.NoEnergyLoss, v => s.NoEnergyLoss = v),
-            Toggle("Hardcore", "HardcoreHint", s.Hardcore, v => s.Hardcore = v),
-            Toggle("Lottery", "LotteryHint", s.HavenBagLottery, v => { s.HavenBagLottery = v; drawsAtWill.IsEnabled = v; }), drawsAtWill);
-        drawsAtWill.IsEnabled = s.HavenBagLottery;
+            Toggle("Hardcore", "HardcoreHint", s.Hardcore, v => s.Hardcore = v));
         var tactical = Toggle("EpicTactical", "EpicTacticalHint", s.EpicServer.TacticalFightDeath, v => Epic(s.EpicServer with { TacticalFightDeath = v }));
         var epicDeath = Toggle("EpicDeath", "EpicDeathHint", s.EpicServer.PermanentDeath,
             v => { Epic(s.EpicServer with { PermanentDeath = v }); tactical.IsEnabled = s.EpicServer.Enabled && v; });
@@ -104,7 +101,10 @@ internal sealed class ServerSettingsView : SettingsForm
         void LootState(bool on) { chance.IsEnabled = on; rarities.IsEnabled = on; levels.IsEnabled = on; }
         var loot = Toggle("RandomLoot", "RandomLootHint", s.RandomLoot, v => { s.RandomLoot = v; LootState(v); });
         LootState(s.RandomLoot);
-        var lootCard = Card("Loot", loot, chance, rarities, levels);
+        var drawsAtWill = Toggle("LotteryUnlimited", null, s.HavenBagLotteryUnlimited, v => s.HavenBagLotteryUnlimited = v);
+        var lottery = Toggle("Lottery", "LotteryHint", s.HavenBagLottery, v => { s.HavenBagLottery = v; drawsAtWill.IsEnabled = v; });
+        drawsAtWill.IsEnabled = s.HavenBagLottery;
+        var lootCard = Card("Loot", loot, chance, rarities, levels, lottery, drawsAtWill);
         var lobbyMax = Number("LobbyBotsMax", "LobbyBotsMaxHint", s.MaxLobbyBots, 1, 64, 1, "", v => s.MaxLobbyBots = (int)v);
         var raids = Card("Raids",
             Number("RaidMin", "RaidMinHint", s.RaidMinPlayers, 0, 16, 1, "", v => s.RaidMinPlayers = (int)v),
