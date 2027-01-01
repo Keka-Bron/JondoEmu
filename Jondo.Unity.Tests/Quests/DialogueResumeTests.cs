@@ -83,6 +83,41 @@ namespace Jondo.Unity.Tests.Quests
             Assert.True(session.State.Quests!.ObjectiveDone(3936));
         });
 
+        [Theory]
+        [InlineData(14006)]
+        [InlineData(14007)]
+        public Task Ramane_returns_one_case_even_if_the_old_dialogue_already_ticked_his_objective(int done)
+            => TalkingAs(async session =>
+            {
+                const int quest = 1990, leatherCase = 19690;
+                InHand(session, quest, done);
+                await TalkAsync(session, 4414, 101717512);
+                if (done == 14006)
+                {
+                    await SayAsync(session, 37731);
+                    await SayAsync(session, 37730);
+                    Assert.False(session.State.Quests!.ObjectiveDone(14007));
+                }
+                Assert.Contains(37729, session.State.LastNpcReplies);
+                await SayAsync(session, 37729);
+                Assert.True(session.State.Quests!.ObjectiveDone(14007));
+                Assert.Equal(1, Equipment.HowMany(session, leatherCase));
+                await NpcHandler.CloseAsync(session);
+                await TalkAsync(session, 4414, 101717512);
+                Assert.DoesNotContain(37729, session.State.LastNpcReplies);
+                await NpcHandler.CloseAsync(session);
+                await TalkAsync(session, 4310, 192415748);
+                await SayAsync(session, 37756);
+                Assert.True(session.State.Quests.ObjectiveDone(14008));
+                Assert.Equal(0, Equipment.HowMany(session, leatherCase));
+                Assert.Contains(37755, session.State.LastNpcReplies);
+                await SayAsync(session, 37755);
+                Assert.Equal(31256, session.State.OpenDialogueMessage);
+                await NpcHandler.CloseAsync(session);
+                await TalkAsync(session, 4414, 101717512);
+                Assert.DoesNotContain(37729, session.State.LastNpcReplies);
+            });
+
         private static async Task TalkingAs(Func<GameSession, Task> talk)
         {
             DatabaseManager.EnsureProgressionTables();

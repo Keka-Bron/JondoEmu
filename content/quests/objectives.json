@@ -2071,6 +2071,8 @@
    "quest": 1990,
    "kind": "order",
    "afterObjectives": [14007],
+   "requires": [{"item": 19690, "count": 1}],
+   "spends": true,
    "why": "«Talk to Aisling»: Need to get Crafted Leather Case from Ramane Itoo before; Dofus pour les noobs: «Retournez auprès de Aisling en [7,-19] pour montrer le parchemin»"
   },
   {
