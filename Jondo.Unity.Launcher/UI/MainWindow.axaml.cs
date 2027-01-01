@@ -769,7 +769,10 @@ namespace Jondo.Unity.Launcher.UI
         private void RefrescarEstado()
         {
             PuntoEstado.Online = _servidorEnLinea;
-            string juego = _servidorEnLinea ? GameVersion.ByProtocol(_protocoloDelServidor)?.Client ?? "" : "";
+            string unity = _servidorEnLinea ? GameVersion.ByProtocol(_protocoloDelServidor)?.Client ?? "" : "";
+            // One server has all the worlds: of the version chosen below, the number of its client, and not that of its Dofus 3.
+            var chosen = LauncherPreferences.GameVersion;
+            string juego = _servidorEnLinea && (chosen.IsFlash || chosen.IsWakfu) ? chosen.Client : unity;
             var server = _savedServers?.Active ?? LauncherPreferences.ServerForRun;
             string serverName = server.Name;
             CurrentServerName.Text = serverName;
@@ -777,7 +780,7 @@ namespace Jondo.Unity.Launcher.UI
             FitTheBar(juego, _savedServers?.Servers.Count > 1 || _editionsUp.Length > 0 || !server.IsLocal);
             TextoEstado.Foreground = new SolidColorBrush(_servidorEnLinea ? LauncherSkin.CardText : Color.FromRgb(0xF2, 0xA4, 0x96));
             PildoraEstado.BorderBrush = new SolidColorBrush(_servidorEnLinea ? LauncherSkin.OnlineGreen : LauncherSkin.Danger, 0.35);
-            ToolTip.SetTip(PildoraEstado, serverName + (juego.Length > 0 ? " · " + juego : "")
+            ToolTip.SetTip(PildoraEstado, serverName + (unity.Length > 0 ? " · Dofus " + unity : "") + (juego != unity ? " · " + (chosen.IsWakfu ? "Wakfu " : "Dofus ") + juego : "")
                 + Environment.NewLine + Network.ControlClient.Base);
         }
 

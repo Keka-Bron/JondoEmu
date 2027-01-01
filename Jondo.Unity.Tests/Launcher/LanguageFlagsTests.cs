@@ -81,6 +81,38 @@ public sealed class LanguageFlagsTests
         finally { window.Close(); }
     }
 
+    /// <summary>
+    /// One server has all the worlds: with the Flash client or Wakfu chosen, the status names that version, and not the
+    /// number of its Dofus 3, which stays in the tooltip.
+    /// </summary>
+    [AvaloniaFact]
+    public void The_status_names_the_version_that_is_chosen()
+    {
+        var before = LauncherPreferences.GameVersion;
+        var window = new MainWindow { Width = 1600, Height = 900 };
+        window.Show();
+        try
+        {
+            window.HablarDeMentira(Language.Es);
+            foreach (var chosen in new[] { Jondo.Unity.Launcher.GameVersion.Flash, Jondo.Unity.Launcher.GameVersion.Wakfu, Jondo.Unity.Launcher.GameVersion.Experimental })
+            {
+                LauncherPreferences.GameVersion = chosen;
+                window.EnLineaDeMentira(Jondo.Unity.Launcher.GameVersion.Experimental.Protocol);
+                window.CaptureRenderedFrame();
+                Assert.EndsWith(" \u00b7 " + chosen.Client, window.GetControl<TextBlock>("TextoEstado").Text);
+                Assert.Contains(Jondo.Unity.Launcher.GameVersion.Experimental.Client, (string)ToolTip.GetTip(window.GetControl<Border>("PildoraEstado"))!);
+                string pictures = Path.Combine(LauncherShotTests.RaizDeLaSolucion(), "capturas-lanzador");
+                Directory.CreateDirectory(pictures);
+                window.CaptureRenderedFrame()!.Save(Path.Combine(pictures, $"estado-{chosen.Key}.png"));
+            }
+        }
+        finally
+        {
+            LauncherPreferences.GameVersion = before;
+            window.Close();
+        }
+    }
+
     /// <summary>The name of the active server beside its status, when there are several, and the version when there is room for it.</summary>
     [AvaloniaTheory]
     [InlineData(1100, "Pt")]

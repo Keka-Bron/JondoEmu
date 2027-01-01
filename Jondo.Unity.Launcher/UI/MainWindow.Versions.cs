@@ -109,6 +109,7 @@ namespace Jondo.Unity.Launcher.UI
             var estados = GameVersion.Offered.Select(v => VersionState.Look(v, local)).ToList();
             _estadoVersion = estados.First(e => e.Game == elegido);
             MostrarVersiones(estados, local);
+            RefrescarEstado();
         }
 
         private void MostrarVersiones(IReadOnlyList<VersionState> estados, bool local)
