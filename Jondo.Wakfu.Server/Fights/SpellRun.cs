@@ -288,8 +288,9 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
             return CanGo(sharing) ? [sharing] : [];
         // A state does all of its own to who is in it, whatever side a row of it names when it has no cells to look in (fdz.c of the client, that hands it on and looks at no
         // mark): the strength of a Moowolf in the full moon is its own, where with three of them each had it three times, and Satisfaction is the end of the Castuc that has it.
-        if (scene.State is { State: { } itsState, Holder: { } bearer } && effect.ParentKind == "STATE" && effect.Parent == itsState.Id && !effect.Targets.HasFlag(EffectTargets.InArea)
-            && (who & (Sides | EffectTargets.NotCaster)) != 0 && effect.Action != EffectAction.GroupOnTargets)
+        // So it is when a row names the caster: that says nothing of who has put the state. Those that the Poisoned Wind of a Sadida reaches hurt less, and not the Sadida.
+        if (scene.State is { State: { } itsState, Holder: { } bearer } && effect.ParentKind == "STATE" && effect.Parent == itsState.Id && effect.Action != EffectAction.GroupOnTargets
+            && ((who & EffectTargets.Caster) != 0 || !effect.Targets.HasFlag(EffectTargets.InArea) && (who & (Sides | EffectTargets.NotCaster)) != 0))
             return CanGo(bearer) ? [bearer] : [];
         // Its group has already gone over the very same area: what it says again is only for the client to show, and it is for the one
         // that has been found. Shiny Orbs and Moonbeam have it so in the rows of a hit, or of a critical one, and a single cell in the others.
