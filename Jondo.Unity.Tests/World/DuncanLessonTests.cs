@@ -26,9 +26,12 @@ namespace Jondo.Unity.Tests.World
         public async Task Duncan_teaches_an_ordinary_player_his_weapon_mastery_and_lets_him_out()
         {
             DatabaseManager.EnsureProgressionTables();
+            LearnedSpells.Of(Character);   // on a new base nobody has made its table yet
             Clean();
             QuestEngine.Load();
             QuestEngine.ReloadContent();
+            MapManager.Initialize();
+            Interactives.Initialize();
             Npcs.Initialize();
             DungeonManager.Initialize();
             try
