@@ -103,6 +103,37 @@ namespace Jondo.Unity.Replay.Tests
             }
         }
 
+        /// <summary>Every quest a talk hands over can be begun still by whoever closed the window before taking it.</summary>
+        [Fact]
+        public async Task No_quest_is_lost_by_closing_the_talk_that_hands_it_over()
+        {
+            if (!File.Exists(Paths.WorldDb) || !File.Exists(Paths.QuestsJson)) return;
+            var only = (Environment.GetEnvironmentVariable("JONDO_REPLAY") ?? "")
+                .Split(',', StringSplitOptions.RemoveEmptyEntries).Select(int.Parse).ToHashSet();
+            var lost = new List<string>();
+            var console = Console.Out;
+            long character = 0;
+            var shift = Jondo.Unity.World.Quests.QuestCriterion.ClockShift;
+            Jondo.Unity.World.Quests.QuestCriterion.ShiftClockTo(QuestReplay.Noon);
+            Console.SetOut(TextWriter.Null);
+            try
+            {
+                LoadTheWorld();
+                character = QuestReplay.NewCharacter();
+                foreach (var quest in QuestEngine.Book!.All().OrderBy(q => q.Id))
+                    if ((only.Count == 0 || only.Contains(quest.Id)) && await QuestReplay.LostStartAsync(quest.Id, character) is { } why)
+                        lost.Add($"{quest.Id}\t{why}");
+            }
+            finally
+            {
+                Console.SetOut(console);
+                Jondo.Unity.World.Quests.QuestCriterion.ClockShift = shift;
+                if (character > 0) QuestReplay.Forget(character);
+            }
+            if (Environment.GetEnvironmentVariable("JONDO_STARTS") is { Length: > 0 } file) File.WriteAllLines(file, lost);
+            Assert.True(lost.Count == 0, string.Join("\n", lost));
+        }
+
         [Fact]
         public async Task What_could_be_played_from_nothing_still_can()
         {

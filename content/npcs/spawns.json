@@ -3927,8 +3927,8 @@
       "npc": 2051,
       "cell": 329,
       "orientation": 1,
-      "criterion": "Qa=1327|(Qf=1327&Qa!1328&Qf!1329)",
-      "why": "Jiva on top of Count Harebourg's tower while «1327» is under way (its last objective, 7468, is to talk to her there) and until she has handed out «1328»; then again once it is done, for «1329», which the quest data hands over here too. The base layer placed her for everyone."
+      "criterion": "Qa=1327|(Qf=1327&Qa!1328&(Qf!1328|Qf!1329))",
+      "why": "Jiva on top of Count Harebourg's tower while «1327» is under way (its last objective, 7468, is to talk to her there) and until she has handed out «1328»; then again once it is done, for «1329», which the quest data hands over here too. The base layer placed her for everyone. Whoever did 1329 first finds her still: 1328 asks for 1327 alone."
     },
     {
       "map": 112204547,

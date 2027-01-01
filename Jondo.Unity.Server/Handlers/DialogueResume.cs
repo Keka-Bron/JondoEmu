@@ -20,7 +20,7 @@ namespace Jondo.Unity.Server.Handlers
     /// </remarks>
     internal static class DialogueResume
     {
-        private static readonly Regex Before = new(@"(Qo<|Qa!|Qf!)(\d+)", RegexOptions.Compiled);
+        private static readonly Regex Before = new(@"(Qo<|Qo=|Qa!|Qf!)(\d+)", RegexOptions.Compiled);
         private static readonly Regex Named = new(@"(Q[afo])[=!<>](\d+)", RegexOptions.Compiled);
 
         /// <summary>
@@ -191,7 +191,7 @@ namespace Jondo.Unity.Server.Handlers
             foreach (Match past in Before.Matches(choice.Criterion))
             {
                 int id = int.Parse(past.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture);
-                if (past.Groups[1].Value switch { "Qo<" => log.ObjectiveDone(id), "Qa!" => log.Active(id), _ => log.Finished(id) }) return true;
+                if (past.Groups[1].Value switch { "Qo<" or "Qo=" => log.ObjectiveDone(id), "Qa!" => log.Active(id), _ => log.Finished(id) }) return true;
             }
             return false;
         }
