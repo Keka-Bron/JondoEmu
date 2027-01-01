@@ -55,6 +55,49 @@ public sealed class ExchangeTests : IDisposable
         Assert.Equal(0, b.FreePlaces);
     }
 
+    /// <summary>
+    /// A fight pays into the bags of everybody from the thread of whoever ends it, while each of them may be looking at its own or moving things: nobody is to find them changed
+    /// halfway, and nothing is to be lost or come twice. Two who hand things to each other at once do not wait for ever either.
+    /// </summary>
+    [Fact]
+    public async Task Bags_bear_that_several_threads_use_them_at_once()
+    {
+        if (MapTests.Client is not { } client)
+            return;
+        const int times = 400;
+        var book = new ItemBook(client);
+        var store = _store.Storage.Items;
+        var a = new Belongings(1, store, book);
+        var b = new Belongings(2, store, book);
+        Add(a, Straw, 50);
+        Add(b, Straw, 50);
+        int put = 100, taken = 0;
+        long[] PileOf(Belongings bags) => [.. bags.In(bags.Bags.First().Uid).Take(1).Select(item => item.Uid)];
+        void Put(int many)
+        {
+            a.Add(Straw, many, out int left);
+            Interlocked.Add(ref put, many - left);
+        }
+
+        void Many(Action<int> what)
+        {
+            for (int time = 0; time < times; time++)
+                what(time);
+        }
+
+        Task all = Task.WhenAll(
+            Task.Run(() => Many(_ => Assert.Empty(a.Take(Straw, 1_000_000) ?? []))),                     // it looks over them all
+            Task.Run(() => Many(_ => { _ = a.Sheets.Count; _ = a.QuestItems.Count; _ = a.Equipment.Count(); })),
+            Task.Run(() => Many(_ => Put(2))),
+            Task.Run(() => Many(_ => Put(1))),
+            Task.Run(() => Many(_ => Interlocked.Add(ref taken, a.Take(Straw, 1) is null ? 0 : 1))),
+            Task.Run(() => Many(_ => a.Hand(b, PileOf(a), 0))),
+            Task.Run(() => Many(_ => b.Hand(a, PileOf(b), 0))));
+        await all.WaitAsync(TimeSpan.FromSeconds(60));
+        Assert.Equal(put - taken, a.Count(Straw) + b.Count(Straw));
+        Assert.Equal((a.Count(Straw), b.Count(Straw)), (new Belongings(1, store, book).Count(Straw), new Belongings(2, store, book).Count(Straw)));
+    }
+
     /// <summary>The client keeps one change for each number, so that the last of two would undo the first.</summary>
     [Fact]
     public void Two_stacks_of_a_kind_come_with_a_single_change_for_each()

@@ -135,4 +135,84 @@ public sealed class QuestHandoverTests
         var goal = new GoalContent { IndividualHandIn = individual };
         Assert.Equal(required, QuestHandler.RequiresHandIn(hero, category, goal, paid));
     }
+
+    /// <summary>What is asked for in a talk to be seen, worn or spoken of, and stays with who has it: the client's words do not say that it is given.</summary>
+    private static readonly int[] _onlyShown =
+    [
+        21599,                                                    // the Luminescent Amulet, to Mishell and to Jenry
+        21598,                                                    // the Rikiki Wand, to Mishell
+        20429,                                                    // the page from the stomach of a Crocodyl: "do you recognize it?"
+        20996,                                                    // the Imperfect Kel'Dwa, to Otomai: the client does not tell whether he keeps it, so it stays
+        21779,                                                    // the eye of any Badgerox, which Kali does not want
+    ];
+
+    /// <summary>The things that a reply of the client wants in the bags, and how many: the fewest, when it asks for one more of what is worn.</summary>
+    internal static IReadOnlyDictionary<int, int> AskedBy(string criterion) =>
+        System.Text.RegularExpressions.Regex.Matches(criterion, @"GetItemQuantity\((\d+)\)\s*(>=|>)\s*(\d+)")
+            .Select(each => (Item: int.Parse(each.Groups[1].Value), Many: int.Parse(each.Groups[3].Value) + (each.Groups[2].Value == ">" ? 1 : 0)))
+            .Where(each => each.Many > 0 && !_onlyShown.Contains(each.Item)).GroupBy(each => each.Item).ToDictionary(same => same.Key, same => same.Min(each => each.Many));
+
+    /// <summary>
+    /// Every reply of the client that asks for things and ends a goal takes them, as many as it asks for: 36 goals left them in the bags, and one of them repeats.
+    /// Whoever writes the next one and forgets hears of it here.
+    /// </summary>
+    [Fact]
+    public void Whatever_is_handed_over_is_taken()
+    {
+        if (StoryBook.Shipped is not { } story)
+            return;
+        QuestContent content = story.Quests.Content;
+        List<string> free = [];
+        int paid = 0;
+        foreach (var reply in story.Dialogs.Values.SelectMany(dialog => dialog.Replies).DistinctBy(reply => reply.Id))
+        {
+            if (content.Ends.GetValueOrDefault(reply.Id) is not (not 0 and var goal) || AskedBy(reply.Criterion) is not { Count: > 0 } asked)
+                continue;
+            IReadOnlyDictionary<int, int>[] takes = [content.Goals.GetValueOrDefault(goal)?.Items ?? new Dictionary<int, int>(), .. story.People.Deeds.GetValueOrDefault(reply.Id)?.All.Select(deed => deed.Takes) ?? []];
+            // What an answer takes before this one, or the next one after it, is not taken again.
+            bool Elsewhere(int item) => story.People.Deeds.Where(deed => deed.Key != reply.Id && deed.Value.All.Any(each => each.Takes.ContainsKey(item) && each.Goals.Contains(goal))).Any()
+                || content.Goals.Any(each => each.Key != goal && each.Value.Items.ContainsKey(item) && story.Quests.OfGoal.GetValueOrDefault(each.Key)?.Id == story.Quests.OfGoal.GetValueOrDefault(goal)?.Id);
+            string[] left = [.. asked.Where(each => !takes.Any(taken => taken.GetValueOrDefault(each.Key) == each.Value) && !Elsewhere(each.Key)).Select(each => $"{each.Value} of {each.Key}")];
+            if (left.Length > 0)
+                free.Add($"reply {reply.Id} ends goal {goal} of quest {story.Quests.OfGoal.GetValueOrDefault(goal)?.Id} and leaves {string.Join(", ", left)}");
+            else
+                paid++;
+        }
+
+        Assert.True(free.Count == 0, string.Join("\n", free));
+        Assert.True(paid > 100, $"only {paid}");
+    }
+
+    /// <summary>The same for what is asked for halfway through a talk, in the quests that can be ended: some answer, or some goal, takes it.</summary>
+    [Fact]
+    public void No_quest_ends_with_what_it_wanted_still_in_the_bags()
+    {
+        if (StoryBook.Shipped is not { } story)
+            return;
+        QuestContent content = story.Quests.Content;
+        var taken = content.Goals.Values.SelectMany(goal => goal.Items.Keys).Concat(story.People.Deeds.Values.SelectMany(deed => deed.All).SelectMany(deed => deed.Takes.Keys)).ToHashSet();
+        bool CanEnd(int quest) => story.Quests.Quests.GetValueOrDefault(quest)?.Goals.All(goal => content.Goals.ContainsKey(goal.Id) || content.Ends.Values.Contains(goal.Id)
+            || story.People.Deeds.Values.Any(deed => deed.All.Any(each => each.Goals.Contains(goal.Id)))) == true;
+        const int larvalSet = 3885;                               // it is to be worn
+        string[] free = [.. from reply in story.Dialogs.Values.SelectMany(dialog => dialog.Replies).DistinctBy(reply => reply.Id)
+                            let running = System.Text.RegularExpressions.Regex.Match(reply.Criterion, @"(?<!not )IsAchievementRunning\((\d+)\)")
+                            where running.Success && int.Parse(running.Groups[1].Value) is not larvalSet and var quest && CanEnd(quest)
+                            from asked in AskedBy(reply.Criterion)
+                            where !taken.Contains(asked.Key)
+                            select $"reply {reply.Id} of quest {running.Groups[1].Value} asks for {asked.Value} of {asked.Key}, which nothing takes"];
+        Assert.True(free.Length == 0, string.Join("\n", free));
+    }
+
+    /// <summary>Kali says no to the eye of any Badgerox, wants the left one of their chief, and it is the last thing to give her.</summary>
+    [Fact]
+    public void Kali_takes_only_the_left_eye_and_only_at_the_end()
+    {
+        if (StoryBook.Shipped is not { } story)
+            return;
+        QuestContent content = story.Quests.Content;
+        Assert.Equal([7423, 7426, 7427], new[] { 9949, 9953, 9950 }.Select(reply => content.Ends[reply]));
+        Assert.False(content.Ends.ContainsKey(9960));
+        Assert.Empty(content.Goals[7427].Talk);
+        Assert.Equal(1, content.Goals[7427].Items[22492]);
+    }
 }

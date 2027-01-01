@@ -20,6 +20,7 @@ public sealed partial class Belongings
         if (item.Owner != Owner || item.Bag != OwnedItem.Pending || quantity <= 0 ||
             quantity > item.Quantity || ForQuests(item.Kind) != null)
             return false;
+        using var turn = _turn.EnterScope();
         var preview = new Belongings(this);
         var part = item with { Uid = quantity == item.Quantity ? item.Uid : NextUid(), Quantity = quantity };
         if (position is { } to)
@@ -54,6 +55,7 @@ public sealed partial class Belongings
     {
         news = [];
         pending = [];
+        using var turn = _turn.EnterScope();
         var preview = new Belongings(this);
         Dictionary<long, OwnedItem> shared = [];
         if (_shared != 0 && ingredients.Keys.Concat(products.Select(p => p.Item)).Any(k => ForQuests(k) == true))
