@@ -228,7 +228,7 @@ public sealed partial class ShopWallet
         }
         if (!saved)
             return await Reply(Texts.SeedChanged(client.Language));
-        client.Character = next;
+        client.Change(was => was.Id == next.Id ? was with { Experience = next.Experience } : null);
         client.Belongings = items.Of(next);
         await client.SendAsync(new AccountItemChanged(new AccountItemChange(SeedIcon, -1)));
         client.Builds = items.BuildsOf(next, client.Belongings);

@@ -1,4 +1,5 @@
 using Jondo.Unity.Core;
+using Jondo.Wakfu.Server.Data;
 using Jondo.Wakfu.Server.World;
 using Microsoft.Data.Sqlite;
 
@@ -136,20 +137,36 @@ public sealed class SqliteCharacters : IWakfuCharacters
         }
     }
 
-    public void Save(WakfuCharacter character)
+    public void Save(WakfuCharacter character) => Write(character, whole: true);
+
+    public void Keep(WakfuCharacter character) => Write(character, whole: false);
+
+    public long? Earn(long id, long experience)
+    {
+        using SqliteConnection db = Open();
+        using SqliteCommand command = db.CreateCommand();
+        command.CommandText = "UPDATE WakfuCharacters SET Experience = Experience + $earned WHERE Id = $id RETURNING Experience";
+        command.Parameters.AddWithValue("$earned", experience);
+        command.Parameters.AddWithValue("$id", id);
+        lock (_writing)
+            return command.WriteAndRead() as long?;
+    }
+
+    private void Write(WakfuCharacter character, bool whole)
     {
         using SqliteConnection db = Open();
         using SqliteCommand command = db.CreateCommand();
         command.CommandText =
             """
             UPDATE WakfuCharacters SET Name = $name, Breed = $breed, Change = $change, Appearance = $appearance, World = $world, X = $x, Y = $y,
-                Altitude = $altitude, Direction = $direction, Experience = $experience, Nation = $nation, IsNew = $new
+                Altitude = $altitude, Direction = $direction, Experience = CASE WHEN $whole THEN $experience ELSE Experience END, Nation = $nation, IsNew = $new
             WHERE Id = $id
             """;
         Bind(command, character);
         command.Parameters.AddWithValue("$id", character.Id);
         command.Parameters.AddWithValue("$breed", character.Breed);
         command.Parameters.AddWithValue("$change", character.Change);
+        command.Parameters.AddWithValue("$whole", whole);
         lock (_writing)
             command.ExecuteNonQuery();
     }

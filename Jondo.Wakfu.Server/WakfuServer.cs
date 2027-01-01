@@ -932,7 +932,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
     private async Task LeaveAsync(WakfuConnection client, bool comesBack = false)
     {
         if (client is { IsSimulated: true, Character: { } simulated })
-            _characters.Save(simulated);                 // its walks are not kept one by one
+            _characters.Keep(simulated);                 // its walks are not kept one by one
         _world.Remember(client);
         await _crafts.LeaveAsync(client);
         await _callings.LeaveAsync(client);

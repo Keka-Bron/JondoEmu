@@ -843,7 +843,7 @@ public sealed partial class RanchHandler(IWakfuRanches store, WorldEntry worlds,
         // Its client turns the creature to whoever cares for it, and leaves the character looking where it did.
         if (store.Of(account).Creatures.Find(each => each.Uid == uid) is { } there && Step.Towards(there.X - character.Place.X, there.Y - character.Place.Y) is { } way)
         {
-            client.Character = client.Character! with { Direction = way };
+            client.Change(was => was with { Direction = way });
             await TellAsync(kind, account, new ActorTurns(character.Id, way));
         }
 

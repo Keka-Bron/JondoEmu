@@ -1028,9 +1028,10 @@ public sealed partial class QuestHandler(
         long earned = WakfuRules.More((long)amount, Rules().ExperienceBonusPercent);
         if (earned <= 0)
             return;
-        client.Character = client.Character! with { Experience = client.Character.Experience + earned };
-        characters.Save(client.Character);
-        if (await Learning.TellAsync(client, client.Character, earned) > 0)
+        if (client.Character is not { } who)
+            return;
+        characters.Earn(who.Id, earned);                 // it is of the one it was given to, even if its player has just taken another
+        if (client.Change(was => was.Id == who.Id ? was with { Experience = was.Experience + earned } : null) is { } wiser && await Learning.TellAsync(client, wiser, earned) > 0)
             await HealAsync(client);
     }
 }

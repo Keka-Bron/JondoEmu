@@ -162,8 +162,7 @@ public sealed class PartyHandler : IAsyncDisposable
     private static void CompositionChanged(Party party)
     {
         foreach (var member in party.Members)
-            if (member.Run is { Competitive: true } run)
-                member.Run = run with { Unranked = true };
+            member.ChangeRun(run => run.Competitive ? run with { Unranked = true } : null);
     }
 
     private Party Open(WakfuConnection leader) =>

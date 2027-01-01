@@ -43,7 +43,7 @@ public sealed class CharacterHandler(
         await client.SendAsync(new LookChangeWait(what));
         await leaving();
         // Kept, so that one who is cut off in the middle goes on from the list.
-        characters.Save(character = (characters.Find(character.Id) ?? character) with { Change = what });
+        characters.Keep(character = (characters.Find(character.Id) ?? character) with { Change = what });
         await client.SendAsync(new LookChangeStarts(character.Id, character.Name, what));
     }
 
@@ -119,7 +119,7 @@ public sealed class CharacterHandler(
         }
 
         WakfuCharacter made = old with { Name = name, Breed = breed, Change = 0, Appearance = May(LookChange.Sex | LookChange.Colour | LookChange.Look | LookChange.Breed) ? request.Appearance : old.Appearance };
-        characters.Save(made);
+        characters.Keep(made);
         log($"character {made.Id} has changed: breed {old.Breed} to {made.Breed}");
         return (CreationCode.Done, made);
     }

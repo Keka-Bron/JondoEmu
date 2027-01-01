@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using Jondo.Wakfu.Protocol.Messages;
 using Jondo.Wakfu.Server.Characters;
 using Jondo.Wakfu.Server.Data;
@@ -14,14 +15,18 @@ public sealed class CharacterBuilds
     private readonly WakfuCharacter _character;
     private readonly IWakfuBuilds _store;
     private readonly Belongings? _belongings;
-    private readonly SortedDictionary<int, Build> _all;
+
+    /// <summary>Its player changes them on one thread, and on another it goes up a level at the end of a fight: one at a time, and whoever looks at them has them whole.</summary>
+    private readonly Lock _turn = new();
+    private volatile ImmutableSortedDictionary<int, Build> _all;
 
     public CharacterBuilds(WakfuCharacter character, IWakfuBuilds store, Belongings? belongings)
     {
         (_character, _store, _belongings) = (character, store, belongings);
         (IReadOnlyList<Build> builds, InUse) = store.Of(character.Id);
-        _all = new(builds.ToDictionary(build => build.Index));
-        _all.TryAdd(0, new Build(0, character.Name));
+        _all = builds.ToImmutableSortedDictionary(build => build.Index, build => build);
+        if (!_all.ContainsKey(0))
+            _all = _all.Add(0, new Build(0, character.Name));
         if (!_all.ContainsKey(InUse))
             InUse = 0;
         _before = store.Before(character.Id);
@@ -38,6 +43,7 @@ public sealed class CharacterBuilds
     /// <summary>Plays the build of a bracket of levels for a while.</summary>
     public bool Lower(Build build)
     {
+        using var turn = _turn.EnterScope();
         int now = InUse;
         if (now == build.Index || !Use(build.Index))
             return false;
@@ -56,6 +62,7 @@ public sealed class CharacterBuilds
     /// <summary>Plays again what it had before it was lowered; false when nothing has lowered it.</summary>
     public bool Rise()
     {
+        using var turn = _turn.EnterScope();
         if (_before is not { } before)
             return false;
         _store.Remember(_character.Id, _before = null);
@@ -77,7 +84,7 @@ public sealed class CharacterBuilds
     public int InUse { get; private set; }
     public Build Current => _all[InUse];
 
-    public Build? Find(int index) => _all.GetValueOrDefault(index);
+    public Build? Find(int index) => _all.TryGetValue(index, out Build? build) ? build : null;
 
     /// <summary>What it wears now: each item with its position.</summary>
     public IEnumerable<(int Position, OwnedItem Item)> Worn =>
@@ -93,6 +100,7 @@ public sealed class CharacterBuilds
 
     public bool Use(int index)
     {
+        using var turn = _turn.EnterScope();
         if (!_all.ContainsKey(index))
             return false;
         if (index == 0)
@@ -106,7 +114,8 @@ public sealed class CharacterBuilds
     /// <returns>What changes in the bags.</returns>
     public IReadOnlyList<ItemChange> Save(Build build)
     {
-        _all[build.Index] = build;
+        using var turn = _turn.EnterScope();
+        _all = _all.SetItem(build.Index, build);
         _store.Save(_character.Id, build);
         return Settle();
     }
@@ -114,9 +123,10 @@ public sealed class CharacterBuilds
     /// <summary>Forgets a build; null when it is the one in use, which the client changes first, or one that everybody has.</summary>
     public IReadOnlyList<ItemChange>? Delete(int index)
     {
+        using var turn = _turn.EnterScope();
         if (index == InUse || Find(index) is not { Stays: false })
             return null;
-        _all.Remove(index);
+        _all = _all.Remove(index);
         _store.Delete(_character.Id, index);
         return Settle();
     }
@@ -124,9 +134,10 @@ public sealed class CharacterBuilds
     /// <summary>Takes an item off every build.</summary>
     public IReadOnlyList<ItemChange> TakeOff(long uid)
     {
+        using var turn = _turn.EnterScope();
         foreach (Build build in All.Where(build => build.Worn.Values.Contains(uid)))
         {
-            _all[build.Index] = build with { Worn = build.Worn.Where(each => each.Value != uid).ToDictionary() };
+            _all = _all.SetItem(build.Index, build with { Worn = build.Worn.Where(each => each.Value != uid).ToDictionary() });
             _store.Save(_character.Id, _all[build.Index]);
         }
 

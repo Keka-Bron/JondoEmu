@@ -73,7 +73,7 @@ public sealed partial class QuestHandler
             || journal.Goals.Contains(2440) || store.Renounce(citizen, started, Now) is not long balance)
             return false;
 
-        client.Character = citizen with { Nation = 0 };
+        client.Change(was => was.Id == citizen.Id ? was with { Nation = 0 } : null);
         journal.Goals.Add(2440);
         await client.SendAsync(new PurseChanged(balance));
         await client.SendAsync(new QuestGoalDone(citizen.Id, 2440));

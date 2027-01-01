@@ -137,8 +137,9 @@ public sealed class HeroHandler(IWakfuCharacters characters, ItemHandler items, 
     {
         if (client.Character is not { } character || characters.Of(character.AccountId).FirstOrDefault(each => each.Id == id) is not { } hero)
             return 0;
-        if (earned > 0)
-            characters.Save(hero with { Experience = hero.Experience + earned });
-        return hero.Experience;
+        if (earned <= 0 || characters.Earn(id, earned) is not { } knows)
+            return hero.Experience;
+        client.Change(was => was.Id == id && was.Experience < knows ? was with { Experience = knows } : null);       // its player has just begun to lead it
+        return knows - earned;
     }
 }

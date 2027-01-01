@@ -31,8 +31,46 @@ public sealed class WakfuConnection(TcpClient client, ProtocolProfile profile)
     /// <summary>Whether the server plays at the other end of it.</summary>
     public bool IsSimulated => Account?.IsSimulated == true;
 
-    /// <summary>Who the player is playing; null at the choice screen.</summary>
-    public Characters.WakfuCharacter? Character { get; set; }
+    /// <summary>
+    /// Who the player is playing; null at the choice screen. It is set only to play another, or nobody: what changes of the one that is played goes by <see cref="Change"/>,
+    /// for its player moves it on one thread while the end of a fight, or the clock, pays it on another.
+    /// </summary>
+    public Characters.WakfuCharacter? Character
+    {
+        get => _character;
+        set
+        {
+            using var turn = _changing.EnterScope();
+            _character = value;
+        }
+    }
+
+    private readonly Lock _changing = new();
+    private Characters.WakfuCharacter? _character;
+    private World.DungeonRun? _run;
+
+    /// <summary>Changes the character that is played from what it is at this moment, with nobody in between. Whoever waits for anything does it before or after, never within.</summary>
+    /// <param name="how">What it becomes; null leaves it as it is, as when it is no longer the one that was meant.</param>
+    /// <param name="keep">Writes it down in the same turn, so that an older one is not written after it.</param>
+    /// <returns>What it is now; null when nothing has changed.</returns>
+    internal Characters.WakfuCharacter? Change(Func<Characters.WakfuCharacter, Characters.WakfuCharacter?> how, Action<Characters.WakfuCharacter>? keep = null)
+    {
+        using var turn = _changing.EnterScope();
+        if (_character is not { } was || how(was) is not { } now)
+            return null;
+        _character = now;
+        keep?.Invoke(now);
+        return now;
+    }
+
+    /// <summary>Changes how the dungeon is played, if it is still in one: who has left it is not put back.</summary>
+    /// <param name="how">What it becomes; null leaves it as it is, as when it is another dungeon.</param>
+    internal void ChangeRun(Func<World.DungeonRun, World.DungeonRun?> how)
+    {
+        using var turn = _changing.EnterScope();
+        if (_run is { } was && how(was) is { } now)
+            _run = now;
+    }
 
     /// <summary>What its character has; null until the client's tables say what the items are.</summary>
     public Items.Belongings? Belongings { get; set; }
@@ -116,7 +154,15 @@ public sealed class WakfuConnection(TcpClient client, ProtocolProfile profile)
     public bool AsksAgain { get; set; }
 
     /// <summary>The dungeon it is in and how it plays it; null outside.</summary>
-    public World.DungeonRun? Run { get; set; }
+    public World.DungeonRun? Run
+    {
+        get => _run;
+        set
+        {
+            using var turn = _changing.EnterScope();
+            _run = value;
+        }
+    }
 
     /// <summary>What its blows are of what they would be, in hundredths; only the staff changes its own.</summary>
     public int Strength { get; set; } = 100;

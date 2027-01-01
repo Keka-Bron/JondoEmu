@@ -48,7 +48,15 @@ public interface IWakfuCharacters
     /// <summary>Keeps a new character and gives it its number; null when the name is taken.</summary>
     WakfuCharacter? Add(WakfuCharacter character);
 
+    /// <summary>Writes the whole of it down, with what it knows: only for whoever decides that. What goes on while it is played goes by the next two.</summary>
     void Save(WakfuCharacter character);
+
+    /// <summary>Writes it down except what it knows, which another may be adding to at this moment.</summary>
+    void Keep(WakfuCharacter character);
+
+    /// <summary>Adds to what it knows.</summary>
+    /// <returns>All that it knows now; null when there is no such character.</returns>
+    long? Earn(long id, long experience);
 
     /// <summary>Whether somebody is called so, or in a way that passes for it in another alphabet.</summary>
     /// <param name="except">One of them that may be: the character that wants the name.</param>

@@ -72,9 +72,18 @@ public sealed class WalkHandler(
             return;
 
         (client.Walk, client.WalkPace) = (cells, request.PerCell);
-        client.Character = character = character with { Place = cells[^1], Direction = path.Steps[^1].Direction };
-        if (!client.IsSimulated)                         // where those go is kept as they leave: a hundred of them never stop
-            characters.Save(character);
+        // Where those of the server go is kept as they leave: a hundred of them never stop.
+        Place stood = character.Place;
+        if (client.Change(was => was.Id == character.Id && was.Place == stood ? was with { Place = cells[^1], Direction = path.Steps[^1].Direction } : null,
+            client.IsSimulated ? null : characters.Keep) is not { } walked)
+        {
+            client.Walk = [];
+            if (client.Character is { } now && now.Id == character.Id && now.Place.IsWith(stood))
+                await client.SendAsync(new ActorTeleport(now.Id, now.Place.X, now.Place.Y, now.Place.Altitude));
+            return;                                      // it has been taken somewhere else meanwhile
+        }
+
+        character = walked;
         await population.MoveAsync(client, new ActorWalk(character.Id, path));
         await scenery.WalkAsync(client, cells, request.PerCell);
         await Walked(client);

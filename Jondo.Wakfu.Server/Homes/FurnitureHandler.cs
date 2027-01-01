@@ -311,8 +311,8 @@ public sealed class FurnitureHandler(IWakfuFurniture store, HavenBagHandler bags
             case stepsOn when model.Kind == ElementKind.HavenTeleporter:
                 if (At(here.World, here.Copy).FirstOrDefault(each => each.Piece.Uid != uid && each.Model.Kind == ElementKind.HavenTeleporter) is { Piece: { } other })
                 {
-                    client.Character = client.Character with { Place = here with { X = other.X, Y = other.Y, Altitude = other.Altitude } };
-                    await TellAsync(here, new ActorTeleport(client.Character.Id, other.X, other.Y, other.Altitude));
+                    if (client.Change(was => was.Place.IsWith(here) ? was with { Place = here with { X = other.X, Y = other.Y, Altitude = other.Altitude } } : null) is { } there)
+                        await TellAsync(here, new ActorTeleport(there.Id, other.X, other.Y, other.Altitude));
                 }
 
                 return true;

@@ -70,7 +70,7 @@ public sealed class DeathHandler(
         if (!client.Lost)
             _beaten[client] = 0;
         else if (client.Character is { } character)
-            characters.Save((characters.Find(character.Id) ?? character) with { Place = PlaceOf(character) });
+            characters.Keep((characters.Find(character.Id) ?? character) with { Place = PlaceOf(character) });
         return Task.CompletedTask;
     }
 
@@ -130,7 +130,7 @@ public sealed class DeathHandler(
     public void Leave(WakfuConnection client)
     {
         if ((_beaten.TryRemove(client, out _) | _dead.TryRemove(client, out _)) && client.Character is { } character)
-            characters.Save(character with { Place = PlaceOf(character) });
+            characters.Keep(character with { Place = PlaceOf(character) });
     }
 
     /// <summary>

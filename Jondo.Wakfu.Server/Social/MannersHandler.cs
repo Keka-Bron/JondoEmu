@@ -61,7 +61,7 @@ public sealed class MannersHandler(IWakfuCharacters characters, Population popul
     {
         if (client.Character is not { } character || direction is < 0 or >= Directions)
             return;
-        client.Character = character with { Direction = direction };
+        client.Change(was => was with { Direction = direction });
         await population.TellAroundAsync(client, new ActorTurns(character.Id, direction));
     }
 }

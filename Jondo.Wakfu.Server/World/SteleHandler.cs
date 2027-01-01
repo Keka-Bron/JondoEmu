@@ -161,7 +161,7 @@ public sealed class SteleHandler(ItemHandler items, Travels travels, Population 
             var players = population.Everybody().Where(each => each.Character?.Place.IsWith(character.Place) == true
                 && each.Run?.Dungeon.Id == run.Dungeon.Id).ToArray();
             foreach (var each in players)
-                each.Run = each.Run! with { Stele = awake };
+                each.ChangeRun(own => own.Dungeon.Id == run.Dungeon.Id ? own with { Stele = awake } : null);
             Keep(character.Place, now);
             await Population.TellAsync([(client, new InventoryChanges(changes, Announced: true))]);
             log($"character {character.Id} wakes stele {stele.Id}");

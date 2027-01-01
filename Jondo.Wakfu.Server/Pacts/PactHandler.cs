@@ -357,23 +357,32 @@ public sealed class PactHandler(IWakfuPacts store, ItemHandler items, Scenery sc
         if (winners.Count == 0 || losers.Count == 0)
             return;
         await RobAsync(winners, losers);
-        IReadOnlyList<MeritRecord> before = store.Ladder();
-        MeritRecord Own(WakfuConnection client) => before.FirstOrDefault(each => each.Character == client.Character!.Id) ?? new MeritRecord(client.Character!.Id);
-        double won = winners.Average(each => Own(each).Merit), lost = losers.Average(each => Own(each).Merit);
-        int gain = Merit.Gain(won, lost), size = Math.Min(MeritEntry.Sizes - 1, Math.Max(winners.Count, losers.Count));
-        foreach (WakfuConnection client in winners)
-            store.Save(After(Own(client), client.Character!, gain, size, wins: true));
-        foreach (WakfuConnection client in losers)
-            store.Save(After(Own(client), client.Character!, -gain / 2, size, wins: false));
-        IReadOnlyList<MeritRecord> after = store.Ladder();
+        IReadOnlyList<MeritRecord> before, after;
+        lock (_merits)
+        {
+            before = store.Ladder();
+            MeritRecord Own(WakfuConnection client) => before.FirstOrDefault(each => each.Character == client.Character!.Id) ?? new MeritRecord(client.Character!.Id);
+            double won = winners.Average(each => Own(each).Merit), lost = losers.Average(each => Own(each).Merit);
+            int gain = Merit.Gain(won, lost), size = Math.Min(MeritEntry.Sizes - 1, Math.Max(winners.Count, losers.Count));
+            foreach (WakfuConnection client in winners)
+                store.Save(After(Own(client), client.Character!, gain, size, wins: true));
+            foreach (WakfuConnection client in losers)
+                store.Save(After(Own(client), client.Character!, -gain / 2, size, wins: false));
+            after = store.Ladder();
+        }
+
         MeritChange[] changes = [.. winners.Concat(losers).Select(client => new MeritChange(client.Character!.Id, In(before, client.Character.Id), In(after, client.Character.Id)))];
         foreach (WakfuConnection client in winners.Concat(losers))
             await Population.TellAsync([(client, new MeritReport(fight, changes))]);
     }
 
+    /// <summary>What a fight gives and what a prize gives are added to the same record, each on its own thread.</summary>
+    private readonly Lock _merits = new();
+
     /// <summary>A player is worth more for what it has done in a battle.</summary>
     public Task HonourAsync(WakfuConnection client, long merit)
     {
+        using var turn = _merits.EnterScope();
         if (client.Character is { } character)
         {
             MeritRecord before = store.Ladder().FirstOrDefault(each => each.Character == character.Id) ?? new MeritRecord(character.Id);
@@ -392,8 +401,9 @@ public sealed class PactHandler(IWakfuPacts store, ItemHandler items, Scenery sc
     {
         if (client.Character is not { } character)
             return;
-        if (store.Ladder().FirstOrDefault(each => each.Character == character.Id) is { } record)
-            store.Save(record with { Merit = 0, Streak = 0, Nation = 0 });
+        lock (_merits)
+            if (store.Ladder().FirstOrDefault(each => each.Character == character.Id) is { } record)
+                store.Save(record with { Merit = 0, Streak = 0, Nation = 0 });
         if (client.Belongings?.Count(Merit.Orb) is > 0 and var orbs)
             await items.TakeAsync(client, Merit.Orb, orbs);
     }

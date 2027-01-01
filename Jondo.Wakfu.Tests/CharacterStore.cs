@@ -29,6 +29,10 @@ internal sealed class CharacterStore : IWakfuCharacters, IDisposable
 
     public void Save(WakfuCharacter character) => _store.Save(character);
 
+    public void Keep(WakfuCharacter character) => _store.Keep(character);
+
+    public long? Earn(long id, long experience) => _store.Earn(id, experience);
+
     public bool Delete(long accountId, long characterId) => _store.Delete(accountId, characterId);
 
     public void Sort(long accountId, IReadOnlyList<long> characterIds) => _store.Sort(accountId, characterIds);

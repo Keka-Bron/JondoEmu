@@ -155,7 +155,7 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
         if (character.IsNew)
         {
             character = character with { IsNew = false };
-            characters.Save(character);
+            characters.Keep(character);
             items.Endow(character.AccountId, Rules().StartingKamas);
         }
 
@@ -174,7 +174,7 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
             {
                 log($"character {character.Id} could not get out of {character.Place}, and comes in at {free}");
                 client.Character = character = character with { Place = Copies.Into(client, character.Id, free, null) };
-                characters.Save(character);
+                characters.Keep(character);
             }
         }
         CharacterSheet sheet = Complete(character, client.Belongings, builds) with { Outfit = client.Outfit, Quests = quests.Open(client, character.Id), Scores = ScoresOf(character.Id), Rank = RankOf(character), Ballot = BallotOf(character), CameFrom = client.CameFrom };
@@ -276,8 +276,11 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
         }
 
         client.Walk = [];
-        client.Character = character = character with { Place = place };
-        characters.Save(character);
+        // Much may have been said since it was asked for, and a fight may have paid it meanwhile: only its place is changed.
+        long traveller = character.Id;
+        if (client.Change(was => was.Id == traveller ? was with { Place = place } : null, characters.Keep) is not { } moved)
+            return;
+        character = moved;
         if (sameWorld && client.AwaitingWorldLoad)
             client.MovedMeanwhile = true;                // told now, all there is around would be told twice: it is once it has loaded
         else if (sameWorld)
@@ -301,8 +304,8 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
                 client.Run = entered.Register(party.Select(member => member.Character?.Id ?? 0).Where(id => id != 0));
                 if (client.Run.Unranked)
                     foreach (var member in party)
-                        if (member.Run is { } current && member.Character?.Place.IsWith(place) == true)
-                            member.Run = current with { Unranked = true };
+                        if (member.Character?.Place.IsWith(place) == true)
+                            member.ChangeRun(run => run with { Unranked = true });
             }
             await LowerAsync(client);
             (client.AwaitingWorldLoad, client.MovedMeanwhile) = (true, false);

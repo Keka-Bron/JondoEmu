@@ -160,8 +160,8 @@ public sealed partial class Travels(WorldEntry worlds, WalkHandler walks, Scener
         if (group.Any(Fighting) || !DungeonRun.MayChange(group.Select(each => each.Run!), stasis))
             return;
         foreach (var each in group)
-            each.Run = each.Run!.Changed(stasis);
-        await Population.TellAsync(group.Select(each => (each, (IToClient)new DungeonDifficulty(each.Character!.Id, each.Run!.Sheet))));
+            each.ChangeRun(own => own.Dungeon.Id == run.Dungeon.Id ? own.Changed(stasis) : null);
+        await Population.TellAsync(group.Where(each => each is { Character: not null, Run: not null }).Select(each => (each, (IToClient)new DungeonDifficulty(each.Character!.Id, each.Run!.Sheet))));
     }
 
     private Task TravelAsync(WakfuConnection client, WireReader body)

@@ -9,6 +9,13 @@ public interface IWakfuCompanions
     IReadOnlyList<Companion> Of(long accountId);
     Companion Add(long accountId, int kind, long experience, string name);
     void Save(Companion companion);
+
+    /// <summary>Changes only its name.</summary>
+    void Name(long uid, string name);
+
+    /// <summary>Adds to what it knows, and never past so much.</summary>
+    /// <returns>What it knew, and what it knows now.</returns>
+    (long Knew, long Knows) Earn(long uid, long experience, long most);
     void Drop(long uid);
 }
 
@@ -56,6 +63,32 @@ public sealed class SqliteCompanions : IWakfuCompanions
     {
         using SqliteConnection db = Open();
         Run(db, "UPDATE WakfuCompanions SET Experience = $0, Name = $1 WHERE Uid = $2", companion.Experience, companion.Name, companion.Uid);
+    }
+
+    public void Name(long uid, string name)
+    {
+        using SqliteConnection db = Open();
+        Run(db, "UPDATE WakfuCompanions SET Name = $0 WHERE Uid = $1", name, uid);
+    }
+
+    public (long Knew, long Knows) Earn(long uid, long experience, long most)
+    {
+        using SqliteConnection db = Open();
+        using SqliteTransaction all = db.BeginTransaction();
+        using SqliteCommand look = db.CreateCommand();
+        look.Transaction = all;
+        look.CommandText = "SELECT Experience FROM WakfuCompanions WHERE Uid = $0";
+        Give(look, [uid]);
+        if (look.ExecuteScalar() is not long knew)
+            return (0, 0);
+        long knows = Math.Max(knew, Math.Min(most, knew + Math.Max(0, experience)));
+        using SqliteCommand add = db.CreateCommand();
+        add.Transaction = all;
+        add.CommandText = "UPDATE WakfuCompanions SET Experience = $0 WHERE Uid = $1";
+        Give(add, [knows, uid]);
+        add.ExecuteNonQuery();
+        all.Commit();
+        return (knew, knows);
     }
 
     public void Drop(long uid)

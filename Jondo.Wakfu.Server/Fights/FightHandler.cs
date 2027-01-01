@@ -817,17 +817,19 @@ public sealed partial class FightHandler(
     {
         if (client.Character is not { } character)
             return 0;
-        long before = character.Experience;
-        client.Character = character = character with
-        {
-            Experience = before + earned,
-            Place = character.Place with { X = fighter.Cell.X, Y = fighter.Cell.Y, Altitude = fighter.Cell.Altitude },
-            Direction = fighter.Direction,
-        };
-        characters.Save(character);
+        long id = character.Id;
         if (earned > 0)
-            Gains(client, character, earned);
-        return before;
+            characters.Earn(id, earned);
+        if (client.Change(was => was.Id != id ? null : was with
+        {
+            Experience = was.Experience + Math.Max(0, earned),
+            Place = was.Place with { X = fighter.Cell.X, Y = fighter.Cell.Y, Altitude = fighter.Cell.Altitude },
+            Direction = fighter.Direction,
+        }, characters.Keep) is not { } now)
+            return character.Experience;
+        if (earned > 0)
+            Gains(client, now, earned);
+        return now.Experience - Math.Max(0, earned);
     }
 
     /// <summary>
@@ -1024,8 +1026,7 @@ public sealed partial class FightHandler(
             await Won(client, [.. beaten.Select(monster => monster.Kind.Id)], group);
             if (group is null)
                 continue;
-            if (rewards.CompletedRoom(client.Run) is { } completed)
-                client.Run = completed;
+            client.ChangeRun(rewards.CompletedRoom);
             if (result.DungeonBoss != 0)
                 await quests.ClearedAsync(client, group.Area.Dungeon, rewards.BossFirst, rewards.BossLast, progress);
         }

@@ -166,9 +166,10 @@ public sealed partial class WakfuServer
             await client.SendAsync(new ElementsGone([.. secrets.Select(each => each.Id)]));
 
         WakfuCharacter last = client.Character!;
-        characters.Save(last);
-        hero = hero with { Place = last.Place, Direction = last.Direction, IsNew = false };
-        characters.Save(hero);
+        characters.Keep(last);
+        // It may have been paid for a fight since it was picked.
+        hero = (characters.Find(hero.Id) ?? hero) with { Place = last.Place, Direction = last.Direction, IsNew = false };
+        characters.Keep(hero);
         client.Changes = true;
         await _population.ChangeAsync(client, _world.Becoming(client, hero, _guilds.Of(hero.Id)?.Mark ?? GuildMark.None));
         await _manners.ArriveAsync(client);

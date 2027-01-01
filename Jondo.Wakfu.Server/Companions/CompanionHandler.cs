@@ -112,7 +112,7 @@ public sealed class CompanionHandler(IWakfuCompanions store, IWakfuCharacters ch
         string name = asked.Name.Trim();
         if (Find(client, asked.Uid) is not { } companion || name.Length is 0 or > LongestName || !NameLetters.IsOneAlphabet(name) || !name.All(sign => char.IsLetter(sign) || sign is ' ' or '-' or '\''))
             return;
-        store.Save(companion with { Name = name });
+        store.Name(companion.Uid, name);
         await client.SendAsync(new CompanionNamed(asked.Uid, name));
     }
 
@@ -225,13 +225,11 @@ public sealed class CompanionHandler(IWakfuCompanions store, IWakfuCharacters ch
         if (Find(client, uid) is not { } companion || client.Character is not { } character)
             return (0, 0);
         long most = Experience.Of(Experience.LevelAt(character.Experience) + 1) - 1;
-        earned = Math.Clamp(earned, 0, Math.Max(0, most - companion.Experience));
-        if (earned > 0)
-        {
-            store.Save(companion with { Experience = companion.Experience + earned });
-            await client.SendAsync(new CompanionLearns(companion.Uid, companion.Experience + earned));
-        }
-
-        return (companion.Experience, earned);
+        if (earned <= 0)
+            return (companion.Experience, 0);
+        (long knew, long knows) = store.Earn(companion.Uid, earned, most);
+        if (knows > knew)
+            await client.SendAsync(new CompanionLearns(companion.Uid, knows));
+        return (knew, knows - knew);
     }
 }

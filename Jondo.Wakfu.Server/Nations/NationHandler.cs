@@ -350,8 +350,8 @@ public sealed partial class NationHandler : IAsyncDisposable
     {
         if (client.Character is not { Nation: 0 } character || !All.Contains(nation))
             return;
-        client.Character = character = character with { Nation = nation };
-        characters.Save(character);
+        if (client.Change(was => was.Id == character.Id && was.Nation == 0 ? was with { Nation = nation } : null, characters.Keep) is null)
+            return;
         log($"character {character.Id} is a citizen of {nation} now");
         await ArriveAsync(client);
         await Joined(client);
@@ -368,8 +368,8 @@ public sealed partial class NationHandler : IAsyncDisposable
     {
         if (client.Character is not { Nation: not 0 and var nation } character)
             return;
-        client.Character = character = character with { Nation = 0 };
-        characters.Save(character);
+        if (client.Change(was => was.Id == character.Id && was.Nation == nation ? was with { Nation = 0 } : null, characters.Keep) is null)
+            return;
         await LeftAsync(client, nation);
     }
 
