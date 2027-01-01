@@ -929,6 +929,8 @@ public sealed partial class WakfuServer : IAsyncDisposable
     /// <param name="comesBack">Whether it is only for choosing a character: whoever is in a fight keeps its place there.</param>
     private async Task LeaveAsync(WakfuConnection client, bool comesBack = false)
     {
+        if (client is { IsSimulated: true, Character: { } simulated })
+            _characters.Save(simulated);                 // its walks are not kept one by one
         _world.Remember(client);
         await _crafts.LeaveAsync(client);
         await _callings.LeaveAsync(client);

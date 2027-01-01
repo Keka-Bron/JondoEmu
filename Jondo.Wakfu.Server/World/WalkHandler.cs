@@ -73,7 +73,8 @@ public sealed class WalkHandler(
 
         (client.Walk, client.WalkPace) = (cells, request.PerCell);
         client.Character = character = character with { Place = cells[^1], Direction = path.Steps[^1].Direction };
-        characters.Save(character);
+        if (!client.IsSimulated)                         // where those go is kept as they leave: a hundred of them never stop
+            characters.Save(character);
         await population.MoveAsync(client, new ActorWalk(character.Id, path));
         await scenery.WalkAsync(client, cells, request.PerCell);
         await Walked(client);

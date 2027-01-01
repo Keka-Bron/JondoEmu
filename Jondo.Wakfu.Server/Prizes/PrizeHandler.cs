@@ -124,8 +124,7 @@ public sealed class SqlitePrizes : IWakfuPrizes
 
     private SqliteConnection Open()
     {
-        var db = new SqliteConnection(_connection);
-        db.Open();
+        SqliteConnection db = WakfuDatabase.Open(_connection);
         return db;
     }
 

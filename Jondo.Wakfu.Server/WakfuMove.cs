@@ -245,8 +245,7 @@ public static class WakfuMove
 
     private static SqliteConnection Open(string connection)
     {
-        var db = new SqliteConnection(connection);
-        db.Open();
+        SqliteConnection db = WakfuDatabase.Open(connection);
         return db;
     }
 

@@ -119,8 +119,7 @@ public sealed class SqliteLooks : IWakfuLooks
 
     private SqliteConnection Open()
     {
-        var db = new SqliteConnection(_connection);
-        db.Open();
+        SqliteConnection db = WakfuDatabase.Open(_connection);
         return db;
     }
 }
