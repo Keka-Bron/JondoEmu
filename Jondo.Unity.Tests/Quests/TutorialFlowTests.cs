@@ -32,7 +32,7 @@ public sealed class TutorialFlowTests
     private static void AssertMarks(GameSession session, long map, bool marked)
     {
         var npc = Assert.Single(Npcs.OnMap(map));
-        var actor = Assert.Single(MapActorMessages.NpcShown(npc, map).Actors);
+        var actor = Assert.Single(MapActorMessages.NpcShown(session, npc, map).Actors);
         var who = Assert.IsType<RolePlayActorCaseNpcStaticInformation>(Assert.IsType<ActorInformationCaseRolePlayActor>(actor.ActorInformation!.ActorCase).Value.ActorCase).Value;
         Assert.Equal(marked, who.Quests != null);
         Assert.Equal(marked, QuestEngine.MarksSnapshot(session, map)!.MapInformation.Any(one => one.MapId == map));
