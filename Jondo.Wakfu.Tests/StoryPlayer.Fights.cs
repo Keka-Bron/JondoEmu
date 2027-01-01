@@ -14,12 +14,10 @@ internal sealed partial class StoryPlayer
     /// <summary>Whether the fight that comes has to be lost.</summary>
     private bool _loses;
 
-    /// <summary>Whether it has been beaten, and does not leave the next one to chance.</summary>
-    private bool _hard;
-
     /// <summary>After how many rounds it gives up finding out how somebody can be hurt.</summary>
     private const int Patience = 24, MostFights = 80;
     private int _fights;
+    private readonly Dictionary<(long World, int Breed), int> _losses = [];
 
     /// <summary>What it skips when a fight takes too long, which chance has a say in.</summary>
     public const string RulesOfAFight = "rules of a fight";
@@ -63,7 +61,8 @@ internal sealed partial class StoryPlayer
     /// <param name="world">Where to look first, or where it has to be when nobody is asked for; 0 is anywhere.</param>
     /// <param name="dungeon">Of which it has to be the boss.</param>
     /// <param name="lands">In which territories it has to live; none is any.</param>
-    private async Task<bool> HuntAsync(IReadOnlyList<int>? kinds, long world, string why, int dungeon = 0, IReadOnlyList<int>? lands = null)
+    /// <param name="atLevel">Highest level eligible for the objective on each attempt, or zero if unrestricted.</param>
+    private async Task<bool> HuntAsync(IReadOnlyList<int>? kinds, long world, string why, int dungeon = 0, IReadOnlyList<int>? lands = null, int atLevel = 0)
     {
         MonsterGroups monsters = _server.Server.Parts.Population.Monsters!;
         bool Lives(Place home) => lands is not { Count: > 0 } || monsters.Territories!.At(home) is { } land && lands.Contains(land.Zone);
@@ -91,7 +90,7 @@ internal sealed partial class StoryPlayer
             // In those that go room by room one gets to whoever is asked for after the others.
             if (Dungeons.StoryMaps.Contains(area.World) && kinds is not null)
                 foreach (MonsterGroup before in monsters.With(Here).Where(group => group.Area is { Passing: false } own && own.Room < area.Room).OrderBy(group => group.Area.Room).ToList())
-                    await AttackAsync(before);
+                    await AttackAsync(before, atLevel);
             List<MonsterGroup> groups = [.. monsters.With(Here).Where(Wanted).OrderBy(group => group.Area.Room).Take(4)];
             Task<IReadOnlyList<MonsterGroup>> BringAsync() => monsters.BringAsync(area with
             {
@@ -101,7 +100,7 @@ internal sealed partial class StoryPlayer
             }, Here.Copy);
             await foreach (MonsterGroup group in CandidatesAsync(groups, BringAsync, Wanted))
             {
-                if (await AttackAsync(group))
+                if (await AttackAsync(group, atLevel))
                     return true;
             }
 
@@ -111,7 +110,7 @@ internal sealed partial class StoryPlayer
         return false;
     }
 
-    private async Task<bool> AttackAsync(MonsterGroup group)
+    private async Task<bool> AttackAsync(MonsterGroup group, int atLevel)
     {
         if (_server.Server.Parts.Fights.IsDead(_me))
         {
@@ -121,6 +120,13 @@ internal sealed partial class StoryPlayer
 
         WorldMonster first = group.Monsters[0];
         await GoAsync(first.Place.World, first.Place.X, first.Place.Y);
+        // Respawn and loss recovery can change the level between attempts on the same goal.
+        if (atLevel > 0 && Experience.LevelAt(_me.Character!.Experience) > atLevel)
+        {
+            _notes.Add($"level {atLevel} for a capped fight");
+            _me.Character = _me.Character with { Experience = Experience.Of(atLevel) };
+            _server.Store.Save(_me.Character);
+        }
         int wins = _wins;
         await SayAsync("FightAttackRequest", At(new WireWriter().Long(first.Id), new Cell(first.Place.X, first.Place.Y, first.Place.Altitude)));
         await SettleAsync();
@@ -146,6 +152,10 @@ internal sealed partial class StoryPlayer
     private async Task FightAsync(Fight fight)
     {
         _fights++;
+        var enemies = fight.Fighters.Where(f => f.Team == 1 && f.Summoner is null)
+            .Select(f => (Here.World, f.Who.Breed)).Distinct().ToArray();
+        // Always allow another attempt. Only fall back after two losses against each enemy breed here.
+        bool exhausted = enemies.Length > 0 && enemies.All(key => _losses.GetValueOrDefault(key) >= 2);
         if (fight.FighterOf(_me) is { } own)
         {
             if (fight.Game is not ({ IsCastuc: true } or { Kitchen: > 0 }))
@@ -182,17 +192,19 @@ internal sealed partial class StoryPlayer
             foreach (var phase in fight.Fighters.Where(f => f.Team == 1 && f.Present && f.IndependentSummon))
                 if (secondPhases.Add(phase.Id))
                     patience = Math.Min(Unbeaten - 5, Math.Max(patience, fight.Round + 10));
-            if ((_hard || _fights > MostFights || fight.Round > patience && fight.NextWave is null) && fight.Current?.Id == _me.Character!.Id)
+            if ((exhausted || _fights > MostFights || fight.Round > patience && fight.NextWave is null) && fight.Current?.Id == _me.Character!.Id)
             {
                 Fighter[] standing = [.. fight.Fighters.Where(each => each.Team == 1 && each.Alive && (each.Summoner is null || each.IndependentSummon))];
                 if (standing.Length > 0)
+                {
                     _skipped.Add($"{RulesOfAFight}: {string.Join(',', standing.Select(each => each.Who.Breed).Distinct())}");
+                    _notes.Add($"fight {_fights} skipped at round {fight.Round}: {(exhausted ? "repeat losses" : _fights > MostFights ? "fight limit" : "round limit")}");
+                }
                 foreach (Fighter foe in standing)
                 {
                     foe.Lasting.Clear();                 // nothing of theirs is set off by it
                     foe.Fall();                          // what has to be done to hurt them is for the tests of the monsters
                 }
-                _hard = false;
                 if (!fight.OwnsTurn(_me))
                     _server.Clock.Advance(TimeSpan.FromSeconds(5)); // a turn it is made to skip ends by itself
                 await SayAsync("FighterTurnEndRequest", new WireWriter().Long(_me.Character.Id).Short(fight.Round));
@@ -227,10 +239,14 @@ internal sealed partial class StoryPlayer
             await PingAsync();
         }
         else if (_server.Said.Any(line => line.StartsWith($"fight {fight.Id} ends") && line.Contains(", won")))
+        {
+            foreach (var key in enemies) _losses.Remove(key);
             _wins++;
+        }
         else
         {
-            _hard = true;
+            foreach (var key in enemies) _losses[key] = _losses.GetValueOrDefault(key) + 1;
+            _notes.Add($"lost fight {_fights} after {fight.Round} rounds");
             Try($"beaten in {fight.Round} rounds by {string.Join(',', fight.Fighters.Where(each => each.Team == 1).Select(each => each.Who.Breed))} at level {Experience.LevelAt(_me.Character!.Experience)}");
             if (fight.Game is not { Kitchen: > 0 } && Experience.LevelAt(_me.Character.Experience) < StrongLevel)
             {

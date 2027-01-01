@@ -1172,18 +1172,11 @@ internal sealed partial class StoryPlayer : IDisposable
             for (int left = 4; left > 0 && !done(); left--)
             {
                 int had = Log.Progress.GetValueOrDefault(goal.Id);
-                if (how.AtLevel > 0 && Experience.LevelAt(_me.Character!.Experience) > how.AtLevel)
-                {
-                    // It is played at the level of the dungeon, as the build one makes for it would be.
-                    _me.Character = _me.Character with { Experience = Experience.Of(how.AtLevel) };
-                    _server.Store.Save(_me.Character);
-                }
-
-                if (!await HuntAsync(how.Kill.Count > 0 ? how.Kill : null, goal.Places.FirstOrDefault().World, $"goal {goal.Id}", how.Kill.Count > 0 ? 0 : how.Dungeon, how.KillTerritories) || done())
+                if (!await HuntAsync(how.Kill.Count > 0 ? how.Kill : null, goal.Places.FirstOrDefault().World, $"goal {goal.Id}", how.Kill.Count > 0 ? 0 : how.Dungeon, how.KillTerritories, how.AtLevel) || done())
                     break;
                 if (Log.Progress.GetValueOrDefault(goal.Id) <= had)
                 {
-                    Try($"beating {string.Join(',', how.Kill.Take(4))} does not count");
+                    Try(how.Kill.Count == 0 ? $"dungeon {how.Dungeon} did not credit goal {goal.Id}" : $"beating {string.Join(',', how.Kill.Take(4))} does not count");
                     break;
                 }
 

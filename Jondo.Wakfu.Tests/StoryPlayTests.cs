@@ -39,12 +39,7 @@ public abstract class StoryPlays(int part) : IAsyncLifetime
         return parts;
     }
 
-    public Task InitializeAsync()
-    {
-        if (StoryBook.Shipped is { } book)
-            _server = new StoryServer(book.Client);
-        return Task.CompletedTask;
-    }
+    public Task InitializeAsync() => Task.CompletedTask;
 
     public async Task DisposeAsync()
     {
@@ -67,10 +62,12 @@ public abstract class StoryPlays(int part) : IAsyncLifetime
         List<string> broken = [];
         foreach (int quest in chosen)
         {
-            Played each = await StoryPlayer.PlayAsync(book, _server!, quest);
+            // A targeted replay can leave almost all story partitions empty.
+            _server ??= new StoryServer(book.Client);
+            Played each = await StoryPlayer.PlayAsync(book, _server, quest);
             bool Worse() => passing.TryGetValue(quest, out Outcome before) && each.How > before && (each.How == Outcome.Failed || !each.Skipped.All(what => what.StartsWith(StoryPlayer.RulesOfAFight, StringComparison.Ordinal)));
             if (Worse())
-                each = await StoryPlayer.PlayAsync(book, _server!, quest);              // a fight may have gone badly
+                each = await StoryPlayer.PlayAsync(book, _server, quest);              // a fight may have gone badly
             if (Worse())
                 broken.Add($"quest {quest}: {each.How} {each.Failure}{string.Join("; ", each.Skipped)}");
             if (report is not null)

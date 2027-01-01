@@ -8,6 +8,22 @@ pwsh -File Jondo.Wakfu.Tests/run-survey.ps1 -Client D:/Games/wakfu -OutputPath D
 
 The standard test sample is unchanged. The survey enables `JONDO_PLAY_STORIES=catalogue`. The usual six story partitions also cover visible client quests of kinds 1 through 5 missing from the named scenarios. Out-of-catalogue scenarios still run for regression coverage. Only visible IDs count in the CSV.
 
+## Replay changed results
+
+Compare two complete survey directories before selecting a shorter assisted rerun. Use a fresh output directory for the rerun. A numeric selection also searches the additional client catalogue entries. An empty selection would run the standard sample.
+
+```powershell
+$diff = & ./Jondo.Wakfu.Tests/compare-surveys.ps1 -Previous D:/QA/run-001 -Current D:/QA/run-002
+$diff.Changes | Format-Table
+if ($diff.ReplayIds) {
+    $env:JONDO_PLAY_STORIES = $diff.ReplayIds
+    $env:JONDO_PLAY_REPORT = (New-Item -ItemType Directory D:/QA/changed-003).FullName
+    dotnet test Jondo.Wakfu.Tests -c Release --filter FullyQualifiedName~StoryPlay
+}
+```
+
+The comparison checks assisted outcomes and completion receipts by ID. It excludes partial runs from the totals by requiring the full CSV and summary. A result change alone does not establish a regression. The assisted fighter retries after a defeat. After two losses against each enemy breed in the same world, it can skip that fight. These skips and the round and encounter limits are recorded in the JSONL notes.
+
 ## Evidence by quest ID
 
 The assisted run and the protocol tests can cover the same ID. The CSV keeps both results on one row. The visual ledger is maintained independently. Take a set union of the IDs for a combined count.

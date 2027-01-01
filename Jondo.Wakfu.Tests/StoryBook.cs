@@ -268,7 +268,8 @@ internal sealed class StoryBook
             told[$"{Base}_{at + 1:00}"] = some;
         // Keep the normal sample and named stories intact. In a full client survey also
         // exercise visible entries for which the server has no explicit story yet.
-        if (Environment.GetEnvironmentVariable("JONDO_PLAY_STORIES") == "catalogue")
+        var selection = Environment.GetEnvironmentVariable("JONDO_PLAY_STORIES");
+        if (selection == "catalogue" || selection?.Split(',').Any(id => int.TryParse(id, out _)) == true)
         {
             HashSet<int> covered = [.. told.Values.SelectMany(ids => ids)];
             int[] remaining = InOrder([.. Quests.Quests.Values
