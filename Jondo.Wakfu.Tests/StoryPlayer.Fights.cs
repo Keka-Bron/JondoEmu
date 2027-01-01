@@ -365,6 +365,21 @@ internal sealed partial class StoryPlayer
         }
         List<Fighter> foes = [.. fight.Fighters.Where(each => each.Team != me.Team && each.Alive && each.CarriedBy is null).OrderBy(each => _inVain.GetValueOrDefault((fight.Id, each.Id))).ThenBy(each => Arena.Distance(me.Cell, each.Cell))]; // first those that can be hurt
         FightSpell[] spells = [.. me.Castable.Where(spell => spell.Hurts && !spell.IsItem).OrderByDescending(spell => spell.Power)];
+        // Crypt state 3338 negates non-melee hits. Its guardian plants (3339) cannot be damaged.
+        if (fight.Arena.World == 889 && foes.FirstOrDefault(f => f.Who.Breed == 3511) is { } summoner)
+        {
+            foes.RemoveAll(f => f.Who.Breed == 3510);
+            if (me.DistanceTo(summoner) > 2)
+            {
+                if (me.MovementPoints <= 0) return false;
+                var approach = fight.Arena.Way(me.Cell, c => Arena.Distance(c, summoner.Cell) <= 2,
+                    c => !fight.IsFree(c));
+                if (approach is not { Count: > 1 }) return false;
+                var origin = me.Cell;
+                await WalkAsync(me, approach.Take(me.MovementPoints + 1));
+                return me.Cell != origin;
+            }
+        }
         foreach (Fighter foe in foes)
             foreach (FightSpell spell in spells)
                 if (!useless.Contains((spell.Uid, foe.Cell)) && fight.CanCast(me, spell, me.Cell, foe.Cell))

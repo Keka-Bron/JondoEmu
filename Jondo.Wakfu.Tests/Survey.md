@@ -36,6 +36,10 @@ Select `5143` to replay the seven training fights. The assisted fighter uses pat
 
 The sanctuary replays (5146 and 5161) omit the combat strength command. The simulator also leaves the character's health and combat stats alone against Grougaloragran in world 1387. Raising health to ten million prevented his finishing spell from ending the encounter. The tests require receipt and acknowledgement of scene 2548 at moment 22532 and the requested quest completion without skipped objectives. Travel is still assisted.
 
+## Astrub crypt
+
+The assisted 2161 replay in world 889 approaches the summoner (3511) within two cells before attacking. Client state 3338 negates non-melee effects, and state 3339 protects the guardian plants (3510). The simulator ignores those plants as attack targets. Look for a 2161 completion receipt and an empty skip list.
+
 ## Evidence by quest ID
 
 The assisted run and the protocol tests can cover the same ID. The CSV keeps both results on one row. The visual ledger is maintained independently. Take a set union of the IDs for a combined count.
