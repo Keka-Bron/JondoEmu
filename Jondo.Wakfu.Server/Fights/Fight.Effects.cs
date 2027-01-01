@@ -127,6 +127,8 @@ public sealed partial class Fight
     {
         if (!target.Alive || IsCryptGuardian(target) || BlocksHideoutKill(target, effect.Id) || target == _patient && effect.Id != 107114)
             return;
+        if (effect.Action == EffectAction.SendAway && StaysForIt(target))
+            _gotAway.Add(target);
         target.Fall();
         Show(caster, target, effect, 0);
         if (effect.Action == EffectAction.Kill && target.Who.Kind == ActorKind.Player)
@@ -226,7 +228,7 @@ public sealed partial class Fight
         foreach (Lasting state in dead.Lasting.Where(each => each.State is not null).ToList())
             TakeAway(state);
         dead.Lasting.Clear();
-        foreach (Fighter summon in _fighters.Where(each => each.Summoner == dead && each.Present && !each.ReleasedParasite).ToList())
+        foreach (Fighter summon in _fighters.Where(each => each.Summoner == dead && each.Present && !each.ReleasedParasite && !StaysForIt(each)).ToList())
         {
             summon.Fall();
             Dies(killer, summon);
@@ -631,7 +633,8 @@ public sealed partial class Fight
             else
                 holder.Team = what.Before;
         }
-        foreach (Lasting child in Holders.SelectMany(each => each.Lasting).Where(each => each.Source == what).ToList())
+        // The health that a mimic comes out with is its own, and does not go with whoever had it inside.
+        foreach (Lasting child in Holders.SelectMany(each => each.Lasting).Where(each => each.Source == what && (what.State?.Id != HasMimic || each.Holder == holder)).ToList())
             TakeAway(child);
         if (holder.Alive && EffectAction.Boosts(what.Effect.Action) is { } less && Says(what.Effect, 2))
             holder.Give(less, -what.Value);

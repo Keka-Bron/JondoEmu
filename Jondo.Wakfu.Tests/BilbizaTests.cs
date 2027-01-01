@@ -9,13 +9,12 @@ namespace Jondo.Wakfu.Tests;
 
 public sealed class BilbizaTests
 {
+    /// <summary>The client asks for nothing but not to have it: a player who had won before the amulet was wanted never saw the chest.</summary>
     [Theory]
-    [InlineData(0, 1, 1, 0, false)]
-    [InlineData(1, 0, 1, 0, false)]
-    [InlineData(1, 1, 0, 0, false)]
-    [InlineData(1, 1, 1, 1, false)]
-    [InlineData(1, 1, 1, 0, true)]
-    public void Waterproof_chest_requires_the_show_and_a_missing_amulet(int won, int completed, int running, int count, bool visible)
+    [InlineData(0, 0, false)]
+    [InlineData(1, 1, false)]
+    [InlineData(1, 0, true)]
+    public void Waterproof_chest_requires_the_show_and_a_missing_amulet(int won, int count, bool visible)
     {
         var folder = new WakfuSettings().ContentFolder;
         var people = NpcContent.Load(folder);
@@ -25,16 +24,11 @@ public sealed class BilbizaTests
         Assert.Equal(visible, Criterion.Holds(use.When, (name, args) => name switch
         {
             "getachievementvariable" => won,
-            "isachievementcomplete" when args[0].Number == 1272 => completed,
-            "isachievementrunning" when args[0].Number == 3229 => running,
             "getitemquantity" when args[0].Number == 21599 => count,
             _ => throw new InvalidOperationException(name)
         }));
         Assert.Equal(1, use.Deed.Gives[21599]);
         Assert.True(use.Deed.OnlyMissing);
-        var retry = Assert.Single(people.Snares, s => s.World == 554 && s.Arriving);
-        Assert.Equal(1, retry.Deed.Then!.Won!.Notes["gelaxWon"]);
-        Assert.Empty(retry.Deed.Then.Won.All.SelectMany(d => d.Goals));
         var quests = QuestContent.Load(folder);
         Assert.Empty(quests.Goals[6757].Talk);
         Assert.Empty(quests.Goals[6757].Items);
@@ -67,29 +61,31 @@ public sealed class BilbizaTests
         Assert.Contains(2830, book.ByArriving[458]);
     }
 
+    /// <summary>The scenario of the client begins with the first trial whenever somebody comes in, and so does the show, whatever they have won before.</summary>
     [Fact]
     public void GelaxShowNeedsTheRightSequenceAndTwoVictoriesEvenAfterReentry()
     {
         var folder = new WakfuSettings().ContentFolder;
         var people = NpcContent.Load(folder);
         var goals = QuestContent.Load(folder).Goals;
-        var stages = people.Welcomes.Where(w => w.World == 554).ToDictionary(w => w.Until, w => w.Deed);
+        Deed comesIn = Assert.Single(people.Welcomes, w => w.World == 554 && w.Until == Welcome.Always).Deed;
+        Assert.Equal("", comesIn.When);
+        Assert.Equal(new[] { 1575, 12347 }, comesIn.Scene);
+        Assert.Equal((0, 0), (comesIn.Notes["bilbyPlatine"], comesIn.Notes["gelaxWon"]));
+        Assert.DoesNotContain(people.Snares, snare => snare.World == 554);
         for (int i = 0; i < 3; i++)
         {
             var goal = goals[2400 + i];
             Assert.Empty(goal.Use);
             Assert.Empty(goal.Kill);
-            var condition = $"IsAchievementRunning({1270 + i})";
-            Assert.Equal(condition, stages[2400 + i].When);
-            var host = Assert.Single(people.Npcs, n => n.World == 554 && n.Kind == 2528 && (n.When == condition || i == 2 && n.When.StartsWith(condition + " or ", StringComparison.Ordinal)));
-            Assert.Equal(-12 + 54 * i, host.X);
+            Assert.Single(people.Npcs, n => n is { World: 554, Kind: 2528, When: "" } && n.X == -12 + 54 * i);
         }
-        Assert.Equal(0, stages[2400].Notes["bilbyPlatine"]);
         int[] kinds = [2508, 2513, 2514];
         int[] actions = [337, 340, 341];
         for (int i = 0; i < kinds.Length; i++)
         {
             var jelly = Assert.Single(people.Npcs, n => n.World == 554 && n.Kind == kinds[i]);
+            Assert.Equal("", jelly.When);
             var press = jelly.Acts[actions[i]];
             Assert.Equal($"GetAchievementVariable(\"bilbyPlatine\") == {i}", press.When);
             Assert.Equal(0, press.Instead!.Notes["bilbyPlatine"]);
@@ -105,8 +101,6 @@ public sealed class BilbizaTests
                 CheckFights(press.Then);
             }
         }
-        CheckFights(stages[2401]);
-        CheckFinal(stages[2402]);
 
         static void CheckFights(Deed intro)
         {

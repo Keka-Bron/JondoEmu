@@ -1014,6 +1014,7 @@ public sealed partial class Fight
                 if (fighter.Present && _puzzle is not { IsDance: true } and not { IsCitron: true })
                     new SpellRun(this, passive).Stand(fighter);
         OpenContest();
+        HideMimic();
         if (_puzzle is { IsCitron: true })
             OpenCitron();
         if (_puzzle is { Mark: > 0 } && _fighters[0].Who.Passives is [.., var game] && game.AreaOf(_puzzle.Mark) is { } mark)
@@ -1400,7 +1401,7 @@ public sealed partial class Fight
 
         // The alarm is an objective timer. Only the Raskaw guards keep the warehouse fight going.
         bool IsAlarm(Fighter who) => Arena.World == 953 && who.Team == 1 && who.Who.Breed == 3602;
-        bool Standing(int team) => _fighters.Any(each => each.Team == team && each.Present && (each.Summoner is null || each.ReleasedParasite) && !IsCryptGuardian(each) && !IsCrateCarrier(each) && !IsAlarm(each));
+        bool Standing(int team) => _fighters.Any(each => each.Team == team && each.Present && (each.Summoner is null || each.ReleasedParasite || StaysForIt(each)) && !IsCryptGuardian(each) && !IsCrateCarrier(each) && !IsAlarm(each));
         if (_phase == FightPhase.Over)
             return false;
         // Resolve final round effects before deciding survival, without

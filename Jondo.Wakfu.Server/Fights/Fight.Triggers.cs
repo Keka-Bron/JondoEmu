@@ -96,14 +96,15 @@ public sealed partial class Fight
 
         // Once something is done the client sets off what waited for it and only then takes away what lasted until then (Qj.a, its
         // moments 3 and 4); no row says which goes first in an event, and there what is put on by it has to last to the next one.
-        if (moment != Moment.AfterDoing)
-            ended.ForEach(TakeAway);
+        // A fall is two events in one, falling and doing it for good: what goes off with the first and ends with the second, as the mimic that somebody has inside, does go off.
+        bool GoesFirst(Lasting each) => moment == Moment.Event && ready.Contains(each) && each.Effect.Triggers[(int)moment].Any(id => what.Ids.Contains(id) && !each.Effect.Triggers[2].Contains(id));
+        List<Lasting> after = moment == Moment.AfterDoing ? ended : [.. ended.Where(GoesFirst)];
+        ended.Except(after).ToList().ForEach(TakeAway);
         foreach (Lasting each in ready.OrderBy(each => what.ToAll ? 0 : Turn(each.Effect.Listens)).ThenBy(each => places[each.Holder])
             .ThenByDescending(each => each.Effect.Priority).ThenBy(each => each.Effect.Id).ThenBy(each => each.Uid))
             if (!each.Holder.Gone && each.Holder.Lasting.Contains(each))
                 SetOff(each, what);
-        if (moment == Moment.AfterDoing)
-            ended.ForEach(TakeAway);
+        after.ForEach(TakeAway);
 
         static int Turn(TriggerListener listens) => listens switch { TriggerListener.Caster => 0, TriggerListener.Anybody => 2, _ => 1 };
     }

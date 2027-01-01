@@ -24,6 +24,9 @@ public sealed partial class Fight
 
     public int Wave { get; private set; } = 1;
 
+    /// <summary>How many of them have been beaten to the last.</summary>
+    internal int WavesBeaten => Wave - (_fighters.Any(each => each is { Team: 1, Alive: true, Gone: false, Summoner: null }) ? 1 : 0);
+
     private bool ComesAnotherWave()
     {
         if (_phase != FightPhase.Going || NextWave is null && !DefendingMilo)

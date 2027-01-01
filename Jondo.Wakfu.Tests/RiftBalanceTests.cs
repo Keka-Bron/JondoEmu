@@ -44,6 +44,37 @@ public sealed class RiftBalanceTests
         Assert.True(after.InState(Rift.PartyState) is { Shown: true });    // the sheet of each lists it
     }
 
+    /// <summary>
+    /// A wave of the rift of Astrub gave at 245 as much as four monsters of 245, for some with a twentieth of their health. In every rift they are worth what they are in
+    /// a group of the level of the rift, or of their own, however high the players are; and no more than they are raised to when these are lower.
+    /// </summary>
+    [Fact]
+    public void A_wave_is_worth_no_more_than_a_group_of_the_same_monsters_at_their_own_level()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        IReadOnlyDictionary<int, Monster> kinds = Monster.All(folder);
+        foreach (Rift rift in Rift.All(folder).Values)
+        {
+            Monster[] wave = [.. rift.Monsters.Where(kinds.ContainsKey).Select(kind => kinds[kind])];
+            int Own(Monster kind) => Math.Max(kind.MaxLevel, rift.Level);
+            foreach (int level in new[] { 1, rift.Level, 120, 245 })
+            {
+                var fight = new Fight(7, new Arena(Here, null), [new Challenger(1, ActorKind.Player, 8, level, Here) { Health = 500 }],
+                    [.. wave.Select((kind, at) => new Challenger(-1 - at, ActorKind.Monster, kind.Id, Math.Max(level, rift.Level), Here) { Health = 1 })], new HandClock(), _ => Task.CompletedTask)
+                    { RiftBattle = rift, NextWave = _ => [] };
+                var fallen = fight.Fighters.Where(each => each.Team == 1).ToList();
+                fallen.ForEach(each => each.Fall());
+                var beaten = new FightRewards(new FightResult(fight, [], []) { Fallen = fallen }).Beaten(kinds.GetValueOrDefault);
+                Assert.Equal(wave.Length, beaten.Count);
+                long given = FightRewards.Share(beaten, 1), group = FightRewards.Share([.. wave.Select(kind => (kind, Own(kind)))], 1);
+                Assert.True(given <= group, $"rift {rift.Id} at {level}: {given} for a group of {group}");
+                if (level == 245)
+                    Assert.Equal(group, given);
+            }
+        }
+    }
+
     [Theory]
     [InlineData(1, false, 100)]
     [InlineData(15, false, 220)]

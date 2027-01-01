@@ -691,7 +691,8 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _steles.UseClient(folder);
         _fights.RiftGrounds = Placement.OfRifts(_content);
         _fights.Rifts = _machines.Rifts.Values.ToLookup(rift => rift.World).ToDictionary(same => same.Key, same => same.First());
-        _fights.WorldLoots = WorldLoot.All(folder);
+        (_fights.WorldLoots, _fights.LootLists) = (WorldLoot.All(folder), LootList.All(folder));
+        _fights.MimicLoot = _items.Book is { Items: var all } ? MimicLoot.From(folder, all) : null;
         IReadOnlyDictionary<int, Monster> kinds = Monster.All(folder);
         _residents.FromAfar = kinds.Values.SelectMany(kind => kind.Actions.Where(action => !action.Near).Select(action => (kind.Id, (long)action.Id))).ToHashSet();
         var dungeons = new Dungeons(folder, _walks.Maps, kinds, _content);
