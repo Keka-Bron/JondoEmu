@@ -2098,8 +2098,8 @@ namespace Jondo.Unity.World.Fights
         /// <summary>Who has finished someone off, for the Reparto.</summary>
         public HashSet<long> Killers { get; } = new HashSet<long>();
 
-        /// <summary>The element hit with the first time, for the Elemental. Zero, none.</summary>
-        public int DamageElement { get; set; }
+        /// <summary>The element each fighter hit with the first time, for the Elemental: each one keeps to their own.</summary>
+        public Dictionary<long, int> DamageElements { get; } = new();
 
         /// <summary>Julith's fixed challenge tracks each fighter separately, including neutral (0).</summary>
         public Dictionary<long, int> JulithElements { get; } = new();
