@@ -3,6 +3,7 @@
 // the client's own map over each picture. A room that is not here has its cells drawn by lot (Fights/Arena.Places.cs).
 // "exact": false where the picture fits the map in more than one place a few cells apart: the sides and the shape of
 // each team are certain, the cells themselves may be off by that much.
+// "from": "players" where it is a drawing of theirs and not a picture of the game; only the page of the rooms asks (docs/wakfu_dungeon_rooms.md).
 // A team may hold fewer cells than the game gives: a cell hidden in the picture (under a monster or a character) is left
 // out, never guessed.
 // A room with "ground" has all its cells told, as the rifts below: "o" the edge, "-" any other, "P" and "M" where each side starts, "B" the boss, "x" what is in the
@@ -218,6 +219,46 @@
       ] }
   ],
   "rooms": [
+    { "world": 1332, "room": 0, "exact": true, "from": "players", "corner": [-51, -1], "why": "Rushu: a drawing of his arena by a player, every cell of it; it fits the client's map in one place alone, with him where the scene of the client leaves him",
+      "ground": [
+        ".-------------.....",
+        "----------------...",
+        "-----------------..",
+        "-------------P----.",
+        "--------------P----",
+        "------------P-P----",
+        "-------------------",
+        "------------P-P----",
+        "--B---------P-P-P--",
+        "------------P-P----",
+        "-------------------",
+        "------------P-P----",
+        "--------------P----",
+        "-------------P-----",
+        "-------------------",
+        "-------------------",
+        "-------------------",
+        ".-----------------."
+      ] },
+    { "world": 1435, "room": 0, "exact": true, "from": "players", "corner": [-9, -20], "why": "Nox: a drawing of his arena by a player, every cell of it; it fits the client's map in one place alone, with the cube where the map has his stele",
+      "ground": [
+        ".----------------.",
+        "-------B----------",
+        "------------------",
+        "------------------",
+        "------------------",
+        "------------------",
+        "------------------",
+        "--P-----------P---",
+        "------------------",
+        "-----P------P-----",
+        "------------------",
+        "---P--P--P---P----",
+        "------------------",
+        "--------P---------",
+        "------------------",
+        ".----------------."
+      ] },
     { "world": 1459, "room": 0, "exact": true,
       "players": [[34, 3], [35, 3], [35, 5], [37, 5], [39, 5], [39, 3], [40, 3]],
       "monsters": [[36, -5], [37, -5], [38, -5], [39, -4], [40, -3], [34, -3]],

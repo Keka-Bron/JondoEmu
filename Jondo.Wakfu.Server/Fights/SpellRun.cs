@@ -1452,6 +1452,9 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
             Outcome done = Run(ShowsTheOther(group, child) ? child with { Targets = group.Targets } : child, here, deep - 1, byLot, screened);
             if (child.Action == EffectAction.LeaveThing)
                 created = done.Created;
+            // Somebody who comes where there is a mark on the ground: what is put on after that is for who has come, and not for the mark. So the batteries of Nox.
+            else if (child.Action == EffectAction.Summon && done.Done && scene.Target is { Who.Kind: ActorKind.Ground } mark)
+                created = fight.Fighters.LastOrDefault(each => each.Present && each.Who.Kind == ActorKind.Monster && each.Cell == mark.Cell);
             sum += done;
             if (!onlyDone || done.Done)
                 count++;

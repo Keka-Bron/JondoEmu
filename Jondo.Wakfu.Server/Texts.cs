@@ -311,6 +311,20 @@ internal static class Texts
         $"Um clique no retrato conduz três dos seus personagens. Para qualquer um, escreva .hero e o nome ou número: {names}",
         $"Щелчок по портрету ведет троих ваших персонажей. Для любого из них напишите .hero и его имя или номер: {names}");
 
+    public static string ScoreNeeded(string language, long least) => In(language,
+        $"To win this fight you need a score of at least {Grouped(least, ",")}.", $"Para ganar este combate necesitas una puntuación de al menos {Grouped(least, ".")}.",
+        $"Pour gagner ce combat, il vous faut un score d'au moins {Grouped(least, " ")}.", $"Para vencer este combate, você precisa de uma pontuação de pelo menos {Grouped(least, ".")}.",
+        $"Чтобы победить в этом бою, нужно набрать не меньше {Grouped(least, " ")} очков.");
+
+    public static string ScoreMissed(string language, long least, long score) => In(language,
+        $"The fight is lost: the score was {Grouped(score, ",")}, and it takes at least {Grouped(least, ",")}.",
+        $"Combate perdido: la puntuación fue de {Grouped(score, ".")} y hacen falta al menos {Grouped(least, ".")}.",
+        $"Combat perdu : le score était de {Grouped(score, " ")}, et il en faut au moins {Grouped(least, " ")}.",
+        $"Combate perdido: a pontuação foi de {Grouped(score, ".")} e são necessários pelo menos {Grouped(least, ".")}.",
+        $"Бой проигран: набрано {Grouped(score, " ")} очков, а нужно не меньше {Grouped(least, " ")}.");
+
+    private static string Grouped(long number, string by) => number.ToString("N0", System.Globalization.CultureInfo.InvariantCulture).Replace(",", by);
+
     internal static string In(string language, string en, string es, string fr, string pt, string ru) => language switch
     {
         "es" => es,

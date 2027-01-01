@@ -1,0 +1,13 @@
+// The rooms of the dungeons as players of the game have told them, one by one. What is here goes before all the rest: before who is drawn for the room, before the groups
+// of dungeons.json and before the cells of placements.json. Either half may come alone.
+//   "world"     that of the dungeon.
+//   "room"      its place in it: 1 is the first group one gets to, and that of the boss is the last.
+//   "monsters"  who waits there, always the same: [the number of its kind in the client, how many].
+//   "corner"    the cell of the map of the first letter of the first row.
+//   "ground"    one row of cells after another: "P" and "M" where players and monsters start, "B" the boss, "I" the boss of an intervention when it is called, "o" the
+//               edge, "x" an obstacle, "-" any other cell and "." nothing.
+// For example: { "world": 902, "room": 2, "monsters": [[2048, 3], [2049, 2]], "corner": [-18, -5], "ground": [".ooooo.", "o-M-M-o", "o--x--o", "o-P-P-o", ".ooooo."] }
+{
+  "rooms": [
+  ]
+}

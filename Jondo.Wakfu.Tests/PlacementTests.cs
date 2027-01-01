@@ -348,7 +348,7 @@ public sealed class PlacementTests
             (int X, int Y)[] cells = [.. placement.Players, .. placement.Monsters];
             if (cells.Distinct().Count() != cells.Length)
                 wrong.Add($"{name}: a cell twice");
-            if (placement.Players.Count < 5 || placement.Monsters.Count < 4)
+            if (placement.Players.Count < 5 || placement.Monsters.Count < 4 && area.Monsters.Count > 1)
                 wrong.Add($"{name}: too few cells");
             ILookup<(int, int), short> room = plan.Rooms[placement.Room].Cells.Keys.ToLookup(cell => (cell.X, cell.Y), cell => cell.Altitude);
             var arena = Arena.Of(placed, maps, (x, y) => plan.GatesAt(x, y).Any());

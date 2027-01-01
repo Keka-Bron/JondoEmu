@@ -75,7 +75,7 @@ public sealed partial class Fight
 
     public Fight(
         int id, Arena arena, IReadOnlyList<Challenger> attackers, IReadOnlyList<Challenger> defenders,
-        TimeProvider clock, Func<FightResult, Task> ended, Puzzle? puzzle = null, bool startsInPlace = false, Placement? placement = null)
+        TimeProvider clock, Func<FightResult, Task> ended, Puzzle? puzzle = null, bool startsInPlace = false, Placement? placement = null, RoomDraw? drawnOnce = null)
     {
         _puzzle = puzzle;
         (Id, Arena, _clock, _ended, Middle) = (id, arena, clock, ended, attackers[0].Place);
@@ -90,15 +90,36 @@ public sealed partial class Fight
             arena.Share(first, second, CellsToStart);
         else if (placement is not null && arena.Share(placement) is { } told)
             (first, second) = told;
+        else if (drawnOnce is not null && arena.Nearest(new Cell(drawnOnce.Middle.X, drawnOnce.Middle.Y, drawnOnce.Middle.Altitude)).FirstOrDefault() is { } middle)
+        {
+            _lots = Places();
+            _drawn = arena.Share(middle, middle, CellsToStart, Math.Max(attackers.Count, defenders.Count), new Random(drawnOnce.Lot));
+        }
         else
             _drawn = arena.Share(first, second, CellsToStart, Math.Max(attackers.Count, defenders.Count), _lots = Places());
+        if (_drawn && drawnOnce is { First: > 0 })
+            _itsOwn = (drawnOnce.First, [.. arena.All.Where(cell => arena.SideOf(cell) == 1).OrderBy(cell => cell.X).ThenBy(cell => cell.Y)], drawnOnce.Lot);
         Take(attackers.Skip(startsInPlace ? attackers.Count : 0).ToList(), 0, first);
-        Take(defenders.Skip(startsInPlace ? defenders.Count : 0).ToList(), 1, second, authored: placement is not null && !_drawn && puzzle is null);
+        // Who has a cell of its own takes it before the others, and keeps its place among them.
+        int leader = startsInPlace ? 0 : _itsOwn?.Breed ?? placement?.Leader ?? 0;
+        int own = leader != 0 ? defenders.ToList().FindIndex(each => each.Kind == ActorKind.Monster && each.Breed == leader) : -1;
+        if (own > 0)
+            Take([defenders[own]], 1, second, authored: placement is not null && !_drawn && puzzle is null);
+        Take(defenders.Where((_, at) => !startsInPlace && (own <= 0 || at != own)).ToList(), 1, second, authored: placement is not null && !_drawn && puzzle is null);
+        if (own > 0)
+        {
+            Fighter owner = _fighters[attackers.Count];
+            _fighters.RemoveAt(attackers.Count);
+            _fighters.Insert(attackers.Count + own, owner);
+        }
         if (!startsInPlace && puzzle is null && !_drawn && placement is { FirstMonster: > 0 })
             PlaceDefenders(placement);
         foreach (Fighter fighter in _fighters)
             fighter.Direction = Towards(fighter.Cell, _drawn ? _fighters.Where(each => each.Team != fighter.Team).MinBy(each => Arena.Distance(each.Cell, fighter.Cell))!.Cell : fighter.Team == 0 ? second : first);
     }
+
+    /// <summary>Who always stands in the same cell of those drawn for its side, and the number by which that one is drawn too.</summary>
+    private readonly (int Breed, IReadOnlyList<Cell> Cells, int Lot)? _itsOwn;
 
     // Preserve the initiative order and only reshuffle cells in this authored room.
     private void PlaceDefenders(Placement placement)
@@ -186,12 +207,32 @@ public sealed partial class Fight
     /// <summary>What puts somebody in a state of the client, with its level.</summary>
     internal Func<int, int, FightSpell>? Being { get; init; }
 
+    /// <summary>The score that it takes to beat such a boss; 0 where there is none.</summary>
+    internal long LeastScore => Contest?.Least(DungeonRun?.Stele?.Tiers ?? 0) ?? 0;
+
+    private Fighter[] Contenders => [.. _fighters.Where(f => f is { Team: 0, Summoner: null, Gone: false, Who.Kind: ActorKind.Player })];
+
+    /// <summary>What a score makes of both sides as it grows, and the boss once it is enough.</summary>
+    private void ScoreGrows(Fighter boss, long before)
+    {
+        if (Contest is not { } contest || Being is not { } being)
+            return;
+        if (Score / Contest.Step - before / Contest.Step is > 0 and var levels)
+            foreach (var (onBoss, state) in contest.Growing)
+                foreach (Fighter fighter in onBoss ? [boss] : Contenders)
+                    new SpellRun(this, being(state, (int)Math.Min(short.MaxValue, levels))).Stand(fighter);
+        if (contest.Reached != 0 && before < LeastScore && Score >= LeastScore)
+            new SpellRun(this, being(contest.Reached, 1)).Stand(boss);
+    }
+
     /// <summary>What the scene of the game's server puts on such a boss, and on those against it, as it begins.</summary>
     private void OpenContest()
     {
         if (Contest is not { } contest || Scored is not { } boss || Being is not { } being)
             return;
-        Fighter[] players = [.. _fighters.Where(f => f is { Team: 0, Summoner: null, Gone: false, Who.Kind: ActorKind.Player })];
+        Fighter[] players = Contenders;
+        if (contest.StrengthAgainst(players.Select(f => f.Who.Level).DefaultIfEmpty().Max()) is not 100 and var strength)
+            boss.Who = boss.Who with { Strength = boss.Who.Strength * strength / 100 };
         foreach (var (onBoss, state, level) in contest.Opening(players.Select(f => f.Who.Level).DefaultIfEmpty().Max(), DungeonRun?.Stele?.Tiers ?? 0, _lots))
             foreach (Fighter fighter in onBoss ? [boss] : players)
                 new SpellRun(this, being(state, level)).Stand(fighter);
@@ -264,6 +305,12 @@ public sealed partial class Fight
         Cell[] order = [.. Arena.Nearest(middle)];
         if (_drawn)
             _lots.Shuffle(order);
+        if (_itsOwn is var (breed, cells, lot) && fighter.Team == 1 && fighter.Who.Breed == breed)
+        {
+            Cell[] same = [.. cells];
+            new Random(lot).Shuffle(same);
+            order = [.. same, .. order.Except(same)];
+        }
         bool IsOwn(Cell cell) => Arena.SideOf(cell) == fighter.Team;
         Cell FreeOne() => order.Where(cell => StandingAt(cell) is null).OrderBy(cell => IsOwn(cell) ? 0 : !Arena.MayStart(cell) ? 3 : Arena.SideOf(cell) is null ? 1 : 2).First();
         if (fighter.Radius == 0)
@@ -1420,7 +1467,7 @@ public sealed partial class Fight
                 players = false;
             }
         }
-        End(players ? 0 : 1);
+        End(players && (!expired || Score >= LeastScore) ? 0 : 1);
         return true;
     }
 

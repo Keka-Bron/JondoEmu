@@ -321,7 +321,7 @@ public sealed class DungeonTests : IAsyncLifetime
         Assert.False(_server.Doors.Lets(side, [side.Character.Place, side.Character.Place with { Y = -12 }, side.Character.Place with { Y = -13 }]));
     }
 
-    /// <summary>The curse of the Soft Oak goes from its trunk to its arms and back: without them it could not be lifted. In the other rooms they come by lot.</summary>
+    /// <summary>The curse of the Soft Oak goes from its trunk to its arms and back: without them it could not be lifted. The other rooms have others.</summary>
     [Theory]
     [InlineData(202, 4874)]
     [InlineData(1454, 5800)]
@@ -332,7 +332,7 @@ public sealed class DungeonTests : IAsyncLifetime
         var areas = new Dungeons(folder, new WorldMaps(folder), Monster.All(folder), new WakfuSettings().ContentFolder).AreasOf(world);
         Assert.Equal([trunk, trunk + 1, trunk + 2], areas[^1].Monsters);
         Assert.True(areas[^1].Together);
-        Assert.All(areas.SkipLast(1), area => Assert.True(area.Monsters.Count > 1 && !area.Together));
+        Assert.All(areas.SkipLast(1), area => Assert.True(area.Monsters.Count > 1 && !area.Monsters.Contains(trunk)));
     }
 
     /// <summary>"To gain access to the next room, all players must stay alive": whoever does not manage it finds the room as it was.</summary>
@@ -384,6 +384,74 @@ public sealed class DungeonTests : IAsyncLifetime
         await client.SayAsync("NpcActionRequest", WorldChannel, new WireWriter().Long(boss.Id).Long(action).ToArray());
         await client.WaitForAsync("FightCreationEnd");
         Assert.Equal(kind, _server.Parts.Fights.Of(side)!.Scored!.Who.Breed);
+    }
+
+    /// <summary>
+    /// The end of a fight for a score: with enough of it the client is given the scene of the victory, asks for what comes after it, and gets its score and the place where that
+    /// scene leaves it. With less the fight is lost, whoever is standing, and it is told how much it takes.
+    /// </summary>
+    [Theory]
+    [InlineData(1332, 3_000_000, 2479, 21700, 21698, -40, 7)]
+    [InlineData(1332, 2_999_999, 2479, 21699, 0, 0, 0)]
+    [InlineData(1435, 3_000_000, 2666, 23513, 23514, 1, -12)]
+    [InlineData(1435, 2_999_999, 2666, 23512, 0, 0, 0)]
+    public async Task A_fight_for_a_score_ends_as_its_client_has_it(long world, int score, int scene, int moment, int after, int x, int y)
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        using FakeClient client = await EnterAsync(folder, world, competitive: false);
+        WakfuConnection side = _server.Parts.Population.Everybody().Single();
+        MonsterGroup group = Assert.Single(_server.Parts.Population.Monsters!.With(side.Character!.Place));
+        Place door = side.Character.Place;
+        await client.SayAsync("VicinityChatRequest", WorldChannel, new WireWriter().Text($".goto {world} {group.Monsters[0].Place.X + 4} {group.Monsters[0].Place.Y}").ToArray());
+        await Until(() => side.Character.Place != door);
+        await _server.Parts.Fights.AttackAsync(side, group.Monsters[0].Id);
+        await client.WaitForAsync("FightCreationEnd");
+        async Task Says(int number)
+        {
+            while (!string.Concat(System.Text.Encoding.UTF8.GetString((await client.WaitForAsync("VicinityChat")).Rest()).Where(char.IsAsciiDigit)).Contains($"{number}"))
+            {
+            }
+        }
+
+        await Says(3_000_000);
+        Fight fight = _server.Parts.Fights.Of(side)!;
+        const System.Reflection.BindingFlags inside = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+        var does = typeof(Fight).GetMethod("DoAsync", inside, [typeof(Action)])!;
+        var ends = typeof(Fight).GetMethod("End", inside)!;
+        await (Task)does.Invoke(fight, [() =>
+        {
+            fight.Hurt(fight.Fighters[0], fight.Scored!, SpellRunTests.Does(EffectKind.FireDamage, EffectTargets.Enemies, 1), score, new Happening(new HashSet<int>(), fight.Fighters[0], fight.Scored!));
+            ends.Invoke(fight, [score >= fight.LeastScore ? 0 : 1]);
+        }])!;
+        await client.WaitForAsync("FightReport");
+        await client.SayAsync("FightLeft", WorldChannel, []);
+        async Task<(int Moment, int Scene, long[] Given)> Scene()
+        {
+            WireReader told = await client.WaitForAsync("SceneMoment");
+            told.Bool();
+            return (told.Int(), told.Int(), [.. Enumerable.Range(0, told.Byte()).Select(_ => told.Long())]);
+        }
+
+        var (first, of, given) = await Scene();
+        while (first != moment)                          // those that show how it goes come before
+            (first, of, given) = await Scene();
+        Assert.Equal(scene, of);
+        if (after == 0)
+        {
+            Assert.Equal([score], given);
+            await Says(3_000_000);
+            return;
+        }
+
+        Assert.Empty(given);
+        await client.SayAsync("SceneMomentRequest", WorldChannel, new WireWriter().Int(moment).ToArray());
+        (first, of, given) = await Scene();
+        Assert.Equal((after, scene, (long)score), (first, of, given[0]));
+        await Until(() => (side.Character!.Place.X, side.Character.Place.Y) == (x, y));
+        await client.SayAsync("SceneMomentRequest", WorldChannel, new WireWriter().Int(moment).ToArray());       // once is all
+        await Task.Delay(200);
+        Assert.Single(client.Heard, each => each.Name == FakeClient.HeardAs("SceneMoment") && new WireReader(each.Body[1..]).Int() == after);
     }
 
     /// <summary>Some gates have a picture of being open, and others nothing but the bars down in all their states.</summary>

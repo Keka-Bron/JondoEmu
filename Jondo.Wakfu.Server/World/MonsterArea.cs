@@ -81,6 +81,10 @@ public sealed record MonsterArea(long World, int X, int Y, int Radius, int Group
         return all;
     }
 
+    /// <summary>What is drawn for it goes by this number, the same each time; 0 when it is drawn anew for each group.</summary>
+    [JsonIgnore]
+    public int Lot { get; init; }
+
     /// <summary>Whether its groups have at least one of each kind and three of a kind at most, as those of a leader have.</summary>
     [JsonIgnore]
     public bool Mixed { get; init; }

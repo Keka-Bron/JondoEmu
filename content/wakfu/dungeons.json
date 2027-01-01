@@ -18,7 +18,8 @@
   // Where a boss waits, when the far end of its room is not it. Rushu: in the scene of the client that brings him in (2479, 21697) he leaps down from the
   // ledge of his throne to this cell, and the fight is there; the far end of his room is that ledge, where nobody sees him.
   "stands": [
-    { "world": 1332, "x": -49, "y": 7 }
+    { "world": 1332, "x": -49, "y": 7 },
+    { "world": 1435, "x": -2, "y": -19 }
   ],
   // Wagnar's Castle: "To gain access to the next room, all players must stay alive", in the client's texts and in its scene 1349, which says it when each fight
   // begins and tells afterwards whether it was so. The Neo one has the same, which is ours.
@@ -34,25 +35,43 @@
   // no spell lays; the client's maps have one raised slab in each of the two rooms, with a trigger of the map on it, and that is where it goes.
   // The Soft Oak's spell 6666 brings the Polters out of the cells where there is an area 1391, that no spell lays either: one turn a "Rift" (1392) shows where, and
   // the next one the Polter is there. The client says nothing of where they are, so these cells are ours: about ten steps from the trunk, on its open side.
-  // Rushu's vestiges: his scene turns each mark (area 1675) into one of the sixteen (Fights/Contest.cs), and no map says where the marks are. How many is by the
-  // sixteen there are and the four that he takes every five rounds, four times; the cells are ours, spread evenly over the ground of his fight.
+  // Rushu's vestiges: his scene turns each mark (area 1675) into one of the sixteen (Fights/Contest.cs), and no map says where the marks are. They are in a drawing of
+  // his arena by a player, and so are those of Nox: his state 8969 puts the cube where there is an area 2051 and a battery on each 2050 in the first round, and the
+  // artifacts of the allies (2057 to 2067) are there for that round alone. Which one is on each cell is by its picture, the same as that of its state in the client.
   "laid": [
     { "world": 1332, "area": 1675, "x": -47, "y": 1 },
-    { "world": 1332, "area": 1675, "x": -43, "y": 1 },
-    { "world": 1332, "area": 1675, "x": -39, "y": 1 },
-    { "world": 1332, "area": 1675, "x": -35, "y": 1 },
-    { "world": 1332, "area": 1675, "x": -47, "y": 6 },
-    { "world": 1332, "area": 1675, "x": -43, "y": 6 },
-    { "world": 1332, "area": 1675, "x": -39, "y": 6 },
-    { "world": 1332, "area": 1675, "x": -35, "y": 6 },
-    { "world": 1332, "area": 1675, "x": -47, "y": 11 },
-    { "world": 1332, "area": 1675, "x": -43, "y": 11 },
-    { "world": 1332, "area": 1675, "x": -39, "y": 11 },
-    { "world": 1332, "area": 1675, "x": -35, "y": 11 },
-    { "world": 1332, "area": 1675, "x": -47, "y": 15 },
-    { "world": 1332, "area": 1675, "x": -43, "y": 15 },
-    { "world": 1332, "area": 1675, "x": -39, "y": 15 },
-    { "world": 1332, "area": 1675, "x": -35, "y": 15 },
+    { "world": 1332, "area": 1675, "x": -44, "y": 1 },
+    { "world": 1332, "area": 1675, "x": -41, "y": 2 },
+    { "world": 1332, "area": 1675, "x": -36, "y": 2 },
+    { "world": 1332, "area": 1675, "x": -49, "y": 4 },
+    { "world": 1332, "area": 1675, "x": -42, "y": 5 },
+    { "world": 1332, "area": 1675, "x": -35, "y": 5 },
+    { "world": 1332, "area": 1675, "x": -46, "y": 6 },
+    { "world": 1332, "area": 1675, "x": -46, "y": 8 },
+    { "world": 1332, "area": 1675, "x": -42, "y": 9 },
+    { "world": 1332, "area": 1675, "x": -49, "y": 10 },
+    { "world": 1332, "area": 1675, "x": -44, "y": 11 },
+    { "world": 1332, "area": 1675, "x": -46, "y": 12 },
+    { "world": 1332, "area": 1675, "x": -48, "y": 14 },
+    { "world": 1332, "area": 1675, "x": -38, "y": 14 },
+    { "world": 1332, "area": 1675, "x": -35, "y": 14 },
+    { "world": 1435, "area": 2051, "x": -2, "y": -15 }, // the cube
+    { "world": 1435, "area": 2050, "x": -6, "y": -17 }, // the batteries
+    { "world": 1435, "area": 2050, "x": -7, "y": -10 },
+    { "world": 1435, "area": 2050, "x": 2, "y": -18 },
+    { "world": 1435, "area": 2050, "x": 0, "y": -7 },
+    { "world": 1435, "area": 2050, "x": 6, "y": -12 },
+    { "world": 1435, "area": 2057, "x": 5, "y": -7 }, // Feca Amulet
+    { "world": 1435, "area": 2058, "x": 5, "y": -11 }, // Scrambler
+    { "world": 1435, "area": 2059, "x": -6, "y": -11 }, // Retardant
+    { "world": 1435, "area": 2060, "x": -4, "y": -7 }, // Temporizer
+    { "world": 1435, "area": 2061, "x": -4, "y": -12 }, // Pebble
+    { "world": 1435, "area": 2062, "x": -8, "y": -8 }, // Spanner's Wrench
+    { "world": 1435, "area": 2063, "x": -1, "y": -11 }, // Shushu Sword
+    { "world": 1435, "area": 2064, "x": 2, "y": -8 }, // Bworkana Clan Talisman
+    { "world": 1435, "area": 2065, "x": 2, "y": -14 }, // Starvannah Brush
+    { "world": 1435, "area": 2066, "x": 5, "y": -16 }, // Starvannah Talisman
+    { "world": 1435, "area": 2067, "x": -7, "y": -15 }, // Ebony Dofus
     { "world": 202, "area": 1391, "x": 0, "y": -45 },
     { "world": 202, "area": 1391, "x": 0, "y": -41 },
     { "world": 202, "area": 1391, "x": -3, "y": -39 },

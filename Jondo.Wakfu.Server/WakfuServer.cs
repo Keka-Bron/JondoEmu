@@ -173,6 +173,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
             await pets.GetOffAsync(client);
         };
         _fights.Fell = pets.FellAsync;
+        _fights.GoTo = (client, place) => world.TravelAsync(client, place);
         _scenery.More = (around, where) => _crafts.In(around, where).Concat(_ranches!.In(around, where)).Concat(_furniture!.In(around, where)).Concat(_havens!.In(around, where)).Concat(_bags!.In(around, where));
         _parties = new PartyHandler(_population, log) { Rules = settings.Rules, HealthOf = _fights.HealthOf, FightHealthOf = _fights.FightHealthOf, IsFighting = _fights.IsFighting };
         _parties.AddTo(_handlers);
@@ -510,6 +511,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
             byte[] said = body.Rest();
             await played(client, new WireReader(said));
             await prisons.PlayedAsync(client, new WireReader(said).Int());
+            await _fights.ScenePlayedAsync(client, new WireReader(said).Int());
         };
         battles.AddTo(_handlers);
         _fights.Begun = async group =>

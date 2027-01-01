@@ -12,6 +12,30 @@ public sealed record Placement(long World, int Room, bool Exact, IReadOnlyList<(
     /// <summary>Breed assigned to the first monster cell, when the room has a fixed start.</summary>
     public int FirstMonster { get; init; }
 
+    /// <summary>Where the boss of an intervention stands when it has been called, if it is known.</summary>
+    public (int X, int Y)? Meddler { get; init; }
+
+    /// <summary>
+    /// The same, with somebody who always stands in the same cell: that told for it, or else the one most in the middle of those of its side, which is ours. All the others
+    /// begin in any of them.
+    /// </summary>
+    /// <param name="big">Whether it takes more than one cell: where nobody has told its own, it is the first that has room for it (Fight.Take), which is always the same too.</param>
+    internal Placement With(int breed, bool big)
+    {
+        if (big && !IsTold && FirstMonster == 0)
+            return this with { Leader = breed };
+        if (FirstMonster != 0 || Monsters.Count == 0)
+            return this with { FirstMonster = breed, Leader = breed };
+        var own = IsTold ? Monsters[0] : Monsters.OrderBy(cell => Monsters.Sum(other => Math.Abs(other.X - cell.X) + Math.Abs(other.Y - cell.Y))).ThenBy(cell => cell).First();
+        return this with { FirstMonster = breed, Leader = breed, Monsters = [own, .. Monsters.Where(cell => cell != own)] };
+    }
+
+    /// <summary>Who takes its cell before the others.</summary>
+    internal int Leader { get; init; }
+
+    /// <summary>Whether the first of the cells of the monsters is that of the boss.</summary>
+    internal bool IsTold { get; init; }
+
     /// <summary>The lowest Y of the ground, where the picture shows it to end before the room does.</summary>
     public int? FirstRow { get; init; }
 
@@ -54,17 +78,17 @@ public sealed record Placement(long World, int Room, bool Exact, IReadOnlyList<(
 
     /// <summary>
     /// A ground drawn one row of the map after another from its corner: "o" the edge, "-" any other cell, "P" and "M" those that each side starts from, "B" the one of
-    /// the boss, "x" what is in the way and "." nothing. Neither of these two is of the ground: the client draws by itself what there is between two cells of it in a row
+    /// the boss, "I" that of the boss of an intervention, "x" what is in the way and "." nothing. Neither of these two is of the ground: the client draws by itself what there is between two cells of it in a row
     /// or a column (aJA.c), as a block, or flat where its map has only open floor.
     /// </summary>
-    private static Placement Drawn(JsonElement each, long world, int room)
+    internal static Placement Drawn(JsonElement each, long world, int room)
     {
         JsonElement corner = each.GetProperty("corner");
         var cells = each.GetProperty("ground").EnumerateArray().SelectMany((row, y) => row.GetString()!.Select((what, x) =>
             (What: what, Cell: (X: corner[0].GetInt32() + x, Y: corner[1].GetInt32() + y)))).Where(cell => cell.What is not ('.' or 'x')).ToLookup(cell => cell.What, cell => cell.Cell);
-        return new Placement(world, room, each.GetProperty("exact").GetBoolean(), [.. cells['P']], [.. cells['B'], .. cells['M']])
+        return new Placement(world, room, !each.TryGetProperty("exact", out JsonElement exact) || exact.GetBoolean(), [.. cells['P']], [.. cells['B'], .. cells['M']])
         {
-            Ground = cells.SelectMany(same => same).ToHashSet(), Edge = cells['o'].ToHashSet(),
+            IsTold = cells['B'].Any(), Ground = cells.SelectMany(same => same).ToHashSet(), Edge = cells['o'].ToHashSet(), Meddler = cells['I'].Select(cell => ((int X, int Y)?)cell).FirstOrDefault(),
         };
     }
 

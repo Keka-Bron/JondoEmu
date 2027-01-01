@@ -99,6 +99,7 @@ public sealed partial class Fight
         int taken = target.Hurt(amount, effect.Has(EffectMark.ThroughArmor));
         // The client is told the whole blow, and keeps by itself the health that cannot be taken (fju.of): so it still counts, and sets off what it does, at one.
         bool scores = target == Scored;
+        long before = Score;
         if (scores)
             (taken, Score) = (amount, Score + amount);
         if (taken > 0 && DefendingMilo && target.Alive && target.Who.Breed == 4152
@@ -109,7 +110,10 @@ public sealed partial class Fight
         if (taken > 0)
             Show(caster, target, effect, target.Alive ? taken : amount);
         if (scores)
+        {
             ShowScore();
+            ScoreGrows(target, before);
+        }
         if (!target.Alive && _patient != null && _zones.Find(z => z.Row.Id == 630 && z.Body == target) is { } barrel)
             BreakBarrel(barrel);
         else if (!target.Alive && target.Who.Kind == ActorKind.Ground)
@@ -126,6 +130,9 @@ public sealed partial class Fight
     internal void Kill(Fighter caster, Fighter target, SpellEffect effect, bool quiet = false)
     {
         if (!target.Alive || IsCryptGuardian(target) || BlocksHideoutKill(target, effect.Id) || target == _patient && effect.Id != 107114)
+            return;
+        // The ending of a boss with a score asks twice for the state of it: once to fall himself, and then, without it, to do away with the players.
+        if (target.Team == 0 && Contest is { Reached: > 0 } && Scored is { Alive: false })
             return;
         if (effect.Action == EffectAction.SendAway && StaysForIt(target))
             _gotAway.Add(target);

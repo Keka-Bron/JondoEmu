@@ -41,6 +41,12 @@ public sealed partial class FightHandler(
 
     /// <summary>Those of a fight that is over whom each client still has to let go of, once it has shown all of it.</summary>
     private readonly ConcurrentDictionary<WakfuConnection, ActorDespawn> _partings = new();
+
+    /// <summary>Who is being shown the scene of a victory, with its score, and where.</summary>
+    private readonly ConcurrentDictionary<WakfuConnection, (Contest Contest, long Score, long World)> _victories = new();
+
+    /// <summary>Puts somebody somewhere else.</summary>
+    public Func<WakfuConnection, Place, Task> GoTo { get; set; } = (_, _) => Task.CompletedTask;
     private int _lastId;
 
     /// <summary>Who fights and with what; without a client's folder there are no fights.</summary>
@@ -264,6 +270,7 @@ public sealed partial class FightHandler(
         _larvaHelp.TryRemove(client, out _);
         _partings.TryRemove(client, out _);
         _gains.TryRemove(client, out _);
+        _victories.TryRemove(client, out _);
     }
 
     /// <summary>It neither looks at the fights of others nor waits for an answer any more.</summary>
@@ -327,6 +334,29 @@ public sealed partial class FightHandler(
         int health = HealthOf(client);
         await client.SendAsync(new HealthNow(character.Id, health, health));
         await HealHeroes(client);
+    }
+
+    /// <summary>How such a fight has ended: with its scene when it is won, and with why it is lost when it is for the score.</summary>
+    private async Task TellScoreAsync(WakfuConnection client, Fight fight, Contest contest, long score, bool won)
+    {
+        bool seen = won && contest.Victory != 0;
+        if (seen)
+            _victories[client] = (contest, score, client.Character?.Place.World ?? 0);
+        await TellAfterwardsAsync(client, seen ? new SceneMoment(contest.Scene, contest.Victory) : new SceneMoment(contest.Scene, contest.Ends, score));
+        if (!won && score < fight.LeastScore)
+            await TellAfterwardsAsync(client, StaffCommands.Line(Texts.ScoreMissed(client.Language, fight.LeastScore, score)));
+    }
+
+    /// <summary>The client has played the scene of a victory: it puts the score on the sheet, and its player is where the scene has left it.</summary>
+    internal async Task ScenePlayedAsync(WakfuConnection client, int moment)
+    {
+        if (!_victories.TryGetValue(client, out var won) || won.Contest.Victory != moment || !_victories.TryRemove(client, out _) || client.Character is not { } character)
+            return;
+        // The door of Rushu's room is asked for too, and is open for whoever has beaten him.
+        await client.SendAsync(new SceneMoment(won.Contest.Scene, won.Contest.AfterVictory, won.Score, 1, 1));
+        var (x, y, altitude) = won.Contest.LeftAt;
+        if (character.Place.World == won.World && !IsFighting(client))
+            await GoTo(client, character.Place with { X = x, Y = y, Altitude = altitude });
     }
 
     private Task In(WakfuConnection client, Func<Fight, Task> what) =>
@@ -434,9 +464,12 @@ public sealed partial class FightHandler(
 
         // A room of a dungeon has one ground, and whoever attacks from any side of it goes there; where the cells of the game are known, to those.
         Placement? placement = null;
+        RoomDraw? drawnOnce = null;
         if (starts is null && monsters.Dungeons?.FieldOf(group.Area, shut, taken) is { } own && own.Count >= LeastGround + group.Monsters.Count)
         {
             (arena, placement) = (own, group.Area.Placement);
+            if (placement is null && group.Area is { Lot: not 0, Field: var (at, _, _) } room)
+                drawnOnce = new RoomDraw(room.Lot, at, room.Boss != 0 ? room.Boss : room.Leader);
             arena.Rooms = walks.Rooms;
         }
 
@@ -499,7 +532,7 @@ public sealed partial class FightHandler(
         await BeginAsync(new Fight(
             Interlocked.Increment(ref _lastId), arena, [challengers.With(challengers.Of(character, client, client.Builds), group.Ordeal.OwnStates ?? []) is var me ? me with { Place = At(me.Place, 0) } : me, .. friends],
             [.. challengers.Of(group, run).OrderByDescending(monster => monster.Id == target).Select((monster, which) => challengers.With(monster, group.Ordeal.States ?? []) with { Place = At(monster.Place, which + 1) })],
-            clock, EndAsync, startsInPlace: starts is not null, placement: placement)
+            clock, EndAsync, startsInPlace: starts is not null, placement: placement, drawnOnce: drawnOnce)
             { Log = log, Elsewhere = Ask, Bonuses = challengers.SpeedBonuses, BonusOf = challengers.SpeedBonus,
                 NestLesson = group.Area is { World: 728, Staged: true } && attacked.Kind.Id == Fight.NannyLarva ? challengers.NestLesson : null,
                 Against = group, StartedBy = group.After is null ? client : null, Border = challengers.BorderOf(group, edge), Growing = () => GrowingAt(attacked.Place), Laid = challengers.LaidIn(group), DungeonRun = run, Being = challengers.BeingIn, Challenges = challengers.Challenges, Watch = WatchOf(group) });
@@ -642,6 +675,9 @@ public sealed partial class FightHandler(
         await fight.StartAsync();
         if (fight.Against is { } against)
             await Begun(against);
+        if (fight.LeastScore is > 0 and var least)
+            foreach (WakfuConnection client in fight.Fighters.Select(fighter => fighter.Who.Client).OfType<WakfuConnection>().Distinct().ToList())
+                await StaffCommands.SayAsync(client, Texts.ScoreNeeded(client.Language, least));
         _going[fight.Id] = fight;
         foreach (WakfuConnection client in around)
             await LookAsync(client);
@@ -979,7 +1015,7 @@ public sealed partial class FightHandler(
             _fights.TryRemove(client, out _);
             await SayGoneAsync(client, report, fight);
             if (fight is { Contest: { } contest, Score: var score })
-                await TellAfterwardsAsync(client, new SceneMoment(contest.Scene, contest.Ends, score));
+                await TellScoreAsync(client, fight, contest, score, winner == 0);
         }
 
         await JudgeAsync(fight, winner);

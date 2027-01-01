@@ -74,8 +74,51 @@ public sealed class ContestTests
         clock.Advance(Fight.PlacementTime);
         FightResult result = await clock.UntilAsync(ends, TimeSpan.FromSeconds(1)).WaitAsync(TimeSpan.FromSeconds(60));
         Assert.Equal(kinds, found);
-        Assert.Equal((20, 1L), (result.Rounds, result.Winners.Select(each => each.Id).SingleOrDefault()));
-        Assert.Equal([8, 12, 16], carried);                 // those he has now and those he has had
+        Assert.Equal(21, result.Rounds);
+        Assert.Equal([8, 12, 16, 16], carried);                 // those he has now and those he has had
+    }
+
+    /// <summary>
+    /// The cube of Nox and its five batteries come where their marks are as the first round begins, each of the eleven artifacts of the allies is there for that round alone, and
+    /// whoever goes on to one has it.
+    /// </summary>
+    [Fact]
+    public async Task Nox_has_his_cube_and_the_allies_their_artifacts()
+    {
+        const int cube = 5786, battery = 5783, sword = 2063, hasSword = 9002, shocks = 8973;    // by it the client knows how to draw a battery
+        if (MapTests.Client is null)
+            return;
+        Fight fight = null!;
+        List<(int Round, int[] Ground, int Cubes, int Batteries, bool Sword)> seen = [];
+        void Hear(IToClient what)
+        {
+            if (what is FighterTurnStart && seen.Count < 1 || what is FightRound { Round: 3 })
+                seen.Add((fight.Round, [.. fight.Zones.Select(zone => zone.Row.Id).Where(id => id is >= 2057 and <= 2067).Order()],
+                    fight.Fighters.Count(each => each.Who.Breed == cube), fight.Fighters.Count(each => each.Who.Breed == battery && each.InState(shocks) is not null), fight.Fighters[0].InState(hasSword) is not null));
+        }
+        (fight, _, _, var clock) = Against(Hear, Nox, null, Player(1, 245) with { Place = new Place(1, 30, 30, 0) });
+        await fight.StartAsync();
+        clock.Advance(Fight.PlacementTime);
+        for (int i = 0; i < 300 && seen.Count < 2; i++)
+            clock.Advance(TimeSpan.FromSeconds(1));
+        Assert.Equal(Enumerable.Range(2057, 11), seen[0].Ground);
+        Assert.Equal((1, 1, 5), (seen[0].Round, seen[0].Cubes, seen[0].Batteries));
+        Assert.Equal((3, 1, 5), (seen[1].Round, seen[1].Cubes, seen[1].Batteries));
+        Assert.Empty(seen[1].Ground);
+
+        bool has = false;
+        void Goes(IToClient what)
+        {
+            has |= what is FighterTurnEnd && fight.Fighters[0].InState(hasSword) is not null;
+            if (what is FighterTurnReady && fight.Round == 1)
+                fight.Fighters[0].Cell = fight.Zones.First(zone => zone.Row.Id == sword).Cell;
+        }
+        (fight, _, _, clock) = Against(Goes, Nox, null, Player(1, 245) with { Place = new Place(1, 30, 30, 0) });
+        await fight.StartAsync();
+        clock.Advance(Fight.PlacementTime);
+        for (int i = 0; i < 150 && !has; i++)
+            clock.Advance(TimeSpan.FromSeconds(1));
+        Assert.True(has);
     }
 
     [Theory]
@@ -108,29 +151,101 @@ public sealed class ContestTests
         Assert.Equal((scene, fight.Score), (last.Scene, last.Given[at]));
     }
 
+    /// <summary>Who is still standing has won against Ogrest. Rushu and Nox end it themselves in their last round, by the effects that the client has of them: for who has the score.</summary>
     [Theory]
-    [InlineData(Ogrest, 20)]
-    [InlineData(Rushu, 20)]
-    [InlineData(Nox, 10)]
-    public async Task Whoever_is_standing_after_the_last_round_has_won(int dungeon, int rounds)
+    [InlineData(Ogrest, 20, 0, true)]
+    [InlineData(Rushu, 21, 2_999_999, false)]
+    [InlineData(Rushu, 21, 3_000_000, true)]
+    [InlineData(Nox, 11, 2_999_999, false)]
+    [InlineData(Nox, 11, 3_000_000, true)]
+    [InlineData(Nox, 13, 3_999_999, false, 2)]
+    [InlineData(Nox, 13, 4_000_000, true, 2)]
+    public async Task Whoever_is_standing_after_the_last_round_has_won_with_the_score(int dungeon, int rounds, int score, bool won, int steps = 0)
     {
         const int spared = 1255;                         // as Ogrest begins his last turn he does away with whoever is not on one of these cells
         if (MapTests.Client is null)
             return;
         Fight fight = null!;
+        Contest contest = Contest.Of(dungeon)!;
+        bool reached = false;
         List<IToClient> told = [];
         void Hear(IToClient what)
         {
             told.Add(what);
             if (what is FightRound { Round: 20 } && fight.Zones.FirstOrDefault(zone => zone.Row.Id == spared) is { } safe)
                 fight.Fighters[0].Cell = safe.Cell;
+            if (what is FightRound { Round: 2 } && score > 0)
+            {
+                Strike(fight, score);
+                reached = fight.Scored!.InState(contest.Reached) is not null;
+            }
         }
-        (fight, _, var ends, var clock) = Against(Hear, dungeon, null, Player(1, 245) with { Kind = ActorKind.Monster, Breed = 17 });
+        (fight, _, var ends, var clock) = Against(Hear, dungeon, new AwakeStele(40, [], []) { Tiers = steps },
+            dungeon == Rushu ? Player(1, 245) : Player(1, 245) with { Kind = ActorKind.Monster, Breed = 17 });      // nobody moves it, and the others do away with a player who stays
         await fight.StartAsync();
         clock.Advance(Fight.PlacementTime);
+        Fighter boss = fight.Scored!;
         FightResult result = await clock.UntilAsync(ends, TimeSpan.FromSeconds(1)).WaitAsync(TimeSpan.FromSeconds(60));
-        Assert.Equal((rounds, 1L), (result.Rounds, Assert.Single(result.Winners).Id));
-        Assert.Contains(told.OfType<SceneMoment>(), each => each.Moment == Contest.Of(dungeon)!.Shows);
+        Assert.Equal((rounds, won), (result.Rounds, result.Winners.Any(each => each.Id == 1)));
+        Assert.Equal(won && contest.Reached != 0, reached);
+        if (dungeon == Rushu)
+            Assert.Equal(!reached, boss.Alive);          // then it is he who falls
+        Assert.Contains(told.OfType<SceneMoment>(), each => each.Moment == contest.Shows);
+    }
+
+    /// <summary>The last thing that the client has them do: away with the players, or with the boss himself and all of his once the score has been reached.</summary>
+    [Theory]
+    [InlineData(Rushu, 324490, false)]
+    [InlineData(Rushu, 324490, true)]
+    [InlineData(Nox, 402279, false)]
+    [InlineData(Nox, 402279, true)]
+    public void They_end_it_themselves(int dungeon, int ending, bool reached)
+    {
+        if (MapTests.Client is null)
+            return;
+        var (fight, _, _, _) = Against(dungeon, Player(1, 245), Player(2, 245));
+        Fighter boss = fight.Scored!;
+        foreach (FightSpell passive in boss.Who.Passives)
+            new SpellRun(fight, passive).Stand(boss);
+        Strike(fight, reached ? 3_000_000 : 2_999_999);
+        var rules = boss.Who.Passives.Select(passive => passive with { Effects = [.. new[] { passive.EffectOf(ending) }.OfType<SpellEffect>()] }).First(passive => passive.Effects.Count > 0);
+        new SpellRun(fight, rules).Go(boss, boss.Cell);
+        Assert.Equal((!reached, reached, reached), (boss.Alive, fight.Fighters[0].Alive, fight.Fighters[1].Alive));
+    }
+
+    private static void Strike(Fight fight, int amount)
+    {
+        SpellEffect blow = Does(EffectKind.FireDamage, EffectTargets.Enemies, 1);
+        (Fighter me, Fighter boss) = (fight.Fighters[0], fight.Scored!);
+        fight.Hurt(me, boss, blow, amount, new Happening(new HashSet<int>(), me, boss) { Effect = blow });
+    }
+
+    /// <summary>A hundredth more of what Ogrest and Rushu do, and half a hundredth of what the players find, for every 50,000 of score; for Nox only what they find, as in the client.</summary>
+    [Theory]
+    [InlineData(Ogrest, true)]
+    [InlineData(Rushu, true)]
+    [InlineData(Nox, false)]
+    public void Both_sides_grow_with_the_score(int dungeon, bool hardens)
+    {
+        if (MapTests.Client is null)
+            return;
+        var (fight, _, _, _) = Against(dungeon, Player(1, 186), Player(2, 186));
+        Fighter boss = fight.Scored!;
+        int before = boss.Stat(FighterStat.DamageInflicted);
+        void Are(int levels)
+        {
+            Assert.Equal(hardens ? levels : 0, boss.Stat(FighterStat.DamageInflicted) - before);
+            Assert.All(fight.Fighters.Take(2), player => Assert.Equal(levels / 2, player.Stat(FighterStat.DropRate)));
+        }
+
+        Strike(fight, 49_999);
+        Are(0);
+        Strike(fight, 1);
+        Are(1);
+        Strike(fight, 249_000);                          // five steps at once
+        Are(5);
+        Strike(fight, 9_701_000);
+        Are(200);                                        // ten million: twice what they would find
     }
 
     /// <summary>What a player says of Ogrest, a fifth more for each bracket of levels over that of his place, by the states that the client has for it.</summary>
@@ -144,7 +259,7 @@ public sealed class ContestTests
     [InlineData(Ogrest, 231, 60)]
     [InlineData(Ogrest, 245, 60)]
     [InlineData(Rushu, 230, 0)]
-    [InlineData(Rushu, 245, 20)]
+    [InlineData(Rushu, 245, 0)]
     [InlineData(Nox, 245, 0)]
     public void They_hit_harder_and_leave_more_the_higher_the_level_of_the_highest(int dungeon, int level, int more)
     {
@@ -159,11 +274,27 @@ public sealed class ContestTests
         Assert.Equal(dungeon == Ogrest ? 1 : 0, boss.Lasting.Count(each => each.State is { Id: >= 5003 and <= 5008 }));
     }
 
+    /// <summary>All that Rushu does is a fifth more against who is over the level of his place, apart from his "damage inflicted": by a player.</summary>
+    [Theory]
+    [InlineData(Rushu, 230, 100)]
+    [InlineData(Rushu, 231, 120)]
+    [InlineData(Rushu, 245, 120)]
+    [InlineData(Ogrest, 245, 100)]
+    [InlineData(Nox, 245, 100)]
+    public void Rushu_is_stronger_against_the_highest(int dungeon, int level, int strength)
+    {
+        if (MapTests.Client is null)
+            return;
+        var (fight, _, _, _) = Against(dungeon, Player(1, 186), Player(2, level));
+        typeof(Fight).GetMethod("OpenContest", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.Invoke(fight, null);
+        Assert.Equal(strength, fight.Scored!.Who.Strength);
+    }
+
     /// <summary>Each step of his stele is a round more against Nox: its state goes up to ten.</summary>
     [Theory]
-    [InlineData(0, 10)]
-    [InlineData(3, 13)]
-    [InlineData(10, 20)]
+    [InlineData(0, 11)]
+    [InlineData(3, 14)]
+    [InlineData(10, 21)]
     public void The_stele_of_Nox_makes_the_fight_longer(int steps, int rounds)
     {
         if (MapTests.Client is null)

@@ -36,6 +36,7 @@ public sealed class Dungeons
     private readonly ConcurrentDictionary<long, IReadOnlyList<MonsterArea>> _areas = new();
     private readonly IReadOnlyDictionary<long, IReadOnlyList<(int X, int Y)>> _gaps;
     private readonly ILookup<long, Placement> _placements;
+    private readonly IReadOnlyDictionary<(long World, int Room), ToldRoom> _rooms;
 
     /// <param name="contentFolder">Where what the client's maps do not close is said.</param>
     public Dungeons(string clientFolder, WorldMaps maps, IReadOnlyDictionary<int, Monster> kinds, string? contentFolder = null)
@@ -45,6 +46,7 @@ public sealed class Dungeons
         Rooms told = Told(contentFolder);
         _companies = (told.Groups ?? []).Concat(told.Drawn ?? []).ToDictionary(company => company.World);
         _placements = Placement.Load(contentFolder);
+        _rooms = ToldRoom.Load(contentFolder);
         _vows = (told.AllAlive ?? []).ToDictionary(vow => vow.World);
         _laid = (told.Laid ?? []).ToLookup(thing => thing.World);
         _stands = (told.Stands ?? []).ToDictionary(standing => standing.World);
@@ -216,6 +218,7 @@ public sealed class Dungeons
         Company? company = _companies.GetValueOrDefault(world) is { } known && known.Rooms.Count == plan.Rooms.Sum(room => room.Groups) ? known : null;
         MonsterArea With(MonsterArea area, IReadOnlyList<int> kinds, int size) =>
             size == 0 ? area with { Monsters = kinds, Together = true } : area with { Monsters = kinds, Mixed = true, Smallest = size, Biggest = size };
+        int groups = plan.Rooms.Sum(room => room.Groups);
         foreach (DungeonRoom room in plan.Rooms.Where(room => room.Groups > 0))
         {
             List<Place> spots = SpotsIn(plan, room, room.Id == plan.Last);
@@ -227,9 +230,10 @@ public sealed class Dungeons
                     continue;
                 Place spot = last ? _stands.GetValueOrDefault(world) is { } told && CellNear(room, (told.X, told.Y)) is { } stand ? stand : spots[^1] : spots[at % spots.Count];
                 // Where the game's cells are known, the group stands among those of the monsters.
-                Placement? placement = placed.Length == 0 ? null : last ? placed[^1] : placed[at % placed.Length];
+                ToldRoom? its = _rooms.GetValueOrDefault((world, last ? groups : areas.Count(area => area.Boss == 0) + 1));
+                Placement? placement = its?.Cells is { } seen ? seen with { Room = room.Id } : placed.Length == 0 ? null : last ? placed[^1] : placed[at % placed.Length];
                 if (placement is not null && CellNear(room, placement.Middle) is { } start && CellNear(room, Placement.MiddleOf(placement.Monsters)) is { } among)
-                    (spot, placement) = (among, placement with { Start = start });
+                    (spot, placement) = (among, (last ? placement.With(boss, IsBig(boss)) : placement) with { Start = start });
                 else
                     placement = null;
                 areas.Add(new MonsterArea(world, spot.X, spot.Y, 2, 1, others.Length > 0 ? others : [boss])
@@ -243,6 +247,9 @@ public sealed class Dungeons
                 });
                 if (company is not null && (last ? company.Rooms[^1] : company.Rooms[areas.Count(area => area.Boss == 0) - 1]) is { Count: > 0 } members)
                     areas[^1] = With(areas[^1], members, company.Size == 0 ? 0 : company.Size + (last ? 1 : 0));
+                if (its is { Monsters.Count: > 0 })
+                    areas[^1] = With(areas[^1], its.Monsters, 0);
+                areas[^1] = areas[^1] with { Lot = LotOf(world, room.Id, at) };
             }
         }
 
@@ -253,7 +260,50 @@ public sealed class Dungeons
             })];
         if (dungeon == Bovis)
             return [.. areas.Select(BovisGroup)];
-        return [.. areas.OrderBy(area => area.Boss != 0)];
+        return [.. Settled(areas, others, world).OrderBy(area => area.Boss != 0)];
+    }
+
+    private bool IsBig(int kind) => _kinds.GetValueOrDefault(kind)?.Radius > 0;
+
+    /// <summary>The number that what is drawn for a room goes by: always the same one, whoever comes and whatever is known of the others.</summary>
+    private static int LotOf(long world, int room, int at) => unchecked((int)(world * 1_000_003 + room * 131 + at));
+
+    /// <summary>
+    /// Who waits in a room is the same in every run, as players tell of the game. Where nobody has told who it is, it is drawn once for the room: ours, until somebody tells it
+    /// (<c>rooms.json</c>). All the kinds of the dungeon are in some room of it, or some would never be met: where they are too many, the smallest groups are bigger. Whoever is
+    /// as much as a boss is met once, and with the boss.
+    /// </summary>
+    private IEnumerable<MonsterArea> Settled(List<MonsterArea> areas, int[] others, long world)
+    {
+        int First(MonsterArea area) => area.Boss != 0 ? 1 : 0;
+        int[] sizes = [.. areas.Select(area => area.SizeFor(new Random(area.Lot)))];
+        for (int left = others.Length - sizes.Sum() + areas.Sum(First); areas.Count > 0 && left > 0; left--)
+            sizes[Array.IndexOf(sizes, sizes.Min())]++;
+        List<int>[] dealt = [.. areas.Select(_ => new List<int>())];
+        bool Leads(int kind) => _kinds[kind].Rank is MonsterRank.Boss or MonsterRank.UltimateBoss;
+        int[] kinds = [.. others.Where(kind => !Leads(kind))], leading = [.. others.Where(Leads)];
+        new Random(LotOf(world, 0, 0)).Shuffle(kinds);
+        if (areas.FindIndex(area => area.Boss != 0) is >= 0 and var his)
+            dealt[his].AddRange(leading.Take(sizes[his] - 1));
+        int next = 0;
+        foreach (int kind in areas.Count == 0 ? [] : kinds)
+            for (int tried = 0; tried < areas.Count; tried++)
+                if (next++ % areas.Count is var at && dealt[at].Count < sizes[at] - First(areas[at]))
+                {
+                    dealt[at].Add(kind);
+                    break;
+                }
+
+        return areas.Select((area, at) =>
+        {
+            if (area.Together || area.Mixed)
+                return area;
+            if (others.Length == 0)
+                return area.Boss != 0 ? area with { Monsters = [area.Boss], Together = true } : area;
+            List<int> own = [.. area.Boss != 0 ? new[] { area.Boss } : [], .. dealt[at]];
+            own.AddRange(MonsterArea.Following([.. kinds.Except(dealt[at]).Order().DefaultIfEmpty(kinds.FirstOrDefault(others[0]))], sizes[at] - own.Count, new Random(area.Lot)));
+            return area with { Monsters = own, Together = true };
+        });
     }
 
     /// <summary>
@@ -264,7 +314,7 @@ public sealed class Dungeons
     {
         int room = plan.RoomOf(at);
         if (AreasOf(area.World).LastOrDefault(each => each.Room == room) is { Field: not null } own)
-            return area with { Field = own.Field, Placement = own.Placement };
+            return area with { Field = own.Field, Placement = area.Leader != 0 ? own.Placement?.With(area.Leader, IsBig(area.Leader)) : own.Placement, Lot = own.Lot };
         return plan.Rooms.FirstOrDefault(each => each.Id == room) is { } empty ? area with { Field = FieldIn(plan, empty, at, null) } : area;
     }
 
@@ -300,7 +350,8 @@ public sealed class Dungeons
     /// <param name="shut">What else is closed there.</param>
     internal Arena? FieldOf(MonsterArea area, Func<int, int, bool>? shut = null, Func<Cell, bool>? taken = null) =>
         area.Field is not var (start, x, y) || PlanOf(area.World) is not { } plan ? null
-            : area.Placement is { World: 1087 } or { Ground: not null } ? Arena.Of(area.Placement, _maps, (cx, cy) => plan.GatesAt(cx, cy).Any() || shut?.Invoke(cx, cy) == true, taken)
+            : area.Placement is { World: 1087 } or { Ground: not null } ? Arena.Of(area.Placement, _maps, (cx, cy) => plan.GatesAt(cx, cy).Any() || shut?.Invoke(cx, cy) == true,
+                taken is null ? null : cell => !area.Laid.Any(thing => (thing.X, thing.Y) == (cell.X, cell.Y)) && taken(cell))       // the cube of Nox comes where his stele is
             : new Arena(start, _maps, centre: (x, y), shut: (cx, cy) => plan.GatesAt(cx, cy).Any() || shut?.Invoke(cx, cy) == true, taken: taken) { PreferInteriorStarts = area.Placement is null };
 
     /// <summary>
