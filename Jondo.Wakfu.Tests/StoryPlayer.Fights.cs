@@ -430,6 +430,47 @@ internal sealed partial class StoryPlayer
         }
         List<Fighter> foes = [.. fight.Fighters.Where(each => each.Team != me.Team && each.Alive && each.CarriedBy is null).OrderBy(each => _inVain.GetValueOrDefault((fight.Id, each.Id))).ThenBy(each => Arena.Distance(me.Cell, each.Cell))]; // first those that can be hurt
         FightSpell[] spells = [.. me.Castable.Where(spell => spell.Hurts && !spell.IsItem).OrderByDescending(spell => spell.Power)];
+        // Quarantine: break only one adjacent cask each round and let the patient drink.
+        if (fight.Arena.World == 720 && foes.FirstOrDefault(f => f.Who.Breed == 2803) is { } patient)
+        {
+            async Task Lure()
+            {
+                var barrels = fight.Zones.Where(z => z.Row.Id == 630).Select(z => z.Cell).ToArray();
+                if (me.MovementPoints <= 0 || barrels.Length == 0) return;
+                var route = Ways(fight, me.Cell, me.MovementPoints, fight.IsFree).Values
+                    .MinBy(path => (barrels.Sum(b => Arena.Distance(b, path[^1])), path.Count));
+                if (route is { Count: > 1 }) await WalkAsync(me, route);
+            }
+            var casks = fight.Zones.Where(z => z.Row.Id == 630 && Math.Abs(z.Cell.X - patient.Cell.X) <= 1
+                && Math.Abs(z.Cell.Y - patient.Cell.Y) <= 1).Select(z => z.Cell).ToArray();
+            if (casks.Length == 0)
+            {
+                await Lure();
+                return false;
+            }
+            foreach (var target in casks.OrderBy(c => Arena.Distance(c, me.Cell)))
+                foreach (var hit in spells)
+                    if (!useless.Contains((hit.Uid, target)) && fight.CanCast(me, hit, me.Cell, target))
+                    {
+                        int level = patient.InState(2365)?.Level ?? 0;
+                        await SayAsync("FightSpellCastRequest", At(new WireWriter().Long(me.Id).Long(hit.Uid), target));
+                        await PingAsync();
+                        useless.Add((hit.Uid, target));
+                        if (!patient.Alive) return false;
+                        if ((patient.InState(2365)?.Level ?? 0) == level) return true;
+                        await Lure();
+                        return false;
+                    }
+            if (me.MovementPoints <= 0) return false;
+            var step = Ways(fight, me.Cell, me.MovementPoints, fight.IsFree).Values
+                .Where(path => path.Count > 1 && casks.Any(c => spells.Any(hit =>
+                    !useless.Contains((hit.Uid, c)) && fight.CanCast(me, hit, path[^1], c))))
+                .MinBy(path => path.Count);
+            if (step is null) return false;
+            var start = me.Cell;
+            await WalkAsync(me, step);
+            return me.Cell != start;
+        }
         // Crypt state 3338 negates non-melee hits. Its guardian plants (3339) cannot be damaged.
         if (fight.Arena.World == 889 && foes.FirstOrDefault(f => f.Who.Breed == 3511) is { } summoner)
         {

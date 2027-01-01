@@ -42,6 +42,8 @@ The assisted 2161 replay in world 889 approaches the summoner (3511) within two 
 
 ## Astrub nest
 
+For 1641 the replay lures the infected Bwork back among the barrels in world 720 and attacks adjacent barrels until the third drink. Check for completion 1641 with an empty skip list. The replay still uses staff travel and boosted strength.
+
 For 2162 the replay selects an available starting cell near the Nanny Larva. The boss fight retains its six AP. The character takes a charge from the barrel (4622), lines up with a trap, tenderizes the larva (4535), arms it (4623) and pushes it (4624). A trap can trigger on either cell of the push. The replay still uses staff travel and boosted damage in the approach fights. Check the skip list alongside the completion receipt, since a skipped fight can still produce that receipt.
 
 ## Forgotten Lair
