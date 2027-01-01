@@ -14,7 +14,7 @@ if (!$ReportOnly) {
     $env:JONDO_PLAY_REPORT = $folder
     $env:JONDO_DUNGEON_REPORT = Join-Path $folder 'rooms.ndjson'
     $env:JONDO_PLAY_STORIES = 'catalogue'
-    $filter = 'FullyQualifiedName~StoryPlay|FullyQualifiedName~JourneyTests|FullyQualifiedName~DungeonSweepTests|FullyQualifiedName~PlacementTests|FullyQualifiedName~MonsterTests|FullyQualifiedName~Hunters_assign_one_target'
+    $filter = 'FullyQualifiedName~StoryPlay|FullyQualifiedName~JourneyTests|FullyQualifiedName~DungeonSweepTests|FullyQualifiedName~PlacementTests|FullyQualifiedName~MonsterTests|FullyQualifiedName~Hunters_assign_one_target|FullyQualifiedName~Mineral_Tower_clears|FullyQualifiedName~The_Giant_Moon|FullyQualifiedName~CommunityTests'
     dotnet test "$PSScriptRoot/Jondo.Wakfu.Tests.csproj" --configuration Release -m:1 --disable-build-servers -p:NuGetAudit=false --filter $filter --results-directory $folder --logger "trx;LogFileName=tests.trx"
     if ($LASTEXITCODE -ne 0) { throw 'Test failure. Inspect logs before publishing.' }
 }
@@ -50,6 +50,27 @@ $cases = @($rooms | Where-Object { $_.data.status -in 'deployed','review' })
 if (!$cases.Count) { throw 'No deployment results' }
 $keys = @($cases | ForEach-Object { "$($_.Id)/$($_.data.Room)/$($_.data.Order)/$($_.data.level)" } | Sort-Object -Unique)
 if ($keys.Count -ne $cases.Count) { throw 'Duplicate room and difficulty' }
+# Older report directories only contain deployments. Never infer AI coverage for those.
+$probes = $null
+if ($cases[0].data.levels -or !$ReportOnly) {
+    $expected = [Collections.Generic.HashSet[string]]::new()
+    foreach ($case in $cases) {
+        $row = $case.data
+        $prefix = "$($case.Id)/$($row.Room)/$($row.Order)"
+        if ($row.levels -eq 1) { [void]$expected.Add("$prefix/2") }
+        elseif ($row.levels -gt 1) {
+            foreach ($level in 1..$row.levels) { [void]$expected.Add("$prefix/$level") }
+        } else { throw "Missing difficulty count for $prefix" }
+    }
+    if (!$expected.SetEquals([string[]]$keys)) { throw 'Incomplete Stasis range' }
+    $probes = @(Get-Content -LiteralPath "$folder/rooms.turns.ndjson" | ForEach-Object {
+        $turn = ConvertFrom-Json -InputObject $_
+        $key = "$($turn.Id)/$($turn.Room)/$($turn.Order)/$($turn.level)"
+        if (!$expected.Remove($key)) { throw "Unexpected or duplicate AI probe $key" }
+        $turn
+    })
+    if ($expected.Count) { throw "Missing $($expected.Count) AI probes" }
+}
 $issues = @($rooms | Where-Object { $_.data.status -ne 'deployed' } | ForEach-Object {
     [pscustomobject]@{Dungeon=$_.Id; World=$_.world; Room=$_.data.Room; Order=$_.data.Order; Stasis=$_.data.level; Status=$_.data.status; Reason=$_.data.issues -join ', '}
 })
@@ -68,6 +89,13 @@ $summary = [ordered]@{
     Deployments=$cases.Count
     ToReview=@($issues | Where-Object Status -eq 'review').Count
     OtherRecords=$rooms.Count-$cases.Count
+}
+if ($null -ne $probes) {
+    $summary.AiProbes = $probes.Count
+    $summary.AiPlayed = @($probes | Where-Object played).Count
+    $summary.AiBossPlayed = @($probes | Where-Object { $_.played -and $_.boss }).Count
+    $summary.AiOutside = @($probes | Where-Object outside).Count
+    $summary.AiNoMoveNetApOrDamage = @($probes | Where-Object { $_.played -and !$_.moved -and !$_.spent -and !$_.hurt }).Count
 }
 $summary | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath "$folder/summary.json"
 [pscustomobject]$summary
