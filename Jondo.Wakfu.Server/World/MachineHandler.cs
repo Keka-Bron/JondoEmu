@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using Jondo.Wakfu.Protocol;
 using Jondo.Wakfu.Protocol.Messages;
 using Jondo.Wakfu.Server.Characters;
+using Jondo.Wakfu.Server.Crafts;
 using Jondo.Wakfu.Server.Data;
 using Jondo.Wakfu.Server.Fights;
 using Jondo.Wakfu.Server.Items;
@@ -188,6 +189,7 @@ public sealed class MachineHandler(ItemHandler items, QuestHandler quests, Trave
     /// <param name="slowly">Its client waits to be told that it may.</param>
     public async Task StandAsync(WakfuConnection client, bool slowly = false)
     {
+        _drawing.TryRemove(client, out _);
         if (!_seated.TryRemove(client, out var seated))
             return;
         await ChangeAsync(seated.Here, seated.Seat, seated.Seat.State, 0);
@@ -208,21 +210,53 @@ public sealed class MachineHandler(ItemHandler items, QuestHandler quests, Trave
         [53] = Pebbles, [57] = 7353, [260] = 16071, [314] = 17832, [318] = 18247, [360] = 14539, [364] = 28966,
     };
 
-    private const int Water = 2340, Buckets = 5, Pebbles = 8202;
+    /// <summary>How much water comes at a time is in the client too, in a list that has nothing else (2508).</summary>
+    private const int Water = 2340, Buckets = 100, Pebbles = 8202;
 
     /// <summary>Told of whoever has broken a rock of a prison.</summary>
     public Func<WakfuConnection, Task> Broke { get; set; } = _ => Task.CompletedTask;
 
+    /// <summary>What each one is taking something out of, and from when on it may have it.</summary>
+    private readonly ConcurrentDictionary<WakfuConnection, (WorldElement From, DateTimeOffset Over)> _drawing = [];
+
+    /// <summary>The chest that something is, if somebody may open it now.</summary>
+    private LootChest? ChestFor(WakfuConnection client, WorldElement element) =>
+        client is { Character: { } character, Account: { } account, Belongings: { } belongings } && int.TryParse(element.Parameter, out int id) && _chests.GetValueOrDefault(id) is { } chest
+            && StateOf(element, character.Place) == element.State && quests.QuestionsOf(client)?.Holds(chest.When) != false
+            && (chest.Item == 0 || belongings.Count(chest.Item) >= chest.Quantity) && (chest.Kamas <= 0 || items.Kamas(account.Id) >= chest.Kamas) ? chest : null;
+
+    /// <summary>Somebody begins to open one, or to draw from it: it has what is in it once it has been busy for as long as the client says.</summary>
     private async Task OpenAsync(WakfuConnection client, WorldElement element)
     {
-        if (client is not { Character: { } character, Belongings: { } belongings } || !int.TryParse(element.Parameter, out int id) || _chests.GetValueOrDefault(id) is not { } chest
-            || StateOf(element, character.Place) != element.State || quests.QuestionsOf(client)?.Holds(chest.When) == false
-            || (chest.Item != 0 && belongings.Count(chest.Item) < chest.Quantity) || (chest.Kamas > 0 && !await items.PayAsync(client, -chest.Kamas)))
-        {
+        _drawing.TryRemove(client, out _);
+        if (ChestFor(client, element) is not { } chest)
             log($"character {client.Character?.Id} cannot open chest {element.Id}");
-            return;
+        else if (chest.Lasts <= 0)
+            await OpenedAsync(client, element, chest);
+        else
+        {
+            TimeSpan lasts = TimeSpan.FromSeconds(chest.Lasts);
+            _drawing[client] = (element, clock.GetUtcNow() + lasts - TimeSpan.FromMilliseconds(CraftHandler.Hurry));
+            await client.SendAsync(new DrawStarts(client.Character!.Id, element.Id, (long)lasts.TotalMilliseconds));
         }
+    }
 
+    /// <summary>Its client says that it is done with one, or that it has left it.</summary>
+    internal async Task DrawnAsync(WakfuConnection client, bool done)
+    {
+        if (!_drawing.TryRemove(client, out var drawing) || !done || clock.GetUtcNow() < drawing.Over || items.IsBusy(client) || travels.AtHand(client, drawing.From.Id) is null)
+            return;
+        if (ChestFor(client, drawing.From) is { } chest)     // somebody else may have been quicker
+            await OpenedAsync(client, drawing.From, chest);
+        else
+            log($"character {client.Character?.Id} cannot open chest {drawing.From.Id} any more");
+    }
+
+    private async Task OpenedAsync(WakfuConnection client, WorldElement element, LootChest chest)
+    {
+        if (client is not { Character: { } character, Belongings: { } belongings } || (chest.Kamas > 0 && !await items.PayAsync(client, -chest.Kamas)))
+            return;
+        int id = chest.Id;
         if (chest.Item != 0 && chest.TakesIt)
             await items.TakeAsync(client, chest.Item, chest.Quantity);
         if (Named.TryGetValue(id, out int own))

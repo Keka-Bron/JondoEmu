@@ -22,7 +22,7 @@ public sealed record Seed(long Item, int Craft, int Level, int Kind, int Gesture
 public sealed partial class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHandler quests, Travels travels, Population population, LooksHandler looks, TimeProvider clock, Action<string> log)
 {
     /// <summary>How much sooner than it should a client may say that something is over.</summary>
-    private const int Hurry = 300;
+    internal const int Hurry = 300;
 
     /// <summary>
     /// How far one gets things from, in steps: the client goes to the nearest cell in a straight line from which it can, and a
@@ -142,6 +142,7 @@ public sealed partial class CraftHandler(IWakfuCrafts store, ItemHandler items, 
             {
                 Occupation.Emoting or Occupation.Resting => looks.StopEmoteAsync(client, itKnows: true),
                 Occupation.Sitting => GetUp(client, ended.State == OccupationEndRequest.Done),
+                Occupation.Drawing => Drawn(client, ended.State == OccupationEndRequest.Done),
                 _ => EndAsync(client, ended),
             };
         };
@@ -158,6 +159,9 @@ public sealed partial class CraftHandler(IWakfuCrafts store, ItemHandler items, 
 
     /// <summary>Somebody leaves its seat, slowly or at once.</summary>
     public Func<WakfuConnection, bool, Task> GetUp { get; set; } = (_, _) => Task.CompletedTask;
+
+    /// <summary>Somebody has taken all the time that a well or a chest asks for, or has left it.</summary>
+    public Func<WakfuConnection, bool, Task> Drawn { get; set; } = (_, _) => Task.CompletedTask;
 
     /// <summary>The crafts of whoever has just come in, for its client.</summary>
     public async Task ArriveAsync(WakfuConnection client)

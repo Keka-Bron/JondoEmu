@@ -658,6 +658,13 @@ internal sealed partial class StoryPlayer : IDisposable
         {
             ElementKind.Stool => 6, ElementKind.RiftEntrance => 11, ElementKind.LootChest => 22, _ => 0,
         })));
+        if (where.Element.Kind == ElementKind.LootChest)
+        {
+            await PingAsync();                           // it has begun to open it
+            _server.Clock.Ahead += TimeSpan.FromSeconds(20);
+            await SayAsync("OccupationEndRequest", new WireWriter().Byte(OccupationEndRequest.Done).Short(Occupation.Drawing));
+        }
+
         await SettleAsync();
         if (action?.Groups.SelectMany(group => group.Steps).Select(step => step.Delay).DefaultIfEmpty().Max() is { } delay && delay > TimeSpan.Zero)
         {

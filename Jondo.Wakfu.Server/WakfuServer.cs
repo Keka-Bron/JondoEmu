@@ -313,7 +313,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _devices.RiftBegins = _fights.EnterRiftAsync;
         machines.MayEnter = _fights.MayEnterRiftAsync;
         _devices.MeetAsync = _fights.MeetAsync;
-        _crafts.GetUp = machines.StandAsync;
+        (_crafts.GetUp, _crafts.Drawn) = (machines.StandAsync, machines.DrawnAsync);
         NationHandler nations = _nations = new NationHandler(characters, storage.Nations, _items, _population, clock ?? TimeProvider.System, log)
         {
             Joined = async client =>

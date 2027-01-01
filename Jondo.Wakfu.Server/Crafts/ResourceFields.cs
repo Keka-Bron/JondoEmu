@@ -83,7 +83,7 @@ public sealed class GrowingResource(Resource kind, Place place, int step)
         (isNew || ComesBack) && Scenery.IsAround(seer, Place) ? [Growth, new ResourceAppears(Sheet)] : [Growth];
 }
 
-/// <summary>Stands of ore of a world that the client draws without a mark in the ground, and the ore we put in them.</summary>
+/// <summary>Stands of ore of a world that the client draws without a mark in the ground, or spots whose mark fits several, and what we put in them.</summary>
 public sealed record OreStands(long World, int Resource, IReadOnlyList<IReadOnlyList<int>> Cells)
 {
     private sealed record Stored(IReadOnlyList<OreStands>? Ores);
@@ -542,8 +542,8 @@ public sealed class ResourceFields : IAsyncDisposable
         var luck = new Random(land.Id);                  // the same in the same places every time
         foreach (IGrouping<int, Place> same in SpotsOf(land, soil => sorts.Contains(soil) || _spots.Contains(soil)).ToLookup(each => each.Soil, each => each.Cell).OrderByDescending(each => sorts.Contains(each.Key)))
         {
-            Resource[] kinds = sorts.Contains(same.Key) ? [.. sorts[same.Key]] : same.Count() < FewestMarks ? [] : Unlisted([.. _spots[same.Key]], land);
-            if (kinds.Length == 0)
+            Resource[] kinds = sorts.Contains(same.Key) ? [.. sorts[same.Key]] : Unlisted([.. _spots[same.Key]], land);
+            if (kinds.Length == 0 || (kinds.Length > 1 && !sorts.Contains(same.Key) && same.Count() < FewestMarks))
                 continue;
             Place[] spots = [.. same.Where(cell => kept.Add((cell.X, cell.Y)))];
             luck.Shuffle(spots);
@@ -552,7 +552,7 @@ public sealed class ResourceFields : IAsyncDisposable
         }
     }
 
-    /// <summary>Ours: fewer cells than these with a mark that the territory has nothing for are left alone, for they look like slips of its maker.</summary>
+    /// <summary>Ours: fewer cells than these with a mark that the territory has nothing for, and that could be of several, are left alone.</summary>
     private const int FewestMarks = 5;
 
     /// <summary>Ours: a territory for levels further apart than these says nothing of which resource it would have.</summary>
@@ -576,25 +576,27 @@ public sealed class ResourceFields : IAsyncDisposable
         var luck = new Random((int)world);
         foreach (OreStands stands in Unmarked.Where(each => each.World == world))
             foreach (IReadOnlyList<int> at in stands.Cells)
-                if (_all.TryGetValue(stands.Resource, out Resource? kind) && _maps.At(world, at[0], at[1]).Where(ground => ground.Walkable).Select(ground => (Ground?)ground).FirstOrDefault() is { } floor
-                    && new Place(world, at[0], at[1], floor.Altitude) is var cell && _maps.IsReached(cell) && kept.Add((cell.X, cell.Y)))
+                if (_all.TryGetValue(stands.Resource, out Resource? kind) && SpotAt(world, at[0], at[1]) is { } cell && kept.Add((cell.X, cell.Y)))
                     field[(cell.X, cell.Y)] = Grown(kind, cell, luck);
+    }
+
+    /// <summary>A cell where there may be an ore or a shoal: one gets to it, or it is of the water and a line reaches it from a shore.</summary>
+    private Place? SpotAt(long world, int x, int y)
+    {
+        if (!_maps.BlocksOf(world).TryGetValue(((int)Math.Floor(x / (double)MapBlock.Side), (int)Math.Floor(y / (double)MapBlock.Side)), out MapBlock? block))
+            return null;
+        var cell = new Place(world, x, y, block.HeightAt(x, y));
+        return !_maps.At(world, x, y).Any() ? IsCastAt(cell) ? cell : null : FloorAt(cell) is { } floor && _maps.IsReached(floor) ? floor : null;
     }
 
     /// <summary>The cells of a territory with some kinds of ground: those one gets to, and those of the water that a line reaches from a shore.</summary>
     private IEnumerable<(int Soil, Place Cell)> SpotsOf(Territory land, Func<int, bool> isOne)
     {
         foreach (var (column, row) in land.Squares)
-            if (_maps.BlocksOf(land.World).TryGetValue((column, row), out MapBlock? block))
-                for (int x = column * MapBlock.Side; x < (column + 1) * MapBlock.Side; x++)
-                    for (int y = row * MapBlock.Side; y < (row + 1) * MapBlock.Side; y++)
-                    {
-                        if (_elements.SoilAt(land.World, x, y) is var soil && !isOne(soil))
-                            continue;
-                        var cell = new Place(land.World, x, y, block.HeightAt(x, y));
-                        if (!_maps.At(land.World, x, y).Any() ? IsCastAt(cell) : FloorAt(cell) is { } floor && _maps.IsReached(cell = floor))
-                            yield return (soil, cell);
-                    }
+            for (int x = column * MapBlock.Side; x < (column + 1) * MapBlock.Side; x++)
+                for (int y = row * MapBlock.Side; y < (row + 1) * MapBlock.Side; y++)
+                    if (_elements.SoilAt(land.World, x, y) is var soil && isOne(soil) && SpotAt(land.World, x, y) is { } cell)
+                        yield return (soil, cell);
     }
 
     /// <summary>Whether somebody can fish in a cell of the water: from the shore in a straight line, as the client looks for where to stand.</summary>
