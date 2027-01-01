@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Jondo.Dofus2.Protocol;
@@ -9,7 +10,7 @@ namespace Jondo.Unity.Tests.Dofus2;
 /// <summary>The Rogue's bombs, with the 2.07 client's own spells.</summary>
 public sealed class Dofus2BombTests
 {
-    private const int Explobomba = 2808, Detonator = 2778, Powder = 2805, Fuse = 2811, Kick = 2795, Kabum = 2815;
+    private const int Explobomba = 2808, Detonator = 2778, Powder = 2805, Fuse = 2811, Kick = 2795, Kabum = 2815, Dispel = 133, LastBreath = 2810, Remission = 2809, Bait = 2812;
 
     private static Dofus2Fighter Fighter(int id, int team, int cell) => new()
     {
@@ -110,14 +111,42 @@ public sealed class Dofus2BombTests
         var fight = Dofus2Fight.Of(Map(), rogue, near);
         await Cast(fight, rogue, Explobomba, Cell(0, 0));
         var bomb = BombAt(fight, Cell(0, 0));
-        int[] combos = [40, 100, 180, 180];
-        foreach (int combo in combos)
+        // Each of its Rogue's turns brings the client's next step of Encendimiento, its size too, and the fourth nothing.
+        foreach (var (combo, size) in new[] { (40, 120), (100, 150), (180, 190) })
         {
-            bomb.BombAge++;
-            Assert.Equal(combo, bomb.Combo);
+            var told = fight.GrowBombs(rogue);
+            Assert.Equal(combo, Dofus2Fight.ComboOf(bomb));
+            Assert.Equal(size, Assert.Single(Assert.Single(told.OfType<GameActionFightChangeLookMessage>()).EntityLook.Scales));
+            Assert.Equal(1027u, Assert.Single(told.OfType<GameActionFightDispellableEffectMessage>()).ActionId);
+            Assert.IsType<SequenceStartMessage>(told[0]);
+            Assert.IsType<SequenceEndMessage>(told[^1]);
         }
+        Assert.Empty(fight.GrowBombs(rogue));
+        Assert.Equal(180, Dofus2Fight.ComboOf(bomb));
         await Cast(fight, rogue, Detonator, bomb.Cell);
         Assert.InRange(5000 - near.Life, 16 * 280 / 100, 18 * 280 / 100);
+    }
+
+    [Fact]
+    public async Task WhatABombHasGrownIsNotDispelledAndWhatTheFuseAddsComesOnTop()
+    {
+        if (!Ready()) return;
+        var rogue = Fighter(1, 0, Cell(5, 3));
+        var fight = Dofus2Fight.Of(Map(), rogue, Fighter(2, 1, Cell(4, 3)));
+        await Cast(fight, rogue, Explobomba, Cell(0, 0));
+        var bomb = BombAt(fight, Cell(0, 0));
+        fight.GrowBombs(rogue);
+        await Cast(fight, rogue, Dispel, bomb.Cell);
+        Assert.Equal(40, Dofus2Fight.ComboOf(bomb));
+        Assert.Equal(120, bomb.Size);
+        // 3, 2, 1... makes it a tenth bigger for two turns, and its 50 are the bomb's until it goes off.
+        await Cast(fight, rogue, Fuse, bomb.Cell);
+        Assert.Equal(90, Dofus2Fight.ComboOf(bomb));
+        Assert.Equal(130, bomb.Size);
+        fight.CountDown(rogue);
+        Assert.Equal(90, Dofus2Fight.ComboOf(bomb));
+        var told = fight.CountDown(rogue);
+        Assert.Equal(120, Assert.Single(Assert.Single(told.OfType<GameActionFightChangeLookMessage>()).EntityLook.Scales));
     }
 
     [Fact]
@@ -144,6 +173,9 @@ public sealed class Dofus2BombTests
         var wall = Assert.Single(fight.Marks);
         Assert.True(wall.IsWall);
         Assert.True(wall.Cells.SetEquals([Cell(1, 0), Cell(2, 0), Cell(3, 0)]));
+        // A mark for each cell: of a longer one, the client would take only the last drawing off the ground.
+        Assert.Equal(3, wall.Parts.Select(p => p.Id).Distinct().Count());
+        Assert.All(wall.Parts, p => Assert.Equal(p.Id, wall.PartAt(Assert.Single(p.Cells))));
         Assert.InRange(5000 - target.Life, 17, 19);
         // Blowing one takes the other, joined by the wall though out of its blast; the wall goes with them.
         await Cast(fight, rogue, Detonator, Cell(0, 0));
@@ -207,6 +239,62 @@ public sealed class Dofus2BombTests
     }
 
     [Fact]
+    public async Task WhatStrengthensTheRoguesSideDoesNotStrengthenItsFoes()
+    {
+        if (!Ready()) return;
+        var rogue = Fighter(1, 0, Cell(0, 1));
+        var (ally, foe) = (Fighter(3, 0, Cell(1, 1)), Fighter(2, 1, Cell(0, 2)));
+        var fight = Dofus2Fight.Of(Map(), rogue, ally, foe);
+        await Cast(fight, rogue, Explobomba, Cell(0, 0));
+        var bomb = BombAt(fight, Cell(0, 0));
+        await Cast(fight, rogue, LastBreath, rogue.Cell);
+        Assert.Equal((150, 150, 0), (rogue.Bonus("power"), ally.Bonus("power"), foe.Bonus("power")));
+        // The combo and the size are the bomb's alone.
+        Assert.Equal(50, Dofus2Fight.ComboOf(bomb));
+        Assert.Equal((110, 100, 100), (bomb.Size, rogue.Size, foe.Size));
+        await Cast(fight, rogue, Fuse, foe.Cell);
+        Assert.Equal(0, foe.Bonus("damage"));
+        // Kabúm shelters its side from the blast, and only its side.
+        await Cast(fight, rogue, Kabum, rogue.Cell);
+        var (life, allys) = (rogue.Life, ally.Life);
+        await Cast(fight, rogue, Detonator, bomb.Cell);
+        Assert.Equal((life, allys), (rogue.Life, ally.Life));
+        Assert.InRange(foe.Life, 1, 4999);
+        Assert.Equal(0, foe.Bonus("power"));
+    }
+
+    [Fact]
+    public async Task RemissionOnABombLessensTheBlowsFromAfarAndOnAnybodyElseNone()
+    {
+        if (!Ready()) return;
+        var rogue = Fighter(1, 0, Cell(5, 3));
+        var fight = Dofus2Fight.Of(Map(), rogue, Fighter(2, 1, Cell(4, 0)));
+        await Cast(fight, rogue, Explobomba, Cell(0, 0));
+        await Cast(fight, rogue, Remission, Cell(0, 0));
+        await Cast(fight, rogue, Remission, rogue.Cell);
+        Assert.Equal(20, BombAt(fight, Cell(0, 0)).Bonus("reduction"));
+        Assert.Equal(0, rogue.Bonus("reduction"));
+    }
+
+    [Fact]
+    public async Task ABaitedBombShortensTheEffectsOfWhoeverItHitsMoreEachTurn()
+    {
+        if (!Ready()) return;
+        foreach (int turns in new[] { 0, 1, 2, 3, 4 })
+        {
+            var rogue = Fighter(1, 0, Cell(0, 1));
+            var near = Fighter(2, 1, Cell(1, 0));
+            var fight = Dofus2Fight.Of(Map(), rogue, near);
+            await Cast(fight, rogue, Explobomba, Cell(0, 0));
+            await Cast(fight, rogue, Bait, rogue.Cell);
+            near.Buffs.Add(new Dofus2Buff { Uid = 9000, EffectId = 112, SpellId = 1, Source = near, AliveSource = near.Id, Turns = 5, Row = new Dofus2EffectRow { EffectId = 112 } });
+            for (int i = 0; i < turns; i++) rogue.StartTurn();
+            await Cast(fight, rogue, Detonator, Cell(0, 0));
+            Assert.Equal(5 - Math.Min(turns, 3), near.Buffs.Single(b => b.Uid == 9000).Turns);
+        }
+    }
+
+    [Fact]
     public async Task ThreeBombsAtMost()
     {
         if (!Ready()) return;
@@ -229,8 +317,10 @@ public sealed class Dofus2BombTests
         await fight.FusesAsync(rogue);
         Assert.True(bomb.Alive);
         rogue.StartTurn();
+        // Lit again, it does not wait for another turn, and hits harder.
+        await Cast(fight, rogue, Fuse, bomb.Cell);
         await fight.FusesAsync(rogue);
         Assert.False(bomb.Alive);
-        Assert.InRange(5000 - near.Life, 16 * 150 / 100, 18 * 150 / 100);
+        Assert.InRange(5000 - near.Life, 16 * 200 / 100, 18 * 200 / 100);
     }
 }

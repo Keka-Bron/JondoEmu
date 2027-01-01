@@ -70,6 +70,7 @@ public sealed class Dofus2BotFightTests(ITestOutputHelper output)
 
         var casts = new Dictionary<uint, int>();
         int rounds = 0;
+        int played = 0;
         bool? won = null;
         var clock = Stopwatch.StartNew();
         var queue = new Queue<NetworkMessage>();
@@ -80,7 +81,7 @@ public sealed class Dofus2BotFightTests(ITestOutputHelper output)
             if (queue.Count == 0) await HearAsync();
             if (queue.Count == 0)
             {
-                if (me.Fight is not null) await Dofus2World.HandleAsync(me.Connection, new GameActionAcknowledgementMessage());
+                if (me.Fight is not null) await Dofus2World.HandleAsync(me.Connection, new GameActionAcknowledgementMessage { Valid = true, ActionId = played });
                 await Task.Delay(5);
                 continue;
             }
@@ -109,6 +110,7 @@ public sealed class Dofus2BotFightTests(ITestOutputHelper output)
             foreach (var message in await seat.HeardAsync())
             {
                 if (message is GameActionFightSpellCastMessage cast && cast.SourceId == me.ActorId) casts[cast.SpellId] = casts.GetValueOrDefault(cast.SpellId) + 1;
+                if (message is SequenceEndMessage end && end.AuthorId == me.ActorId) played = (int)end.ActionId;
                 refused |= message is GameActionFightNoSpellCastMessage;
                 queue.Enqueue(message);
             }

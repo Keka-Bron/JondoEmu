@@ -6,7 +6,8 @@ namespace Jondo.Unity.Server.Dofus2;
 
 /// <summary>
 /// The two shortcut bars: the general one (items, presets, emotes, smileys) and the spells'. Kept per character in
-/// Dofus2Shortcuts; a class spell takes the first free place when its level comes, once.
+/// Dofus2Shortcuts; a class spell takes the first free place when its level comes, once. The first place is the blow's:
+/// the client shows the spell 0 as the weapon held, or as the fists, and only on a bar that has it.
 /// </summary>
 internal static class Dofus2ShortcutBars
 {
@@ -142,6 +143,7 @@ internal static class Dofus2ShortcutBars
     public static void Fill(Dofus2Player player)
     {
         var extras = Dofus2CharacterExtras.Of(player.Character.Id);
+        PutBlow(player, extras);
         if (player.Level <= extras.BarLevel) return;
         var had = extras.BarLevel == 0 ? [] : Dofus2Spells.Known(player.Character.Breed, extras.BarLevel);
         foreach (int spell in Dofus2Spells.Known(player.Character.Breed, player.Level).Except(had)) PutSpell(player, spell);
@@ -149,12 +151,39 @@ internal static class Dofus2ShortcutBars
         extras.Save();
     }
 
+    /// <summary>
+    /// The blow takes the first place, once. On a bar filled before it had one, only what the server laid there gives way:
+    /// all of it moves one place on when nobody has touched it, the first spell alone when somebody has. What a player has
+    /// put in the first place stays, and the blow goes to the first free one.
+    /// </summary>
+    private static void PutBlow(Dofus2Player player, Dofus2CharacterExtras extras)
+    {
+        if (extras.Armed) return;
+        var bar = Of(player).Entries[Spells];
+        var laid = Dofus2Spells.Known(player.Character.Breed, extras.BarLevel);
+        bool AsLaid(int slot) => slot < laid.Count && bar.TryGetValue(slot, out var entry) && entry.Value == laid[slot];
+        if (bar.Values.All(e => e.Value != Dofus2Spells.Punch) && AsLaid(0))
+        {
+            bool untouched = Enumerable.Range(0, laid.Count).All(AsLaid) && !bar.ContainsKey(laid.Count);
+            var first = bar[0];
+            if (untouched)
+                for (int slot = laid.Count; slot > 0; slot--) Put(player, Spells, slot, bar[slot - 1]);
+            Put(player, Spells, 0, null);
+            if (!untouched && FreePlace(bar, 1) is >= 0 and var place) Put(player, Spells, place, first);
+        }
+        PutSpell(player, Dofus2Spells.Punch);
+        extras.Armed = true;
+        extras.Save();
+    }
+
+    private static int FreePlace(SortedDictionary<int, Entry> bar, int from = 0) =>
+        Enumerable.Range(from, Slots - from).FirstOrDefault(s => !bar.ContainsKey(s), -1);
+
     public static void PutSpell(Dofus2Player player, int spell)
     {
         var bar = Of(player).Entries[Spells];
         if (bar.Values.Any(e => e.Value == spell)) return;
-        int free = Enumerable.Range(0, Slots).FirstOrDefault(s => !bar.ContainsKey(s), -1);
-        if (free >= 0) Put(player, Spells, free, new Entry(Kind.Spell, spell, 0));
+        if (FreePlace(bar) is >= 0 and var free) Put(player, Spells, free, new Entry(Kind.Spell, spell, 0));
     }
 
     /// <summary>

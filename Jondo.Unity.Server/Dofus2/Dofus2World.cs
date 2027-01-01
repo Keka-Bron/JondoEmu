@@ -127,11 +127,6 @@ internal static class Dofus2World
     public static Task SendCharacterStateAsync(Dofus2Connection connection)
     {
         var player = connection.Player!;
-        // Position 63 is "in the spell book" (the client refuses anything lower); the bars are their own messages.
-        var spells = Dofus2Belongings.SpellsOf(player).Select(id => new SpellItem
-        {
-            Position = 63, SpellId = id, SpellLevel = player.Progress.SpellLevel(id),
-        }).ToList();
         Dofus2ShortcutBars.Fill(player);
         Dofus2LivingObjects.Starve(player.Inventory);
         return connection.SendAsync(
@@ -142,12 +137,22 @@ internal static class Dofus2World
                 Objects = player.Inventory.Select(i => i.ToObjectItem()).ToList(),
             },
             WeightOf(player),
-            new SpellListMessage { SpellPrevisualization = true, Spells = spells },
+            new SpellListMessage { SpellPrevisualization = true, Spells = SpellsOf(player) },
             Dofus2ShortcutBars.Content(player, Dofus2ShortcutBars.General),
             Dofus2ShortcutBars.Content(player, Dofus2ShortcutBars.Spells),
             StatsOf(player, player.Life, player.ActionPoints, player.MovementPoints),
             Dofus2ChatChannels.Of(player));
     }
+
+    /// <summary>
+    /// The blow first: the client only lets it be used, from the bar or with its key, when it is one of the spells. Position
+    /// 63 is "in the spell book" (the client refuses anything lower); the bars are their own messages.
+    /// </summary>
+    private static List<SpellItem> SpellsOf(Dofus2Player player) =>
+    [
+        new SpellItem { Position = 63, SpellId = Dofus2Spells.Punch, SpellLevel = 1 },
+        .. Dofus2Belongings.SpellsOf(player).Select(id => new SpellItem { Position = 63, SpellId = id, SpellLevel = player.Progress.SpellLevel(id) }),
+    ];
 
     /// <summary>The spell book and bar again, after a level or a spell point changed them.</summary>
     public static Task SendSpellsAsync(Dofus2Player player)
@@ -157,7 +162,7 @@ internal static class Dofus2World
             new SpellListMessage
             {
                 SpellPrevisualization = true,
-                Spells = Dofus2Belongings.SpellsOf(player).Select(id => new SpellItem { Position = 63, SpellId = id, SpellLevel = player.Progress.SpellLevel(id) }).ToList(),
+                Spells = SpellsOf(player),
             },
             Dofus2ShortcutBars.Content(player, Dofus2ShortcutBars.Spells));
     }

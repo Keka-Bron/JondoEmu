@@ -411,9 +411,8 @@ internal sealed partial class Dofus2Fight
                     _waitingReady.Remove(me.Id);
                     if (_waitingReady.Count == 0) await NextTurnAsync();
                     break;
-                case GameActionAcknowledgementMessage when _phase == Phase.Ending:
-                    // A client played the blow that decided the fight: now the results.
-                    await EndedAsync();
+                case GameActionAcknowledgementMessage played:
+                    await PlayedAsync(player, played);
                     break;
             }
         }
@@ -436,7 +435,7 @@ internal sealed partial class Dofus2Fight
                 deaths.Add(new GameActionFightDeathMessage { ActionId = 103, SourceId = me.Id, TargetId = foe.Id });
             }
             await SequenceAsync(me, deaths);
-            EndLater(TimeSpan.FromSeconds(1));
+            await EndAsync();
         }
         finally { _lock.Release(); }
     }
@@ -450,10 +449,15 @@ internal sealed partial class Dofus2Fight
             var me = FighterOf(player);
             me.Gone = true;
             player.Fight = null;
-            if (_phase == Phase.Ended) return;
+            if (_phase is Phase.Ending or Phase.Ended)
+            {
+                // Going while the last blow is still being shown changes nothing for the others.
+                _playing.Remove(player);
+                await EndedAsync();
+                return;
+            }
             bool early = _phase == Phase.Placement;
-            // Once a side has won, going while the last blow is still being shown changes nothing.
-            if (me.Alive && !Decided)
+            if (me.Alive)
             {
                 me.Life = 0;
                 var messages = new List<NetworkMessage>();
@@ -464,7 +468,7 @@ internal sealed partial class Dofus2Fight
                 if (!early) await SpringAsync();
             }
             if (early && !Decided) await LeftEarlyAsync(me);
-            if (Decided) await EndedAsync();
+            if (Decided) await EndAsync();
             else if (_phase == Phase.Turn && _fighters[_turn] == me) await EndTurnAsync();
             else if (_phase == Phase.WaitingReady && _waitingReady.Remove(me.Id) && _waitingReady.Count == 0) await NextTurnAsync();
             else if (_phase == Phase.Placement && !_holding && Present.Any() && Present.All(h => _ready.Contains(h.Id))) await BeginAsync();
@@ -635,7 +639,11 @@ internal sealed partial class Dofus2Fight
 
     private async Task NextTurnAsync()
     {
-        if (await EndedAsync()) return;
+        if (Decided)
+        {
+            await EndAsync();
+            return;
+        }
         do
         {
             _turn = (_turn + 1) % _fighters.Count;
@@ -646,7 +654,7 @@ internal sealed partial class Dofus2Fight
                 if (_round > LastRound && !Present.Any())
                 {
                     CallOff();
-                    await EndedAsync();
+                    await EndAsync();
                     return;
                 }
             }
@@ -656,7 +664,6 @@ internal sealed partial class Dofus2Fight
         _endsTurn = false;
         fighter.Punished.Clear();
         fighter.StartTurn();
-        GrowCombos(BombsOf(fighter));
         fighter.TurnCell = fighter.Cell;
         TurnStarted(fighter);
         // The clients count the lasting effects down by themselves when the turn starts, as this does.
@@ -664,6 +671,7 @@ internal sealed partial class Dofus2Fight
         fighter.Ap = fighter.MaxAp;
         fighter.Mp = fighter.MaxMp;
         over.AddRange(CountDownMarks(fighter));
+        over.AddRange(GrowBombs(fighter));
         _turnNumber++;
         _phase = Phase.Turn;
         if (fighter.Player is { } player && !fighter.Gone && !fighter.Away)
@@ -689,8 +697,7 @@ internal sealed partial class Dofus2Fight
         catch (Exception e) { Dofus2Log.Warn(Tag, $"the turn of {fighter.Kind?.Id ?? fighter.Id} on {_mapId} failed: {e}"); }
         if (Decided)
         {
-            // No acknowledgement comes for the server's own actions: give the clients time to play the last one.
-            EndLater(TimeSpan.FromSeconds(2));
+            await EndAsync();
             return;
         }
         await EndTurnAsync();
@@ -714,7 +721,7 @@ internal sealed partial class Dofus2Fight
     /// <summary>A turn that is over as it starts: what lasts on the fighter killed it, or takes its turn.</summary>
     private async Task<bool> PassesAsync(Dofus2Fighter fighter)
     {
-        if (Decided) EndLater(TimeSpan.FromSeconds(2));
+        if (Decided) await EndAsync();
         else if (!fighter.Alive || fighter.Buffs.Any(b => b.EffectId == 140)) await EndTurnAsync();
         else return false;
         return true;
@@ -734,7 +741,7 @@ internal sealed partial class Dofus2Fight
             });
             if (Decided)
             {
-                EndLater(TimeSpan.FromSeconds(4));
+                await EndAsync();
                 return;
             }
         }
@@ -785,7 +792,7 @@ internal sealed partial class Dofus2Fight
         await SendMoveAsync(me, move.KeyMovements, end, steps);
         // A trap on the way may have robbed somebody, or ended the turn.
         await TellKamasAsync();
-        if (Decided) EndLater(TimeSpan.FromSeconds(4));
+        if (Decided) await EndAsync();
         else if (_endsTurn || !me.Alive) await EndTurnAsync();
     }
 
@@ -867,8 +874,7 @@ internal sealed partial class Dofus2Fight
             return;
         }
         await CastAsync(me, spell, cell);
-        // The results wait until a client has played this cast (its acknowledgement), or a few seconds at most.
-        if (Decided) EndLater(TimeSpan.FromSeconds(4));
+        if (Decided) await EndAsync();
         else if (_endsTurn || !me.Alive) await EndTurnAsync();
     }
 
@@ -883,20 +889,22 @@ internal sealed partial class Dofus2Fight
 
     internal bool Decided => TeamDown(0) || TeamDown(1);
 
-    private void EndLater(TimeSpan atMost)
-    {
-        _phase = Phase.Ending;
-        Later(atMost, EndedAsync);
-    }
-
     private int NextAction() => _action = (_action + 1) % 128;
 
     // ----- the end --------------------------------------------------------------------------------------------
 
-    private async Task<bool> EndedAsync()
+    private async Task EndedAsync()
     {
-        if (_phase == Phase.Ended) return true;
-        if (!Decided) return false;
+        bool first = _phase != Phase.Ended;
+        if (first) await SettleUpAsync();
+        await LetOutAsync();
+        // The news of what was defended come after the results.
+        if (first && _guardian is not null) await EndingAsync("its guardian", () => _guardian.OverAsync(defended: !TeamDown(1)));
+    }
+
+    /// <summary>Who has won, and what it brings to each: once, as soon as the first client has shown it all.</summary>
+    private async Task SettleUpAsync()
+    {
         _phase = Phase.Ended;
         int winners = TeamDown(1) ? 0 : 1;
         // The fight is over from here on: whatever fails below must not keep anybody in it.
@@ -981,12 +989,8 @@ internal sealed partial class Dofus2Fight
             {
                 if (await Dofus2Guilds.GatherAsync(_mapId, Beaten, ExperienceOf(Beaten)) is { } gathered) end.Results.Add(gathered);
             });
-        // What fails for one of them does not leave the others in a fight that is over.
-        foreach (var human in Humans.Where(h => !h.Abandoned).ToList())
-            await EndingAsync($"the way out of actor {human.Id}", () => SettleAsync(human, human.Team == winners, end, outcomes[human.Id]));
-        await EndingAsync("its audience", () => EndWatchingAsync(end));
-        if (_guardian is not null) await EndingAsync("its guardian", () => _guardian.OverAsync(defended: winners == 1));
-        return true;
+        _results = end;
+        _leaving.AddRange(Humans.Where(h => !h.Abandoned).Select(h => (h, h.Team == winners, outcomes[h.Id])));
     }
 
     /// <summary>One step of the ending. What fails is told in the log and the ones after it still run.</summary>

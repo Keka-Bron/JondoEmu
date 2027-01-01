@@ -8,10 +8,13 @@ internal sealed partial class Dofus2Fighter
     public Dictionary<int, int> Waits { get; } = [];
 
     private Dofus2Buff? LookBuff => Buffs.LastOrDefault(b => b.EffectId is 149 or 333 or 335);
-    public uint LookUid => LookBuff?.Uid ?? 0;
+    public (uint Dress, int Size) LookUid => (LookBuff?.Uid ?? 0, Size);
 
-    /// <summary>What it looks like now: its own look, or the one a spell gives it.</summary>
-    public EntityLook CurrentLook => LookBuff is { } buff ? Dofus2SpellLooks.Of(Look, buff.Row.Value) : Look;
+    /// <summary>How big it is, in hundredths of its own size.</summary>
+    public int Size => 100 + Buffs.Where(b => b.EffectId == Dofus2Fight.Grows).Sum(b => b.Row.DiceNum);
+
+    /// <summary>What it looks like now: its own look, or the one a spell gives it, as big as the spells make it.</summary>
+    public EntityLook CurrentLook => Dofus2SpellLooks.Sized(LookBuff is { } buff ? Dofus2SpellLooks.Of(Look, buff.Row.Value) : Look, Size);
 
     /// <summary>A breed's female skin ends in 1 (breed * 10 + 1).</summary>
     public bool Female => Original.Player is { } player ? player.Character.Sex == 1 : Look.Skins.Count > 0 && Look.Skins[0] % 10 == 1;
@@ -57,6 +60,13 @@ internal static class Dofus2SpellLooks
         };
     }
 
+    /// <summary>The same look so many hundredths of its size.</summary>
+    public static EntityLook Sized(EntityLook look, int size) => size == 100 ? look : new()
+    {
+        BonesId = look.BonesId, Skins = [.. look.Skins], IndexedColors = [.. look.IndexedColors],
+        Scales = look.Scales.Count == 0 ? [size] : [.. look.Scales.Select(s => s * size / 100)], Subentities = [.. look.Subentities],
+    };
+
     private static EntityLook OnFoot(EntityLook own, int id, bool rides) => id switch
     {
         667 => With(own, rides ? 1084u : 44),
@@ -82,6 +92,9 @@ internal sealed partial class Dofus2Fight
 {
     private const int Sidesteps = 9, Reflects = 106, Doubles = 79, Shares = 1061, OnApSpent = 131, OnMpSpent = 1046, OnBlow = 792, OnTurnEnd = 793;
 
+    /// <summary>It makes its target so many hundredths bigger.</summary>
+    internal const int Grows = 1060;
+
     /// <summary>A turret's two evolutions, and the spells that bring them.</summary>
     private const int EvolvedOnce = 134, EvolvedTwice = 135, FirstEvolution = 3281, SecondEvolution = 3282;
 
@@ -92,7 +105,7 @@ internal sealed partial class Dofus2Fight
         new() { ActionId = 149, SourceId = source.Id, TargetId = target.Id, EntityLook = target.CurrentLook };
 
     /// <summary>What the client does not see by itself when several effects go at once: looks and invisibility.</summary>
-    private static void Reseen(Dofus2Fighter source, Dofus2Fighter target, uint look, int visibility, List<NetworkMessage> messages)
+    private static void Reseen(Dofus2Fighter source, Dofus2Fighter target, (uint Dress, int Size) look, int visibility, List<NetworkMessage> messages)
     {
         if (target.LookUid != look) messages.Add(Dressed(source, target));
         if (target.Visibility != visibility) messages.Add(Seen(source, target));

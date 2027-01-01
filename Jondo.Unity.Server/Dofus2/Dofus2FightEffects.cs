@@ -247,7 +247,7 @@ internal sealed partial class Dofus2Fight
             Change(caster, target, spell, row, amount, messages);
             return;
         }
-        uint look = target.LookUid;
+        var look = target.LookUid;
         int visibility = target.Visibility;
         switch (effect)
         {
@@ -279,7 +279,7 @@ internal sealed partial class Dofus2Fight
             case 132:
                 // The client keeps the states: only death takes them off, and so what switches one off (INFERRED). What came with the fight stays too (INFERRED):
                 // without it a boss that begins invulnerable would be so for good.
-                foreach (var buff in target.Buffs.Where(b => b.State < 0 && b.EffectId is not (950 or 951 or 952) && !Dofus2StartSpells.IsStart(b.SpellId)).ToList())
+                foreach (var buff in target.Buffs.Where(b => b.State < 0 && b.EffectId is not (950 or 951 or 952) && !StaysOn(b.SpellId)).ToList())
                     Remove(target, buff);
                 messages.Add(new GameActionFightDispellMessage { ActionId = 132, SourceId = caster.Id, TargetId = target.Id });
                 Reseen(caster, target, look, visibility, messages);
@@ -288,7 +288,9 @@ internal sealed partial class Dofus2Fight
                 // What the spell sets goes when it is over (Karcham): see LetGo.
                 break;
             case 406:
-                foreach (var buff in target.Buffs.Where(b => b.SpellId == row.Value).ToList()) Remove(target, buff);
+                // The client writes that the spell wears off, even on somebody that never had it.
+                if (target.Buffs.Where(b => b.SpellId == row.Value).ToList() is not { Count: > 0 } worn) break;
+                foreach (var buff in worn) Remove(target, buff);
                 messages.Add(new GameActionFightDispellSpellMessage { ActionId = 406, SourceId = caster.Id, TargetId = target.Id, SpellId = (uint)row.Value });
                 Reseen(caster, target, look, visibility, messages);
                 break;
@@ -327,7 +329,7 @@ internal sealed partial class Dofus2Fight
             case 109:
                 Lose(caster, caster, Dice(caster, target, row), messages);
                 break;
-            case Sidesteps or 950 or 952 or Lowest or Highest or HealsWhoHits or Immunity or 140 or 150 or 293 or 765 or 788 or 1060 or Reflects or Doubles or Shares or OnApSpent or OnMpSpent or OnBlow or OnTurnEnd:
+            case Sidesteps or 950 or 952 or Lowest or Highest or HealsWhoHits or Immunity or 140 or 150 or 293 or 765 or 788 or Grows or Reflects or Doubles or Shares or OnApSpent or OnMpSpent or OnBlow or OnTurnEnd:
                 Add(caster, target, spell, row, messages);
                 break;
             case Dofus2Weapons.Mastery:
@@ -452,7 +454,7 @@ internal sealed partial class Dofus2Fight
         damage = (damage - kept) * (100 - Math.Min(percent, 100)) / 100;
         Struck(caster, target, element, false, messages);
         if (damage <= 0) return 0;
-        int reduction = Math.Min(damage, target.Bonus("reduction"));
+        int reduction = Math.Min(damage, LessOf(caster, target));
         if (reduction > 0)
         {
             damage -= reduction;
@@ -551,7 +553,7 @@ internal sealed partial class Dofus2Fight
         foreach (var mark in _marks.Where(m => m.Author == target).ToList())
         {
             _marks.Remove(mark);
-            messages.Add(Gone(mark));
+            messages.AddRange(Gone(mark));
         }
         SummonsFall(target, messages);
         foreach (var buff in last)
@@ -664,6 +666,12 @@ internal sealed partial class Dofus2Fight
         };
         target.Buffs.Add(buff);
         Applied(target, buff, 1);
+        if (row.EffectId == Grows)
+        {
+            // The clients have neither a word nor a drawing for it: the look says it.
+            messages.Add(Dressed(caster, target));
+            return;
+        }
         AbstractFightDispellableEffect effect = row.EffectId switch
         {
             950 => new FightTemporaryBoostStateEffect { Delta = 1, StateId = row.Value },
@@ -676,7 +684,7 @@ internal sealed partial class Dofus2Fight
         effect.Uid = buff.Uid;
         effect.TargetId = target.Id;
         effect.TurnDuration = buff.Turns;
-        effect.Dispelable = row.EffectId is 950 or 952 || Dofus2StartSpells.IsStart(spellId) ? FightDispellableEnum.DISPELLABLE_BY_DEATH : FightDispellableEnum.DISPELLABLE;
+        effect.Dispelable = row.EffectId is 950 or 952 || StaysOn(spellId) ? FightDispellableEnum.DISPELLABLE_BY_DEATH : FightDispellableEnum.DISPELLABLE;
         effect.SpellId = (uint)spellId;
         (buff.Shown, buff.Effect) = ((uint)shown, effect);
         messages.Add(new GameActionFightDispellableEffectMessage { ActionId = (uint)shown, SourceId = caster.Id, Effect = effect });
@@ -684,6 +692,9 @@ internal sealed partial class Dofus2Fight
         if (row.EffectId is 149 or 333 or 335) messages.Add(Dressed(caster, target));
         if (row.EffectId == 950) SetOff(target, Dofus2Trigger.StateOn, messages, b => b.Row.Rule?.State == row.Value);
     }
+
+    /// <summary>What is part of whoever carries it, and no spell takes off: what a monster comes with, and a bomb's growth.</summary>
+    private static bool StaysOn(int spell) => spell == Ignition || Dofus2StartSpells.IsStart(spell);
 
     private static GameActionFightInvisibilityMessage Seen(Dofus2Fighter source, Dofus2Fighter target) =>
         new() { ActionId = 150, SourceId = source.Id, TargetId = target.Id, State = target.Visibility };
@@ -717,9 +728,10 @@ internal sealed partial class Dofus2Fight
     private static void Dispel(Dofus2Fighter source, Dofus2Fighter target, Dofus2Buff buff, List<NetworkMessage> messages)
     {
         Remove(target, buff);
-        messages.Add(new GameActionFightDispellEffectMessage { ActionId = (uint)buff.EffectId, SourceId = source.Id, TargetId = target.Id, BoostUID = buff.Uid });
+        if (buff.EffectId != Grows)
+            messages.Add(new GameActionFightDispellEffectMessage { ActionId = (uint)buff.EffectId, SourceId = source.Id, TargetId = target.Id, BoostUID = buff.Uid });
         if (buff.EffectId == 150) messages.Add(Seen(source, target));
-        if (buff.EffectId is 149 or 333 or 335) messages.Add(Dressed(source, target));
+        if (buff.EffectId is 149 or 333 or 335 or Grows) messages.Add(Dressed(source, target));
     }
 
     /// <summary>
@@ -735,7 +747,7 @@ internal sealed partial class Dofus2Fight
                 if (--buff.Turns > 0) continue;
                 Remove(fighter, buff);
                 if (buff.EffectId == 150) seen.Add(Seen(fighter, fighter));
-                if (buff.EffectId is 149 or 333 or 335) seen.Add(Dressed(fighter, fighter));
+                if (buff.EffectId is 149 or 333 or 335 or Grows) seen.Add(Dressed(fighter, fighter));
             }
         // The client only listens to these inside a sequence.
         return seen.Count == 0 ? [] :
