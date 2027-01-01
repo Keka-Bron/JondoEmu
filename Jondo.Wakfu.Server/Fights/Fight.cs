@@ -93,7 +93,7 @@ public sealed partial class Fight
         else
             _drawn = arena.Share(first, second, CellsToStart, Math.Max(attackers.Count, defenders.Count), _lots = Places());
         Take(attackers.Skip(startsInPlace ? attackers.Count : 0).ToList(), 0, first);
-        Take(defenders.Skip(startsInPlace ? defenders.Count : 0).ToList(), 1, second);
+        Take(defenders.Skip(startsInPlace ? defenders.Count : 0).ToList(), 1, second, authored: placement is not null && !_drawn && puzzle is null);
         if (!startsInPlace && puzzle is null && !_drawn && placement is { FirstMonster: > 0 })
             PlaceDefenders(placement);
         foreach (Fighter fighter in _fighters)
@@ -245,7 +245,7 @@ public sealed partial class Fight
     private Cell Where(Challenger who, Cell? taken) =>
         Arena.Nearest(new Cell(who.Place.X, who.Place.Y, who.Place.Altitude)).First(cell => cell != taken);
 
-    private void Take(IReadOnlyList<Challenger> side, int team, Cell middle)
+    private void Take(IReadOnlyList<Challenger> side, int team, Cell middle, bool authored = false)
     {
         foreach (Challenger who in side)
         {
@@ -253,13 +253,13 @@ public sealed partial class Fight
             if (_puzzle is not null && Arena.At(who.Place.X, who.Place.Y) is { } own)
                 fighter.Cell = own;
             else
-                Take(fighter, middle);
+                Take(fighter, middle, authored);
             _fighters.Add(fighter);
         }
     }
 
     /// <summary>Puts somebody on the nearest cell of its side with room for it, or on any when they were drawn; a big one makes a place of its own.</summary>
-    private void Take(Fighter fighter, Cell middle)
+    private void Take(Fighter fighter, Cell middle, bool authored)
     {
         Cell[] order = [.. Arena.Nearest(middle)];
         if (_drawn)
@@ -274,8 +274,13 @@ public sealed partial class Fight
         }
 
         bool IsClear(Cell cell) => HasRoom(fighter, cell) && fighter.Body(cell).All(part => Arena.At(part.X, part.Y) is not { } at || Arena.SideOf(at) is null || IsOwn(at));
-        // Mixed as they are, there can be no room without a cell of the others, who then have one less.
-        List<Cell> wide = [.. order.Where(IsClear).Take(1)];
+        // Keep a large defender on a marked centre, leaving as many starts as possible for its pack.
+        List<Cell> wide = authored
+            ? [.. order.Where(cell => IsOwn(cell) && IsClear(cell)).OrderBy(cell =>
+                fighter.Body(cell).Count(xy => Arena.At(xy.X, xy.Y) is { } part && IsOwn(part))).Take(1)]
+            : [];
+        if (wide.Count == 0)
+            wide = [.. order.Where(IsClear).Take(1)];
         if (wide.Count == 0)
             wide = [.. order.Where(cell => HasRoom(fighter, cell)).OrderBy(cell => fighter.Body(cell).Count(part => Arena.At(part.X, part.Y) is { } at && Arena.SideOf(at) is not null && !IsOwn(at))).Take(1)];
         fighter.Cell = wide.Count > 0 ? wide[0] : FreeOne();

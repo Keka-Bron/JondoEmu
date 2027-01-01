@@ -92,6 +92,7 @@ internal sealed partial class StoryPlayer : IDisposable
     public static async Task<Played> PlayAsync(StoryBook book, StoryServer server, int quest)
     {
         server.Said.Clear();
+        var before = server.Clock.Ahead;
         try
         {
             using StoryPlayer player = await EnterAsync(book, server, book.Quests.Quests[quest]);
@@ -107,6 +108,10 @@ internal sealed partial class StoryPlayer : IDisposable
         {
             string[] said = [.. server.Said.Where(line => line.Contains("failed:") || line.Contains("dropped:")).Take(1)];
             return new Played(quest, Outcome.Failed, [], [], $"the player broke: {e.GetType().Name} {e.Message} {string.Join(' ', (e.StackTrace ?? "").Split('\n').Where(line => line.Contains("Story")).Take(3).Select(line => string.Concat(line.Split("StoryPlayer.").Last().TakeLast(90)).Trim()))} {string.Concat(said)}");
+        }
+        finally
+        {
+            server.Clock.Ahead = before;
         }
     }
 
@@ -886,6 +891,21 @@ internal sealed partial class StoryPlayer : IDisposable
                 return true;
         foreach (Route route in _book.Routes.Where(route => route.Leaf.OneOf == _quest.Category && _quest.Category != 0).Take(6))
         {
+            if (route.Leaf.ShareHunt)
+            {
+                // Starting the other hunts would close the category in the client's dialog.
+                // Replay this one on its own day, on the test clock only.
+                var pool = _book.Quests.Quests.Values.Where(q => q.Category == _quest.Category).ToArray();
+                var now = _server.Clock.GetUtcNow();
+                int day = Enumerable.Range(0, pool.Length).FirstOrDefault(
+                    offset => QuestHandler.DailyHunt(pool, now.AddDays(offset)) == _quest.Id, -1);
+                if (day < 0) continue;
+                _server.Clock.Ahead += TimeSpan.FromDays(day);
+                _notes.Add($"daily hunt {_quest.Id} on test day +{day}");
+                if (await SetOffAsync(route, true, 0, () => Started))
+                    return true;
+                continue;
+            }
             _justBefore = () =>
             {
                 foreach (Quest other in _book.Quests.Quests.Values.Where(each => each.Category == _quest.Category && each != _quest))

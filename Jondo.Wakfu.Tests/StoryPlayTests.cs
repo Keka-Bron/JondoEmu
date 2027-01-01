@@ -83,6 +83,21 @@ public abstract class StoryPlays(int part) : IAsyncLifetime
 
 public sealed class StoryPlay1Tests() : StoryPlays(0)
 {
+    [Fact]
+    public void Full_survey_has_one_route_per_visible_client_quest()
+    {
+        if (Environment.GetEnvironmentVariable("JONDO_PLAY_STORIES") != "catalogue") return;
+        var book = Assert.IsType<StoryBook>(StoryBook.Shipped);
+        int[] selected = [.. book.Stories.Values.SelectMany(ids => ids)];
+        Assert.Equal(selected.Length, selected.Distinct().Count());
+        var visible = book.Quests.Quests.Values.Where(q => q.Visible && q.Kind is >= 1 and <= 5)
+            .Select(q => new { q.Id, q.Category, q.Level }).OrderBy(q => q.Id).ToArray();
+        Assert.NotEmpty(visible);
+        Assert.Empty(visible.Select(q => q.Id).Except(selected));
+        if (Environment.GetEnvironmentVariable("JONDO_PLAY_REPORT") is { Length: > 0 } path)
+            File.WriteAllText(Path.Combine(path, "catalogue.json"), JsonSerializer.Serialize(visible));
+    }
+
     public static TheoryData<string> Stories => Of(0);
 
     [Theory, MemberData(nameof(Stories))]

@@ -301,7 +301,7 @@ public sealed class Dungeons
     internal Arena? FieldOf(MonsterArea area, Func<int, int, bool>? shut = null, Func<Cell, bool>? taken = null) =>
         area.Field is not var (start, x, y) || PlanOf(area.World) is not { } plan ? null
             : area.Placement is { World: 1087 } or { Ground: not null } ? Arena.Of(area.Placement, _maps, (cx, cy) => plan.GatesAt(cx, cy).Any() || shut?.Invoke(cx, cy) == true, taken)
-            : new Arena(start, _maps, centre: (x, y), shut: (cx, cy) => plan.GatesAt(cx, cy).Any() || shut?.Invoke(cx, cy) == true, taken: taken);
+            : new Arena(start, _maps, centre: (x, y), shut: (cx, cy) => plan.GatesAt(cx, cy).Any() || shut?.Invoke(cx, cy) == true, taken: taken) { PreferInteriorStarts = area.Placement is null };
 
     /// <summary>
     /// The ground of the fights of a room, which is always the same: that around the cells of the game where they are known. The client does not say

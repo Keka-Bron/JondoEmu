@@ -535,13 +535,27 @@ public sealed partial class QuestHandler(
         book.Goals[goal].Places.Any(each => each.World == place.World
             && Math.Max(Math.Abs(each.X - place.X), Math.Abs(each.Y - place.Y)) <= (reach > 0 ? reach : book.Content.Goals[goal].Reach));
 
-    /// <summary>Roll one daily target for the party, keeping each hunter's existing assignments.</summary>
+    // The target is shared server-wide for the client's reset period. Rotate in stable
+    // ID order so a restart or a different order of the client tables cannot reroll it.
+    internal static int DailyHunt(IEnumerable<Quest> options, DateTimeOffset now)
+    {
+        var pool = options.Where(q => !q.When.Trim().Equals("False", StringComparison.OrdinalIgnoreCase))
+            .OrderBy(q => q.Id).ToArray();
+        if (pool.Length == 0) return 0;
+        var first = pool[0];
+        var period = first.Period > TimeSpan.Zero ? first.Period : TimeSpan.FromDays(1);
+        long day = (long)Math.Floor((now - first.PeriodsFrom) / period);
+        long index = (day + first.Category) % pool.Length;
+        return pool[(index + pool.Length) % pool.Length].Id;
+    }
+
+    /// <summary>Offer the daily target without replacing a hunter's existing assignment.</summary>
     internal async Task StartHuntAsync(WakfuConnection client, IReadOnlyList<int> weekly, int category)
     {
         if (Book is not { } book || category == 0)
             return;
         var options = book.Quests.Values.Where(q => q.Category == category).ToArray();
-        int chosen = 0;
+        int chosen = DailyHunt(options, clock.GetUtcNow());
         foreach (Doer member in DoersOf(client))
         {
             await RenewAsync(member);                    // that of yesterday does not stand in the way
@@ -550,12 +564,7 @@ public sealed partial class QuestHandler(
                     await StartAsync(member, id);
             if (QuestionsOf(member) is not { } questions || options.Any(q => questions.Has(q.Id)))
                 continue;
-            var available = options.Where(q => q.Level <= member.Level && questions.Holds(q.When)).ToArray();
-            if (available.Length == 0)
-                continue;
-            if (chosen == 0)
-                chosen = available[Random.Shared.Next(available.Length)].Id;
-            if (available.Any(q => q.Id == chosen))
+            if (book.Quests.TryGetValue(chosen, out var daily) && daily.Level <= member.Level && questions.Holds(daily.When))
                 await StartAsync(member, chosen);
         }
     }
