@@ -156,6 +156,45 @@ public sealed class JourneyTests
                 _store.Storage.Quests.Save(id, new QuestLog { Finished = { [2158] = 1 }, Started = { [2159] = 1 } });
         }
 
+        // Saved at Laura's camp after the temple door. Guests lack the previous chapter.
+        public void PrepareLaura(int count)
+        {
+            foreach (long id in _ids.Take(count))
+                _store.Storage.Quests.Save(id, new QuestLog { Finished = { [2692] = 1, [2698] = 1 }, Goals = { 5312, 5330, 5331, 5332 }, Started = { [2699] = 1 } });
+        }
+
+        public async Task LauraAsync(int count)
+        {
+            _wire!.Heard.Clear();
+            var laura = Assert.Single(_server.Parts.Residents.Everybody.Index(), pair => pair.Item.Kind == 3814 && pair.Item.World == 1134);
+            await _wire.SayAsync("NpcActionRequest", 3, new WireWriter().Long(-1_000_001L - laura.Index).Long(698).ToArray());
+            await SyncAsync();
+            foreach (var (dialog, reply) in new[] { (3219, 8013), (3252, 8051), (3253, 8052), (3254, 8053) })
+            {
+                if (count > 0) Assert.Equal(dialog, new WireReader(_wire.Heard.Last(m => m.Name is "DialogOpen" or "DialogStep").Body).Int());
+                CheckReceipts(2699, 0);
+                await _wire.SayAsync("DialogReplyRequest", 3, new WireWriter().Int(dialog).Int(reply).ToArray());
+                await SyncAsync();
+            }
+            CheckReceipts(2699, count);
+            _wire.Heard.Clear();
+            await _wire.SayAsync("DialogReplyRequest", 3, new WireWriter().Int(3254).Int(8053).ToArray());
+            await SyncAsync();
+            CheckReceipts(2699, 0);
+        }
+
+        public void CheckLaura(int count, long before)
+        {
+            Assert.Equal(before + count * 500, Kamas);
+            Assert.Equal(count > 0, _store.Storage.Looks.Learnt(Login.Length, Lesson.Cosmetic + (int)CosmeticKind.Title).Contains(385));
+            foreach (var (index, id) in _ids.Index())
+            {
+                bool completed = index < count;
+                Assert.Equal(completed, _store.Storage.Quests.Of(id).Finished.ContainsKey(2699));
+                Assert.Equal(Experience.Of(20) + (completed ? 3461 : 0), _store.Of(Login.Length).Single(c => c.Id == id).Experience);
+            }
+        }
+
         public long Kamas => _store.Storage.Items.Kamas(Login.Length);
 
         public async Task ReportChaosAsync(int count)
@@ -688,6 +727,35 @@ public sealed class JourneyTests
                 Start = start, Level = level, Npc = 4573, Quest = quest.Id, Characters = 3,
                 CompletionCount = eligible ? 3 : 0, Reconnected = true };
             File.WriteAllText(Path.Combine(directory, $"journey-ruel-{level}.json"), System.Text.Json.JsonSerializer.Serialize(evidence));
+        }
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public async Task Laura_checks_the_temple_and_pays_each_archaeologist_once(int count)
+    {
+        if (MapTests.Client is not { } folder) return;
+        var quest = Quest.All(folder)[2699];
+        Assert.Equal("IsAchievementComplete(2698)", quest.When);
+        Assert.Equal(5333, Assert.Single(quest.Goals).Id);
+        var start = new Place(1134, -22, 76, -11);
+        await using var party = new Party(folder, start, 20);
+        party.PrepareLaura(count);
+        await party.ConnectAsync();
+        long before = party.Kamas;
+        party.CheckLaura(0, before);
+        await party.LauraAsync(count);
+        party.CheckLaura(count, before);
+        await party.ConnectAsync();
+        party.CheckLaura(count, before);
+        if (Environment.GetEnvironmentVariable("JONDO_PLAY_REPORT") is { Length: > 0 } directory)
+        {
+            var evidence = new { Test = nameof(Laura_checks_the_temple_and_pays_each_archaeologist_once), Start = start,
+                Level = 20, Previous = 2698, Active = count, Npc = 3814, Quest = quest.Id, Characters = 3,
+                CompletionCount = count, Title = 385, Kamas = party.Kamas - before, ExperiencePerCompletion = 3461, Reconnected = true };
+            File.WriteAllText(Path.Combine(directory, $"journey-laura-{count}.json"), System.Text.Json.JsonSerializer.Serialize(evidence));
         }
     }
 

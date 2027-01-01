@@ -64,9 +64,11 @@ if ($ruelTests.Count) {
     if (3971 -notin $catalogue.Id -or !$strict.Add(3971)) { throw 'Unexpected Ruel journey' }
 } elseif (!$ReportOnly) { throw 'Missing Ruel test' }
 $turnIns = @(
-    @{ Route='chaos'; Test='Chaos_seed_requires_an_active_report_and_pays_each_hero_once'; Level=5; X=58; Y=15; Z=4;
+    @{ Route='laura'; World=1134; Test='Laura_checks_the_temple_and_pays_each_archaeologist_once'; Level=20; X=-22; Y=76; Z=-11;
+       Previous=2698; Npc=3814; Quest=2699; Kamas=500; XP=3461; Items=@{ Title=385 } }
+    @{ Route='chaos'; World=527; Test='Chaos_seed_requires_an_active_report_and_pays_each_hero_once'; Level=5; X=58; Y=15; Z=4;
        Previous=2158; Npc=3272; Quest=2159; Kamas=250; XP=577; Items=@{ Item=32788 } }
-    @{ Route='bounty'; Test='First_bounty_pays_only_after_the_verdict_and_only_once'; Level=15; X=-24; Y=2; Z=0;
+    @{ Route='bounty'; World=527; Test='First_bounty_pays_only_after_the_verdict_and_only_once'; Level=15; X=-24; Y=2; Z=0;
        Previous=3973; Npc=4573; Quest=3974; Kamas=3000; XP=8077; Items=@{ Title=518; Emote=20230 } }
 )
 foreach ($turnIn in $turnIns) {
@@ -77,7 +79,7 @@ foreach ($turnIn in $turnIns) {
     foreach ($count in 0,2,3) {
         $proof = Get-Content -Raw -LiteralPath "$folder/journey-$($turnIn.Route)-$count.json" | ConvertFrom-Json
         if ($proof.Test -ne $turnIn.Test -or $proof.Level -ne $turnIn.Level -or
-            $proof.Start.World -ne 527 -or $proof.Start.X -ne $turnIn.X -or $proof.Start.Y -ne $turnIn.Y -or $proof.Start.Altitude -ne $turnIn.Z -or
+            $proof.Start.World -ne $turnIn.World -or $proof.Start.X -ne $turnIn.X -or $proof.Start.Y -ne $turnIn.Y -or $proof.Start.Altitude -ne $turnIn.Z -or
             $proof.Previous -ne $turnIn.Previous -or $proof.Active -ne $count -or $proof.Characters -ne 3 -or
             $proof.Npc -ne $turnIn.Npc -or $proof.Quest -ne $turnIn.Quest -or $proof.Kamas -ne ($turnIn.Kamas * $count) -or
             $proof.ExperiencePerCompletion -ne $turnIn.XP -or $proof.CompletionCount -ne $count -or
