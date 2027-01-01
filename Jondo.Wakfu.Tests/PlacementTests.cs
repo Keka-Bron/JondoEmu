@@ -14,6 +14,43 @@ public sealed class PlacementTests
     private static Dungeons Load(string folder) => new(folder, new WorldMaps(folder), Monster.All(folder), new WakfuSettings().ContentFolder);
 
     [Fact]
+    public void Tofu_rooms_keep_their_packs_and_scale_the_whole_fight_on_stasis_three()
+    {
+        if (MapTests.Client is not { } folder) return;
+        var dungeons = Load(folder);
+        var run = DungeonRun.Into(dungeons.PlanOf(1087)!.Dungeon, 3, competitive: false)!;
+        var challengers = Challengers.From(folder);
+
+        // Replay the levels observed in one three-character run, independent of the spawn roll.
+        (int Breed, int Level, int Health)[][] packs =
+        [
+            [(4, 11, 89), (5, 11, 106), (6, 8, 50), (6, 7, 46), (704, 17, 187)],
+            [(4, 10, 81), (5, 13, 123), (6, 5, 37), (6, 4, 33), (704, 16, 176), (704, 16, 176)],
+            [(1259, 26, 1083), (4, 10, 81), (5, 12, 114), (5, 13, 123), (704, 15, 165), (704, 17, 187)],
+        ];
+        for (int room = 0; room < packs.Length; room++)
+        {
+            var pack = packs[room];
+            var area = dungeons.AreasOf(1087).Single(a => a.Room == room);
+            var placement = Assert.IsType<Placement>(area.Placement);
+            Assert.Equal(pack.Select(m => m.Breed).Order(), area.Monsters.Order());
+            WorldMonster[] monsters = [.. pack.Select((m, i) =>
+                new WorldMonster(-1 - i, challengers.KindOf(m.Breed)!, m.Level, placement.Start))];
+            var enemies = challengers.Of(new MonsterGroup(1, area, monsters), run);
+            Assert.Equal(pack.Select(m => m.Health), enemies.Select(m => m.Health));
+            Assert.All(enemies, m => Assert.Equal(130, m.Strength));
+
+            Challenger[] players = [.. Enumerable.Range(1, 3).Select(i =>
+                new Challenger(i, ActorKind.Player, 1, 245, placement.Start) { Health = 2500 })];
+            var fight = new Fight(1, dungeons.FieldOf(area)!, players, enemies, new HandClock(),
+                _ => Task.CompletedTask, placement: placement);
+            Assert.Equal(players.Length + pack.Length, fight.Fighters.Select(f => f.Cell).Distinct().Count());
+            Assert.All(fight.Fighters, f => Assert.Contains((f.Cell.X, f.Cell.Y),
+                f.Team == 0 ? placement.Players : placement.Monsters));
+        }
+    }
+
+    [Fact]
     public void Caveau_has_room_for_both_full_teams_in_each_room()
     {
         if (MapTests.Client is not { } folder) return;
