@@ -155,21 +155,30 @@ public static partial class WellBeing
 
     /// <summary>
     /// What does not come every day. It has five chances, 10 to 50 for what is rare and 5 to 25 for most charms, and not what each is for. Ours: they are out of a hundred,
-    /// one for each of the five moods that are not the worst. What is rare has three more that are certain, for a case that is not known: they are not given.
+    /// one for each of the five moods that are not the worst. What is rare comes from one to three at a time, and has three more entries of one that are certain, in every
+    /// creature: on a day when it comes, each of those may come with it, by the same chance, up to <see cref="MostRare"/> in all. So the one that feels best leaves three or
+    /// four on two days of five, and a poor one on one of 23. Players tell that it goes by how it feels and is looked after, and that the best may leave three or four.
     /// </summary>
     private static IEnumerable<(int Item, int Quantity)> AtTimes(IEnumerable<LootListEntry> thing, int mood, Random luck)
     {
         LootListEntry[] chances = [.. thing.Where(entry => !entry.Always).OrderBy(entry => entry.Rate)];
         LootListEntry chance = chances[Math.Min(mood, chances.Length) - 1];
-        return luck.NextDouble() * 100 < chance.Rate ? LootList.Take(chance, luck) : [];
+        bool Comes() => luck.NextDouble() * 100 < chance.Rate;
+        if (!Comes())
+            return [];
+        return LootList.Take(chance, luck).Concat(thing.Where(entry => entry.Always && Comes()).SelectMany(entry => LootList.Take(entry, luck)))
+            .GroupBy(gift => gift.Item).Select(same => (same.Key, Math.Min(MostRare, same.Sum(gift => gift.Quantity)))).ToList();
     }
 
+    /// <summary>The most that a creature leaves in a day of what it seldom does, as players tell.</summary>
+    private const int MostRare = 4;
+
     /// <summary>
-    /// Ours: how many of the small entries of the powder come with the large one, by how a creature feels, from the worst. Players tell of 28 a day on average for one that is
-    /// well looked after, and of 18 for a Bow Meow, whose small entries are smaller in the client: with these it is 27 and 19 when it lacks nothing but good food, and 34 and
-    /// 23 with that too, which is all there is in their lists.
+    /// Ours: how many of the small entries of the powder come with the large one, by how a creature feels, from the worst, which leaves nothing at all. Players tell of 28 a day
+    /// on average for one that lacks nothing, of 18 for such a Bow Meow, whose small entries are smaller in the client, and of about half for one that feels poorly: with these
+    /// it is 27 and 19 for the best, and 12 and 10 for a poor one. Three of the eleven that there are never come.
     /// </summary>
-    private static readonly int[] Helpings = [0, 2, 4, 6, 8, 11];
+    private static readonly int[] Helpings = [0, 2, 3, 5, 6, 8];
 
     /// <summary>
     /// What comes of the entries of something that always comes, all together. Most have one; the powder has one of seven and eleven small ones, and the client does not say
