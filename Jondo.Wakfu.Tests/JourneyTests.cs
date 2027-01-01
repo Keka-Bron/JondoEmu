@@ -346,6 +346,36 @@ public sealed class JourneyTests
             }
         }
 
+        public void PrepareKeyChest(int eligible)
+        {
+            foreach (long id in _ids)
+            {
+                var ready = new QuestLog { Started = { [1998] = 1 } };
+                for (int previous = 1995; previous <= 1997; previous++) ready.Finished[previous] = 1;
+                _store.Storage.Quests.Save(id, ready);
+            }
+            foreach (long id in _ids.Take(3 - eligible))
+            {
+                var log = _store.Storage.Quests.Of(id);
+                log.Finished[1998] = log.Finished[1999] = log.Finished[2000] = 1;
+                log.Started.Remove(1998);
+                _store.Storage.Quests.Save(id, log);
+            }
+        }
+
+        public async Task TakeKeyAsync(int eligible)
+        {
+            await _wire!.SayAsync("ElementActionRequest", 3, new WireWriter().Long(22693).Short(447).ToArray());
+            await SyncAsync();
+            for (int i = 0; i < _ids.Length; i++)
+            {
+                var id = _ids[i];
+                Assert.Equal(i >= 3 - eligible ? 1 : 0,
+                    _store.Storage.Items.Of(id).Where(item => item.Kind == 18582).Sum(item => item.Quantity));
+                Assert.DoesNotContain(4041, _store.Storage.Quests.Of(id).Goals);
+            }
+        }
+
         public async Task VisitHouseAsync(int count)
         {
             _wire!.Heard.Clear();
@@ -999,6 +1029,22 @@ public sealed class JourneyTests
                 Entered = count > 0 ? 919 : 0, CompletionCount = count, ExperiencePerCompletion = xp, Reconnected = true };
             File.WriteAllText(Path.Combine(directory, $"journey-house-{count}.json"), System.Text.Json.JsonSerializer.Serialize(evidence));
         }
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public async Task Vault_key_chest_respects_each_hero_history_and_never_duplicates(int eligible)
+    {
+        if (MapTests.Client is not { } folder) return;
+        await using var party = new Party(folder, new Place(855, -85, -233, 32), 145);
+        party.PrepareKeyChest(eligible);
+        await party.ConnectAsync();
+        await party.TakeKeyAsync(eligible);
+        await party.TakeKeyAsync(eligible);
+        await party.ConnectAsync();
+        await party.TakeKeyAsync(eligible);
     }
 
     private static int? VisitReward(int quest) => quest switch { 1764 => 18190, 1995 => 18601, 2712 => 19665, 2713 => 19639, 2714 => 19661, _ => null };

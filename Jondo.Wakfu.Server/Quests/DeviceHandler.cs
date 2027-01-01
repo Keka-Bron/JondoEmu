@@ -216,6 +216,19 @@ public sealed class DeviceHandler(QuestHandler quests, ItemHandler items, Travel
                 }
                 continue;
             }
+            // The vault key is personal. A leader who already has it may still open
+            // the chest for heroes whose own quest and inventory conditions allow it.
+            if (character.Place.World == 855 && elementId == 22693
+                && step is { Effect: ActivableEffect.LootList, Id: 1077 } && Number(step, 0) == 2432
+                && _loot.TryGetValue(2432, out var keys))
+            {
+                foreach (long hero in ofHeroes.Keys.Where(Counts))
+                    foreach (var (keyKind, keyCount) in keys.Draw(Random.Shared))
+                        await items.GiveToAsync(client, hero, keyKind, keyCount);
+                if (Counts(character.Id))
+                    await StepAsync(client, elementId, step);
+                continue;
+            }
             // The three Dathura flowers give personal quest items. Apply the same eligibility
             // to both the tear and its objective, even if the leader picked this flower before.
             if (step is { Effect: ActivableEffect.Item, Id: >= 2820 and <= 2822 } && Number(step, 0) == 21602)
