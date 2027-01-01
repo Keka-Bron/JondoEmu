@@ -141,6 +141,7 @@ public sealed class LoginHandler(
         client.InWorld = true;
         client.Moderates = account is { Staff: true, IsSimulated: false } && Moderates(account.Id);
         log($"account {account.Id} came in");
+        client.GoBy(WorldEntry.ClockOf(settings.Rules().Calendar, choice.Clock.GetUtcNow()));     // until when it has a booster goes before its clock
         await client.SendAsync(new WorldLoginResult(
             LoginCode.Accepted,
             new WorldAccount(account.Id, account.Login, account.Nickname, (int)settings.Community) { Staff = client.Moderates, SubscriptionEnd = benefits.Until }));

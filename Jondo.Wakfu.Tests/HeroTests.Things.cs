@@ -1287,7 +1287,7 @@ public sealed partial class HeroTests
         Assert.NotNull(zone);
         var gate = (SemaphoreSlim)Field("_gate");
         await gate.WaitAsync();
-        foreach (var (name, value) in new (string, object)[] { ("Now", challenge), ("Until", DateTimeOffset.UtcNow.AddMinutes(5)), ("Spawned", true) })
+        foreach (var (name, value) in new (string, object)[] { ("Now", challenge), ("Until", WakfuServer.DefaultClock.GetUtcNow().AddMinutes(5)), ("Spawned", true) })
             zone.GetType().GetProperty(name)!.SetValue(zone, value);
         zone.GetType().GetProperty("Scores")!.GetValue(zone)!.GetType().GetMethod("Clear")!.Invoke(zone.GetType().GetProperty("Scores")!.GetValue(zone), []);
         gate.Release();

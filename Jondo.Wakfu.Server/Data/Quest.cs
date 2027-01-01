@@ -65,7 +65,10 @@ public sealed record Quest(int Id, int Category, bool Visible, bool StartsActive
     public TimeSpan Period { get; init; }
     public DateTimeOffset PeriodsFrom { get; init; }
 
-    /// <summary>Whether it was given in the period that goes on now, as its client counts them.</summary>
+    /// <summary>
+    /// Whether it was given in the period that goes on now, as its client counts them. All these times are by the clock of the client, as the date
+    /// that the periods begin at: a year has no whole number of weeks, and by the real one each would begin on another day.
+    /// </summary>
     public bool IsOfNow(DateTimeOffset given, DateTimeOffset now) =>
         Period <= TimeSpan.Zero || given >= PeriodsFrom + Period * Math.Floor((now - PeriodsFrom) / Period);
 

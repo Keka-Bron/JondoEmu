@@ -8,10 +8,13 @@ namespace Jondo.Wakfu.Protocol.Messages;
 /// <param name="Given">What the function is told.</param>
 public sealed record SceneMoment(int Scene, int Moment, params long[] Given) : IToClient
 {
+    /// <summary>From which of them on they are dates; none is.</summary>
+    public int DatesFrom { get; init; } = int.MaxValue;
+
     public void Write(WireWriter writer)
     {
         writer.Bool(false).Int(Moment).Int(Scene).Byte(Given.Length);
-        foreach (long value in Given)
-            writer.Long(value);
+        foreach (var (at, value) in Given.Index())
+            _ = at >= DatesFrom ? writer.Moment(value) : writer.Long(value);
     }
 }

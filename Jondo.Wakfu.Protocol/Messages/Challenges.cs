@@ -26,7 +26,7 @@ public sealed record TerritoryChallenge(ChallengeState State, int Challenge, Tim
 
     public void Write(WireWriter writer)
     {
-        writer.Byte((byte)State).Int(Challenge).Int((int)Left.TotalSeconds).Int((int)Left.TotalMilliseconds).Long(Began.ToUnixTimeMilliseconds())
+        writer.Byte((byte)State).Int(Challenge).Int((int)Left.TotalSeconds).Int((int)Left.TotalMilliseconds).Moment(Began)
             .Int(Territory).Int(Players).Bool(true);
         foreach (int step in Steps)
             writer.Int(step);
@@ -37,7 +37,7 @@ public sealed record TerritoryChallenge(ChallengeState State, int Challenge, Tim
 public sealed record ChallengeBegins(int Challenge, TimeSpan Left, DateTimeOffset Began) : IToClient
 {
     public void Write(WireWriter writer) =>
-        writer.Byte((byte)ChallengeState.Running).Int(Challenge).Int((int)Left.TotalMilliseconds).Long(Began.ToUnixTimeMilliseconds());
+        writer.Byte((byte)ChallengeState.Running).Int(Challenge).Int((int)Left.TotalMilliseconds).Moment(Began);
 }
 
 /// <summary>How many are taking part now: the others that a rank is out of.</summary>

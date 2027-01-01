@@ -30,11 +30,10 @@ public sealed record GuildMemberSheet(long Id, long Account, string Name, long R
     public long LastSeen { get; init; }
 
     /// <summary>The same with its time so many milliseconds later, for a clock that goes by another date.</summary>
-    public GuildMemberSheet Later(long by) => LastSeen == 0 ? this : this with { LastSeen = LastSeen + by };
 
     internal ProtoWriter Pack() =>
         new ProtoWriter().Number(1, Id).Number(2, Account).Number(3, Points).Number(4, Rank).Number(5, Experience).Flag(6, Online)
-            .Bytes(7, [Mood]).Bytes(8, [Sex]).Number(9, Breed).Number(10, Nation).Text(11, Name).Number(12, LastSeen)
+            .Bytes(7, [Mood]).Bytes(8, [Sex]).Number(9, Breed).Number(10, Nation).Text(11, Name).Moment(12, LastSeen)
             .Bytes(13, [Languages]).Bytes(14, [unchecked((byte)Community)]);
 }
 
@@ -43,9 +42,8 @@ public sealed record GuildMemberSheet(long Id, long Account, string Name, long R
 public sealed record GuildBonusSheet(int Id, long Bought, long Active)
 {
     /// <summary>The same with its times so many milliseconds later, for a clock that goes by another date.</summary>
-    public GuildBonusSheet Later(long by) => this with { Bought = Bought + by, Active = Active == 0 ? 0 : Active + by };
 
-    internal ProtoWriter Pack() => new ProtoWriter().Number(1, Id).Number(2, Active).Number(3, Bought);
+    internal ProtoWriter Pack() => new ProtoWriter().Number(1, Id).Moment(2, Active).Moment(3, Bought);
 }
 
 /// <summary>All of a guild, for its members.</summary>
@@ -332,12 +330,12 @@ public sealed record FoundGuildRequest(long Blazon, string Name, string FirstRan
 /// <summary>Somebody has taken something out of the chest of the guild.</summary>
 public sealed record GuildChestMove(string Player, long At, ItemSheet Item, int Quantity)
 {
-    internal ProtoWriter Pack() => new ProtoWriter().Text(1, Player).Number(2, At).Message(3, Item.Pack()).Number(4, Quantity);
+    internal ProtoWriter Pack() => new ProtoWriter().Text(1, Player).Moment(2, At).Message(3, Item.Pack()).Number(4, Quantity);
 }
 
 public sealed record GuildMoneyMove(string Player, long At, long Kamas)
 {
-    internal ProtoWriter Pack() => new ProtoWriter().Text(1, Player).Number(2, At).Number(3, Kamas);
+    internal ProtoWriter Pack() => new ProtoWriter().Text(1, Player).Moment(2, At).Number(3, Kamas);
 }
 
 /// <summary>The last things taken out of the chest of a guild, and what has been done with its money.</summary>

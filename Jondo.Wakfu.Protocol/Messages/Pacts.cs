@@ -17,7 +17,7 @@ public sealed record OwnPact(Pact Pact, DateTimeOffset Since) : IToClient
     private const int PvpBlock = 7;
 
     public void Write(WireWriter writer) =>
-        writer.Int(1).Int(PvpBlock).Byte((int)Pact).Long(Since.ToUnixTimeMilliseconds());
+        writer.Int(1).Int(PvpBlock).Byte((int)Pact).Moment(Since);
 }
 
 /// <summary>The pact the player has chosen, which it will have in a while.</summary>
@@ -50,7 +50,7 @@ public sealed record AltarsNow(params IReadOnlyList<Altar> Altars) : IToClient
     {
         writer.Int(Altars.Count);
         foreach (Altar altar in Altars)
-            writer.Long(altar.World).Byte((int)altar.State).Long(altar.Until.ToUnixTimeMilliseconds());
+            writer.Long(altar.World).Byte((int)altar.State).Moment(altar.Until);
     }
 }
 
@@ -151,7 +151,7 @@ public sealed record MeritEntry(long CharacterId, string Name)
         foreach (int fights in Won.Concat(Lost))
             writer.Int(fights);
         byte[] name = Encoding.UTF8.GetBytes(Name);
-        writer.Int(name.Length).Raw(name).Long(Last.ToUnixTimeMilliseconds());
+        writer.Int(name.Length).Raw(name).Moment(Last);
     }
 }
 

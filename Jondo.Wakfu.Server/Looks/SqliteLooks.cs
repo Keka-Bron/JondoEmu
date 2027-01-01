@@ -1,4 +1,5 @@
 using Jondo.Wakfu.Protocol.Messages;
+using Jondo.Wakfu.Protocol.Wire;
 using Microsoft.Data.Sqlite;
 
 namespace Jondo.Wakfu.Server.Looks;
@@ -73,7 +74,7 @@ public sealed class SqliteLooks : IWakfuLooks
         All("SELECT Preset FROM WakfuPresets WHERE Account = $0 ORDER BY Id", row => CosmeticPreset.Read((byte[])row[0]), accountId);
 
     public void Save(long accountId, CosmeticPreset preset) =>
-        Run("INSERT OR REPLACE INTO WakfuPresets VALUES ($0, $1, $2)", accountId, preset.Id, preset.Pack());
+        Run("INSERT OR REPLACE INTO WakfuPresets VALUES ($0, $1, $2)", accountId, preset.Id, ClientTime.Kept(preset.Pack));
 
     public void Drop(long accountId, int preset) =>
         Run("DELETE FROM WakfuPresets WHERE Account = $0 AND Id = $1; DELETE FROM WakfuPresetsInUse WHERE Account = $0 AND Preset = $1", accountId, preset);

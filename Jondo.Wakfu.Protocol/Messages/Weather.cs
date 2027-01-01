@@ -54,6 +54,6 @@ public sealed record WeatherHistory(WeatherForecast Forecast) : IToClient
 /// <param name="Gust">The wind at this moment.</param>
 public sealed record WeatherInformation(DateTimeOffset At, int Temperature, float Gust, DayWeather Day) : IToClient
 {
-    public void Write(WireWriter writer) => writer.Long(At.ToUnixTimeMilliseconds()).Byte(Temperature).Float(Gust)
+    public void Write(WireWriter writer) => writer.Moment(At).Byte(Temperature).Float(Gust)
         .Float(Day.Lowest).Float(Day.Highest).Float(Day.Warmer).Float(Day.Wind).Float(Day.Windier).Int((int)Day.Rain);
 }

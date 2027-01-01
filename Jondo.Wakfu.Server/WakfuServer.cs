@@ -90,6 +90,9 @@ public sealed partial class WakfuServer : IAsyncDisposable
     private readonly DeckHandler _decks;
     private readonly WeatherHandler _weather;
     private readonly string _content;
+    /// <summary>The clock of a server that is given none; the tests put theirs, to try another day.</summary>
+    internal static TimeProvider DefaultClock { get; set; } = TimeProvider.System;
+
     private readonly WakfuSettings _settings;
     private readonly SimulatedPlayers _bots;
 
@@ -126,24 +129,24 @@ public sealed partial class WakfuServer : IAsyncDisposable
         (_items.BagsOf, _items.AllOf) = (_builds.BagsOf, _builds.AllBagsOf);
         _builds.CharactersOf = characters.Of;
         _builds.AddTo(_handlers);
-        LooksHandler looks = _looks = new LooksHandler(storage.Looks, _population, log);
+        LooksHandler looks = _looks = new LooksHandler(storage.Looks, _population, log) { Clock = clock ?? DefaultClock };
         looks.AddTo(_handlers);
         _items.Dress = (character, worn) => looks.Dress(character.AccountId, character.Id, worn);
-        _quests = new QuestHandler(storage.Quests, characters, _items, looks, QuestContent.Load(settings.ContentFolder), clock ?? TimeProvider.System, log);
+        _quests = new QuestHandler(storage.Quests, characters, _items, looks, QuestContent.Load(settings.ContentFolder), clock ?? DefaultClock, log);
         _quests.Calm = now => settings.Rules().OgrestCalm || (storage.Feats is SqliteFeats ladder && ladder.Calm(now));
         _quests.AddTo(_handlers);
         looks.Emoted = _quests.EmotedAsync;
-        (_living, _ground, _clock) = (storage.Lands, storage.Ground, clock ?? TimeProvider.System);
-        _challenges = new ChallengeHandler(_population, _quests, _items, clock ?? TimeProvider.System, log, storage.Lands);
+        (_living, _ground, _clock) = (storage.Lands, storage.Ground, clock ?? DefaultClock);
+        _challenges = new ChallengeHandler(_population, _quests, _items, clock ?? DefaultClock, log, storage.Lands);
         _challenges.AddTo(_handlers);
-        _ecosystems = new EcosystemHandler(_population, clock ?? TimeProvider.System);
-        WorldEntry world = _world = new WorldEntry(characters, _items, _quests, _population, _scenery, log);
+        _ecosystems = new EcosystemHandler(_population, clock ?? DefaultClock);
+        WorldEntry world = _world = new WorldEntry(characters, _items, _quests, _population, _scenery, log) { Clock = clock ?? DefaultClock };
         world.AddTo(_handlers);
         (world.OpenBuilds, world.LowerAsync) = (_builds.Open, _builds.LowerAsync);
         world.OutfitOf = character => looks.OutfitOf(character.AccountId, character.Id);
         _walks = new WalkHandler(characters, _population, _scenery, log);
         _walks.AddTo(_handlers);
-        _fights = new FightHandler(characters, _items, _quests, _population, _walks, clock ?? TimeProvider.System, log);
+        _fights = new FightHandler(characters, _items, _quests, _population, _walks, clock ?? DefaultClock, log);
         _challenges.IsShowingFight = _fights.IsShowingFight;
         _fights.AddTo(_handlers);
         _items.IsBusy = looks.IsBusy = _fights.IsFighting;
@@ -153,14 +156,14 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _travels = new Travels(world, _walks, _scenery, log) { Items = _items };
         _travels.AddTo(_handlers);
         _travels.UsedAsync = _quests.UsedAsync;
-        _devices = new DeviceHandler(_quests, _items, _travels, world, log) { Clock = clock ?? TimeProvider.System, TellAround = _population.TellAroundAsync };
+        _devices = new DeviceHandler(_quests, _items, _travels, world, log) { Clock = clock ?? DefaultClock, TellAround = _population.TellAroundAsync };
         _devices.AddTo(_handlers);
-        _crafts = new CraftHandler(storage.Crafts, _items, _quests, _travels, _population, looks, clock ?? TimeProvider.System, log);
+        _crafts = new CraftHandler(storage.Crafts, _items, _quests, _travels, _population, looks, clock ?? DefaultClock, log);
         _crafts.AddTo(_handlers);
         _quests.CraftLevelOf = _crafts.LevelOf;
         _quests.HarvestExperience = storage.Crafts.Of;
         _quests.HasCraftOf = _crafts.Has;
-        var pets = new PetHandler(_items, looks, _population, clock ?? TimeProvider.System, log) { DressedAsync = _builds.TellAgainAsync };
+        var pets = new PetHandler(_items, looks, _population, clock ?? DefaultClock, log) { DressedAsync = _builds.TellAgainAsync };
         pets.AddTo(_handlers);
         _builds.Dressed = async client =>
         {
@@ -207,7 +210,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _builds.HeroChanged = (client, hero) => _parties.ChangeAsync(client, hero.Id, hero.Id, heroes.SheetOf(hero));
         _fights.FollowerEarnsAsync = companions.EarnAsync;
         _challenges.CompanionsLearn = companions.LearnAsync;
-        _ranches = new RanchHandler(storage.Ranches, world, _items, _population, clock ?? TimeProvider.System, log);
+        _ranches = new RanchHandler(storage.Ranches, world, _items, _population, clock ?? DefaultClock, log);
         _ranches.AddTo(_handlers);
         _uses = new ItemUses(_items, looks, _quests, _crafts, companions, _ranches, world, log)
         {
@@ -248,20 +251,20 @@ public sealed partial class WakfuServer : IAsyncDisposable
         world.Copies.IsKept = (each, copy) => _population.Monsters?.IsKept(each, copy) == true;
         _friends = new FriendHandler(storage.Contacts, characters, _population);
         _friends.AddTo(_handlers);
-        _manners = new MannersHandler(characters, _population, clock ?? TimeProvider.System);
+        _manners = new MannersHandler(characters, _population, clock ?? DefaultClock);
         _manners.AddTo(_handlers);
         _quests.PartyOf = client => _parties.With(client);
         _exchanges = new ExchangeHandler(_items, _population, log) { IsBusy = _fights.IsFighting };
         _exchanges.AddTo(_handlers);
-        _market = new MarketHandler(storage.Deals, _items, _population, _scenery, clock ?? TimeProvider.System, log);
+        _market = new MarketHandler(storage.Deals, _items, _population, _scenery, clock ?? DefaultClock, log);
         _market.AddTo(_handlers);
         _chests = new ChestHandler(storage.Items, storage.Chests, _items) { Tabs = () => settings.Rules().ChestTabs };
         _chests.AddTo(_handlers);
-        _guilds = new GuildHandler(storage.Guilds, _items, _population, clock ?? TimeProvider.System, log);
+        _guilds = new GuildHandler(storage.Guilds, _items, _population, clock ?? DefaultClock, log);
         _guilds.AddTo(_handlers);
         (_guilds.HeroesOf, _guilds.GameTime) = (heroes.With, now => Jondo.Wakfu.Server.World.YearOfEvents.At(now, settings.Rules().Calendar));
         _items.FromGuild = _guilds.EffectsOn;
-        var ladders = new LadderHandler(storage.Feats, _guilds, clock ?? TimeProvider.System, log) { Rules = settings.Rules };
+        var ladders = new LadderHandler(storage.Feats, _guilds, clock ?? DefaultClock, log) { Rules = settings.Rules };
         _seasons = new SeasonRewards(storage.Feats, storage.Prizes);
         ladders.AddTo(_handlers);
         ladders.NoticeAsync = _fights.TellAfterwardsAsync;
@@ -280,7 +283,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _furniture.GuildOf = bags.GuildOf = character => _guilds.Of(character)?.Id ?? 0;
         _furniture.AddTo(_handlers);
         _ranches.Furniture = _furniture.InRanch;
-        _havens = new HavenWorldHandler(storage.HavenWorlds, _guilds, world, _items, _population, _travels, clock ?? TimeProvider.System, log);
+        _havens = new HavenWorldHandler(storage.HavenWorlds, _guilds, world, _items, _population, _travels, clock ?? DefaultClock, log);
         _havens.AddTo(_handlers);
         _travels.More = client => _furniture.Usable(client).Concat(_havens.Usable(client));
         _devices.Furniture = _furniture.UseAsync;
@@ -291,7 +294,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         new EnchantingHandler(_items, _scenery, log) { OnCompanions = client => _companions.WornByAll(client), KeepOnCompanion = item => _companions.Keep(item) }.AddTo(_handlers);
         new LookMerger(_items, log).AddTo(_handlers);
         new WaitingItems(log).AddTo(_handlers);
-        _guildChests = new GuildChests(_guilds, storage.Items, storage.Chests, _items, clock ?? TimeProvider.System) { BoonsOf = _havens.BoonsOf };
+        _guildChests = new GuildChests(_guilds, storage.Items, storage.Chests, _items, clock ?? DefaultClock) { BoonsOf = _havens.BoonsOf };
         _guildChests.AddTo(_handlers);
         _devices.Browsed[ElementKind.GuildChest] = (client, opens) =>
         {
@@ -301,7 +304,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
             return Task.CompletedTask;
         };
         (_quests.EarnForGuildAsync, _quests.GuildOf) = (_guilds.EarnAsync, id => _guilds.Of(id)?.Id ?? 0);
-        MachineHandler machines = _machines = new MachineHandler(_items, _quests, _travels, _scenery, _population, clock ?? TimeProvider.System, log);
+        MachineHandler machines = _machines = new MachineHandler(_items, _quests, _travels, _scenery, _population, clock ?? DefaultClock, log);
         machines.AddTo(_handlers);
         SteleHandler steles = _steles = new SteleHandler(_items, _travels, _population, log, clock)
         {
@@ -318,7 +321,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         machines.MayEnter = _fights.MayEnterRiftAsync;
         _devices.MeetAsync = _fights.MeetAsync;
         (_crafts.GetUp, _crafts.Drawn) = (machines.StandAsync, machines.DrawnAsync);
-        NationHandler nations = _nations = new NationHandler(characters, storage.Nations, _items, _population, clock ?? TimeProvider.System, log)
+        NationHandler nations = _nations = new NationHandler(characters, storage.Nations, _items, _population, clock ?? DefaultClock, log)
         {
             Joined = async client =>
             {
@@ -346,7 +349,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _devices.Browsed[ElementKind.NationBoard] = (client, _) => nations.ReadAsync(client);
         NpcContent people = NpcContent.Load(settings.ContentFolder);
         _quests.GivenByPeople = people.Quests;
-        _residents = new Residents(people, _quests, log) { TeachAsync = _crafts.TeachAsync, Clock = clock ?? TimeProvider.System };
+        _residents = new Residents(people, _quests, log) { TeachAsync = _crafts.TeachAsync, Clock = clock ?? DefaultClock };
         _travels.IsHeld = _residents.IsPlaying;
         _travels.StoryExitAsync = _residents.TryExitAsync;
         _travels.JumpedAsync = _residents.JumpedAsync;
@@ -358,7 +361,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _residents.ShowTouchAsync = _devices.ShowAsync;
         _scenery.Reveals = _residents.Reveals;
         _scenery.Stages(people.Reveals);
-        _scenery.Clock = clock ?? TimeProvider.System;
+        _scenery.Clock = clock ?? DefaultClock;
         _scenery.FallAsync = (client, fall) => _residents.DoAsync(client, fall);
         _scenery.Holds = (client, condition) => _quests.QuestionsOf(client)?.Holds(condition) == true;
         _residents.RefreshAsync = _scenery.RefreshAsync;
@@ -376,7 +379,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         };
         _residents.TravelAsync = (client, place) => world.TravelAsync(client, place);
         _residents.AddTo(_handlers);
-        _pacts = new PactHandler(storage.Pacts, _items, _scenery, _population, clock ?? TimeProvider.System, log)
+        _pacts = new PactHandler(storage.Pacts, _items, _scenery, _population, clock ?? DefaultClock, log)
         {
             GuildOf = nations.GuildOf, PartyOf = client => _parties.With(client), IsFighting = _fights.IsFighting,
         };
@@ -384,7 +387,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         (_items.TellWorthAsync, _items.ChestChanged, _guilds.WorthOf) = (_pacts.TellWorthAsync, _chests.Forget, _pacts.WorthOf);
         var prizes = new PrizeHandler(storage.Prizes, _items, log) { EarnAsync = (client, amount) => _quests.EarnAsync(client, amount), HonourAsync = _pacts.HonourAsync };
         ladders.SettleAsync = (client, month) => client.Character is { } character && !client.IsSimulated && _seasons.Settle(character.Id, month) ? prizes.TellAsync(client) : Task.CompletedTask;
-        ladders.ChestsAsync = client => ChestsAsync(client, prizes, (clock ?? TimeProvider.System).GetUtcNow());
+        ladders.ChestsAsync = client => ChestsAsync(client, prizes, (clock ?? DefaultClock).GetUtcNow());
         prizes.AddTo(_handlers);
         world.Arrivals.Add(client => settings.HasShop ? Task.CompletedTask : prizes.TellKeyAsync(client));
         async Task<bool> GivePresentAsync(WakfuConnection to, int kind, int quantity)
@@ -434,7 +437,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
             shop.Notify = ShowPurchases;
             world.Arrivals.Add(client => client.Greeted || !settings.HasShop || !shop.Ascension ? Task.CompletedTask : shop.ShowBalanceAsync(client, remind: true));
         }
-        _states = new WorldStates(_population) { GameTime = now => Jondo.Wakfu.Server.World.YearOfEvents.At(now, settings.Rules().Calendar), Traits = storage.Traits, Clock = clock ?? TimeProvider.System, IsFighting = _fights.IsFighting, Holds = (client, when) => _quests.QuestionsOf(client)?.Holds(when) != false };
+        _states = new WorldStates(_population) { Traits = storage.Traits, Clock = clock ?? DefaultClock, IsFighting = _fights.IsFighting, Holds = (client, when) => _quests.QuestionsOf(client)?.Holds(when) != false };
         new ShortcutHandler(storage.Shortcuts, characters).AddTo(_handlers);
         var faster = new SecondaryBonus(characters, storage.Traits);
         faster.AddTo(_handlers);
@@ -465,9 +468,9 @@ public sealed partial class WakfuServer : IAsyncDisposable
             if (body.Bool() && await consumables.CureAsync(client, DeathHandler.Weakness))
                 await _fights.CureAsync(client, DeathHandler.Weakness);
         };
-        WeatherHandler weather = _weather = new WeatherHandler(clock ?? TimeProvider.System) { Rules = settings.Rules };
+        WeatherHandler weather = _weather = new WeatherHandler(clock ?? DefaultClock) { Rules = settings.Rules };
         weather.AddTo(_handlers);
-        LandHandler lands = _lands = new LandHandler(storage.Lands, nations, _items, _population, _states, clock ?? TimeProvider.System, log) { IsFighting = client => client.Changes || _fights.IsFighting(client), ProtectorsIn = _residents.ProtectorsIn, ForecastOf = weather.ForecastOf };
+        LandHandler lands = _lands = new LandHandler(storage.Lands, nations, _items, _population, _states, clock ?? DefaultClock, log) { IsFighting = client => client.Changes || _fights.IsFighting(client), ProtectorsIn = _residents.ProtectorsIn, ForecastOf = weather.ForecastOf };
         weather.ChangeOf = lands.ChangeOf;
         lands.AddTo(_handlers);
         nations.HoldingOf = lands.HoldingOf;
@@ -487,7 +490,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
             await lands.LookAsync(client, here, living);
             await weather.LookAsync(client);
         };
-        BattleHandler battles = _battles = new BattleHandler(storage.Nations, prizes, world, _population, _scenery, _states, clock ?? TimeProvider.System, log)
+        BattleHandler battles = _battles = new BattleHandler(storage.Nations, prizes, world, _population, _scenery, _states, clock ?? DefaultClock, log)
         {
             Home = settings.Start, IsFighting = _fights.IsFighting, MeetAsync = _fights.MeetAsync,
             Won = (client, nation, side) => nations.BreakAsync(client, nation, LawKind.WinBattle, side),
@@ -499,7 +502,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
             },
         };
         nations.GiveTerritoryAsync = battles.Conquered;
-        PrisonHandler prisons = _prisons = new PrisonHandler(storage.Nations, nations, storage.Traits, _items, world, _travels, _states, clock ?? TimeProvider.System, log) { NationAt = lands.NationAt };
+        PrisonHandler prisons = _prisons = new PrisonHandler(storage.Nations, nations, storage.Traits, _items, world, _travels, _states, clock ?? DefaultClock, log) { NationAt = lands.NationAt };
         (_residents.GiveUpAsync, _residents.NationLeft) = (prisons.GiveUpAsync, nations.LeftAsync);
         _uses.LeaveNation = nations.LeaveAsync;
         nations.Lost = client => _pacts!.ForgetAsync(client);
@@ -622,7 +625,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         };
         _quests.HealAsync = _fights.HealAsync;
         (_guilds.HealAsync, _guilds.IsFighting) = (_fights.HealAsync, _fights.IsFighting);
-        var choice = new CharacterHandler(settings, characters, storage.Builds, storage.Shortcuts, world, _items, looks, log) { Telling = _ranches.TellAsync };
+        var choice = new CharacterHandler(settings, characters, storage.Builds, storage.Shortcuts, world, _items, looks, log) { Telling = _ranches.TellAsync, Clock = clock ?? DefaultClock };
         choice.AddTo(_handlers);
         _uses.ChangeLook = (client, what) => choice.ChangeAsync(client, what, async () =>
         {
@@ -655,7 +658,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
                     _fights.IsFighting(client) || _fights.IsWatching(client) || _fights.IsDead(client) || _exchanges.IsExchanging(client)),
         }.AddTo(_handlers);
         new LoginHandler(
-                settings, accounts, characters, choice, _key, new WorldTickets(clock ?? TimeProvider.System), log) { Moderates = staff.TakesTools, IsOpen = () => _hasWorlds || !settings.NeedsWorlds }
+                settings, accounts, characters, choice, _key, new WorldTickets(clock ?? DefaultClock), log) { Moderates = staff.TakesTools, IsOpen = () => _hasWorlds || !settings.NeedsWorlds }
             .AddTo(_handlers);
     }
 
@@ -990,7 +993,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
 
         try
         {
-            await handler(client, new WireReader(frame.Body));
+            await handler(client, new WireReader(frame.Body) { Ahead = client.Ahead });
         }
         catch (Exception e) when (e is not (IOException or OperationCanceledException or ObjectDisposedException or CryptographicException)
             && (client.InWorld || e is not InvalidDataException))

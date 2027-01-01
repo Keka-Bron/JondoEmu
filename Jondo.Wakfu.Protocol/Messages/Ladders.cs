@@ -38,7 +38,7 @@ public sealed record LadderTeam(long Id, int Rank, int Dungeon, LadderTime Time,
 
         int time = Time switch { LadderTime.ThisMonth => 1, LadderTime.LastMonth => 2, _ => 3 };
         var packed = new ProtoWriter().Number(1, Dungeon).Number(2, time).Number(3, Id).Number(4, Stasis)
-            .Number(5, At.ToUnixTimeMilliseconds()).Number(6, Turns).Number(7, BossTurns).Message(8, together);
+            .Moment(5, At).Number(6, Turns).Number(7, BossTurns).Message(8, together);
         if (Score > 0)
             packed.Number(9, Score * Members.Count);
         return packed;
@@ -114,7 +114,7 @@ public sealed record KnownDungeonChests(DateOnly Month, IReadOnlyDictionary<int,
 
     public void Write(WireWriter writer)
     {
-        writer.Int(1).Int(Block).Short(Month.Year).Byte(Month.Month).Short(Places.Count);
+        writer.Int(1).Int(Block).Month(Month).Short(Places.Count);
         foreach (var (dungeon, places) in Places)
         {
             writer.Int(dungeon).Byte(places.Count);

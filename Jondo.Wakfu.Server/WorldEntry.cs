@@ -135,7 +135,13 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
     }
 
     /// <summary>The time the client goes by. It works out by itself what is of the season, so it has to be the same as here.</summary>
-    internal static WorldClock ClockOf(WakfuCalendar held) => new(new DateTimeOffset(YearOfEvents.At(DateTime.UtcNow, held), TimeSpan.Zero));
+    internal static WorldClock ClockOf(WakfuCalendar held, DateTimeOffset now)
+    {
+        TimeSpan ahead = YearOfEvents.Ahead(now, held);
+        return new WorldClock(now.ToUniversalTime() + ahead, (long)ahead.TotalMilliseconds);
+    }
+
+    public TimeProvider Clock { get; init; } = TimeProvider.System;
 
     /// <summary>What the operator says to everybody, once each time they come to play.</summary>
     public async Task WelcomeAsync(WakfuConnection client)
@@ -180,7 +186,7 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
             }
         }
         CharacterSheet sheet = Complete(character, client.Belongings, builds) with { Outfit = client.Outfit, Quests = quests.Open(client, character.Id), Scores = ScoresOf(character.Id), Rank = RankOf(character), Ballot = BallotOf(character), CameFrom = client.CameFrom };
-        await client.SendAsync(ClockOf(Rules().Calendar));
+        await client.SendAsync(ClockOf(Rules().Calendar, Clock.GetUtcNow()));
         await client.SendAsync(new AccountKamas(items.Kamas(character.AccountId)));
         await Before(client);
         await items.SendOutfitsAsync(client, [character]);
@@ -218,7 +224,7 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
     private const int Dragons = 6;
 
     private static CharacterInformation InformationOf(CharacterSheet sheet, CharacterBuilds builds) =>
-        new(sheet.ForItsPlayer()) { Builds = builds.Sheets, Aptitudes = builds.Aptitudes };
+        new(sheet) { Builds = builds.Sheets, Aptitudes = builds.Aptitudes };
 
     /// <summary>Tells a player all about another of its characters, that comes to play beside the one it is with.</summary>
     public async Task ShowHeroAsync(WakfuConnection client, WakfuCharacter hero)

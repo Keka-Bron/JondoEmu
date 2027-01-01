@@ -72,14 +72,21 @@ internal sealed class FakeClient : IDisposable
     {
         int[] wanted = [.. names.Select(name => (int)Profile.ToClient[name])];
         using var patience = new CancellationTokenSource(TimeSpan.FromSeconds(30));
-        while (await Frames.ReadFromServerAsync(Stream, patience.Token) is { } heard)
+        try
         {
-            await ShowAsync(heard);
-            if (wanted.Contains((int)heard.Opcode))
-                return new WireReader(heard.Body);
+            while (await Frames.ReadFromServerAsync(Stream, patience.Token) is { } heard)
+            {
+                await ShowAsync(heard);
+                if (wanted.Contains((int)heard.Opcode))
+                    return new WireReader(heard.Body);
+            }
+        }
+        catch (OperationCanceledException) when (!ClockWatch.Found.IsEmpty)
+        {
+            throw new TimeoutException($"no {string.Join(" nor ", names)}; {string.Join("; ", ClockWatch.Found.Distinct())}");
         }
 
-        throw new EndOfStreamException($"the server hung up before {string.Join(" or ", names)}");
+        throw new EndOfStreamException($"the server hung up before {string.Join(" or ", names)}; {string.Join("; ", ClockWatch.Found.Distinct())}");
     }
 
     /// <summary>Says that it has shown the end of a turn, as the client does by itself.</summary>

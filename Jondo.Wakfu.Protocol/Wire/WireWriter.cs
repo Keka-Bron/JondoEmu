@@ -39,6 +39,18 @@ public sealed class WireWriter
         return this;
     }
 
+    /// <summary>A date, in milliseconds, which the client reads by its own clock. Never write one as a mere number.</summary>
+    public WireWriter Moment(long milliseconds) => Long(ClientTime.Shown(milliseconds));
+
+    public WireWriter Moment(DateTimeOffset moment) => Moment(moment.ToUnixTimeMilliseconds());
+
+    /// <summary>The year and the month of a date, by the clock of the client.</summary>
+    public WireWriter Month(DateOnly month)
+    {
+        DateTime shown = ClientTime.Shown(month);
+        return Short(shown.Year).Byte(shown.Month);
+    }
+
     public WireWriter Double(double value) => Long(BitConverter.DoubleToInt64Bits(value));
 
     public WireWriter Float(float value)

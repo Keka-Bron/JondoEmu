@@ -18,6 +18,11 @@ public sealed class ProtoWriter
     /// <summary>An int32 or int64 field; a negative one takes ten bytes, as in any protobuf.</summary>
     public ProtoWriter Number(int field, long value) => Tag(field, VarintKind).Varint(unchecked((ulong)value));
 
+    /// <summary>A date, in milliseconds, which the client reads by its own clock. Never write one as a mere number.</summary>
+    public ProtoWriter Moment(int field, long milliseconds) => Number(field, ClientTime.Shown(milliseconds));
+
+    public ProtoWriter Moment(int field, DateTimeOffset moment) => Moment(field, moment.ToUnixTimeMilliseconds());
+
     public ProtoWriter Flag(int field, bool value) => Number(field, value ? 1 : 0);
 
     public ProtoWriter Text(int field, string value) => Bytes(field, Encoding.UTF8.GetBytes(value));

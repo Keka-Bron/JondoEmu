@@ -109,7 +109,7 @@ public sealed record FightTimeline(short Round, int Turns, IReadOnlyList<(long I
 
     public byte[] Pack()
     {
-        var writer = new WireWriter().Short(Round).Int(Turns).Byte(Between ? BetweenTurns : Current < 0 ? Initial : InTurn).Long(TurnEnds);
+        var writer = new WireWriter().Short(Round).Int(Turns).Byte(Between ? BetweenTurns : Current < 0 ? Initial : InTurn).Moment(TurnEnds);
         // Between two turns nobody is playing. Each time it is told of the turns the client puts its camera, at once, on whoever it says that is (aIW.i), and with the one
         // who had just finished the view jumped there and came back after every death. So this round begins with who comes next, and those who have played wait for the next.
         bool nobody = Between && Current >= 0;
@@ -268,7 +268,7 @@ public sealed record OutsideFight(
     {
         base.Write(writer);
         writer.Byte((int)Kind).Long(Border).Long(FightCreation.BorderOf(FightId));
-        writer.Short(Round).Long(Since.ToUnixTimeMilliseconds());
+        writer.Short(Round).Moment(Since);
         writer.Byte(2).Long(AttackerId).Long(AttackedId).Short(Members.Count);
         foreach (var (id, team) in Members)
             writer.Long(id).Byte(team);
@@ -691,7 +691,7 @@ public sealed record EffectExecution(int FightId, int Number, int Kind, long Eff
             effect.Message(8, new ProtoWriter().Flag(17, most).Flag(18, false));
         else if (State is { } state)                     // no turns: the client knows how long it is
             effect.Message(8, new ProtoWriter().Number(10, state).Number(13, Uid).Flag(17, false).Flag(18, false).Number(19, 0)
-                .Number(21, -1).Number(22, Lasts?.Left ?? -1).Number(50, Lasts?.Since ?? 0));
+                .Number(21, -1).Number(22, Lasts?.Left ?? -1).Moment(50, Lasts?.Since ?? 0));
         else if (Detail.Count > 0)
             effect.Message(8, Detailed(new ProtoWriter()));
         if (Origin is { } from)

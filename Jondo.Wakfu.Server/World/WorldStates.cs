@@ -66,9 +66,6 @@ public sealed partial class WorldStates(Population population)
 
     public TimeProvider Clock { get; init; } = TimeProvider.System;
 
-    /// <summary>The moment as the clock the client was given counts it (WorldEntry.ClockOf).</summary>
-    public Func<DateTime, DateTime> GameTime { get; set; } = now => now;
-
     public SpellBook? Spells { get; set; }
 
     /// <summary>Whether a condition holds for a player.</summary>
@@ -312,7 +309,7 @@ public sealed partial class WorldStates(Population population)
         WorldEffect itself = Told(EffectAction.State, putBy, state);
         TimeSpan? time = known.SecondsAt(level) is > 0 and var seconds ? left ?? TimeSpan.FromSeconds(seconds) : null;
         (long, long)? lasts = time is { } still
-            ? (new DateTimeOffset(GameTime(Clock.GetUtcNow().UtcDateTime - (TimeSpan.FromSeconds(known.SecondsAt(level)) - still)), TimeSpan.Zero).ToUnixTimeMilliseconds(), (long)still.TotalMilliseconds)
+            ? ((Clock.GetUtcNow() - (TimeSpan.FromSeconds(known.SecondsAt(level)) - still)).ToUnixTimeMilliseconds(), (long)still.TotalMilliseconds)
             : null;
         effects.Add(itself with { Effect = itself.Effect with { State = whole, Lasts = lasts, Origin = (EffectOrigin.World, 1) } });
         List<int> properties = [];

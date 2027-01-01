@@ -226,7 +226,9 @@ public sealed class LooksHandler(IWakfuLooks store, Population population, Actio
     private CosmeticPreset? PresetOf(long account, long character) =>
         store.InUse(account).TryGetValue(character, out int id) ? store.Presets(account).FirstOrDefault(preset => preset.Id == id) : null;
 
-    private static long Now => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+    private long Now => Clock.GetUtcNow().ToUnixTimeMilliseconds();
+
+    internal TimeProvider Clock { get; init; } = TimeProvider.System;
 
     private static string Named(string name) => name.Trim() is { Length: > LongestName } text ? text[..LongestName] : name.Trim();
 

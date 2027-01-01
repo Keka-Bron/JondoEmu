@@ -20,6 +20,12 @@ public sealed class RulesTests
     [InlineData("2027-01-20", WakfuCalendar.Auto, "2026-01-20")]                       // the year goes round
     [InlineData("2027-12-05", WakfuCalendar.Auto, "2026-12-05")]
     [InlineData("2028-01-08", WakfuCalendar.Auto, "2027-01-08")]
+    [InlineData("2027-07-26", WakfuCalendar.Auto, "2026-07-26")]
+    [InlineData("2027-07-27", WakfuCalendar.Auto, "2027-07-27")]                       // the client dates La Mädrague in 2027
+    [InlineData("2027-08-30", WakfuCalendar.Auto, "2027-08-30")]
+    [InlineData("2027-09-01", WakfuCalendar.Auto, "2026-09-01")]
+    [InlineData("2028-08-01", WakfuCalendar.Auto, "2027-08-01")]
+    [InlineData("2026-08-01", WakfuCalendar.Auto, "2026-08-01")]
     [InlineData("2028-02-29", WakfuCalendar.Auto, "2026-02-28")]
     [InlineData("2026-12-27", WakfuCalendar.Kwismas, "2026-12-27")]
     [InlineData("2027-06-15", WakfuCalendar.WithoutKwismas, "2026-06-15")]

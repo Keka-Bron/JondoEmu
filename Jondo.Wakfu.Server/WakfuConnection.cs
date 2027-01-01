@@ -239,6 +239,18 @@ public sealed class WakfuConnection(TcpClient client, ProtocolProfile profile)
     /// <summary>Cuts the link: the same player has come in by another one.</summary>
     public void HangUp() => client.Close();
 
+    /// <summary>How many milliseconds the clock that this client was given is ahead of the real one: all the dates it is told go by it.</summary>
+    internal long Ahead { get; private set; }
+
+    /// <summary>The clock that this client is given, or is about to be.</summary>
+    internal void GoBy(WorldClock clock) => (Ahead, _clockFrom) = (clock.Ahead, clock.Now.AddMilliseconds(-clock.Ahead));
+
+    /// <summary>The real time when it was given that clock.</summary>
+    private DateTimeOffset _clockFrom;
+
+    /// <summary>Whoever looks over all that is sent, in the tests: the message, its bytes, how far ahead the clock of its client is and the real time when it got it.</summary>
+    internal static Action<IToClient, byte[], long, DateTimeOffset>? Watch { get; set; }
+
     public Task<Frame?> ReadAsync(CancellationToken stop) => Frames.ReadFromClientAsync(_stream, stop);
 
     private static bool IsForQuests(ItemChange change) => change is QuestItemChange or AccountItemChange;
@@ -318,9 +330,13 @@ public sealed class WakfuConnection(TcpClient client, ProtocolProfile profile)
             return;
         }
 
+        if (message is WorldClock clock)
+            GoBy(clock);
         var writer = new WireWriter();
-        message.Write(writer);
-        byte[] frame = Frames.ToClient(profile.OpcodeOf(message), writer.ToArray());
+        ClientTime.For(Ahead, () => message.Write(writer));
+        byte[] body = writer.ToArray();
+        Watch?.Invoke(message, body, Ahead, _clockFrom);
+        byte[] frame = Frames.ToClient(profile.OpcodeOf(message), body);
 
         await _writing.WaitAsync(stop);
         try

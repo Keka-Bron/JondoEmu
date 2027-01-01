@@ -124,20 +124,7 @@ public sealed partial class GuildHandler : IAsyncDisposable
         Online = true, Languages = client.Spoken.Languages, Community = client.Spoken.Community, LastSeen = Now,
     };
 
-    /// <summary>Some changes for the members, with their times by the clock of their clients: what is learnt would take a year more once that one goes round.</summary>
-    private IToClient NewsOf(long guild, IReadOnlyList<GuildChange> changes)
-    {
-        DateTimeOffset now = _clock.GetUtcNow();
-        long ahead = Guild.Ahead(now, GameTime(now.UtcDateTime));
-        return new GuildNews(guild, [.. changes.Select(change => change switch
-        {
-            GuildBonusAdded added => added with { Bonus = added.Bonus.Later(ahead) },
-            GuildBonusChanged changed => changed with { Bonus = changed.Bonus.Later(ahead) },
-            GuildMemberAdded added => added with { Member = added.Member.Later(ahead) },
-            GuildMemberChanged changed => changed with { Member = changed.Member.Later(ahead) },
-            _ => change,
-        })]);
-    }
+    private static IToClient NewsOf(long guild, IReadOnlyList<GuildChange> changes) => new GuildNews(guild, changes);
 
     /// <summary>Keeps a guild as it is after a change, and tells its members what it was.</summary>
     private async Task ChangeAsync(Guild guild, params IReadOnlyList<GuildChange> changes)

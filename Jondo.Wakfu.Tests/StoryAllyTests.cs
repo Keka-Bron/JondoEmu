@@ -91,7 +91,7 @@ public sealed class StoryAllyTests : IAsyncLifetime
         (FakeClient client, WakfuConnection side) = await EnterAsync(new Place(527, 8, 53, 0));
         using (client)
         {
-            side.Quests!.Started[training] = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();     // it is of today, or it would be gone
+            side.Quests!.Started[training] = WakfuServer.DefaultClock.GetUtcNow().ToUnixTimeMilliseconds();     // it is of today, or it would be gone
             side.Belongings!.Add(whistle, 1, out _);
             long uid = side.Belongings.Bags.SelectMany(bag => side.Belongings.In(bag.Uid)).Single(item => item.Kind == whistle).Uid;
             await client.SayAsync("ItemEffectsRequest", WorldChannel, new WireWriter().Long(uid).Byte(0).ToArray());

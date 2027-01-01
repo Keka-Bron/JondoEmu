@@ -30,9 +30,9 @@ public sealed record BattleSheet(int Id, BattleKind Kind, int Zone, int Level, D
     internal ProtoWriter Pack()
     {
         ProtoWriter sheet = new ProtoWriter().Number(1, Id).Number(2, (int)Kind).Number(3, Zone).Message(4, Attackers.Pack()).Message(5, Defenders.Pack())
-            .Number(6, Starts.ToUnixTimeMilliseconds()).Number(7, Winner).Number(8, Level).Number(9, Owner);
+            .Moment(6, Starts).Number(7, Winner).Number(8, Level).Number(9, Owner);
         if (Ends is { } ends)
-            sheet.Number(10, ends.ToUnixTimeMilliseconds());
+            sheet.Moment(10, ends);
         return sheet.Number(11, Attackers.Members).Number(12, Defenders.Members);
     }
 }

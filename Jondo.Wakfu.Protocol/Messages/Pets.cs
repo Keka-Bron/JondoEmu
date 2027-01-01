@@ -26,10 +26,10 @@ public sealed record PetSheet(int Kind)
     public long AsleepSince { get; init; }
 
     internal void Write(WireWriter writer) => writer.Int(Kind).Text(Name).Int(Dye).Int(Worn).Int(Health).Int(Experience)
-        .Long(LastMeal).Long(LastHungry).Int(AsleepWith).Long(AsleepSince);
+        .Moment(LastMeal).Moment(LastHungry).Int(AsleepWith).Moment(AsleepSince);
 
     internal ProtoWriter Pack() => new ProtoWriter().Number(1, Kind).Text(2, Name).Number(3, Dye).Number(4, Worn).Number(5, Health)
-        .Number(6, Experience).Number(7, LastMeal).Number(8, LastHungry).Number(9, AsleepWith).Number(10, AsleepSince);
+        .Number(6, Experience).Moment(7, LastMeal).Moment(8, LastHungry).Number(9, AsleepWith).Moment(10, AsleepSince);
 
     /// <summary>What everybody may see of the pet and the mount of a character: first a byte says whether it has one.</summary>
     internal static void WriteSeen(WireWriter writer, PetSheet? pet)
@@ -82,7 +82,7 @@ public sealed record PetChanged(long CharacterId, long Uid, PetSheet Before, Pet
         void Date(byte part, long before, long now)
         {
             if (before != now)
-                writer.Byte(part).Long(now);
+                writer.Byte(part).Moment(now);
         }
     }
 }

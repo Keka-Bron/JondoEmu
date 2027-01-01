@@ -20,7 +20,7 @@ public sealed record HavenBuildingSheet(long Uid, int Kind, int Skin, long Since
     public void WritePlaced(WireWriter writer) => writer.Long(Uid).Short(Kind).Int(Skin).Short(X).Short(Y);
 
     /// <summary>As the client has it on its paper.</summary>
-    public void WriteWhole(WireWriter writer) => writer.Short(Kind).Long(Uid).Int(Skin).Long(Since).Short(X).Short(Y).Int(0);   // and nothing put in it
+    public void WriteWhole(WireWriter writer) => writer.Short(Kind).Long(Uid).Int(Skin).Moment(Since).Short(X).Short(Y).Int(0);   // and nothing put in it
 }
 
 /// <summary>A square of 18 by 18 cells of a haven world and the ground of each quarter of it: the upper two, and the lower two.</summary>
@@ -187,9 +187,9 @@ public sealed record HavenChange(HavenAct Act, long Number, bool ByStaff, long P
         {
             HavenAct.AddPlot => change with { X = body.Short(), Y = body.Short() },
             HavenAct.ChangeGround => change with { X = body.Short(), Y = body.Short(), Kind = body.Short(), Before = body.Short() },
-            HavenAct.Build => change with { Uid = body.Long(), Since = body.Long(), Kind = body.Short(), X = body.Short(), Y = body.Short() },
+            HavenAct.Build => change with { Uid = body.Long(), Since = body.Moment(), Kind = body.Short(), X = body.Short(), Y = body.Short() },
             HavenAct.Destroy => change with { Uid = body.Long() },
-            HavenAct.Raise => change with { Uid = body.Long(), Since = body.Long(), Kind = body.Short() },
+            HavenAct.Raise => change with { Uid = body.Long(), Since = body.Moment(), Kind = body.Short() },
             HavenAct.Dress => change with { Uid = body.Long(), Kind = body.Int() },
             _ => change with { Uid = body.Long(), X = body.Short(), Y = body.Short() },
         };
@@ -202,9 +202,9 @@ public sealed record HavenChange(HavenAct Act, long Number, bool ByStaff, long P
         {
             HavenAct.AddPlot => writer.Short(X).Short(Y),
             HavenAct.ChangeGround => writer.Short(X).Short(Y).Short(Kind).Short(Before),
-            HavenAct.Build => writer.Long(Uid).Long(Since).Short(Kind).Short(X).Short(Y),
+            HavenAct.Build => writer.Long(Uid).Moment(Since).Short(Kind).Short(X).Short(Y),
             HavenAct.Destroy => writer.Long(Uid),
-            HavenAct.Raise => writer.Long(Uid).Long(Since).Short(Kind),
+            HavenAct.Raise => writer.Long(Uid).Moment(Since).Short(Kind),
             HavenAct.Dress => writer.Long(Uid).Int(Kind),
             _ => writer.Long(Uid).Short(X).Short(Y),
         };

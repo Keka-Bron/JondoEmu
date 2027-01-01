@@ -188,7 +188,7 @@ public sealed class PlayerQuestions(WakfuConnection client, QuestBook book, Ques
             "getmonstercountinzone" => MonstersHere([.. given.Select(each => (int)each.Number)]),
             "getbellaphonelineagelevel" => LineageLevel(log, first),
             "canresetachievement" => Yes(!Has(first) || log.Finished.TryGetValue(first, out long done) && book.Quests.GetValueOrDefault(first)?.IsReadyAgain(
-                DateTimeOffset.FromUnixTimeMilliseconds(log.Started.GetValueOrDefault(first)), DateTimeOffset.FromUnixTimeMilliseconds(done), new DateTimeOffset(now, TimeSpan.Zero)) == true),
+                DateTimeOffset.FromUnixTimeMilliseconds(log.Started.GetValueOrDefault(first)) + (day - now), DateTimeOffset.FromUnixTimeMilliseconds(done) + (day - now), new DateTimeOffset(day, TimeSpan.Zero)) == true),
             "issex" => Yes(text == (character.Sex == 1 ? "female" : "male")),
             "hascraft" => Yes(HasCraft(first)),
             "isnewplayer" => Yes(level <= LastOfNew),

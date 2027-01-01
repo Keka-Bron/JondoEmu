@@ -50,6 +50,11 @@ public sealed class NationTests : IAsyncLifetime
             Assert.Equal(30, now.Int());
             var amakna = new WireReader(now.Block());
             Assert.Equal((17, 30), ((int)amakna.Byte(), amakna.Int()));
+            (long voting, long between, long begins, bool votes) = (amakna.Long(), amakna.Long(), amakna.Long(), amakna.Bool());
+            Assert.Equal((2, 14), (TimeSpan.FromSeconds(voting).TotalDays, TimeSpan.FromSeconds(between).TotalDays));
+            WorldClock clock = WorldEntry.ClockOf(WakfuCalendar.Auto, WakfuServer.DefaultClock.GetUtcNow());
+            double away = (DateTimeOffset.FromUnixTimeMilliseconds(begins) - clock.Now).TotalDays;
+            Assert.InRange(away, votes ? -2 : 0, votes ? 0 : 12);
 
             await client.SayAsync("ElementActionRequest", WorldChannel, new WireWriter().Long(board.Id).Short(Reads).ToArray());
             WireReader offers = await client.WaitForAsync("NationOffers");

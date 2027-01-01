@@ -31,7 +31,7 @@ public sealed record QuestSheet(IReadOnlyList<QuestState> Quests, IReadOnlyList<
         QuestState[] recent = [.. Quests.Where(quest => quest.Done).OrderBy(quest => quest.FinishedAt).TakeLast(Recent)];
         all.Byte(recent.Length);
         foreach (QuestState quest in recent)
-            all.Int(quest.Quest).Long(quest.FinishedAt);
+            all.Int(quest.Quest).Moment(quest.FinishedAt);
         all.Int(Variables.Count);
         foreach (var (variable, value) in Variables)
             all.Int(variable).Long(value);
@@ -40,9 +40,9 @@ public sealed record QuestSheet(IReadOnlyList<QuestState> Quests, IReadOnlyList<
         {
             all.Int(quest.Quest).Bool(quest.Active).Bool(quest.Done).Bool(quest.FinishedAt != 0).Bool(quest.StartedAt != 0);
             if (quest.FinishedAt != 0)
-                all.Long(quest.FinishedAt);
+                all.Moment(quest.FinishedAt);
             if (quest.StartedAt != 0)
-                all.Long(quest.StartedAt);
+                all.Moment(quest.StartedAt);
             all.Bool(false);
         }
 
@@ -68,7 +68,7 @@ public sealed record AccountRewards(IReadOnlyList<AccountReward> All) : IToClien
     {
         writer.Int(All.Count);
         foreach (AccountReward each in All)
-            writer.Int(each.Reward).Long(each.CharacterId).Long(each.At).ShortText(each.Name);
+            writer.Int(each.Reward).Long(each.CharacterId).Moment(each.At).ShortText(each.Name);
     }
 }
 
@@ -125,7 +125,7 @@ public sealed record QuestFailed(long CharacterId, int Quest) : IToClient
 
 public sealed record QuestDone(long CharacterId, int Quest, long At) : IToClient
 {
-    public void Write(WireWriter writer) => writer.Long(CharacterId).Int(Quest).Long(At);
+    public void Write(WireWriter writer) => writer.Long(CharacterId).Int(Quest).Moment(At);
 }
 
 public sealed record QuestVariable(long CharacterId, int Variable, long Value) : IToClient

@@ -422,7 +422,7 @@ public sealed partial class NationHandler : IAsyncDisposable
         InOffice? governor = store.Governor(nation);
         return new NationSheet(nation)
         {
-            Voting = _voting, Between = _mandate, VotesSince = ElectionAt(nation), IsVoting = VotingNow(nation),
+            Voting = _voting, Between = _mandate, VotesSince = VotingNow(nation) ? ElectionAt(nation) : ElectionAt(nation) + _mandate, IsVoting = VotingNow(nation),
             Prison = CellOf(nation) is { } cell ? ((short)cell.World, cell.X, cell.Y, cell.Altitude) : default,
             Laws = LawsOf(nation), MayChangeLaws = governor is not null && IsFirstChange(nation, governor),
             Governor = governor is not null && CitizenOf(governor.CharacterId, nation) is { } who ? new Minister(who, Minister.Governor, nation, governor.Title, SaidBy(governor.CharacterId, governor.Speech, language)) : null,

@@ -45,7 +45,7 @@ public sealed class LooksTests : IAsyncLifetime
                 [CosmeticKind.Costume] = [new(GuardCostume)], [CosmeticKind.Accessory] = [new(5, 2), new(6, null, 1)],
             },
         };
-        CosmeticPreset again = CosmeticPreset.Read(preset.Pack());
+        CosmeticPreset again = CosmeticPreset.Read(ClientTime.Kept(preset.Pack));
         Assert.Equal((3, -1, "Sunday", preset.Changed, true), (again.Id, again.Icon, again.Name, again.Changed, again.HidesHat));
         Assert.Equal(preset.Worn[CosmeticKind.Accessory], again.Worn[CosmeticKind.Accessory]);
         Assert.Equal(GuardCostume, again.First(CosmeticKind.Costume)!.Id);

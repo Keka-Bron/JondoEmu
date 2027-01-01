@@ -196,7 +196,7 @@ public sealed record MarketEntrySheet(long Uid, ItemSheet Item, long SellerAccou
 {
     internal ProtoWriter Pack() => new ProtoWriter().Number(1, Uid).Message(2, Item.Pack())
         .Message(3, new ProtoWriter().Number(1, SellerAccount).Text(2, Seller))
-        .Number(5, AtFirst).Number(6, Left).Number(7, Price).Number(8, (int)Time).Number(9, Expires);
+        .Number(5, AtFirst).Number(6, Left).Number(7, Price).Number(8, (int)Time).Moment(9, Expires);
 }
 
 public sealed record MarketOfferSheet(long Uid, int Kind, long BuyerAccount, string Buyer, long Price, int Quantity, MarketTime Time, long Expires)
@@ -211,7 +211,7 @@ public sealed record MarketOfferSheet(long Uid, int Kind, long BuyerAccount, str
     internal ProtoWriter Pack()
     {
         ProtoWriter offer = new ProtoWriter().Number(1, Uid).Number(2, Kind).Number(3, BuyerAccount).Text(4, Buyer)
-            .Number(7, Price).Number(8, Quantity).Number(9, (int)Time).Number(10, Expires);
+            .Number(7, Price).Number(8, Quantity).Number(9, (int)Time).Moment(10, Expires);
         if (Level > 0)
             offer.Number(11, Level);
         foreach (int socket in Sockets)
@@ -227,13 +227,13 @@ public sealed record MarketOfferSheet(long Uid, int Kind, long BuyerAccount, str
 
 public sealed record MarketSaleSheet(long Uid, ItemSheet Item, int Quantity, long Price, long At)
 {
-    internal ProtoWriter Pack() => new ProtoWriter().Number(1, Uid).Message(2, Item.Pack()).Number(3, Quantity).Number(5, Price).Number(6, At);
+    internal ProtoWriter Pack() => new ProtoWriter().Number(1, Uid).Message(2, Item.Pack()).Number(3, Quantity).Number(5, Price).Moment(6, At);
 }
 
 public sealed record MarketPurchaseSheet(long Uid, long Offer, ItemSheet Item, int Quantity, long Price, long At)
 {
     internal ProtoWriter Pack() =>
-        new ProtoWriter().Number(1, Uid).Number(2, Offer).Message(3, Item.Pack()).Number(4, Quantity).Number(5, Price).Number(6, At);
+        new ProtoWriter().Number(1, Uid).Number(2, Offer).Message(3, Item.Pack()).Number(4, Quantity).Number(5, Price).Moment(6, At);
 }
 
 public sealed record MarketEventSheet(long Uid, int What, long Account, long Total, int Quantity, long At, ItemSheet Item)
@@ -241,7 +241,7 @@ public sealed record MarketEventSheet(long Uid, int What, long Account, long Tot
     public const int NotSold = 0, Sold = 1, NotBought = 2, Bought = 3;
 
     internal ProtoWriter Pack() => new ProtoWriter().Number(1, Uid).Number(2, What).Number(3, Account).Number(4, Total)
-        .Number(5, Quantity).Number(6, At).Message(7, Item.Pack());
+        .Number(5, Quantity).Moment(6, At).Message(7, Item.Pack());
 }
 
 /// <summary>A part of a list of the market.</summary>
@@ -257,7 +257,7 @@ public abstract record MarketList(int First, int Total, long? Now) : IToClient
         foreach (ProtoWriter row in rows)
             list.Message(2, row);
         if (Now is { } now)
-            list.Number(3, now);
+            list.Moment(3, now);
         writer.Byte((byte)MarketAnswer.Done).Block(list.ToArray());
     }
 }

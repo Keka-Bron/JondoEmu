@@ -95,15 +95,16 @@ public sealed partial class QuestHandler(
     /// <returns>Which, and whether they had been done.</returns>
     private List<(int Quest, bool Done)> Renew(QuestBook book, QuestLog quests)
     {
-        DateTimeOffset now = clock.GetUtcNow();
+        TimeSpan ahead = World.YearOfEvents.Ahead(clock.GetUtcNow(), Rules().Calendar);
+        DateTimeOffset now = clock.GetUtcNow() + ahead;
         List<(int, bool)> old = [];
         foreach (var (id, given) in quests.Started.ToList())
         {
             if (book.Quests.GetValueOrDefault(id) is not { } quest || quest is { Lasts.Ticks: 0, Rests.Ticks: 0, Period.Ticks: 0 })
                 continue;
-            DateTimeOffset at = DateTimeOffset.FromUnixTimeMilliseconds(given);
+            DateTimeOffset at = DateTimeOffset.FromUnixTimeMilliseconds(given) + ahead;
             bool done = quests.Finished.TryGetValue(id, out long end);
-            if (done ? !quest.IsReadyAgain(at, DateTimeOffset.FromUnixTimeMilliseconds(end), now) : !quest.IsTooLate(at, now))
+            if (done ? !quest.IsReadyAgain(at, DateTimeOffset.FromUnixTimeMilliseconds(end) + ahead, now) : !quest.IsTooLate(at, now))
                 continue;
             quests.Forget(quest);
             old.Add((id, done));
@@ -841,7 +842,8 @@ public sealed partial class QuestHandler(
         && (quest.Category != OfGuilds || (OwnGuildOf(client) is not 0 and var guild
             && quests.GuildAtStart.GetValueOrDefault(quest.Id, guild) == guild
             && quests.Started.TryGetValue(quest.Id, out long start)
-            && !quest.IsTooLate(DateTimeOffset.FromUnixTimeMilliseconds(start), clock.GetUtcNow())));
+            && World.YearOfEvents.Ahead(clock.GetUtcNow(), Rules().Calendar) is var ahead
+            && !quest.IsTooLate(DateTimeOffset.FromUnixTimeMilliseconds(start) + ahead, clock.GetUtcNow() + ahead)));
 
     internal async Task JuicySapAsync(WakfuConnection client, int chest, int item, string criterion)
     {

@@ -15,7 +15,7 @@ public sealed record FightReturn(int FightId, FightStage Stage, int SecondsLeft,
     public override void Write(WireWriter writer)
     {
         base.Write(writer);
-        writer.Byte((int)Stage).Int(SecondsLeft).Long(At.ToUnixTimeMilliseconds()).Block(Speed.Pack()).Byte(Carried.Count);
+        writer.Byte((int)Stage).Int(SecondsLeft).Moment(At).Block(Speed.Pack()).Byte(Carried.Count);
         foreach (var (carrier, carried, effect) in Carried)
             writer.Long(carrier).Long(carried).Int(effect);
         writer.Block(new WireWriter().Short(0).Int(0).Int(0).ToArray()); // nothing waits for a turn; whose it is came with who is in it

@@ -40,7 +40,7 @@ public sealed record CosmeticPreset(int Id, int Icon, string Name)
 
     public byte[] Pack()
     {
-        ProtoWriter all = new ProtoWriter().Number(1, Id).Number(2, Icon).Text(3, Name).Number(4, Changed);
+        ProtoWriter all = new ProtoWriter().Number(1, Id).Number(2, Icon).Text(3, Name).Moment(4, Changed);
         foreach (var (kind, pieces) in Worn)
         {
             var active = new ProtoWriter();

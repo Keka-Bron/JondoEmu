@@ -3,7 +3,7 @@ using Jondo.Wakfu.Protocol.Wire;
 namespace Jondo.Wakfu.Protocol.Messages;
 
 /// <summary>The player's own character, whole, with its equipment builds and its aptitudes.</summary>
-public sealed record CharacterInformation(byte[] Character) : IToClient
+public sealed record CharacterInformation(CharacterSheet Character) : IToClient
 {
     /// <summary>Numbers the client may give to things of its own.</summary>
     public IReadOnlyList<long> ReservedIds { get; init; } = [];
@@ -18,14 +18,14 @@ public sealed record CharacterInformation(byte[] Character) : IToClient
         writer.Short(ReservedIds.Count);
         foreach (long id in ReservedIds)
             writer.Long(id);
-        writer.Block(Character).Block(Builds.Pack()).Block(Aptitudes);
+        writer.Block(Character.ForItsPlayer()).Block(Builds.Pack()).Block(Aptitudes);
     }
 }
 
 /// <summary>All there is to know of another character of the account, that plays together with the one it came in with.</summary>
 public sealed record HeroInformation(CharacterInformation Information) : IToClient
 {
-    public void Write(WireWriter writer) => writer.Block(Information.Character).Block(Information.Builds.Pack()).Block(Information.Aptitudes);
+    public void Write(WireWriter writer) => writer.Block(Information.Character.ForItsPlayer()).Block(Information.Builds.Pack()).Block(Information.Aptitudes);
 }
 
 /// <summary>
@@ -94,7 +94,8 @@ public sealed record EnterWorld(byte[] Position) : IToClient
 }
 
 /// <summary>The time in the world, the real one: some doors and zaaps only open on certain days.</summary>
-public sealed record WorldClock(DateTimeOffset Now) : IToClient
+/// <param name="Ahead">How far that is ahead of the real time, in milliseconds: all that this client is told of goes by it from then on.</param>
+public sealed record WorldClock(DateTimeOffset Now, long Ahead = 0) : IToClient
 {
     public void Write(WireWriter writer) => writer.Long(Now.ToUnixTimeMilliseconds());
 }

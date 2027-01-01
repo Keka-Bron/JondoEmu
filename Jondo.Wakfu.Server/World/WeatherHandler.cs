@@ -59,7 +59,7 @@ public sealed class WeatherHandler(TimeProvider clock)
         DateTimeOffset now = Today;
         var (day, gone) = WeatherCalendar.At(now);
         DayWeather today = climate.DayOf(day, BonusOn(protector, day));
-        return new WeatherInformation(now, (int)MathF.Round(climate.TemperatureAt(day, gone)), climate.GustAt(today, day, gone), today);
+        return new WeatherInformation(clock.GetUtcNow(), (int)MathF.Round(climate.TemperatureAt(day, gone)), climate.GustAt(today, day, gone), today);
     }
 
     /// <summary>How warm it is somewhere; null where there is no weather.</summary>

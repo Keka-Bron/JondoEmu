@@ -113,7 +113,7 @@ public sealed record ProtectorSheet(int Id, int Nation, int Zone, long Creature)
         if (Wallet is not null)
             writer.Short(running.Length);
         foreach (ClimateOffer each in running)
-            writer.Long(each.Since!.Value.ToUnixTimeMilliseconds()).Int(each.Bonus);
+            writer.Moment(each.Since!.Value).Int(each.Bonus);
         writer.Bool(Satisfaction is not null);
         if (Satisfaction is { } satisfaction)
             writer.Byte((sbyte)satisfaction);
@@ -164,7 +164,7 @@ public sealed record ProtectorSheet(int Id, int Nation, int Zone, long Creature)
         const int shops = 4;
         void WriteItem(int place, byte kind, int what, TimeSpan lasts, DateTimeOffset? since, long uid, int paper, int price)
         {
-            writer.Short(place).Byte(kind).Int(what).Long((long)lasts.TotalMilliseconds).Long(since?.ToUnixTimeMilliseconds() ?? -1);
+            writer.Short(place).Byte(kind).Int(what).Long((long)lasts.TotalMilliseconds).Moment(since?.ToUnixTimeMilliseconds() ?? -1);
             new ItemSheet(uid, paper, 1).Write(writer);
             writer.Short(OneByOne).Int(price);
         }

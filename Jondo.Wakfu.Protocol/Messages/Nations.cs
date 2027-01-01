@@ -80,7 +80,7 @@ public sealed record Minister(Citizen Who, long Rank, int Nation, int? Title = n
     /// <summary>What a character is for its nation, as its own sheets have it: neither trades nor candidacy, which nobody has yet.</summary>
     /// <param name="worth">Its rank against others, by its merit.</param>
     internal static void WriteRank(WireWriter writer, long rank, Ballot ballot = default, byte worth = 0) =>
-        writer.Long(rank).Long(0).Long(ballot.Cast?.ToUnixTimeMilliseconds() ?? 0).Byte(ballot.Opinion).Bool(false).Byte(worth);
+        writer.Long(rank).Long(0).Moment(ballot.Cast?.ToUnixTimeMilliseconds() ?? 0).Byte(ballot.Opinion).Bool(false).Byte(worth);
 
     internal void Write(WireWriter writer)
     {
@@ -248,7 +248,7 @@ public sealed record CandidateAnswer(bool Taken) : IToClient
 /// <summary>The nation of a player has begun to vote.</summary>
 public sealed record VoteBegins(DateTimeOffset Since, TimeSpan Lasts) : IToClient
 {
-    public void Write(WireWriter writer) => writer.Long(Since.ToUnixTimeMilliseconds()).Long((long)Lasts.TotalSeconds);
+    public void Write(WireWriter writer) => writer.Moment(Since).Long((long)Lasts.TotalSeconds);
 }
 
 /// <summary>The nation of a player has voted.</summary>
@@ -258,7 +258,7 @@ public sealed record VoteEnds(DateTimeOffset Began, DateTimeOffset Next, TimeSpa
 {
     public void Write(WireWriter writer)
     {
-        writer.Long(Began.ToUnixTimeMilliseconds()).Long(Next.ToUnixTimeMilliseconds()).Long((long)Lasts.TotalSeconds).Bool(Chosen);
+        writer.Moment(Began).Moment(Next).Long((long)Lasts.TotalSeconds).Bool(Chosen);
         foreach (string? name in new[] { Governor, Before })
         {
             writer.Bool(name is not null);
@@ -316,6 +316,7 @@ public sealed record NationSheet(int Id)
     /// <summary>The parts it goes with, by the client's number for them all together.</summary>
     private const int ForItsCitizens = 17;
 
+    /// <summary>When the vote that goes on began or, outside of it, when the next one does: a mandate lasts until the end of that one (bYu).</summary>
     public DateTimeOffset VotesSince { get; init; }
     public TimeSpan Voting { get; init; }
     public TimeSpan Between { get; init; }
@@ -339,7 +340,7 @@ public sealed record NationSheet(int Id)
     public byte[] Pack()
     {
         WireWriter writer = new WireWriter().Byte(ForItsCitizens).Int(Id);
-        writer.Long((long)Voting.TotalSeconds).Long((long)Between.TotalSeconds).Long(VotesSince.ToUnixTimeMilliseconds()).Bool(IsVoting);
+        writer.Long((long)Voting.TotalSeconds).Long((long)Between.TotalSeconds).Moment(VotesSince).Bool(IsVoting);
         writer.Bool(MayChangeLaws).Short(Laws.Count);
         foreach (long law in Laws)
             writer.Long(law);

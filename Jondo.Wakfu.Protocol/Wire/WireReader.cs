@@ -20,6 +20,12 @@ public sealed class WireReader(ReadOnlyMemory<byte> bytes)
 
     public long Long() => BinaryPrimitives.ReadInt64BigEndian(Take(8));
 
+    /// <summary>A date, in milliseconds, that the client says by its own clock.</summary>
+    public long Moment() => Long() is var said && said > ClientTime.First ? said - Ahead : said;
+
+    /// <summary>How many milliseconds the clock of that client is ahead of the real one (ClientTime).</summary>
+    public long Ahead { get; init; }
+
     public float Float() => BinaryPrimitives.ReadSingleBigEndian(Take(4));
 
     public byte[] Raw(int count) => Take(count).ToArray();

@@ -32,7 +32,7 @@ public sealed record WorldAccount(long AccountId, string Login, string Nickname,
             .Int(0)
             .Int(0)
             .Byte(0)
-            .Long(SubscriptionEnd);
+            .Moment(SubscriptionEnd);
         for (int word = 0; word < RightWords; word++)
             main.Int(Staff && word == 1 ? 1 : 0); // STAFF (32). No general administrator rights.
         main.ShortText(Login).ShortText(Nickname).Int(Community);

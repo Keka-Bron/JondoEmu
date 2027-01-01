@@ -179,12 +179,7 @@ public sealed class CommunityTests
         }
     }
 
-    private static WireReader Sent(Jondo.Wakfu.Protocol.IToClient message)
-    {
-        var writer = new WireWriter();
-        message.Write(writer);
-        return new WireReader(writer.ToArray());
-    }
+    private static WireReader Sent(Jondo.Wakfu.Protocol.IToClient message) => new(DateTests.Written(message, 0));
 
     private sealed class FixedDay : TimeProvider
     {

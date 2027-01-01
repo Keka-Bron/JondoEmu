@@ -27,7 +27,7 @@ public sealed record CreatureSheet(int Kind, long Uid, long Born, string Name)
 
     public void Write(WireWriter writer)
     {
-        writer.Int(Kind).Long(Uid).Long(Born).Short(Traits.Count);
+        writer.Int(Kind).Long(Uid).Moment(Born).Short(Traits.Count);
         foreach (var (trait, value) in Traits)
             writer.Int(trait).Int(value);
         writer.ShortText(Name).Float(1).Bool(Home is null).Int(Home?.Ranch ?? Nowhere).Long(Home?.Paddock ?? Nowhere).Int(X).Int(Y).Short(Altitude).Long(Elapsed).Bool(Alive);
@@ -48,7 +48,7 @@ public sealed record CreatureMemory(long Uid, int Kind, long Born, long Gone, Cr
 {
     public void Write(WireWriter writer)
     {
-        writer.Long(Uid).Int(Kind).Long(Born).Long(Gone).Byte((int)How).Int(Cycles).ShortText(Name).Int(0).Short(Gave.Count);
+        writer.Long(Uid).Int(Kind).Moment(Born).Moment(Gone).Byte((int)How).Int(Cycles).ShortText(Name).Int(0).Short(Gave.Count);
         foreach (var (item, quantity) in Gave)
             writer.Int(item).Int(quantity);
     }
@@ -148,7 +148,7 @@ public sealed record SectorSheet(
 /// <param name="Taken">Whether it is there no more.</param>
 public sealed record RanchReward(long Uid, int Item, int Quantity, long Creature, long When, bool Taken = false)
 {
-    public void Write(WireWriter writer) => writer.Long(Uid).Int(Item).Short(Quantity).Long(Creature).Long(When).Bool(Taken);
+    public void Write(WireWriter writer) => writer.Long(Uid).Int(Item).Short(Quantity).Long(Creature).Moment(When).Bool(Taken);
 }
 
 /// <summary>A ranch: its islands, the bridges between them, and what its creatures have given.</summary>

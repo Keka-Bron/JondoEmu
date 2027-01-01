@@ -140,7 +140,8 @@ public sealed class ChallengeTests
             return;
         Assert.False(new WakfuRules().EasierCollaboration);
         var rules = new WakfuRules { EasierCollaboration = easier };
-        var clock = new LaterClock();
+        // In a year that is not that of the clock of its client, which is told when an invasion began and until when it goes on (ClockWatch).
+        var clock = new LaterClock { Later = new DateTimeOffset(2027, 3, 10, 12, 0, 0, TimeSpan.Zero) - DateTimeOffset.UtcNow };
         using var store = new CharacterStore();
         IReadOnlyDictionary<int, Challenge> all = Challenge.All(folder);
         await using var server = new WakfuServer(new WakfuSettings { Port = 0, Rules = () => rules }, new FakeAccounts(), store.Storage, _ => { }, clock);

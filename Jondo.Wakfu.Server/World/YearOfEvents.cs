@@ -18,6 +18,12 @@ public static class YearOfEvents
     /// <summary>The first present of Kwismas, the last one, and until when they can be taken.</summary>
     private static readonly DateTime FirstPresent = new(2026, 12, 1), LastPresent = new(2026, 12, 24), EndOfPresents = new(2027, 1, 11);
 
+    /// <summary>
+    /// What the client dates in the year after that one: La Mädrague, the beach of the summer. From then on the world goes by that year on those
+    /// days, for the client has one clock for everything; the season of 2026 that they fall in has some weeks of its own before and after.
+    /// </summary>
+    private static readonly (DateTime From, DateTime Until)[] OfTheNextYear = [(new(2027, 7, 27, 10, 0, 0), new(2027, 8, 31, 10, 0, 0))];
+
     /// <summary>The date the world goes by. Where it is held days go by too, round and round, for much changes every day.</summary>
     public static DateTime At(DateTime now, WakfuCalendar held)
     {
@@ -45,6 +51,9 @@ public static class YearOfEvents
         }
     }
 
+    /// <summary>How far the date the world goes by is ahead of the real one; below zero, behind.</summary>
+    public static TimeSpan Ahead(DateTimeOffset now, WakfuCalendar held) => At(now.UtcDateTime, held) - now.UtcDateTime;
+
     /// <summary>The same day of the year that the client knows, once that one is over.</summary>
     private static DateTime InTheYear(DateTime now)
     {
@@ -52,6 +61,9 @@ public static class YearOfEvents
             return now;
         int day = now is { Month: 2, Day: 29 } ? 28 : now.Day;
         var same = new DateTime(2026, now.Month, day) + now.TimeOfDay;
+        foreach (var (from, until) in OfTheNextYear)
+            if (new DateTime(from.Year, now.Month, day) + now.TimeOfDay is var there && there >= from && there <= until)
+                return there;
         return same < EndOfPresents.AddYears(-1) ? same.AddYears(1) : same;
     }
 }

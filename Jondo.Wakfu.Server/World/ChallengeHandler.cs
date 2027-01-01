@@ -292,7 +292,7 @@ public sealed partial class ChallengeHandler(Population population, QuestHandler
     private Task CallAsync(Zone zone, Challenge invasion, DateTimeOffset now)
     {
         long world = _territories!.LandOf(zone.Protector).World;
-        var call = new SceneMoment(Crier, CrierComes, zone.Protector.Zone, zone.Began.ToUnixTimeMilliseconds(), zone.Until.ToUnixTimeMilliseconds(), now.ToUnixTimeMilliseconds());
+        var call = new SceneMoment(Crier, CrierComes, zone.Protector.Zone, zone.Began.ToUnixTimeMilliseconds(), zone.Until.ToUnixTimeMilliseconds(), now.ToUnixTimeMilliseconds()) { DatesFrom = 1 };
         List<WakfuConnection> fresh = [.. population.Everybody().Where(client => !client.IsSimulated && !client.AwaitingWorldLoad && !IsShowingFight(client)
             && client.Character is { Place: { Copy: 0 } place } && place.World == world && Suits(invasion, client) && zone.Heard.Add(client))];
         return Population.TellAsync(fresh.Select(client => (client, (IToClient)call)));

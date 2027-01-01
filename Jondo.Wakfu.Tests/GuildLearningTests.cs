@@ -172,9 +172,9 @@ public sealed class GuildLearningTests : IDisposable
         DateTimeOffset now = new(2027, 3, 10, 12, 0, 0, TimeSpan.Zero);
         DateTime shown = YearOfEvents.At(now.UtcDateTime, WakfuCalendar.Auto);
         Guild guild = Of(8);
-        GuildSheet At(long seen) => (guild with { Members = [guild.Members.Single() with { LastSeen = seen }] }).SheetAt(now, shown, "en");
-        Assert.Equal(TimeSpan.FromDays(3), shown - DateTimeOffset.FromUnixTimeMilliseconds(At(now.AddDays(-3).ToUnixTimeMilliseconds()).Members.Single().LastSeen).UtcDateTime);
-        Assert.Equal(0, At(0).Members.Single().LastSeen);     // of somebody that has not been there since it is kept
+        byte[] Told(long seen) => DateTests.Written(new GuildNews(8, [new GuildMemberChanged(guild.Members.Single() with { LastSeen = seen })]), (long)(shown - now.UtcDateTime).TotalMilliseconds);
+        Assert.True(DateTests.Has(Told(now.AddDays(-3).ToUnixTimeMilliseconds()), new DateTimeOffset(shown.AddDays(-3), TimeSpan.Zero).ToUnixTimeMilliseconds()));
+        Assert.False(DateTests.HasAny(Told(0), DateTimeOffset.UnixEpoch.AddYears(40), DateTimeOffset.UnixEpoch.AddYears(80)));     // of somebody that has not been there since it is kept
     }
 
     /// <summary>The client only adds what it is given of a guild: one that lasts six hours stayed until its player came in again, and nobody was told that it was over.</summary>
