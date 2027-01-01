@@ -158,7 +158,7 @@ internal sealed partial class StoryPlayer
         bool exhausted = enemies.Length > 0 && enemies.All(key => _losses.GetValueOrDefault(key) >= 2);
         // Grougaloragran's scripted finisher must be allowed to end the encounter.
         bool sanctuary = Here.World == 1387 && fight.Fighters.Any(f => f.Team == 1 && f.Who.Breed == 5458);
-        if (!sanctuary && fight.FighterOf(_me) is { } own)
+        if (!sanctuary && fight.NestLesson is null && fight.FighterOf(_me) is { } own)
         {
             if (fight.Game is not ({ IsCastuc: true } or { Kitchen: > 0 }))
                 own.SetHealth(Robust, most: true);       // whoever plays it comes with others and well dressed
@@ -170,6 +170,14 @@ internal sealed partial class StoryPlayer
             }
         }
 
+        if (fight.NestLesson is not null && fight.FighterOf(_me) is { } pupil
+            && fight.Fighters.FirstOrDefault(f => f.Who.Breed == Fight.NannyLarva) is { } teacher)
+        {
+            var start = fight.Arena.All.Where(c => fight.Arena.SideOf(c) == pupil.Team && (c == pupil.Cell || fight.IsFree(c)))
+                .OrderBy(c => Arena.Distance(c, teacher.Cell)).Select(c => (Cell?)c).FirstOrDefault();
+            if (start is { } choice && choice != pupil.Cell)
+                await FightingAsync("FightPlacementRequest", At(new WireWriter().Long(pupil.Id), choice));
+        }
         await SayAsync("FightReadyRequest", new WireWriter().Bool(true));
         await PingAsync();
         _inFight = true;
@@ -348,6 +356,63 @@ internal sealed partial class StoryPlayer
                 return me.Cell != start;
             }
         }
+        // Astrub sewers: pick up the barrel charge, line up with a trap, then
+        // tenderise, arm and push the nanny. No special server commands.
+        if (fight.Fighters.FirstOrDefault(f => f.Team != me.Team && f.Present && f.Who.Breed == Fight.NannyLarva) is { } nanny
+            && me.Castable.Any(s => s.Id == 4622))
+        {
+            async Task<bool> Use(int id, Cell target)
+            {
+                if (me.Castable.FirstOrDefault(s => s.Id == id) is not { } spell ||
+                    !fight.CanCast(me, spell, me.Cell, target) || !useless.Add((spell.Uid, target))) return false;
+                await FightingAsync("FightSpellCastRequest", At(new WireWriter().Long(me.Id).Long(spell.Uid), target));
+                return true;
+            }
+
+            var routes = Ways(fight, me.Cell, 100, fight.IsFree);
+            async Task<bool> Approach(Func<Cell, bool> suitable)
+            {
+                if (me.MovementPoints <= 0 || routes.Values.Where(path => suitable(path[^1])).MinBy(path => path.Count) is not { Count: > 1 } route)
+                    return false;
+                var origin = me.Cell;
+                await WalkAsync(me, route.Take(me.MovementPoints + 1));
+                return origin != me.Cell;
+            }
+
+            if (nanny.InState(3135) == null && me.InState(3135) == null)
+            {
+                var barrels = fight.Zones.Where(z => z.Row.Id == 789).Select(z => z.Cell).ToArray();
+                foreach (var barrel in barrels)
+                    if (await Use(4622, barrel)) return true;
+                return await Approach(cell => barrels.Any(b => Arena.Distance(cell, b) == 1));
+            }
+            // The trap can fire on either step of the push.
+            var traps = fight.Zones.Where(z => z.Row.Id == 790).Select(z => z.Cell).ToArray();
+            bool InLine(Cell cell) => Arena.Distance(cell, nanny.Cell) == 1 && traps.Any(t =>
+                (t.X == nanny.Cell.X || t.Y == nanny.Cell.Y)
+                && Arena.Distance(t, nanny.Cell) is 1 or 2
+                && Arena.Distance(t, cell) == Arena.Distance(t, nanny.Cell) + 1
+                && (t.X == cell.X || t.Y == cell.Y));
+            if (!InLine(me.Cell))
+            {
+                if (routes.Keys.Any(InLine)) return await Approach(InLine);
+                // Leave a clear lane for the nanny to approach from the trap side.
+                bool Bait(Cell cell) => traps.Any(t =>
+                {
+                    int length = Arena.Distance(cell, t);
+                    if (length is not (2 or 3) || (cell.X != t.X && cell.Y != t.Y)) return false;
+                    for (int i = 1; i < length; i++)
+                        if (fight.Arena.At(cell.X + Math.Sign(t.X - cell.X) * i,
+                            cell.Y + Math.Sign(t.Y - cell.Y) * i) is not { } middle
+                            || (middle != nanny.Cell && !fight.IsFree(middle))) return false;
+                    return true;
+                });
+                return await Approach(Bait);
+            }
+            if (nanny.InState(3045) == null) return me.ActionPoints >= 6 && await Use(4535, nanny.Cell);
+            return await Use(nanny.InState(3135) == null ? 4623 : 4624, nanny.Cell);
+        }
+
         // Minibulia is protected again on each player turn. Walk onto a shell before spending AP.
         if (me.MovementPoints > 0 && fight.Fighters.FirstOrDefault(f => f.Team != me.Team && f.Present
             && f.Who.Breed == 4211 && f.InState(4599) is not null) is { } dragon)

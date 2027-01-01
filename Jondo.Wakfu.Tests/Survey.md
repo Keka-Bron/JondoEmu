@@ -40,6 +40,10 @@ The sanctuary replays (5146 and 5161) omit the combat strength command. The simu
 
 The assisted 2161 replay in world 889 approaches the summoner (3511) within two cells before attacking. Client state 3338 negates non-melee effects, and state 3339 protects the guardian plants (3510). The simulator ignores those plants as attack targets. Look for a 2161 completion receipt and an empty skip list.
 
+## Astrub nest
+
+For 2162 the replay selects an available starting cell near the Nanny Larva. The boss fight retains its six AP. The character takes a charge from the barrel (4622), lines up with a trap, tenderizes the larva (4535), arms it (4623) and pushes it (4624). A trap can trigger on either cell of the push. The replay still uses staff travel and boosted damage in the approach fights. Check the skip list alongside the completion receipt, since a skipped fight can still produce that receipt.
+
 ## Evidence by quest ID
 
 The assisted run and the protocol tests can cover the same ID. The CSV keeps both results on one row. The visual ledger is maintained independently. Take a set union of the IDs for a combined count.
