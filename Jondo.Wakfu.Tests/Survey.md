@@ -44,6 +44,10 @@ The assisted 2161 replay in world 889 approaches the summoner (3511) within two 
 
 For 2162 the replay selects an available starting cell near the Nanny Larva. The boss fight retains its six AP. The character takes a charge from the barrel (4622), lines up with a trap, tenderizes the larva (4535), arms it (4623) and pushes it (4624). A trap can trigger on either cell of the push. The replay still uses staff travel and boosted damage in the approach fights. Check the skip list alongside the completion receipt, since a skipped fight can still produce that receipt.
 
+## Forgotten Lair
+
+The isolated two-player test for dungeon 81 checks all ten Stasis levels. The first attacker cannot damage the shielded boss. A scout enters the area around a spirit marker, gains spell 4019 and removes state 2324 in melee. The second player can now deal damage. The next round restores the shield. The synthetic arena grants 30 MP for detours. This test does not count as a dungeon clear or a quest completion.
+
 ## Evidence by quest ID
 
 The assisted run and the protocol tests can cover the same ID. The CSV keeps both results on one row. The visual ledger is maintained independently. Take a set union of the IDs for a combined count.
