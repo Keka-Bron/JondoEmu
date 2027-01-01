@@ -313,7 +313,7 @@ public static class MonsterMind
                     continue;
                 }
                 int hits = area ? new SpellRun(fight, spell).NetTargets(self, cell, blows) : 1;
-                if (hits <= 0 || !fight.MeetsCondition(self, spell, cell))
+                if (hits <= 0 || !fight.MeetsCondition(self, spell, cell) || new SpellRun(fight, spell).DoesNothing(self, cell))
                     continue;
                 double value = hits * (double)(spell.Power + burst) / (spell.Cost + 1.0);
                 if (tactical)

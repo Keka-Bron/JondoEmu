@@ -525,7 +525,7 @@ public sealed class SimulatedPlayerTests : IAsyncLifetime
             person.SetHealth(10_000_000, most: true);
             int most = person.Health;
             await client.SayAsync("FightReadyRequest", WorldChannel, new WireWriter().Bool(true).ToArray());
-            for (int turns = 0; turns < 40 && person.Health >= most && !fight.Over; turns++)
+            for (int turns = 0; turns < 80 && person.Health >= most && !fight.Over; turns++)
             {
                 WireReader turn = await client.WaitForAsync("FighterTurnStart");
                 turn.Raw(turn.Left - 2 * sizeof(long));

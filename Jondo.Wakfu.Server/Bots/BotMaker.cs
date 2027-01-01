@@ -79,12 +79,12 @@ internal sealed class BotMaker(string clientFolder, WakfuStorage storage, ItemHa
     }
 
     /// <summary>The character of an account, made now if it has none; null when no name was free.</summary>
-    public WakfuCharacter? Of(long account, Place place, Random dice, int? atLevel = null)
+    public WakfuCharacter? Of(long account, Place place, Random dice, int? atLevel = null, int? ofBreed = null)
     {
         if (storage.Characters.Of(account).FirstOrDefault() is { } known)
             return known;
         IGrouping<int, BreedLook>[] breeds = [.. _looks.Value];
-        IGrouping<int, BreedLook> breed = breeds[dice.Next(breeds.Length)];
+        IGrouping<int, BreedLook> breed = ofBreed is { } own ? breeds.Single(each => each.Key == own) : breeds[dice.Next(breeds.Length)];
         BreedLook look = breed.ElementAt(dice.Next(breed.Count()));
         int level = atLevel ?? (CitizenProfile.FieldWorker(account) ? dice.Next(75, 96) : dice.Next(CitizenProfile.Delegate(account) ? 80 : 1, WakfuRules.MostLevel + 1));
         for (int left = Tries; left > 0; left--)
@@ -119,6 +119,8 @@ internal sealed class BotMaker(string clientFolder, WakfuStorage storage, ItemHa
 
         return null;
     }
+
+    internal IReadOnlyList<int> Breeds => [.. _looks.Value.Select(each => each.Key).Order()];
 
     public int HealthOf(WakfuCharacter character) => fights.Challengers?.HealthOf(character, items.BuildsOf(character, items.Of(character))) ?? 0;
 

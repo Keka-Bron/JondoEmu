@@ -37,6 +37,18 @@ internal sealed partial class SpellRun
         }
     }
 
+    /// <summary>
+    /// Whether it may be cast there and would do nothing, because the conditions are of what it does and not of the spell itself: the Foggernaut's Charring only burns whoever
+    /// it does not see, and as it is the dearest of its first ones, one of level 20 or 35 cast it at somebody in front of it turn after turn and never hurt anybody.
+    /// </summary>
+    internal bool DoesNothing(Fighter caster, Cell cell)
+    {
+        var scene = new Scene(caster, cell, fight.StandingAt(cell), spell.Level);
+        SpellEffect[] all = [.. spell.Effects.Where(effect => !effect.Critical && effect.IsAt(spell.Level))];
+        return all.Length > 0 && all.All(effect => effect is { Area: AreaShape.Point, Criterion.Length: > 0 } && !effect.Criterion.Contains("GetRandomNumber", StringComparison.OrdinalIgnoreCase)
+            && !Allows(effect, scene, effect.Targets.HasFlag(EffectTargets.Caster) ? caster : scene.Target));
+    }
+
     // A boss may have no ordinary attack. Look for an immediate blow, a loss
     // of armour or a forced move on the chosen enemy. Never execute a spell
     // just to find out, or consume chance rolls while planning.
