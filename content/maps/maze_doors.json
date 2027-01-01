@@ -1,0 +1,41 @@
+{
+  "_comment": [
+    "Labyrinths whose rooms have a door on each side, which open and shut as they are crossed (MazeDoors).",
+    "",
+    "  rooms      the maps by rows. The door of the last one of a line leads to the first («en allant toujours",
+    "             dans la meme direction, ils finissent par retomber sur leurs pas», 784's line 3219)",
+    "  doors      up, right, down and left, the same in every room: «gfx» the door's graphic among the map's",
+    "             elements, «passage» the cell that leads on, «leaves» the cells it shuts, «lands» where whoever",
+    "             comes in by it stands",
+    "  openFirst  the pair open before anybody comes: upAndDown or leftAndRight",
+    "",
+    "A room has one pair open at a time, for everybody in it: whoever comes in by a pair shuts it and opens the",
+    "other, «les portes se fermeront derriere et devant toi, tu devras en permanence changer de direction».",
+    "",
+    "THE DRAGON PIG'S (subarea 200, [2,33] to [6,37]). The client's world graph has the doors up (186) and down",
+    "(402) of every room, and its floor is open under them and shut under the other two: so those are open first.",
+    "INFERRED: the cells of the doors right and left, which the graph cannot show, by the same step out from the",
+    "door's element (648 on 201 leads on by 186, 1619 on 387 by 402, 1648 on 177 by 163, 1649 on 353 by 367).",
+    "In 72092674 the client has no floor before the door right (190 and 191): it opens there and is not walked to.",
+    "The slabs of 72089600 that lead into the sixteen rooms of its rim are the graph's floor passages."
+  ],
+  "mazes": [
+    {
+      "name": "The Dragon Pig's labyrinth",
+      "rooms": [
+        [72090624, 72091648, 72092672, 72093696, 72094720],
+        [72090626, 72091650, 72092674, 72093698, 72094722],
+        [72090628, 72091652, 72092676, 72093700, 72094724],
+        [72090630, 72091654, 72092678, 72093702, 72094726],
+        [72090632, 72091656, 72092680, 72093704, 72094728]
+      ],
+      "doors": {
+        "up":    { "gfx": 648,  "passage": 186, "leaves": [186],      "lands": 215 },
+        "right": { "gfx": 1648, "passage": 163, "leaves": [163, 177], "lands": 190 },
+        "down":  { "gfx": 1619, "passage": 402, "leaves": [402],      "lands": 373 },
+        "left":  { "gfx": 1649, "passage": 367, "leaves": [367],      "lands": 340 }
+      },
+      "openFirst": "upAndDown"
+    }
+  ]
+}

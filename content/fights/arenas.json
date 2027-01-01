@@ -123,7 +123,10 @@
     { "map": 227278850, "arena": 227282946, "why": "The room's own board of 2473: beside it in number and with the same floor (72% of the fight cells of both). The rule took 227283972." },
     { "map": 227279874, "arena": 227283970, "why": "The room's own board of 2473: beside it in number and with the same floor (78% of the fight cells of both). The rule took 227283972." },
     { "map": 227280132, "arena": 227283204, "why": "The room's own board of 2472: beside it in number and with the same floor (78% of the fight cells of both). The rule took 227280896." },
-    { "map": 227280644, "arena": 227284228, "why": "The room's own board of 2472: beside it in number and with the same floor (84% of the fight cells of both). The rule took 227280896." }
+    { "map": 227280644, "arena": 227284228, "why": "The room's own board of 2472: beside it in number and with the same floor (84% of the fight cells of both). The rule took 227280896." },
+    {"name": "Koolich's Lair, Fourth Room", "map": 107222016, "arena": 107218948, "why": "Dungeon 30. Its subarea (808) has no board, and the rule took one of the open world's. The cave's own boards (subarea 223) are the ones its first three rooms have (datos/mazmorras_colocacion.json), and this one is drawn most like the room (0.66 of their scenery)."},
+    {"name": "Koolich's Lair, Fifth Room", "map": 107223040, "arena": 107219972, "why": "Dungeon 30. Its subarea (808) has no board, and the rule took one of the open world's. The cave's own boards (subarea 223) are the ones its first three rooms have (datos/mazmorras_colocacion.json), and this one is drawn most like the room (0.67 of their scenery)."},
+    {"name": "Koolich's Lair, Sixth Room", "map": 107224064, "arena": 107218948, "why": "Dungeon 30. Its subarea (808) has no board, and the rule took one of the open world's. The cave's own boards (subarea 223) are the ones its first three rooms have (datos/mazmorras_colocacion.json), and this one is drawn most like the room (0.64 of their scenery)."}
   ],
   "pools": [
     { "subArea": 10, "arenas": [88217867, 88217869, 88217871, 88217873, 88217875], "why": "Amakna Village outdoor maps" },

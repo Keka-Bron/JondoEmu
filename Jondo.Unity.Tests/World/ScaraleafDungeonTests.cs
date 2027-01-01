@@ -62,5 +62,39 @@ namespace Jondo.Unity.Tests.World
             Assert.True(MapManager.IsCellWalkable(Second, ladder.DestinationCellId));
             Assert.True(MapManager.IsCellWalkable(Third, door.DestinationCellId));
         }
+
+        /// <summary>The room's holes lie between where a win leaves one and the door on: in the middle of the map one
+        /// stood beside the door (issue 557). The Royal Tofu House's third room is its twin.</summary>
+        [Theory]
+        [InlineData(First, Second, Basement, 267, 417)]
+        [InlineData(96338950L, 96206854L, 96207876L, 241, 472)]
+        public void A_win_leaves_one_across_the_floor_from_the_door_with_the_holes_between(long before, long room, long below, int door, int landing)
+        {
+            Load();
+            Assert.Equal((room, landing), Jondo.Unity.Server.Handlers.DungeonHandler.AfterAWinIn(-1, before));
+            int Away(int cell) => Jondo.Unity.World.Maps.MapGeometry.Distance(cell, door);
+            var holes = Enumerable.Range(0, 560).Where(c => TeleportManager.TryGetCellTrigger(room, c, out var hole) && hole.DestinationMapId == below).ToList();
+            Assert.NotEmpty(holes);
+            Assert.True(MapManager.IsCellWalkable(room, landing));
+            Assert.All(holes, hole => Assert.InRange(Away(hole), 1, Away(landing) - 1));
+            // And one can get across without falling.
+            var seen = new System.Collections.Generic.HashSet<int> { landing };
+            var open = new System.Collections.Generic.Queue<int>(seen);
+            while (open.Count > 0)
+                foreach (int next in Jondo.Unity.World.Maps.MapGeometry.GetNeighbors(open.Dequeue()))
+                    if (MapManager.IsCellWalkable(room, next) && !holes.Contains(next) && seen.Add(next)) open.Enqueue(next);
+            Assert.Contains(seen, cell => Away(cell) == 1);
+        }
+
+        /// <summary>The whole grate of the Bworks' pit drops one, not the one cell of it the world graph names.</summary>
+        [Fact]
+        public void The_grate_of_the_bworks_pit_drops_whoever_stops_on_it()
+        {
+            Load();
+            var grate = Enumerable.Range(0, 560).Where(c => TeleportManager.TryGetCellTrigger(104599041, c, out var way) && way.DestinationMapId == 104599043).ToList();
+            Assert.Equal(26, grate.Count);
+            Assert.Contains(372, grate);
+            Assert.DoesNotContain(312, grate);   // where the ladder and a win in the third room leave one
+        }
     }
 }

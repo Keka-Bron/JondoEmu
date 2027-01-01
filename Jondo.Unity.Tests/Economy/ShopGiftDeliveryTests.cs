@@ -154,7 +154,8 @@ public sealed class ShopGiftDeliveryTests
                 await GiftHandler.ClaimAsync(pipe.Session, gift, hero);
                 Assert.Contains((await pipe.NextEvent<GameActionItemListEvent>()).Actions,
                     action => action.ItemUids.Contains(gift));
-                Assert.Equal(gift, Assert.Single(Gifts.Of(Account)).Id);
+                // Only the purchased one: an account of that number may be owed a veteran's reward as well.
+                Assert.Equal(gift, Assert.Single(Gifts.Of(Account), g => g.Gid == Rune).Id);
                 Assert.Equal(0, Count(hero));
             }
             finally { companion.UnoCadaVez.Release(); }

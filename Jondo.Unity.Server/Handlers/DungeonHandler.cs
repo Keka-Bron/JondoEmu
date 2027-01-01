@@ -106,9 +106,9 @@ namespace Jondo.Unity.Server.Handlers
         /// character of the session: the dungeon is not on it, there is no keyring in the bag, or this
         /// week's free entry is spent. False on a map that is no dungeon's entrance.
         /// </summary>
-        public static bool KeyringCannotOpen(GameSession session, long mapId, int npcId = 0)
+        public static bool KeyringCannotOpen(GameSession session, long mapId, int npcId = 0, int dungeonId = 0)
         {
-            var dungeon = DungeonManager.AtEntrance(mapId, npcId);
+            var dungeon = dungeonId != 0 ? DungeonManager.Get(dungeonId) : DungeonManager.AtEntrance(mapId, npcId);
             if (dungeon == null || dungeon.FirstRoom == 0) return false;
 
             if (ServerSettings.Current.UnlimitedDungeonKeys) return false;
@@ -163,6 +163,8 @@ namespace Jondo.Unity.Server.Handlers
             if (dungeon == null || dungeon.FirstRoom == 0) return false;
             // A written resume reply goes back to where the run stopped, not in by the door.
             if (door == Jondo.Unity.World.Content.DialogueChoice.ResumeDoor) return await ResumeAsync(session, dungeon);
+            // The door is somewhere else, and this is only the way to it: the Dragon Pig's labyrinth.
+            if (dungeon.DoorMapId != 0 && dungeon.DoorMapId != mapId) return false;
             // Before the key is spent.
             if (await Jail.KeepsInAsync(session)) return false;
             if (await PlayerPolicies.BlocksActivityAsync(session, PlayerActivity.Dungeon)) return false;
@@ -394,7 +396,7 @@ namespace Jondo.Unity.Server.Handlers
             }
 
             await NpcHandler.CloseAsync(session);
-            await TeleportHandler.ToMapAsync(session, room, TeleportHandler.MapCentre, followers);
+            await TeleportHandler.ToMapAsync(session, room, LandingIn(room, 0), followers);
             return true;
         }
 
@@ -566,12 +568,20 @@ namespace Jondo.Unity.Server.Handlers
                 return lobby;
 
             long next = DungeonManager.NextRoom(dungeon, roomMapId);
-            if (next != 0) return (next, TeleportHandler.MapCentre);
+            if (next != 0) return (next, LandingIn(next, roomMapId));
 
             // The last room. Out through the exit, which for most of them is the door they came
             // in by.
             return (Expeditions.WayOut(dungeon, characterId), TeleportHandler.MapCentre);
         }
+
+        /// <summary>
+        /// Where one comes into a room: the landing somebody wrote for it (content/maps/arrivals.json), or the
+        /// middle. In the middle of the rooms to be crossed past their holes -- the Scaraleaf Dungeon's second and
+        /// the Royal Tofu House's third -- one stood beside the door on, and the holes were behind.
+        /// </summary>
+        private static int LandingIn(long room, long from)
+            => MeasuredArrivals.TryGet(room, from, out int cell, out _) ? cell : TeleportHandler.MapCentre;
 
         /// <summary>
         /// The exit replies a post-boss room's NPC offers up front; none for any other NPC or room.
@@ -712,7 +722,7 @@ namespace Jondo.Unity.Server.Handlers
                 Console.WriteLine($"[Dungeon] A written reply names dungeon {dungeonId}, which this world lacks.");
                 return null;
             }
-            if (dungeon.EntranceMapId != mapId)
+            if (dungeon.EntranceMapId != mapId && dungeon.DoorMapId != mapId)
             {
                 Console.WriteLine($"[Dungeon] A written reply names {dungeon.Name} ({dungeonId}), whose door is " +
                                   $"{dungeon.EntranceMapId}, from map {mapId}. It does not open.");

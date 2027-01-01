@@ -811,6 +811,8 @@ namespace Jondo.Unity.Server.Managers
             string authoredFile = Paths.ContentFile(FloorPassages.AuthoredFile);
             int authored = AddFloorPassages(byCell, FloorPassages.Load(authoredFile, report),
                                             "authored", loud: true);
+            // The doors of the mazes, whose rooms are a grid; before the graph's, which has two of each room's four.
+            authored += AddFloorPassages(byCell, MazeDoors.All.SelectMany(maze => maze.Passages()).ToList(), "authored", loud: true);
             // Then the 2.73 graph's, the dungeons' and caves' stairs and holes: an authored one or an
             // element's passage on the same cell wins, and the cells the authored file removes --
             // a place rebuilt since -- keep none.

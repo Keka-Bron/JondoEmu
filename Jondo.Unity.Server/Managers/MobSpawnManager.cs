@@ -910,6 +910,7 @@ namespace Jondo.Unity.Server.Managers
                 : ComposeRoom(roster, bosses, index, dungeon.Rooms.Count, room,
                               QuarryOf(dungeon, room, bossRoom), capacity);
             if (members.Count == 0) return null;
+            if (!bossRoom && !dungeon.WrittenRoster.ContainsKey(room)) RareGuest(room, id, members);
             if (adventure) members = AtAdventureGrade(members);
             int leading = members.TakeWhile(m => m.Monster != null && bosses.Contains(m.Monster.Id)).Count();
 
@@ -926,6 +927,23 @@ namespace Jondo.Unity.Server.Managers
                 Later = waiting > 0 && leading < members.Count ? leading : 0,
                 // A dungeon room's group waits where the room puts it: it does not roam.
             };
+        }
+
+        /// <summary>
+        /// The archmonster of a room's zone may stand there as in any other group of it (<see cref="Archimonsters.Thin"/>):
+        /// one in ten, one of each at a time, in the place of the monster it is the rare version of. «L'Archi-monstre
+        /// Doktopuss le Maléfique peut se trouver dans ces cavernes» (Dofus pour les noobs, «Caverne du Koulosse»).
+        /// </summary>
+        private static void RareGuest(long room, long id, List<MobMember> members)
+        {
+            var map = MapManager.GetMapInfo(room);
+            if (map == null) return;
+            var ids = members.Select(m => m.Monster?.Id ?? 0).ToList();
+            Archimonsters.MayComeBack(map.SubAreaId, ids);
+            Archimonsters.Thin(room, id, ids);
+            for (int i = 0; i < ids.Count; i++)
+                if (ids[i] != (members[i].Monster?.Id ?? 0) && _monsters.TryGetValue(ids[i], out var rare) && rare.Grades.Count > 0)
+                    members[i] = MemberAt(rare, members[i].GradeIndex);
         }
 
         /// <summary>
@@ -1039,8 +1057,11 @@ namespace Jondo.Unity.Server.Managers
 
             if (dungeon.WrittenRoster.TryGetValue(room, out var written))
                 return written.Where(Belongs).ToList();
-            var roster = subarea.Where(m => Belongs(m) && !isAnyBoss(m)).ToList();
-            if (roster.Count == 0) roster = fallback.Where(m => Belongs(m) && !isAnyBoss(m)).ToList();
+            // Nor an archmonster: every monster of the roster is in the room once, and Koolich's Lair, whose
+            // subarea lists one, had it in all of its six rooms at once. One may still come: RareGuest.
+            bool Common(int m) => Belongs(m) && !isAnyBoss(m) && !Archimonsters.Is(m);
+            var roster = subarea.Where(Common).ToList();
+            if (roster.Count == 0) roster = fallback.Where(Common).ToList();
             return roster;
         }
 

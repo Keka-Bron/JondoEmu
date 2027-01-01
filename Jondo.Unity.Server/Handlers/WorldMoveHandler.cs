@@ -317,6 +317,7 @@ namespace Jondo.Unity.Server.Handlers
             }
 
             var (toMap, toCell) = TeleportHandler.ResolveDestination(route, Managers.ItemCriteria.Holds);
+            await Managers.MazeDoors.CrossAsync(mapId, cellId, toMap);
             int landed = await TeleportHandler.ToMapAsync(session, toMap, toCell);
             if (landed >= 0)
             {

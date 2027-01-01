@@ -14,6 +14,7 @@
     "on (DungeonManager.Dungeon.EmptyRooms). «alone»: room -> the monsters fought there, all of them",
     "and nobody else (DungeonManager.Dungeon.AloneRooms). «lingering»: the rooms not to stay in, the",
     "curse that warns whoever comes in and the curses earned by the seconds spent there (LingeringRooms).",
+    "«doorMap»: the map where its keeper takes the keys, when it is not the entrance: the Dragon Pig's den, whose labyrinth is between the two.",
     "",
     "«_overrides»: sparse patches of catalogue entries, field by field (DungeonOverrideContent). 46,",
     "Skeunk's Hideout: its five numbered rooms, Skeunk in the fifth; the catalogue also lists two maps",
@@ -34,6 +35,10 @@
     "out with one log line (206-225, La Source's 208-225 among them, exist from client 3.8 on; a 3.6 catalogue ends at 205)."
   ],
   "_overrides": {
+    "17": {"exit": 106694158, "why": "The Wa Wabbit's Warren: the catalogue's exit is a shore of Amakna [9,-2], across the sea from the warren; the players who leave are at its door."},
+    "93": {"exit": 161742848, "why": "Colousses's Meowsoleum: the catalogue's exit is the room after the boss (dungeon_exits.json), where Corporal Tomonte asks the winners to leave; out is the door he keeps."},
+    "94": {"exit": 160960771, "why": "Ush's Plateau: the catalogue's exit is the room after the boss (dungeon_exits.json), where Ush Galesh lets the winners go; out is the plateau's door."},
+    "95": {"exit": 160565248, "why": "Catseye Challenge: the catalogue's exit is the room after the boss (dungeon_exits.json), where Crookortails lets the winners go; out is the door he keeps."},
     "96": {"empty": [182456320], "bosses": [1195], "why": "DPLN L’ascension de Qu’Tan. Two groups then Qu’Tan. Exit 182456320 is reserved for the pact dialogue with NPC 3225."},
     "105": {"empty": [181670912], "why": "DPLN Chapiteau des Magik Riktus. Exit 181670912 follows the boss, as recorded in dungeon_exits.json. Do not populate it with another group."},
     "144": {"rooms": [239602689, 239603713], "bosses": [7835], "why": "3.6.10.11 subarea 1052. The walkable cells match Cour du Bouftou Royal rooms 121373187 and 121374211 respectively. The dungeon record still points at two absent maps."},
@@ -215,6 +220,7 @@
     "optimalLevel": 100,
     "difficulty": 2,
     "entrance": 72221696,
+    "doorMap": 72092676,
     "exit": 72221696,
     "rooms": [
       72351744,
@@ -266,7 +272,7 @@
         { "seconds": 120, "item": 13283 }
       ]
     },
-    "why": "The den's thirteen rooms in the order their names give (First to Thirteenth Room), its fights in every other one: Dofus pour les noobs, «Antre du Dragon Cochon»: the first two are crossed quickly, «sinon vous obtiendrez une malédiction assez gênante : Gaz Méphitique»; the third brings Cerdos de Farle and Cerdos serranos (603, 3304), the fifth adds the Don dórgano (601), the seventh is the same, the ninth adds the Don dessangre (600); the fourth, sixth, eighth, tenth and twelfth are empty («Rien de spécial dans cette salle continuez jusque la prochaine»); the eleventh is the mini-boss, the Marranórgola (3137) alone -- its side of the map has one starting cell --, and the thirteenth the Dragocerdo. The catalogue put a group in every room, the Marranórgola in the first. The doors of the empty rooms are the 2.73 graph's floor passages, and content/interactives/floor_passages.json for the second and fourth. INFERRED: the boss's companions, the rooms' grades. The first two rooms are not to be lingered in: whoever comes in carries «Efluvios nauseabundos» (13284, «Si respiras mucho tiempo los gases de esta sala, sufrirás las consecuencias»), which goes when he reaches the third; still in them, it turns into «Gas mefistofélico» (13282) and then «Gas mefistofélico potente» (13283), four fights each -- INFERRED times, 60 and 120 seconds. The porco of the entrance (784) keeps the door."
+    "why": "The den's thirteen rooms in the order their names give (First to Thirteenth Room), its fights in every other one: Dofus pour les noobs, «Antre du Dragon Cochon»: the first two are crossed quickly, «sinon vous obtiendrez une malédiction assez gênante : Gaz Méphitique»; the third brings Cerdos de Farle and Cerdos serranos (603, 3304), the fifth adds the Don dórgano (601), the seventh is the same, the ninth adds the Don dessangre (600); the fourth, sixth, eighth, tenth and twelfth are empty («Rien de spécial dans cette salle continuez jusque la prochaine»); the eleventh is the mini-boss, the Marranórgola (3137) alone -- its side of the map has one starting cell --, and the thirteenth the Dragocerdo. The catalogue put a group in every room, the Marranórgola in the first. The doors of the empty rooms are the 2.73 graph's floor passages, and content/interactives/floor_passages.json for the second and fourth. INFERRED: the boss's companions, the rooms' grades. The first two rooms are not to be lingered in: whoever comes in carries «Efluvios nauseabundos» (13284, «Si respiras mucho tiempo los gases de esta sala, sufrirás las consecuencias»), which goes when he reaches the third; still in them, it turns into «Gas mefistofélico» (13282) and then «Gas mefistofélico potente» (13283), four fights each -- INFERRED times, 60 and 120 seconds. The porco of the entrance (784) lets one into the labyrinth before the den and keeps the den's door in its middle room, 72092676 («doorMap», content/maps/maze_doors.json)."
   },
   "18": {
     "name": "Picos Rocosos de los Crujidores",
@@ -676,7 +682,7 @@
     "optimalLevel": 200,
     "difficulty": 4,
     "entrance": 210633732,
-    "exit": 211552256,
+    "exit": 210633732,
     "rooms": [
       211550208,
       211551232
@@ -719,7 +725,7 @@
     "optimalLevel": 200,
     "difficulty": 4,
     "entrance": 210765572,
-    "exit": 211814400,
+    "exit": 210765572,
     "rooms": [
       211812352,
       211813376

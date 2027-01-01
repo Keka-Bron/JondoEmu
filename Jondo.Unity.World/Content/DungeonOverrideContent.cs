@@ -29,7 +29,7 @@ namespace Jondo.Unity.World.Content
         };
         private static readonly HashSet<string> AuthoredOnly = new(StringComparer.Ordinal)
         {
-            "door", "bossAlone", "next", "hub", "alone", "lingering", "colours",
+            "door", "doorMap", "bossAlone", "next", "hub", "alone", "lingering", "colours",
         };
 
         public static bool IsSupportedField(string field) => Fields.Contains(field);

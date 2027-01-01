@@ -32,9 +32,10 @@ internal static class InteractiveTriggers
         private long _version;
         internal Definitions Definitions { get; }
 
-        internal Engine(Definitions definitions)
+        internal Engine(Definitions definitions, IEnumerable<Target>? openFirst = null)
         {
             Definitions = definitions;
+            foreach (var target in openFirst ?? []) _states[(target.Map, target.Element)] = (OpenState, 0);
             _triggers = definitions.Triggers.ToDictionary(t => (t.Map, t.Element));
             foreach (var target in definitions.Targets)
                 foreach (int cell in target.Obstacles.Concat(target.Cells).Distinct())
@@ -99,8 +100,11 @@ internal static class InteractiveTriggers
                 Console.WriteLine($"[InteractiveTriggers] {gatesPath} is missing; separate interactive gates are unavailable.");
             try
             {
-                var engine = Engine.Parse(File.Exists(path) ? File.ReadAllText(path) : """{"triggers":[]}""",
-                    File.Exists(gatesPath) ? File.ReadAllText(gatesPath) : null);
+                var written = InteractiveTriggerContent.Parse(File.Exists(path) ? File.ReadAllText(path) : """{"triggers":[]}""",
+                    File.Exists(gatesPath) ? File.ReadAllText(gatesPath) : """{"gates":[]}""");
+                var doors = MazeDoors.Doors();
+                var engine = new Engine(written with { Targets = written.Targets.Concat(doors.Select(d => d.Target)).ToArray() },
+                    doors.Where(d => d.OpenFirst).Select(d => d.Target));
                 ValidatePlateConflicts(engine.Definitions, PlateGates.On);
                 return _engine = engine;
             }
@@ -164,12 +168,21 @@ internal static class InteractiveTriggers
     }
 
     internal static Task<bool> ActivateAsync(long map, int element)
-        => ApplyAsync(map, element, false);
+        => ApplyAsync(engine => engine.Find(map, element));
 
     internal static Task<bool> OpenGateAsync(long map, int element)
-        => ApplyAsync(map, element, true);
+        => ApplyAsync(engine => engine.GateOpening(map, element));
 
-    private static async Task<bool> ApplyAsync(long map, int element, bool fromDialogue)
+    /// <summary>Opens and shuts several elements at once, for good: the doors of a maze's room.</summary>
+    internal static Task<bool> SetAsync(long map, IReadOnlyCollection<(int Element, int State)> states)
+        => ApplyAsync(engine =>
+        {
+            var actions = engine.TargetsOn(map).SelectMany(t => states.Where(s => s.Element == t.Element)
+                                                                      .Select(s => new InteractiveTriggerContent.Action(t, s.State, 0))).ToArray();
+            return actions.Length == 0 ? null : new Trigger(map, 0, actions);
+        });
+
+    private static async Task<bool> ApplyAsync(Func<Engine, Trigger?> choose)
     {
         await Changes.WaitAsync();
         try
@@ -179,7 +192,7 @@ internal static class InteractiveTriggers
             lock (Sync)
             {
                 engine = Current();
-                var trigger = fromDialogue ? engine.GateOpening(map, element) : engine.Find(map, element);
+                var trigger = choose(engine);
                 if (trigger == null) return false;
                 changes = engine.Apply(trigger);
             }

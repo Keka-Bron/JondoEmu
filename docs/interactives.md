@@ -45,6 +45,10 @@ multiple targets on the same map, and targets with cells or obstacles use only s
 The trigger element may itself be a target for its lever animation. Existing plate gates in
 `content/maps/gates.json` are unchanged.
 
+`content/maps/maze_doors.json` (`MazeDoors`) writes a labyrinth as a grid of rooms with a door on each side. Its doors
+are gates of this same system, moved by whoever crosses them: a room has one pair of opposite doors open at a time, and
+whoever comes in by a pair shuts it and opens the other. Its passages are made from the grid. The Dragon Pig's is there.
+
 ---
 
 ## 1. What an interactive element is

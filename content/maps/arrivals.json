@@ -243,7 +243,9 @@
     {"map": 195301378, "from": 183241225, "cell": 357, "orientation": 7, "measured": "INFERRED: open ice before the warder, on being carried to Galaethiel's prison."},
     {"map": 183241225, "from": 195301378, "cell": 465, "orientation": 7, "measured": "INFERRED: on the raft by the gulls' reef, on leaving the prison."},
     {"map": 183241225, "from": 195301376, "cell": 465, "orientation": 7, "measured": "INFERRED: on the raft by the gulls' reef, on leaving the prison."},
-    {"map": 238683394, "from": 238553348, "cell": 359, "orientation": 5, "measured": "INFERRED: before the Sandman, on being led to him by Draconiros."}
+    {"map": 238683394, "from": 238553348, "cell": 359, "orientation": 5, "measured": "INFERRED: before the Sandman, on being led to him by Draconiros."},
+    {"map": 96206854, "cell": 472, "why": "Royal Tofu House (50), the Third Room: one comes in by the bottom right corner and crosses the floor to the door at the left. Read off the guide's picture of the room, with the way across drawn on it (tofulailler-royal), laid over the client's drawing of the map."},
+    {"map": 94111744, "cell": 417, "why": "Scaraleaf Dungeon (45), the Second Room: INFERRED, the far side of the floor from its door, as in its twin of the Royal Tofu House (96206854); the middle of the map was beside the door and past the holes."}
   ],
   "parts": [
     {"map": 3845, "from": 3333, "cell": 448, "why": "The right border of [6,-5] lands in zone 1 of [7,-5] (Dofus 2.73 world graph); the cell across it, 406, is in a part cut off from it."},

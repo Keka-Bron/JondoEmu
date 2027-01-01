@@ -63,12 +63,16 @@ namespace Jondo.Unity.Tests.World
         }
 
         [Fact]
-        public void The_alignment_discovery_names_the_map_reached_on_victory()
+        public void The_alignment_discovery_names_the_map_the_winners_are_sent_to()
         {
             Load();
             var objective = new QuestCatalogue().Objective(4544);
             Assert.NotNull(objective);
-            Assert.Equal(DungeonHandler.AfterAWinIn(0, Fifth).Map, objective.DiscoverMapId);
+            // Professor Xa, in the room behind the boss, sends them there.
+            const int professorXa = 1393;
+            var tree = NpcDialogues.For(professorXa, DungeonHandler.AfterAWinIn(0, Fifth).Map);
+            Assert.NotNull(tree);
+            Assert.Contains(tree.Lines.SelectMany(line => line.Choices), choice => choice.TeleportsTo == objective.DiscoverMapId);
         }
 
         [Fact]

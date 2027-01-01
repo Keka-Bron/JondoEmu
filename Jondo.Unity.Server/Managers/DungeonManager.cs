@@ -113,6 +113,12 @@ namespace Jondo.Unity.Server.Managers
             public bool KeepsADoor { get; set; }
 
             /// <summary>
+            /// The map where its keeper takes the keys («doorMap»), when it is not the entrance: between the two
+            /// stands the Dragon Pig's labyrinth. Zero for every other dungeon.
+            /// </summary>
+            public long DoorMapId { get; set; }
+
+            /// <summary>
             /// What has to be in the bag to get in: item id and how many. 126 of the 187 ask for
             /// something.
             /// </summary>
@@ -1114,6 +1120,7 @@ namespace Jondo.Unity.Server.Managers
                         AdmissionQuest = Number(entry.Value, "admissionQuest"),
                         Authored = authored,
                         KeepsADoor = authored && Number(entry.Value, "door") != 0,
+                        DoorMapId = authored ? Long(entry.Value, "doorMap") : 0,
                         BossAlone = BossFightsAlone.Contains(id) || (authored && Number(entry.Value, "bossAlone") != 0),
                     };
 

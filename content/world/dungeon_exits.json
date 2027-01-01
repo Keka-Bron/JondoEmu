@@ -31,60 +31,12 @@
     {"dungeon": 9017, "bossRoom": 74978819, "room": 74979843, "cell": 326, "npc": 1468, "replies": [13467], "why": "Vulkania 732 ends on this map after the tired pair. Exit to the crater, landing cell inferred."},
     {"dungeon": 9018, "bossRoom": 74978821, "room": 74979845, "cell": 326, "npc": 1468, "replies": [13467], "why": "Vulkania 922 ends on this map after the exhausted pair. Exit to the crater, landing cell inferred."},
     {"dungeon": 9019, "bossRoom": 74978823, "room": 74979847, "cell": 326, "npc": 1468, "replies": [13467], "why": "Vulkania 921 ends on this map after the sleepwalking pair. Exit to the crater, landing cell inferred."},
-    {
-      "dungeon": 22,
-      "bossRoom": 182192129,
-      "room": 182193153,
-      "cell": 314,
-      "npc": 0,
-      "replies": [],
-      "why": "Native dungeon quest exit map; return via native guardian reply when known, otherwise native dungeon panel. Landing cell inferred from walkable cells."
-    },
-    {
-      "dungeon": 28,
-      "bossRoom": 21497858,
-      "room": 21498882,
-      "cell": 315,
-      "npc": 0,
-      "replies": [],
-      "why": "Native dungeon quest exit map; return via native guardian reply when known, otherwise native dungeon panel. Landing cell inferred from walkable cells."
-    },
-    {
-      "dungeon": 44,
-      "bossRoom": 102760963,
-      "room": 102761987,
-      "cell": 315,
-      "npc": 0,
-      "replies": [],
-      "why": "Native dungeon quest exit map; return via native guardian reply when known, otherwise native dungeon panel. Landing cell inferred from walkable cells."
-    },
-    {
-      "dungeon": 51,
-      "bossRoom": 89392130,
-      "room": 89393154,
-      "cell": 314,
-      "npc": 0,
-      "replies": [],
-      "why": "Native dungeon quest exit map; return via native guardian reply when known, otherwise native dungeon panel. Landing cell inferred from walkable cells."
-    },
-    {
-      "dungeon": 41,
-      "bossRoom": 22809602,
-      "room": 22810626,
-      "cell": 315,
-      "npc": 0,
-      "replies": [],
-      "why": "Native dungeon quest exit map; return via native guardian reply when known, otherwise native dungeon panel. Landing cell inferred from walkable cells."
-    },
-    {
-      "dungeon": 105,
-      "bossRoom": 181669888,
-      "room": 181670912,
-      "cell": 315,
-      "npc": 0,
-      "replies": [],
-      "why": "Native dungeon quest exit map; return via native guardian reply when known, otherwise native dungeon panel. Landing cell inferred from walkable cells."
-    },
+    {"dungeon": 22, "bossRoom": 182192129, "room": 182193153, "cell": 427, "npc": 1036, "replies": [4598], "why": "The room the client's quests name as the dungeon's way out. In it is Dolce Geurrara: «Je t'ai vu affronter Ougah...» (5489) and «Quitter le Temple du Grand Ougah.» (4598). INFERRED cell: open floor, in front of where the winners stand."},
+    {"dungeon": 28, "bossRoom": 21497858, "room": 21498882, "cell": 385, "npc": 946, "replies": [3686], "why": "The room the client's quests name as the dungeon's way out. In it is Chachka: «J'ai perdu mon pari...» (4208) and «Quitter la Canopée du Kimbo.» (3686). INFERRED cell: the cell the client leaves unwalkable in the middle of the open floor, as it does where the guide shows Rubrat (41) and Krunchie (18)."},
+    {"dungeon": 44, "bossRoom": 102760963, "room": 102761987, "cell": 398, "npc": 818, "replies": [3033], "why": "The room the client's quests name as the dungeon's way out. In it is Aperirel: «Comment as-tu fait pour vaincre ce rat ? ... Suis-moi, je vais te faire sortir de ce trou à rats !» (3422) and «Sortir.» (3033). INFERRED cell: the cell the client leaves unwalkable in the middle of the open floor, as it does where the guide shows Rubrat (41) and Krunchie (18)."},
+    {"dungeon": 51, "bossRoom": 89392130, "room": 89393154, "cell": 361, "npc": 943, "replies": [3679], "why": "The room the client's quests name as the dungeon's way out. In it is Muleze: «Tu as brillamment vaincu le Tynril...» (4201) and «Quitter le Laboratoire du Tynril.» (3679), «Parlez de nouveau à Mulèze pour sortir» (laboratoire-du-tynril). Cell read off the guide's picture of the exit; the landing by the door, as there."},
+    {"dungeon": 41, "bossRoom": 22809602, "room": 22810626, "cell": 472, "npc": 945, "replies": [3683], "why": "The room the client's quests name as the dungeon's way out. In it is Rubrat: «Vaincre Silf le Rasboul Majeur comme tu l'as fait...» (4205) and «Sortir du Goulet du Rasboul.» (3683), «Parlez de nouveau à Razbitume pour sortir» (goulet-du-rasboul). Cell and landing read off the guide's picture of the exit, laid over the client's drawing of the map."},
+    {"dungeon": 105, "bossRoom": 181669888, "room": 181670912, "cell": 315, "npc": 3977, "replies": [33157], "why": "The Magik Riktus Big Top's exit room. In it is Cauldini, who is there for everybody: «Tu as fait échouer mon tour...» (27622) and «S'en aller.» (33157). INFERRED landing, open floor before him."},
     {
       "dungeon": 142,
       "bossRoom": 224137216,
@@ -581,51 +533,11 @@
       "replies": [1214],
       "why": "The Jellith Dimension: after the Fourth Room the winners are in the Fifth Room, where the four royals stand and send them on to the room their puddles open (Dofus pour les noobs, «Gelaxième Dimension»: «parlez à n'importe laquelle d'entre elles pour accéder à la salle du boss»; the royals' dialogues, content/npcs/dialogues.json); the map panel leaves. INFERRED cell, open floor below the royals (287, 289, 343, 345)."
     },
-    {
-      "dungeon": 9009,
-      "bossRoom": 98566661,
-      "room": 98568705,
-      "cell": 300,
-      "npc": 0,
-      "replies": [],
-      "why": "After the Royal Blue Jelly, the Jellith Dimension's Exit room (98568705), whose magic door leads out: the royals' own «If bou bant to beave our bimension, use the bagic boor» (1590). The door is still a reserved interactive, so the map panel leaves for now. INFERRED cell, open floor beside the door (268)."
-    },
-    {
-      "dungeon": 9010,
-      "bossRoom": 98567685,
-      "room": 98568705,
-      "cell": 300,
-      "npc": 0,
-      "replies": [],
-      "why": "After the Royal Mint Jelly, the Jellith Dimension's Exit room (98568705), whose magic door leads out: the royals' own «If bou bant to beave our bimension, use the bagic boor» (1590). The door is still a reserved interactive, so the map panel leaves for now. INFERRED cell, open floor beside the door (268)."
-    },
-    {
-      "dungeon": 9011,
-      "bossRoom": 98568709,
-      "room": 98568705,
-      "cell": 300,
-      "npc": 0,
-      "replies": [],
-      "why": "After the Royal Strawberry Jelly, the Jellith Dimension's Exit room (98568705), whose magic door leads out: the royals' own «If bou bant to beave our bimension, use the bagic boor» (1590). The door is still a reserved interactive, so the map panel leaves for now. INFERRED cell, open floor beside the door (268)."
-    },
-    {
-      "dungeon": 9012,
-      "bossRoom": 98566663,
-      "room": 98568705,
-      "cell": 300,
-      "npc": 0,
-      "replies": [],
-      "why": "After the Royal Lemon Jelly, the Jellith Dimension's Exit room (98568705), whose magic door leads out: the royals' own «If bou bant to beave our bimension, use the bagic boor» (1590). The door is still a reserved interactive, so the map panel leaves for now. INFERRED cell, open floor beside the door (268)."
-    },
-    {
-      "dungeon": 9013,
-      "bossRoom": 98567687,
-      "room": 98568705,
-      "cell": 300,
-      "npc": 0,
-      "replies": [],
-      "why": "After the Royal Jellies, the Jellith Dimension's Exit room (98568705), whose magic door leads out: the royals' own «If bou bant to beave our bimension, use the bagic boor» (1590). The door is still a reserved interactive, so the map panel leaves for now. INFERRED cell, open floor beside the door (268)."
-    },
+    {"dungeon": 9009, "bossRoom": 98566661, "room": 98568705, "cell": 300, "npc": 0, "replies": [], "why": "After the Royal Blue Jelly, the Jellith Dimension's Exit room (98568705), whose magic door leads out: the royals' own «If bou bant to beave our bimension, use the bagic boor» (1590). The door is still a reserved interactive, so the map panel leaves for now. INFERRED cell, open floor beside the door (268)."},
+    {"dungeon": 9010, "bossRoom": 98567685, "room": 98568705, "cell": 300, "npc": 0, "replies": [], "why": "After the Royal Mint Jelly, the Jellith Dimension's Exit room (98568705), whose magic door leads out: the royals' own «If bou bant to beave our bimension, use the bagic boor» (1590). The door is still a reserved interactive, so the map panel leaves for now. INFERRED cell, open floor beside the door (268)."},
+    {"dungeon": 9011, "bossRoom": 98568709, "room": 98568705, "cell": 300, "npc": 0, "replies": [], "why": "After the Royal Strawberry Jelly, the Jellith Dimension's Exit room (98568705), whose magic door leads out: the royals' own «If bou bant to beave our bimension, use the bagic boor» (1590). The door is still a reserved interactive, so the map panel leaves for now. INFERRED cell, open floor beside the door (268)."},
+    {"dungeon": 9012, "bossRoom": 98566663, "room": 98568705, "cell": 300, "npc": 0, "replies": [], "why": "After the Royal Lemon Jelly, the Jellith Dimension's Exit room (98568705), whose magic door leads out: the royals' own «If bou bant to beave our bimension, use the bagic boor» (1590). The door is still a reserved interactive, so the map panel leaves for now. INFERRED cell, open floor beside the door (268)."},
+    {"dungeon": 9013, "bossRoom": 98567687, "room": 98568705, "cell": 300, "npc": 0, "replies": [], "why": "After the Royal Jellies, the Jellith Dimension's Exit room (98568705), whose magic door leads out: the royals' own «If bou bant to beave our bimension, use the bagic boor» (1590). The door is still a reserved interactive, so the map panel leaves for now. INFERRED cell, open floor beside the door (268)."},
     {"dungeon":47,"bossRoom":87033346,"room":87034370,"cell":400,"npc":6459,"replies":[65567],"why":"Skeleton Dungeon victory leads to its dedicated exit, which is objective 5481 of quest 153. Chaferfu still teaches his invocation and offers the way out on that map."},
     {"dungeon":48,"bossRoom":96209922,"room":96210946,"cell":300,"npc":777,"replies":[13401],"why":"Batofu victory leads to the Tofu House exit, which is objective 5482 of quest 153. Kourk Ingalsse offers his native exit reply."},
     {
@@ -810,32 +722,16 @@
    "replies": [10533],
    "why": "Royal Gobball's Court: after the Royal Gobball the winners stand in the exit room (121375235), where Rotable the Shepherd (173) waits (message 9826) and «Leave the Royal Gobball's Court.» (10533) leaves. The win went straight to the entrance and the exit room (objective 13799 of quest 2006) was never seen. Cell next to the NPC's real cell 234. Dofus pour les noobs («Revenons à nos bouftons»)."
   },
-  {
-   "dungeon": 21,
-   "bossRoom": 87296515,
-   "room": 87297539,
-   "cell": 385,
-   "npc": 0,
-   "replies": [],
-   "why": "Blacksmith Dungeon: after the boss the winners stand in the room of the cauldron of forge liquid (87297539, element 480570 on cell 371) and leave from there by the map panel's «Leave the dungeon». Dofus pour les noobs («Recouvrement de dette à la Tabasse»): «ne sortez pas tout de suite et cliquez sur la marmite de liquide au centre de la map pour récupérer 1 x Liquide des Forgerons». The win went straight to the entrance and the cauldron was never seen. INFERRED cell, beside the cauldron (385 = 371 + 14)."
-  },
-  {
-   "dungeon": 18,
-   "bossRoom": 106960896,
-   "room": 106961920,
-   "cell": 282,
-   "npc": 0,
-   "replies": [],
-   "why": "Crackler's Rocky Peaks: after the Legendary Crackler the winners stand in «Crackler's Rocky Peaks - Exit» (106961920, the map of objective 9676 of «The Fury of the Holbaid», 76), where they take the coticule from the rock at the foot of the Elm and leave by the map panel's «Leave the dungeon». Dofus pour les noobs («La fureur du Holbaïd»): «Ne sortez pas directement du donjon après avoir vaincu le boss ... cliquez sur le rocher au pied de l'Orme». The win went straight out to 185861634. INFERRED cell (the cell goto lands on, at the Elm's foot)."
-  },
+  {"dungeon": 21, "bossRoom": 87296515, "room": 87297539, "cell": 397, "npc": 2030, "replies": [17188, 17190], "why": "Blacksmith Dungeon: after the boss the winners stand in the room of the cauldron of forge liquid (87297539, element 480570 on cell 371). Dofus pour les noobs («Recouvrement de dette à la Tabasse»): «ne sortez pas tout de suite et cliquez sur la marmite de liquide au centre de la map pour récupérer 1 x Liquide des Forgerons». The win went straight to the entrance and the cauldron was never seen. In it is Duncan: «Tes prouesses martiales sont prometteuses...» (14678), his «Sortir.» (17190), and the weapon mastery he teaches (17189, 14679). INFERRED cell: open floor, in front of where the winners stand, beside the cauldron."},
+  {"dungeon": 18, "bossRoom": 106960896, "room": 106961920, "cell": 282, "npc": 772, "replies": [15921], "why": "Crackler's Rocky Peaks: after the Legendary Crackler the winners stand in «Crackler's Rocky Peaks - Exit» (106961920, the map of objective 9676 of «The Fury of the Holbaid», 76), where they take the coticule from the rock at the foot of the Elm. Dofus pour les noobs («La fureur du Holbaïd»): «Ne sortez pas directement du donjon après avoir vaincu le boss ... cliquez sur le rocher au pied de l'Orme». The win went straight out to 185861634. In it is Krunchie: «Heureusement que j'étais là pour te sauver les miches...» (13771) and «Suivre son conseil et sortir.» (15921), as the guide's last picture shows him (pitons-rocheux-des-craqueleurs), where he was giving his talk of the door. Cell and landing read off that picture, laid over the client's drawing of the map."},
     {"dungeon": 116, "bossRoom": 199757824, "room": 199757826, "cell": 315, "npc": 4947, "replies": [47041], "why": "Native dungeon quest exit map; return via native guardian reply when known, otherwise native dungeon panel. Landing cell inferred from walkable cells."},
     {"dungeon": 39, "bossRoom": 22284290, "room": 22285314, "cell": 315, "npc": 942, "replies": [3674], "why": "Native dungeon quest exit map; return via native guardian reply when known, otherwise native dungeon panel. Landing cell inferred from walkable cells."},
-    {"dungeon": 45, "bossRoom": 94115840, "room": 94116864, "cell": 383, "npc": 0, "replies": [], "why": "Scaraleaf Dungeon: after the Golden Scaraleaf the winners stand in «Scaraleaf Dungeon - Exit» (94116864), the room objective 5483 of «The Master's Henchmen» (154) asks to find. Dofus pour les noobs («Les sbires du maître»). INFERRED cell: open floor in the middle of the room."},
-    {"dungeon": 33, "bossRoom": 96998917, "room": 96998919, "cell": 316, "npc": 0, "replies": [], "why": "Larva Dungeon: after the Shin Larva the winners stand in «Larva Dungeon - Exit» (96998919), the room objective 5486 of «The Master's Henchmen» (154) asks to find. Dofus pour les noobs («Les sbires du maître»). INFERRED cell: open floor in the middle of the room."},
-    {"dungeon": 15, "bossRoom": 155718656, "room": 155719680, "cell": 356, "npc": 0, "replies": [], "why": "Moowolf Lair: after the Moowolf the winners stand in «Moowolf Lair - Exit» (155719680), the room objective 5492 of «A Hysterical Judge» (155) asks to find. Dofus pour les noobs («Un juge hystérique»). INFERRED cell: open floor in the middle of the room."},
-    {"dungeon": 50, "bossRoom": 96209926, "room": 96210950, "cell": 371, "npc": 0, "replies": [], "why": "Royal Tofu House: after the Royal Tofu the winners stand in «Royal Tofu House - Exit» (96210950), the room objective 5498 of «Dungeons and Yet More Dungeons» (156) asks to find. Dofus pour les noobs («Des donjons, encore des donjons»). INFERRED cell: open floor in the middle of the room."},
-    {"dungeon": 46, "bossRoom": 107485184, "room": 107486208, "cell": 327, "npc": 0, "replies": [], "why": "Skeunk's Hideout: after Skeunk the winners stand in «Skeunk's Hideout - Exit» (107486208), the room objective 5500 of «The Warrior's Path» (157) asks to find. Dofus pour les noobs («La voie du guerrier»). INFERRED cell: open floor in the middle of the room."},
-    {"dungeon": 14, "bossRoom": 104333827, "room": 104334851, "cell": 371, "npc": 0, "replies": [], "why": "Bworker's Cave: after the Bworker the winners stand in «Bworker's Cave - Exit» (104334851), the room objective 5505 of «The Warrior's Path» (157) asks to find. Dofus pour les noobs («La voie du guerrier»). INFERRED cell: open floor in the middle of the room."},
+    {"dungeon": 45, "bossRoom": 94115840, "room": 94116864, "cell": 383, "npc": 0, "replies": [], "why": "Scaraleaf Dungeon: after the Golden Scaraleaf the winners stand in «Scaraleaf Dungeon - Exit» (94116864), the room objective 5483 of «The Master's Henchmen» (154) asks to find. Dofus pour les noobs («Les sbires du maître»). INFERRED cell: open floor in the middle of the room. They leave by the client's own door (element 473639, content/interactives/teleports.json)."},
+    {"dungeon": 33, "bossRoom": 96998917, "room": 96998919, "cell": 316, "npc": 0, "replies": [], "why": "Larva Dungeon: after the Shin Larva the winners stand in «Larva Dungeon - Exit» (96998919), the room objective 5486 of «The Master's Henchmen» (154) asks to find. Dofus pour les noobs («Les sbires du maître»). INFERRED cell: open floor in the middle of the room. They leave by the client's own door (element 509246, content/interactives/teleports.json)."},
+    {"dungeon": 15, "bossRoom": 155718656, "room": 155719680, "cell": 275, "npc": 3947, "replies": [33074], "why": "Moowolf Lair: after the Moowolf the winners stand in «Moowolf Lair - Exit» (155719680), the room objective 5492 of «A Hysterical Judge» (155) asks to find. Dofus pour les noobs («Un juge hystérique»). In it is Lemmick Ilmister: «Je pensais pas te revoir en un seul morceau... Bon, on s'arrache ?» (27552) and «Quitter la Tanière du Meulou.» (33074). INFERRED cell: the cell the client leaves unwalkable in the middle of the open floor, as it does where the guide shows Rubrat (41) and Krunchie (18)."},
+    {"dungeon": 50, "bossRoom": 96209926, "room": 96210950, "cell": 471, "npc": 778, "replies": [13460], "why": "Royal Tofu House: after the Royal Tofu the winners stand in «Royal Tofu House - Exit» (96210950), the room objective 5498 of «Dungeons and Yet More Dungeons» (156) asks to find. Dofus pour les noobs («Des donjons, encore des donjons»). In it is Kazy Ingalsse: «Commin veux-tu que j'range c'te foutoir ?» (11969) and «Quitter le Tofulailler Royal.» (13460), «Parlez de nouveau à Kazy Ingalsse pour sortir» (tofulailler-royal). The landing is read off the guide's picture of the exit, laid over the client's drawing of the map; her own cell is INFERRED, the picture's window hides her."},
+    {"dungeon": 46, "bossRoom": 107485184, "room": 107486208, "cell": 327, "npc": 760, "replies": [], "why": "Skeunk's Hideout: after Skeunk the winners stand in «Skeunk's Hideout - Exit» (107486208), the room objective 5500 of «The Warrior's Path» (157) asks to find. Dofus pour les noobs («La voie du guerrier»). INFERRED cell: open floor in the middle of the room. Skeunk himself lets them out, by the replies of his own conversation there (content/npcs/dialogues.json)."},
+    {"dungeon": 14, "bossRoom": 104333827, "room": 104334851, "cell": 356, "npc": 712, "replies": [14834], "why": "Bworker's Cave: after the Bworker the winners stand in «Bworker's Cave - Exit» (104334851), the room objective 5505 of «The Warrior's Path» (157) asks to find. Dofus pour les noobs («La voie du guerrier»). In it is Bworkie, who wants his father's place: «Vous avez fait du bon travail... Je vais vous faire sortir» (12884) and his «Sortir.» (14834). INFERRED cell: open floor, in front of where the winners stand."},
     {"bossRoom": 56365056, "cell": 286, "dungeon": 56, "npc": 1357, "replies": [], "room": 56365058, "why": "The native quest catalogue names this exit map after the dungeon boss. The guard offers the destinations in his native dialogue."},
     {"bossRoom": 57155841, "cell": 286, "dungeon": 57, "npc": 1358, "replies": [], "room": 57157377, "why": "The native quest catalogue names this exit map after the dungeon boss. The guard offers the destinations in his native dialogue."},
     {"bossRoom": 57938689, "cell": 297, "dungeon": 62, "npc": 1363, "replies": [], "room": 57939713, "why": "The native quest catalogue names this exit map after the dungeon boss. The guard offers the destinations in his native dialogue."},
@@ -852,26 +748,26 @@
     {"dungeon": 217, "bossRoom": 246679812, "room": 246681860, "cell": 286, "npc": 8091, "replies": [94379], "why": "Ordalía de los Justos (adventure mode): after the Negación de la Jueza (objective 19725) the winners stand by the ivory golem's remains (heart: objective 19726, quest 2572); La Jueza (8091) sees them out with «Abandonar la Ordalía» (94379). Rooms: client 3.8 maps (dungeons and quest objectives). Landing cell INFERRED: open floor in the middle of the room, off the NPC and the remains (3.8 map data)."},
     {"dungeon": 218, "bossRoom": 246679552, "room": 246681600, "cell": 286, "npc": 8091, "replies": [94379], "why": "Ordalía de los Justos (normal mode): the twin of 246681860 (adventure), with La Jueza (8091) and her «Abandonar la Ordalía» (94379). Rooms: client 3.8 maps (dungeons and quest objectives). Landing cell INFERRED: open floor in the middle of the room, off the NPC and the remains (3.8 map data)."},
     {"dungeon": 219, "bossRoom": 246944004, "room": 246946052, "cell": 259, "npc": 8102, "replies": [94421, 94420], "why": "Ecos Hieráticos (adventure mode): after Tiama (objective 19739) the winners stand in the room where quest 2573 has them witness what follows (objective 19740); Tiama (8102) sees them out with «Abandonar los Ecos» (94421). Rooms: client 3.8 maps (dungeons and quest objectives). Landing cell INFERRED: open floor in the middle of the room, off the NPC and the remains (3.8 map data)."},
-    {"dungeon": 220, "bossRoom": 246943744, "room": 246945792, "cell": 259, "npc": 8099, "replies": [94665], "why": "Ecos Hieráticos (normal mode): after the Templo de Tiama the winners stand in 246945792, the twin of 246946052, where La Venganza de Tiama (8099) has only «Abandonar los Ecos» (94665). INFERRED: that she, not Tiama, stands in the normal-mode room. Rooms: client 3.8 maps (dungeons and quest objectives). Landing cell INFERRED: open floor in the middle of the room, off the NPC and the remains (3.8 map data)."}
+    {"dungeon": 220, "bossRoom": 246943744, "room": 246945792, "cell": 259, "npc": 8099, "replies": [94665], "why": "Ecos Hieráticos (normal mode): after the Templo de Tiama the winners stand in 246945792, the twin of 246946052, where La Venganza de Tiama (8099) has only «Abandonar los Ecos» (94665). INFERRED: that she, not Tiama, stands in the normal-mode room. Rooms: client 3.8 maps (dungeons and quest objectives). Landing cell INFERRED: open floor in the middle of the room, off the NPC and the remains (3.8 map data)."},
+    {"dungeon": 60, "bossRoom": 61868036, "room": 61869060, "cell": 297, "npc": 1393, "replies": [], "why": "The winners went straight to the door, past the exit room the client has for them. In it is Professor Xa: «Vos capacités de combat sont réellement impressionnantes...» (8458) and his two ways out, towards Mount Scauldron (8478) and the Fangs of Glass (83374), «Parlez de nouveau au Professeur Xa pour sortir» (cavernes-du-kolosso). INFERRED cell: the cell the client leaves unwalkable in the middle of the open floor, as it does where the guide shows Rubrat (41) and Krunchie (18)."},
+    {"dungeon": 93, "bossRoom": 161743872, "room": 161744896, "cell": 383, "npc": 3097, "replies": [27271], "why": "The winners went straight to the door, past the exit room the client has for them. In it is Corporal Tomonte: «Je vais vous demander de partir, s'il vous plait.» (22677) and «Quitter le miausolée.» (27271). INFERRED cell: open floor, in front of where the winners stand."},
+    {"dungeon": 95, "bossRoom": 160564224, "room": 160432128, "cell": 202, "npc": 3099, "replies": [27296], "why": "The winners went straight to the door, past the exit room the client has for them. In it is Crookortails: «Je le crois pas, tu as réussi ! La gueule du matou est grande ouverte...» (22699) and «Quitter le Défi du Chalœil.» (27296). INFERRED cell: the one the client leaves unwalkable on the open floor, by the cat's mouth he speaks of."},
+    {"dungeon": 98, "bossRoom": 169349120, "room": 169350144, "cell": 397, "npc": 3259, "replies": [29399], "why": "The winners went straight to the door, past the exit room the client has for them. In it is Zerosan: «Vous êtes toujours en vie...» (24474) and «Quitter le Temple de Koutoulou.» (29399). INFERRED cell: open floor, in front of where the winners stand, away from the three of quest 1759."},
+    {"dungeon": 111, "bossRoom": 197660672, "room": 197660674, "cell": 370, "npc": 4908, "replies": [45279, 45283], "why": "The winners went straight to the door, past the exit room the client has for them. In it is the Chokao Priestess: «Si tu m'as vaincue aujourd'hui, c'est uniquement parce que c'était la volonté de Kao...» (35024) and «Quitter le Temple du dieu Kao.» (45279). INFERRED cell: open floor, in front of where the winners stand."},
+    {"dungeon": 112, "bossRoom": 197398528, "room": 197398530, "cell": 426, "npc": 4817, "replies": [45197], "why": "The winners went straight to the door, past the exit room the client has for them. In it is Jean Knew-Ouse: «Alors ? C'était bon pas vrai ?...» (34964) and «Sortir du donjon.» (45197). INFERRED cell: open floor, in front of where the winners stand."},
+    {"dungeon": 113, "bossRoom": 106434560, "room": 106434562, "cell": 425, "npc": 4819, "replies": [45185], "why": "The winners went straight to the door, past the exit room the client has for them. In it is Foweman Mihopia: «Sapwisti ! Vous êtes piwe qu'une cwise de foie pouw les Waddicts !» (34956) and «Quitter la Fonderie des Waddicts.» (45185). INFERRED cell: open floor, in front of where the winners stand."},
+    {"dungeon": 94, "bossRoom": 162004992, "room": 162006016, "cell": 310, "npc": 3173, "replies": [27304], "why": "The winners went past the room behind the boss's. In it is Ush Galesh: «Ne crois pas que tu pourras toujours t'en tirer à si bon compte...» (22705) and «Quitter le plateau de Ush.» (27304). INFERRED landing, open floor before the NPC, whose cell is the one content/npcs/spawns.json had."},
+    {"dungeon": 119, "bossRoom": 203427840, "room": 203427842, "cell": 313, "npc": 5352, "replies": [51413], "why": "The winners went past the room behind the boss's. In it is Misery: «Quelle est cette infâmie ? Tu as triché !» (39488) and «Profiter de sa confusion pour sortir rapidement.» (51413). INFERRED landing, open floor before the NPC, whose cell is the one content/npcs/spawns.json had."},
+    {"dungeon": 120, "bossRoom": 202379264, "room": 202379266, "cell": 329, "npc": 5317, "replies": [51250, 50800], "why": "The winners went past the room behind the boss's. In it is War: «Qu'est-ce que tu fais encore là ? Si tu ne veux pas te battre débarrasse le plancher !» (39375) and «Quitter le Trône de Sang.» (51250). INFERRED landing, open floor before the NPC, whose cell is the one content/npcs/spawns.json had."},
+    {"dungeon": 132, "bossRoom": 209981440, "room": 209981442, "cell": 330, "npc": 5828, "replies": [55616], "why": "The winners went past the room behind the boss's. In it is Shogun Tofugawa: «De mon vivant, les guerriers Pandawas avaient de vraies valeurs...» (42708) and «Le remercier pour le compliment et quitter la Tombe.» (55616). INFERRED landing, open floor before the NPC, whose cell is the one content/npcs/spawns.json had."},
+    {"dungeon": 133, "bossRoom": 211551232, "room": 211552256, "cell": 329, "npc": 6027, "replies": [57540], "why": "The winners went past the room behind the boss's. In it is Imagami, whose «Quitter la Mémoire d'Orukam.» (57540) is the way out. INFERRED landing, open floor before the NPC, whose cell is the one content/npcs/spawns.json had."},
+    {"dungeon": 134, "bossRoom": 211813376, "room": 211814400, "cell": 329, "npc": 6034, "replies": [57547], "why": "The winners went past the room behind the boss's. In it is Amirukam, whose «Quitter le Souvenir d'Imagiro.» (57547) is the way out. INFERRED landing, open floor before the NPC, whose cell is the one content/npcs/spawns.json had."}
   ],
   "doors": [
-    {"dungeon": 22, "map": 182193153, "cells": [310, 323], "why": "Temple of the Great Ougaa: the carved door in the left wall. INFERRED: the cells, from the room's drawing."},
-    {"dungeon": 28, "map": 21498882, "cells": [364, 378, 392], "why": "Kimbo's Canopy: the walkway that goes on to the left. INFERRED: the cells, from the room's drawing."},
-    {"dungeon": 44, "map": 102761987, "cells": [351, 365, 379], "why": "Sphincter Cell's Lair: the opening beside the workshop, on the left. INFERRED: the cells, from the room's drawing."},
-    {"dungeon": 51, "map": 89393154, "cells": [291], "why": "Tynril Lab: the wooden door in the right wall. INFERRED: the cells, from the room's drawing."},
-    {"dungeon": 50, "map": 96210950, "cells": [467], "why": "Royal Tofu House: the round hatch in the floor. INFERRED: the cells, from the room's drawing."},
-    {"dungeon": 45, "map": 94116864, "cells": [287, 301], "why": "Scaraleaf Dungeon: the rope that hangs over the pond. INFERRED: the cells, from the room's drawing."},
-    {"dungeon": 33, "map": 96998919, "cells": [192], "why": "Larva Dungeon: the mine's props at the back, on the right. INFERRED: the cells, from the room's drawing."},
-    {"dungeon": 46, "map": 107486208, "cells": [507, 521, 535], "why": "Skeunk's Hideout: the sand path between the trees, at the bottom. INFERRED: the cells, from the room's drawing."},
-    {"dungeon": 14, "map": 104334851, "cells": [509, 510, 511, 512, 523, 524, 525, 526, 537, 538, 539, 540, 550, 551, 553], "why": "Bworker's Cave: the passage that goes on at the bottom. From the last row above the item bar down to the edge, which that bar covers. INFERRED: the cells, from the room's drawing."},
-    {"dungeon": 15, "map": 155719680, "cells": [235, 249], "why": "Moowolf Lair: the great gate, ajar, at the top right. INFERRED: the cells, from the room's drawing."},
-    {"dungeon": 21, "map": 87297539, "cells": [482, 483, 484, 510, 511, 512, 523, 524, 525, 526, 538, 539, 540, 552, 553], "why": "Blacksmith Dungeon. Include the bottom walkable row in front of the exit. The edge cells alone are unreachable on 3.6."},
-    {"dungeon": 18, "map": 106961920, "cells": [267, 281, 295], "why": "Crackler's Rocky Peaks: the stairs down, on the left. INFERRED: the cells, from the room's drawing."},
-    {"dungeon": 9009, "map": 98568705, "cells": [240, 254], "why": "The Jellith Dimension: the arch, «use the magic door» as the royals say (1590). INFERRED: the cells, from the room's drawing."},
-    {"dungeon": 41, "map": 22810626, "cells": [510, 511, 512, 523, 524, 525, 526, 537, 538, 539, 540, 551, 552, 553], "why": "Rasgabola's mouth: the opening between the eggs, at the bottom. From the last row above the item bar down to the edge, which that bar covers. INFERRED: the cells, from the room's drawing."},
     {"dungeon": 85, "map": 143139847, "cells": [510, 511, 512, 523, 524, 525, 526, 537, 538, 539, 540, 551, 552, 553], "why": "Fraktal's Megalith: the rim of the dial, at the bottom. From the last row above the item bar down to the edge, which that bar covers. INFERRED: the cells, from the room's drawing."},
     {"dungeon": 108, "map": 187438080, "cells": [500, 501], "why": "Bethel's Tower - Exit: the round hatch; the heart in the room above leads here. INFERRED: the cells, from the room's drawing."},
     {"dungeon": 109, "map": 187957514, "cells": [468, 469], "why": "Solar's Tower - Exit: the stairs down, at the bottom; INFERRED: the cells, from the room's drawing."},
-    {"dungeon": 109, "map": 187957516, "cells": [383, 398], "why": "Solar's Tower, the livid heart's room: the ledge at the bottom. Its stairs lead to the god's room, so the room has a door of its own. INFERRED: the cells, from the room's drawing."}
+    {"dungeon": 109, "map": 187957516, "cells": [383, 398], "why": "Solar's Tower, the livid heart's room: the ledge at the bottom. Its stairs lead to the god's room, so the room has a door of its own. INFERRED: the cells, from the room's drawing."},
+    {"dungeon": 9009, "map": 98568705, "cells": [240, 254], "why": "The Jellith Dimension: the arch, «use the magic door» as the royals say (1590). INFERRED: the cells, from the room's drawing."}
   ]
 }
