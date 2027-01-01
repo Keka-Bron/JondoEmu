@@ -309,7 +309,10 @@ namespace Jondo.Unity.Replay.Tests
             command.CommandText = @"
                 DELETE FROM CharacterQuests WHERE CharacterId = $c;
                 DELETE FROM CharacterItems WHERE CharacterId = $c;
-                DELETE FROM CharacterAchievements WHERE CharacterId = $c;";
+                DELETE FROM CharacterAchievements WHERE CharacterId = $c;
+                CREATE TABLE IF NOT EXISTS CharacterTalksLeft (CharacterId INTEGER NOT NULL, NpcId INTEGER NOT NULL, MapId INTEGER NOT NULL,
+                    Line INTEGER NOT NULL, PRIMARY KEY (CharacterId, NpcId, MapId, Line));
+                DELETE FROM CharacterTalksLeft WHERE CharacterId = $c;";
             command.Parameters.AddWithValue("$c", character);
             command.ExecuteNonQuery();
             Alignments.Set(character, Alignments.Neutral, 0);
@@ -1105,6 +1108,8 @@ namespace Jondo.Unity.Replay.Tests
                 if (!Log.ObjectiveDone(7216)) return null;
                 QuestCriterion.ShiftClockTo(Night);
                 using var morning = new Undo(() => QuestCriterion.ShiftClockTo(Noon));
+                // With none on him yet, which is when leaving between the greeting and the sale matters.
+                if (HangsUp) await Equipment.TakeAsync(_session, 14024, Equipment.HowMany(_session, 14024));
                 long priceBefore = State.Kamas;
                 int oilBefore = Equipment.HowMany(_session, 14024);
                 bool Bought() => Equipment.HowMany(_session, 14024) == oilBefore + 1;
@@ -2430,6 +2435,15 @@ namespace Jondo.Unity.Replay.Tests
         /// </summary>
         private async Task<bool> TalkAsync(int npcId, long[] maps, Func<long, DialogueChoice, bool> goal, int quest, Func<bool> closed)
         {
+            var hung = new List<(long Map, DialogueChoice Said)>();
+            bool done = await TalkAsync(npcId, maps, goal, quest, closed, hung);
+            NoteHungUp(npcId, hung, done);
+            return done;
+        }
+
+        private async Task<bool> TalkAsync(int npcId, long[] maps, Func<long, DialogueChoice, bool> goal, int quest, Func<bool> closed,
+                                           List<(long Map, DialogueChoice Said)> hung)
+        {
             foreach (long map in maps.Take(6))
             {
                 await GoAsync(map);
@@ -2442,7 +2456,7 @@ namespace Jondo.Unity.Replay.Tests
                 var spawn = Npcs.OnMap(map).FirstOrDefault(n => n.NpcId == npcId);
                 if (spawn == null) continue;
                 // Twice: what one reply gives can be what the next conversation asks for.
-                for (int talk = 0; talk < 3; talk++)
+                for (int talk = 0; talk < 3 + hung.Count; talk++)
                 {
                     if (State.MapId != map) await GoAsync(map);
                     State.CellId = quest == 324 && npcId == 280 && map == 214436872 ? 330 : _stand != 0 ? _stand : spawn.Cell;
@@ -2473,11 +2487,25 @@ namespace Jondo.Unity.Replay.Tests
                         did = true;
                         var handsOver = tree?.Line(question)?.Choices.Where(c => c.Reply == reply && NpcHandler.SeLeOfrece(c))
                             .SelectMany(c => c.QuestsItStarts()).ToList() ?? [];
+                        var saying = HangsUp ? tree?.Line(question)?.Choices.FirstOrDefault(c => c.Reply == reply && NpcHandler.SeLeOfrece(c)) : null;
                         await NpcHandler.ReplyAsync(_session, new NpcDialogReplyRequest(checked((int)reply)));
                         CheckMarks(marked, handsOver);
                         await WinFightsAsync(false);
-                        if (closed()) { await NpcHandler.CloseAsync(_session); return true; }
+                        if (closed())
+                        {
+                            await NpcHandler.CloseAsync(_session);
+                            if (HangsUp && LeavesNoNote) ForgetTalksLeft(_character);
+                            if (saying != null && tree != null) await NoteLostAfterAsync(tree, spawn, map, saying);
+                            return true;
+                        }
                         if (State.MapId != map) break;
+                        // Whoever shuts the window as soon as something has happened (QuestReplay.Middles.cs).
+                        if (saying != null && DoesSomething(saying) && State.OpenDialogueNpcId != 0 && !hung.Any(one => ReferenceEquals(one.Said, saying)))
+                        {
+                            hung.Add((map, saying));
+                            if (LeavesNoNote) ForgetTalksLeft(_character);
+                            break;
+                        }
                     }
                     await NpcHandler.CloseAsync(_session);
                     if (!did) break;

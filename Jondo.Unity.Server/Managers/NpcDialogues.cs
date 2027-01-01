@@ -1,5 +1,7 @@
 ﻿using Jondo.Unity.Launcher;
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using Jondo.Unity.World.Content;
 
 namespace Jondo.Unity.Server.Managers
@@ -42,8 +44,20 @@ namespace Jondo.Unity.Server.Managers
             lock (_lock)
             {
                 Read();
+                _giving.Clear();
                 _loaded = true;
             }
+        }
+
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<int, int[][]> _giving = new();
+
+        /// <summary>The objectives of each reply that hands that item over, one list a reply. Looked for once an item.</summary>
+        internal static IReadOnlyList<int[]> ObjectivesGiving(int item)
+        {
+            Ensure();
+            return _giving.GetOrAdd(item, wanted => _dialogues.Rows.SelectMany(row => row.Value.Value.Lines).SelectMany(line => line.Choices)
+                .Where(choice => choice.Gives == wanted || choice.AlsoGives.Contains(wanted) || choice.GiftStacks.Any(gift => gift.Item == wanted))
+                .Select(choice => choice.Objectives().ToArray()).Where(ids => ids.Length > 0).ToArray());
         }
 
         private static void Ensure()

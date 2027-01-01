@@ -134,6 +134,55 @@ namespace Jondo.Unity.Replay.Tests
             Assert.True(lost.Count == 0, string.Join("\n", lost));
         }
 
+        /// <summary>
+        /// Every quest again by somebody who shuts the window after each reply that takes, gives or does something:
+        /// what the rest of that talk held has to be there when he comes back (<see cref="QuestReplay.Middle"/>).
+        /// JONDO_MIDDLES=file writes the list, with the talks that were recovered beside it.
+        /// </summary>
+        [Fact]
+        public async Task Nobody_is_stuck_by_closing_a_talk_half_way()
+        {
+            if (!File.Exists(Paths.WorldDb) || !File.Exists(Paths.QuestsJson)) return;
+            var only = (Environment.GetEnvironmentVariable("JONDO_REPLAY") ?? "")
+                .Split(',', StringSplitOptions.RemoveEmptyEntries).Select(int.Parse).ToHashSet();
+            var console = Console.Out;
+            long character = 0;
+            var shift = Jondo.Unity.World.Quests.QuestCriterion.ClockShift;
+            Jondo.Unity.World.Quests.QuestCriterion.ShiftClockTo(QuestReplay.Noon);
+            Console.SetOut(TextWriter.Null);
+            QuestReplay.ForgetMiddles();
+            QuestReplay.HangsUp = true;
+            try
+            {
+                LoadTheWorld();
+                character = QuestReplay.NewCharacter();
+                foreach (var quest in QuestEngine.Book!.All().OrderBy(q => q.Id))
+                    if (only.Count == 0 || only.Contains(quest.Id))
+                        try { await QuestReplay.PlayAsync(quest.Id, character); } catch (Exception error) when (error is not OutOfMemoryException) { }
+                // And those he seemed stuck in, straight through.
+                QuestReplay.HangsUp = false;
+                foreach (int quest in QuestReplay.Stuck.Select(one => one.Quest).Distinct().ToList())
+                    try { await QuestReplay.PlayAsync(quest, character); } catch (Exception error) when (error is not OutOfMemoryException) { }
+            }
+            finally
+            {
+                QuestReplay.HangsUp = false;
+                Console.SetOut(console);
+                Jondo.Unity.World.Quests.QuestCriterion.ClockShift = shift;
+                if (character > 0) QuestReplay.Forget(character);
+            }
+            string Told(QuestReplay.Middle one) => $"{one.Quest}\t{one.Trying}\tNPC {one.Npc} on {one.Map}\tleft at {one.Said}\tlost {one.Lost}";
+            var stuck = QuestReplay.Stuck.Where(one => !one.Lost.StartsWith("the ") || QuestReplay.Straight.GetValueOrDefault((one.Quest, one.Trying, one.Npc)))
+                .Select(Told).Distinct().ToList();
+            _output.WriteLine($"{QuestReplay.Recovered.Count} talks shut half way and taken up again, {stuck.Count} not.");
+            if (Environment.GetEnvironmentVariable("JONDO_MIDDLES") is { Length: > 0 } file)
+            {
+                File.WriteAllLines(file, stuck);
+                File.WriteAllLines(file + ".back", QuestReplay.Recovered.Select(Told).Distinct());
+            }
+            Assert.True(stuck.Count == 0, string.Join("\n", stuck));
+        }
+
         [Fact]
         public async Task What_could_be_played_from_nothing_still_can()
         {
@@ -358,6 +407,15 @@ namespace Jondo.Unity.Replay.Tests
                && before.Objectives.TryGetValue(objective, out var then) && then == QuestReplay.How.ByHand
                && now.Objectives.GetValueOrDefault(objective) != QuestReplay.How.ByHand;
 
+        /// <summary>
+        /// Played before only because an earlier objective ticked by hand had left its condition met: with that one
+        /// played (1877's talk 12630), what it asks for is given when its turn comes, and it says so.
+        /// </summary>
+        private static bool OnceOneOpened(QuestReplay.Outcome before, QuestReplay.Outcome now, int objective)
+            => before.Objectives.GetValueOrDefault(objective) == QuestReplay.How.Played && now.Objectives.GetValueOrDefault(objective) == QuestReplay.How.WithItems
+               && before.Objectives.Any(one => one.Key < objective && one.Value == QuestReplay.How.ByHand
+                    && now.Objectives.GetValueOrDefault(one.Key) >= QuestReplay.How.WithItems);
+
         internal static IEnumerable<string> Worse(QuestReplay.Outcome? before, QuestReplay.Outcome now)
         {
             if (before == null) yield break;
@@ -366,7 +424,7 @@ namespace Jondo.Unity.Replay.Tests
             {
                 if (how == QuestReplay.How.ByHand) continue;
                 var today = now.Objectives.TryGetValue(objective, out var found) ? found : QuestReplay.How.ByHand;
-                if (today < how) yield return $"quest {now.Quest}: objective {objective} was {how} and is {today} ({now.Trouble})";
+                if (today < how && !OnceOneOpened(before, now, objective)) yield return $"quest {now.Quest}: objective {objective} was {how} and is {today} ({now.Trouble})";
             }
             foreach (string other in now.Leans.Except(before.Leans).Where(x => !OnlySeenNow(x, before, now)).OrderBy(x => x, StringComparer.Ordinal))
                 yield return $"quest {now.Quest}: whoever has not done {(other[0] == 'a' ? "achievement " + other[1..] : "quest " + other)} gets stuck in it now";
@@ -411,7 +469,7 @@ namespace Jondo.Unity.Replay.Tests
             var all = new SortedDictionary<int, QuestReplay.Outcome>(before);
             foreach (var (quest, one) in now)
                 all[quest] = before.TryGetValue(quest, out var old)
-                    ? new QuestReplay.Outcome(quest, old.Taken || one.Taken, Better(old.Objectives, one.Objectives), "", one.Leans.Where(x => old.Leans.Contains(x) || OnlySeenNow(x, old, one)).ToHashSet())
+                    ? new QuestReplay.Outcome(quest, old.Taken || one.Taken, Better(old.Objectives, one.Objectives).ToDictionary(p => p.Key, p => OnceOneOpened(old, one, p.Key) ? one.Objectives[p.Key] : p.Value), "", one.Leans.Where(x => old.Leans.Contains(x) || OnlySeenNow(x, old, one)).ToHashSet())
                     : one;
             File.WriteAllLines(path, new[]
             {

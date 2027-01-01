@@ -854,6 +854,13 @@ namespace Jondo.Unity.World.Quests
                 ? rows
                 : (IReadOnlyList<QuestBinding>)Array.Empty<QuestBinding>();
 
+        /// <summary>Whether some row is about that reply of a conversation.</summary>
+        public bool NamesReply(long reply) => _replies.ContainsKey(reply);
+
+        /// <summary>The objectives whose rows name that reply of a conversation.</summary>
+        public IReadOnlyList<int> NamedBy(long reply) => _replies.TryGetValue(reply, out var ids) ? ids : (IReadOnlyList<int>)Array.Empty<int>();
+
+        private readonly Dictionary<long, List<int>> _replies = new Dictionary<long, List<int>>();
         private readonly Dictionary<long, List<QuestBinding>> _startedOn = new Dictionary<long, List<QuestBinding>>();
         private readonly Dictionary<int, List<QuestBinding>> _startedByQuest = new Dictionary<int, List<QuestBinding>>();
         private readonly Dictionary<int, List<QuestBinding>> _closedByQuest = new Dictionary<int, List<QuestBinding>>();
@@ -861,6 +868,11 @@ namespace Jondo.Unity.World.Quests
         public void Add(QuestBinding binding)
         {
             if (binding.Pick > 0) IndexPick(binding);
+            foreach (int reply in binding.Replies)
+            {
+                if (!_replies.TryGetValue(reply, out var ids)) _replies[reply] = ids = new List<int>();
+                ids.Add(binding.ObjectiveId);
+            }
             // An element that only hands over or only takes leaves its objective to the row that
             // closes it: the four pillars of Furyha's rock each take a totem while «Coloca los
             // tótems y sopla en la caracola» is the conch's to close. Reached by its element.

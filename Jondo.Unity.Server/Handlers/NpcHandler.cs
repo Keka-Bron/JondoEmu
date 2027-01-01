@@ -365,6 +365,8 @@ namespace Jondo.Unity.Server.Handlers
             }
             // Or something he was to hand over in a talk already had, which a quest asks for now.
             else if (escrito != null && Managers.QuestHoles.OwedGift(session, escrito, primera) is { } owed) primera = owed;
+            // Or the line after something he took, was paid for or gave, when the talk was shut there.
+            else if (escrito != null && TalksLeft.LineFor(session, escrito, primera, mapId) is { } left) primera = left;
 
             if (primera == null && (template == null || template.DialogMessageId == 0))
             {
@@ -2740,6 +2742,8 @@ namespace Jondo.Unity.Server.Handlers
             }
 
             estado.OpenDialogueMessage = siguiente.Message;
+            // Where he goes on from if he leaves now: the line he has come to, which a draw lost makes another.
+            TalksLeft.Remember(session, conversacion, estado.OpenDialogueMapId, elegida, siguiente.Message);
             await PreguntarAsync(session, siguiente.Message,
                                  DungeonHandler.WithoutShutDoors(session, estado.OpenDialogueNpcId, estado.MapId,
                                      LasQueTocan(session, siguiente, conversacion, estado.OpenDialogueNpcId)),

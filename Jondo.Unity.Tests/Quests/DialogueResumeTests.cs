@@ -63,6 +63,111 @@ namespace Jondo.Unity.Tests.Quests
             Assert.Equal(second, session.State.OpenDialogueNpcId);
         });
 
+        private const int Smith = 2540, Ingot = 15463, Meeting = 8712, Smiths = 1530;
+        private const long SmithsPlace = 99090947, AboutTheIngot = 22354, HandsTheIngot = 22353, AfterTheIngot = 18707;
+
+        [Fact]
+        public Task What_he_took_before_the_talk_was_closed_is_not_asked_for_again() => TalkingAs(async session =>
+        {
+            InHand(session, Smiths, Meeting);
+            await Equipment.GiveAsync(session, Ingot, 1);
+            await TalkAsync(session, Smith, SmithsPlace);
+            await SayAsync(session, AboutTheIngot);
+            await SayAsync(session, HandsTheIngot);
+            Assert.Equal(0, Equipment.HowMany(session, Ingot));
+            await NpcHandler.CloseAsync(session);
+
+            // The ingot is his already: he goes on from there, and three lines later the visit is done.
+            await TalkAsync(session, Smith, SmithsPlace);
+            Assert.Equal(AfterTheIngot, session.State.OpenDialogueMessage);
+            foreach (long reply in new long[] { 22352, 22351, 22350 }) await SayAsync(session, reply);
+            Assert.True(session.State.Quests!.ObjectiveDone(8719));
+        });
+
+        [Fact]
+        public Task Whoever_had_handed_it_over_before_any_of_this_was_kept_goes_on_too() => TalkingAs(async session =>
+        {
+            InHand(session, Smiths, Meeting);
+            await TalkAsync(session, Smith, SmithsPlace);
+            Assert.Equal(AfterTheIngot, session.State.OpenDialogueMessage);
+            await NpcHandler.CloseAsync(session);
+
+            // But not who has still to be given it.
+            InHand(session, Smiths);
+            await TalkAsync(session, Smith, SmithsPlace);
+            Assert.NotEqual(AfterTheIngot, session.State.OpenDialogueMessage);
+        });
+
+        [Fact]
+        public Task Who_chose_how_long_to_wait_is_not_asked_again() => TalkingAs(async session =>
+        {
+            const int pandarin = 5596, quest = 2156, certificate = 23218;
+            const long map = 207623168, afterTheCertificate = 41360;
+            session.State.Kamas = 10_000;
+            InHand(session, quest, 16359);
+            await Equipment.GiveAsync(session, certificate, 1);
+            await TalkAsync(session, pandarin, map);
+            await SayAsync(session, 53860);
+            await SayAsync(session, 53859);
+            await NpcHandler.CloseAsync(session);
+            await TalkAsync(session, pandarin, map);
+            Assert.Equal(afterTheCertificate, session.State.OpenDialogueMessage);
+
+            foreach (long reply in new long[] { 53858, 53863, 53862, 53861, 53857, 53866 }) await SayAsync(session, reply);
+            Assert.Equal(0, session.State.Kamas);
+            await NpcHandler.CloseAsync(session);
+            await TalkAsync(session, pandarin, map);
+            Assert.NotEqual(afterTheCertificate, session.State.OpenDialogueMessage);
+            Assert.Contains(53874L, session.State.LastNpcReplies);
+        });
+
+        /// <summary>
+        /// Those left half way before any of it was kept, by somebody with the earlier replies said and nothing to
+        /// show for it: the oil Estefan Dor sells, the jewels of the ransom, the certificate behind a payment, and
+        /// the bag of Meriana's ritual.
+        /// </summary>
+        [Theory]
+        [InlineData(1318, 2021, 54790159, 14637, 17132, 7217)]
+        [InlineData(1738, 3280, 170133512, 23859, 28671, 11053)]
+        [InlineData(2156, 5596, 207623168, 41360, 53858, 16359)]
+        [InlineData(1523, 2205, 122421248, 16694, 21918, 8668)]
+        public Task Who_was_stuck_half_way_goes_on(int quest, int npc, long map, long line, long reply, int upTo) => TalkingAs(async session =>
+        {
+            InHand(session, quest, upTo);
+            // The ransom's three jewels he has from the others: what he lacks is the box of pearls.
+            if (quest == 1738) await Equipment.GiveAsync(session, 17942, 3);
+            await TalkAsync(session, npc, map);
+            Assert.Equal(line, session.State.OpenDialogueMessage);
+            Assert.Contains(reply, session.State.LastNpcReplies);
+        });
+
+        [Fact]
+        public Task A_draw_won_is_kept_and_one_lost_is_not_won_by_coming_back() => TalkingAs(async session =>
+        {
+            const int god = 6637, quest = 2441;
+            const long map = 17048580, pays = 66961, won = 50206, lost = 50207;
+            session.State.Kamas = 10_000_000;
+            InHand(session, quest, 18432);
+            await TalkAsync(session, god, map);
+            await SayAsync(session, 66956);
+            bool hasWon = false, hasLost = false;
+            for (int draw = 0; draw < 400 && !(hasWon && hasLost); draw++)
+            {
+                await SayAsync(session, pays);
+                long drawn = session.State.OpenDialogueMessage;
+                Assert.Contains(drawn, new[] { won, lost });
+                await NpcHandler.CloseAsync(session);
+                await TalkAsync(session, god, map);
+                if (drawn == won) { hasWon = true; Assert.Equal(won, session.State.OpenDialogueMessage); }
+                else { hasLost = true; Assert.DoesNotContain(session.State.OpenDialogueMessage, new[] { won, lost }); }
+                await NpcHandler.CloseAsync(session);
+                Clean();
+                await TalkAsync(session, god, map);
+                await SayAsync(session, 66956);
+            }
+            Assert.True(hasWon && hasLost);
+        });
+
         [Fact]
         public Task The_greeting_of_one_quest_does_not_cover_the_replies_of_another() => TalkingAs(async session =>
         {
@@ -196,7 +301,7 @@ namespace Jondo.Unity.Tests.Quests
             using var connection = new Microsoft.Data.Sqlite.SqliteConnection(DatabaseManager.WorldConnectionString);
             connection.Open();
             using var command = connection.CreateCommand();
-            command.CommandText = "DELETE FROM CharacterQuests WHERE CharacterId = $c; DELETE FROM CharacterElements WHERE CharacterId = $c;";
+            command.CommandText = "DELETE FROM CharacterQuests WHERE CharacterId = $c; DELETE FROM CharacterElements WHERE CharacterId = $c; DELETE FROM CharacterItems WHERE CharacterId = $c; DELETE FROM CharacterTalksLeft WHERE CharacterId = $c;";
             command.Parameters.AddWithValue("$c", Character);
             try { command.ExecuteNonQuery(); } catch (Microsoft.Data.Sqlite.SqliteException) { }
         }

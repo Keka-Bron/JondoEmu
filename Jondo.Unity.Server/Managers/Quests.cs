@@ -3106,7 +3106,7 @@ namespace Jondo.Unity.Server.Managers
             // welcome on, though only his line after the first fight gives it.
             if (offers.Count > 0 && NpcDialogues.For(npcId, mapId) is { } tree)
             {
-                var handedOver = Handlers.DialogueResume.HandsOver(tree, npcId);
+                var handedOver = Handlers.DialogueResume.HandsOver(tree, npcId, mapId);
                 offers.RemoveAll(quest => !handedOver.Contains(quest));
             }
 

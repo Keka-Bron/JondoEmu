@@ -92,7 +92,8 @@ namespace Jondo.Unity.Server.Managers
         /// The line on which he hands over a quest item he was to give in a talk the character has
         /// already had, for whoever went away before it or was not given his own: Ramane Hitoo's leather
         /// case («De vrais rats de bibliothèque»), two lines behind the visit it comes after. Only while
-        /// a quest in hand asks for it and it is not carried, and when nothing he says leads to it.
+        /// a quest in hand asks for it and it is not carried, and when nothing he says leads to it. One he sells
+        /// counts as well (Estefan Dor's kokoko oil), and so do several handed over together when one is missing.
         /// </summary>
         internal static DialogueLine? OwedGift(GameSession session, NpcDialogue tree, DialogueLine? greeting)
         {
@@ -102,11 +103,15 @@ namespace Jondo.Unity.Server.Managers
                 if (line.Message == greeting?.Message) continue;
                 foreach (var choice in line.Choices)
                 {
-                    if (choice.Gives == 0 || choice.Objectives().Any() || choice.QuestsItStarts().Any() || choice.AlsoGives.Count > 0
+                    var gifts = choice.AlsoGives.Append(choice.Gives).Append(choice.BuysItem).Where(item => item != 0).ToList();
+                    var beside = choice.BuysItem != 0 && choice.Trades == 0 ? ServerMods.QuestReplyEffects.Purchase : ServerMods.QuestReplyEffects.None;
+                    if (gifts.Count == 0 || choice.Objectives().Any() || choice.QuestsItStarts().Any()
                         || choice.GiftStacks.Count > 0 || choice.GivesOneOf.Count > 0 || choice.GivesKamas != 0
-                        || SharedReply.Effects(choice) != ServerMods.QuestReplyEffects.None
-                        || !FightHandler.StaysWithWinner(choice.Gives)) continue;
-                    var asking = Quests.AsksFor(session, choice.Gives).Where(one => choice.Quest == 0 || one.Quest == choice.Quest).ToList();
+                        || SharedReply.Effects(choice) != beside
+                        || !gifts.All(FightHandler.StaysWithWinner)) continue;
+                    // Of several, or of one he sells, only one not had at all: the rest may have come from somebody else.
+                    if (gifts.Count > 1 || choice.BuysItem != 0) gifts.RemoveAll(item => Equipment.HowMany(session, item) > 0);
+                    var asking = gifts.SelectMany(item => Quests.AsksFor(session, item)).Where(one => choice.Quest == 0 || one.Quest == choice.Quest).ToList();
                     if (asking.Count == 0 || NpcHandler.ChoiceBlocker(session, choice, tree.NpcId) != null) continue;
                     if (asking.Any(one => WasOnTheWayTo(tree, line.Message, one.Quest, log))
                         && !(greeting != null && Leads(session, tree, greeting, line.Message))) return line;
@@ -121,8 +126,12 @@ namespace Jondo.Unity.Server.Managers
             var seen = new HashSet<long>();
             var left = new Queue<long>();
             foreach (var choice in tree.Lines.SelectMany(line => line.Choices))
-                if (choice.Next != 0 && (choice.QuestsItStarts().Contains(quest) || (choice.Objectives().Any() && choice.Objectives().All(log.ObjectiveDone)
-                    && choice.Objectives().Any(id => Quests.Book?.Step(Quests.Book.Objective(id)?.StepId ?? 0)?.QuestId == quest)))) left.Enqueue(choice.Next);
+            {
+                if (choice.Next == 0) continue;
+                bool Did(IReadOnlyCollection<int> ids) => ids.Count > 0 && ids.All(log.ObjectiveDone)
+                    && ids.Any(id => Quests.Book?.Step(Quests.Book.Objective(id)?.StepId ?? 0)?.QuestId == quest);
+                if (choice.QuestsItStarts().Contains(quest) || Did(choice.Objectives().ToList()) || Did(Quests.Bindings.NamedBy(choice.Reply))) left.Enqueue(choice.Next);
+            }
             while (left.TryDequeue(out long at))
             {
                 if (at == to) return true;

@@ -164,6 +164,9 @@ namespace Jondo.Unity.Server.Managers
         private static bool DroppedByBossesOnly(ItemRecycling data)
             => data.DroppedBy.Length > 0 && data.DroppedBy.All(Dreams.IsBoss);
 
+        /// <summary>Whether some monster drops it, by the item's own template.</summary>
+        internal static bool IsDropped(int gid) => Of(gid).DroppedBy.Length > 0;
+
         private static ItemRecycling Of(int gid) => _items.GetOrAdd(gid, Read);
 
         private static ItemRecycling Read(int gid)

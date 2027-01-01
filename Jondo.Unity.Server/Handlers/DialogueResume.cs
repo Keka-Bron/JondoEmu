@@ -94,7 +94,7 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         /// <summary>The objectives in hand a reply does and the quests it hands over now, each with its quest.</summary>
-        private static IEnumerable<(int Quest, int Objective)> Does(DialogueChoice choice, Jondo.Unity.World.Quests.QuestLog log)
+        internal static IEnumerable<(int Quest, int Objective)> Does(DialogueChoice choice, Jondo.Unity.World.Quests.QuestLog log)
         {
             foreach (int quest in choice.QuestsItStarts()) if (Quests.MayTake(quest)) yield return (quest, 0);
             foreach (var run in log.Runs.Values)
@@ -114,10 +114,11 @@ namespace Jondo.Unity.Server.Handlers
         /// rule: 628 of the 1,963 replies that hand a quest over have a condition of their own, and the mark
         /// stood there whatever it said.
         /// </summary>
-        public static HashSet<int> HandsOver(NpcDialogue tree, int npcId)
+        public static HashSet<int> HandsOver(NpcDialogue tree, int npcId, long mapId)
         {
             var quests = new HashSet<int>();
             if (SessionContext.State.Quests is not { } log || NpcHandler.OpeningFor(tree) is not { } greeting) return quests;
+            greeting = TalksLeft.LineFor(SessionContext.Current, tree, greeting, mapId) ?? greeting;
 
             var seen = new HashSet<(int, long)> { (npcId, greeting.Message) };
             var left = new Queue<(NpcDialogue Tree, int Npc, DialogueChoice Choice)>(
