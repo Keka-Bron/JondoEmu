@@ -11,6 +11,17 @@ namespace Jondo.Wakfu.Tests;
 /// <summary>The dungeons room by room: what is shut, what opens it, and who comes in each.</summary>
 public sealed class DungeonTests : IAsyncLifetime
 {
+    [Fact]
+    public void Assisted_hunts_preserve_the_escort_pool_and_fixed_rosters()
+    {
+        var area = new MonsterArea(1, 0, 0, 2, 1, [3858, 3860]) { Boss = 3865 };
+        Assert.Same(area.Monsters, StoryPlayer.HuntPool(area, [3865]));
+        var fixedRoom = area with { Together = true, Monsters = [3865, 3858, 3858, 3860] };
+        Assert.Same(fixedRoom.Monsters, StoryPlayer.HuntPool(fixedRoom, [3865]));
+        var field = area with { Boss = 0 };
+        Assert.Equal(new[] { 3858 }, StoryPlayer.HuntPool(field, [3858]));
+    }
+
     private const byte Channel = 2, WorldChannel = 3;
     private const long Larvas = 902, Gobballs = 1086;
     private const int CoarseArchisphere = 32975;

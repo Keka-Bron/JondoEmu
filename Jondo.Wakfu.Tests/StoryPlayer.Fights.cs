@@ -56,6 +56,12 @@ internal sealed partial class StoryPlayer
         return false;
     }
 
+    // The spawner already prepends the boss. Filtering the escort pool to the
+    // requested breed would replace every escort with another boss.
+    internal static IReadOnlyList<int> HuntPool(MonsterArea area, IReadOnlyList<int>? kinds) =>
+        kinds is null || area.Dungeon != 0 || area.Together || area.Leader != 0 || area.Boss != 0
+            ? area.Monsters : [.. area.Monsters.Where(kinds.Contains)];
+
     /// <summary>Fights a group of monsters that lives somewhere.</summary>
     /// <param name="kinds">One of these has to be in it; null is whoever.</param>
     /// <param name="world">Where to look first, or where it has to be when nobody is asked for; 0 is anywhere.</param>
@@ -95,7 +101,7 @@ internal sealed partial class StoryPlayer
             Task<IReadOnlyList<MonsterGroup>> BringAsync() => monsters.BringAsync(area with
             {
                 Groups = 1,
-                Monsters = kinds is null ? area.Monsters : [.. area.Monsters.Concat([area.Boss, area.Leader]).Where(kinds.Contains)],
+                Monsters = HuntPool(area, kinds),
                 Passing = true
             }, Here.Copy);
             await foreach (MonsterGroup group in CandidatesAsync(groups, BringAsync, Wanted))
