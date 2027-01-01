@@ -24,9 +24,9 @@ internal static class Dofus2PetLooks
     public static bool Has(int gid) => IsMount(gid) || Looks.Value.Pets.ContainsKey(gid);
 
     /// <summary>A character's look with what it wears in the pet's slot.</summary>
-    public static EntityLook With(Dofus2Player player, EntityLook look)
+    public static EntityLook With(IEnumerable<Dofus2Item> inventory, EntityLook look)
     {
-        if (player.Inventory.FirstOrDefault(i => i.Position == Dofus2Mounts.PetPosition) is not { } worn) return look;
+        if (inventory.FirstOrDefault(i => i.Position == Dofus2Mounts.PetPosition) is not { } worn) return look;
         if (Looks.Value.Mounts.TryGetValue(worn.Gid, out var mount))
         {
             look.BonesId = RiderBones;

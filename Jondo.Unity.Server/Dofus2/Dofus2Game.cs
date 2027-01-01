@@ -132,7 +132,7 @@ internal static partial class Dofus2Game
         Id = (uint)Dofus2Ids.Of(character.Id),
         Level = (uint)Math.Max(1, character.Level),
         Name = character.Name,
-        EntityLook = Dofus2Looks.Character(character.Breed, character.Sex == 1, character.Colors),
+        EntityLook = Dofus2World.ListedLook(character),
         Breed = character.Breed,
         Sex = character.Sex == 1,
     };

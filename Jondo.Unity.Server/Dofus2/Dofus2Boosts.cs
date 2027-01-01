@@ -108,9 +108,9 @@ internal static class Dofus2Boosts
     // ----- looks ----------------------------------------------------------------------------------------------
 
     /// <summary>The look a transformation, or a worn item that disguises, gives instead of the character's own, or null.</summary>
-    public static EntityLook? LookOf(Dofus2Player player)
+    public static EntityLook? LookOf(IEnumerable<Dofus2Item> inventory)
     {
-        foreach (var boost in player.Inventory.Where(i => (IsSlot(i.Position) || i.Position is >= 0 and <= 15) && i.Position != FollowerSlot))
+        foreach (var boost in inventory.Where(i => (IsSlot(i.Position) || i.Position is >= 0 and <= 15) && i.Position != FollowerSlot))
         {
             if (Dofus2Items.Template(boost.Gid) is not { } template) continue;
             foreach (var line in Dofus2ItemUse.LinesOf(template))

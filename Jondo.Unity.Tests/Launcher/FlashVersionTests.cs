@@ -109,6 +109,134 @@ public class FlashVersionTests
         }
     }
 
+    /// <summary>A hub with its two doors, and what it is asked to start.</summary>
+    private sealed class Hub : IDisposable
+    {
+        private readonly TcpListener _clients = new(IPAddress.Loopback, 0), _engine = new(IPAddress.Loopback, 0);
+        private readonly CancellationTokenSource _stop = new();
+        private int _starts;
+
+        public Hub()
+        {
+            _clients.Start();
+            _engine.Start();
+            _ = new FlashSoundHub(_clients, _engine, () => Interlocked.Increment(ref _starts)) { Breath = TimeSpan.FromMilliseconds(100) }
+                .ServeAsync(TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(1), _stop.Token);
+        }
+
+        public int Starts => Volatile.Read(ref _starts);
+        public Task<TcpClient> Client() => Come(_clients);
+        public Task<TcpClient> Reg() => Come(_engine);
+
+        private static async Task<TcpClient> Come(TcpListener door)
+        {
+            var one = new TcpClient();
+            await one.ConnectAsync((IPEndPoint)door.LocalEndpoint);
+            return one;
+        }
+
+        public void Dispose()
+        {
+            _stop.Cancel();
+            _clients.Stop();
+            _engine.Stop();
+        }
+    }
+
+    private static ValueTask Say(TcpClient from, string text) => from.GetStream().WriteAsync(Encoding.UTF8.GetBytes(text));
+
+    private static async Task Hears(TcpClient who, string text)
+    {
+        var bytes = new byte[Encoding.UTF8.GetByteCount(text)];
+        await who.GetStream().ReadExactlyAsync(bytes).AsTask().WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.Equal(text, Encoding.UTF8.GetString(bytes));
+    }
+
+    /// <summary>Reg asks without the sign that ends a message, and ends by itself two minutes later when nobody answers.</summary>
+    [Fact]
+    public async Task The_sound_program_is_told_at_once_that_somebody_is_still_there()
+    {
+        using var hub = new Hub();
+        using var client = await hub.Client();
+        using var reg = await hub.Reg();
+        await Say(reg, "ping()");
+        await Hears(reg, "0=>pong()|");
+        // Stuck to another message, and cut in two.
+        await Say(reg, "ping()main_client_is():7|pi");
+        await Hears(reg, "0=>pong()|");
+        await Hears(client, "main_client_is():7|");
+        await Say(reg, "ng()");
+        await Hears(reg, "0=>pong()|");
+    }
+
+    [Fact]
+    public async Task A_sound_program_that_goes_is_started_again_and_told_what_it_was_playing()
+    {
+        using var hub = new Hub();
+        using var client = await hub.Client();
+        const string hello = "5=>sayHello(5,c)|", volume = "5=>setBusVolume(0,0.4)|", music = "5=>addSound(9,20103,true)|5=>playSound(9,20103,true,-1)|";
+        using (var first = await hub.Reg())
+        {
+            const string passing = "5=>addSound(3,20001,true)|5=>playSound(3,20001,true,-1)|5=>setBusVolume(0,0.9)|5=>addSound(4,15001,true)|5=>playSound(4,15001,false,0)|";
+            await Say(client, hello + passing + volume + music);
+            await Hears(first, hello + passing + volume + music);
+            Assert.Equal(1, hub.Starts);
+        }
+        for (int i = 0; i < 100 && hub.Starts < 2; i++) await Task.Delay(50);
+        Assert.Equal(2, hub.Starts);
+        using var second = await hub.Reg();
+        // The last volume and the last music, and no sound that had passed.
+        await Hears(second, hello + volume + music);
+        await Say(client, "5=>stopIntro(5,true)|");
+        await Hears(second, "5=>stopIntro(5,true)|");
+    }
+
+    /// <summary>The client only ever connects once: a hub that ended would leave it silent for good.</summary>
+    [Fact]
+    public async Task Nothing_that_a_client_sends_ends_the_hub()
+    {
+        using var hub = new Hub();
+        using var client = await hub.Client();
+        string[] odd = ["|||", "=>|", "1=>|", "1=>addSound(|", "1=>addSound(,)|", "1=>addSound(1,2)|", "1=>playSound()|", ")(=>|", "1=>stopSound(|", "=>sayGoodbye|"];
+        using (var reg = await hub.Reg())
+        {
+            foreach (string text in odd)
+            {
+                await Say(client, text);
+                await Hears(reg, text);
+            }
+            await client.GetStream().WriteAsync(new byte[3 << 20]);   // No end to it.
+            await Say(client, "|1=>Quit()|");
+            await Task.Delay(200);
+        }
+        // Reg does as it is told and goes; the hub brings it back and the client is still heard.
+        for (int i = 0; i < 100 && hub.Starts < 2; i++) await Task.Delay(50);
+        using var again = await hub.Reg();
+        await Say(client, "1=>clearCache()|");
+        await Hears(again, "1=>clearCache()|");
+    }
+
+    [Fact]
+    public async Task A_client_closed_by_force_does_not_keep_the_sound_of_the_others()
+    {
+        using var hub = new Hub();
+        using var reg = await hub.Reg();
+        using var stays = await hub.Client();
+        using (var falls = await hub.Client())
+        {
+            await Say(falls, "8=>sayHello(8,c)|");
+            await Hears(reg, "8=>sayHello(8,c)|");
+        }
+        await Hears(reg, "0=>sayGoodbye();8=>playSound(10,100)|");
+        using (var leaves = await hub.Client())
+        {
+            await Say(leaves, "9=>sayHello(9,c)|0=>sayGoodbye();9=>playSound(10,100)|");
+            await Hears(reg, "9=>sayHello(9,c)|0=>sayGoodbye();9=>playSound(10,100)|");
+        }
+        await Say(stays, "6=>clearCache()|");
+        await Hears(reg, "6=>clearCache()|");
+    }
+
     [Fact]
     public void It_is_offered_as_2_07_with_its_date_and_plays_on_the_usual_servers_folder()
     {

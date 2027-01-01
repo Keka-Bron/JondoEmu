@@ -177,9 +177,20 @@ internal static class Dofus2World
         + player.Gear.GetValueOrDefault("initiative");
 
     public static EntityLook LookOf(Dofus2Player player) => Dofus2Souls.IsDead(player) ? Dofus2Looks.Parse(Dofus2Souls.LookOf(player)) :
-        Dofus2Boosts.LookOf(player) ?? Dofus2Social.WithAura(player, Dofus2PetLooks.With(player, Dofus2Mounts.Riding(player, Dofus2Looks.Character(player.Character.Breed, player.Character.Sex == 1, player.Character.Colors,
-            player.Inventory.Where(i => i.Position != Dofus2Items.Bag && i.Position != 8 && !Dofus2Boosts.IsSlot(i.Position))
-                .Select(Dofus2LivingObjects.SkinOf).Where(a => a > 0)))));
+        Dofus2Boosts.LookOf(player.Inventory) ?? Dofus2Social.WithAura(player, Dressed(player.Character, player.Inventory));
+
+    /// <summary>A character with what it wears, beside its pet or on its mount, whether or not it is in the world.</summary>
+    private static EntityLook Dressed(DbCharacter character, IEnumerable<Dofus2Item> inventory) =>
+        Dofus2PetLooks.With(inventory, Dofus2Mounts.Riding(character.Id, Dofus2Looks.Character(character.Breed, character.Sex == 1, character.Colors,
+            inventory.Where(i => i.Position != Dofus2Items.Bag && i.Position != Dofus2Mounts.PetPosition && !Dofus2Boosts.IsSlot(i.Position))
+                .Select(Dofus2LivingObjects.SkinOf).Where(a => a > 0))));
+
+    /// <summary>The look of a character in the list of its account, where nobody is in the world yet.</summary>
+    public static EntityLook ListedLook(DbCharacter character)
+    {
+        var inventory = Dofus2Items.Load(character.Id);
+        return Dofus2Boosts.LookOf(inventory) ?? Dressed(character, inventory);
+    }
 
     private static CharacterBaseCharacteristic Characteristic(int value, int gear) =>
         new() { Base = value, ObjectsAndMountBonus = gear };

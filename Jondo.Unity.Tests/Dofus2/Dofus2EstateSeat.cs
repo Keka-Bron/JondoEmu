@@ -142,23 +142,30 @@ internal sealed class EstateSeat : IDisposable
             Dofus2Items.Update(item);
         }
         foreach (var deed in Dofus2HouseStore.OfAccount(id)) Dofus2HouseStore.Remove(deed.HouseId);
-        Dofus2EstateDb.Run("DELETE FROM Dofus2HouseVisits WHERE CharacterId = $1;", id);
-        Dofus2EstateDb.Run("DELETE FROM Dofus2Riders WHERE CharacterId = $1;", id);
-        Dofus2EstateDb.Run("DELETE FROM Dofus2Quests WHERE CharacterId = $1;", id);
-        Dofus2EstateDb.Run("DELETE FROM Dofus2Shortcuts WHERE CharacterId = $1;", id);
-        Dofus2EstateDb.Run("DELETE FROM Dofus2Extras WHERE CharacterId = $1;", id);
-        Dofus2EstateDb.Run("DELETE FROM CharacterAlignments WHERE CharacterId = $1;", id);
+        Clear("Dofus2HouseVisits", id);
+        Clear("Dofus2Riders", id);
+        Clear("Dofus2Quests", id);
+        Clear("Dofus2Shortcuts", id);
+        Clear("Dofus2Extras", id);
+        Clear("CharacterAlignments", id);
         Dofus2Alignment.Oaths.Forget(id);
         Dofus2Quests.Forget(id);
+    }
+
+    /// <summary>On a clean base the first seat comes before whoever makes the table.</summary>
+    private static void Clear(string table, long id)
+    {
+        try { Dofus2EstateDb.Run($"DELETE FROM {table} WHERE CharacterId = $1;", id); }
+        catch (Microsoft.Data.Sqlite.SqliteException ex) when (ex.Message.Contains("no such table")) { }
     }
 
     public void Dispose()
     {
         Dofus2World.Leave(Connection);
         Forget(Id);
-        Dofus2EstateDb.Run("DELETE FROM Dofus2Souls WHERE CharacterId = $1;", Id);
-        Dofus2EstateDb.Run("DELETE FROM Dofus2Progress WHERE CharacterId = $1;", Id);
-        Dofus2EstateDb.Run("DELETE FROM Dofus2Characters WHERE CharacterId = $1;", Id);
+        Clear("Dofus2Souls", Id);
+        Clear("Dofus2Progress", Id);
+        Clear("Dofus2Characters", Id);
         _client.Dispose();
         _server.Dispose();
     }

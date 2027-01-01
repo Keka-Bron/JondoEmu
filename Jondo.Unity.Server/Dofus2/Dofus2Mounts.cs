@@ -23,8 +23,10 @@ internal static class Dofus2Mounts
 
     // ----- riding ---------------------------------------------------------------------------------------------
 
-    public static bool IsRiding(Dofus2Player player) =>
-        Dofus2MountStore.RiderOf(player.Character.Id).Riding && Dofus2MountStore.Equipped(player.Character.Id) is not null;
+    public static bool IsRiding(Dofus2Player player) => IsRiding(player.Character.Id);
+
+    private static bool IsRiding(long character) =>
+        Dofus2MountStore.RiderOf(character).Riding && Dofus2MountStore.Equipped(character) is not null;
 
     /// <summary>What a ridden mount adds to the character, as one more item worn.</summary>
     public static IEnumerable<Dofus2Item> Worn(Dofus2Player player)
@@ -34,8 +36,8 @@ internal static class Dofus2Mounts
     }
 
     /// <summary>The character's look, on its mount when it rides.</summary>
-    public static EntityLook Riding(Dofus2Player player, EntityLook look) =>
-        IsRiding(player) ? Dofus2MountViews.Riding(Dofus2MountStore.Equipped(player.Character.Id)!, look) : look;
+    public static EntityLook Riding(long character, EntityLook look) =>
+        IsRiding(character) ? Dofus2MountViews.Riding(Dofus2MountStore.Equipped(character)!, look) : look;
 
     /// <summary>The message (type 1) that says why a mount cannot be ridden, 0 when it can.</summary>
     internal static int Refusal(Dofus2Mount mount, int riderLevel, bool inHouse) =>

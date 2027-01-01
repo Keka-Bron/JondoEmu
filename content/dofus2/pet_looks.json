@@ -1,5 +1,5 @@
 {
-  "note": "The bones and scale (percent) that draw each 2.07 pet beside its owner (sub-entity 1) and each pet mount under its rider (sub-entity 2). Items.d2o's appearanceId is a server-side number, not bones. pets: the looks measured for the same items in the 3.x data (datos/equipment_skins.json, cosmetic_skins.json), all of them in the 2.07 client's sprites; matched: sprites found in the 2.07 client by drawing them (the pet of the same picture, in the same order as its appearanceId), scale INFERRED from pets of the same shape; mounts: the only two saddled sprites of the client that no mount uses, scale INFERRED (a dragoturkey's). Items 6894 and 6895 (game masters' cats) have no known sprite.",
+  "note": "The bones and scale (percent) that draw each 2.07 pet beside its owner (sub-entity 1) and each pet mount under its rider (sub-entity 2). Items.d2o's appearanceId is a server-side number, not bones. pets: the looks measured for the same items in the 3.x data (datos/equipment_skins.json, cosmetic_skins.json), all of them in the 2.07 client's sprites; matched: sprites found in the 2.07 client by drawing them (the pet of the same picture, in the same order as its appearanceId), scale INFERRED from pets of the same shape; mounts: the only two saddled sprites of the client that no mount uses, scale INFERRED (a dragoturkey's). Items 6894 and 6895 (game masters' cats) have the picture of the Miaumiau (1728, iconId 18001), and so its bones; the small one's scale INFERRED from other small pets.",
   "pets": {
     "1728": {"bones": 195, "scale": 110},
     "1748": {"bones": 243, "scale": 100},
@@ -78,6 +78,8 @@
     "13099": {"bones": 1850, "scale": 100}
   },
   "matched": {
+    "6894": {"bones": 195, "scale": 110},
+    "6895": {"bones": 195, "scale": 65},
     "1711": {"bones": 242, "scale": 65},
     "6604": {"bones": 244, "scale": 60},
     "6716": {"bones": 451, "scale": 80},

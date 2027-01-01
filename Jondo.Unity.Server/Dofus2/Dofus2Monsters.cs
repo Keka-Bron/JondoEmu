@@ -69,6 +69,9 @@ internal sealed class Dofus2MonsterGroup
     /// <summary>It has come for one character and never stands on the map: a resource's protector.</summary>
     public bool Ambush { get; init; }
 
+    /// <summary>It is still on the map while somebody fights it, for the next one: a training dummy.</summary>
+    public bool Stays { get; init; }
+
     /// <summary>Whoever called it out of a soul stone has it alone until then.</summary>
     public (long Character, DateTime Until)? Owner { get; set; }
 
@@ -100,7 +103,17 @@ internal static class Dofus2Monsters
     private static Dictionary<int, int> _areaOfSubArea = [];
     private static List<Dofus2MonsterKind> _incarnam = [];
     private static Dictionary<int, List<(Dofus2MonsterKind Kind, double Frequency)>> _roster = [];
-    private static Dictionary<long, (Dofus2MonsterKind Kind, int Cell)> _lairs = [];
+    private static ILookup<long, Lair> _lairs = Array.Empty<Lair>().ToLookup(l => l.Map);
+
+    /// <summary>The great ones, of which a region has one at a time, by itself; and the map each is on.</summary>
+    private static HashSet<int> _alone = [];
+    private static readonly ConcurrentDictionary<(int SubArea, int Monster), long> Haunts = new();
+
+    /// <summary>Rooms of buildings, whatever the client's data calls them: nothing spawns there.</summary>
+    private static HashSet<long> _closed = [];
+
+    /// <summary>A monster's own place; without a grade it comes in any of them.</summary>
+    private sealed record Lair(long Map, Dofus2MonsterKind Kind, int Cell, int Grade, bool Stays);
 
     /// <summary>Maps that never get wild monsters: dungeon rooms (they have their own) and the like.</summary>
     private static HashSet<long> _quiet = [];
@@ -183,7 +196,7 @@ internal static class Dofus2Monsters
         _areaOfSubArea = D2oFile.Open(Path.Combine(common, "SubAreas.d2o")).ReadAll()
             .ToDictionary(s => Convert.ToInt32(s["id"]), s => Convert.ToInt32(s["areaId"]));
         _roster = ReadRoster(kinds);
-        _lairs = ReadLairs(kinds);
+        ReadPlaces(kinds);
         Dofus2Log.Info(Tag, $"{kinds.Count} monsters, {incarnam.Count} of them wander Incarnam, " +
                             $"{_roster.Values.Sum(r => r.Count)} live in {_roster.Count} subareas");
     }
@@ -226,36 +239,71 @@ internal static class Dofus2Monsters
         return roster;
     }
 
-    /// <summary>The maps where a monster stands alone, and its cell there.</summary>
-    private static Dictionary<long, (Dofus2MonsterKind Kind, int Cell)> ReadLairs(Dictionary<int, Dofus2MonsterKind> kinds)
+    /// <summary>The maps where monsters have a cell of their own, those that go alone and the rooms without any.</summary>
+    private static void ReadPlaces(Dictionary<int, Dofus2MonsterKind> kinds)
     {
-        var lairs = new Dictionary<long, (Dofus2MonsterKind, int)>();
         try
         {
             var root = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Jondo.Unity.Launcher.Paths.ContentFile("dofus2/monster_spawns.json"))).RootElement;
-            foreach (var lair in root.GetProperty("lairs").EnumerateArray())
-                if (kinds.TryGetValue(lair.GetProperty("monster").GetInt32(), out var kind))
-                    lairs[lair.GetProperty("map").GetInt64()] = (kind, lair.GetProperty("cell").GetInt32());
+            _lairs = root.GetProperty("lairs").EnumerateArray().Where(l => kinds.ContainsKey(l.GetProperty("monster").GetInt32()))
+                .Select(l => new Lair(l.GetProperty("map").GetInt64(), kinds[l.GetProperty("monster").GetInt32()], l.GetProperty("cell").GetInt32(),
+                    l.TryGetProperty("grade", out var grade) ? grade.GetInt32() : 0, l.TryGetProperty("stays", out var stays) && stays.GetBoolean()))
+                .ToLookup(l => l.Map);
+            _alone = [.. root.GetProperty("alone").EnumerateArray().Select(m => m.GetProperty("monster").GetInt32())];
+            _closed = [.. root.GetProperty("closed").EnumerateArray().Select(m => m.GetProperty("map").GetInt64())];
+            Haunts.Clear();
         }
         catch (Exception ex)
         {
-            Dofus2Log.Warn(Tag, $"the monsters' lairs could not be read: {ex.Message}");
+            Dofus2Log.Warn(Tag, $"the monsters' places could not be read: {ex.Message}");
         }
-        return lairs;
     }
 
-    private static Dofus2MonsterGroup InLair(long mapId, (Dofus2MonsterKind Kind, int Cell) lair) => new()
+    private static Dofus2MonsterGroup InLair(Lair lair) => new()
     {
-        Id = -Interlocked.Increment(ref _nextId), MapId = mapId, CellId = lair.Cell,
-        Monsters = [(lair.Kind, lair.Kind.Grades[Random.Shared.Next(Math.Min(5, lair.Kind.Grades.Count))].Grade)],
+        Id = -Interlocked.Increment(ref _nextId), MapId = lair.Map, CellId = lair.Cell, Stays = lair.Stays,
+        Monsters = [(lair.Kind, lair.Grade > 0 ? lair.Grade : AnyGrade(lair.Kind))],
     };
 
-    /// <summary>The monsters that the groups of a map are drawn from: neither those with a lair nor, in a cave, its bosses.</summary>
+    private static int AnyGrade(Dofus2MonsterKind kind) => kind.Grades[Random.Shared.Next(Math.Min(5, kind.Grades.Count))].Grade;
+
+    /// <summary>
+    /// The monsters that the groups of a map are drawn from: neither those with a lair in the region, nor those that go
+    /// alone, nor, in a cave, its bosses.
+    /// </summary>
     private static List<(Dofus2MonsterKind Kind, double Frequency)> Drawn(long mapId)
     {
-        if (_lairs.ContainsKey(mapId) || !_roster.TryGetValue(Dofus2Maps.SubAreaOf(mapId), out var roster)) return [];
+        int subArea = Dofus2Maps.SubAreaOf(mapId);
+        if (IsLair(mapId) || !_roster.TryGetValue(subArea, out var roster)) return [];
         bool cave = InCave(mapId);
-        return roster.Where(r => !(cave && r.Kind.Boss) && _lairs.Values.All(l => l.Kind.Id != r.Kind.Id)).ToList();
+        return roster.Where(r => !(cave && r.Kind.Boss) && !_alone.Contains(r.Kind.Id)
+            && !_lairs.Any(l => l.Any(at => at.Kind.Id == r.Kind.Id && Dofus2Maps.SubAreaOf(at.Map) == subArea))).ToList();
+    }
+
+    // ----- those that go alone --------------------------------------------------------------------------------
+
+    private static IEnumerable<Dofus2MonsterKind> AloneIn(int subArea) =>
+        _roster.TryGetValue(subArea, out var roster) ? roster.Select(r => r.Kind).Where(k => _alone.Contains(k.Id)) : [];
+
+    /// <summary>The map of its region that a great one is on now, 0 when it fits on none.</summary>
+    private static long HauntIn(int subArea, Dofus2MonsterKind kind) => Haunts.GetOrAdd((subArea, kind.Id), _ => AnyHaunt(subArea, kind));
+
+    private static long AnyHaunt(int subArea, Dofus2MonsterKind kind)
+    {
+        var maps = Dofus2Maps.InSubAreas([subArea]).Where(m => Wild(m) && !IsLair(m) && Place(m, [], Random.Shared) is not null).Order().ToList();
+        return maps.Count == 0 ? 0 : maps[Random.Shared.Next(maps.Count)];
+    }
+
+    private static Dofus2MonsterGroup? Loner(long mapId, Dofus2MonsterKind kind) => Place(mapId, [(kind, AnyGrade(kind))], Random.Shared);
+
+    /// <summary>A great one that was taken comes back somewhere else in its region.</summary>
+    private static void Wander(int subArea, Dofus2MonsterKind kind)
+    {
+        long map = AnyHaunt(subArea, kind);
+        Haunts[(subArea, kind.Id)] = map;
+        // A map nobody has seen yet makes it with its groups.
+        if (map == 0 || !Groups.TryGetValue(map, out var groups) || Loner(map, kind) is not { } loner) return;
+        lock (groups) groups.Add(loner);
     }
 
     /// <summary>Maps that keep no wild monsters (the dungeon rooms, which get theirs from their dungeon).</summary>
@@ -286,10 +334,12 @@ internal static class Dofus2Monsters
     /// <summary>A map where the monster wanders at this moment, or else one of its region where it may appear.</summary>
     public static long? HauntOf(int monster)
     {
-        foreach (var (map, lair) in _lairs)
-            if (lair.Kind.Id == monster) return map;
+        foreach (var lairs in _lairs)
+            if (lairs.Any(l => l.Kind.Id == monster)) return lairs.Key;
         var regions = _roster.Where(r => r.Value.Any(m => m.Kind.Id == monster)).Select(r => r.Key).ToHashSet();
         if (regions.Count == 0) return null;
+        if (_alone.Contains(monster) && _kinds.TryGetValue(monster, out var great))
+            return regions.Order().Select(r => HauntIn(r, great)).Where(m => m != 0).Select(m => (long?)m).FirstOrDefault();
         var maps = Dofus2Maps.InSubAreas(regions).Where(m => Lives(monster, m)).Order().ToList();
         foreach (long map in maps)
         {
@@ -301,10 +351,11 @@ internal static class Dofus2Monsters
 
     /// <summary>Whether the monster may appear on that very map.</summary>
     internal static bool Lives(int monster, long mapId) =>
-        _lairs.TryGetValue(mapId, out var lair) ? lair.Kind.Id == monster : Wild(mapId) && Drawn(mapId).Any(m => m.Kind.Id == monster);
+        IsLair(mapId) ? _lairs[mapId].Any(l => l.Kind.Id == monster)
+            : Wild(mapId) && (Drawn(mapId).Any(m => m.Kind.Id == monster) || AloneIn(Dofus2Maps.SubAreaOf(mapId)).Any(k => k.Id == monster));
 
-    /// <summary>Whether a monster has that map for itself.</summary>
-    public static bool IsLair(long mapId) => _lairs.ContainsKey(mapId);
+    /// <summary>Whether that map is for the monsters that have a cell of their own there.</summary>
+    public static bool IsLair(long mapId) => _lairs.Contains(mapId);
 
     private const int GroundsToPickFrom = 5;
 
@@ -316,7 +367,9 @@ internal static class Dofus2Monsters
     {
         // Two or three monsters are a usual group: together they add up to about its own level.
         static double Usual(IEnumerable<Dofus2MonsterKind> kinds) => 2 * kinds.Average(k => (double)k.Grades[k.Grades.Count / 2].Level);
-        var regions = _roster.Select(r => (Region: r.Key, Usual: Usual(r.Value.Select(m => m.Kind)))).ToList();
+        static IEnumerable<Dofus2MonsterKind> Ordinary(List<(Dofus2MonsterKind Kind, double Frequency)> roster) =>
+            roster.Select(m => m.Kind).Where(k => !_alone.Contains(k.Id)).DefaultIfEmpty(roster[0].Kind);
+        var regions = _roster.Select(r => (Region: r.Key, Usual: Usual(Ordinary(r.Value)))).ToList();
         if (_incarnam.Count > 0)
             regions.AddRange(_areaOfSubArea.Where(a => a.Value == IncarnamArea).Select(a => (a.Key, Usual(_incarnam))));
         // Some regions have nothing but caves.
@@ -356,7 +409,7 @@ internal static class Dofus2Monsters
     /// <summary>Takes a group off its map (into a fight); a new one takes its place later.</summary>
     public static bool Take(Dofus2MonsterGroup group)
     {
-        if (group.Ambush) return true;
+        if (group.Ambush || group.Stays) return true;
         // The tutorial's foes stay for whoever comes next.
         if (Dofus2Tutorial.FoeOn(group.MapId) is not null) return true;
         var groups = On(group.MapId);
@@ -367,8 +420,13 @@ internal static class Dofus2Monsters
         if (group.Called) return true;
         _ = Task.Delay(TimeSpan.FromMinutes(2)).ContinueWith(_ =>
         {
+            if (group.Monsters is [var (kind, _)] && _alone.Contains(kind.Id))
+            {
+                Wander(Dofus2Maps.SubAreaOf(group.MapId), kind);
+                return;
+            }
             var again = Dofus2Dungeons.RoomOf(group.MapId) is { } room ? Fixed(room)
-                : _lairs.TryGetValue(group.MapId, out var lair) ? InLair(group.MapId, lair) : Make(group.MapId, Random.Shared);
+                : _lairs[group.MapId].FirstOrDefault(l => l.Cell == group.CellId) is { } lair ? InLair(lair) : Make(group.MapId, Random.Shared);
             if (again is null) return;
             lock (groups) groups.Add(again);
         });
@@ -404,7 +462,7 @@ internal static class Dofus2Monsters
             });
             return groups;
         }
-        if (_lairs.TryGetValue(mapId, out var lair)) return [InLair(mapId, lair)];
+        if (IsLair(mapId)) return [.. _lairs[mapId].Select(InLair)];
         if (!Wild(mapId)) return groups;
         var random = new Random(unchecked((int)mapId));
         int count = 1 + random.Next(Incarnam(mapId) ? 2 : 3);
@@ -412,6 +470,8 @@ internal static class Dofus2Monsters
         {
             if (Make(mapId, random) is { } group) groups.Add(group);
         }
+        int subArea = Dofus2Maps.SubAreaOf(mapId);
+        groups.AddRange(AloneIn(subArea).Where(k => HauntIn(subArea, k) == mapId).Select(k => Loner(mapId, k)).OfType<Dofus2MonsterGroup>());
         return groups;
     }
 
@@ -424,7 +484,7 @@ internal static class Dofus2Monsters
     /// </summary>
     public static bool Wild(long mapId)
     {
-        if (_quiet.Contains(mapId) || Dofus2Tutorial.Is(mapId) || mapId == Dofus2Maps.Start.MapId || Dofus2Shops.HasShops(mapId)) return false;
+        if (_quiet.Contains(mapId) || _closed.Contains(mapId) || Dofus2Tutorial.Is(mapId) || mapId == Dofus2Maps.Start.MapId || Dofus2Shops.HasShops(mapId)) return false;
         if (!Dofus2Interactives.IsOutdoor(mapId) && !InCave(mapId) || Dofus2Interactives.HasTeleporter(mapId)) return false;
         return _roster.ContainsKey(Dofus2Maps.SubAreaOf(mapId)) || (Incarnam(mapId) && _incarnam.Count > 0);
     }

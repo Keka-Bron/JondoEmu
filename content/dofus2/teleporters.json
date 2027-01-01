@@ -17207,6 +17207,294 @@
    "toMap": 83889152,
    "toCell": 441,
    "why": "The crafts' guild of Astrub [1,-20]: two ends of a passage, consecutive element ids on two of its four floors, like every known staircase of the client. INFERRED."
+  },
+  {
+   "map": 88212247,
+   "element": 472901,
+   "skill": 84,
+   "toMap": 91489538,
+   "toCell": 387,
+   "why": "The client names this inside 'Kanojedo' and gives it the coordinates of the street (MapPositions.d2o), where its world map has the sign of one (Hints.d2o). The cell is INFERRED."
+  },
+  {
+   "map": 84411392,
+   "element": 466179,
+   "skill": 84,
+   "toMap": 86248450,
+   "toCell": 401,
+   "why": "The client names this inside 'Kanojedo' and gives it the coordinates of the street (MapPositions.d2o), where its world map has the sign of one (Hints.d2o). The cell is INFERRED."
+  },
+  {
+   "map": 88082195,
+   "element": 472922,
+   "skill": 84,
+   "toMap": 39324672,
+   "toCell": 410,
+   "why": "The client names this inside 'Kanojedo' and gives it the coordinates of the street (MapPositions.d2o), where its world map has the sign of one (Hints.d2o). The cell is INFERRED."
+  },
+  {
+   "map": 9505,
+   "element": 437802,
+   "skill": 84,
+   "toMap": 36438016,
+   "toCell": 482,
+   "why": "The dojo behind this drawing of a door, as the one of Fuegodala: the same room, at the coordinates of the sign on the client's world map (Hints.d2o). The cells are INFERRED."
+  },
+  {
+   "map": 15652,
+   "element": 437996,
+   "skill": 84,
+   "toMap": 43253760,
+   "toCell": 482,
+   "why": "The dojo behind this drawing of a door, as the one of Fuegodala: the same room, at the coordinates of the sign on the client's world map (Hints.d2o). The cells are INFERRED."
+  },
+  {
+   "map": 13090,
+   "element": 446242,
+   "skill": 84,
+   "toMap": 44566528,
+   "toCell": 482,
+   "why": "The dojo behind this drawing of a door, as the one of Fuegodala: the same room, at the coordinates of the sign on the client's world map (Hints.d2o). The cells are INFERRED."
+  },
+  {
+   "map": 88081176,
+   "element": 472899,
+   "skill": 84,
+   "toMap": 91489280,
+   "toCell": 361,
+   "why": "The only room at those coordinates whose yellow sun (the drawing of every way out) is where the later world's graph leaves the room behind this same door. The cell is INFERRED."
+  },
+  {
+   "map": 68421638,
+   "element": 459526,
+   "skill": 84,
+   "toMap": 2621446,
+   "toCell": 397,
+   "why": "The only room at those coordinates whose yellow sun (the drawing of every way out) is where the later world's graph leaves the room behind this same door. The cell is INFERRED."
+  },
+  {
+   "map": 84673030,
+   "element": 465438,
+   "skill": 84,
+   "toMap": 83891204,
+   "toCell": 388,
+   "why": "The only closed room with a way out at those coordinates, and the only door there that led nowhere; its way out is on the side of the door. Seen in the client. The cell is INFERRED."
+  },
+  {
+   "map": 88081169,
+   "element": 473031,
+   "skill": 84,
+   "toMap": 93061124,
+   "toCell": 386,
+   "why": "The only closed room with a way out at those coordinates, and the only door there that led nowhere; its way out is on the side of the door. Seen in the client. The cell is INFERRED."
+  },
+  {
+   "map": 68421127,
+   "element": 459745,
+   "skill": 84,
+   "toMap": 2621447,
+   "toCell": 412,
+   "why": "The only closed room with a way out at those coordinates, and the only door there that led nowhere; its way out is on the side of the door. Seen in the client. The cell is INFERRED."
+  },
+  {
+   "map": 84410881,
+   "element": 466173,
+   "skill": 84,
+   "toMap": 86246400,
+   "toCell": 382,
+   "why": "The only room at those coordinates whose yellow sun (the drawing of every way out) is where the later world's graph leaves the room behind this same door. The cell is INFERRED."
+  },
+  {
+   "map": 84410882,
+   "element": 466185,
+   "skill": 84,
+   "toMap": 86248454,
+   "toCell": 400,
+   "why": "The only room at those coordinates whose yellow sun (the drawing of every way out) is where the later world's graph leaves the room behind this same door. The cell is INFERRED."
+  },
+  {
+   "map": 84411394,
+   "element": 466187,
+   "skill": 84,
+   "toMap": 86246408,
+   "toCell": 400,
+   "why": "The only room at those coordinates whose yellow sun (the drawing of every way out) is where the later world's graph leaves the room behind this same door. The cell is INFERRED."
+  },
+  {
+   "map": 84411394,
+   "element": 466186,
+   "skill": 84,
+   "toMap": 86245384,
+   "toCell": 425,
+   "why": "The only room at those coordinates whose yellow sun (the drawing of every way out) is where the later world's graph leaves the room behind this same door. The cell is INFERRED."
+  },
+  {
+   "map": 84411906,
+   "element": 466188,
+   "skill": 84,
+   "toMap": 86245376,
+   "toCell": 386,
+   "why": "The only room at those coordinates whose yellow sun (the drawing of every way out) is where the later world's graph leaves the room behind this same door. The cell is INFERRED."
+  },
+  {
+   "map": 84411906,
+   "element": 466172,
+   "skill": 84,
+   "toMap": 86247432,
+   "toCell": 386,
+   "why": "The only room at those coordinates whose yellow sun (the drawing of every way out) is where the later world's graph leaves the room behind this same door. The cell is INFERRED."
+  },
+  {
+   "map": 84411393,
+   "element": 466180,
+   "skill": 84,
+   "toMap": 86245380,
+   "toCell": 410,
+   "why": "The only room at those coordinates whose yellow sun (the drawing of every way out) is where the later world's graph leaves the room behind this same door. The cell is INFERRED."
+  },
+  {
+   "map": 84411393,
+   "element": 466184,
+   "skill": 84,
+   "toMap": 86246406,
+   "toCell": 414,
+   "why": "The only room at those coordinates whose yellow sun (the drawing of every way out) is where the later world's graph leaves the room behind this same door. The cell is INFERRED."
+  },
+  {
+   "map": 84411393,
+   "element": 466181,
+   "skill": 84,
+   "toMap": 86246404,
+   "toCell": 414,
+   "why": "The only room at those coordinates whose yellow sun (the drawing of every way out) is where the later world's graph leaves the room behind this same door. The cell is INFERRED."
+  },
+  {
+   "map": 84411393,
+   "element": 466182,
+   "skill": 84,
+   "toMap": 86247428,
+   "toCell": 398,
+   "why": "The only room at those coordinates whose yellow sun (the drawing of every way out) is where the later world's graph leaves the room behind this same door. The cell is INFERRED."
+  },
+  {
+   "map": 84411393,
+   "element": 466183,
+   "skill": 84,
+   "toMap": 86248452,
+   "toCell": 383,
+   "why": "The only room at those coordinates whose yellow sun (the drawing of every way out) is where the later world's graph leaves the room behind this same door. The cell is INFERRED."
+  },
+  {
+   "map": 91488256,
+   "element": 468260,
+   "skill": 84,
+   "toMap": 91489280,
+   "toCell": 304,
+   "why": "Two ends of a passage: a stair up and a trapdoor down with the same coordinates and consecutive element ids. INFERRED."
+  },
+  {
+   "map": 91489280,
+   "element": 468261,
+   "skill": 84,
+   "toMap": 91488256,
+   "toCell": 389,
+   "why": "Two ends of a passage: a stair up and a trapdoor down with the same coordinates and consecutive element ids. INFERRED."
+  },
+  {
+   "map": 86248452,
+   "element": 466166,
+   "skill": 84,
+   "toMap": 86245382,
+   "toCell": 257,
+   "why": "Two ends of a passage: a stair up and a trapdoor down with the same coordinates and consecutive element ids. INFERRED."
+  },
+  {
+   "map": 86245382,
+   "element": 466167,
+   "skill": 84,
+   "toMap": 86248452,
+   "toCell": 288,
+   "why": "Two ends of a passage: a stair up and a trapdoor down with the same coordinates and consecutive element ids. INFERRED."
+  },
+  {
+   "map": 86246406,
+   "element": 466168,
+   "skill": 84,
+   "toMap": 86247430,
+   "toCell": 231,
+   "why": "Two ends of a passage: a stair up and a trapdoor down with the same coordinates and consecutive element ids. INFERRED."
+  },
+  {
+   "map": 86247430,
+   "element": 466169,
+   "skill": 84,
+   "toMap": 86246406,
+   "toCell": 299,
+   "why": "Two ends of a passage: a stair up and a trapdoor down with the same coordinates and consecutive element ids. INFERRED."
+  },
+  {
+   "map": 86246400,
+   "element": 473077,
+   "skill": 84,
+   "toMap": 38797571,
+   "toCell": 165,
+   "why": "Two ends of a passage: a hole with a ladder and the ladder under it with the same coordinates and no other hole there. INFERRED."
+  },
+  {
+   "map": 38797571,
+   "element": 438250,
+   "skill": 84,
+   "toMap": 86246400,
+   "toCell": 400,
+   "why": "Two ends of a passage: a hole with a ladder and the ladder under it with the same coordinates and no other hole there. INFERRED."
+  },
+  {
+   "map": 86248454,
+   "element": 473085,
+   "skill": 84,
+   "toMap": 38931203,
+   "toCell": 79,
+   "why": "Two ends of a passage: a hole with a ladder and the ladder under it with the same coordinates and no other hole there. INFERRED."
+  },
+  {
+   "map": 38931203,
+   "element": 438254,
+   "skill": 84,
+   "toMap": 86248454,
+   "toCell": 411,
+   "why": "Two ends of a passage: a hole with a ladder and the ladder under it with the same coordinates and no other hole there. INFERRED."
+  },
+  {
+   "map": 86246408,
+   "element": 473086,
+   "skill": 84,
+   "toMap": 38930691,
+   "toCell": 79,
+   "why": "Two ends of a passage: a hole with a ladder and the ladder under it with the same coordinates and no other hole there. INFERRED."
+  },
+  {
+   "map": 38930691,
+   "element": 438252,
+   "skill": 84,
+   "toMap": 86246408,
+   "toCell": 358,
+   "why": "Two ends of a passage: a hole with a ladder and the ladder under it with the same coordinates and no other hole there. INFERRED."
+  },
+  {
+   "map": 86247432,
+   "element": 473087,
+   "skill": 84,
+   "toMap": 38930179,
+   "toCell": 137,
+   "why": "Two ends of a passage: a hole with a ladder and the ladder under it with the same coordinates and no other hole there. INFERRED."
+  },
+  {
+   "map": 38930179,
+   "element": 438256,
+   "skill": 84,
+   "toMap": 86247432,
+   "toCell": 328,
+   "why": "Two ends of a passage: a hole with a ladder and the ladder under it with the same coordinates and no other hole there. INFERRED."
   }
  ],
  "floor": [
@@ -25518,6 +25806,167 @@
    "toMap": 84673026,
    "toCell": 371,
    "why": "The way out of the crafts' guild of Astrub, on its lowest walkable cells. INFERRED."
+  },
+  {
+   "map": 91489538,
+   "cell": 402,
+   "toMap": 88212247,
+   "toCell": 329,
+   "why": "The way out of the dojo, where the floor has the yellow sun of every way out. Seen in the client."
+  },
+  {
+   "map": 39324672,
+   "cell": 423,
+   "toMap": 88082195,
+   "toCell": 358,
+   "why": "The way out of the dojo, where the floor has the yellow sun of every way out. Seen in the client."
+  },
+  {
+   "map": 39324672,
+   "cell": 437,
+   "toMap": 88082195,
+   "toCell": 358,
+   "why": "The way out of the dojo, where the floor has the yellow sun of every way out. Seen in the client."
+  },
+  {
+   "map": 86248450,
+   "cell": 415,
+   "toMap": 84411392,
+   "toCell": 215,
+   "why": "The way out of the dojo, where the floor has the yellow sun of every way out. Seen in the client."
+  },
+  {
+   "map": 36438016,
+   "cell": 467,
+   "toMap": 9505,
+   "toCell": 343,
+   "why": "The way out of the dojo, where the floor has the yellow sun of every way out. Seen in the client."
+  },
+  {
+   "map": 43253760,
+   "cell": 467,
+   "toMap": 15652,
+   "toCell": 386,
+   "why": "The way out of the dojo, where the floor has the yellow sun of every way out. Seen in the client."
+  },
+  {
+   "map": 44566528,
+   "cell": 467,
+   "toMap": 13090,
+   "toCell": 358,
+   "why": "The way out of the dojo, where the floor has the yellow sun of every way out. Seen in the client."
+  },
+  {
+   "map": 91489280,
+   "cell": 376,
+   "toMap": 88081176,
+   "toCell": 403,
+   "why": "The way out of the room, where the floor has the yellow sun of every way out."
+  },
+  {
+   "map": 2621446,
+   "cell": 410,
+   "toMap": 68421638,
+   "toCell": 388,
+   "why": "The way out of the room, where the floor has the yellow sun of every way out."
+  },
+  {
+   "map": 83891204,
+   "cell": 402,
+   "toMap": 84673030,
+   "toCell": 412,
+   "why": "The way out of the room, where the floor has the yellow sun of every way out."
+  },
+  {
+   "map": 93061124,
+   "cell": 401,
+   "toMap": 88081169,
+   "toCell": 194,
+   "why": "The way out of the room, where the floor has the yellow sun of every way out."
+  },
+  {
+   "map": 2621447,
+   "cell": 426,
+   "toMap": 68421127,
+   "toCell": 330,
+   "why": "The way out of the room, where the floor has the yellow sun of every way out."
+  },
+  {
+   "map": 86246400,
+   "cell": 397,
+   "toMap": 84410881,
+   "toCell": 524,
+   "why": "The way out of the room, where the floor has the yellow sun of every way out."
+  },
+  {
+   "map": 86248454,
+   "cell": 414,
+   "toMap": 84410882,
+   "toCell": 412,
+   "why": "The way out of the room, where the floor has the yellow sun of every way out."
+  },
+  {
+   "map": 86246408,
+   "cell": 414,
+   "toMap": 84411394,
+   "toCell": 313,
+   "why": "The way out of the room, where the floor has the yellow sun of every way out."
+  },
+  {
+   "map": 86245384,
+   "cell": 438,
+   "toMap": 84411394,
+   "toCell": 317,
+   "why": "The way out of the room, where the floor has the yellow sun of every way out."
+  },
+  {
+   "map": 86245376,
+   "cell": 401,
+   "toMap": 84411906,
+   "toCell": 249,
+   "why": "The way out of the room, where the floor has the yellow sun of every way out."
+  },
+  {
+   "map": 86247432,
+   "cell": 401,
+   "toMap": 84411906,
+   "toCell": 426,
+   "why": "The way out of the room, where the floor has the yellow sun of every way out."
+  },
+  {
+   "map": 86245380,
+   "cell": 424,
+   "toMap": 84411393,
+   "toCell": 511,
+   "why": "The way out of the room, where the floor has the yellow sun of every way out."
+  },
+  {
+   "map": 86246406,
+   "cell": 429,
+   "toMap": 84411393,
+   "toCell": 282,
+   "why": "The way out of the room, where the floor has the yellow sun of every way out."
+  },
+  {
+   "map": 86246404,
+   "cell": 429,
+   "toMap": 84411393,
+   "toCell": 229,
+   "why": "The way out of the room, where the floor has the yellow sun of every way out."
+  },
+  {
+   "map": 86247428,
+   "cell": 411,
+   "toMap": 84411393,
+   "toCell": 304,
+   "why": "The way out of the room, where the floor has the yellow sun of every way out."
+  },
+  {
+   "map": 86248452,
+   "cell": 397,
+   "toMap": 84411393,
+   "toCell": 232,
+   "why": "The way out of the room, where the floor has the yellow sun of every way out."
   }
  ],
  "edges": [

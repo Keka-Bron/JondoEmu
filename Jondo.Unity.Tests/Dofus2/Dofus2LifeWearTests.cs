@@ -138,8 +138,7 @@ public sealed class Dofus2LifeWearTests
     {
         if (!EstateSeat.OpenData()) return;
         const int petType = 18;
-        int[] unknown = [6894, 6895]; // The game masters' cats: no known sprite.
-        Assert.Empty(Dofus2Items.All.Where(i => i.TypeId == petType && !Dofus2PetLooks.Has(i.Id)).Select(i => i.Id).Except(unknown));
+        Assert.Empty(Dofus2Items.All.Where(i => i.TypeId == petType && !Dofus2PetLooks.Has(i.Id)).Select(i => i.Id));
     }
 
     // ----- transformations ------------------------------------------------------------------------------------

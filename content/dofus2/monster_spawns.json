@@ -3,7 +3,11 @@
   "The wild monsters of each 2.07 subarea: which monsters live there and how often (1 common, 0.1 rare).",
   "The 2012 client's data does not say it (it was the server's); these are the world facts of the 2.10 era (2013),",
   "kept to the monsters and subareas the 2.07 client has. Grades go 1 to 5.",
-  "In a cave the bosses of its list are never drawn into the groups. 'lairs' are the maps where a monster stands alone."
+  "In a cave the bosses of its list are never drawn into the groups. 'lairs' are the maps where a monster stands alone.",
+  "'never' are those the lists of 2013 had and no list may have, with the regions when it is only there, and why.",
+  "'alone' are the great ones of a region: one of them at a time in all of it, by itself, never in a group.",
+  "'closed' are rooms of buildings that the client's MapPositions.d2o marks as out of doors, or that are in a region without streets: nothing spawns in them.",
+  "A lair with 'stays' is still there while somebody fights it: a training dummy."
  ],
  "subareas": {
   "1": [
@@ -642,10 +646,6 @@
     "frequency": 1.0
    },
    {
-    "monster": 494,
-    "frequency": 1.0
-   },
-   {
     "monster": 2341,
     "frequency": 0.1
    },
@@ -664,10 +664,6 @@
    {
     "monster": 2347,
     "frequency": 0.1
-   },
-   {
-    "monster": 2827,
-    "frequency": 1.0
    }
   ],
   "11": [
@@ -868,10 +864,6 @@
    {
     "monster": 2451,
     "frequency": 0.1
-   },
-   {
-    "monster": 2795,
-    "frequency": 1.0
    }
   ],
   "25": [
@@ -4214,10 +4206,6 @@
    {
     "monster": 2389,
     "frequency": 0.1
-   },
-   {
-    "monster": 2821,
-    "frequency": 1.0
    }
   ],
   "169": [
@@ -4632,10 +4620,6 @@
   ],
   "181": [
    {
-    "monster": 232,
-    "frequency": 1.0
-   },
-   {
     "monster": 255,
     "frequency": 1.0
    },
@@ -4849,10 +4833,6 @@
    }
   ],
   "223": [
-   {
-    "monster": 670,
-    "frequency": 1.0
-   },
    {
     "monster": 671,
     "frequency": 1.0
@@ -5680,10 +5660,6 @@
    {
     "monster": 2464,
     "frequency": 0.1
-   },
-   {
-    "monster": 2795,
-    "frequency": 1.0
    }
   ],
   "315": [
@@ -5740,10 +5716,6 @@
     "frequency": 1.0
    },
    {
-    "monster": 494,
-    "frequency": 1.0
-   },
-   {
     "monster": 2367,
     "frequency": 0.1
    },
@@ -5790,10 +5762,6 @@
    {
     "monster": 2451,
     "frequency": 0.1
-   },
-   {
-    "monster": 2795,
-    "frequency": 1.0
    }
   ],
   "316": [
@@ -5912,10 +5880,6 @@
    {
     "monster": 2451,
     "frequency": 0.1
-   },
-   {
-    "monster": 2795,
-    "frequency": 1.0
    }
   ],
   "319": [
@@ -6478,17 +6442,9 @@
    {
     "monster": 998,
     "frequency": 1.0
-   },
-   {
-    "monster": 1001,
-    "frequency": 1.0
    }
   ],
   "448": [
-   {
-    "monster": 475,
-    "frequency": 1.0
-   },
    {
     "monster": 3270,
     "frequency": 1.0
@@ -7406,10 +7362,6 @@
     "frequency": 1.0
    },
    {
-    "monster": 494,
-    "frequency": 1.0
-   },
-   {
     "monster": 2333,
     "frequency": 0.1
    },
@@ -7806,36 +7758,6 @@
     "frequency": 0.1
    }
   ],
-  "504": [
-   {
-    "monster": 236,
-    "frequency": 1.0
-   },
-   {
-    "monster": 372,
-    "frequency": 1.0
-   },
-   {
-    "monster": 489,
-    "frequency": 1.0
-   },
-   {
-    "monster": 490,
-    "frequency": 1.0
-   },
-   {
-    "monster": 491,
-    "frequency": 1.0
-   },
-   {
-    "monster": 492,
-    "frequency": 1.0
-   },
-   {
-    "monster": 493,
-    "frequency": 1.0
-   }
-  ],
   "505": [
    {
     "monster": 236,
@@ -7951,10 +7873,6 @@
    },
    {
     "monster": 372,
-    "frequency": 1.0
-   },
-   {
-    "monster": 405,
     "frequency": 1.0
    },
    {
@@ -8171,10 +8089,6 @@
    },
    {
     "monster": 296,
-    "frequency": 1.0
-   },
-   {
-    "monster": 398,
     "frequency": 1.0
    },
    {
@@ -10885,6 +10799,412 @@
    "map": 64225280,
    "cell": 343,
    "why": "Kordis: quest 603 'Monster or plant?' has one find the passage of the Petrified Forest and beat it at [-74,-67] (Quests.d2o); this is the only indoor map there. The cell is INFERRED."
+  },
+  {
+   "monster": 494,
+   "map": 91489538,
+   "cell": 256,
+   "grade": 1,
+   "stays": true,
+   "why": "Kanojedo by its name (MapPositions.d2o). One of each level is INFERRED, and its cell."
+  },
+  {
+   "monster": 494,
+   "map": 91489538,
+   "cell": 283,
+   "grade": 2,
+   "stays": true,
+   "why": "Kanojedo by its name (MapPositions.d2o). One of each level is INFERRED, and its cell."
+  },
+  {
+   "monster": 494,
+   "map": 91489538,
+   "cell": 312,
+   "grade": 3,
+   "stays": true,
+   "why": "Kanojedo by its name (MapPositions.d2o). One of each level is INFERRED, and its cell."
+  },
+  {
+   "monster": 494,
+   "map": 91489538,
+   "cell": 304,
+   "grade": 4,
+   "stays": true,
+   "why": "Kanojedo by its name (MapPositions.d2o). One of each level is INFERRED, and its cell."
+  },
+  {
+   "monster": 494,
+   "map": 91489538,
+   "cell": 331,
+   "grade": 5,
+   "stays": true,
+   "why": "Kanojedo by its name (MapPositions.d2o). One of each level is INFERRED, and its cell."
+  },
+  {
+   "monster": 494,
+   "map": 86248450,
+   "cell": 270,
+   "grade": 1,
+   "stays": true,
+   "why": "Kanojedo by its name (MapPositions.d2o). One of each level is INFERRED, and its cell."
+  },
+  {
+   "monster": 494,
+   "map": 86248450,
+   "cell": 312,
+   "grade": 2,
+   "stays": true,
+   "why": "Kanojedo by its name (MapPositions.d2o). One of each level is INFERRED, and its cell."
+  },
+  {
+   "monster": 494,
+   "map": 86248450,
+   "cell": 353,
+   "grade": 3,
+   "stays": true,
+   "why": "Kanojedo by its name (MapPositions.d2o). One of each level is INFERRED, and its cell."
+  },
+  {
+   "monster": 494,
+   "map": 86248450,
+   "cell": 304,
+   "grade": 4,
+   "stays": true,
+   "why": "Kanojedo by its name (MapPositions.d2o). One of each level is INFERRED, and its cell."
+  },
+  {
+   "monster": 494,
+   "map": 86248450,
+   "cell": 346,
+   "grade": 5,
+   "stays": true,
+   "why": "Kanojedo by its name (MapPositions.d2o). One of each level is INFERRED, and its cell."
+  },
+  {
+   "monster": 494,
+   "map": 39324672,
+   "cell": 269,
+   "grade": 1,
+   "stays": true,
+   "why": "Kanojedo by its name (MapPositions.d2o). One of each level is INFERRED, and its cell."
+  },
+  {
+   "monster": 494,
+   "map": 39324672,
+   "cell": 297,
+   "grade": 2,
+   "stays": true,
+   "why": "Kanojedo by its name (MapPositions.d2o). One of each level is INFERRED, and its cell."
+  },
+  {
+   "monster": 494,
+   "map": 39324672,
+   "cell": 326,
+   "grade": 3,
+   "stays": true,
+   "why": "Kanojedo by its name (MapPositions.d2o). One of each level is INFERRED, and its cell."
+  },
+  {
+   "monster": 494,
+   "map": 39324672,
+   "cell": 289,
+   "grade": 4,
+   "stays": true,
+   "why": "Kanojedo by its name (MapPositions.d2o). One of each level is INFERRED, and its cell."
+  },
+  {
+   "monster": 494,
+   "map": 39324672,
+   "cell": 318,
+   "grade": 5,
+   "stays": true,
+   "why": "Kanojedo by its name (MapPositions.d2o). One of each level is INFERRED, and its cell."
+  },
+  {
+   "monster": 475,
+   "map": 81529345,
+   "cell": 246,
+   "why": "The sick rats of the tavern of Incarnam, in its store: quests 51 and 816 hunt them. The room is INFERRED."
+  }
+ ],
+ "never": [
+  {
+   "monsters": [
+    2827
+   ],
+   "why": "YeCh'Ti was the foe of the players at the fifth Ankama Convention (dofus.jeuxonline.info/actualite/26101): of no region. The list had it in the village of Amakna."
+  },
+  {
+   "monsters": [
+    494
+   ],
+   "why": "Puch Ingball stands in the Kanojedos, not in the streets: the three regions that had it are the three with a map of that name (MapPositions.d2o). See the lairs."
+  },
+  {
+   "monsters": [
+    2795
+   ],
+   "why": "The Cascasaurio only comes out of Grozilla's spell (2175)."
+  },
+  {
+   "monsters": [
+    2821
+   ],
+   "why": "A chest without any life: nobody can fight it."
+  },
+  {
+   "monsters": [
+    398,
+    405
+   ],
+   "why": "People of quests (race 19, NPCs): each has its own fight in its quest (align/spots.json)."
+  },
+  {
+   "monsters": [
+    232
+   ],
+   "subareas": [
+    181
+   ],
+   "why": "Has its own room in its dungeon (dungeons.json)."
+  },
+  {
+   "monsters": [
+    670
+   ],
+   "subareas": [
+    223
+   ],
+   "why": "Has its own room in its dungeon (dungeons.json)."
+  },
+  {
+   "monsters": [
+    1001
+   ],
+   "subareas": [
+    447
+   ],
+   "why": "Has its own room in its dungeon (dungeons.json)."
+  }
+ ],
+ "alone": [
+  {
+   "monster": 107,
+   "why": "A boss without a room of its own (Monsters.d2o isBoss). One alone in its region is INFERRED."
+  },
+  {
+   "monster": 182,
+   "why": "A boss without a room of its own (Monsters.d2o isBoss). One alone in its region is INFERRED. Quest 18 has one beat it in this cave."
+  },
+  {
+   "monster": 226,
+   "why": "A boss without a room of its own (Monsters.d2o isBoss). One alone in its region is INFERRED."
+  },
+  {
+   "monster": 230,
+   "why": "A boss without a room of its own (Monsters.d2o isBoss). One alone in its region is INFERRED."
+  },
+  {
+   "monster": 2772,
+   "why": "A boss without a room of its own (Monsters.d2o isBoss). One alone in its region is INFERRED."
+  },
+  {
+   "monster": 2786,
+   "why": "A boss without a room of its own (Monsters.d2o isBoss). One alone in its region is INFERRED."
+  },
+  {
+   "monster": 2793,
+   "why": "A boss without a room of its own (Monsters.d2o isBoss). One alone in its region is INFERRED."
+  },
+  {
+   "monster": 3115,
+   "why": "Race 1, final bosses: level 600. One alone in its region is INFERRED."
+  },
+  {
+   "monster": 3244,
+   "why": "Race 1, final bosses: level 450. One alone in its region is INFERRED."
+  },
+  {
+   "monster": 3141,
+   "why": "The monster of the Gultarminator, level 200 with 50000 of life. One alone in its region is INFERRED."
+  },
+  {
+   "monster": 2685,
+   "why": "Level 200 in a region of level 40. One alone in its region is INFERRED."
+  },
+  {
+   "monster": 550,
+   "why": "Race 32, wanted: a person, not a kind."
+  },
+  {
+   "monster": 552,
+   "why": "A wanted one (Musha the Oni): a person, not a kind."
+  },
+  {
+   "monster": 554,
+   "why": "Race 32, wanted: a person, not a kind."
+  },
+  {
+   "monster": 555,
+   "why": "Race 32, wanted: a person, not a kind."
+  },
+  {
+   "monster": 365,
+   "why": "The lost Cuerbok, a person of quest 61, which needs what it drops. One alone in its region is INFERRED."
+  }
+ ],
+ "closed": [
+  {
+   "map": 86245376,
+   "why": "A house of the village of the dragon eggs. Seen in the client."
+  },
+  {
+   "map": 86245378,
+   "why": "A house of the village of the dragon eggs. Seen in the client."
+  },
+  {
+   "map": 86245380,
+   "why": "A house of the village of the dragon eggs. Seen in the client."
+  },
+  {
+   "map": 86245382,
+   "why": "A house of the village of the dragon eggs. Seen in the client."
+  },
+  {
+   "map": 86245384,
+   "why": "A house of the village of the dragon eggs. Seen in the client."
+  },
+  {
+   "map": 86246400,
+   "why": "A house of the village of the dragon eggs. Seen in the client."
+  },
+  {
+   "map": 86246402,
+   "why": "A house of the village of the dragon eggs. Seen in the client."
+  },
+  {
+   "map": 86246404,
+   "why": "A house of the village of the dragon eggs. Seen in the client."
+  },
+  {
+   "map": 86246406,
+   "why": "A house of the village of the dragon eggs. Seen in the client."
+  },
+  {
+   "map": 86247424,
+   "why": "A house of the village of the dragon eggs. Seen in the client."
+  },
+  {
+   "map": 86247426,
+   "why": "A house of the village of the dragon eggs. Seen in the client."
+  },
+  {
+   "map": 86247428,
+   "why": "A house of the village of the dragon eggs. Seen in the client."
+  },
+  {
+   "map": 86247430,
+   "why": "A house of the village of the dragon eggs. Seen in the client."
+  },
+  {
+   "map": 86247432,
+   "why": "A house of the village of the dragon eggs. Seen in the client."
+  },
+  {
+   "map": 86248448,
+   "why": "A house of the village of the dragon eggs. Seen in the client."
+  },
+  {
+   "map": 86248452,
+   "why": "A house of the village of the dragon eggs. Seen in the client."
+  },
+  {
+   "map": 86248454,
+   "why": "A house of the village of the dragon eggs. Seen in the client."
+  },
+  {
+   "map": 77332999,
+   "why": "A room of an inn. Seen in the client."
+  },
+  {
+   "map": 77333001,
+   "why": "A room of an inn. Seen in the client."
+  },
+  {
+   "map": 77333003,
+   "why": "A room of an inn. Seen in the client."
+  },
+  {
+   "map": 77334023,
+   "why": "A room of an inn. Seen in the client."
+  },
+  {
+   "map": 77334025,
+   "why": "A room of an inn. Seen in the client."
+  },
+  {
+   "map": 77334027,
+   "why": "A room of an inn. Seen in the client."
+  },
+  {
+   "map": 77335047,
+   "why": "A room of an inn. Seen in the client."
+  },
+  {
+   "map": 77335049,
+   "why": "A room of an inn. Seen in the client."
+  },
+  {
+   "map": 77335051,
+   "why": "A room of an inn. Seen in the client."
+  },
+  {
+   "map": 77336071,
+   "why": "A room of an inn. Seen in the client."
+  },
+  {
+   "map": 77336073,
+   "why": "A room of an inn. Seen in the client."
+  },
+  {
+   "map": 20711424,
+   "why": "A wooden shed. Seen in the client."
+  },
+  {
+   "map": 67371008,
+   "why": "The inside of a ruined building of Astrub. Seen in the client."
+  },
+  {
+   "map": 67372032,
+   "why": "A flooded cellar under Astrub. Seen in the client."
+  },
+  {
+   "map": 83886080,
+   "why": "A house of Astrub. Seen in the client."
+  },
+  {
+   "map": 67373056,
+   "why": "A flooded cellar. Seen in the client."
+  },
+  {
+   "map": 8912932,
+   "why": "A house of Brakmar. Seen in the client."
+  },
+  {
+   "map": 8913932,
+   "why": "A house of Brakmar. Seen in the client."
+  },
+  {
+   "map": 13634564,
+   "why": "The room of Brakmar's militia, all its region. Seen in the client."
+  },
+  {
+   "map": 81527297,
+   "why": "The tavern of Incarnam, inside. Seen in the client."
+  },
+  {
+   "map": 81528321,
+   "why": "The stairs of the tavern of Incarnam. Seen in the client."
   }
  ]
 }
