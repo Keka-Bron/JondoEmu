@@ -1,0 +1,18 @@
+# Wakfu client catalogue survey
+
+Run from the checkout in a fresh PowerShell 7 process. Supply the root of the installed Wakfu 1.94.3 client and a new output directory outside the checkout. The tests use temporary stores and local servers. They do not connect to a player account or start the graphical client.
+
+```powershell
+pwsh -File Jondo.Wakfu.Tests/run-survey.ps1 -Client D:/Games/wakfu -OutputPath D:/QA/run-001
+```
+
+The standard test sample is unchanged. The survey enables `JONDO_PLAY_STORIES=catalogue`. The usual six story partitions also cover visible client quests of kinds 1 through 5 missing from the named scenarios. Out-of-catalogue scenarios still run for regression coverage. Only visible IDs count in the CSV.
+
+## Interpreting a run
+
+* `quests.csv` contains one row per visible entry. Every row is assisted. The story runner can move characters, change the test clock, provide levels or items and arrange prerequisites. Even an Ok result does not prove a normal player can finish. Skipped means a goal or fight rule was bypassed. Failed may indicate a defect, missing automation, inactive events or content disabled by the client. The per-story JSONL files contain the evidence.
+* `rooms.ndjson` records three-character deployments across supported Stasis levels with one sampled pack per encounter. It checks bodies, starts, boss counts and scaling against the server's tables. MonsterTests separately checks the multipliers against the client. No victory or AI behaviour is inferred. Approximate plans and insufficient documented positions need review against independent sources. A nonstandard map is listed separately.
+* `inspect.csv` lists anomalies and exclusions. `tests.trx` includes the individual JourneyTests. Protocol journeys start from declared level and location fixtures and use ordinary player messages after login. The reset test is a schedule check. None of these tests is a visual completion.
+* `summary.json` is produced only after test results and catalogue coverage are checked. Test success means no regression against the repository baseline, not that every quest is supported. Never add automated counts to the visual ledger.
+
+For focused replays, set `JONDO_PLAY_STORIES` to a comma-separated list of quest IDs in named stories. Re-run the full survey after changing a shared rule. Use a fresh directory for each run. Rebuild a report from an existing successful run by passing `-ReportOnly`.

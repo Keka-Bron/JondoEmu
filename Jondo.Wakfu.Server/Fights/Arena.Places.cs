@@ -62,7 +62,11 @@ public sealed partial class Arena
             good = room;
         if (good.Where(IsClear).ToArray() is var clear && clear.Length >= 2 * needed)
             good = clear;
+        // In rooms with no authored starts the client darkens the perimeter. Keep the
+        // full choice of starting cells on small maps if the interior cannot fit both sides.
         int each = Math.Min(Math.Max(cells, needed), good.Count / 2);
+        if (PreferInteriorStarts && good.Where(c => !IsEdge(c)).ToArray() is var inside && inside.Length >= 2 * each)
+            good = inside;
         if (_maps is null || each < needed)
         {
             Share(first, second, Math.Max(cells, needed));
@@ -114,6 +118,8 @@ public sealed partial class Arena
         int highest = _highest ??= _ground.Values.Max(ground => ground.Altitude);
         return !FloorsOf(cell.X, cell.Y).Any(each => each.Altitude > cell.Altitude && !each.Walkable && each.Altitude - each.Height <= highest + DrawnOver);
     }
+
+    internal bool PreferInteriorStarts { get; init; }
 
     private int? _highest;
 

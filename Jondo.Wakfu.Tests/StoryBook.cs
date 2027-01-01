@@ -263,6 +263,16 @@ internal sealed class StoryBook
             .Where(quest => quest.Kind is Quest.Main or Quest.Secondary).Select(quest => quest.Id).Where(id => IsQuest(id) && !known.Contains(id))]);
         foreach (var (at, some) in others.Chunk(AtOnce).Index())
             told[$"{Base}_{at + 1:00}"] = some;
+        // Keep the normal sample and named stories intact. In a full client survey also
+        // exercise visible entries for which the server has no explicit story yet.
+        if (Environment.GetEnvironmentVariable("JONDO_PLAY_STORIES") == "catalogue")
+        {
+            HashSet<int> covered = [.. told.Values.SelectMany(ids => ids)];
+            int[] remaining = InOrder([.. Quests.Quests.Values
+                .Where(q => q.Visible && q.Kind is >= 1 and <= 5 && !covered.Contains(q.Id)).Select(q => q.Id)]);
+            foreach (var (index, batch) in remaining.Chunk(AtOnce).Index())
+                told.Add($"catalogue_{index + 1:00}", batch);
+        }
         return told;
     }
 

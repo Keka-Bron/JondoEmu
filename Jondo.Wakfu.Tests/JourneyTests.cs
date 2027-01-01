@@ -1,0 +1,217 @@
+using System.Net;
+using Jondo.Wakfu.Protocol.Messages;
+using Jondo.Wakfu.Protocol.Wire;
+using Jondo.Wakfu.Server;
+using Jondo.Wakfu.Server.Characters;
+using Jondo.Wakfu.Server.Data;
+using Jondo.Wakfu.Server.Quests;
+using Jondo.Wakfu.Server.World;
+
+namespace Jondo.Wakfu.Tests;
+
+/// <summary>Start from an explicit location and level. From login onward only normal client messages may change the world.</summary>
+public sealed class JourneyTests
+{
+    private sealed class Party : IAsyncDisposable
+    {
+        private readonly CharacterStore _store = new();
+        private readonly WakfuServer _server;
+        private FakeClient? _wire;
+        private readonly long[] _ids;
+        private const string Login = "journey";
+        public Party(string folder, Place start, int level, DateTimeOffset? at = null)
+        {
+            var clock = new HandClock();
+            if (at is { } time) clock.Ahead = time - DateTimeOffset.UtcNow;
+            _server = new WakfuServer(new WakfuSettings { Address = IPAddress.Loopback, Port = 0 },
+                new FakeAccounts(), _store.Storage, _ => { }, clock);
+            _server.UseClient(folder);
+            _ids = [.. new[] { "Alizane", "Belliane", "Liorane" }.Select(name =>
+                _store.Add(new WakfuCharacter(0, Login.Length, name, 8, [1, 2], start)
+                    { IsNew = false, Experience = Experience.Of(level) })!.Id)];
+            _server.Start();
+        }
+
+        public async Task ConnectAsync()
+        {
+            bool reconnect = _wire is not null;
+            if (reconnect)
+            {
+                _wire!.Dispose();
+                for (int i = 0; i < 100 && _server.Parts.Population.Everybody().Any(); i++) await Task.Delay(20);
+                Assert.Empty(_server.Parts.Population.Everybody());
+            }
+            (_wire, _) = await FakeClient.ArriveAsync(_server.Port, Login);
+            await _wire.SayAsync("CharacterSelectionRequest", 2, new WireWriter().Long(_ids[0]).LongText("Alizane").ToArray());
+            await _wire.WaitForAsync("EnterWorld");
+            await _wire.SayAsync("PlayerLanguage", 3, "fr"u8.ToArray());
+            await _wire.WaitForAsync("ActorSpawnPhase");
+            await SyncAsync();
+            Assert.False(_server.Parts.Population.Everybody().Single(p => p.Character?.Id == _ids[0]).Account!.Staff);
+            if (!reconnect)
+                foreach (long id in _ids.Skip(1))
+                {
+                    await _wire.SayAsync("HeroFollowRequest", 3, new WireWriter().Long(id).ToArray());
+                    Assert.Equal(FollowerAnswer.Ok, (await _wire.WaitForAsync("FollowerAnswer")).Byte());
+                }
+            await SyncAsync();
+            Assert.Equal(2, _wire.Heard.Count(m => m.Name == "HeroInformation"));
+        }
+
+        private async Task SyncAsync()
+        {
+            await _wire!.SayAsync("PlayedTimeRequest", 3, []);
+            await _wire.WaitForAsync("PlayedTime");
+        }
+
+        public async Task TalkAsync(int kind, long action)
+        {
+            long npc = _server.Parts.Residents.IdOf(kind);
+            await _wire!.SayAsync("NpcActionRequest", 3, new WireWriter().Long(npc).Long(action).ToArray());
+            await SyncAsync();
+        }
+
+        public async Task FollowAsync(IReadOnlyDictionary<int, Dialog> dialogs, params int[] expected)
+        {
+            foreach (int wanted in expected)
+            {
+                var message = _wire!.Heard.Last(m => m.Name is "DialogOpen" or "DialogStep");
+                int dialog = new WireReader(message.Body).Int();
+                Assert.Equal(wanted, dialog);
+                var reply = Assert.Single(dialogs[dialog].Replies, r => r.Kind == 1 || dialogs[dialog].Replies.Count == 1);
+                _wire.Heard.Clear();
+                await _wire.SayAsync("DialogReplyRequest", 3, new WireWriter().Int(dialog).Int(reply.Id).ToArray());
+                await SyncAsync();
+            }
+            var close = Assert.Single(_wire!.Heard, m => m.Name is "DialogOpen" or "DialogStep");
+            Assert.Equal(0, new WireReader(close.Body).Int());
+        }
+
+        public async Task<int> TakeHuntAsync()
+        {
+            var post = NpcContent.Load(new WakfuSettings().ContentFolder).Npcs.Index()
+                .Single(pair => pair.Item.World == 546 && pair.Item.Kind == 5818);
+            _wire!.Heard.Clear();
+            await _wire.SayAsync("NpcActionRequest", 3, new WireWriter().Long(-1_000_001 - post.Index).Long(1).ToArray());
+            await SyncAsync();
+            var opening = Assert.Single(_wire.Heard, m => m.Name == "DialogOpen");
+            Assert.Equal(3561, new WireReader(opening.Body).Int());
+            await _wire.SayAsync("DialogReplyRequest", 3, new WireWriter().Int(3561).Int(8951).ToArray());
+            await SyncAsync();
+            return CheckHunt();
+        }
+
+        public int CheckHunt()
+        {
+            var targets = _ids.Select(id =>
+            {
+                var log = _store.Storage.Quests.Of(id);
+                Assert.Contains(3766, log.Started.Keys);
+                var daily = Assert.Single(log.Started.Keys, q => q is >= 4140 and <= 4143);
+                Assert.NotEqual(4143, daily);
+                return daily;
+            });
+            return Assert.Single(targets.Distinct());
+        }
+
+        public void CheckReward(int quest, int item, int count)
+        {
+            foreach (long id in _ids)
+            {
+                Assert.Equal(count != 0, _store.Storage.Quests.Of(id).Finished.ContainsKey(quest));
+                Assert.Equal(count, _store.Storage.Items.Of(id).Where(i => i.Kind == item).Sum(i => i.Quantity));
+            }
+        }
+
+        public async ValueTask DisposeAsync()
+        {
+            _wire?.Dispose();
+            await _server.DisposeAsync();
+            _store.Dispose();
+        }
+    }
+
+    [Fact]
+    public async Task Independent_parties_keep_the_same_Astrub_hunt_through_reconnect()
+    {
+        if (MapTests.Client is not { } folder) return;
+        var start = new Place(546, -8, 15, 0);
+        int target;
+        var noon = new DateTimeOffset(2026, 12, 31, 12, 0, 0, TimeSpan.Zero);
+        await using (var first = new Party(folder, start, 21, noon))
+        {
+            await first.ConnectAsync();
+            target = await first.TakeHuntAsync();
+            await first.ConnectAsync();
+            Assert.Equal(target, first.CheckHunt());
+        }
+        await using var second = new Party(folder, start, 21, noon.AddHours(9));
+        await second.ConnectAsync();
+        Assert.Equal(target, await second.TakeHuntAsync());
+    }
+
+    [Fact]
+    public void The_server_day_selects_the_same_hunt_after_a_restart_and_rotates_at_the_client_reset()
+    {
+        if (MapTests.Client is not { } folder) return;
+        var quests = Quest.All(folder).Values;
+        var hunts = NpcContent.Load(new WakfuSettings().ContentFolder).Deeds.Values
+            .Where(d => d.ShareHunt).Select(d => d.OneOf).Distinct().ToArray();
+        Assert.Contains(701, hunts);
+        foreach (int category in hunts)
+        {
+            var pool = quests.Where(q => q.Category == category).ToArray();
+            Assert.NotEmpty(pool);
+            var first = pool[0];
+            Assert.All(pool, q =>
+            {
+                Assert.Equal(TimeSpan.FromDays(1), q.Period);
+                Assert.Equal(first.PeriodsFrom, q.PeriodsFrom);
+                Assert.Equal(first.Level, q.Level);
+                Assert.Contains(q.When.Trim(), new[] { "", "False" });
+            });
+            var choices = pool.Where(q => q.When.Trim() != "False").Select(q => q.Id).Order().ToArray();
+            Assert.True(choices.Length > 1);
+            HashSet<int> seen = [];
+            for (int day = 0; day < choices.Length; day++)
+            {
+                var reset = first.PeriodsFrom.AddDays(3000 + day);
+                int target = QuestHandler.DailyHunt(pool, reset);
+                Assert.Equal(target, QuestHandler.DailyHunt(pool.Reverse(), reset.AddDays(1).AddTicks(-1)));
+                Assert.NotEqual(target, QuestHandler.DailyHunt(pool, reset.AddDays(1)));
+                Assert.True(seen.Add(target));
+            }
+            Assert.Equal(choices, seen.Order());
+        }
+    }
+
+    [Fact]
+    public async Task Almanax_pays_each_hero_once_even_after_reconnecting()
+    {
+        if (MapTests.Client is not { } folder) return;
+        await using var party = new Party(folder, new Place(436, 3, 2, 0), 30);
+        await party.ConnectAsync();
+        party.CheckReward(QuestHandler.Almanax, 14168, 0);
+        await party.TalkAsync(Residents.AlmanaxAltar, 230);
+        party.CheckReward(QuestHandler.Almanax, 14168, 1);
+        await party.ConnectAsync();
+        party.CheckReward(QuestHandler.Almanax, 14168, 1);
+        await party.TalkAsync(Residents.AlmanaxAltar, 230);
+        party.CheckReward(QuestHandler.Almanax, 14168, 1);
+    }
+
+    [Fact]
+    public async Task Percedal_can_be_spoken_to_again_after_all_his_replies()
+    {
+        if (MapTests.Client is not { } folder) return;
+        var dialogs = Dialog.All(folder);
+        var talk = Monster.All(folder)[4687].Actions.First(a => a.Kind == MonsterAction.Talk);
+        await using var party = new Party(folder, new Place(527, 12, 156, 0), 6);
+        await party.ConnectAsync();
+        for (int i = 0; i < 2; i++)
+        {
+            await party.TalkAsync(4687, talk.Id);
+            await party.FollowAsync(dialogs, 4191, 6136, 6137, 6138, 6139, 6140);
+        }
+    }
+}

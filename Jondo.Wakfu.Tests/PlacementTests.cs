@@ -13,6 +13,55 @@ public sealed class PlacementTests
 
     private static Dungeons Load(string folder) => new(folder, new WorldMaps(folder), Monster.All(folder), new WakfuSettings().ContentFolder);
 
+    [Theory]
+    [InlineData(1369, 5376)]
+    [InlineData(1394, 5471)]
+    public async Task A_large_boss_uses_a_red_centre_leaving_enough_red_starts_for_its_group(long world, int kind)
+    {
+        if (MapTests.Client is not { } folder) return;
+        var dungeons = Load(folder);
+        var area = dungeons.AreasOf(world).Single(a => a.Boss == kind);
+        var placement = Assert.IsType<Placement>(area.Placement);
+        var challengers = Challengers.From(folder);
+        var clock = new HandClock();
+        await using var groups = new MonsterGroups(new WorldMaps(folder), Monster.All(folder), [], clock, new Random(7));
+        var pack = Assert.Single(await groups.BringAsync(area));
+        var enemies = challengers.Of(pack);
+        Challenger[] players = [.. Enumerable.Range(1, 6).Select(i =>
+            new Challenger(i, ActorKind.Player, 1, 36, placement.Start) { Health = 100 })];
+        var fight = new Fight(1, dungeons.FieldOf(area)!, players, enemies, clock, _ => Task.CompletedTask, placement: placement);
+        var boss = Assert.Single(fight.Fighters, f => f.Team == 1 && f.Who.Breed == kind);
+        Assert.Equal(1, boss.Radius);
+        Assert.All(fight.Fighters, f => Assert.Contains((f.Cell.X, f.Cell.Y),
+            f.Team == 0 ? placement.Players : placement.Monsters));
+        Assert.All(boss.Body(boss.Cell), xy => Assert.NotNull(fight.Arena.At(xy.X, xy.Y)));
+        var cells = fight.Fighters.SelectMany(f => f.Body(f.Cell)).ToArray();
+        Assert.Equal(cells.Length, cells.Distinct().Count());
+    }
+
+    [Fact]
+    public void Slek_groups_deploy_inside_the_room_away_from_the_dark_fringe()
+    {
+        if (MapTests.Client is not { } folder) return;
+        var dungeons = Load(folder);
+        var areas = dungeons.AreasOf(1126);
+        Assert.Equal(2, areas.Count);
+        foreach (var area in areas)
+        {
+            var arena = Assert.IsType<Arena>(dungeons.FieldOf(area));
+            int needed = area.Monsters.Count;
+            for (int seed = 0; seed < 32; seed++)
+            {
+                Assert.True(arena.Share(arena.Start, arena.All.Last(), 8, needed, new Random(seed)));
+                var starts = arena.All.Where(c => arena.SideOf(c) != null).ToArray();
+                Assert.Equal(8, starts.Count(c => arena.SideOf(c) == 0));
+                Assert.Equal(8, starts.Count(c => arena.SideOf(c) == 1));
+                Assert.DoesNotContain(starts, arena.IsEdge);
+                Assert.DoesNotContain(starts, c => (c.X, c.Y) is (-38, -50) or (-35, -48));
+            }
+        }
+    }
+
     [Fact]
     public void Tofu_rooms_keep_their_packs_and_scale_the_whole_fight_on_stasis_three()
     {
