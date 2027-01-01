@@ -8,6 +8,41 @@ namespace Jondo.Wakfu.Tests;
 
 public sealed partial class HeroTests
 {
+    [Fact]
+    public async Task Enclosure_entry_does_not_finish_the_training_before_capture()
+    {
+        if (MapTests.Client is not { } folder) return;
+        long third = Keep(Player, "Lanoria", 8, Experience.Of(35), Here);
+        long[] party = [_first, _hero, third];
+        foreach (long id in party)
+        {
+            _store.Save(Kept(id) with { Place = new Place(527, -87, -55, 0), Experience = Experience.Of(35) });
+            var log = new Server.Quests.QuestLog();
+            log.Finished[2013] = 1;
+            log.Started[2014] = 2;
+            _store.Storage.Quests.Save(id, log);
+        }
+        using var client = await EnterWithHeroAsync();
+        await client.SayAsync("HeroFollowRequest", WorldChannel, new WireWriter().Long(third).ToArray());
+        Assert.Equal(FollowerAnswer.Ok, (await client.WaitForAsync("FollowerAnswer")).Byte());
+        var gate = new WorldElements(folder).Of(527)[22995];
+        var exit = Assert.Single(Teleporter.All(folder)[int.Parse(gate.Parameter)].Exits);
+        await client.SayAsync("TeleporterUseRequest", WorldChannel, new WireWriter().Long(22995).Int(exit.Id).Bool(false).Int(0).ToArray());
+        await client.WaitForAsync("EnterWorld");
+        await client.SayAsync("PlayerLanguage", WorldChannel, "fr"u8.ToArray());
+        await SettleAsync(client);
+        Assert.Equal(879, Of(Player).Character!.Place.World);
+        var fight = Assert.IsType<Server.Fights.Fight>(_server.Parts.Fights.Of(Of(Player)));
+        Assert.Equal(3173, Assert.Single(fight.Fighters, f => f.Team == 1).Who.Breed);
+        foreach (long id in party)
+        {
+            var log = _store.Storage.Quests.Of(id);
+            Assert.Contains(4103, log.Goals);
+            Assert.DoesNotContain(4074, log.Goals);
+            Assert.DoesNotContain(2014, log.Finished.Keys);
+        }
+    }
+
     [Theory]
     [InlineData(true, 35)]
     [InlineData(true, 34)]
