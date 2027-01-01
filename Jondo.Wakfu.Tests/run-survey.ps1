@@ -63,6 +63,28 @@ if ($ruelTests.Count) {
     }
     if (3971 -notin $catalogue.Id -or !$strict.Add(3971)) { throw 'Unexpected Ruel journey' }
 } elseif (!$ReportOnly) { throw 'Missing Ruel test' }
+$visits = 'Field_reports_pay_only_eligible_heroes'
+$visitRuns = @($results.testName | Where-Object { $_.StartsWith("Jondo.Wakfu.Tests.JourneyTests.$visits") })
+if ($visitRuns.Count -or !$ReportOnly) {
+    if ($visitRuns.Count -ne 3) { throw 'Incomplete field checks' }
+    foreach ($route in @(
+        @(2963,2928,35,1063,-59,-2,0,4041,'9099,9100',23076),
+        @(1112,1111,100,507,11,-18,0,2370,'4589,4590',751412),
+        @(1125,1244,100,508,-9,12,0,2371,'4649',751412),
+        @(1224,1109,100,504,1,-60,8,2394,'4738,4739',876888)
+    )) {
+        $id,$previous,$level,$world,$x,$y,$z,$npc,$answers,$xp = $route
+        foreach ($count in 0,2,3) {
+            $proof = Get-Content -Raw -LiteralPath "$folder/journey-visit-$id-$count.json" | ConvertFrom-Json
+            if ($proof.Test -ne $visits -or $proof.Quest -ne $id -or $proof.Level -ne $level -or $proof.Previous -ne $previous -or
+                $proof.Start.World -ne $world -or $proof.Start.X -ne $x -or $proof.Start.Y -ne $y -or $proof.Start.Altitude -ne $z -or
+                $proof.Active -ne $count -or $proof.Npc -ne $npc -or ($proof.Replies -join ',') -ne $answers -or
+                $proof.Characters -ne 3 -or $proof.CompletionCount -ne $count -or $proof.ExperiencePerCompletion -ne $xp -or
+                $proof.Reconnected -ne $true) { throw "Invalid visit evidence for $id" }
+        }
+        if ($id -notin $catalogue.Id -or !$strict.Add($id)) { throw "Unexpected visit quest $id" }
+    }
+}
 $dig = 'Sunken_door_scene_then_three_archaeologists_in_order'
 $digRuns = @($results.testName | Where-Object { $_.StartsWith("Jondo.Wakfu.Tests.JourneyTests.$dig") })
 if ($digRuns.Count -or !$ReportOnly) {

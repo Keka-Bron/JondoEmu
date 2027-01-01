@@ -253,6 +253,44 @@ public sealed class JourneyTests
             }
         }
 
+        public void PrepareVisit(int count, int previous, int quest)
+        {
+            foreach (long id in _ids.Take(count))
+                _store.Storage.Quests.Save(id, new QuestLog { Finished = { [previous] = 1 }, Started = { [quest] = 1 } });
+        }
+
+        public async Task VisitAsync(int count, int quest, Place start, int kind, int action,
+            IReadOnlyDictionary<int, Dialog> dialogs, (int Page, int Reply)[] steps)
+        {
+            var npc = Assert.Single(_server.Parts.Residents.Everybody.Index(), pair => pair.Item.Kind == kind && pair.Item.World == start.World);
+            Assert.Equal(1, Math.Abs(npc.Item.X - start.X) + Math.Abs(npc.Item.Y - start.Y));
+            _wire!.Heard.Clear();
+            await _wire.SayAsync("NpcActionRequest", 3, new WireWriter().Long(-1_000_001L - npc.Index).Long(action).ToArray());
+            await SyncAsync();
+            foreach (var (page, reply) in steps)
+            {
+                if (count > 0) Assert.Equal(page, new WireReader(_wire.Heard.Last(m => m.Name is "DialogOpen" or "DialogStep").Body).Int());
+                Assert.Contains(dialogs[page].Replies, option => option.Id == reply);
+                await _wire.SayAsync("DialogReplyRequest", 3, new WireWriter().Int(page).Int(reply).ToArray());
+                await SyncAsync();
+            }
+            CheckReceipts(quest, count);
+            _wire.Heard.Clear();
+            await _wire.SayAsync("DialogReplyRequest", 3, new WireWriter().Int(steps[^1].Page).Int(steps[^1].Reply).ToArray());
+            await SyncAsync();
+            CheckReceipts(quest, 0);
+        }
+
+        public void CheckVisit(int count, int quest, int level, long xp)
+        {
+            foreach (var (index, id) in _ids.Index())
+            {
+                bool completed = index < count;
+                Assert.Equal(completed, _store.Storage.Quests.Of(id).Finished.ContainsKey(quest));
+                Assert.Equal(Experience.Of(level) + (completed ? xp : 0), _store.Of(Login.Length).Single(c => c.Id == id).Experience);
+            }
+        }
+
         public long Kamas => _store.Storage.Items.Kamas(Login.Length);
 
         public async Task ReportChaosAsync(int count)
@@ -786,6 +824,45 @@ public sealed class JourneyTests
                 CompletionCount = eligible ? 3 : 0, Reconnected = true };
             File.WriteAllText(Path.Combine(directory, $"journey-ruel-{level}.json"), System.Text.Json.JsonSerializer.Serialize(evidence));
         }
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public async Task Field_reports_pay_only_eligible_heroes(int count)
+    {
+        if (MapTests.Client is not { } folder) return;
+        var dialogs = Dialog.All(folder);
+        var quests = Quest.All(folder);
+        async Task Visit(int id, int previous, int goal, int level, int xp, Place start, int npc, int action, params (int, int)[] steps)
+        {
+            var quest = quests[id];
+            Assert.Equal($"GetRealLevel() >= {level} and IsAchievementComplete({previous})", quest.When);
+            Assert.Equal(goal, Assert.Single(quest.Goals).Id);
+            var reward = Assert.Single(quest.Rewards);
+            Assert.Equal(QuestReward.Experience, reward.Kind);
+            Assert.Equal(xp, Experience.FixedQuest(Assert.Single(reward.Values)));
+            await using var party = new Party(folder, start, level);
+            party.PrepareVisit(count, previous, id);
+            await party.ConnectAsync();
+            party.CheckVisit(0, id, level, xp);
+            await party.VisitAsync(count, id, start, npc, action, dialogs, steps);
+            party.CheckVisit(count, id, level, xp);
+            await party.ConnectAsync();
+            party.CheckVisit(count, id, level, xp);
+            if (Environment.GetEnvironmentVariable("JONDO_PLAY_REPORT") is { Length: > 0 } directory)
+            {
+                var evidence = new { Test = nameof(Field_reports_pay_only_eligible_heroes), Start = start,
+                    Level = level, Previous = previous, Active = count, Npc = npc, Quest = id, Characters = 3,
+                    Replies = steps.Select(p => p.Item2), CompletionCount = count, ExperiencePerCompletion = xp, Reconnected = true };
+                File.WriteAllText(Path.Combine(directory, $"journey-visit-{id}-{count}.json"), System.Text.Json.JsonSerializer.Serialize(evidence));
+            }
+        }
+        await Visit(2963, 2928, 6200, 35, 23076, new Place(1063, -59, -2, 0), 4041, 764, (3555, 9099), (3607, 9100));
+        await Visit(1112, 1111, 2049, 100, 751412, new Place(507, 11, -18, 0), 2370, 273, (1986, 4589), (1993, 4590));
+        await Visit(1125, 1244, 2065, 100, 751412, new Place(508, -9, 12, 0), 2371, 274, (1987, 4649));
+        await Visit(1224, 1109, 2194, 100, 876888, new Place(504, 1, -60, 8), 2394, 277, (2047, 4738), (2051, 4739));
     }
 
     [Theory]
