@@ -1,4 +1,5 @@
 using Jondo.Wakfu.Protocol.Messages;
+using Jondo.Wakfu.Server;
 using Jondo.Wakfu.Server.Data;
 using Jondo.Wakfu.Server.Fights;
 using Jondo.Wakfu.Server.World;
@@ -8,6 +9,62 @@ namespace Jondo.Wakfu.Tests;
 
 public sealed class BossMindTests
 {
+    [Fact]
+    public void Royal_piwi_quilt_buffs_only_the_flock_inside_the_circle_at_every_stasis_level()
+    {
+        if (MapTests.Client is not { } folder) return;
+        var dungeon = Dungeon.All(folder)[26];
+        var kinds = Monster.All(folder);
+        var room = Assert.Single(new Dungeons(folder, new WorldMaps(folder), kinds, new WakfuSettings().ContentFolder)
+            .AreasOf(dungeon.World), area => area.Boss == 1187);
+        var origin = new Place(dungeon.World, 0, 0, 0);
+        var group = new MonsterGroup(-1, room, [
+            new WorldMonster(-2, kinds[1187], kinds[1187].MinLevel, origin),
+            new WorldMonster(-3, kinds[272], kinds[272].MinLevel, origin),
+            new WorldMonster(-4, kinds[272], kinds[272].MinLevel, origin)]);
+        var challengers = Challengers.From(folder);
+        var player = new Challenger(1, ActorKind.Player, 1, 35, origin) { Health = 50000 };
+        for (int level = 1; level <= Stasis.Highest; level++)
+        {
+            var run = Assert.IsType<DungeonRun>(DungeonRun.Into(dungeon, level, false));
+            var fight = new Fight(1, new Arena(origin, null), [player, player with { Id = 2 }, player with { Id = 3 }],
+                challengers.Of(group, run), new HandClock(), _ => Task.CompletedTask)
+                { Against = group, DungeonRun = run, Being = challengers.BeingIn, Lots = new Random(level) };
+            var boss = fight.Fighters.Single(f => f.Who.Breed == 1187);
+            var allies = fight.Fighters.Where(f => f.Who.Breed == 272).ToArray();
+            boss.Cell = new Cell(0, 0, 0);
+            allies[0].Cell = new Cell(-2, -2, 0);
+            allies[1].Cell = new Cell(-2, -3, 0);
+            for (int i = 0; i < 3; i++) fight.Fighters[i].Cell = new Cell(1, i, 0);
+            fight.NewRound();
+            int block = allies[0].Stat(FighterStat.Block);
+            int critical = allies[0].Stat(FighterStat.CriticalHit);
+            MonsterMind.Play(fight, boss);
+            Assert.Equal(block + 50, allies[0].Stat(FighterStat.Block));
+            Assert.Equal(critical + 25, allies[0].Stat(FighterStat.CriticalHit));
+            Assert.Equal(50, allies[0].InState(4456)?.Level);
+            Assert.Equal(25, allies[0].InState(4457)?.Level);
+            Assert.All(fight.Fighters.Where(f => f != allies[0]), f =>
+            {
+                Assert.Null(f.InState(4456));
+                Assert.Null(f.InState(4457));
+            });
+
+            // Both states count the caster's turns, even if the ally acts first next round.
+            fight.Age(boss, starting: false);
+            fight.NewRound();
+            fight.Age(allies[0], starting: true);
+            fight.Age(allies[0], starting: false);
+            Assert.Equal(block + 50, allies[0].Stat(FighterStat.Block));
+            Assert.Equal(critical + 25, allies[0].Stat(FighterStat.CriticalHit));
+            fight.Age(boss, starting: true);
+            Assert.Null(allies[0].InState(4456));
+            Assert.Null(allies[0].InState(4457));
+            Assert.Equal(block, allies[0].Stat(FighterStat.Block));
+            Assert.Equal(critical, allies[0].Stat(FighterStat.CriticalHit));
+        }
+    }
+
     [Theory]
     [InlineData(1, 0)]
     [InlineData(-1, 0)]
