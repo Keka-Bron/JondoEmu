@@ -36,7 +36,7 @@ public sealed class DungeonSweepTests
         for (int level = 1; level <= Stasis.Highest; level++)
         {
             var run = Assert.IsType<DungeonRun>(DungeonRun.Into(dungeon, level, false));
-            var player = new Challenger(1, ActorKind.Player, 1, 200, origin) { Health = 5000, ActionPoints = 10 };
+            var player = new Challenger(1, ActorKind.Player, 1, 200, origin) { Health = 5000, ActionPoints = 10, MovementPoints = 6 };
             var fight = new Fight(1, new Arena(origin, null), [player], challengers.Of(group, run),
                 new HandClock(), _ => Task.CompletedTask) { Against = group, DungeonRun = run, Being = challengers.BeingIn, Lots = new Random(level) };
             var egg = fight.Fighters.Single(f => f.Who.Breed == 4400);
@@ -67,6 +67,15 @@ public sealed class DungeonSweepTests
             Assert.Equal(egg.Who.Level, dragon.Who.Level);
             Assert.Equal(Stasis.Damage(dungeon.StasisProfile, level), dragon.Who.Strength);
             Assert.NotNull(dragon.InState(4602));
+            hero.Rest();
+            hero.StartTurn();
+            fight.Raise(FightEvent.TurnStart, hero);
+            fight.Raise(FightEvent.AnyTurnStart, hero);
+            Assert.NotNull(dragon.InState(4599));
+            var shells = fight.Zones.Where(z => z.Row.Id == 1164).Select(z => z.Cell).ToArray();
+            Assert.True(shells.Contains(new Cell(-4, 6, 0)), string.Join(" ", fight.Zones.Select(z => $"{z.Row.Id}@{z.Cell}")));
+            Assert.True(fight.Walk(hero, Enumerable.Range(0, 7).Select(y => new Cell(-4, y, 0)).ToArray()));
+            Assert.Null(dragon.InState(4599));
         }
     }
 

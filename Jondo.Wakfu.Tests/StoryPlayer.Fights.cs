@@ -174,11 +174,17 @@ internal sealed partial class StoryPlayer
         if (fight.IsGame)
             await SolveAsync(fight);
         HashSet<(long, Cell)> useless = [];
+        int patience = Patience;
+        HashSet<long> secondPhases = [];
         for (int left = Unbeaten * 12; left > 0 && !fight.Over && fight.Round < Unbeaten; left--)
         {
-            if ((_hard || _fights > MostFights || fight.Round > Patience && fight.NextWave is null) && fight.Current?.Id == _me.Character!.Id)
+            // A replacement may be the last enemy. Give it its own turns before reporting a skipped fight.
+            foreach (var phase in fight.Fighters.Where(f => f.Team == 1 && f.Present && f.IndependentSummon))
+                if (secondPhases.Add(phase.Id))
+                    patience = Math.Min(Unbeaten - 5, Math.Max(patience, fight.Round + 10));
+            if ((_hard || _fights > MostFights || fight.Round > patience && fight.NextWave is null) && fight.Current?.Id == _me.Character!.Id)
             {
-                Fighter[] standing = [.. fight.Fighters.Where(each => each.Team == 1 && each.Alive && each.Summoner is null)];
+                Fighter[] standing = [.. fight.Fighters.Where(each => each.Team == 1 && each.Alive && (each.Summoner is null || each.IndependentSummon))];
                 if (standing.Length > 0)
                     _skipped.Add($"{RulesOfAFight}: {string.Join(',', standing.Select(each => each.Who.Breed).Distinct())}");
                 foreach (Fighter foe in standing)
@@ -247,6 +253,21 @@ internal sealed partial class StoryPlayer
     /// <summary>Hurts somebody or goes where it can; false when nothing more can be done this turn.</summary>
     private async Task<bool> ActAsync(Fight fight, Fighter me, HashSet<(long, Cell)> useless)
     {
+        // Minibulia is protected again on each player turn. Walk onto a shell before spending AP.
+        if (me.MovementPoints > 0 && fight.Fighters.FirstOrDefault(f => f.Team != me.Team && f.Present
+            && f.Who.Breed == 4211 && f.InState(4599) is not null) is { } dragon)
+        {
+            var pickups = fight.Zones.Where(z => z.Row.Id == 1208).Select(z => z.Cell).ToHashSet();
+            var route = Ways(fight, me.Cell, me.MovementPoints, fight.IsFree).Values
+                .Where(path => path.Count > 1 && pickups.Contains(path[^1]))
+                .MinBy(path => (Arena.Distance(path[^1], dragon.Cell), path.Count));
+            if (route is not null)
+            {
+                var from = me.Cell;
+                await WalkAsync(me, route);
+                if (me.Cell != from) return true;
+            }
+        }
         List<Fighter> foes = [.. fight.Fighters.Where(each => each.Team != me.Team && each.Alive && each.CarriedBy is null).OrderBy(each => _inVain.GetValueOrDefault((fight.Id, each.Id))).ThenBy(each => Arena.Distance(me.Cell, each.Cell))]; // first those that can be hurt
         FightSpell[] spells = [.. me.Castable.Where(spell => spell.Hurts && !spell.IsItem).OrderByDescending(spell => spell.Power)];
         foreach (Fighter foe in foes)
