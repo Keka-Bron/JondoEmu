@@ -23,6 +23,8 @@ public sealed class JourneyTests
         private const string Login = "journey";
         public Party(string folder, Place start, int level, DateTimeOffset? at = null)
         {
+            Assert.Contains(new WorldMaps(folder).At(start.World, start.X, start.Y),
+                ground => ground.Walkable && ground.Altitude == start.Altitude);
             var clock = _clock;
             if (at is { } time) clock.Ahead = time - DateTimeOffset.UtcNow;
             _server = new WakfuServer(new WakfuSettings { Address = IPAddress.Loopback, Port = 0 },
@@ -287,6 +289,8 @@ public sealed class JourneyTests
             {
                 bool completed = index < count;
                 Assert.Equal(completed, _store.Storage.Quests.Of(id).Finished.ContainsKey(quest));
+                if (quest == 1764)
+                    Assert.Equal(completed ? 1 : 0, _store.Storage.Items.Of(id).Where(item => item.Kind == 18190).Sum(item => item.Quantity));
                 Assert.Equal(Experience.Of(level) + (completed ? xp : 0), _store.Of(Login.Length).Single(c => c.Id == id).Experience);
             }
         }
@@ -838,10 +842,14 @@ public sealed class JourneyTests
         async Task Visit(int id, int previous, int goal, int level, int xp, Place start, int npc, int action, params (int, int)[] steps)
         {
             var quest = quests[id];
-            Assert.Equal($"GetRealLevel() >= {level} and IsAchievementComplete({previous})", quest.When);
+            // The laboratory entry lists level 135, but its activation criterion is level 121.
+            Assert.Equal(level, quest.Level);
+            int minimum = id == 1568 ? 121 : level;
+            Assert.Equal($"GetRealLevel()>={minimum}andIsAchievementComplete({previous})", quest.When.Replace(" ", ""));
             Assert.Equal(goal, Assert.Single(quest.Goals).Id);
-            var reward = Assert.Single(quest.Rewards);
-            Assert.Equal(QuestReward.Experience, reward.Kind);
+            var reward = Assert.Single(quest.Rewards, r => r.Kind == QuestReward.Experience);
+            Assert.Equal(id == 1764 ? 2 : 1, quest.Rewards.Count);
+            if (id == 1764) Assert.Contains(quest.Rewards, r => r.Kind == QuestReward.Item && r.Values is [18190, 1]);
             Assert.Equal(xp, Experience.FixedQuest(Assert.Single(reward.Values)));
             await using var party = new Party(folder, start, level);
             party.PrepareVisit(count, previous, id);
@@ -859,8 +867,14 @@ public sealed class JourneyTests
                 File.WriteAllText(Path.Combine(directory, $"journey-visit-{id}-{count}.json"), System.Text.Json.JsonSerializer.Serialize(evidence));
             }
         }
+        await Visit(1568, 1567, 2948, 135, 3905613, new Place(593, -4, 9, 2), 2625, 401, (2259, 5437), (2263, 5434));
+        await Visit(1986, 1983, 4020, 140, 11568230, new Place(859, 179, -4, 0), 3116, 551,
+            (2619, 6281), (2671, 6411), (2672, 6413), (2674, 6410), (2675, 6414), (2676, 6415));
+        await Visit(1418, 1249, 2681, 102, 230760, new Place(1384, -57, -50, 6), 5537, 1261, (2174, 5299), (2212, 5300));
+        await Visit(1761, 1760, 3827, 115, 2959497, new Place(796, 4, 26, 0), 2979, 535, (2559, 6171), (2584, 6208));
+        await Visit(1764, 1763, 3830, 115, 3374865, new Place(796, 4, 26, 0), 2979, 535, (2587, 6212), (2588, 6214));
         await Visit(2963, 2928, 6200, 35, 23076, new Place(1063, -59, -2, 0), 4041, 764, (3555, 9099), (3607, 9100));
-        await Visit(1112, 1111, 2049, 100, 751412, new Place(507, 11, -18, 0), 2370, 273, (1986, 4589), (1993, 4590));
+        await Visit(1112, 1111, 2049, 100, 751412, new Place(507, 13, -18, 0), 2370, 273, (1986, 4589), (1993, 4590));
         await Visit(1125, 1244, 2065, 100, 751412, new Place(508, -9, 12, 0), 2371, 274, (1987, 4649));
         await Visit(1224, 1109, 2194, 100, 876888, new Place(504, 1, -60, 8), 2394, 277, (2047, 4738), (2051, 4739));
     }
@@ -907,7 +921,7 @@ public sealed class JourneyTests
         var quest = Quest.All(folder)[2699];
         Assert.Equal("IsAchievementComplete(2698)", quest.When);
         Assert.Equal(5333, Assert.Single(quest.Goals).Id);
-        var start = new Place(1134, -22, 76, -11);
+        var start = new Place(1134, -22, 78, -11);
         await using var party = new Party(folder, start, 20);
         party.PrepareLaura(count);
         await party.ConnectAsync();
@@ -995,7 +1009,7 @@ public sealed class JourneyTests
         Assert.Equal(21, quest.Level);
         Assert.Equal("IsAchievementComplete(2170)", quest.When);
         Assert.Equal(5319, Assert.Single(quest.Goals).Id);
-        var start = new Place(527, 38, 2, 5);
+        var start = new Place(527, 38, 2, 4);
         await using var party = new Party(folder, start, level);
         party.AfterCult(cult);
         await party.ConnectAsync();

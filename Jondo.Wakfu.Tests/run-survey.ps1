@@ -68,8 +68,13 @@ $visitRuns = @($results.testName | Where-Object { $_.StartsWith("Jondo.Wakfu.Tes
 if ($visitRuns.Count -or !$ReportOnly) {
     if ($visitRuns.Count -ne 3) { throw 'Incomplete field checks' }
     foreach ($route in @(
+        @(1568,1567,135,593,-4,9,2,2625,'5437,5434',3905613),
+        @(1986,1983,140,859,179,-4,0,3116,'6281,6411,6413,6410,6414,6415',11568230),
+        @(1418,1249,102,1384,-57,-50,6,5537,'5299,5300',230760),
+        @(1761,1760,115,796,4,26,0,2979,'6171,6208',2959497),
+        @(1764,1763,115,796,4,26,0,2979,'6212,6214',3374865),
         @(2963,2928,35,1063,-59,-2,0,4041,'9099,9100',23076),
-        @(1112,1111,100,507,11,-18,0,2370,'4589,4590',751412),
+        @(1112,1111,100,507,13,-18,0,2370,'4589,4590',751412),
         @(1125,1244,100,508,-9,12,0,2371,'4649',751412),
         @(1224,1109,100,504,1,-60,8,2394,'4738,4739',876888)
     )) {
@@ -104,7 +109,7 @@ if ($digRuns.Count -or !$ReportOnly) {
     }
 }
 $turnIns = @(
-    @{ Route='laura'; World=1134; Test='Laura_checks_the_temple_and_pays_each_archaeologist_once'; Level=20; X=-22; Y=76; Z=-11;
+    @{ Route='laura'; World=1134; Test='Laura_checks_the_temple_and_pays_each_archaeologist_once'; Level=20; X=-22; Y=78; Z=-11;
        Previous=2698; Npc=3814; Quest=2699; Kamas=500; XP=3461; Items=@{ Title=385 } }
     @{ Route='chaos'; World=527; Test='Chaos_seed_requires_an_active_report_and_pays_each_hero_once'; Level=5; X=58; Y=15; Z=4;
        Previous=2158; Npc=3272; Quest=2159; Kamas=250; XP=577; Items=@{ Item=32788 } }
@@ -138,7 +143,7 @@ if ($ulluTests.Count) {
         $level, $prepared, $expected = $case
         $proof = Get-Content -Raw -LiteralPath "$folder/journey-ullu-$level-$prepared.json" | ConvertFrom-Json
         if ("Jondo.Wakfu.Tests.JourneyTests.$($proof.Test)" -ne $ullu -or $proof.Level -ne $level -or
-            $proof.Start.World -ne 527 -or $proof.Start.X -ne 38 -or $proof.Start.Y -ne 2 -or $proof.Start.Altitude -ne 5 -or
+            $proof.Start.World -ne 527 -or $proof.Start.X -ne 38 -or $proof.Start.Y -ne 2 -or $proof.Start.Altitude -ne 4 -or
             $proof.Previous -ne 2170 -or $proof.Prepared -ne $prepared -or $proof.Characters -ne 3 -or
             $proof.Npc -ne 1134 -or $proof.Quest -ne 2675 -or $proof.Item -ne 18768 -or
             $proof.ExperiencePerCompletion -ne 2308 -or $proof.CompletionCount -ne $expected -or
