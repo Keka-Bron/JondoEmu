@@ -196,8 +196,15 @@ quest object, reads a quest book the hero carries too or the notices of the map,
 to a dungeon's guardian, discovers a location, or wins a fight the hero joined. At such a door a
 hero whose quest wants the key goes in on a key -- his, else the group's -- rather than by his
 keyring. Each hero uses their own quest log, prerequisites and inventory, and receives
-their own quest rewards. Actions such as crafting and paid replies still require playing the
+their own quest rewards. Actions such as crafting and replies paid in kamas still require playing the
 character; a reply that only moves the master moves his heroes with him, and is shared.
+
+When an NPC **takes items** for a step, each hero at that step hands over his own; what one lacks comes
+out of the others' bags, and with too few for everybody nobody hands anything over and the master is
+told. When an NPC **gives** something, in that reply or further on in the same talk, each hero the talk
+has moved on is given his own, once. A trade or a present that is no step of a quest is the master's
+alone. A quest item missed in a talk already had is handed over on talking to that NPC again, as long
+as the quest asks for it and it is not carried.
 The switch starts **on** (Keka-Bron/JondoEmu#206: a forgotten switch left heroes behind unseen);
 turning it off for a hero stays with the character across hero swaps until the server restarts.
 
@@ -210,7 +217,7 @@ demandés». Once a quest, not again at each step after. The reason is the first
 | Not on your map / in a fight | The hero was elsewhere, or a fight was on |
 | Not among the winners of that fight | A quest monster killed in a fight the hero did not win with him |
 | Items missing | The NPC or element takes items the hero lacks: which, and how many |
-| Step not shared | The reply takes items or kamas, opens a dungeon's door, or changes the master's body on the way (a plain passage or teleport is shared: the heroes go with him) |
+| Step not shared | The reply is paid in kamas, trades by the quality of the items, leaves a mark of a choice, opens a dungeon's door, or changes the master's body on the way (a plain passage or teleport is shared: the heroes go with him) |
 | Conditions not met | The hero cannot start the quest: his level, a quest before it |
 | Quest not started / not on the same step | He was behind already |
 

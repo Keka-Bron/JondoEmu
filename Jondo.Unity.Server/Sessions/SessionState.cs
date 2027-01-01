@@ -547,6 +547,9 @@ namespace Jondo.Unity.Server
         /// </summary>
         public int DialogueBehind { get; set; }
 
+        /// <summary>The companions this talk has moved on with this character.</summary>
+        internal Handlers.TalkFollowing TalkFollowing { get; set; } = new();
+
         /// <summary>
         /// The tax collector or prism being talked to, by its actor id, or zero. Its dialogue has
         /// no NPC behind it and no replies but «Leave», which the client sends as the kla.

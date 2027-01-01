@@ -495,7 +495,7 @@ namespace Jondo.Unity.Server.Managers
 
         // The client uses Poolay ticks for both outcomes. The spy actually gives
         // stolen documents. Existing characters who received ticks instead can still turn them in.
-        private static int DeliveryItem(GameSession session, QuestObjective objective)
+        internal static int DeliveryItem(GameSession session, QuestObjective objective)
             => objective.Id == 2738 && objective.ItemId == 9978 && Equipment.HowMany(session, 9113) > 0
                 ? 9113 : objective.ItemId;
 
@@ -1263,7 +1263,7 @@ namespace Jondo.Unity.Server.Managers
         }
 
         private static async Task<bool> CloseSharedAsync(GameSession session, QuestBinding binding,
-                                                          Func<bool>? canShare = null)
+                                                          Func<bool>? canShare = null, Handlers.SharedReply? reply = null)
         {
             int stepId = Log?.Run(binding.QuestId)?.StepId ?? 0;
             bool shared = binding.SpawnsMonster == 0 && !binding.OnlyGives;
@@ -1283,13 +1283,15 @@ namespace Jondo.Unity.Server.Managers
                     {
                         await CloseAsync(companion, binding);
                     }
-                    else if (SharedObjective(binding.QuestId, stepId, binding.ObjectiveId, out _))
+                    else if (SharedObjective(binding.QuestId, stepId, binding.ObjectiveId, out _)
+                             && reply?.CanPay(companion) != false
+                             && await CloseAsync(companion, binding) && reply != null)
                     {
-                        await CloseAsync(companion, binding);
+                        await reply.MovedOnAsync(companion);
                     }
                 },
                 quests: new[] { binding.Starts != 0 ? binding.Starts : binding.QuestId },
-                explain: companion => MissingFor(companion, binding)
+                explain: companion => reply?.Why(companion, _book?.Objective(binding.ObjectiveId)) ?? MissingFor(companion, binding)
                                  ?? (binding.Starts != 0 ? QuestSharing.CouldNotStart(companion, binding.Starts) : null));
             }
             return true;
@@ -1339,6 +1341,44 @@ namespace Jondo.Unity.Server.Managers
                 if (has < count) return new LagCause(QuestLagReason.MissingItems, item, count - has);
             }
             return null;
+        }
+
+        /// <summary>The objectives in hand that saying this reply to this NPC closes, each with its step.</summary>
+        internal static IEnumerable<(QuestBinding Binding, int Step)> BoundToReply(GameSession session, long reply, int npcId)
+        {
+            if (_book == null || session.State.Quests is not { } log) yield break;
+            foreach (var run in log.Doing())
+            {
+                if (_book.Step(run.StepId) is not { } step) continue;
+                foreach (var objective in step.Objectives)
+                {
+                    if (run.Done.Contains(objective.Id) || Bindings.Of(objective.Id) is not { Kind: QuestBindingKind.Reply } binding) continue;
+                    if (!binding.Replies.Contains((int)reply) || (npcId != 0 && binding.NpcId != 0 && binding.NpcId != npcId)) continue;
+                    if (binding.SpawnsMonster == 0 && !binding.OnlyGives && Revealed(log, step, objective, run)) yield return (binding, step.Id);
+                }
+            }
+        }
+
+        /// <summary>
+        /// The quests whose step in hand still asks this character for an item he has not enough of: to
+        /// show it or bring it, or to have it on him for something else.
+        /// </summary>
+        internal static IEnumerable<(int Quest, int Step, int Objective)> AsksFor(GameSession session, int item)
+        {
+            if (_book == null || item == 0 || session.State.Quests is not { } log) yield break;
+            int has = Equipment.HowMany(session, item);
+            foreach (var run in log.Doing())
+            {
+                if (_book.Step(run.StepId) is not { } step) continue;
+                foreach (var objective in step.Objectives)
+                {
+                    if (run.Done.Contains(objective.Id) || !AppliesTo(log, objective.Id)) continue;
+                    int wanted = objective.ItemId == item && objective.TypeId is QuestCatalogue.ShowItems or QuestCatalogue.BringItems ? Math.Max(1, objective.ItemCount) : 0;
+                    foreach (var (required, count) in Bindings.Of(objective.Id)?.Requires ?? [])
+                        if (required == item) wanted = Math.Max(wanted, count);
+                    if (has < wanted) yield return (run.QuestId, step.Id, objective.Id);
+                }
+            }
         }
 
         internal static bool SharedObjective(int questId, int stepId, int objectiveId, out QuestRun run)
@@ -2259,8 +2299,8 @@ namespace Jondo.Unity.Server.Managers
         /// <param name="npcId">Who heard it. A goodbye is said to many: 7846 closed both 4298, of
         /// Circé, and 4302, of Mac Givré on another map. Zero when nobody in particular did.</param>
         /// <returns>The objectives it closed, so a reply that also «completes» one of them still hands its gift.</returns>
-        public static async Task<List<int>> OnReplyChosenAsync(GameSession session, long reply, Func<bool>? canShare = null,
-            int npcId = 0)
+        internal static async Task<List<int>> OnReplyChosenAsync(GameSession session, long reply, Func<bool>? canShare = null,
+            int npcId = 0, Handlers.SharedReply? shared = null)
         {
             using var context = SessionContext.Push(session);
             var closed = new List<int>();
@@ -2285,7 +2325,7 @@ namespace Jondo.Unity.Server.Managers
                     if (!binding.Replies.Contains((int)reply)) continue;
                     if (npcId != 0 && binding.NpcId != 0 && binding.NpcId != npcId) continue;
                     bool done = canShare == null ? await CloseAsync(session, binding)
-                                                 : await CloseSharedAsync(session, binding, canShare);
+                                                 : await CloseSharedAsync(session, binding, canShare, shared);
                     if (done) closed.Add(objective.Id);
                 }
             }

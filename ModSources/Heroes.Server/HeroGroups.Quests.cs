@@ -7,8 +7,12 @@ internal sealed partial class HeroGroups
 {
     public bool CanShareNpc(int npcId) => questWorld.NpcPresent(npcId);
 
+    /// <summary>
+    /// A reply that takes items is shared, each hero handing over his own. Not one paid in kamas, nor
+    /// a trade, a mark or a trip of his own: those are for each character to say.
+    /// </summary>
     public bool CanShareQuestReply(int npcId, QuestReplyEffects effects, Func<bool> isAvailable)
-        => CanShareNpc(npcId) && effects == QuestReplyEffects.None && isAvailable();
+        => CanShareNpc(npcId) && (effects & ~QuestReplyEffects.RemovesItems) == QuestReplyEffects.None && isAvailable();
 
     // The quests each hero is behind in, keyed by hero and quest.
     private readonly ConcurrentDictionary<long, ConcurrentDictionary<int, QuestLag>> _questLags = new();

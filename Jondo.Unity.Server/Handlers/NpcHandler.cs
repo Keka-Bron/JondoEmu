@@ -357,11 +357,14 @@ namespace Jondo.Unity.Server.Handlers
             var primera = escrito == null ? null : OpeningFor(escrito);
             // An objective left open behind what is done, and nothing in that greeting leads to it.
             session.State.DialogueBehind = 0;
+            session.State.TalkFollowing = new TalkFollowing();
             if (escrito != null && Managers.QuestHoles.Greeting(escrito, primera, mapId) is { } behind)
             {
                 (primera, session.State.DialogueBehind) = behind;
                 (session.State.OpenDialogueNpcId, session.State.OpenDialogueMapId) = (npc.NpcId, mapId);
             }
+            // Or something he was to hand over in a talk already had, which a quest asks for now.
+            else if (escrito != null && Managers.QuestHoles.OwedGift(session, escrito, primera) is { } owed) primera = owed;
 
             if (primera == null && (template == null || template.DialogMessageId == 0))
             {
@@ -1527,7 +1530,7 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         /// <summary>What a reply takes all at once (DialogueChoice.TakesAll), each with the chat's «Has perdido».</summary>
-        private static async Task TakeAllAsync(GameSession session, DialogueChoice choice)
+        internal static async Task TakeAllAsync(GameSession session, DialogueChoice choice)
         {
             foreach (var (item, quantity) in choice.TakesAll.Select(item => (item, choice.TakesCount)).Concat(choice.TradeCosts))
             {
@@ -1538,7 +1541,7 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         /// <summary>What a reply hands over (DialogueChoice.Gives), with the chat's line.</summary>
-        private static async Task GiveFromReplyAsync(GameSession session, DialogueChoice choice)
+        internal static async Task GiveFromReplyAsync(GameSession session, DialogueChoice choice)
         {
             // The reply's item, then the others it hands over with it, one of each: Gobriel's two
             // stones for whoever wishes him a better life.
@@ -1577,21 +1580,13 @@ namespace Jondo.Unity.Server.Handlers
             }
         }
 
-        private static bool CanShareQuestReply(int npcId, DialogueChoice choice)
-        {
-            var effects = QuestReplyEffects.None;
-            if (choice.BuysItem != 0 || choice.BuysPrice != 0) effects |= QuestReplyEffects.Purchase;
-            if (choice.Takes != 0 || choice.TakesAll.Count != 0 || choice.QualityTrade != null) effects |= QuestReplyEffects.RemovesItems;
-            if (choice.Marks != 0 || choice.Unmarks.Count != 0) effects |= QuestReplyEffects.Marks;
-            if (choice.Door.Length != 0) effects |= QuestReplyEffects.DungeonDoor;
-            if (choice.ReturnsHome) effects |= QuestReplyEffects.ReturnsHome;
-            if (choice.PhantomPhoenix != 0 || choice.Dies) effects |= QuestReplyEffects.Phoenix;
-            if (choice.GivesMutation != 0 || choice.EndsMutation) effects |= QuestReplyEffects.Mutation;
-            return QuestSharing.Policy?.CanShareQuestReply(npcId, effects, () => SeLeOfrece(choice)) == true;
-        }
+        /// <summary>Whether a reply with no objective of its own gives or keeps something; not one that only takes a ticket for a trip.</summary>
+        private static bool SharesTheRest(DialogueChoice choice)
+            => choice.Gives != 0 || choice.AlsoGives.Count > 0 || choice.GiftStacks.Count > 0 || choice.GivesOneOf.Count > 0 || choice.GivesKamas > 0
+               || ((choice.Takes != 0 || choice.TakesAll.Count > 0) && choice.TeleportsTo == 0 && choice.TeleportPassage == 0);
 
         /// <summary>What a reply hands to the NPC («takes»), with the «Has perdido» line after it.</summary>
-        private static async Task TakeFromReplyAsync(GameSession session, DialogueChoice choice)
+        internal static async Task TakeFromReplyAsync(GameSession session, DialogueChoice choice)
         {
             int quantity = choice.HandInCount(Managers.Equipment.HowMany(session, choice.Takes));
             if (quantity <= 0) return;
@@ -1599,20 +1594,22 @@ namespace Jondo.Unity.Server.Handlers
             await session.SendAsync(InfoMessages.ItemChange(InfoMessages.ItemLost, quantity, choice.Takes));
         }
 
-        private static async Task StartQuestFromReplyAsync(GameSession session, int npcId, DialogueChoice choice)
+        private static async Task StartQuestFromReplyAsync(GameSession session, SharedReply shared)
         {
-            await StartMainQuestFromReplyAsync(session, npcId, choice);
+            var choice = shared.Choice;
+            await StartMainQuestFromReplyAsync(session, shared);
             // The quests it hands over with that one, each on its own: what the reply gives and
             // completes belongs to the first.
             foreach (int quest in choice.AlsoStartsQuests)
             {
                 if (!Quests.MayTake(quest) || !await Quests.StartAsync(session, quest)) continue;
-                await StartSharedQuestAsync(session, npcId, new DialogueChoice { Reply = choice.Reply, StartsQuest = quest }, completed: false);
+                await StartSharedQuestAsync(session, shared, quest, completed: false, another: true);
             }
         }
 
-        private static async Task StartMainQuestFromReplyAsync(GameSession session, int npcId, DialogueChoice choice)
+        private static async Task StartMainQuestFromReplyAsync(GameSession session, SharedReply shared)
         {
+            var choice = shared.Choice;
             // The objective a reply completes can be the last one of the quest it is written in
             // (handing over to the next quest) or one of the quest it starts.
             var book = Quests.Book;
@@ -1620,9 +1617,9 @@ namespace Jondo.Unity.Server.Handlers
             int owner = objective == null ? 0 : book!.Step(objective.StepId)?.QuestId ?? 0;
             if (owner != 0 && owner != choice.StartsQuest)
             {
-                await CompleteQuestFromReplyAsync(session, npcId, choice, choice.Completes);
+                await CompleteQuestFromReplyAsync(session, shared, choice.Completes);
                 if (await Quests.StartAsync(session, choice.StartsQuest))
-                    await StartSharedQuestAsync(session, npcId, choice, completed: false);
+                    await StartSharedQuestAsync(session, shared, choice.StartsQuest, completed: false);
                 return;
             }
 
@@ -1630,55 +1627,50 @@ namespace Jondo.Unity.Server.Handlers
             bool completed = choice.Completes != 0
                 && await Quests.CompleteByReplyAsync(session, choice.StartsQuest, choice.Completes);
             if (!started) return;
-            await StartSharedQuestAsync(session, npcId, choice, completed);
+            await StartSharedQuestAsync(session, shared, choice.StartsQuest, completed);
         }
 
-        private static async Task StartSharedQuestAsync(GameSession session, int npcId, DialogueChoice choice, bool completed)
+        /// <summary>A quest the reply starts, for the companions: <paramref name="another"/> is one it hands over beside its own.</summary>
+        private static async Task StartSharedQuestAsync(GameSession session, SharedReply shared, int quest, bool completed, bool another = false)
         {
             await QuestSharing.ShareQuestActionAsync(async companion =>
             {
-                if (!CanShareQuestReply(npcId, choice) || !await Quests.StartAsync(companion, choice.StartsQuest)) return;
+                if (!shared.Follows(companion) || !shared.CanPay(companion) || !await Quests.StartAsync(companion, quest)) return;
 
-                await GiveFromReplyAsync(companion, choice);
+                await shared.MovedOnAsync(companion);
+                if (another) return;
+                await shared.GiveAsync(companion);
                 if (completed)
                 {
-                    int stepId = Quests.Book?.Of(choice.StartsQuest)?.Steps.FirstOrDefault()?.Id ?? 0;
-                    if (Quests.SharedObjective(choice.StartsQuest, stepId, choice.Completes, out _))
-                        await Quests.CompleteByReplyAsync(companion, choice.StartsQuest, choice.Completes);
+                    int objective = shared.Choice.Completes;
+                    int stepId = Quests.Book?.Of(quest)?.Steps.FirstOrDefault()?.Id ?? 0;
+                    if (Quests.SharedObjective(quest, stepId, objective, out _))
+                        await Quests.CompleteByReplyAsync(companion, quest, objective);
                 }
             },
-            quests: new[] { choice.StartsQuest },
-            explain: companion => !CanShareQuestReply(npcId, choice)
-                ? new LagCause(QuestLagReason.NotShared)
-                : QuestSharing.CouldNotStart(companion, choice.StartsQuest));
+            quests: new[] { quest },
+            explain: companion => shared.Why(companion, null) ?? QuestSharing.CouldNotStart(companion, quest));
         }
 
-        private static async Task<bool> CompleteQuestFromReplyAsync(GameSession session, int npcId, DialogueChoice choice,
+        private static async Task<bool> CompleteQuestFromReplyAsync(GameSession session, SharedReply shared,
                                                                     int objectiveId, bool giveFromReply = false)
         {
             var book = Quests.Book;
             var objective = book?.Objective(objectiveId);
             var step = objective == null ? null : book!.Step(objective.StepId);
-            // What the companions following lack, out of the team's bags first; all of them or nobody.
-            if (step != null && objective!.ItemId != 0 && objective.ConsumesItems
-                && Quests.SharedObjective(step.QuestId, step.Id, objectiveId, out _)
-                && !await QuestSharing.PoolQuestItemsAsync(session, new[] { (objective.ItemId, objective.ItemCount) },
-                    companion => CanShareQuestReply(npcId, choice) && Quests.SharedObjective(step.QuestId, step.Id, objectiveId, out _)))
-                return false;
-            if (!await Quests.CompleteByReplyAsync(session, choice.Quest, objectiveId)) return false;
+            if (!await Quests.CompleteByReplyAsync(session, shared.Choice.Quest, objectiveId)) return false;
             if (step == null) return true;
 
             await QuestSharing.ShareQuestActionAsync(async companion =>
             {
-                if (!CanShareQuestReply(npcId, choice) || !Quests.SharedObjective(step.QuestId, step.Id, objectiveId, out _))
-                    return;
-                if (await Quests.CompleteByReplyAsync(companion, step.QuestId, objectiveId) && giveFromReply)
-                    await GiveFromReplyAsync(companion, choice);
+                if (!Quests.SharedObjective(step.QuestId, step.Id, objectiveId, out _) || !shared.Follows(companion)
+                    || !shared.CanPay(companion, objective)) return;
+                if (!await Quests.CompleteByReplyAsync(companion, step.QuestId, objectiveId)) return;
+                await shared.MovedOnAsync(companion);
+                if (giveFromReply) await shared.GiveAsync(companion);
             },
             quests: new[] { step.QuestId },
-            explain: companion => !CanShareQuestReply(npcId, choice)
-                ? new LagCause(QuestLagReason.NotShared)
-                : Quests.MissingFor(companion, objective!));
+            explain: companion => shared.Why(companion, objective));
             return true;
         }
 
@@ -1691,6 +1683,7 @@ namespace Jondo.Unity.Server.Handlers
             SessionContext.State.OpenDialogueMapId = 0;
             SessionContext.State.OpenDialogueMessage = 0;
             SessionContext.State.DialogueBehind = 0;
+            SessionContext.State.TalkFollowing = new TalkFollowing();
             SessionContext.State.LastNpcQuestion = 0;
             SessionContext.State.LastNpcReplies = Array.Empty<long>();
         }
@@ -2026,6 +2019,15 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
 
+            // What the companions at his step lack for it, out of the team's bags: all of them or nobody,
+            // and before the reply has cost anything.
+            var shared = elegidaAhora == null ? null : new SharedReply(session, SessionContext.State.OpenDialogueNpcId, elegidaAhora);
+            if (shared != null && !await shared.PoolAsync())
+            {
+                await CloseAsync(session);
+                return;
+            }
+
             if (elegidaAhora?.QualityTrade != null)
             {
                 elegidaAhora = elegidaAhora.ResolveTrade(gid => Managers.Equipment.HowMany(session, gid));
@@ -2059,6 +2061,7 @@ namespace Jondo.Unity.Server.Handlers
                 Console.WriteLine($"[NPC] Reply {reply} draws quest {drawn} out of {string.Join(",", elegidaAhora.StartsQuestOneOf)}.");
                 elegidaAhora = elegidaAhora.Drawn(drawn);
             }
+            if (shared != null) shared.Choice = elegidaAhora!;
 
             // What the reply hands over all at once (Nibe Lula's samples): check all of them before
             // charging kamas or leaving any mark, so a refused payment never consumes items or marks.
@@ -2300,14 +2303,14 @@ namespace Jondo.Unity.Server.Handlers
                 behindIt = Quests.ListedBehind(elegidaAhora.Completes, elegidaAhora.CompletesAll);
                 foreach (int objective in elegidaAhora.CompletesAll)
                     if (objective != elegidaAhora.Completes && !behindIt.Contains(objective))
-                        await CompleteQuestFromReplyAsync(session, questNpcId, elegidaAhora, objective);
+                        await CompleteQuestFromReplyAsync(session, shared!, objective);
                 othersDone = true;
             }
             if (elegidaAhora != null && elegidaAhora.Completes != 0 && elegidaAhora.StartsQuest == 0 && !sinPagar)
             {
                 if (elegidaAhora.Ends && elegidaAhora.TeleportsTo == 0 && elegidaAhora.TeleportPassage == 0)
                     completesAfterClosing = elegidaAhora.Completes;
-                else if (await CompleteQuestFromReplyAsync(session, questNpcId, elegidaAhora, elegidaAhora.Completes, giveFromReply: true))
+                else if (await CompleteQuestFromReplyAsync(session, shared!, elegidaAhora.Completes, giveFromReply: true))
                 {
                     await GiveFromReplyAsync(session, elegidaAhora);
                     // And whoever comes in as it is said (Abel Hoz at the bank).
@@ -2322,13 +2325,13 @@ namespace Jondo.Unity.Server.Handlers
 
             if (completesAfterClosing == 0)
                 foreach (int objective in behindIt)
-                    await CompleteQuestFromReplyAsync(session, questNpcId, elegidaAhora!, objective);
+                    await CompleteQuestFromReplyAsync(session, shared!, objective);
 
             // The other objectives the reply does, all at once: Vey Gana's four slobbers.
             if (elegidaAhora != null && elegidaAhora.CompletesAll.Count > 0 && elegidaAhora.StartsQuest == 0 && !sinPagar && !othersDone)
             {
                 foreach (int objective in elegidaAhora.CompletesAll)
-                    await CompleteQuestFromReplyAsync(session, questNpcId, elegidaAhora, objective);
+                    await CompleteQuestFromReplyAsync(session, shared!, objective);
             }
 
             // The alteration the reply puts on: Max Ymillán's «Supercaptura» for a medium soul stone.
@@ -2406,7 +2409,7 @@ namespace Jondo.Unity.Server.Handlers
                 if (closesHere) startsAfterClosing = elegidaAhora.StartsQuest;
                 else
                 {
-                    await StartQuestFromReplyAsync(session, questNpcId, elegidaAhora);
+                    await StartQuestFromReplyAsync(session, shared!);
                     if (takesAfterStart) await TakeFromReplyAsync(session, elegidaAhora);
                 }
             }
@@ -2420,8 +2423,12 @@ namespace Jondo.Unity.Server.Handlers
             // «Recoger el material», which hands the telekametro): the binding closes it first, and
             // the gift must not be lost for it.
             var closedByReply = await Managers.Quests.OnReplyChosenAsync(session, reply,
-                () => elegidaAhora == null ? Quests.CanShareNpc(questNpcId) : CanShareQuestReply(questNpcId, elegidaAhora),
-                questNpcId);
+                () => shared == null ? Quests.CanShareNpc(questNpcId) : shared.Follows(SessionContext.Current),
+                questNpcId, shared);
+
+            // What he has given or kept with no objective of its own, for the companions this talk has moved on.
+            if (shared != null && !sinPagar && elegidaAhora is { Completes: 0, StartsQuest: 0 } && SharesTheRest(elegidaAhora))
+                await shared.ShareTheRestAsync();
 
             // And does this NPC guard a dungeon's door? If he goes in, the conversation has ended in a
             // map change and there is nothing more to tell him.
@@ -2566,10 +2573,14 @@ namespace Jondo.Unity.Server.Handlers
                 if (seller != null) await OpenShopAsync(session, seller);
             }
 
+            // Done by the objective's own binding, above: what comes with it goes to them too.
+            if (completesAfterClosing != 0 && closedByReply.Contains(completesAfterClosing))
+                await shared!.ShareTheRestAsync();
+
             bool gaveAfterClosing = false;
             if (completesAfterClosing != 0
                 && (closedByReply.Contains(completesAfterClosing)
-                    || await CompleteQuestFromReplyAsync(session, questNpcId, elegidaAhora!, completesAfterClosing, giveFromReply: true)))
+                    || await CompleteQuestFromReplyAsync(session, shared!, completesAfterClosing, giveFromReply: true)))
             {
                 await GiveFromReplyAsync(session, elegidaAhora);
                 gaveAfterClosing = true;
@@ -2579,7 +2590,7 @@ namespace Jondo.Unity.Server.Handlers
             }
             if (completesAfterClosing != 0)
                 foreach (int objective in behindIt)
-                    await CompleteQuestFromReplyAsync(session, questNpcId, elegidaAhora!, objective);
+                    await CompleteQuestFromReplyAsync(session, shared!, objective);
 
             // «Lire le parchemin.»: what he hands over to be read, once the window is shut.
             if (elegidaAhora != null && elegidaAhora.Document != 0)
@@ -2587,7 +2598,7 @@ namespace Jondo.Unity.Server.Handlers
 
             if (startsAfterClosing != 0)
             {
-                await StartQuestFromReplyAsync(session, questNpcId, elegidaAhora!);
+                await StartQuestFromReplyAsync(session, shared!);
                 if (takesAfterStart) await TakeFromReplyAsync(session, elegidaAhora!);
                 return;
             }
@@ -2596,6 +2607,8 @@ namespace Jondo.Unity.Server.Handlers
             if (elegidaAhora != null && elegidaAhora.ThenNpc != 0)
             {
                 await ComesInAndSpeaksAsync(session, elegidaAhora.ThenNpc, elegidaAhora.ThenLine);
+                // The same talk goes on, with the companions it had moved on.
+                session.State.TalkFollowing = shared!.Talk;
                 return;
             }
 
