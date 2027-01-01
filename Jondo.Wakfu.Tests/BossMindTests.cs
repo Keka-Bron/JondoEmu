@@ -9,6 +9,125 @@ namespace Jondo.Wakfu.Tests;
 
 public sealed class BossMindTests
 {
+    [Fact]
+    public void Flexington_hits_three_lanes_and_cannot_deploy_into_a_narrow_corridor()
+    {
+        if (MapTests.Client is not { } folder) return;
+        var kinds = Monster.All(folder);
+        var origin = new Place(1373, 0, 0, 0);
+        var spells = new FightSpells(new SpellBook(folder), kinds);
+        var player = new Challenger(1, ActorKind.Player, 1, 230, origin) { Health = 5000000 };
+        var monster = spells.Of(kinds[5400], 238, -1, origin);
+        var (dx, dy) = EffectArea.Step(1);
+        var arena = new Arena(origin, null, shut: (x, y) => x * dx + y * dy < -2 && x * dy != y * dx);
+        var fight = new Fight(1, arena, [.. Enumerable.Range(1, 6).Select(id => player with { Id = id })],
+            [monster], new HandClock(), _ => Task.CompletedTask) { Lots = new Random(4) };
+        var boss = fight.Fighters.Single(f => f.Who.Breed == 5400);
+        boss.Cell = new Cell(0, 0, 0);
+        boss.Direction = 1;
+        for (int i = -2; i <= 2; i++)
+            fight.Fighters[i + 2].Cell = new Cell(3 * dx - i * dy, 3 * dy + i * dx, 0);
+        var far = fight.Fighters[5];
+        far.Cell = new Cell(-7 * dx, -7 * dy, 0);
+        Assert.Equal(far.Cell, arena.At(far.Cell.X, far.Cell.Y));
+        for (int i = 0; i < 4; i++) fight.NewRound();
+        boss.StartTurn();
+        boss.ActionPoints = boss.MovementPoints = 0;
+        MonsterMind.Play(fight, boss);
+        Assert.Equal(1, boss.CastsBy(4).ThisTurn.GetValueOrDefault(7683));
+        Assert.False(boss.CastsBy(4).LastRound.ContainsKey(7638));
+        Assert.Equal(new Cell(0, 0, 0), boss.Cell);
+        for (int i = 0; i < 6; i++)
+            Assert.Equal(i is >= 1 and <= 3, fight.Fighters[i].Health < fight.Fighters[i].MostHealth);
+    }
+
+    [Theory]
+    [InlineData(3, false)]
+    [InlineData(4, true)]
+    [InlineData(5, false)]
+    [InlineData(6, true)]
+    public void Flexington_can_deploy_to_a_distant_summon_only_on_scheduled_turns(int round, bool deploys)
+    {
+        if (MapTests.Client is not { } folder) return;
+        var kinds = Monster.All(folder);
+        var origin = new Place(1373, 0, 0, 0);
+        var spells = new FightSpells(new SpellBook(folder), kinds);
+        var player = new Challenger(1, ActorKind.Player, 1, 230, origin) { Health = 5000000 };
+        var monster = spells.Of(kinds[5400], 238, -1, origin);
+        var fight = new Fight(1, new Arena(origin, null), [player], [monster], new HandClock(), _ => Task.CompletedTask)
+            { Lots = new Random(round) };
+        var boss = fight.Fighters[1];
+        var owner = fight.Fighters[0];
+        boss.Cell = new Cell(0, 0, 0);
+        boss.Direction = 1;
+        owner.Cell = new Cell(3, 0, 0);
+        var helper = new Challenger(0, ActorKind.Monster, 18, 230, origin) { Health = 5000000 };
+        var summon = Assert.IsType<Fighter>(fight.Summon(owner, Does(EffectAction.Summon, EffectTargets.InArea, 18),
+            helper, new Cell(-6, 0, 0), owner.Team, null));
+        for (int i = 0; i < round; i++) fight.NewRound();
+        boss.StartTurn();
+        Assert.True(boss.ActionPoints > 0);
+        MonsterMind.Play(fight, boss);
+        var casts = boss.CastsBy(round);
+        Assert.Equal(1, casts.ThisTurn.GetValueOrDefault(7683));
+        Assert.Equal(deploys, casts.LastRound.ContainsKey(7638));
+        if (deploys) Assert.True(summon.Health < summon.MostHealth);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(3)]
+    [InlineData(5)]
+    [InlineData(7)]
+    public void Flexington_opens_in_his_existing_direction_at_every_stasis(int direction)
+    {
+        if (MapTests.Client is not { } folder) return;
+        var dungeon = Dungeon.All(folder)[188];
+        var kinds = Monster.All(folder);
+        var room = Assert.Single(new Dungeons(folder, new WorldMaps(folder), kinds, new WakfuSettings().ContentFolder)
+            .AreasOf(dungeon.World), area => area.Boss == 5400);
+        var origin = new Place(dungeon.World, 0, 0, 0);
+        var group = new MonsterGroup(-1, room, [new WorldMonster(-2, kinds[5400], kinds[5400].MinLevel, origin)]);
+        var challengers = Challengers.From(folder);
+        var player = new Challenger(1, ActorKind.Player, 1, 230, origin) { Health = 50000000 };
+        for (int level = 1; level <= Stasis.Highest; level++)
+        {
+            var run = Assert.IsType<DungeonRun>(DungeonRun.Into(dungeon, level, false));
+            var fight = new Fight(1, new Arena(origin, null), [player, player with { Id = 2 }],
+                challengers.Of(group, run), new HandClock(), _ => Task.CompletedTask)
+                { Against = group, DungeonRun = run, Being = challengers.BeingIn, Lots = new Random(level) };
+            var boss = fight.Fighters.Single(f => f.Who.Breed == 5400);
+            var (dx, dy) = EffectArea.Step(direction);
+            var front = fight.Fighters[0];
+            var behind = fight.Fighters[1];
+            front.Cell = new Cell(3 * dx, 3 * dy, 0);
+            behind.Cell = new Cell(-6 * dx, -6 * dy, 0);
+            for (int round = 1; round <= 6; round++)
+            {
+                fight.NewRound();
+                boss.StartTurn();
+                // Reset the starting geometry to isolate timing and target selection.
+                boss.Cell = new Cell(0, 0, 0);
+                boss.Direction = direction;
+                boss.ActionPoints = boss.MovementPoints = 0;
+                long before = front.Health, rear = behind.Health;
+                MonsterMind.Play(fight, boss);
+                Assert.Equal(1, boss.CastsBy(fight.Round).ThisTurn.GetValueOrDefault(7683));
+                Assert.True(front.Health < before, $"S{level} T{round} {before} -> {front.Health}");
+                if (round is 4 or 6)
+                {
+                    Assert.True(behind.Health < rear, $"S{level} T{round} {boss.Cell} {rear} -> {behind.Health}");
+                    Assert.InRange(Arena.Distance(boss.Cell, behind.Cell), 2, 3);
+                }
+                else
+                {
+                    Assert.Equal(rear, behind.Health);
+                    Assert.Equal(new Cell(0, 0, 0), boss.Cell);
+                }
+            }
+        }
+    }
+
     [Theory]
     [InlineData(2, false, false)]
     [InlineData(1, true, false)]

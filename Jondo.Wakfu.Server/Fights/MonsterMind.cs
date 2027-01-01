@@ -98,6 +98,23 @@ public static class MonsterMind
             PlayBall(fight, self, ball);
             return;
         }
+        // Flexington fires down the three lanes he was facing before choosing a target.
+        if (self.Who is { Kind: ActorKind.Monster, Breed: 5400 } && self.Summoner is null)
+        {
+            if (self.Castable.FirstOrDefault(s => s.Id == 7683) is { } cannon)
+                fight.Cast(self, cannon, self.Cell);
+            // Deployment targets a free cell beside the farthest opponent, including summons.
+            if (self.Present && !fight.Over && fight.Round >= 4 && fight.Round % 2 == 0
+                && self.Castable.FirstOrDefault(s => s.Id == 7638) is { } deploy
+                && fight.Fighters.Where(f => f.Team != self.Team && f.Present && f.Visible && f.CarriedBy is null)
+                    .MaxBy(self.DistanceTo) is { } farthest)
+            {
+                foreach (var cell in fight.Arena.Nearest(farthest.Cell))
+                    if (Arena.Distance(cell, farthest.Cell, farthest.Radius) <= 3
+                        && fight.HasRoom(self, cell) && fight.Cast(self, deploy, cell))
+                        break;
+            }
+        }
         // The vault glob has three vulnerable turns. Its own spell criterion
         // checks the shell's counter, so no separate AI timer is needed.
         if (self.Who is { Kind: ActorKind.Monster, Breed: 3170 }
@@ -299,6 +316,8 @@ public static class MonsterMind
         Cell Aim(Fighter other) => fight.NearestOf(other, self.Cell);
         foreach (FightSpell known in self.Castable)
         {
+            if (known.Id == 7638 && self.Who is { Kind: ActorKind.Monster, Breed: 5400 } && self.Summoner is null)
+                continue;
             if (known.Others.Count == 0 && (!Limited(known) || known.PerTarget == 0 && !self.HasLeft(known, self.Cell)))
                 continue;
             // A group on the caster can strike its neighbours. Its centre stays on
