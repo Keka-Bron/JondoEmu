@@ -179,6 +179,31 @@ public static class MonsterMind
                     && WalkTo(fight, self, next))
                     continue;
             }
+            // The Shin Larva advances even when both spit spells are in range.
+            // Its 3x3 body hits the outer ring, including the four diagonal corners.
+            if (self.Who is { Kind: ActorKind.Monster, Breed: 2157 } && self.Summoner is null && !away
+                && self.Castable.FirstOrDefault(s => s.Id == 3099) is { } stomp)
+            {
+                var run = new SpellRun(fight, stomp);
+                int Hits(Cell at) => run.NetTargets(self, at, stomp.Effects);
+                if (Hits(self.Cell) > 0)
+                {
+                    if (fight.Cast(self, stomp, self.Cell))
+                    {
+                        left--;
+                        continue;
+                    }
+                }
+                else if (!moved && self.MovementPoints > 0 && !self.Has(FightProperty.DoesNotMove))
+                {
+                    moved = true;
+                    int Distance(Cell at) => enemies.Min(e => Arena.Distance(at, e.Cell, self.Radius + e.Radius));
+                    var step = Reachable(fight, self, careful: true)
+                        .MaxBy(s => (Hits(s.Cell), -Distance(s.Cell), s.Action, s.Movement));
+                    if (step?.Previous != null && WalkTo(fight, self, step))
+                        continue;
+                }
+            }
             var options = new Approaches();
             if (away && !moved && Farther(fight, self, enemies))
                 (moved, options) = (true, new Approaches());
