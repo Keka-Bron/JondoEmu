@@ -413,13 +413,23 @@ public sealed partial class Fight
 
     private void Shove(Fighter from, Fighter who, int way, int cells, SpellEffect effect) => Shove(from, who, way, cells, effect, null, false, out _);
 
-    /// <summary>Brings somebody near a cell: so many cells, always the same way, and no farther than the cell.</summary>
+    /// <summary>
+    /// Brings somebody near a cell: so many cells, always the same way, no farther than the cell and never past who is in the way. Who is held
+    /// on its place stays there, and who cannot come nearer to anything (fbF.fRW of the client).
+    /// </summary>
     internal bool Approach(Fighter who, Cell cell, int? cells, SpellEffect effect)
     {
         Cell before = who.Cell;
-        if (who.Cell != cell)
+        if (who.Cell == cell)
+            return false;
+        if (!who.Has(FightProperty.Rooted) && !who.Has(FightProperty.CannotComeNearer) && (!who.Has(FightProperty.Stabilized) || effect.Has(EffectMark.MovesAnybody)))
             Slide(who, who, effect, cells ?? Arena.Distance(who.Cell, cell), Towards(who.Cell, cell), cell);
-        return who.Cell != before;
+        if (who.Cell != before)
+            return true;
+        // The script of a charge walks it up to the target before this, whoever is on that cell: it has to be told that it is where it was.
+        if (who.Present && !Over)
+            Tell(Of(who, who, effect, 0) with { Path = [before] });
+        return false;
     }
 
     /// <summary>Moves somebody cell by cell; it gives back how many were left when something was in the way.</summary>
