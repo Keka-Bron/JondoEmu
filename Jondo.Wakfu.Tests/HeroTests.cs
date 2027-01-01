@@ -1266,7 +1266,8 @@ public sealed partial class HeroTests : IAsyncLifetime
             Assert.Equal(FollowerAnswer.Ok, (await client.WaitForAsync("FollowerAnswer")).Byte());
             byte[] id = new WireWriter().Long(hero).ToArray();
             string[] told = [.. client.Heard.Skip(before).Where(each => each.Name is "PartyUpdate" or "HeroInformation" && each.Body.AsSpan().IndexOf(id) >= 0).Select(each => each.Name)];
-            Assert.Equal(["PartyUpdate", "HeroInformation", "PartyUpdate"], told);
+            // The news of a party go out by the clock, and may fall beside either of the two.
+            Assert.Equal(["PartyUpdate", "HeroInformation", "PartyUpdate"], told.Where((name, at) => at == 0 || told[at - 1] != name));
         }
 
         Assert.Equal(["Reselda", "Tilvena"], _server.HeroesOf(Of(Player)).Select(each => each.Name));

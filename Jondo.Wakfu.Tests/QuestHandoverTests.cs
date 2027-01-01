@@ -203,6 +203,55 @@ public sealed class QuestHandoverTests
         Assert.True(free.Length == 0, string.Join("\n", free));
     }
 
+    private static HashSet<int> Named(string criterion, string question, bool so) =>
+        [.. System.Text.RegularExpressions.Regex.Matches(criterion, $@"(not\s+|!\s*)?{question}\((\d+)\)").Where(each => each.Groups[1].Success != so).Select(each => int.Parse(each.Groups[2].Value))];
+
+    /// <summary>What a reply leads to may not be said before a goal that comes after its own: Patwick's went on to the priestess of two goals later.</summary>
+    [Fact]
+    public void No_reply_leads_to_the_words_of_a_later_goal()
+    {
+        if (StoryBook.Shipped is not { } story)
+            return;
+        const string done = "IsAchievementObjectiveComplete";
+        HashSet<int> Before(int goal, HashSet<int> seen)
+        {
+            foreach (int each in Named(story.Quests.Goals.GetValueOrDefault(goal)?.Before ?? "", done, so: true))
+                if (seen.Add(each))
+                    Before(each, seen);
+            return seen;
+        }
+
+        string[] wrong = [.. from reply in story.Dialogs.Values.SelectMany(dialog => dialog.Replies).DistinctBy(reply => reply.Id)
+                             where story.Dialogs.ContainsKey(story.People.Replies.GetValueOrDefault(reply.Id))
+                             let page = story.Dialogs[story.People.Replies[reply.Id]]
+                             let open = Named(reply.Criterion, done, so: false).Append(story.Quests.Content.Ends.GetValueOrDefault(reply.Id)).ToHashSet()
+                             from goal in Named(page.When, done, so: true)
+                             where Before(goal, []).Overlaps(open)
+                             select $"reply {reply.Id} leads to {page.Id}, which waits for goal {goal}"];
+        Assert.True(wrong.Length == 0, string.Join("\n", wrong));
+    }
+
+    /// <summary>Where the client has somebody begin to speak of a quest, nobody of ours begins further on: of four talks of Wabbit Island only the last page was seen.</summary>
+    [Fact]
+    public void Nobody_begins_a_talk_of_a_quest_at_its_end()
+    {
+        if (StoryBook.Shipped is not { } story)
+            return;
+        HashSet<int> opened = [.. story.People.Npcs.SelectMany(story.OpeningsOf).Select(each => each.Dialog), .. story.Routes.Select(route => route.Leaf.Dialog)];
+        HashSet<int> followed = [.. story.People.Replies.Values];
+        List<string> wrong = [];
+        foreach (var first in story.Dialogs.Values.Where(each => each.When.Contains("IsAchievementRunning", StringComparison.Ordinal) && !opened.Contains(each.Id) && !followed.Contains(each.Id)))
+        {
+            HashSet<int> seen = [first.Id];
+            for (Queue<int> next = new([first.Id]); next.TryDequeue(out int page);)
+                foreach (int after in story.Dialogs[page].Replies.Select(reply => story.People.Replies.GetValueOrDefault(reply.Id)).Where(story.Dialogs.ContainsKey).Where(seen.Add))
+                    next.Enqueue(after);
+            wrong.AddRange(seen.Where(opened.Contains).Select(page => $"somebody begins with {page}, and the client with {first.Id}"));
+        }
+
+        Assert.True(wrong.Count == 0, string.Join("\n", wrong));
+    }
+
     /// <summary>Kali says no to the eye of any Badgerox, wants the left one of their chief, and it is the last thing to give her.</summary>
     [Fact]
     public void Kali_takes_only_the_left_eye_and_only_at_the_end()
