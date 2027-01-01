@@ -22,6 +22,10 @@ public static class Loot
         && (!drop.Only.HasFlag(DropPlace.OutOfRifts) || !rift)
         && (!drop.Only.HasFlag(DropPlace.Competitive) || run is { Competitive: true });
 
+    /// <summary>What a kind leaves in a fight: whoever a stone has brought has only the prizes of it, as the scenes of the client show them.</summary>
+    internal static Monster As(Monster kind, IReadOnlyList<Guest>? guests) => guests?.FirstOrDefault(guest => guest.Kind == kind.Id) is { Barred.Count: > 0 } guest
+        ? kind with { Drops = [.. kind.Drops.Where(drop => !guest.Barred.Contains(drop.Item))] } : kind;
+
     /// <summary>Each thing by its own luck, better by a hundredth for each point of prospecting.</summary>
     /// <param name="gain">What the place makes of the luck, in hundredths.</param>
     /// <param name="shared">How the tries that are for all of a side are shared; without it all are for this one.</param>

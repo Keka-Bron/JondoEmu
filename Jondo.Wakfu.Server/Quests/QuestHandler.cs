@@ -486,7 +486,7 @@ public sealed partial class QuestHandler(
         && (how.AtLevel == 0 || (fight.Levels is { } levels
             ? levels.TryGetValue(who.Character.Id, out int played) && played <= how.AtLevel
             : (who.Builds?.Current.LevelAt(who.Level) ?? who.Level) <= how.AtLevel))
-        && (client.Run?.Stele?.Trials.Count ?? 0) >= how.Steles && (!how.AllAlive || fight.AllAlive)
+        && (client.Run?.Stele?.Trials.Count ?? 0) >= how.Steles && (how.Guest.Count == 0 || fight.Guests?.Any(guest => how.Guest.Contains(guest.Kind)) == true) && (!how.AllAlive || fight.AllAlive)
         && (how.Minutes == 0 || fight.Lasted < TimeSpan.FromMinutes(how.Minutes)) && (how.Turns == 0 || fight.Rounds < how.Turns);
 
     public Task MergedAsync(WakfuConnection client, int item) => DoAsync(client, book => book.ByMerge[item].Select(goal => (goal, 1)));

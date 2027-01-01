@@ -208,24 +208,89 @@ public sealed class MonsterGroups : IAsyncDisposable
     /// <summary>Whether somebody is in a fight: its client shows nobody else then, and nobody walks for it alone.</summary>
     internal Func<WakfuConnection, bool> IsFighting { get; init; } = _ => false;
     private bool MaySee(WakfuConnection client, MonsterGroup group) =>
-        (_fought.GetValueOrDefault(client) is not { } fought || (fought != group && fought != group.BodiesOf))
+        (_fought.GetValueOrDefault(client) is not { } fought || (fought != group && fought != group.BodiesOf && fought != group.StoodFor))
         && (!group.Area.Staged || Holds(client, group.Area.When));
 
     /// <summary>The fight ended without beating it: it is back where it was.</summary>
-    public Task FreeAsync(MonsterGroup group)
+    public async Task FreeAsync(MonsterGroup group)
+    {
+        List<(WakfuConnection, IToClient)> news = [];
+        bool leaves;
+        lock (_gate)
+        {
+            if (!group.Fighting)
+                return;
+            group.Fighting = false;
+            leaves = group.Leaves;
+            if (!leaves)
+                Show(group, news);
+        }
+
+        if (leaves)
+        {
+            await BeatenAsync(group);
+            return;
+        }
+
+        await Population.TellAsync(news);
+        await Freed(group);
+    }
+
+    /// <summary>Told of each group that has won its fight.</summary>
+    internal Func<MonsterGroup, Task> Freed { get; set; } = _ => Task.CompletedTask;
+
+    /// <summary>The group of the boss of a copy of a dungeon; null once it has been beaten.</summary>
+    internal MonsterGroup? OfBoss(Place place)
+    {
+        lock (_gate)
+            return _groups.FirstOrDefault(group => group is { BodiesOf: null, Area: { Boss: not 0, Dungeon: > 0, Passing: false } } && group.Middle.IsWith(place));
+    }
+
+    /// <summary>Somebody comes to a group in the place of one of its own; null when it cannot be, as in a fight.</summary>
+    internal async Task<MonsterGroup?> ReplaceAsync(MonsterGroup group, int which, int kind, Guest guest)
+    {
+        List<(WakfuConnection, IToClient)> news = [];
+        MonsterGroup now;
+        lock (_gate)
+        {
+            if (group.Fighting || which < 0 || which >= group.Monsters.Count || _kinds.GetValueOrDefault(kind) is not { } comes || !_groups.Contains(group))
+                return null;
+            WorldMonster goes = group.Monsters[which];
+            int highest = Math.Max(comes.MinLevel, group.Area.MaxLevel > 0 ? Math.Min(comes.MaxLevel, group.Area.MaxLevel) : comes.MaxLevel);
+            var own = new WorldMonster(--_lastId, comes, _dice.Next(comes.MinLevel, highest + 1), goes.Home) { Direction = goes.Direction, Place = goes.Place };
+            now = new MonsterGroup(--_lastId, group.Area, [.. group.Monsters.Select((monster, at) => at == which ? own : monster)]) { Guests = [.. group.Guests, guest], Ordeal = group.Ordeal };
+            Change(group, now, news);
+        }
+
+        await Population.TellAsync(news);
+        return now;
+    }
+
+    /// <summary>A group is as it was before somebody came to it.</summary>
+    internal async Task PutBackAsync(MonsterGroup group, MonsterGroup before)
     {
         List<(WakfuConnection, IToClient)> news = [];
         lock (_gate)
         {
-            if (!group.Fighting)
-                return Task.CompletedTask;
-            group.Fighting = false;
-            if (group.Leaves)
-                return BeatenAsync(group);
-            Show(group, news);
+            if (group.Fighting || !_groups.Contains(group))
+                return;
+            before.StoodFor = group;
+            Change(group, before, news);
         }
 
-        return Population.TellAsync(news);
+        await Population.TellAsync(news);
+    }
+
+    private void Change(MonsterGroup group, MonsterGroup now, List<(WakfuConnection, IToClient)> news)
+    {
+        _groups.Remove(group);
+        Hide(group, news);
+        foreach (WorldMonster monster in group.Monsters)
+            _byActor.Remove(monster.Id);
+        _groups.Add(now);
+        foreach (WorldMonster monster in now.Monsters)
+            _byActor[monster.Id] = now;
+        Show(now, news);
     }
 
     /// <summary>All those that are free within so many cells are gone at once, for nothing.</summary>

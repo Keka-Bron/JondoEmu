@@ -1,7 +1,9 @@
 using Jondo.Wakfu.Protocol.Messages;
 using Jondo.Wakfu.Protocol.Wire;
+using Jondo.Wakfu.Server;
 using Jondo.Wakfu.Server.Data;
 using Jondo.Wakfu.Server.Fights;
+using Jondo.Wakfu.Server.Quests;
 using Jondo.Wakfu.Server.World;
 
 namespace Jondo.Wakfu.Tests;
@@ -63,8 +65,12 @@ internal sealed partial class StoryPlayer
     /// <param name="world">Where to look first, or where it has to be when nobody is asked for; 0 is anywhere.</param>
     /// <param name="dungeon">Of which it has to be the boss.</param>
     /// <param name="lands">In which territories it has to live; none is any.</param>
-    private async Task<bool> HuntAsync(IReadOnlyList<int>? kinds, long world, string why, int dungeon = 0, IReadOnlyList<int>? lands = null)
+    private async Task<bool> HuntAsync(IReadOnlyList<int>? kinds, long world, string why, int dungeon = 0, IReadOnlyList<int>? lands = null, IReadOnlyList<int>? guests = null)
     {
+        InterventionStone? stone = guests is not { Count: > 0 } ? null : Interventions.Load(new WakfuSettings().ContentFolder).Stones
+            .First(each => guests.Contains(each.Boss) && (dungeon == GoalContent.AnyDungeon || _server.Server.Parts.Population.Monsters!.Dungeons!.Of(each.World)!.Id == dungeon));
+        if (stone is not null)
+            dungeon = _server.Server.Parts.Population.Monsters!.Dungeons!.Of(stone.World)!.Id;
         MonsterGroups monsters = _server.Server.Parts.Population.Monsters!;
         bool Lives(Place home) => lands is not { Count: > 0 } || monsters.Territories!.At(home) is { } land && lands.Contains(land.Zone);
         bool Wanted(MonsterGroup group) => Lives(group.Monsters[0].Home) && (kinds is null || group.Monsters.Any(monster => kinds.Contains(monster.Kind.Id))) && (dungeon == 0 || group.Area.Boss != 0 && group.Area.Dungeon == dungeon);
@@ -92,6 +98,8 @@ internal sealed partial class StoryPlayer
             if (Dungeons.StoryMaps.Contains(area.World) && kinds is not null)
                 foreach (MonsterGroup before in monsters.With(Here).Where(group => group.Area is { Passing: false } own && own.Room < area.Room).OrderBy(group => group.Area.Room).ToList())
                     await AttackAsync(before);
+            if (stone is not null)
+                await CallAsync(stone);
             List<MonsterGroup> groups = [.. monsters.With(Here).Where(Wanted).OrderBy(group => group.Area.Room).Take(4)];
             Task<IReadOnlyList<MonsterGroup>> BringAsync() => monsters.BringAsync(area with
             {
@@ -109,6 +117,16 @@ internal sealed partial class StoryPlayer
         }
 
         return false;
+    }
+
+    /// <summary>Uses the stone of intervention of the dungeon it is in, with its key, in the competitive mode.</summary>
+    private async Task CallAsync(InterventionStone stone)
+    {
+        WorldElement element = _server.Server.Parts.Scenery.Elements!.Of(stone.World)[stone.Element];
+        ActivableAction use = Activable.All(MapTests.Client!)[int.Parse(element.Parameter)].Actions[1];
+        _me.Run = new DungeonRun(_server.Server.Parts.Population.Monsters!.Dungeons!.Of(stone.World)!, Stasis.Normal, Competitive: true);
+        await _server.Server.Items.GiveAsync(_me, use.Item, use.Quantity);
+        await _server.Server.Interventions.UseAsync(_me, element, use.Id);
     }
 
     private async Task<bool> AttackAsync(MonsterGroup group)

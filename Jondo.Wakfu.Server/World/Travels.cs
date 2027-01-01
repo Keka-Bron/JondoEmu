@@ -149,6 +149,9 @@ public sealed partial class Travels(WorldEntry worlds, WalkHandler walks, Scener
     public Func<WakfuConnection, bool> Fighting { get; set; } = _ => false;
     public Func<WakfuConnection, bool> Leads { get; set; } = _ => true;
 
+    /// <summary>Told when a copy of a dungeon is harder or easier than it was.</summary>
+    public Func<Place, Task> StasisChanged { get; set; } = _ => Task.CompletedTask;
+
     /// <summary>A dungeon is as hard for all those of a party that are in it.</summary>
     private async Task MakeHarderAsync(WakfuConnection client, WireReader body)
     {
@@ -161,7 +164,10 @@ public sealed partial class Travels(WorldEntry worlds, WalkHandler walks, Scener
             return;
         foreach (var each in group)
             each.ChangeRun(own => own.Dungeon.Id == run.Dungeon.Id ? own.Changed(stasis) : null);
+        bool changed = client.Run?.Level != run.Level;
         await Population.TellAsync(group.Where(each => each is { Character: not null, Run: not null }).Select(each => (each, (IToClient)new DungeonDifficulty(each.Character!.Id, each.Run!.Sheet))));
+        if (changed)
+            await StasisChanged(character.Place);
     }
 
     private Task TravelAsync(WakfuConnection client, WireReader body)

@@ -13,6 +13,9 @@ public readonly record struct FightFacts(int Rounds, TimeSpan Lasted, bool AllAl
     internal IReadOnlyList<int>? Beaten { get; init; }
     internal int Boss { get; init; }
 
+    /// <summary>Who had been brought to it by a stone.</summary>
+    internal IReadOnlyList<World.Guest>? Guests { get; init; }
+
     internal int? GuildKillsOf(long character) => Levels is null ? null
         : Levels.TryGetValue(character, out int level) ? (Beaten ?? []).Count(each => Within(level, each, 35)) : 0;
 
@@ -53,6 +56,9 @@ public sealed record GoalContent
 
     /// <summary>How the fight has to go: with so many of the boss's steles, in less than so many minutes or turns, and with nobody down.</summary>
     public int Steles { get; init; }
+
+    /// <summary>And with one of these brought to it by the stone of intervention of the dungeon.</summary>
+    public IReadOnlyList<int> Guest { get; init; } = [];
     public int Minutes { get; init; }
     public int Turns { get; init; }
     public bool AllAlive { get; init; }

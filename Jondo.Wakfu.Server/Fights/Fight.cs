@@ -114,12 +114,27 @@ public sealed partial class Fight
         }
         if (!startsInPlace && puzzle is null && !_drawn && placement is { FirstMonster: > 0 })
             PlaceDefenders(placement);
+        if (!startsInPlace && puzzle is null && !_drawn && placement is { Guest: > 0, Meddler: { } its })
+            PlaceGuest(placement.Guest, its);
         foreach (Fighter fighter in _fighters)
             fighter.Direction = Towards(fighter.Cell, _drawn ? _fighters.Where(each => each.Team != fighter.Team).MinBy(each => Arena.Distance(each.Cell, fighter.Cell))!.Cell : fighter.Team == 0 ? second : first);
     }
 
     /// <summary>Who always stands in the same cell of those drawn for its side, and the number by which that one is drawn too.</summary>
     private readonly (int Breed, IReadOnlyList<Cell> Cells, int Lot)? _itsOwn;
+
+    /// <summary>Whoever a stone has brought takes the cell told for it; if somebody had it, they change places.</summary>
+    private void PlaceGuest(int breed, (int X, int Y) cell)
+    {
+        if (_fighters.FirstOrDefault(each => each.Team == 1 && each.Who.Kind == ActorKind.Monster && each.Who.Breed == breed) is not { Radius: 0 } guest || Arena.At(cell.X, cell.Y) is not { } own)
+            return;
+        Fighter? there = StandingAt(own);
+        if (there == guest || there is { Radius: > 0 })
+            return;
+        if (there is not null)
+            there.Cell = guest.Cell;
+        guest.Cell = own;
+    }
 
     // Preserve the initiative order and only reshuffle cells in this authored room.
     private void PlaceDefenders(Placement placement)

@@ -69,6 +69,12 @@ public sealed class MonsterGroup(long id, MonsterArea area, IReadOnlyList<WorldM
     /// <summary>How the fight against it is won besides leaving nobody.</summary>
     public Fights.Ordeal Ordeal { get; set; }
 
+    /// <summary>Who has come to it by the stones of its dungeon.</summary>
+    public IReadOnlyList<Guest> Guests { get; internal set; } = [];
+
+    /// <summary>The one that stood here with somebody more until its fight was lost: whoever is still in that fight does not see both.</summary>
+    internal MonsterGroup? StoodFor { get; set; }
+
     internal MonsterArea Area { get; } = area;
     internal HashSet<WakfuConnection> Watchers { get; } = [];
     internal Place Middle => Monsters[0].Home;

@@ -80,7 +80,7 @@ public sealed class Challengers(
     /// <param name="run">The dungeon the fight is in, which makes them harder or easier.</param>
     public IReadOnlyList<Challenger> Of(MonsterGroup group, DungeonRun? run = null) =>
     [
-        .. group.Monsters.Select(Of).Select(each => group.Health > 0 ? each with { Health = group.Health } : each).Select(each => run is null ? each : each with
+        .. group.Monsters.Select(Of).Select(each => Raised(each, group.Guests)).Select(each => group.Health > 0 ? each with { Health = group.Health } : each).Select(each => run is null ? each : each with
         {
             Passives =
             [
@@ -89,6 +89,10 @@ public sealed class Challengers(
             ],
         }).Select(Hardened),
     ];
+
+    /// <summary>Whoever a stone has brought is in its own state at the level of the stone, as the scenes of the client put it: they take off the one it has and put the other on.</summary>
+    private Challenger Raised(Challenger monster, IReadOnlyList<Guest> guests) => guests.FirstOrDefault(guest => guest.Kind == monster.Breed) is { State: not 0, Level: > 1 } guest
+        ? monster with { Passives = [.. monster.Passives.Where(passive => passive.Id != -guest.State), spells.Being(guest.State, guest.Level)] } : monster;
 
     /// <summary>How strong the operator of the server wants the monsters: so many times their health and their blows.</summary>
     public Func<int> TimesStronger { get; set; } = () => 1;

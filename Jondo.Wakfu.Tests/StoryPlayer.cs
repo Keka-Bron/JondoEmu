@@ -1150,7 +1150,7 @@ internal sealed partial class StoryPlayer : IDisposable
                     _server.Store.Save(_me.Character);
                 }
 
-                if (!await HuntAsync(how.Kill.Count > 0 ? how.Kill : null, goal.Places.FirstOrDefault().World, $"goal {goal.Id}", how.Kill.Count > 0 ? 0 : how.Dungeon, how.KillTerritories) || done())
+                if (!await HuntAsync(how.Kill.Count > 0 ? how.Kill : null, goal.Places.FirstOrDefault().World, $"goal {goal.Id}", how.Kill.Count > 0 ? 0 : how.Dungeon, how.KillTerritories, how.Guest) || done())
                     break;
                 if (Log.Progress.GetValueOrDefault(goal.Id) <= had)
                 {

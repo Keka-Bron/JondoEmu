@@ -127,6 +127,12 @@ public sealed class DeviceHandler(QuestHandler quests, ItemHandler items, Travel
         return asked;
     }
 
+    /// <summary>What the client has of something that is used in a way of its own.</summary>
+    internal IReadOnlyList<ActivableAction>? RowsOf(WorldElement element) => ActionsOf(element);
+
+    /// <summary>Whether somebody may use something in that way: the client asks for it of the groups and of their steps.</summary>
+    internal bool May(WakfuConnection client, ActivableAction action) => GroupsFor(client, action).Any();
+
     private IReadOnlyList<ActivableAction>? ActionsOf(WorldElement element) =>
         int.TryParse(element.Parameter, out int id) ? _activables.GetValueOrDefault(id)?.Actions : null;
 

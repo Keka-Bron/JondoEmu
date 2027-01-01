@@ -1,0 +1,37 @@
+{
+  // The stones that add one boss more to the fight of a dungeon. From the client: where each stone is, what it asks for (stasis 2 or more, in the competitive mode), its key,
+  // which dungeon each scene is of (by its prizes, all of them in the table of that boss), what each scene shows and how many levels a stone has.
+  // These are OURS, until somebody tells how it is in the game: who goes, where the one that comes stands in the fight, and whether the key comes back. It stands where the
+  // one that goes would have been; its own cell, when it is known, is the "I" of that room in rooms.json. The other two are changed here, each in its line:
+  "givesWay": "last",        // who of the group goes for the one that comes: "first", "second" or "last", the boss never; where the scene of the client names one, the stone says it
+  "keyBack": "never",        // whether the key comes back: "never", or "lost" when the fight is lost
+  // "givesWay": who goes, by the scene. "tells": whom the scene asks for when the stone is used. "state": that of the boss, which goes up with each key where there are more levels
+  // than one. "prizes": those of each level, with their other rarities; no prize falls before its level, nor in the dungeon of another stone of the same boss.
+  // "stasisChanged" and "musicOff": the moments of the scene for when the stone goes out and for when the fight begins.
+  "stones": [
+    { "world": 1271, "element": 32301, "boss": 5155, "state": 6203, "scene": 2409, "look": 20769, "use": 20770, "stasisChanged": 20813, "prizes": [[27553, 27562, 27555, 27564, 27557, 27565], [27551, 27560, 27556, 27566], [27554, 27563, 27550, 27559, 27552, 27561]] },
+    { "world": 1270, "element": 32424, "boss": 5155, "state": 6203, "scene": 2410, "look": 20797, "use": 20798, "stasisChanged": 20814, "prizes": [[27433, 27434, 27437, 27438, 27439, 27440], [27429, 27430, 27441, 27442], [27431, 27432, 27427, 27428, 27435, 27436]] },
+    { "world": 1130, "element": 32429, "boss": 5165, "state": 6249, "scene": 2277, "look": 20832, "use": 20831, "prizes": [[27126, 27927], [27957], [27923]] },
+    { "world": 1131, "element": 32430, "boss": 5165, "state": 6249, "scene": 2281, "look": 20837, "use": 20836, "prizes": [[27126, 27927], [27958, 28890], [27924]] },
+    { "world": 1132, "element": 32431, "boss": 5165, "state": 6249, "scene": 2293, "look": 20842, "use": 20841, "prizes": [[27126, 27927], [27959], [27925]] },
+    { "world": 1133, "element": 32432, "boss": 5165, "state": 6249, "scene": 2290, "look": 20849, "use": 20848, "prizes": [[27126, 27927], [27960], [27926]] },
+    { "world": 1308, "element": 33224, "boss": 5305, "scene": 2473, "look": 21620, "use": 21619, "prizes": [[29418, 29419, 29420]] },
+    { "world": 1313, "element": 33223, "boss": 5305, "scene": 2474, "look": 21625, "use": 21624, "prizes": [[29437, 29441, 29445]] },
+    { "world": 1328, "element": 33222, "boss": 5305, "scene": 2475, "look": 21630, "use": 21629, "prizes": [[29438, 29442, 29446]] },
+    { "world": 1336, "element": 33221, "boss": 5305, "scene": 2476, "look": 21635, "use": 21634, "prizes": [[29439, 29443, 29447]] },
+    { "world": 1341, "element": 33220, "boss": 5305, "scene": 2477, "look": 21640, "use": 21639, "prizes": [[29440, 29444, 29448]] },
+    { "world": 1369, "element": 33742, "boss": 5416, "scene": 2509, "look": 22170, "use": 22169, "musicOff": 22319, "givesWay": "second", "tells": ["guest"], "prizes": [[30774, 30697, 30698]] },
+    { "world": 1372, "element": 33755, "boss": 5416, "scene": 2512, "look": 22196, "use": 22195, "musicOff": 22322, "givesWay": "first", "tells": ["guest"], "prizes": [[30774, 30699, 30700]] },
+    { "world": 1371, "element": 33754, "boss": 5417, "scene": 2511, "look": 22194, "use": 22193, "musicOff": 22323, "givesWay": "first", "tells": ["guest", "boss"], "prizes": [[30774, 30701, 30702]] },
+    { "world": 1455, "element": 35320, "boss": 5417, "scene": 2683, "look": 23686, "use": 23685, "musicOff": 23687, "givesWay": "first", "tells": ["guest", "boss"], "prizes": [[30774, 30701, 30702]] },
+    { "world": 1370, "element": 33744, "boss": 5418, "scene": 2510, "look": 22175, "use": 22174, "musicOff": 22324, "givesWay": "first", "tells": ["guest"], "prizes": [[30775, 30675, 30676, 30673, 30674, 30683, 30684]] },
+    { "world": 1373, "element": 33753, "boss": 5418, "scene": 2513, "look": 22189, "use": 22188, "musicOff": 22325, "givesWay": "first", "tells": ["guest"], "prizes": [[30775, 30679, 30680, 30695, 30696, 30677, 30678]] },
+    { "world": 1373, "element": 33804, "boss": 5378, "scene": 2513, "look": 22252, "use": 22251, "prizes": [] },
+    { "world": 1373, "element": 33805, "boss": 5384, "scene": 2513, "look": 22256, "use": 22255, "prizes": [] },
+    { "world": 1373, "element": 33806, "boss": 5390, "scene": 2513, "look": 22259, "use": 22258, "prizes": [] },
+    { "world": 301, "element": 36167, "boss": 5918, "scene": 1298, "look": 24496, "use": 24497, "givesWay": "second", "tells": ["guest"], "prizes": [[33390, 33400, 33399]] },
+    { "world": 456, "element": 36166, "boss": 5918, "scene": 1485, "look": 24498, "use": 24499, "givesWay": "second", "tells": ["guest"], "prizes": [[33391, 33403, 33404]] },
+    { "world": 963, "element": 36168, "boss": 5918, "scene": 1563, "look": 24500, "use": 24501, "givesWay": "second", "tells": ["guest"], "prizes": [[33392, 33406, 33407]] },
+    { "world": 1250, "element": 36165, "boss": 5918, "scene": 2357, "look": 24502, "use": 24503, "givesWay": "second", "tells": ["guest"], "prizes": [[33393, 33409]] }
+  ]
+}

@@ -473,6 +473,10 @@ public sealed partial class FightHandler(
             arena.Rooms = walks.Rooms;
         }
 
+        // Whoever a stone has brought has a cell of its own where somebody has told it.
+        if (group.Guests is [var guest, ..])
+            placement = placement?.WithGuest(guest.Kind);
+
         if (!monsters.Take(group))
             return;
         log($"character {character.Id} attacks {string.Join(", ", group.Monsters.Select(monster => $"{monster.Kind.Id} level {monster.Level}"))}");
@@ -832,7 +836,7 @@ public sealed partial class FightHandler(
         // Ours: the client has what each rift gives of its region, and not when. Each player that has beaten a wave draws once, as it ends.
         IEnumerable<(int Item, int Quantity)> ofTheRift = fight is { RiftBattle: { } rift, WavesBeaten: > 0 } && winner.Who.IsPlayer && LootLists.GetValueOrDefault(rift.Materials) is { } materials
             ? materials.Draw(Random.Shared) : [];
-        foreach (var (item, rolled) in Loot.Of(beaten.Select(monster => MimicLoot?.Of(monster.Kind, monster.Level, run) ?? monster.Kind), winner.Stat(FighterStat.Prospecting) + fight.Met.Prospecting + (stele?.Bonus ?? 0), Random.Shared,
+        foreach (var (item, rolled) in Loot.Of(beaten.Select(monster => Loot.As(MimicLoot?.Of(monster.Kind, monster.Level, run) ?? monster.Kind, fight.Against?.Guests)), winner.Stat(FighterStat.Prospecting) + fight.Met.Prospecting + (stele?.Bonus ?? 0), Random.Shared,
                      FightRewards.LootRate(winner, run, fight.RewardPercent) * better / 100, run, boss, fight.NextWave is not null, shared, fight.Score, item => quests.MayFall(client, owner, item)).Concat(ofThePlace).Concat(ofTheRift))
         {
             int quantity = quests.LimitDrop(client, owner, item, rolled);
@@ -1043,7 +1047,7 @@ public sealed partial class FightHandler(
 
         var facts = new FightFacts(result.Rounds, result.Lasted, fight.Fighters.All(fighter => fighter.Alive || fighter.Who.Client is null || fighter.Summoner is not null))
         {
-            Territory = group?.Monsters.FirstOrDefault() is { } first ? population.Monsters?.Territories?.At(first.Home)?.Zone ?? 0 : 0,
+            Guests = group?.Guests ?? [], Territory = group?.Monsters.FirstOrDefault() is { } first ? population.Monsters?.Territories?.At(first.Home)?.Zone ?? 0 : 0,
         };
         foreach (WakfuConnection client in players.Select(fighter => fighter.Who.Client!))
         {

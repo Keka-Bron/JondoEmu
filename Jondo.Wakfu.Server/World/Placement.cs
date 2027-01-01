@@ -15,6 +15,11 @@ public sealed record Placement(long World, int Room, bool Exact, IReadOnlyList<(
     /// <summary>Where the boss of an intervention stands when it has been called, if it is known.</summary>
     public (int X, int Y)? Meddler { get; init; }
 
+    /// <summary>Who that is in this fight; 0 when nobody has been called.</summary>
+    internal int Guest { get; init; }
+
+    internal Placement WithGuest(int breed) => Meddler is not { } own ? this : this with { Guest = breed, Monsters = Monsters.Contains(own) ? Monsters : [.. Monsters, own] };
+
     /// <summary>
     /// The same, with somebody who always stands in the same cell: that told for it, or else the one most in the middle of those of its side, which is ours. All the others
     /// begin in any of them.
