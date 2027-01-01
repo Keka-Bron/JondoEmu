@@ -63,21 +63,31 @@ if ($ruelTests.Count) {
     }
     if (3971 -notin $catalogue.Id -or !$strict.Add(3971)) { throw 'Unexpected Ruel journey' }
 } elseif (!$ReportOnly) { throw 'Missing Ruel test' }
-$chaos = 'Jondo.Wakfu.Tests.JourneyTests.Chaos_seed_requires_an_active_report_and_pays_each_hero_once'
-$chaosTests = @($results.testName | Where-Object { $_.StartsWith($chaos) })
-if ($chaosTests.Count) {
-    if ($chaosTests.Count -ne 3) { throw 'Incomplete Wikan checks' }
+$turnIns = @(
+    @{ Route='chaos'; Test='Chaos_seed_requires_an_active_report_and_pays_each_hero_once'; Level=5; X=58; Y=15; Z=4;
+       Previous=2158; Npc=3272; Quest=2159; Kamas=250; XP=577; Items=@{ Item=32788 } }
+    @{ Route='bounty'; Test='First_bounty_pays_only_after_the_verdict_and_only_once'; Level=15; X=-24; Y=2; Z=0;
+       Previous=3973; Npc=4573; Quest=3974; Kamas=3000; XP=8077; Items=@{ Title=518; Emote=20230 } }
+)
+foreach ($turnIn in $turnIns) {
+    $method = "Jondo.Wakfu.Tests.JourneyTests.$($turnIn.Test)"
+    $runs = @($results.testName | Where-Object { $_.StartsWith($method) })
+    if (!$runs.Count -and $ReportOnly) { continue }
+    if ($runs.Count -ne 3) { throw "Incomplete checks for $method" }
     foreach ($count in 0,2,3) {
-        $proof = Get-Content -Raw -LiteralPath "$folder/journey-chaos-$count.json" | ConvertFrom-Json
-        if ("Jondo.Wakfu.Tests.JourneyTests.$($proof.Test)" -ne $chaos -or $proof.Level -ne 5 -or
-            $proof.Start.World -ne 527 -or $proof.Start.X -ne 58 -or $proof.Start.Y -ne 15 -or $proof.Start.Altitude -ne 4 -or
-            $proof.Previous -ne 2158 -or $proof.Active -ne $count -or $proof.Characters -ne 3 -or
-            $proof.Npc -ne 3272 -or $proof.Quest -ne 2159 -or $proof.Item -ne 32788 -or $proof.Kamas -ne (250 * $count) -or
-            $proof.ExperiencePerCompletion -ne 577 -or $proof.CompletionCount -ne $count -or
-            $proof.Reconnected -ne $true) { throw 'Invalid Wikan evidence' }
+        $proof = Get-Content -Raw -LiteralPath "$folder/journey-$($turnIn.Route)-$count.json" | ConvertFrom-Json
+        if ($proof.Test -ne $turnIn.Test -or $proof.Level -ne $turnIn.Level -or
+            $proof.Start.World -ne 527 -or $proof.Start.X -ne $turnIn.X -or $proof.Start.Y -ne $turnIn.Y -or $proof.Start.Altitude -ne $turnIn.Z -or
+            $proof.Previous -ne $turnIn.Previous -or $proof.Active -ne $count -or $proof.Characters -ne 3 -or
+            $proof.Npc -ne $turnIn.Npc -or $proof.Quest -ne $turnIn.Quest -or $proof.Kamas -ne ($turnIn.Kamas * $count) -or
+            $proof.ExperiencePerCompletion -ne $turnIn.XP -or $proof.CompletionCount -ne $count -or
+            $proof.Reconnected -ne $true) { throw "Invalid evidence for $method" }
+        foreach ($key in $turnIn.Items.Keys) {
+            if ($proof.$key -ne $turnIn.Items[$key]) { throw "Missing $key for $method" }
+        }
     }
-    if (2159 -notin $catalogue.Id -or !$strict.Add(2159)) { throw 'Unexpected Wikan journey' }
-} elseif (!$ReportOnly) { throw 'Missing Wikan test' }
+    if ($turnIn.Quest -notin $catalogue.Id -or !$strict.Add($turnIn.Quest)) { throw "Unexpected quest for $method" }
+}
 $ullu = 'Jondo.Wakfu.Tests.JourneyTests.Ullu_needs_the_cult_and_all_five_replies'
 $ulluTests = @($results.testName | Where-Object { $_.StartsWith($ullu) })
 if ($ulluTests.Count) {

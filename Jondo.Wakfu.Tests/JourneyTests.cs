@@ -4,6 +4,7 @@ using Jondo.Wakfu.Protocol.Wire;
 using Jondo.Wakfu.Server;
 using Jondo.Wakfu.Server.Characters;
 using Jondo.Wakfu.Server.Data;
+using Jondo.Wakfu.Server.Looks;
 using Jondo.Wakfu.Server.Quests;
 using Jondo.Wakfu.Server.World;
 
@@ -201,6 +202,37 @@ public sealed class JourneyTests
                 Assert.Equal(completed, _store.Storage.Quests.Of(id).Finished.ContainsKey(2159));
                 Assert.Equal(completed ? 1 : 0, _store.Storage.Items.Of(id).Where(i => i.Kind == 32788).Sum(i => i.Quantity));
                 Assert.Equal(Experience.Of(5) + (completed ? 577 : 0), _store.Of(Login.Length).Single(c => c.Id == id).Experience);
+            }
+        }
+
+        public void PrepareBounty(int count)
+        {
+            foreach (long id in _ids.Take(count))
+                _store.Storage.Quests.Save(id, new QuestLog { Finished = { [3971] = 1, [3972] = 1, [3973] = 1 }, Started = { [3974] = 1 } });
+        }
+
+        public async Task ClaimBountyAsync(int count)
+        {
+            _wire!.Heard.Clear();
+            await TalkAsync(4573, 930);
+            var page = new WireReader(_wire.Heard.Last(m => m.Name == "DialogOpen").Body).Int();
+            Assert.Equal(count > 0, page == 4144);
+            await _wire.SayAsync("DialogReplyRequest", 3, new WireWriter().Int(4144).Int(10344).ToArray());
+            await SyncAsync();
+            CheckReceipts(3974, count);
+        }
+
+        public void CheckBounty(int count, long before)
+        {
+            Assert.Equal(before + count * 3000, Kamas);
+            var looks = _store.Storage.Looks;
+            Assert.Equal(count > 0, looks.Learnt(Login.Length, Lesson.Cosmetic + (int)CosmeticKind.Title).Contains(518));
+            Assert.Equal(count > 0, looks.Learnt(Login.Length, Lesson.Emote).Contains(20230));
+            foreach (var (index, id) in _ids.Index())
+            {
+                bool completed = index < count;
+                Assert.Equal(completed, _store.Storage.Quests.Of(id).Finished.ContainsKey(3974));
+                Assert.Equal(Experience.Of(15) + (completed ? 8077 : 0), _store.Of(Login.Length).Single(c => c.Id == id).Experience);
             }
         }
 
@@ -683,6 +715,36 @@ public sealed class JourneyTests
                 Level = 5, Previous = 2158, Active = count, Npc = 3272, Quest = quest.Id, Characters = 3,
                 CompletionCount = count, Item = 32788, Kamas = party.Kamas - before, ExperiencePerCompletion = 577, Reconnected = true };
             File.WriteAllText(Path.Combine(directory, $"journey-chaos-{count}.json"), System.Text.Json.JsonSerializer.Serialize(evidence));
+        }
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public async Task First_bounty_pays_only_after_the_verdict_and_only_once(int count)
+    {
+        if (MapTests.Client is not { } folder) return;
+        var quest = Quest.All(folder)[3974];
+        Assert.Equal(8459, Assert.Single(quest.Goals).Id);
+        Assert.Contains("IsAchievementComplete(3973)", quest.When);
+        var start = new Place(527, -24, 2, 0);
+        await using var party = new Party(folder, start, 15);
+        party.PrepareBounty(count);
+        await party.ConnectAsync();
+        long before = party.Kamas;
+        party.CheckBounty(0, before);
+        await party.ClaimBountyAsync(count);
+        await party.ConnectAsync();
+        party.CheckBounty(count, before);
+        await party.ClaimBountyAsync(0);
+        party.CheckBounty(count, before);
+        if (Environment.GetEnvironmentVariable("JONDO_PLAY_REPORT") is { Length: > 0 } directory)
+        {
+            var evidence = new { Test = nameof(First_bounty_pays_only_after_the_verdict_and_only_once), Start = start,
+                Level = 15, Previous = 3973, Active = count, Npc = 4573, Quest = quest.Id, Characters = 3,
+                CompletionCount = count, Title = 518, Emote = 20230, Kamas = party.Kamas - before, ExperiencePerCompletion = 8077, Reconnected = true };
+            File.WriteAllText(Path.Combine(directory, $"journey-bounty-{count}.json"), System.Text.Json.JsonSerializer.Serialize(evidence));
         }
     }
 
