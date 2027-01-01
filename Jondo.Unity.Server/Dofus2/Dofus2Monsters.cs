@@ -297,7 +297,7 @@ internal static class Dofus2Monsters
     private static Dofus2MonsterGroup? Loner(long mapId, Dofus2MonsterKind kind) => Place(mapId, [(kind, AnyGrade(kind))], Random.Shared);
 
     /// <summary>A great one that was taken comes back somewhere else in its region.</summary>
-    private static void Wander(int subArea, Dofus2MonsterKind kind)
+    internal static void Wander(int subArea, Dofus2MonsterKind kind)
     {
         long map = AnyHaunt(subArea, kind);
         Haunts[(subArea, kind.Id)] = map;
