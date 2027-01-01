@@ -111,7 +111,7 @@ public static partial class WellBeing
             return gifts;
         foreach (LootList chest in list.Entries.Where(entry => entry.Always).Select(entry => entry.List).OfType<LootList>().Where(inside => !IsOfCharms(inside)))
             foreach (var thing in chest.Entries.Where(entry => entry.Item != 0).GroupBy(entry => entry.Item))
-                gifts.AddRange(thing.Any(entry => !entry.Always) ? AtTimes(thing, mood, luck) : LootList.Take(SizeOf([.. thing], mood, luck), luck));
+                gifts.AddRange(thing.Any(entry => !entry.Always) ? AtTimes(thing, mood, luck) : HelpingsOf([.. thing], mood, luck));
         if (mood >= Best)
             gifts.AddRange((list with { Entries = [.. list.Entries.Where(entry => !entry.Always)] }).Draw(luck));
         if (day >= FirstCharm)
@@ -123,12 +123,34 @@ public static partial class WellBeing
 
     /// <summary>
     /// What a creature leaves when its life ends: the part of it that a trapper only gets from such a monster once it is dead, in one of the three amounts of its list.
-    /// Ours: the better it felt on its last day, the more. A few have no such part, and leave nothing.
+    /// The older it has grown, the more, as players tell. A few have no such part, and leave nothing.
     /// </summary>
-    public static IReadOnlyList<(int Item, int Quantity)> Remains(LootList list, int mood, Random luck)
+    /// <param name="day">The last day of its life, from 1.</param>
+    public static IReadOnlyList<(int Item, int Quantity)> Remains(LootList list, int day, Random luck)
     {
         LootListEntry[] sizes = [.. list.Entries.Where(entry => entry.Always && entry.List is null && entry.Item != 0).OrderBy(entry => entry.Fewest)];
-        return sizes.Length == 0 ? [] : [.. LootList.Take(sizes[Math.Clamp(mood * sizes.Length / (Best + 1), 0, sizes.Length - 1)], luck)];
+        return sizes.Length == 0 ? [] : [.. LootList.Take(sizes[Math.Min(Grown.Count(age => day >= age), sizes.Length - 1)], luck)];
+    }
+
+    /// <summary>Ours: the days of its life from which a creature leaves the second and the third of the three amounts of its carcass: about a third of them die in each.</summary>
+    private static readonly int[] Grown = [9, 15];
+
+    /// <summary>
+    /// Ours: of how many parts the age of a creature in days is its chance of dying on one, and the most that it gets to be. Players tell that they live 12 days on average,
+    /// some more and some less, and that the chance grows with their age: with these it is 12.1, and half of them live between 7 and 15. With a most, those that were already
+    /// old when it was 30 days for all do not go at once.
+    /// </summary>
+    private const double Frailty = 90, MostFrail = 0.15;
+
+    public static double ChanceOfDying(int day) => Math.Min(day / Frailty, MostFrail);
+
+    /// <summary>Whether a day is the last one of a creature. It is always the same for the same one, however many times it is looked at.</summary>
+    public static bool IsTheLast(long account, long uid, int day)
+    {
+        ulong mixed = unchecked((ulong)account * 0x9E3779B97F4A7C15 ^ (ulong)uid * 0xC2B2AE3D27D4EB4F ^ (ulong)day * 0x165667B19E3779F9);
+        foreach (ulong by in (ReadOnlySpan<ulong>)[0xBF58476D1CE4E5B9, 0x94D049BB133111EB])
+            mixed = unchecked((mixed ^ mixed >> 30) * by);
+        return (mixed ^ mixed >> 31) / (double)ulong.MaxValue < ChanceOfDying(day);
     }
 
     /// <summary>
@@ -143,15 +165,19 @@ public static partial class WellBeing
     }
 
     /// <summary>
-    /// Which of the entries of something that always comes. Most have one; the powder has eleven small ones and one of seven, for cases that the client does not tell.
-    /// Ours: the large one when it lacks nothing, and otherwise any of the others.
+    /// Ours: how many of the small entries of the powder come with the large one, by how a creature feels, from the worst. Players tell of 28 a day on average for one that is
+    /// well looked after, and of 18 for a Bow Meow, whose small entries are smaller in the client: with these it is 27 and 19 when it lacks nothing but good food, and 34 and
+    /// 23 with that too, which is all there is in their lists.
     /// </summary>
-    private static LootListEntry SizeOf(LootListEntry[] all, int mood, Random luck)
-    {
-        LootListEntry large = all.MaxBy(entry => entry.Fewest)!;
-        LootListEntry[] others = [.. all.Where(entry => entry != large)];
-        return mood >= Best || others.Length == 0 ? large : others[luck.Next(others.Length)];
-    }
+    private static readonly int[] Helpings = [0, 2, 4, 6, 8, 11];
+
+    /// <summary>
+    /// What comes of the entries of something that always comes, all together. Most have one; the powder has one of seven and eleven small ones, and the client does not say
+    /// what each is for. Ours: the large one each day, and the more of the others the better it feels.
+    /// </summary>
+    private static IEnumerable<(int Item, int Quantity)> HelpingsOf(LootListEntry[] all, int mood, Random luck) =>
+        all.OrderByDescending(entry => entry.Fewest).Take(1 + Helpings[Math.Clamp(mood, 0, Best)])
+            .SelectMany(entry => LootList.Take(entry, luck)).GroupBy(gift => gift.Item).Select(same => (same.Key, same.Sum(gift => gift.Quantity)));
 
     /// <summary>
     /// Whether a list is that of the lucky charms of a creature: each has one, the only one with nothing for certain.

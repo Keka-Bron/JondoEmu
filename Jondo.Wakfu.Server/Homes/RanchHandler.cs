@@ -28,9 +28,6 @@ public sealed partial class RanchHandler(IWakfuRanches store, WorldEntry worlds,
     /// <summary>How often a visit that goes on is written down.</summary>
     private static readonly TimeSpan VisitKept = TimeSpan.FromMinutes(5);
 
-    /// <summary>Ours: how many cycles a creature lives.</summary>
-    private const int Lifetime = 30;
-
     /// <summary>The weeds and the rocks of the client: those of the island by the door, and those of the others.</summary>
     private static readonly int[] Near = [857, 858], Far = [859, 860];
 
@@ -910,9 +907,9 @@ public sealed partial class RanchHandler(IWakfuRanches store, WorldEntry worlds,
             {
                 int mood = Feel(kind, ranch, creature, sort, news);
                 DateTimeOffset when = creature.Since + cycle;
-                bool ends = creature.Cycles + 1 >= Lifetime;
+                bool ends = WellBeing.IsTheLast(book.Account, creature.Uid, creature.Cycles + 1);
                 foreach (var (item, quantity) in _loot.GetValueOrDefault(sort.LootList) is { } list
-                    ? WellBeing.Gifts(list, mood, creature.Cycles + 1, _luck).Concat(ends ? WellBeing.Remains(list, mood, _luck) : []) : [])
+                    ? WellBeing.Gifts(list, mood, creature.Cycles + 1, _luck).Concat(ends ? WellBeing.Remains(list, creature.Cycles + 1, _luck) : []) : [])
                 {
                     gifts.Add(new RanchReward(NewUid(book), item, quantity, creature.Uid, when.ToUnixTimeMilliseconds()));
                     creature.Gave[item] = creature.Gave.GetValueOrDefault(item) + quantity;
