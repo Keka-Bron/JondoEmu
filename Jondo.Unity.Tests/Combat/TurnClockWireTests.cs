@@ -67,10 +67,12 @@ namespace Jondo.Unity.Tests.Combat
         /// A client closed in the middle of its character's turn: the harness hour that turn was
         /// given no longer waits for it, the turn is cut to an ordinary one, and only his.
         /// </summary>
+        /// <remarks>Back in the character list his state no longer says that he is in a fight (PrepareReturnToSelection).</remarks>
         [Theory]
-        [InlineData(false)]
-        [InlineData(true)]
-        public async Task A_turn_whose_client_left_is_cut_to_an_ordinary_one(bool controlsHero)
+        [InlineData(false, false)]
+        [InlineData(true, false)]
+        [InlineData(false, true)]
+        public async Task A_turn_whose_client_left_is_cut_to_an_ordinary_one(bool controlsHero, bool backInTheList)
         {
             var fight = new FightInstance(Leaver, 1);
             var hero = new Fighter { Id = Leaver, Breed = 8, MaxHP = 4000, CurrentHP = 4000, Level = 200, MaxAP = 7, CurrentAP = 7, MaxMP = 3, CurrentMP = 3 };
@@ -109,11 +111,17 @@ namespace Jondo.Unity.Tests.Combat
                 Assert.Equal(FightHandler.HarnessTurnDeciseconds, fight.LastAnnouncedTurn.Deciseconds);
                 Assert.Same(clock, fight.TurnTimerCts);
 
+                if (backInTheList) { wire.Session.State.IsInFight = false; wire.Session.State.FightId = 0; }
                 await FightHandler.HisClientLeftAsync(wire.Session);
                 Assert.Equal(hero.Id, fight.LastAnnouncedTurn.FighterId);
                 Assert.Equal(OrdinaryTurn, fight.LastAnnouncedTurn.Deciseconds);
                 Assert.NotNull(fight.TurnTimerCts);
                 Assert.NotSame(clock, fight.TurnTimerCts);
+
+                // And the clock passes it, wherever he is by then.
+                int turn = fight.TurnNumber;
+                await FightHandler.RunTurnClockAsync(wire.Session, fight, hero, 1).WaitAsync(System.TimeSpan.FromSeconds(30));
+                Assert.NotEqual((turn, hero.Id), (fight.TurnNumber, fight.CurrentFighter?.Id ?? 0));
             }
             finally
             {

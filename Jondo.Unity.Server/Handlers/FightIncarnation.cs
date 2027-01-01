@@ -344,7 +344,8 @@ namespace Jondo.Unity.Server.Handlers
             if (session == null) await Task.Delay(remaining);
             else
                 await AfterDelayAsync(session, pending.Fight, remaining, () => session.CharacterId == chooser
-                    ? ChooseAsync(session, pending, chooser, Random.Shared.Next(pending.Shown.Options.Count)) : Task.CompletedTask);
+                    // He may have lost the connection and come back while the menu was open.
+                    ? ChooseAsync(SessionRegistry.FindByCharacter(chooser) ?? session, pending, chooser, Random.Shared.Next(pending.Shown.Options.Count)) : Task.CompletedTask);
             // Even if the chooser left, only discard this exact menu.
             _choices.TryRemove(new KeyValuePair<long, PendingChoice>(chooser, pending));
         }

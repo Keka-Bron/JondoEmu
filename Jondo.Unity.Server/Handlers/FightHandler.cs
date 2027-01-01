@@ -302,7 +302,7 @@ namespace Jondo.Unity.Server.Handlers
             if (startCells != null) PinStartCells(fight, playerFighter, besideHim, inFront, startCells, boardWalkable);
 
             // A quest's own rules on top of the data: Kuatinbe's Pandasiman, the Yokai Nana lent.
-            ApplyRules(fight, playerFighter, TakeNextRules(yo));
+            ApplyRules(fight, playerFighter, TakeNextRules(yo), gid => Equipment.HowMany(session, gid));
 
             // On a dream's last room this is the Fin du rêve: its first wave at its level.
             DreamHandler.OnFightCreated(playerFighter.Id, fight);
@@ -3135,8 +3135,15 @@ namespace Jondo.Unity.Server.Handlers
             => !fight.Gone.Contains(characterId) && fight.EquipoDe(characterId) >= 0;
 
         private static bool StillParticipating(GameSession session, long characterId, FightInstance fight)
-            => session.CharacterId == characterId && session.State.IsInFight && session.State.FightId == fight.FightId
-                && ReferenceEquals(FightById(fight.FightId), fight) && IsParticipant(fight, characterId);
+            => session.State.IsInFight && session.State.FightId == fight.FightId && StillHis(session, characterId, fight);
+
+        /// <summary>
+        /// Whether the fight is still one of his, for the work that waits on a clock. Whoever goes back to the
+        /// character list in his own turn is no longer in the fight by his state, which is cleared so that he can come
+        /// back to it, and the clock has to pass his turn all the same: the others were left waiting for good.
+        /// </summary>
+        private static bool StillHis(GameSession session, long characterId, FightInstance fight)
+            => session.CharacterId == characterId && ReferenceEquals(FightById(fight.FightId), fight) && IsParticipant(fight, characterId);
 
         // Called under the fight turn, including when the placement clock readies the opener.
         private static async Task DeclareReadyAsync(FightInstance fight, long characterId)
@@ -3631,7 +3638,7 @@ namespace Jondo.Unity.Server.Handlers
                 using var turn = await owner.EnterTurnAsync();
                 await InTurnAsync(fight, async () =>
                 {
-                    if (cancellation.IsCancellationRequested || fight.FightId != fightId || !StillParticipating(owner, characterId, fight)
+                    if (cancellation.IsCancellationRequested || fight.FightId != fightId || !StillHis(owner, characterId, fight)
                         || fight.State != FightState.Ongoing || fight.FinPendiente != 0) return;
                     await action();
                 });
@@ -3712,13 +3719,13 @@ namespace Jondo.Unity.Server.Handlers
         internal static async Task HisClientLeftAsync(GameSession session)
         {
             long me = session.CharacterId;
-            var fight = me > 0 ? FightById(session.State.FightId) : null;
+            var fight = me > 0 ? FightOf(me) : null;
             if (fight == null || fight.State != Jondo.Unity.World.Fights.FightState.Ongoing) return;
 
             using var turn = await session.EnterTurnAsync();
             await InTurnAsync(fight, () =>
             {
-                if (!StillParticipating(session, me, fight) || fight.State != FightState.Ongoing || fight.FinPendiente != 0
+                if (!StillHis(session, me, fight) || fight.State != FightState.Ongoing || fight.FinPendiente != 0
                     || WaitingForWithdrawal(fight)) return Task.CompletedTask;
                 var current = fight.CurrentFighter;
                 var announced = fight.LastAnnouncedTurn;
