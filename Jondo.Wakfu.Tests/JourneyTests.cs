@@ -256,11 +256,12 @@ public sealed class JourneyTests
             }
         }
 
-        public void PrepareVisit(int count, int previous, int quest)
+        public void PrepareVisit(int count, int previous, int quest, int artifact = 0)
         {
-            foreach (long id in _ids.Take(count))
+            foreach (var (index, id) in _ids.Take(artifact == 0 ? count : _ids.Length).Index())
             {
                 var log = new QuestLog { Finished = { [previous] = 1 }, Started = { [quest] = 1 } };
+                if (artifact != 0 && index < count) log.Finished[artifact] = 1;
                 if (quest == 2713)
                 {
                     log.Finished[2692] = 1;
@@ -923,7 +924,7 @@ public sealed class JourneyTests
             var quest = quests[id];
             // The laboratory entry lists level 135, but its activation criterion is level 121.
             Assert.Equal(level, quest.Level);
-            int minimum = id == 1568 ? 121 : level;
+            int minimum = id switch { 1568 => 121, 3233 => 81, 3238 => 115, 3243 => 126, _ => level };
             var gate = id is 2705 or 2707 or 2709 or 2712 or 2713 or 2714 ? "" : $"GetRealLevel()>={minimum}and";
             Assert.Equal($"{gate}IsAchievementComplete({previous})", quest.When.Replace(" ", ""));
             Assert.Equal(goal, Assert.Single(quest.Goals).Id);
@@ -934,7 +935,8 @@ public sealed class JourneyTests
             if (id is 2707 or 2714) Assert.Contains(quest.Rewards, r => r.Kind == QuestReward.Kamas && r.Values is [500]);
             Assert.Equal(xp, Experience.FixedQuest(Assert.Single(reward.Values)));
             await using var party = new Party(folder, start, level);
-            party.PrepareVisit(count, previous, id);
+            int artifact = id switch { 3233 => 1848, 3238 => 1409, 3243 => 2000, _ => 0 };
+            party.PrepareVisit(count, previous, id, artifact);
             await party.ConnectAsync();
             long before = party.Kamas;
             party.CheckVisit(0, id, level, xp, count);
@@ -947,7 +949,7 @@ public sealed class JourneyTests
             if (Environment.GetEnvironmentVariable("JONDO_PLAY_REPORT") is { Length: > 0 } directory)
             {
                 var evidence = new { Test = nameof(Field_reports_pay_only_eligible_heroes), Start = start,
-                    Level = level, Previous = previous, Active = count, Npc = npc, Quest = id, Characters = 3,
+                    Level = level, Previous = previous, Active = artifact == 0 ? count : 3, Eligible = count, ArtifactQuest = artifact, Npc = npc, Quest = id, Characters = 3,
                     Replies = steps.Select(p => p.Item2), CompletionCount = count, ExperiencePerCompletion = xp, Reconnected = true };
                 File.WriteAllText(Path.Combine(directory, $"journey-visit-{id}-{count}.json"), System.Text.Json.JsonSerializer.Serialize(evidence));
             }
@@ -959,6 +961,9 @@ public sealed class JourneyTests
         await Visit(2712, 2720, 5347, 20, 3461, new Place(1134, 16, 9, 0), 3819, 703, (3225, 8086), (3281, 8087));
         await Visit(2713, 2712, 5348, 20, 3461, new Place(1134, -22, 78, -11), 3814, 698, (3219, 8088), (3282, 8089));
         await Visit(2714, 2713, 5349, 20, 5769, new Place(436, 0, 1, 0), 2805, 436, (2315, 8094), (3283, 8098), (3284, 8102), (3285, 8103));
+        await Visit(3233, 3231, 6762, 115, 11538, new Place(1120, 5, 6, 4), 4273, 851, (3849, 9733), (3851, 9734));
+        await Visit(3238, 3236, 6772, 120, 11538, new Place(1120, 5, 6, 4), 4273, 851, (3849, 9741), (3857, 9742));
+        await Visit(3243, 3241, 6784, 145, 11538, new Place(1120, 5, 6, 4), 4273, 851, (3849, 9747), (3860, 9748));
         await Visit(1568, 1567, 2948, 135, 3905613, new Place(593, -4, 9, 2), 2625, 401, (2259, 5437), (2263, 5434));
         await Visit(1986, 1983, 4020, 140, 11568230, new Place(859, 179, -4, 0), 3116, 551,
             (2619, 6281), (2671, 6411), (2672, 6413), (2674, 6410), (2675, 6414), (2676, 6415));

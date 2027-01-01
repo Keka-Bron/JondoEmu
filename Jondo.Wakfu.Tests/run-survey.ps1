@@ -93,17 +93,21 @@ if ($visitRuns.Count -or !$ReportOnly) {
         @(2712,2720,20,1134,16,9,0,3819,'8086,8087',3461),
         @(2713,2712,20,1134,-22,78,-11,3814,'8088,8089',3461),
         @(2714,2713,20,436,0,1,0,2805,'8094,8098,8102,8103',5769),
+        @(3233,3231,115,1120,5,6,4,4273,'9733,9734',11538,1848),
+        @(3238,3236,120,1120,5,6,4,4273,'9741,9742',11538,1409),
+        @(3243,3241,145,1120,5,6,4,4273,'9747,9748',11538,2000),
         @(2963,2928,35,1063,-59,-2,0,4041,'9099,9100',23076),
         @(1112,1111,100,507,13,-18,0,2370,'4589,4590',751412),
         @(1125,1244,100,508,-9,12,0,2371,'4649',751412),
         @(1224,1109,100,504,1,-60,8,2394,'4738,4739',876888)
     )) {
-        $id,$previous,$level,$world,$x,$y,$z,$npc,$answers,$xp = $route
+        $id,$previous,$level,$world,$x,$y,$z,$npc,$answers,$xp,$artifact = $route
         foreach ($count in 0,2,3) {
             $proof = Get-Content -Raw -LiteralPath "$folder/journey-visit-$id-$count.json" | ConvertFrom-Json
             if ($proof.Test -ne $visits -or $proof.Quest -ne $id -or $proof.Level -ne $level -or $proof.Previous -ne $previous -or
                 $proof.Start.World -ne $world -or $proof.Start.X -ne $x -or $proof.Start.Y -ne $y -or $proof.Start.Altitude -ne $z -or
-                $proof.Active -ne $count -or $proof.Npc -ne $npc -or ($proof.Replies -join ',') -ne $answers -or
+                $proof.Active -ne $(if ($artifact) { 3 } else { $count }) -or $proof.Eligible -ne $count -or
+                $proof.ArtifactQuest -ne [int]$artifact -or $proof.Npc -ne $npc -or ($proof.Replies -join ',') -ne $answers -or
                 $proof.Characters -ne 3 -or $proof.CompletionCount -ne $count -or $proof.ExperiencePerCompletion -ne $xp -or
                 $proof.Reconnected -ne $true) { throw "Invalid visit evidence for $id" }
         }
