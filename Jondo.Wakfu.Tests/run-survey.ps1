@@ -63,6 +63,24 @@ if ($ruelTests.Count) {
     }
     if (3971 -notin $catalogue.Id -or !$strict.Add(3971)) { throw 'Unexpected Ruel journey' }
 } elseif (!$ReportOnly) { throw 'Missing Ruel test' }
+$dig = 'Sunken_door_scene_then_three_archaeologists_in_order'
+$digRuns = @($results.testName | Where-Object { $_.StartsWith("Jondo.Wakfu.Tests.JourneyTests.$dig") })
+if ($digRuns.Count -or !$ReportOnly) {
+    if ($digRuns.Count -ne 3) { throw 'Incomplete temple checks' }
+    foreach ($count in 0,2,3) {
+        $proof = Get-Content -Raw -LiteralPath "$folder/journey-dig-$count.json" | ConvertFrom-Json
+        $expectedScene = if ($count) { 2055 } else { 0 }
+        $signal = if ($count) { 16299 } else { 0 }
+        if ($proof.Test -ne $dig -or $proof.Level -ne 20 -or $proof.Previous -ne 2700 -or
+            $proof.Start.World -ne 1003 -or $proof.Start.X -ne -9 -or $proof.Start.Y -ne -3 -or $proof.Start.Altitude -ne -15 -or
+            $proof.Active -ne $count -or $proof.Door -ne 25603 -or $proof.Scene -ne $expectedScene -or $proof.Signal -ne $signal -or
+            $proof.Characters -ne 3 -or $proof.CompletionCount -ne (4 * $count) -or $proof.ExperiencePerCompletion -ne 3461 -or
+            ($proof.Quests -join ',') -ne '2701,2702,2703,2704' -or $proof.Reconnected -ne $true) { throw 'Invalid temple evidence' }
+    }
+    foreach ($id in 2701..2704) {
+        if ($id -notin $catalogue.Id -or !$strict.Add($id)) { throw "Unexpected temple quest $id" }
+    }
+}
 $turnIns = @(
     @{ Route='laura'; World=1134; Test='Laura_checks_the_temple_and_pays_each_archaeologist_once'; Level=20; X=-22; Y=76; Z=-11;
        Previous=2698; Npc=3814; Quest=2699; Kamas=500; XP=3461; Items=@{ Title=385 } }

@@ -195,6 +195,64 @@ public sealed class JourneyTests
             }
         }
 
+        public void PrepareDoor(int count)
+        {
+            foreach (long id in _ids.Take(count))
+                _store.Storage.Quests.Save(id, new QuestLog { Finished = { [2700] = 1 }, Started = { [2701] = 1 } });
+        }
+
+        public async Task DigAsync(int count, IReadOnlyDictionary<int, Dialog> dialogs)
+        {
+            _wire!.Heard.Clear();
+            await _wire.SayAsync("ElementActionRequest", 3, new WireWriter().Long(25603).Short(1197).ToArray());
+            await SyncAsync();
+            CheckReceipts(2701, 0);
+            if (count == 0)
+            {
+                Assert.DoesNotContain(_wire.Heard, m => m.Name == "SceneMoment");
+                return;
+            }
+            var scene = new WireReader(Assert.Single(_wire.Heard, m => m.Name == "SceneMoment").Body);
+            Assert.False(scene.Bool());
+            Assert.Equal((16299, 2055, 5), (scene.Int(), scene.Int(), scene.Byte()));
+            var cast = new HashSet<long>();
+            for (int i = 0; i < 5; i++) Assert.True(cast.Add(scene.Long()));
+            Assert.DoesNotContain(0L, cast);
+            await _wire.SayAsync("SceneMomentRequest", 3, new WireWriter().Int(16299).ToArray());
+            await SyncAsync();
+            CheckReceipts(2701, count);
+            foreach (var (quest, kind, action, first, last) in new[] {
+                (2702, 3828, 705, 3267, 3274), (2703, 3829, 706, 3269, 3293), (2704, 3827, 704, 3272, 3273) })
+            {
+                _wire.Heard.Clear();
+                var npc = Assert.Single(_server.Parts.Residents.Everybody.Index(), pair => pair.Item.Kind == kind && pair.Item.World == 1003);
+                Assert.Contains(-1_000_001L - npc.Index, cast);
+                await _wire.SayAsync("NpcActionRequest", 3, new WireWriter().Long(-1_000_001L - npc.Index).Long(action).ToArray());
+                await SyncAsync();
+                foreach (int page in new[] { first, last })
+                {
+                    Assert.Equal(page, new WireReader(_wire.Heard.Last(m => m.Name is "DialogOpen" or "DialogStep").Body).Int());
+                    CheckReceipts(quest, 0);
+                    await _wire.SayAsync("DialogReplyRequest", 3, new WireWriter().Int(page).Int(Assert.Single(dialogs[page].Replies).Id).ToArray());
+                    await SyncAsync();
+                }
+                CheckReceipts(quest, count);
+            }
+        }
+
+        public void CheckDig(int count)
+        {
+            foreach (var (index, id) in _ids.Index())
+            {
+                bool completed = index < count;
+                var log = _store.Storage.Quests.Of(id);
+                foreach (int quest in Enumerable.Range(2701, 4))
+                    Assert.Equal(completed, log.Finished.ContainsKey(quest));
+                Assert.Equal(completed, log.Started.ContainsKey(2705));
+                Assert.Equal(Experience.Of(20) + (completed ? 4 * 3461 : 0), _store.Of(Login.Length).Single(c => c.Id == id).Experience);
+            }
+        }
+
         public long Kamas => _store.Storage.Items.Kamas(Login.Length);
 
         public async Task ReportChaosAsync(int count)
@@ -727,6 +785,38 @@ public sealed class JourneyTests
                 Start = start, Level = level, Npc = 4573, Quest = quest.Id, Characters = 3,
                 CompletionCount = eligible ? 3 : 0, Reconnected = true };
             File.WriteAllText(Path.Combine(directory, $"journey-ruel-{level}.json"), System.Text.Json.JsonSerializer.Serialize(evidence));
+        }
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public async Task Sunken_door_scene_then_three_archaeologists_in_order(int count)
+    {
+        if (MapTests.Client is not { } folder) return;
+        var quests = Quest.All(folder);
+        foreach (int id in Enumerable.Range(2701, 4))
+        {
+            Assert.Equal($"IsAchievementComplete({id - 1})", quests[id].When);
+            Assert.Equal(id + 2634, Assert.Single(quests[id].Goals).Id);
+        }
+        var start = new Place(1003, -9, -3, -15);
+        await using var party = new Party(folder, start, 20);
+        party.PrepareDoor(count);
+        await party.ConnectAsync();
+        party.CheckDig(0);
+        await party.DigAsync(count, Dialog.All(folder));
+        party.CheckDig(count);
+        await party.ConnectAsync();
+        party.CheckDig(count);
+        if (Environment.GetEnvironmentVariable("JONDO_PLAY_REPORT") is { Length: > 0 } directory)
+        {
+            var evidence = new { Test = nameof(Sunken_door_scene_then_three_archaeologists_in_order), Start = start,
+                Level = 20, Previous = 2700, Active = count, Door = 25603, Scene = count > 0 ? 2055 : 0,
+                Signal = count > 0 ? 16299 : 0, Characters = 3, CompletionCount = count * 4,
+                Quests = new[] { 2701, 2702, 2703, 2704 }, ExperiencePerCompletion = 3461, Reconnected = true };
+            File.WriteAllText(Path.Combine(directory, $"journey-dig-{count}.json"), System.Text.Json.JsonSerializer.Serialize(evidence));
         }
     }
 
