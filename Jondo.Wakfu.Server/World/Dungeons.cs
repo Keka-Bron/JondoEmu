@@ -36,6 +36,7 @@ public sealed class Dungeons
     private readonly ConcurrentDictionary<long, IReadOnlyList<MonsterArea>> _areas = new();
     private readonly IReadOnlyDictionary<long, IReadOnlyList<(int X, int Y)>> _gaps;
     private readonly ILookup<long, Placement> _placements;
+    private readonly IReadOnlyDictionary<long, (int X, int Y)[]> _chambers;
     private readonly IReadOnlyDictionary<(long World, int Room), ToldRoom> _rooms;
 
     /// <param name="contentFolder">Where what the client's maps do not close is said.</param>
@@ -46,6 +47,7 @@ public sealed class Dungeons
         Rooms told = Told(contentFolder);
         _companies = (told.Groups ?? []).Concat(told.Drawn ?? []).ToDictionary(company => company.World);
         _placements = Placement.Load(contentFolder);
+        _chambers = Placement.Chambers(contentFolder);
         _rooms = ToldRoom.Load(contentFolder);
         _vows = (told.AllAlive ?? []).ToDictionary(vow => vow.World);
         _laid = (told.Laid ?? []).ToLookup(thing => thing.World);
@@ -346,10 +348,17 @@ public sealed class Dungeons
     /// <summary>The ground of a fight that broke out in a cell, with all the doors shut: one climbs less in a fight than walking.</summary>
     private Arena ArenaAt(DungeonPlan plan, Place cell, (int X, int Y)? middle = null) => new(cell, _maps, centre: middle, shut: (x, y) => plan.GatesAt(x, y).Any());
 
+    /// <summary>The same areas, with the ground of their chamber for those of a story that wait in one; of two chambers, in the nearest.</summary>
+    internal IReadOnlyList<MonsterArea> InChambers(IReadOnlyList<MonsterArea> areas) => [.. areas.Select(area =>
+        area is { Dungeon: 0, Passing: false, Field: null } && _chambers.TryGetValue(area.World, out (int X, int Y)[]? middles)
+        && middles.Index().MinBy(each => Math.Abs(each.Item.X - area.X) + Math.Abs(each.Item.Y - area.Y)) is var (at, (x, y)) && _maps.Nearest(area.World, x, y) is { } start
+            ? area with { Field = (start, x, y), Lot = LotOf(area.World, at, 0) } : area)];
+
     /// <summary>The ground of a fight in a room of a dungeon, the same one every time; null for a group that has none of its own.</summary>
     /// <param name="shut">What else is closed there.</param>
     internal Arena? FieldOf(MonsterArea area, Func<int, int, bool>? shut = null, Func<Cell, bool>? taken = null) =>
-        area.Field is not var (start, x, y) || PlanOf(area.World) is not { } plan ? null
+        area.Field is not var (start, x, y) ? null
+            : PlanOf(area.World) is not { } plan ? new Arena(start, _maps, centre: (x, y), shut: shut, taken: taken) { PreferInteriorStarts = true }
             : area.Placement is { World: 1087 } or { Ground: not null } ? Arena.Of(area.Placement, _maps, (cx, cy) => plan.GatesAt(cx, cy).Any() || shut?.Invoke(cx, cy) == true,
                 taken is null ? null : cell => !area.Laid.Any(thing => (thing.X, thing.Y) == (cell.X, cell.Y)) && taken(cell))       // the cube of Nox comes where his stele is
             : new Arena(start, _maps, centre: (x, y), shut: (cx, cy) => plan.GatesAt(cx, cy).Any() || shut?.Invoke(cx, cy) == true, taken: taken) { PreferInteriorStarts = area.Placement is null };

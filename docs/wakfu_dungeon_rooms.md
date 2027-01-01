@@ -3,23 +3,23 @@
 Every room of every dungeon, who waits in it in this server, and where that comes from. In the game each room has the same group in every run, and the same
 cells to start from; the client does not say which. What nobody has told yet is **drawn by us**, once for each room, and stays so until somebody tells the real one.
 
-**137 dungeons, 324 rooms.** Who is there: **163 known**, 161 still drawn by us.
+**137 dungeons, 324 rooms.** Who is there: **167 known**, 157 still drawn by us.
 The cells of each side: **39 known**, 285 still drawn by us.
 
 To tell one: who is there, how many of each, and a picture of the placement of the fight in the tactical view, without names or chat. It goes in
 `content/wakfu/rooms.json`, which explains itself. This page is written by a tool from the content (`DungeonRoomsPageTests`), never by hand.
 
-<!-- content 5bae9b855e34ced3 -->
+<!-- content a504c41ccc055464 -->
 
 | Dungeon | Level | Room | Who is there | The group comes from | The cells come from |
 |---|---|---|---|---|---|
 | Gobball Pastures | 12 | 1 of 3 | White Gobbly, Black Gobbly, Gobball, Gobbette | players | pictures of the game |
 | Gobball Pastures | 12 | 2 of 3 | White Gobbly, Gobball, 2 × Gobbette, 2 × Gobball War Chief | players | pictures, a few cells off |
 | Gobball Pastures | 12 | 3 of 3, boss | **Royal Gobball**, Gobball, 2 × Gobbette, 2 × Gobball War Chief | players | pictures of the game |
-| Larventura | 12 | 1 of 4 | Purple Larva, Green Larva, Orange Larva, Blue Larva | **drawn by us** | pictures of the game |
-| Larventura | 12 | 2 of 4 | Blue Larva, Orange Larva | **drawn by us** | pictures of the game |
-| Larventura | 12 | 3 of 4 | Orange Larva, Purple Larva, Green Larva, Blue Larva | **drawn by us** | pictures of the game |
-| Larventura | 12 | 4 of 4, boss | **Shin Larva**, Green Larva, Blue Larva, Orange Larva | **drawn by us** | pictures of the game |
+| Larventura | 12 | 1 of 4 | Purple Larva, Green Larva, Orange Larva, Blue Larva | players | pictures of the game |
+| Larventura | 12 | 2 of 4 | Orange Larva, Purple Larva, Blue Larva, 2 × Green Larva | players | pictures of the game |
+| Larventura | 12 | 3 of 4 | Green Larva, 2 × Blue Larva, Orange Larva, Purple Larva | players | pictures of the game |
+| Larventura | 12 | 4 of 4, boss | **Shin Larva**, Purple Larva, Orange Larva, Green Larva, Blue Larva | players | pictures of the game |
 | Neo Gobball Pastures | 12 | 1 of 3 | White Gobbly, Black Gobbly, Gobball, Gobbette | players, of the old one | pictures of the game |
 | Neo Gobball Pastures | 12 | 2 of 3 | White Gobbly, Gobball, 2 × Gobbette, 2 × Gobball War Chief | players, of the old one | pictures, a few cells off |
 | Neo Gobball Pastures | 12 | 3 of 3, boss | **Neo Royal Gobball**, Gobball, 2 × Gobbette, 2 × Gobball War Chief | players, of the old one | pictures of the game |

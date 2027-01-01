@@ -97,6 +97,16 @@ public sealed record Placement(long World, int Room, bool Exact, IReadOnlyList<(
         };
     }
 
+    /// <summary>The middles of the chambers of the worlds of stories, by world.</summary>
+    internal static IReadOnlyDictionary<long, (int X, int Y)[]> Chambers(string? contentFolder)
+    {
+        if (contentFolder is null || Path.Combine(contentFolder, "placements.json") is var file && !File.Exists(file))
+            return new Dictionary<long, (int X, int Y)[]>();
+        using JsonDocument document = JsonDocument.Parse(File.ReadAllText(file), new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true });
+        return !document.RootElement.TryGetProperty("chambers", out JsonElement chambers) ? new Dictionary<long, (int X, int Y)[]>() : chambers.EnumerateArray().ToDictionary(
+            each => each.GetProperty("world").GetInt64(), each => each.GetProperty("middles").EnumerateArray().Select(cell => (cell[0].GetInt32(), cell[1].GetInt32())).ToArray());
+    }
+
     /// <summary>All of them, by world, in the order of the file: that in which the groups of a room are met.</summary>
     public static ILookup<long, Placement> Load(string? contentFolder)
     {

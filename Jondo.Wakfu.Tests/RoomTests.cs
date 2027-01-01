@@ -46,6 +46,33 @@ public sealed class RoomTests
         Assert.True(without.Length == 0, string.Join(" ", without.Select(dungeon => dungeon.World)));
     }
 
+    /// <summary>The gallery of the blast hole: its groups wait at the mouth of a chamber and are fought in all of it, and not in what there is around them.</summary>
+    [Theory]
+    [InlineData("Gallery guards", 3, 16, 220)]
+    [InlineData("Drill key", 3, 46, 226)]
+    [InlineData("Baxtock Sterman", 7, 46, 226)]
+    public void Whoever_waits_at_the_mouth_of_a_chamber_is_fought_in_the_whole_of_it(string name, int size, int west, int cells)
+    {
+        if (MapTests.Client is null)
+            return;
+        Dungeons dungeons = Load();
+        MonsterArea area = dungeons.InChambers(MonsterArea.Load(new WakfuSettings().ContentFolder)).Single(each => each.World == 987 && each.Name == name);
+        Assert.Equal(size, area.Monsters.Count);
+        HashSet<string> sides = [];
+        for (int run = 0; run < 4; run++)
+        {
+            Arena arena = dungeons.FieldOf(area)!;
+            Assert.Equal((cells, west), (arena.Count, arena.All.Min(cell => cell.X)));
+            Challenger[] monsters = [.. area.Monsters.Select((kind, at) => new Challenger(-1 - at, ActorKind.Monster, kind, 15, new Place(987, area.X, area.Y, 0)) { Health = 100 })];
+            var fight = new Fight(1, arena, [.. Enumerable.Range(1, 6).Select(id => new Challenger(id, ActorKind.Player, 8, 15, new Place(987, area.X - 1, area.Y, 0)) { Health = 100 })], monsters, new HandClock(), _ => Task.CompletedTask,
+                drawnOnce: new RoomDraw(area.Lot, area.Field!.Value.Start, 0));
+            Assert.Equal(6 + size, fight.Fighters.Select(each => each.Cell).Distinct().Count());
+            sides.Add(string.Join(" ", arena.All.Where(cell => arena.SideOf(cell) is not null).OrderBy(cell => cell.X).ThenBy(cell => cell.Y).Select(cell => $"{cell.X},{cell.Y}:{arena.SideOf(cell)}")));
+        }
+
+        Assert.Single(sides);
+    }
+
     /// <summary>A room whose cells nobody has told: the same ones for each side in every fight, and the boss always in the same one, whoever is attacked and wherever from.</summary>
     [Fact]
     public void The_cells_drawn_for_a_room_are_always_the_same()

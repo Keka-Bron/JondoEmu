@@ -218,6 +218,12 @@
         "...oooooooooo.."
       ] }
   ],
+  // The chambers of the caves and houses of the stories, which are no dungeons: the middle of each. Whoever waits at the mouth of one is fought in the whole of it, always on
+  // the same ground and from the same cells, and not in what there is around the cell it stands in. OURS, all of them: no picture of the game is known of any.
+  // 987 is the gallery of "Ogrest's Cult's Blast Hole": the guards in the first, the drill and its chief in the second.
+  "chambers": [
+    { "world": 987, "middles": [[25, -7], [55, -6]] }
+  ],
   "rooms": [
     { "world": 1332, "room": 0, "exact": true, "from": "players", "corner": [-51, -1], "why": "Rushu: a drawing of his arena by a player, every cell of it; it fits the client's map in one place alone, with him where the scene of the client leaves him",
       "ground": [
