@@ -68,6 +68,9 @@ public sealed class WakfuConnection(TcpClient client, ProtocolProfile profile)
     /// <summary>The things that let its character go where others cannot, of those its client has been told.</summary>
     internal System.Collections.Concurrent.ConcurrentDictionary<int, byte> Relics { get; } = [];
 
+    /// <summary>The effects of their guilds on each of its characters that its client has been told of.</summary>
+    internal System.Collections.Concurrent.ConcurrentDictionary<long, IReadOnlyList<int>> FromGuild { get; } = [];
+
     /// <summary>The states its character has outside of fights.</summary>
     public System.Collections.Concurrent.ConcurrentDictionary<int, World.WorldState> States { get; } = [];
 

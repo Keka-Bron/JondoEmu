@@ -31,6 +31,12 @@ public sealed record Collect(int Id, int Craft, int Level, int Milliseconds, int
 
     /// <summary>What the client asks of whoever wants it, in its own words.</summary>
     public string When { get; init; } = "";
+
+    /// <summary>What one has to have for it, in the bags or worn; 0 for nothing.</summary>
+    public int Item { get; init; }
+
+    /// <summary>Whether that is spent. Ours: the client only asks for it, and the tokens of the fair are its money.</summary>
+    public bool Spends => Item is >= World.FairGame.Bronze and <= World.FairGame.Gold;
 }
 
 /// <summary>Something that grows, or not, in the ground of the worlds.</summary>
@@ -128,9 +134,8 @@ public sealed record Resource(int Id, ResourceKind Kind)
         int level = row.Int();
         row.Int();                                       // how many players it takes, and what they seem to do
         row.Int();
-        int milliseconds = row.Int();
-        row.Int();
-        row.Int();
+        int milliseconds = row.Int(), item = row.Int();
+        row.Int();                                       // the gesture with that
         string when = row.Text();
         row.Bool();
         int list = row.Int();
@@ -139,6 +144,6 @@ public sealed record Resource(int Id, ResourceKind Kind)
         row.Many(() => (row.Int(), row.Short(), row.Short()));
         row.Int();
         row.Bool();
-        return new Collect(id, craft, level, milliseconds, list, ratio) { Next = next, When = when };
+        return new Collect(id, craft, level, milliseconds, list, ratio) { Next = next, When = when, Item = item };
     }
 }

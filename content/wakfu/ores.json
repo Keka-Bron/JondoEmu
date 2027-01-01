@@ -1,13 +1,94 @@
 {
-  "about": "INFERRED: stands of ore that the client draws and does not mark in its kinds of ground. The rest of them come from its marks (ResourceFields.FillSpots).",
+  "about": "INFERRED: ores and shoals that the client draws and does not mark in its kinds of ground, or whose mark fits several. The rest of them come from its marks (ResourceFields.FillSpots).",
   "ores": [
     { "world": 792, "resource": 558,
-      "why": "Ohwymi has Sandy Ore in its list, and the client marks 6 cells for it where the other territories have some fifty. Each of the 6 is under a lone rock (models 31147 to 31151); these are the three fields with most rocks of the same models, alone and on ground that one gets to. The one at 8, -154 is that of a player's picture.",
+      "why": "Ohwymi has Sandy Ore in its list, and the client marks 6 cells for it where the other territories have some fifty. Each of the 6 is under a lone rock (models 31147 to 31151). These are all the other rocks of those models that are alone, and one of each two that are together, on ground that one gets to: players' pictures of two places of the desert, about 8, -154 and 24, -136, show that it is where the ore is looked for.",
       "cells": [
-        [-132, -55], [-130, -45], [-130, -41], [-126, -60], [-125, -41], [-124, -39], [-123, -57], [-123, -41], [-122, -51], [-122, -47], [-121, -41], [-120, -49],
-        [-119, -64], [-119, -62], [-119, -56], [-118, -52], [-118, -47], [-114, -44], [-110, -39], [-12, -153], [-10, -156], [-4, -161], [0, -153], [1, -156],
-        [3, -155], [4, -148], [5, -145], [6, -162], [7, -150], [8, -154], [10, -155], [11, -159], [11, -149], [11, -145], [13, -150], [-27, -63],
-        [-26, -58], [-17, -57], [-16, -43], [-15, -56], [-15, -52], [-14, -54], [-13, -49], [-13, -44], [-11, -53], [-8, -46], [-8, -44], [-5, -68]
+        [-143, -50], [-143, -46], [-143, -43], [-139, -55], [-139, -39], [-136, -50], [-135, -71], [-134, -40], [-132, -55], [-131, -39], [-130, -45], [-130, -41], [-127, -52], [-126, -124],
+        [-126, -122], [-126, -60], [-125, -41], [-124, -122], [-124, -114], [-124, -112], [-124, -39], [-123, -120], [-123, -102], [-123, -57], [-123, -41], [-122, -53], [-122, -51], [-122, -47],
+        [-121, -97], [-121, -41], [-120, -49], [-119, -64], [-119, -62], [-119, -56], [-118, -52], [-118, -47], [-114, -44], [-112, -105], [-111, -124], [-111, -98], [-110, -39], [-109, -66],
+        [-103, -55], [-102, -81], [-101, -79], [-101, -46], [-101, -40], [-100, -105], [-100, -28], [-99, -78], [-99, -37], [-97, -21], [-96, -104], [-93, -107], [-93, -94], [-91, -36],
+        [-90, -67], [-90, -29], [-87, -62], [-87, -45], [-86, -102], [-86, -21], [-83, -32], [-81, -85], [-81, -56], [-78, -46], [-76, -22], [-75, -107], [-74, -63], [-73, -57],
+        [-73, -21], [-71, -23], [-70, -105], [-69, -23], [-60, -107], [-59, -84], [-58, -35], [-55, -107], [-53, -140], [-53, -127], [-53, -123], [-53, -121], [-52, -137], [-51, -133],
+        [-51, -120], [-50, -114], [-48, -36], [-48, -33], [-47, -24], [-45, -123], [-44, -141], [-44, -19], [-43, -74], [-43, -68], [-43, -11], [-42, -57], [-42, -21], [-42, -19],
+        [-41, -110], [-41, -48], [-40, -136], [-40, -38], [-40, -3], [-39, -54], [-39, -45], [-39, -43], [-39, -35], [-39, -28], [-39, -26], [-38, -136], [-36, -111], [-35, -67],
+        [-33, -129], [-29, -58], [-28, -90], [-28, -87], [-27, -63], [-26, -58], [-25, -137], [-25, -127], [-24, -160], [-23, -148], [-19, -149], [-17, -157], [-17, -57], [-16, -43],
+        [-15, -137], [-15, -56], [-15, -52], [-14, -159], [-14, -68], [-14, -54], [-13, -127], [-13, -49], [-13, -44], [-12, -153], [-11, -53], [-10, -156], [-10, -105], [-9, -122],
+        [-8, -46], [-8, -44], [-6, -71], [-6, -35], [-5, -68], [-5, -38], [-4, -161], [-4, -137], [-3, -35], [-2, -109], [-1, -25], [-1, -21], [0, -153], [0, -146],
+        [0, -19], [1, -156], [3, -155], [4, -148], [5, -145], [6, -162], [7, -150], [7, -49], [8, -159], [8, -154], [8, 3], [9, -75], [9, 6], [10, -155],
+        [11, -159], [11, -149], [11, -145], [11, -25], [12, -96], [12, -4], [12, 7], [13, -160], [13, -152], [13, -150], [13, 2], [14, -92], [14, -42], [14, -24],
+        [14, -11], [14, 5], [15, -160], [15, -147], [15, -64], [15, -15], [17, -114], [18, -141], [19, -130], [20, -45], [20, -21], [21, -103], [21, -80], [22, -113],
+        [23, -61], [23, -29], [25, -61], [25, -57], [25, -23], [26, -136], [28, -138], [28, -130], [28, -69], [28, -24], [29, -135], [29, -115], [29, -113], [29, -102],
+        [29, -58], [29, -42], [30, -124], [30, -121], [30, -24], [31, -127], [31, -45], [31, -35], [31, -21], [32, -139], [32, -134], [32, -130], [32, -66], [32, -40],
+        [32, -30], [32, -28], [33, -84], [33, -71], [33, -45], [42, -75], [43, -105], [44, -86], [44, -75], [45, -99], [47, -107], [48, -103], [49, -106], [50, -103],
+        [51, -82], [51, -77], [53, -100], [57, -81], [59, -81], [59, -75]
+      ] },
+    { "world": 1004, "resource": 403,
+      "why": "The Ogre's Salines at night are a copy of a place of Amakna (world 1134, 34 cells to the east and 83 to the south): the 26 shoals of one are at the same cells of the other with the same mark, and there the list of the client says which they are.",
+      "cells": [
+        [-17, 20], [-12, 14], [-4, -25], [1, -25], [4, -19], [4, 13], [5, -21], [5, 18], [6, -25], [6, 13], [8, -25], [8, 12], [9, -25], [11, -26],
+        [15, 20], [17, -25], [18, 20], [27, 9], [27, 14], [28, 11], [34, 4], [34, 12], [34, 15], [35, -5], [35, 3], [35, 6]
+      ] },
+    { "world": 1275, "resource": 315,
+      "why": "Reminiscence has no list and is for all levels. Where the lists of other lands say what this mark has, it is always this one, whatever their levels: 100 cells of 2 lands.",
+      "cells": [
+        [79, 27], [82, 26], [89, 47], [107, 18], [163, 31], [164, 25], [166, 23], [167, 23], [173, 22], [173, 39], [174, 22], [174, 40], [176, 23], [178, 23],
+        [181, 24], [191, 24], [193, 26]
+      ] },
+    { "world": 1275, "resource": 260,
+      "why": "Reminiscence has no list and is for all levels. Where the lists of other lands say what this mark has, it is always this one, whatever their levels: 100 cells of 2 lands.",
+      "cells": [
+        [112, -54], [202, -63], [243, 201], [244, 142], [250, 186], [254, 149], [256, 180], [256, 181], [258, 177], [260, 169], [260, 174], [261, 167], [272, 175], [279, 175],
+        [280, 175], [302, 175], [312, 172], [316, 160], [330, 156], [331, 155], [341, 156], [346, 157], [356, 156], [359, 153], [361, 152], [369, 156], [387, 156], [388, 156],
+        [405, 87], [405, 90], [406, 89], [406, 94], [406, 99], [406, 100], [407, 97], [407, 102]
+      ] },
+    { "world": 1275, "resource": 255,
+      "why": "Reminiscence has no list and is for all levels. Where the lists of other lands say what this mark has, it is always this one, whatever their levels: 99 cells of 3 lands.",
+      "cells": [
+        [377, 4], [386, 13], [391, 14], [392, 16], [393, 16], [401, 19], [402, 3], [404, 10], [408, 9], [408, 23], [409, 8]
+      ] },
+    { "world": 1275, "resource": 362,
+      "why": "Reminiscence has no list and is for all levels. Where the lists of other lands say what this mark has, it is always this one, whatever their levels: 50 cells of a land of levels 81 to 95, though there is another ore nearer to them.",
+      "cells": [
+        [187, -51], [235, 136], [235, 143], [236, 148], [239, 212], [242, 182], [243, 141], [246, 178], [250, 183], [251, 215], [257, 157], [272, 150], [275, 175], [298, 152],
+        [309, 152], [352, 145], [369, 141]
+      ] },
+    { "world": 1275, "resource": 365,
+      "why": "Reminiscence has no list and is for all levels. Where the lists of other lands say what this mark has, it is always this one, whatever their levels: 49 cells of a land.",
+      "cells": [
+        [371, 25], [393, 12], [405, 62]
+      ] },
+    { "world": 1275, "resource": 316,
+      "why": "Reminiscence has no list and is for all levels. Where the lists of other lands say what this mark has, it is always this one, whatever their levels: 49 cells of a land.",
+      "cells": [
+        [406, 81]
+      ] },
+    { "world": 1275, "resource": 395,
+      "why": "Reminiscence has no list and is for all levels. Where the lists of other lands say what this mark has, it is always this one, whatever their levels: 95 cells of 5 lands, and 5 cells with another ore.",
+      "cells": [
+        [279, 8], [280, 1]
+      ] },
+    { "world": 1275, "resource": 363,
+      "why": "Reminiscence has no list and is for all levels. No list says what this mark has, and it fits two or more. Ours: the marks 234, 235, 236 and 237 are of the resources 359, 360, 361 and 362, so this one, which comes next, is of 363, which it fits.",
+      "cells": [
+        [113, -57], [114, -57], [161, -58], [171, -55], [240, 138], [241, 134], [243, 206], [246, 217], [248, 143], [251, 173], [254, 168], [256, 132], [260, 168], [310, 152],
+        [381, 129], [392, 106]
+      ] },
+    { "world": 1275, "resource": 259,
+      "why": "Reminiscence has no list and is for all levels. No list says what this mark has, and it fits two or more. Ours: of the two shoals that it fits, the other one has the mark before it (190), and the mark after it (192) is of the resource after this one (260).",
+      "cells": [
+        [101, -41], [104, -43], [107, -44], [108, -44], [110, -44], [115, -50], [122, -51], [130, -53], [142, -53], [149, -51], [150, -51], [155, -49], [161, -44], [170, -43],
+        [171, -44], [176, -42], [191, -55], [193, -42], [196, -59], [201, -60], [384, 157], [395, 209], [397, 157], [398, 209], [399, 209], [402, 210], [405, 210], [407, 155]
+      ] },
+    { "world": 1275, "resource": 259,
+      "why": "Reminiscence has no list and is for all levels. The lists of other lands have two shoals of the same level for this mark: every second cell.",
+      "cells": [
+        [163, 27], [169, 21], [173, 42], [180, 24], [194, 28]
+      ] },
+    { "world": 1275, "resource": 370,
+      "why": "The other half of them.",
+      "cells": [
+        [165, 34], [170, 21], [174, 41], [189, 21], [194, 29]
       ] }
   ]
 }

@@ -282,6 +282,15 @@ namespace Jondo.Unity.Server.Handlers
             return saint == null ? Close : (saint.Offering, new[] { Goodbye }, Array.Empty<string>());
         }
 
+        /// <summary>What he hands over now, for the mark over his head: the day's offering not made yet, and a cylinder's compensation.</summary>
+        internal static List<int> OfferedNow()
+        {
+            var offers = new List<int>();
+            if (CanRedeemCylinder() && QuestEngine.Log?.Active(CompensationQuest) != true) offers.Add(CompensationQuest);
+            if (Today() is { } today && QuestEngine.MayTake(today.Quest)) offers.Add(today.Quest);
+            return offers;
+        }
+
         /// <summary>A Plerti cylinder can be exchanged again immediately, one accepted exchange at a time.</summary>
         internal static bool CanRedeemCylinder()
         {

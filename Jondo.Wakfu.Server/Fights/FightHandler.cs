@@ -154,6 +154,12 @@ public sealed partial class FightHandler(
     /// <summary>What the monsters leave besides their own.</summary>
     public IReadOnlyList<WorldLoot> WorldLoots { get; set; } = [];
 
+    /// <summary>What each of the mimics has of what its kind may leave.</summary>
+    internal MimicLoot? MimicLoot { get; set; }
+
+    /// <summary>The lists of the client, for what the rifts give of their regions.</summary>
+    internal IReadOnlyDictionary<int, LootList> LootLists { get; set; } = new Dictionary<int, LootList>();
+
     /// <summary>The companions who come along with a player, and what they learn.</summary>
     public Func<WakfuConnection, IReadOnlyList<Challenger>> FollowersOf { get; set; } = _ => [];
     public Func<WakfuConnection, long, long, Task<(long Knew, long Learnt)>> FollowerEarnsAsync { get; set; } = (_, _, _) => Task.FromResult((0L, 0L));
@@ -787,8 +793,11 @@ public sealed partial class FightHandler(
         long world = client.Character?.Place.World ?? 0;
         IEnumerable<(int Item, int Quantity)> ofThePlace = WorldLoots.Where(each => beaten.Any(monster => each.IsFor(world, monster.Level)) && Random.Shared.NextDouble() < each.Chance * better / 100)
             .SelectMany(each => each.List.Draw(Random.Shared));
-        foreach (var (item, rolled) in Loot.Of(beaten.Select(monster => monster.Kind), winner.Stat(FighterStat.Prospecting) + fight.Met.Prospecting + (stele?.Bonus ?? 0), Random.Shared,
-                     FightRewards.LootRate(winner, run, fight.RewardPercent) * better / 100, run, boss, fight.NextWave is not null, shared, fight.Score, item => quests.MayFall(client, owner, item)).Concat(ofThePlace))
+        // Ours: the client has what each rift gives of its region, and not when. Each player that has beaten a wave draws once, as it ends.
+        IEnumerable<(int Item, int Quantity)> ofTheRift = fight is { RiftBattle: { } rift, WavesBeaten: > 0 } && winner.Who.IsPlayer && LootLists.GetValueOrDefault(rift.Materials) is { } materials
+            ? materials.Draw(Random.Shared) : [];
+        foreach (var (item, rolled) in Loot.Of(beaten.Select(monster => MimicLoot?.Of(monster.Kind, monster.Level, run) ?? monster.Kind), winner.Stat(FighterStat.Prospecting) + fight.Met.Prospecting + (stele?.Bonus ?? 0), Random.Shared,
+                     FightRewards.LootRate(winner, run, fight.RewardPercent) * better / 100, run, boss, fight.NextWave is not null, shared, fight.Score, item => quests.MayFall(client, owner, item)).Concat(ofThePlace).Concat(ofTheRift))
         {
             int quantity = quests.LimitDrop(client, owner, item, rolled);
             if (quantity <= 0)

@@ -13,6 +13,12 @@ public sealed class SqliteCharacters : IWakfuCharacters
 
     private readonly string _connection;
 
+    /// <summary>
+    /// Characters are written one after another. The database would have who finds it busy look again every tenth of a second while others slip in, and with many people walking some
+    /// waited for seconds.
+    /// </summary>
+    private readonly Lock _writing = new();
+
     public SqliteCharacters(string connectionString)
     {
         _connection = connectionString;
@@ -144,7 +150,8 @@ public sealed class SqliteCharacters : IWakfuCharacters
         command.Parameters.AddWithValue("$id", character.Id);
         command.Parameters.AddWithValue("$breed", character.Breed);
         command.Parameters.AddWithValue("$change", character.Change);
-        command.ExecuteNonQuery();
+        lock (_writing)
+            command.ExecuteNonQuery();
     }
 
     public WakfuCharacter? Called(string name)
@@ -228,11 +235,10 @@ public sealed class SqliteCharacters : IWakfuCharacters
 
     private SqliteConnection Open()
     {
-        var db = new SqliteConnection(_connection);
+        SqliteConnection db = WakfuDatabase.Open(_connection);
         // The table's own NOCASE knows the cases of A to Z alone.
         db.CreateFunction("name_fold", (string name) => NameLetters.Fold(name), isDeterministic: true);
         db.CreateFunction("name_look", (string name) => NameLetters.Look(name), isDeterministic: true);
-        db.Open();
         return db;
     }
 }

@@ -316,5 +316,7 @@ public sealed class PotionTests : IAsyncLifetime
         int[] of = [.. state.Effects.Where(each => each.Effect.Origin is not null).Select(each => each.Effect.Kind)];
         Assert.Contains(Nothing, of);
         Assert.Contains(PassedCharacteristic, of);
+        const int ofGuilds = 32;                             // the client takes all of those away each time that it hears what a guild does for somebody
+        Assert.DoesNotContain(state.Effects, each => (int?)each.Effect.Origin?.Kind == ofGuilds);
     }
 }

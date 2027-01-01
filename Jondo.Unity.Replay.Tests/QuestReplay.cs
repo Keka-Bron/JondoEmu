@@ -2446,6 +2446,7 @@ namespace Jondo.Unity.Replay.Tests
                 {
                     if (State.MapId != map) await GoAsync(map);
                     State.CellId = quest == 324 && npcId == 280 && map == 214436872 ? 330 : _stand != 0 ? _stand : spawn.Cell;
+                    var marked = new Talk(spawn, map, Log);
                     await NpcHandler.InteractAsync(_session, new NpcGenericActionRequest(Npcs.Talk, map, checked((int)spawn.ContextualId)));
                     if (closed()) { await NpcHandler.CloseAsync(_session); return true; }
                     var visited = new HashSet<(long, long)>();
@@ -2470,7 +2471,10 @@ namespace Jondo.Unity.Replay.Tests
                                                                           && tree.Line(c.Next)?.Choices.Any(after => goal(map, after)) == true, visited);
                         if (reply == 0 || !visited.Add((question, reply))) break;
                         did = true;
+                        var handsOver = tree?.Line(question)?.Choices.Where(c => c.Reply == reply && NpcHandler.SeLeOfrece(c))
+                            .SelectMany(c => c.QuestsItStarts()).ToList() ?? [];
                         await NpcHandler.ReplyAsync(_session, new NpcDialogReplyRequest(checked((int)reply)));
+                        CheckMarks(marked, handsOver);
                         await WinFightsAsync(false);
                         if (closed()) { await NpcHandler.CloseAsync(_session); return true; }
                         if (State.MapId != map) break;
@@ -2733,6 +2737,7 @@ namespace Jondo.Unity.Replay.Tests
             await ScriptedFightHandler.OnMapLoadedAsync(_session);
             await WinFightsAsync(false);
             State.MapId = map;
+            SeeMarks(map);
             await WorkFieldAsync(map);
         }
 

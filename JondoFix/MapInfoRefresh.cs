@@ -34,6 +34,7 @@ namespace JondoFix
             if (!JondoFixMod.UseLocalRedirect || __instance == null || message == null) return;
             try
             {
+                QuestMarks.OnMap(message.MapId());
                 var id = __instance.Pointer;
                 if (id == IntPtr.Zero) return;
                 // The message holds the map and the subarea, not coordinates.

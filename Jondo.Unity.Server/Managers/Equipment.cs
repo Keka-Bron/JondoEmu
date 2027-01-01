@@ -1046,7 +1046,35 @@ namespace Jondo.Unity.Server.Managers
         public static int HowManyWorn(GameSession session, int template)
             => All(session).Where(i => i.Template == template && (CountsOnSheet(i.Position) || i.Position == RideCapture.ConsumableSlot)).Sum(i => i.Quantity);
 
+        [ThreadStatic] private static (GameSession Session, IReadOnlyDictionary<int, int> Items)? _supposed;
+
+        /// <summary>
+        /// As if the character carried at least these items, until disposed and on this thread only:
+        /// whether a reply would be a companion's to say once the team has handed him his share.
+        /// Nothing may be awaited, given or taken meanwhile.
+        /// </summary>
+        internal static IDisposable Supposing(GameSession session, IReadOnlyDictionary<int, int> items)
+        {
+            var before = _supposed;
+            _supposed = (session, items);
+            return new Supposition(before);
+        }
+
+        private sealed class Supposition : IDisposable
+        {
+            private readonly (GameSession, IReadOnlyDictionary<int, int>)? _before;
+            public Supposition((GameSession, IReadOnlyDictionary<int, int>)? before) => _before = before;
+            public void Dispose() => _supposed = _before;
+        }
+
         public static int HowMany(GameSession session, int template)
+        {
+            int carried = Carried(session, template);
+            return _supposed is { } supposed && ReferenceEquals(supposed.Session, session)
+                   && supposed.Items.TryGetValue(template, out int lent) ? Math.Max(carried, lent) : carried;
+        }
+
+        private static int Carried(GameSession session, int template)
         {
             int total = 0;
             foreach (var item in All(session))

@@ -1,3 +1,4 @@
+using Jondo.Wakfu.Protocol.Messages;
 using Jondo.Wakfu.Protocol.Wire;
 using Jondo.Wakfu.Server;
 using Jondo.Wakfu.Server.Characters;
@@ -13,11 +14,12 @@ public sealed class WellTests : IAsyncLifetime
     private const int Astrub = 527, Water = 2340, Opens = 22;
 
     private readonly CharacterStore _store = new();
+    private readonly HandClock _clock = new();
     private WakfuServer _server = null!;
 
     public Task InitializeAsync()
     {
-        _server = new WakfuServer(new WakfuSettings { Port = 0 }, new FakeAccounts(), _store.Storage, _ => { });
+        _server = new WakfuServer(new WakfuSettings { Port = 0 }, new FakeAccounts(), _store.Storage, _ => { }, _clock);
         if (MapTests.Client is { } client)
             _server.UseClient(client);
         _server.Start();
@@ -30,9 +32,12 @@ public sealed class WellTests : IAsyncLifetime
         _store.Dispose();
     }
 
-    /// <summary>A well has always water: it gives some each time, nothing else, and it does not go away.</summary>
+    /// <summary>
+    /// A well has always water: one draws for the time of its row, with its gesture, and then has as much as the client says; nothing else, and the well does not go away.
+    /// Before that time, or if one leaves it, there is nothing.
+    /// </summary>
     [Fact]
-    public async Task A_well_gives_water_as_often_as_it_is_asked()
+    public async Task A_well_gives_water_as_often_as_it_is_asked_once_it_has_been_drawn()
     {
         if (MapTests.Client is not { } folder)
             return;
@@ -48,12 +53,45 @@ public sealed class WellTests : IAsyncLifetime
             await client.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
             await client.WaitForAsync("ActorSpawnPhase");
             int others = _store.Storage.Items.Of(id).Count;
-            for (int times = 1; times <= 2; times++)
+            int Drawn() => _store.Storage.Items.Of(id).Where(item => item.Kind == Water).Sum(item => item.Quantity);
+            async Task BeginAsync()
             {
                 await client.SayAsync("ElementActionRequest", WorldChannel, new WireWriter().Long(well.Id).Short(Opens).ToArray());
-                await client.WaitForAsync("InventoryChanges");
-                Assert.Equal((times * 5, others), (_store.Storage.Items.Of(id).Where(item => item.Kind == Water).Sum(item => item.Quantity), _store.Storage.Items.Of(id).Count(item => item.Kind != Water)));
+                WireReader begins = await client.WaitForAsync("DrawStarts");
+                Assert.Equal((Occupation.Begins, Occupation.Drawing, id, well.Id, 2000), ((byte)begins.Byte(), begins.Short(), begins.Long(), begins.Long(), begins.Long()));
+            }
+            async Task EndAsync(byte how)
+            {
+                await client.SayAsync("OccupationEndRequest", WorldChannel, new WireWriter().Byte(how).Short(Occupation.Drawing).ToArray());
+                await client.SayAsync("PlayedTimeRequest", WorldChannel, []);
+                await client.WaitForAsync("PlayedTime");
+            }
+
+            await EndAsync(OccupationEndRequest.Done);       // of none
+            await BeginAsync();
+            await EndAsync(OccupationEndRequest.Done);       // too soon
+            await BeginAsync();
+            _clock.Ahead += TimeSpan.FromSeconds(2);
+            await EndAsync(OccupationEndRequest.Left);
+            Assert.Equal(0, Drawn());
+            for (int times = 1; times <= 2; times++)
+            {
+                await BeginAsync();
+                _clock.Ahead += TimeSpan.FromSeconds(2);
+                await EndAsync(OccupationEndRequest.Done);
+                await EndAsync(OccupationEndRequest.Done);   // only once for each
+                Assert.Equal((times * 100, others), (Drawn(), _store.Storage.Items.Of(id).Count(item => item.Kind != Water)));
             }
         }
+    }
+
+    /// <summary>How much water a well gives is in the client: a list with nothing else in it.</summary>
+    [Fact]
+    public void The_client_has_a_list_with_the_water_of_a_well()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        LootListEntry water = Assert.Single(LootList.All(folder)[2508].Entries);
+        Assert.Equal((Water, 100, 100), (water.Item, water.Fewest, water.Most));
     }
 }

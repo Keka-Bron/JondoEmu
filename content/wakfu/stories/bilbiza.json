@@ -1,21 +1,17 @@
 {
-  "about": "Ours: Bilbiza: the call of the new shores and the Jellix Show.",
+  "about": "Ours: Bilbiza: the call of the new shores and the Jellix Show. The show is played whole each time somebody comes in, as the scenario of the client (1575) begins it, and the chest is for whoever lacks the amulet, as its own action (1163) asks and nothing else.",
   "npcs": [
     {
-      "name": "Gelax Show host 1", "kind": 2528, "world": 554, "x": -12, "y": 0, "altitude": 6, "direction": 3, "dialog": 0,
-      "when": "IsAchievementRunning(1270)"
+      "name": "Gelax Show host 1", "kind": 2528, "world": 554, "x": -12, "y": 0, "altitude": 6, "direction": 3, "dialog": 0
     },
     {
-      "name": "Gelax Show host 2", "kind": 2528, "world": 554, "x": 42, "y": 0, "altitude": 6, "direction": 3, "dialog": 0,
-      "when": "IsAchievementRunning(1271)"
+      "name": "Gelax Show host 2", "kind": 2528, "world": 554, "x": 42, "y": 0, "altitude": 6, "direction": 3, "dialog": 0
     },
     {
-      "name": "Gelax Show host 3", "kind": 2528, "world": 554, "x": 96, "y": 0, "altitude": 6, "direction": 3, "dialog": 0,
-      "when": "IsAchievementRunning(1272) or (IsAchievementComplete(1272) and IsAchievementRunning(3229) and GetItemQuantity(21599) < 1)"
+      "name": "Gelax Show host 3", "kind": 2528, "world": 554, "x": 96, "y": 0, "altitude": 6, "direction": 3, "dialog": 0
     },
     {
       "name": "Lemon Jelly", "kind": 2508, "world": 554, "x": -7, "y": 4, "altitude": 1, "direction": 7, "dialog": 0,
-      "when": "IsAchievementRunning(1270)",
       "acts": {
         "337": {
           "when": "GetAchievementVariable(\"bilbyPlatine\") == 0", "scene": [1575, 12349], "cast": [2508], "notes": {"bilbyPlatine": 1},
@@ -28,7 +24,6 @@
     },
     {
       "name": "Mint Jelly", "kind": 2513, "world": 554, "x": -5, "y": 4, "altitude": 1, "direction": 7, "dialog": 0,
-      "when": "IsAchievementRunning(1270)",
       "acts": {
         "340": {
           "when": "GetAchievementVariable(\"bilbyPlatine\") == 1", "scene": [1575, 12350], "cast": [2513], "notes": {"bilbyPlatine": 2},
@@ -41,7 +36,6 @@
     },
     {
       "name": "Strawberry Jelly", "kind": 2514, "world": 554, "x": -3, "y": 4, "altitude": 1, "direction": 7, "dialog": 0,
-      "when": "IsAchievementRunning(1270)",
       "acts": {
         "341": {
           "when": "GetAchievementVariable(\"bilbyPlatine\") == 2", "scene": [1575, 12351], "cast": [2528, 2514],
@@ -55,7 +49,7 @@
                   "goals": [2401], "travel": [554, 101, 0, 1], "scene": [1575, 12427], "cast": [2528],
                   "then": {
                     "fight": 2535,
-                    "won": {"scene": [1575, 12586], "cast": [2528], "then": {"when": "IsAchievementRunning(3229) and GetItemQuantity(21599) < 1", "goals": [2402], "notes": {"gelaxWon": 1}, "instead": {"goals": [2402], "travel": [553, 15, -43, -20]}}},
+                    "won": {"scene": [1575, 12586], "cast": [2528], "then": {"when": "GetItemQuantity(21599) < 1", "goals": [2402], "notes": {"gelaxWon": 1}, "instead": {"goals": [2402], "travel": [553, 15, -43, -20]}}},
                     "lost": {"travel": [553, 15, -43, -20], "scene": [1575, 12765]}
                   }
                 }
@@ -76,39 +70,8 @@
   },
   "welcomes": [
     {
-      "world": 554, "until": 2400,
-      "deed": {"when": "IsAchievementRunning(1270)", "notes": {"bilbyPlatine": 0}, "scene": [1575, 12347], "cast": [2528]}
-    },
-    {
-      "world": 554, "until": 2401,
-      "deed": {
-        "when": "IsAchievementRunning(1271)", "travel": [554, 47, 0, 1], "scene": [1575, 12402], "cast": [2528],
-        "then": {
-          "fight": 2519, "with": [2520, 2521, 2648],
-          "won": {
-            "scene": [1575, 12425], "cast": [2528],
-            "then": {
-              "goals": [2401], "travel": [554, 101, 0, 1], "scene": [1575, 12427], "cast": [2528],
-              "then": {
-                "fight": 2535,
-                "won": {"scene": [1575, 12586], "cast": [2528], "then": {"when": "IsAchievementRunning(3229) and GetItemQuantity(21599) < 1", "goals": [2402], "notes": {"gelaxWon": 1}, "instead": {"goals": [2402], "travel": [553, 15, -43, -20]}}},
-                "lost": {"travel": [553, 15, -43, -20], "scene": [1575, 12765]}
-              }
-            }
-          },
-          "lost": {"travel": [553, 15, -43, -20], "scene": [1575, 12765]}
-        }
-      }
-    },
-    {
-      "world": 554, "until": 2402,
-      "deed": {
-        "when": "IsAchievementRunning(1272)", "travel": [554, 101, 0, 1], "scene": [1575, 12427], "cast": [2528],
-        "then": {
-          "fight": 2535, "won": {"scene": [1575, 12586], "cast": [2528], "then": {"when": "IsAchievementRunning(3229) and GetItemQuantity(21599) < 1", "goals": [2402], "notes": {"gelaxWon": 1}, "instead": {"goals": [2402], "travel": [553, 15, -43, -20]}}},
-          "lost": {"travel": [553, 15, -43, -20], "scene": [1575, 12765]}
-        }
-      }
+      "world": 554, "until": -1,
+      "deed": {"notes": {"bilbyPlatine": 0, "gelaxWon": 0}, "travel": [554, -7, 0, 1], "scene": [1575, 12347], "cast": [2528]}
     },
     {"world": 479, "until": 2398, "deed": {
       "when": "IsAchievementRunning(1268)",
@@ -144,16 +107,13 @@
     {"name": "Full Jellix Party, dance floor", "world": 560, "x": -11, "y": -9, "radius": 4, "groups": 1, "maxLevel": 104, "monsters": [2466, 2467, 2468], "together": true}
   ],
   "reveals": [
-    {"world": 554, "element": 27669, "when": "GetAchievementVariable(\"gelaxWon\") == 1 and IsAchievementComplete(1272) and IsAchievementRunning(3229) and GetItemQuantity(21599) < 1"}
+    {"world": 554, "element": 27669, "when": "GetAchievementVariable(\"gelaxWon\") == 1 and GetItemQuantity(21599) < 1"}
   ],
   "touches": [
-    {"world": 554, "element": 27669, "when": "GetAchievementVariable(\"gelaxWon\") == 1 and IsAchievementComplete(1272) and IsAchievementRunning(3229) and GetItemQuantity(21599) < 1",
-      "deed": {"when": "IsAchievementComplete(1272) and IsAchievementRunning(3229) and GetItemQuantity(21599) < 1", "gives": {"21599": 1}, "onlyMissing": true}}
+    {"world": 554, "element": 27669, "when": "GetAchievementVariable(\"gelaxWon\") == 1 and GetItemQuantity(21599) < 1",
+      "deed": {"when": "GetItemQuantity(21599) < 1", "gives": {"21599": 1}, "onlyMissing": true}}
   ],
   "snares": [
-    {"world": 554, "x": -7, "y": 0, "reach": 0, "arriving": true, "when": "IsAchievementComplete(1272) and IsAchievementRunning(3229) and GetItemQuantity(21599) < 1",
-      "deed": {"notes": {"gelaxWon": 0}, "travel": [554, 101, 0, 1], "scene": [1575, 12427], "cast": [2528], "then": {"fight": 2535,
-        "won": {"scene": [1575, 12586], "cast": [2528], "notes": {"gelaxWon": 1}}, "lost": {"travel": [553, 15, -43, -20]}}}},
     {"world": 557, "x": -17, "y": -17, "reach": 4, "alongPath": true, "when": "IsAchievementRunning(1264) and not IsAchievementObjectiveComplete(2393)", "deed": {"puzzle": {"start": [-17,-17,3], "crate": 2502, "crates": [[-21,-17,3]]}, "won": {"goals": [2393]}}}
   ]
 }

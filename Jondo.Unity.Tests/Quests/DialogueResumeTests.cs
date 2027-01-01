@@ -83,6 +83,75 @@ namespace Jondo.Unity.Tests.Quests
             Assert.True(session.State.Quests!.ObjectiveDone(3936));
         });
 
+        /// <summary>
+        /// Ramane Hitoo gives the leather case two lines after the visit («De vrais rats de
+        /// bibliothèque», 1990): whoever closed the window between the two had nothing to show Aisling
+        /// and no way to get it.
+        /// </summary>
+        [Fact]
+        public Task A_quest_item_not_handed_over_in_a_talk_already_had_is_handed_over_the_next_time() => TalkingAs(async session =>
+        {
+            const int ramane = 4414, quest = 1990, beaten = 14006, visit = 14007, shown = 14008, leatherCase = 19690;
+            const long map = 101717512, owes = 31238, hands = 37729;
+            InHand(session, quest, beaten);
+            await TalkAsync(session, ramane, map);
+            Assert.NotEqual(owes, session.State.OpenDialogueMessage);
+            await SayAsync(session, 37731);
+            Assert.True(session.State.Quests!.ObjectiveDone(visit));
+            await NpcHandler.CloseAsync(session);
+
+            await TalkAsync(session, ramane, map);
+            Assert.Equal(owes, session.State.OpenDialogueMessage);
+            await SayAsync(session, hands);
+            await NpcHandler.CloseAsync(session);
+            Assert.Equal(1, Equipment.HowMany(session, leatherCase));
+
+            // Not while he carries it, nor once nothing asks for it.
+            await TalkAsync(session, ramane, map);
+            Assert.NotEqual(owes, session.State.OpenDialogueMessage);
+            await NpcHandler.CloseAsync(session);
+            Assert.True(await Equipment.TakeAsync(session, leatherCase, 1));
+            InHand(session, quest, shown);
+            await TalkAsync(session, ramane, map);
+            Assert.NotEqual(owes, session.State.OpenDialogueMessage);
+        });
+
+        /// <summary>The same case from Ramane to Aisling: she is shown it first, and it is handed over to her in the next reply.</summary>
+        [Theory]
+        [InlineData(14006)]
+        [InlineData(14007)]
+        public Task Ramane_returns_one_case_even_if_the_old_dialogue_already_ticked_his_objective(int done)
+            => TalkingAs(async session =>
+            {
+                const int quest = 1990, leatherCase = 19690;
+                InHand(session, quest, done);
+                await TalkAsync(session, 4414, 101717512);
+                if (done == 14006)
+                {
+                    await SayAsync(session, 37731);
+                    await SayAsync(session, 37730);
+                }
+                Assert.Contains(37729, session.State.LastNpcReplies);
+                await SayAsync(session, 37729);
+                Assert.True(session.State.Quests!.ObjectiveDone(14007));
+                Assert.Equal(1, Equipment.HowMany(session, leatherCase));
+                await NpcHandler.CloseAsync(session);
+                await TalkAsync(session, 4414, 101717512);
+                Assert.DoesNotContain(37729, session.State.LastNpcReplies);
+                await NpcHandler.CloseAsync(session);
+                await TalkAsync(session, 4310, 192415748);
+                await SayAsync(session, 37756);
+                Assert.True(session.State.Quests.ObjectiveDone(14008));
+                Assert.Equal(1, Equipment.HowMany(session, leatherCase));
+                Assert.Contains(37755, session.State.LastNpcReplies);
+                await SayAsync(session, 37755);
+                Assert.Equal(0, Equipment.HowMany(session, leatherCase));
+                Assert.Equal(31256, session.State.OpenDialogueMessage);
+                await NpcHandler.CloseAsync(session);
+                await TalkAsync(session, 4414, 101717512);
+                Assert.DoesNotContain(37729, session.State.LastNpcReplies);
+            });
+
         private static async Task TalkingAs(Func<GameSession, Task> talk)
         {
             DatabaseManager.EnsureProgressionTables();

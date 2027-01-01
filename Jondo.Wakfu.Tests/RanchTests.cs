@@ -76,9 +76,86 @@ public sealed class RanchTests : IAsyncLifetime
             return;
         LootList list = LootList.All(client)[4126];
         Assert.Empty(WellBeing.Gifts(list, 0, 1, new Random(1)));
-        Assert.InRange(WellBeing.Remains(list, 1, new Random(1)).Single().Quantity, 25, 50);
-        Assert.InRange(WellBeing.Remains(list, 3, new Random(1)).Single().Quantity, 50, 75);
-        Assert.InRange(WellBeing.Remains(list, WellBeing.Best, new Random(1)).Single().Quantity, 75, 100);
+        foreach (var (day, least, most) in new[] { (1, 25, 50), (8, 25, 50), (9, 50, 75), (14, 50, 75), (15, 75, 100), (40, 75, 100) })
+            Assert.InRange(WellBeing.Remains(list, day, new Random(1)).Single().Quantity, least, most);
+    }
+
+    /// <summary>
+    /// As players tell: 28 a day on average of one that is well looked after, by how it feels, and some 18 of a Bow Meow. Its sort goes by the level of the creature, which the client says.
+    /// </summary>
+    [Fact]
+    public void Powder_comes_by_how_a_creature_feels()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        const int powder = 33044, superior = 33045, premium = 33046, gobball = 3, whiteBowMeow = 10, days = 5_000;
+        var creatures = RanchCreature.All(folder);
+        var lists = LootList.All(folder);
+        double Mean(int kind, int mood)
+        {
+            var luck = new Random(7);
+            RanchCreature creature = creatures[kind];
+            return Enumerable.Range(0, days).Average(_ => WellBeing.Gifts(lists[creature.LootList], mood, 1, luck).Single(gift => gift.Item == powder).Quantity);
+        }
+
+        double[] means = [.. Enumerable.Range(1, WellBeing.Best).Select(mood => Mean(gobball, mood))];
+        Assert.Equal(means.Order(), means);
+        Assert.InRange(means[^1], 26, 29);
+        Assert.InRange(means[0] / means[^1], 0.4, 0.6);
+        double best = Mean(whiteBowMeow, WellBeing.Best);                 // its list has smaller ones
+        Assert.InRange(best, 17, 20);
+        Assert.InRange(Mean(whiteBowMeow, 1) / best, 0.4, 0.6);
+        var monsters = Monster.All(folder);
+        Assert.All(creatures.Values, creature =>
+        {
+            int sort = Assert.Single(WellBeing.Gifts(lists[creature.LootList], 1, 1, new Random(1)), gift => gift.Item is powder or superior or premium).Item;
+            Assert.Equal(monsters[creature.Breed].MinLevel switch { < 65 => powder, < 125 => superior, _ => premium }, sort);
+        });
+    }
+
+    /// <summary>What is rare comes the more often and the more at a time the better a creature feels: three or four of the best one at times, and seldom any of a poor one.</summary>
+    [Fact]
+    public void The_best_creatures_leave_several_of_what_is_rare()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        const int whiteBowMeow = 10, tooth = 20600, days = 20_000;
+        LootList list = LootList.All(folder)[RanchCreature.All(folder)[whiteBowMeow].LootList];
+        int[] Of(int mood)
+        {
+            var luck = new Random(11);
+            return [.. Enumerable.Range(0, days).Select(_ => WellBeing.Gifts(list, mood, 1, luck).SingleOrDefault(gift => gift.Item == tooth).Quantity)];
+        }
+
+        int[][] all = [.. Enumerable.Range(0, WellBeing.Best + 1).Select(Of)];
+        Assert.All(all, each => Assert.InRange(each.Max(), 0, 4));
+        Assert.Equal(0, all[0].Max());
+        Assert.Equal(4, all[^1].Max());
+        double[] means = [.. all.Select(each => each.Average())], several = [.. all.Select(each => each.Count(many => many >= 3) / (double)days)];
+        Assert.Equal(means.Order(), means);
+        Assert.InRange(means[1], 0.2, 0.25);
+        Assert.InRange(means[^1], 1.5, 1.75);
+        Assert.InRange(several[1], 0.03, 0.06);
+        Assert.InRange(several[^1], 0.37, 0.43);
+    }
+
+    /// <summary>They live 12 days on average, each its own, and the chance that a day is the last grows with the age.</summary>
+    [Fact]
+    public void Creatures_live_twelve_days_on_average()
+    {
+        const int many = 20_000;
+        int LifeOf(long account, long uid, int age = 0) => Enumerable.Range(age + 1, 1_000).First(day => WellBeing.IsTheLast(account, uid, day));
+        int[] lives = [.. Enumerable.Range(1, many).Select(uid => LifeOf(7, uid)).Order()];
+        Assert.InRange(lives.Average(), 11.8, 12.4);
+        Assert.InRange(lives[many / 4], 6, 8);
+        Assert.InRange(lives[many * 3 / 4], 14, 16);
+        Assert.All(Enumerable.Range(1, 60), day => Assert.True(WellBeing.ChanceOfDying(day) >= WellBeing.ChanceOfDying(day - 1)));
+        Assert.Equal(LifeOf(7, 503), LifeOf(7, 503));
+        Assert.NotEqual(Enumerable.Range(1, 30).Select(uid => LifeOf(7, uid)), Enumerable.Range(1, 30).Select(uid => LifeOf(8, uid)));
+        // Those that were already old when all lived 30 days do not go at once.
+        int[] old = [.. Enumerable.Range(1, many).Select(uid => LifeOf(7, uid, 29) - 29)];
+        Assert.InRange(old.Count(days => days == 1) / (double)many, 0.13, 0.17);
+        Assert.True(old.Average() > 5);
     }
 
     /// <summary>
@@ -102,7 +179,7 @@ public sealed class RanchTests : IAsyncLifetime
                 Assert.DoesNotContain(day, gift => gift.Item is carcass or charm);
                 Assert.InRange(Assert.Single(day, gift => gift.Item == hairs).Quantity, 5, 25);
                 Assert.InRange(Assert.Single(day, gift => gift.Item == humus).Quantity, 5, 25);
-                Assert.InRange(Assert.Single(day, gift => gift.Item == powder).Quantity, mood == WellBeing.Best ? 7 : 1, mood == WellBeing.Best ? 7 : 2);
+                Assert.InRange(Assert.Single(day, gift => gift.Item == powder).Quantity, 7, 39);
             });
             Assert.InRange(all.Count(day => day.Any(gift => gift.Item == tooth)) / (double)days, mood / 10.0 - 0.03, mood / 10.0 + 0.03);
             Assert.Equal(carcass, Assert.Single(WellBeing.Remains(list, mood, luck)).Item);
@@ -506,9 +583,9 @@ public sealed class RanchTests : IAsyncLifetime
     {
         if (MapTests.Client is not { } folder)
             return;
-        const long cat = 503;
         const int whiteBowMeow = 10, carcass = 20599, hairs = 6254;
         long account = FakeAccounts.Staff.Length;
+        long cat = Enumerable.Range(503, 10_000).First(uid => !WellBeing.IsTheLast(account, uid, 29) && WellBeing.IsTheLast(account, uid, 30));
         RanchBuilding feeder = RanchBuilding.All(folder)[Feeder];
         RanchSupply food = feeder.Supplies.First(supply => RanchCreature.All(folder)[whiteBowMeow].Traits.Contains(supply.Diet));
         DateTimeOffset now = _clock.GetUtcNow();

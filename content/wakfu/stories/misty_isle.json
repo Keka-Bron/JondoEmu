@@ -12,7 +12,7 @@
     {"name": "Bworkana, the matriarch", "kind": 5622, "world": 1401, "x": 56, "y": -110, "altitude": 4, "direction": 3, "dialog": 0, "dialogs": [6314, 6318, 6326], "says": [{"dialog": 6326, "when": "IsAchievementRunning(5346) and IsAchievementObjectiveComplete(11186) and not IsAchievementObjectiveComplete(11187)"}]},
     {"name": "Brossar, the Zurikat", "kind": 5621, "world": 1401, "x": -19, "y": -68, "altitude": 4, "direction": 3, "dialog": 6615, "dialogs": [6526, 6527, 6528]},
     {"name": "Jenry Hones Jr., at the hut of the Zurikat", "kind": 5729, "world": 1401, "x": -16, "y": -67, "altitude": 4, "direction": 3, "dialog": 0, "dialogs": [6808, 6481]},
-    {"name": "Laura Craft, by the scaffolding", "kind": 3814, "world": 1401, "x": -125, "y": -100, "altitude": 12, "direction": 3, "dialog": 0, "dialogs": [6804, 6531, 6529, 6530, 6803]},
+    {"name": "Laura Craft, by the scaffolding", "kind": 3814, "world": 1401, "x": -125, "y": -100, "altitude": 12, "direction": 3, "dialog": 0, "dialogs": [6804, 6531, 6529, 6530, 6800]},
     {"name": "Julpi, in front of the headquarters", "kind": 5617, "world": 1401, "x": 39, "y": -171, "altitude": -12, "direction": 3, "dialog": 6486, "dialogs": [6507, 6524]},
     {"name": "Julpi, at the workers headquarters", "kind": 5617, "world": 1423, "x": 16, "y": -2, "altitude": -19, "direction": 3, "dialog": 6486},
     {"name": "Laura Craft, at the workers headquarters", "kind": 5620, "world": 1423, "x": 15, "y": 8, "altitude": -19, "direction": 3, "dialog": 0, "dialogs": [6532]},

@@ -89,6 +89,67 @@ namespace Jondo.Unity.Server.Managers
         }
 
         /// <summary>
+        /// The line on which he hands over a quest item he was to give in a talk the character has
+        /// already had, for whoever went away before it or was not given his own: Ramane Hitoo's leather
+        /// case («De vrais rats de bibliothèque»), two lines behind the visit it comes after. Only while
+        /// a quest in hand asks for it and it is not carried, and when nothing he says leads to it.
+        /// </summary>
+        internal static DialogueLine? OwedGift(GameSession session, NpcDialogue tree, DialogueLine? greeting)
+        {
+            if (session.State.Quests is not { } log) return null;
+            foreach (var line in tree.Lines)
+            {
+                if (line.Message == greeting?.Message) continue;
+                foreach (var choice in line.Choices)
+                {
+                    if (choice.Gives == 0 || choice.Objectives().Any() || choice.QuestsItStarts().Any() || choice.AlsoGives.Count > 0
+                        || choice.GiftStacks.Count > 0 || choice.GivesOneOf.Count > 0 || choice.GivesKamas != 0
+                        || SharedReply.Effects(choice) != ServerMods.QuestReplyEffects.None
+                        || !FightHandler.StaysWithWinner(choice.Gives)) continue;
+                    var asking = Quests.AsksFor(session, choice.Gives).Where(one => choice.Quest == 0 || one.Quest == choice.Quest).ToList();
+                    if (asking.Count == 0 || NpcHandler.ChoiceBlocker(session, choice, tree.NpcId) != null) continue;
+                    if (asking.Any(one => WasOnTheWayTo(tree, line.Message, one.Quest, log))
+                        && !(greeting != null && Leads(session, tree, greeting, line.Message))) return line;
+                }
+            }
+            return null;
+        }
+
+        /// <summary>Whether a reply that began that quest, or did an objective of it, leads to a line with nothing else left to do on the way.</summary>
+        private static bool WasOnTheWayTo(NpcDialogue tree, long to, int quest, QuestLog log)
+        {
+            var seen = new HashSet<long>();
+            var left = new Queue<long>();
+            foreach (var choice in tree.Lines.SelectMany(line => line.Choices))
+                if (choice.Next != 0 && (choice.QuestsItStarts().Contains(quest) || (choice.Objectives().Any() && choice.Objectives().All(log.ObjectiveDone)
+                    && choice.Objectives().Any(id => Quests.Book?.Step(Quests.Book.Objective(id)?.StepId ?? 0)?.QuestId == quest)))) left.Enqueue(choice.Next);
+            while (left.TryDequeue(out long at))
+            {
+                if (at == to) return true;
+                if (!seen.Add(at) || tree.Line(at) is not { } line) continue;
+                foreach (var choice in line.Choices)
+                    if (choice.Next != 0 && !choice.Objectives().Any(id => !log.ObjectiveDone(id))) left.Enqueue(choice.Next);
+            }
+            return false;
+        }
+
+        /// <summary>Whether what he says from a line on, as things stand, comes to another.</summary>
+        private static bool Leads(GameSession session, NpcDialogue tree, DialogueLine from, long to)
+        {
+            var again = DialogueResume.SaidAgain(tree, from, tree.NpcId);
+            var seen = new HashSet<long>();
+            var left = new Queue<DialogueChoice>(from.Choices);
+            while (left.TryDequeue(out var choice))
+            {
+                if (NpcHandler.ChoiceBlocker(session, choice, tree.NpcId) != null && !again.Contains(choice)) continue;
+                if (choice.Next == to) return true;
+                if (choice.Next != 0 && seen.Add(choice.Next) && tree.Line(choice.Next) is { } next)
+                    foreach (var more in next.Choices) left.Enqueue(more);
+            }
+            return false;
+        }
+
+        /// <summary>
         /// Whether a reply the character is past comes back in the talk about an objective left open
         /// (<see cref="SessionState.DialogueBehind"/>): one offered then, and on the way to it.
         /// </summary>

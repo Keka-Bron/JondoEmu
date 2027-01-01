@@ -96,7 +96,7 @@ public sealed class FightBorderTests : IAsyncLifetime
     }
 
     /// <summary>A fight of one player in a room of a dungeon, with its turn begun and the player beside the edge.</summary>
-    private static (Fight Fight, Fighter Player, Cell Edge, Cell Inside) Enter(string folder, long world, bool boss, FightSpell? border = null)
+    private static (Fight Fight, Fighter Player, Cell Edge, Cell Inside) Enter(string folder, long world, bool boss, FightSpell? border = null, Random? lots = null)
     {
         Challengers challengers = Challengers.From(folder);
         Dungeons dungeons = Load(folder);
@@ -109,7 +109,7 @@ public sealed class FightBorderTests : IAsyncLifetime
         var player = new Challenger(1, ActorKind.Player, 8, 50, At(inside)) { Health = 1000, ActionPoints = 6, MovementPoints = 4, WakfuPoints = 6, Initiative = 100, Name = "Belnador" };
         var bag = new Challenger(-1, ActorKind.Monster, 0, 1, At(far)) { Health = 1000 };
         var group = new MonsterGroup(5, area, []);
-        var fight = new Fight(1, arena, [player], [bag], TimeProvider.System, _ => Task.CompletedTask, startsInPlace: true) { Border = border ?? challengers.BorderOf(group) };
+        var fight = new Fight(1, arena, [player], [bag], TimeProvider.System, _ => Task.CompletedTask, startsInPlace: true) { Border = border ?? challengers.BorderOf(group), Lots = lots ?? Random.Shared };
         fight.DrawEdge();
         return (fight, fight.Fighters.Single(each => each.Id == 1), edge, inside);
     }
@@ -126,19 +126,42 @@ public sealed class FightBorderTests : IAsyncLifetime
         Assert.Equal(30, Assert.Single(player.Lasting, each => each.State?.Id == Nauseating).Level);
     }
 
-    [Fact]
-    public void In_the_room_of_the_Royal_Moogrr_a_step_on_the_edge_leaves_a_dungheap_once_a_turn()
+    /// <summary>Dice by which one of those to be drawn from comes first, by its place among them.</summary>
+    private sealed class Chosen(int which) : Random
+    {
+        private int _thrown;
+
+        public override int Next(int maxValue) => _thrown++ == which ? 0 : _thrown;
+    }
+
+    /// <summary>
+    /// The heap falls on any cell of the room, drawn by lot, and goes when a player comes to it, who is left stinking and with nothing to walk with (the rows of areas 1342
+    /// and 1340 of the client). So the same steps again leave it where it is, unless it has fallen on one of the two cells they go over: one time in a hundred.
+    /// </summary>
+    /// <param name="which">How near to the player the heap falls: on its very cell, on one beside it or further away.</param>
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    [InlineData(60)]
+    public void In_the_room_of_the_Royal_Moogrr_a_step_on_the_edge_leaves_a_dungheap_once_a_turn(int which)
     {
         if (MapTests.Client is not { } folder)
             return;
-        var (fight, player, edge, inside) = Enter(folder, Pasturizer, boss: true);
-        int Heaps() => fight.Zones.Count(zone => zone.Row.Id == Dung);
-        Assert.Equal(0, Heaps());
+        var (fight, player, edge, inside) = Enter(folder, Pasturizer, boss: true, lots: new Chosen(which));
+        Zone[] Heaps() => [.. fight.Zones.Where(zone => zone.Row.Id == Dung)];
+        Assert.Empty(Heaps());
         fight.Walk(player, [inside, edge]);
-        Assert.Equal(1, Heaps());
+        Cell heap = Assert.Single(Heaps()).Cell;
+        Assert.Equal(fight.Arena.Nearest(edge).ElementAt(which), heap);
         fight.Walk(player, [edge, inside]);
         fight.Walk(player, [inside, edge]);
-        Assert.Equal(1, Heaps());
+        bool trodden = heap == edge || heap == inside;
+        Assert.Equal(trodden ? 0 : 1, Heaps().Length);
+        Assert.Equal(trodden, player.Lasting.Exists(each => each.State?.Id == Nauseating));
+        Assert.Equal(trodden, player.MovementPoints == 0);
     }
 
     /// <summary>Those that take points, give a state or kill: what each one does is only in the client.</summary>

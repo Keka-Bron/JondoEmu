@@ -55,8 +55,6 @@ public sealed class CallingHandler(Scenery scenery, Population population, ItemH
     public void UseClient(string folder, string? content, ResourceFields fields)
     {
         (_callings, _offerings, _fields) = (Calling.Load(content), Offering.All(folder), fields);
-        Func<Place, bool> before = fields.IsApart;
-        fields.IsApart = place => before(place) || _callings.GetValueOrDefault(place.World)?.Levers is not null;
     }
 
     public void AddTo(Dictionary<string, WakfuHandler> handlers) =>

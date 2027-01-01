@@ -62,6 +62,20 @@ namespace Jondo.Unity.Tests.Combat
         }
 
         [Fact]
+        public async Task Elementary_keeps_each_fighter_to_their_own_element()
+        {
+            if (!Available) return;
+            Load();
+            var (fight, a, b, foe) = Fight(ChallengeWatcher.Elemental, 843020);
+            await ChallengeWatcher.DamagedAsync(fight, foe, 1, a, 2);
+            await ChallengeWatcher.DamagedAsync(fight, foe, 1, b, 3);
+            await ChallengeWatcher.DamagedAsync(fight, foe, 1, a, 2);
+            Assert.DoesNotContain(ChallengeWatcher.Elemental, fight.ChallengesBroken);
+            await ChallengeWatcher.DamagedAsync(fight, foe, 1, b, 2);
+            Assert.Contains(ChallengeWatcher.Elemental, fight.ChallengesBroken);
+        }
+
+        [Fact]
         public async Task Altar_only_accepts_the_boss_and_pirate_gets_two_turns()
         {
             if (!Available) return;

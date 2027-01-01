@@ -164,6 +164,7 @@ namespace Jondo.Unity.Server.Network
                 if (await DispatchPacketAsync(session, payload, entryService, DispatchLegacyAsync) == GameEntryResult.Close)
                     return;
                 await InventoryMessages.WeighOwedAsync(session);
+                await QuestStateService.Live.MarkOwedAsync(session);
 
                 packetTurn.Dispose();
                 // With no account behind it, a frame is small: the 8 MB ceiling is for who plays.

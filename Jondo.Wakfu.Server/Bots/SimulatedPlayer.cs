@@ -114,7 +114,12 @@ internal sealed partial class SimulatedPlayer(SimulatedPlayers all, long account
             hearing = HearAsync(deaf.Token);
             await _link.SayAsync("CharacterSelectionRequest", BotLink.Choice, new WireWriter().Long(character.Id).LongText(character.Name));
             await _loaded.Task.WaitAsync(Loading, _going.Token);
-            _me = all.Population.Everybody().First(each => each.Character?.Id == character.Id);
+            // A battle or a prison may take it to another world as it arrives, and on the way it is in none.
+            long patience = In(Loading);
+            WakfuConnection? me;
+            while ((me = all.Population.Everybody().FirstOrDefault(each => each.Character?.Id == character.Id)) is null)
+                await Task.Delay(!IsTime(patience) ? 50 : throw new TimeoutException("it arrived and is nowhere"), _going.Token);
+            _me = me;
             all.Minding(_me);
             _home = _me.Character!.Place;
             var stay = Reserved || Duty != null ? TimeSpan.FromHours(2) : account - SimulatedAccounts.First >= WorldCrowd.First

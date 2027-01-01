@@ -154,8 +154,7 @@ public sealed class SqliteDeals : IWakfuDeals
 
     private SqliteConnection Connect()
     {
-        var db = new SqliteConnection(_connection);
-        db.Open();
+        SqliteConnection db = WakfuDatabase.Open(_connection);
         return db;
     }
 }

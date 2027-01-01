@@ -713,16 +713,14 @@ namespace Jondo.Unity.Server.Handlers
             // From this point on, only check challenges affecting ally team
             if (quienPega == null || quienPega.TeamId != 0) return;
 
-            // Elemental: the first element hit with rules for the rest of the fight.
-            if (Vivo(fight, Elemental) && !quien.EsInvocado && elemento > 0)
+            // Elemental: «Lorsqu'un combattant allié inflige des dommages dans un élément, il doit utiliser
+            // uniquement cet élément». Each fighter with the first of their own, not all with the same one.
+            if (Vivo(fight, Elemental) && !quien.EsInvocado && elemento > 0
+                && !fight.DamageElements.TryAdd(quienPega.Id, elemento) && fight.DamageElements[quienPega.Id] != elemento)
             {
-                if (fight.DamageElement == 0) fight.DamageElement = elemento;
-                else if (fight.DamageElement != elemento)
-                {
-                    await BreakAsync(fight, Elemental,
-                                     $"{quienPega.Name} hits with element {elemento} and before it was " +
-                                     $"with {fight.DamageElement}", quienPega.Name);
-                }
+                await BreakAsync(fight, Elemental,
+                                 $"{quienPega.Name} hits with element {elemento} and before it was " +
+                                 $"with {fight.DamageElements[quienPega.Id]}", quienPega.Name);
             }
 
             // Each his own monster: «Cuando un luchador aliado ataca a un enemigo, ningún otro luchador

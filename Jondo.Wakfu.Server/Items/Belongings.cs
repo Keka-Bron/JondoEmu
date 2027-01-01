@@ -18,6 +18,14 @@ public sealed partial class Belongings
     private readonly Dictionary<long, OwnedItem> _items;
     private readonly long _shared;
     private Dictionary<long, OwnedItem>? _sharedPreview;
+
+    /// <summary>
+    /// A player moves its things about on a thread of its own, while a fight that another one ends, or the clock, pays it on theirs. So whatever changes them goes one at a
+    /// time, and whoever looks over them does it over how they were when it began. With two bags at once, that of the lower number comes first: see <see cref="InTurn"/>.
+    /// </summary>
+    private readonly Lock _turn = new();
+    private OwnedItem[]? _seen;
+
     private readonly HashSet<long> _changed = [], _gone = [];
 
     /// <param name="account">Whose it is, for what all its characters share; without it, it is as if it were its own.</param>
@@ -49,16 +57,32 @@ public sealed partial class Belongings
     public long Owner { get; }
 
     /// <summary>What it has among its equipment, for one build or another, and so in no bag.</summary>
-    public IEnumerable<OwnedItem> Equipment => _items.Values.Where(item => item.Bag == OwnedItem.Worn);
+    public IEnumerable<OwnedItem> Equipment => All().Where(item => item.Bag == OwnedItem.Worn);
 
     /// <summary>The bags, the first of them the pockets.</summary>
-    public IEnumerable<OwnedItem> Bags => _items.Values.Where(item => item.Bag == OwnedItem.IsBag).OrderBy(bag => bag.Place);
+    public IEnumerable<OwnedItem> Bags => All().Where(item => item.Bag == OwnedItem.IsBag).OrderBy(bag => bag.Place);
 
-    public OwnedItem? Find(long uid) => _items.GetValueOrDefault(uid);
+    public OwnedItem? Find(long uid)
+    {
+        using var turn = _turn.EnterScope();
+        return _items.GetValueOrDefault(uid);
+    }
+
+    private IEnumerable<OwnedItem> All()
+    {
+        foreach (OwnedItem item in Seen())
+            yield return item;
+    }
+
+    private OwnedItem[] Seen()
+    {
+        using var turn = _turn.EnterScope();
+        return _seen ??= [.. _items.Values];
+    }
 
     public Item? KindOf(OwnedItem item) => _book.Items.GetValueOrDefault(item.Kind);
 
-    public IEnumerable<OwnedItem> In(long bag) => _items.Values.Where(item => item.Bag == bag).OrderBy(item => item.Place);
+    public IEnumerable<OwnedItem> In(long bag) => All().Where(item => item.Bag == bag).OrderBy(item => item.Place);
 
     private IEnumerable<OwnedItem> Carried => Bags.ToList().SelectMany(bag => In(bag.Uid));
 
@@ -77,7 +101,7 @@ public sealed partial class Belongings
 
     /// <summary>Those for quests, by their kind: of the character, and of its account. Those may have changed with another character.</summary>
     public IReadOnlyDictionary<int, int> QuestItems =>
-        _items.Values.Where(item => item.Bag == OwnedItem.ForQuests).GroupBy(item => item.Kind).ToDictionary(same => same.Key, same => same.Sum(item => item.Quantity));
+        All().Where(item => item.Bag == OwnedItem.ForQuests).GroupBy(item => item.Kind).ToDictionary(same => same.Key, same => same.Sum(item => item.Quantity));
     public IReadOnlyDictionary<int, int> SharedItems => (_shared == 0 ? [] : _sharedPreview?.Values.ToList() ?? _store.Of(_shared))
         .GroupBy(item => item.Kind).ToDictionary(same => same.Key, same => same.Sum(item => item.Quantity));
 
@@ -86,7 +110,7 @@ public sealed partial class Belongings
     private ItemChange? PutForQuests(int kind, int by)
     {
         bool shared = ForQuests(kind) == true;
-        OwnedItem? there = ((IEnumerable<OwnedItem>)(shared ? _sharedPreview?.Values.ToList() ?? _store.Of(_shared) : [.. _items.Values])).FirstOrDefault(item => item.Bag == OwnedItem.ForQuests && item.Kind == kind);
+        OwnedItem? there = ((IEnumerable<OwnedItem>)(shared ? _sharedPreview?.Values.ToList() ?? _store.Of(_shared) : All())).FirstOrDefault(item => item.Bag == OwnedItem.ForQuests && item.Kind == kind);
         int now = Math.Clamp((there?.Quantity ?? 0) + by, 0, shared ? short.MaxValue : Math.Max(1, StackOf(kind)));
         if (now == (there?.Quantity ?? 0))
             return null;
@@ -131,6 +155,7 @@ public sealed partial class Belongings
     /// <returns>What has changed; what finds no room is left out and said in <paramref name="left"/>.</returns>
     public IReadOnlyList<ItemChange> Add(int kind, int quantity, out int left, OwnedItem? like = null)
     {
+        using var turn = _turn.EnterScope();
         left = quantity;
         if (!_book.Items.ContainsKey(kind))
             return [];
@@ -173,6 +198,7 @@ public sealed partial class Belongings
     /// <returns>What has changed; null when it does not fit there.</returns>
     public ItemChange? PutAt(OwnedItem item, long to, int place)
     {
+        using var turn = _turn.EnterScope();
         if (Find(to) is not { Bag: OwnedItem.IsBag } bag || place < 0 || place >= SizeOf(bag) || !Fits(bag, item.Kind))
             return null;
         ItemChange news;
@@ -199,6 +225,7 @@ public sealed partial class Belongings
     /// <returns>What has changed and the number of that one, which is its own when it was alone; null when it has no room.</returns>
     public (IReadOnlyList<ItemChange> News, long One)? TakeOneApart(long uid)
     {
+        using var turn = _turn.EnterScope();
         if (Find(uid) is not { Quantity: > 1 } item)
             return ([], uid);
         foreach (OwnedItem bag in Bags.Where(bag => Fits(bag, item.Kind)).ToList())
@@ -227,6 +254,7 @@ public sealed partial class Belongings
     /// <summary>Takes some of a kind out of the bags; null, and nothing done, when there are not so many.</summary>
     public IReadOnlyList<ItemChange>? Take(int kind, int quantity)
     {
+        using var turn = _turn.EnterScope();
         if (Count(kind) < quantity)
             return null;
         List<ItemChange> news = [];
@@ -254,6 +282,7 @@ public sealed partial class Belongings
     /// <summary>Some of one item less, or the whole of it.</summary>
     public IReadOnlyList<ItemChange> Remove(long uid, int quantity = int.MaxValue)
     {
+        using var turn = _turn.EnterScope();
         IReadOnlyList<ItemChange> news = Find(uid) is { Bag: > 0 } item ? Less(item, quantity) : [];
         Keep();
         return news;
@@ -278,6 +307,7 @@ public sealed partial class Belongings
     {
         if (IsAnother(other))
             return Together(this, other!, (own, its) => own.Place(its, uid, to, place, apart, quantity));
+        using var turn = _turn.EnterScope();
         if (!Place(this, uid, to, place, apart, quantity))
             return false;
         Keep();
@@ -295,7 +325,7 @@ public sealed partial class Belongings
         if (apart < 0)
             apart = _store.NextUid();                                               // its client had run out of numbers
         int going = apart != 0 ? quantity : item.Quantity;
-        if (going <= 0 || going > item.Quantity || (apart != 0 && (_items.ContainsKey(apart) || its._items.ContainsKey(apart))))
+        if (going <= 0 || going > item.Quantity || (apart != 0 && (Find(apart) is not null || its.Find(apart) is not null)))
             return false;
         if (there is null)
         {
@@ -345,6 +375,7 @@ public sealed partial class Belongings
     /// <returns>What has changed place.</returns>
     public IReadOnlyList<ItemChange> Sort(IReadOnlyCollection<OwnedItem> bags, Func<OwnedItem, IComparable> key, bool fromTheMost)
     {
+        using var turn = _turn.EnterScope();
         List<OwnedItem> before = [.. bags.SelectMany(bag => In(bag.Uid)).Where(item => !item.Locked)];
         List<OwnedItem> after = [.. fromTheMost ? before.OrderByDescending(key).ThenByDescending(item => item.Kind).ThenByDescending(item => item.Quantity)
             : before.OrderBy(key).ThenBy(item => item.Kind).ThenBy(item => item.Quantity)];
@@ -381,6 +412,7 @@ public sealed partial class Belongings
     /// <summary>Puts an item of the bags among the equipment; null when it is not there or is one of several.</summary>
     public ItemChange? Wear(long uid)
     {
+        using var turn = _turn.EnterScope();
         if (Find(uid) is not { Bag: > 0, Quantity: 1 } item)
             return null;
         Put(item with { Bag = OwnedItem.Worn, Place = 0, Locked = false });
@@ -391,6 +423,7 @@ public sealed partial class Belongings
     /// <summary>Something of the equipment that is no more, before its client has been told of it.</summary>
     public void Forget(long uid)
     {
+        using var turn = _turn.EnterScope();
         if (Find(uid) is not { Bag: OwnedItem.Worn } item)
             return;
         Drop(item);
@@ -400,6 +433,7 @@ public sealed partial class Belongings
     /// <summary>Puts back in the bags something of the equipment; null when there is no room for it.</summary>
     public ItemChange? TakeOff(long uid)
     {
+        using var turn = _turn.EnterScope();
         if (Find(uid) is not { Bag: OwnedItem.Worn } item || Room(item.Kind) is not { } room)
             return null;
         Put(item with { Bag = room.Bag.Uid, Place = room.Place });
@@ -417,6 +451,9 @@ public sealed partial class Belongings
         news = [];
         if (from == this)
             from = null;
+        (Belongings first, Belongings then) = InTurn(this, from ?? this);
+        using var turn = first._turn.EnterScope();
+        using var turnOfOther = then._turn.EnterScope();
         if (pet.Pet == null || pet.Pet.Kind != next.Kind || Find(pet.Uid) != pet || pet.Pet == next
             || count < 0 || (supply == null) != (count == 0))
             return false;
@@ -442,6 +479,7 @@ public sealed partial class Belongings
     /// <summary>Changes something an item has of its own, such as its elements or its sockets.</summary>
     public OwnedItem? Change(long uid, Func<OwnedItem, OwnedItem> how)
     {
+        using var turn = _turn.EnterScope();
         if (Find(uid) is not { } item)
             return null;
         OwnedItem changed = Put(how(item));
@@ -458,6 +496,7 @@ public sealed partial class Belongings
         (OwnedItem, ItemChange)? carried = null;
         if (IsAnother(from))
             return Together(from!, this, (its, own) => (carried = own.CarryOf(its, uid, slot)) is not null) ? carried : null;
+        using var turn = _turn.EnterScope();
         if ((carried = CarryOf(this, uid, slot)) is not null)
             Keep();
         return carried;
@@ -482,6 +521,7 @@ public sealed partial class Belongings
     /// <returns>The two of them as they are now, the second one if there was any; null when it cannot be.</returns>
     public (OwnedItem Bag, OwnedItem? Other)? Shift(long uid, int place)
     {
+        using var turn = _turn.EnterScope();
         bool Fits(OwnedItem bag, int at) => _book.Bags.GetValueOrDefault(bag.Kind) is { } kind && (kind.Types.Count > 0 ? SlotsForSome : SlotsForAll).Contains(at);
         if (Bags.FirstOrDefault(each => each.Uid == uid) is not { Place: not 0 } bag || bag.Place == place || !Fits(bag, place)
             || Bags.FirstOrDefault(each => each.Place == place) is var other && other is not null && !Fits(other, bag.Place))
@@ -508,14 +548,20 @@ public sealed partial class Belongings
         }
 
         if (IsAnother(other))
+        {
             Together(this, other!, TryPut);
-        else if (TryPut(this, this))
+            return put;
+        }
+
+        using var turn = _turn.EnterScope();
+        if (TryPut(this, this))
             Keep();
         return put;
     }
 
     public void Lock(IEnumerable<long> uids, bool locked)
     {
+        using var turn = _turn.EnterScope();
         foreach (OwnedItem item in uids.Select(Find).OfType<OwnedItem>().ToList())
             Put(item with { Locked = item.AccountBound || locked });
         Keep();
@@ -537,14 +583,18 @@ public sealed partial class Belongings
 
     private OwnedItem Put(OwnedItem item)
     {
+        using var turn = _turn.EnterScope();
         _items[item.Uid] = item;
+        _seen = null;
         _changed.Add(item.Uid);
         return item;
     }
 
     private void Drop(OwnedItem item)
     {
+        using var turn = _turn.EnterScope();
         _items.Remove(item.Uid);
+        _seen = null;
         _gone.Add(item.Uid);
     }
 
@@ -552,6 +602,7 @@ public sealed partial class Belongings
     {
         if (_preview)
             return;
+        using var turn = _turn.EnterScope();
         if (_changed.Count + _gone.Count > 0)
             _store.Save(_changed.Where(_items.ContainsKey).Select(uid => _items[uid]), _gone);
         _changed.Clear();

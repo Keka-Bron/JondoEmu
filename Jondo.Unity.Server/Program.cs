@@ -369,6 +369,7 @@ namespace Jondo.Unity.Server
 
             // Osavora's seasons, one a week (OsavoraSeasonHandler).
             Handlers.OsavoraSeasonHandler.Start();
+            Network.QuestStateService.StartClock();
 
             // The simulated players, when the settings ask for them: they come in through the
             // ports just opened, as clients do (Bots.SimulatedPlayers).

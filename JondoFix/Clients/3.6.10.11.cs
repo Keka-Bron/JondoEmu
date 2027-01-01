@@ -12,6 +12,7 @@ global using MonsterGroup = Il2Cpp.ein;
 global using MonsterOfGroup = Il2Cpp.fl;
 global using NoticeAction = Il2Cpp.bfv;
 global using NpcQuestion = Il2Cpp.cjk;
+global using QuestMarkWait = Il2CppCore.Services.Entities.RoleplayEntitiesService.RoleplayEntitiesService.ehs;
 global using ReconnectHandler = Il2Cpp.ecx;
 global using ReconnectToken = Il2Cpp.kqr;
 global using ReconnectTokenHandler = Il2Cpp.ecy;
@@ -42,6 +43,17 @@ namespace JondoFix
 
         /// <summary>The map's manager, for the guards of CartographyManager; empty when this client does not need them.</summary>
         internal const string Cartography = "eud";
+
+        // The wait for an NPC's figure before his quest's mark goes over him: what it asks -- the client has the
+        // same question four times over -- and what puts the mark on.
+        internal static readonly string[] QuestMarkAsks = { nameof(QuestMarkWait.xyh), nameof(QuestMarkWait.nmd), nameof(QuestMarkWait.kqb), nameof(QuestMarkWait.dqf) };
+        internal static long ActorId(this QuestMarkWait wait) => wait.dngv.dgdl;
+        internal static System.Reflection.MethodBase PutsMarkOn()
+            => HarmonyLib.AccessTools.DeclaredMethod(typeof(Il2CppCore.Rendering.Entity.Display.EntityDisplay), "rjh",
+                   new[] { typeof(Il2Cpp.dsa), typeof(UnityEngine.GameObject), typeof(Il2CppAnkama.Animations.Rendering.IApplyMaterialSortOrder), typeof(bool) })
+               ?? throw new System.MissingMethodException("EntityDisplay.rjh");
+        internal static UnityEngine.GameObject ObjectOfMark(Il2CppInterop.Runtime.InteropTypes.Il2CppObjectBase mark)
+            => mark.Cast<UnityEngine.GameObject>();
 
         // Methods the mod hooks.
         internal const string MenuBuilt = nameof(BannerMenu.bgrt);

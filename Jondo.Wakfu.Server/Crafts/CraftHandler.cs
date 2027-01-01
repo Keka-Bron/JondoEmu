@@ -22,7 +22,7 @@ public sealed record Seed(long Item, int Craft, int Level, int Kind, int Gesture
 public sealed partial class CraftHandler(IWakfuCrafts store, ItemHandler items, QuestHandler quests, Travels travels, Population population, LooksHandler looks, TimeProvider clock, Action<string> log)
 {
     /// <summary>How much sooner than it should a client may say that something is over.</summary>
-    private const int Hurry = 300;
+    internal const int Hurry = 300;
 
     /// <summary>
     /// How far one gets things from, in steps: the client goes to the nearest cell in a straight line from which it can, and a
@@ -142,6 +142,7 @@ public sealed partial class CraftHandler(IWakfuCrafts store, ItemHandler items, 
             {
                 Occupation.Emoting or Occupation.Resting => looks.StopEmoteAsync(client, itKnows: true),
                 Occupation.Sitting => GetUp(client, ended.State == OccupationEndRequest.Done),
+                Occupation.Drawing => Drawn(client, ended.State == OccupationEndRequest.Done),
                 _ => EndAsync(client, ended),
             };
         };
@@ -156,8 +157,14 @@ public sealed partial class CraftHandler(IWakfuCrafts store, ItemHandler items, 
     /// <summary>Somebody has got something of a resource.</summary>
     public Func<WakfuConnection, GrowingResource, Task> Collected { get; set; } = (_, _) => Task.CompletedTask;
 
+    /// <summary>Something has come out of what was collected.</summary>
+    public Func<WakfuConnection, int, Task> Found { get; set; } = (_, _) => Task.CompletedTask;
+
     /// <summary>Somebody leaves its seat, slowly or at once.</summary>
     public Func<WakfuConnection, bool, Task> GetUp { get; set; } = (_, _) => Task.CompletedTask;
+
+    /// <summary>Somebody has taken all the time that a well or a chest asks for, or has left it.</summary>
+    public Func<WakfuConnection, bool, Task> Drawn { get; set; } = (_, _) => Task.CompletedTask;
 
     /// <summary>The crafts of whoever has just come in, for its client.</summary>
     public async Task ArriveAsync(WakfuConnection client)
@@ -207,7 +214,7 @@ public sealed partial class CraftHandler(IWakfuCrafts store, ItemHandler items, 
             || resource.Kind.Steps.GetValueOrDefault(resource.Step)?.FirstOrDefault(each => each.Id == asked.Collect) is not { } collect)
             return;
         if (!CanClear(client.Quests, resource.Place, collect.Id) || !IsAtHand(place, resource.Place, collect.Craft) || (collect.Craft != 0 && LevelOf(client, collect.Craft) < collect.Level)
-            || quests.QuestionsOf(client)?.Holds(collect.When) == false || !MayTouch(client) || !Fields.Hold(resource, client))
+            || quests.QuestionsOf(client)?.Holds(collect.When) == false || !MayTouch(client) || !Has(client, collect) || !Fields.Hold(resource, client))
         {
             log($"character {character.Id} cannot get {asked.Collect} of the resource at {asked.X}, {asked.Y}");
             return;
@@ -470,8 +477,19 @@ public sealed partial class CraftHandler(IWakfuCrafts store, ItemHandler items, 
     private Task TellEndAsync(WakfuConnection client, GrowingResource resource, Collect collect) => client.Character is not { } character ? Task.CompletedTask
         : population.TellAroundAsync(client, new CollectStarts(character.Id, resource.Place.X, resource.Place.Y, collect.Craft, collect.Id, 0) { State = Occupation.Ends });
 
+    /// <summary>Whether somebody has what the client wants for something: in its bags, among the things of its quests or on.</summary>
+    private static bool Has(WakfuConnection client, Collect collect) => collect.Item == 0
+        || client.Belongings is { } belongings && (belongings.Count(collect.Item) > 0 || belongings.Equipment.Any(each => each.Kind == collect.Item));
+
     private async Task GetAsync(WakfuConnection client, GrowingResource resource, Collect collect)
     {
+        if (collect.Spends && !await items.TakeAsync(client, collect.Item, 1))
+        {
+            await Fields!.LetGoAsync(resource, taken: false);
+            await TellEndAsync(client, resource, collect);
+            return;
+        }
+
         if (Wants(client, resource) is var (have, need))
         {
             await Fields!.LetGoAsync(resource, taken: false);
@@ -492,6 +510,7 @@ public sealed partial class CraftHandler(IWakfuCrafts store, ItemHandler items, 
                 int count = extra > 0 && list.Entries.Any(entry => entry.Item == item && entry.List is null && entry.Fewest == 1 && entry.Most == 3)
                     ? Random.Shared.Next(1, 4 + extra) : quantity;
                 await items.GiveGatheredAsync(client, item, (await ShareAsync(client, item, More(client, collect.Craft, count))).Own, collect.Craft);
+                await Found(client, item);
                 if (resource.Place.World == 723 && collect.Id == 1343 && item == 17820 && client.Belongings?.Count(item) > 0)
                     await quests.DoneAsync(client, [3105]);
             }

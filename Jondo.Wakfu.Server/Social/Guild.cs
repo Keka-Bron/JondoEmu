@@ -96,10 +96,17 @@ public sealed record Guild(long Id, string Name, long Blazon)
 
     /// <param name="shown">The day by the clock that the client was given: it knows a week by its number in the year.</param>
     /// <param name="language">The one it is played in, which says how it numbers them.</param>
-    public GuildSheet SheetAt(DateTimeOffset now, DateTime shown, string language) => new(Mark, Description, Message, Points, TotalPoints, Ranks, Members, Bonuses)
+    public GuildSheet SheetAt(DateTimeOffset now, DateTime shown, string language)
     {
-        Weekly = (WeeklyLimit, World.GameCalendar.Week(now) == WeekStart ? EarnedThisWeek : 0, WeekShown(shown, language)),
-    };
+        long ahead = Ahead(now, shown);
+        return new(Mark, Description, Message, Points, TotalPoints, Ranks, [.. Members.Select(each => each.Later(ahead))], [.. Bonuses.Select(each => each.Later(ahead))])
+        {
+            Weekly = (WeeklyLimit, World.GameCalendar.Week(now) == WeekStart ? EarnedThisWeek : 0, WeekShown(shown, language)),
+        };
+    }
+
+    /// <summary>How many milliseconds later than the real one the clock of the client is, below zero when it is behind: its year goes round and round.</summary>
+    internal static long Ahead(DateTimeOffset now, DateTime shown) => (long)(shown - now.UtcDateTime).TotalMilliseconds;
 
     /// <summary>
     /// The number of a week for a client, by the calendar of its Java. All begin on Monday; the first of a year is the one with its first
@@ -209,8 +216,7 @@ public sealed class SqliteGuilds : IWakfuGuilds
 
     private SqliteConnection Open()
     {
-        var db = new SqliteConnection(_connection);
-        db.Open();
+        SqliteConnection db = WakfuDatabase.Open(_connection);
         return db;
     }
 }

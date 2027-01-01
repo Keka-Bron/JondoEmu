@@ -452,6 +452,7 @@ public sealed class BossMindTests
         MonsterMind.Play(fight, tofu);
         Assert.True(foe.Health < 1000);
         Assert.Equal(retreats, tofu.DistanceTo(foe) > distance);
+        Assert.Equal(Fight.Towards(tofu.Cell, foe.Cell), tofu.Direction);       // it goes away, and does not give its back
         if (breed == 5)
         {
             var chick = Assert.Single(fight.Fighters, f => f.Summoner == tofu && f.Who.Breed == 6);

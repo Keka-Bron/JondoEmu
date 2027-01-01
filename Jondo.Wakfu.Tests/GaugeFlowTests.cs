@@ -224,7 +224,7 @@ public sealed class GaugeFlowTests
         var start = new Place(1, 0, 0, 0);
         var group = new MonsterGroup(-2, new MonsterArea(1, 0, 0, 1, 1, [17]), [new WorldMonster(-1, kind, 30, start)]);
         var run = new DungeonRun(new Dungeon(7, 30, 0, 1, 0, [17]), Stasis.Highest);
-        Assert.Equal(int.MaxValue, Assert.Single(factory.Of(group, run)).Health);
+        Assert.Equal(200_000_000, Assert.Single(factory.Of(group, run)).Health);        // what stasis adds is in its state, within the fight, as what a wave does
         Assert.Equal(200_000_000, Assert.Single(factory.Of(group)).Health);
         var rift = new Rift(1, 1, 30, 1, [17]) { Ultimate = true };
         var pair = factory.Wave(rift, 2, 1, 30, start, () => -1);

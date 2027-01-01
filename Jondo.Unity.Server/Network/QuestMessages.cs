@@ -16,11 +16,13 @@ internal static class QuestMessages
 
     internal static NpcsMapQuestStatusUpdateEvent Marks(long mapId,
         IEnumerable<(long Actor, IReadOnlyList<int> Offers, IReadOnlyList<int> InProgress)> actors)
-    {
-        var marked = actors.Where(row => row.Offers.Count > 0 || row.InProgress.Count > 0)
-            .Select(row => new NpcWithQuest(row.Offers.ToArray(), row.InProgress.ToArray(), checked((int)row.Actor))).ToArray();
-        // No map block when no NPC has anything: this is an explicit empty
+        => Marks([(mapId, actors)]);
+
+    internal static NpcsMapQuestStatusUpdateEvent Marks(
+        IEnumerable<(long Map, IEnumerable<(long Actor, IReadOnlyList<int> Offers, IReadOnlyList<int> InProgress)> Actors)> maps)
+        // No map block when no NPC of it has anything, and none at all is an explicit empty
         // replacement, rather than a map-id-only block or silence.
-        return new(marked.Length == 0 ? [] : [new MapNpcQuest(marked, mapId)]);
-    }
+        => new(maps.Select(map => new MapNpcQuest(map.Actors.Where(row => row.Offers.Count > 0 || row.InProgress.Count > 0)
+                .Select(row => new NpcWithQuest(row.Offers.ToArray(), row.InProgress.ToArray(), checked((int)row.Actor))).ToArray(), map.Map))
+            .Where(map => map.NpcsWithQuests.Count > 0).ToArray());
 }

@@ -70,7 +70,7 @@ public sealed record DigEnds(bool Found) : IToClient
 /// <summary>What somebody is busy with, by the client's numbers.</summary>
 public static class Occupation
 {
-    public const short Resting = 1, Planting = 2, Collecting = 3, Dead = 4, Trapping = 6, Making = 8, Sitting = 16, Emoting = 20, Digging = 26, LookingIn = 17;
+    public const short Resting = 1, Planting = 2, Collecting = 3, Dead = 4, Trapping = 6, Making = 8, Sitting = 16, Emoting = 20, Digging = 26, LookingIn = 17, Drawing = 13;
 
     public const byte Begins = 1, Cancelled = 2, Ends = 3;
 }

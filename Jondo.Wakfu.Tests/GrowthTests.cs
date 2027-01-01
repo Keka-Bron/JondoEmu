@@ -231,7 +231,7 @@ public sealed class GrowthTests
         }
     }
 
-    /// <summary>A player's picture of the desert: a dozen stands with nothing. The client draws them and marks 6 cells of all the world.</summary>
+    /// <summary>Two players' pictures of the desert: all the rocks with nothing. The client draws them and marks 6 cells of all the world.</summary>
     [Fact]
     public async Task The_stands_of_the_desert_have_their_ore()
     {
@@ -240,10 +240,44 @@ public sealed class GrowthTests
         const int ohwymi = 792, sandy = 558;
         await using ResourceFields fields = FieldsOf(folder, new Population(), OreStands.In(new WakfuSettings().ContentFolder));
         GrowingResource[] ore = [.. fields.In(ohwymi).Where(each => each.Kind.Id == sandy)];
-        Assert.Equal(54, ore.Length);
+        Assert.Equal(250, ore.Length);
         Assert.True(ore.Count(each => Math.Max(Math.Abs(each.Place.X - 8), Math.Abs(each.Place.Y + 154)) <= 13) >= 12);
+        Assert.All(new[] { (19, -130), (18, -141), (26, -136), (28, -138), (29, -135) }, rock => Assert.Contains(ore, each => (each.Place.X, each.Place.Y) == rock));
         var maps = new WorldMaps(folder);
         Assert.All(ore, each => Assert.True(maps.CanStand(each.Place) && maps.IsReached(each.Place), $"{each.Place}"));
+    }
+
+    /// <summary>
+    /// Worlds with no list, whose marks fit several shoals. The salines at night are a copy of a place of Amakna, where the client says which they are; and a mark
+    /// that fits only one is filled, however few cells have it.
+    /// </summary>
+    [Fact]
+    public async Task Spots_that_no_list_tells_of_have_what_something_else_of_the_client_says()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        await using ResourceFields fields = FieldsOf(folder, new Population(), OreStands.In(new WakfuSettings().ContentFolder));
+        const int night = 1004, amakna = 1134, grawfish = 403, east = 34, south = 83, reminiscence = 1275, cobalt = 360, mistyIsle = 1401, seaBoss = 835;
+        GrowingResource[] salines = [.. fields.In(night).Where(each => each.Kind.Id == grawfish)];
+        Assert.Equal(26, salines.Length);
+        HashSet<(int, int)> day = [.. fields.In(amakna).Where(each => each.Kind.Id == grawfish).Select(each => (each.Place.X, each.Place.Y))];
+        Assert.All(salines, each => Assert.Contains((each.Place.X + east, each.Place.Y + south), day));
+        Assert.Equal(4, fields.In(reminiscence).Count(each => each.Kind.Id == cobalt));
+        Assert.Equal(49, fields.In(mistyIsle).Count(each => each.Kind.Id == seaBoss));      // 4 of them in a land with no list
+        var elements = new WorldElements(folder);
+        IReadOnlyDictionary<int, Soil> soils = Soil.All(folder);
+        foreach (int world in new[] { night, reminiscence })
+            Assert.All(fields.In(world).Where(each => each.Kind.Kind is ResourceKind.Ore or ResourceKind.Fish), each => Assert.True(soils[elements.SoilAt(world, each.Place.X, each.Place.Y)].For(each.Kind) > 0, $"{each.Place}"));
+
+        // What the other lands have by their own lists on the same marks: nearly always the same.
+        var listed = Territory.All(folder).Where(land => land.World is not (night or reminiscence)).SelectMany(land => fields.In(land.World)
+                .Where(each => land.Has(each.Place) && land.Resources.Contains(each.Kind.Id) && each.Kind.Kind is ResourceKind.Ore or ResourceKind.Fish).Select(each => (Mark: (int)elements.SoilAt(land.World, each.Place.X, each.Place.Y), each.Kind.Id)))
+            .ToLookup(each => each.Mark, each => each.Id);
+        foreach (int mark in new[] { 190, 192, 193, 237, 246, 243, 168 })
+        {
+            int here = Assert.Single(fields.In(reminiscence).Where(each => elements.SoilAt(reminiscence, each.Place.X, each.Place.Y) == mark).Select(each => each.Kind.Id).Distinct());
+            Assert.True(listed[mark].Count(each => each == here) >= listed[mark].Count() * 0.9, $"{mark}");
+        }
     }
 
     /// <summary>Lands with marks in their ground and nothing in their list for them: the mark says it, alone or with the levels of the land.</summary>
@@ -365,5 +399,18 @@ public sealed class GrowthTests
         _rules = _rules with { PlantsComeBack = true };
         await PassAsync(fields, TimeSpan.FromSeconds(95));
         Assert.NotEqual(Resource.Taken, wild.Step);
+    }
+
+    /// <summary>Kwismas Island has no families of its own, nor has the Trool Fair, which has not even a protector; but the client says that there are walls of snow in one and veins of balloons in the other.</summary>
+    [Theory]
+    [InlineData(472, 465)]
+    [InlineData(337, 410)]
+    public async Task What_grows_in_a_land_grows_there_whether_monsters_live_in_it_or_not(long world, int resource)
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        Assert.Contains(Territory.All(folder), land => land.World == world && land.Resources.Contains(resource) && land.Families.Count == 0);
+        await using ResourceFields fields = FieldsOf(folder, new Population());
+        Assert.Contains(fields.In(world), each => each.Kind.Id == resource && each.Step != Resource.Taken);
     }
 }

@@ -141,10 +141,21 @@ namespace Jondo.Unity.Tests.Economy
                     Assert.Equal(2, (await pipe.NextEvent<Jondo.Unity.Protocol.Game.ObjectQuantityEvent>()).Object!.Quantity);
                     await pipe.NextEvent<Jondo.Unity.Protocol.Game.ObjectModifiedEvent>();
 
-                    // Fifty-one at once is more than the window takes: nothing is eaten.
+                    // A whole stack at once: the window's fifty are foods, not units of one.
                     var many = Equipment.Create(pipe.Session, EnrichedBiscuit, 60, Array.Empty<Equipment.ItemEffect>())!;
-                    await PetFeedHandler.FeedAsync(pipe.Session, new(checked((int)pet.Uid), [new(checked((int)many.Uid), 51)]));
-                    Assert.Equal(60, Equipment.ByUid(pipe.Session, many.Uid)!.Quantity);
+                    await PetFeedHandler.FeedAsync(pipe.Session, new(checked((int)pet.Uid), [new(checked((int)many.Uid), 60)]));
+                    Assert.Null(Equipment.ByUid(pipe.Session, many.Uid));
+                    Assert.Equal(1500L + 60 * 500, Value(pet.Effects, Pets.Experience));
+
+                    // Nor more than he has, nor fifty-one foods.
+                    var left = Equipment.ByUid(pipe.Session, biscuits.Uid)!;
+                    await PetFeedHandler.FeedAsync(pipe.Session, new(checked((int)pet.Uid), [new(checked((int)left.Uid), left.Quantity + 1)]));
+                    Assert.Equal(2, Equipment.ByUid(pipe.Session, left.Uid)!.Quantity);
+                    var plates = Enumerable.Range(0, Pets.MostFoodsPerFeeding + 1).Select(i => Equipment.Create(pipe.Session, EnrichedBiscuit, 1,
+                        new[] { new Equipment.ItemEffect(Power, i + 1, 0, 0) })!).ToArray();
+                    await PetFeedHandler.FeedAsync(pipe.Session, new(checked((int)pet.Uid), plates.Select(p => new ObjectUidWithQuantity(checked((int)p.Uid), 1)).ToArray()));
+                    Assert.All(plates, plate => Assert.NotNull(Equipment.ByUid(pipe.Session, plate.Uid)));
+                    Assert.Equal(1500L + 60 * 500, Value(pet.Effects, Pets.Experience));
                 }
             }
             finally

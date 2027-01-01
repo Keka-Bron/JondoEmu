@@ -1,0 +1,52 @@
+{
+  "about": "Ours: the Advent Calendar of 2026, a delivery for each day to Sebsokk at the Trool Fair, until 10 January. How many of what, and from which day, are in the conditions of his replies (dialogs 6265 and 6263); those replies end the goals (quests.json), and here is that he keeps what he is given. Most of what he asks for comes from the creatures of Kwismas Island, which fill it as quest 836 tells, and Father Kwismas is beside the machine, as his token (15135) says; he keeps his own clothes. The quests in calls have nobody to give them, and their own words send one there from afar.",
+  "goals": {
+    "11747": {"items": {"2246": 20}},
+    "11748": {"items": {"15088": 3}},
+    "11749": {"items": {"8065": 20}},
+    "11750": {"items": {"12827": 3}},
+    "11751": {"items": {"30649": 1}},
+    "11752": {"items": {"8105": 20}},
+    "11792": {"items": {"10593": 1}},
+    "11793": {"items": {"10592": 1}},
+    "11794": {"items": {"10591": 1}},
+    "11791": {"items": {"10598": 1}},
+    "11757": {"items": {"8359": 4}},
+    "11758": {"items": {"11454": 20}},
+    "11759": {"items": {"9440": 1}},
+    "11796": {"items": {"15065": 30}},
+    "11797": {"items": {"6948": 1}},
+    "11761": {"items": {"2026": 1}},
+    "11762": {"items": {"10594": 5}},
+    "11763": {"items": {"28792": 5}},
+    "11764": {"items": {"13685": 10}},
+    "11765": {"items": {"10597": 1}},
+    "11766": {"items": {"33044": 50}},
+    "11767": {"items": {"2355": 20}},
+    "11768": {"items": {"12325": 10}},
+    "11769": {"items": {"10636": 1}},
+    "11770": {"items": {"10595": 10}},
+    "11795": {"items": {"33010": 1}},
+    "11773": {"items": {"26477": 50}},
+    "1676": {"talk": [2226]},
+    "1677": {"talk": [2226]},
+    "1678": {"items": {"15138": 1}},
+    "1679": {"items": {"15139": 1}},
+    "1680": {"items": {"15136": 1}},
+    "1710": {"items": {"15137": 1}}
+  },
+  "npcs": [
+    {"name": "Father Kwismas, beside the machine of Kwismas Island", "kind": 2226, "world": 472, "x": 1, "y": -10, "altitude": -81, "direction": 3, "dialog": 0, "dialogs": [1971, 1974, 1979, 1969]}
+  ],
+  "areas": [
+    {"name": "Kwismas Forest, by the workshop", "world": 472, "x": 8, "y": -82, "radius": 8, "groups": 2, "biggest": 4, "maxLevel": 30, "monsters": [2201, 2224, 2231, 2232, 2233, 2234, 2874, 2875, 2200]},
+    {"name": "Kwismas Forest, north west", "world": 472, "x": -25, "y": -87, "radius": 7, "groups": 1, "biggest": 4, "maxLevel": 30, "monsters": [2201, 2224, 2231, 2232, 2233, 2234, 2874, 2875, 2200]},
+    {"name": "Kwismas Forest, west", "world": 472, "x": -24, "y": -62, "radius": 9, "groups": 2, "biggest": 4, "maxLevel": 30, "monsters": [2201, 2224, 2231, 2232, 2233, 2234, 2874, 2875, 2200]},
+    {"name": "Kwismas Forest, middle", "world": 472, "x": -1, "y": -60, "radius": 9, "groups": 2, "biggest": 4, "maxLevel": 30, "monsters": [2201, 2224, 2231, 2232, 2233, 2234, 2874, 2875, 2200]},
+    {"name": "Kwismas Forest, east", "world": 472, "x": 22, "y": -58, "radius": 9, "groups": 2, "biggest": 4, "maxLevel": 30, "monsters": [2201, 2224, 2231, 2232, 2233, 2234, 2874, 2875, 2200]},
+    {"name": "Kwismas Forest, south west", "world": 472, "x": -24, "y": -36, "radius": 9, "groups": 2, "biggest": 4, "maxLevel": 30, "monsters": [2201, 2224, 2231, 2232, 2233, 2234, 2874, 2875, 2200]},
+    {"name": "Kwismas Forest, south", "world": 472, "x": 0, "y": -36, "radius": 9, "groups": 2, "biggest": 4, "maxLevel": 30, "monsters": [2201, 2224, 2231, 2232, 2233, 2234, 2874, 2875, 2200]},
+    {"name": "Kwismas Forest, south east", "world": 472, "x": 21, "y": -22, "radius": 8, "groups": 2, "biggest": 4, "maxLevel": 30, "monsters": [2201, 2224, 2231, 2232, 2233, 2234, 2874, 2875, 2200]}
+  ],
+  "calls": [834, 5742]
+}

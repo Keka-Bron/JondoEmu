@@ -36,10 +36,14 @@ public sealed partial class Fight
     }
 
     /// <summary>Leaves somebody with as much of something as another one has, or a share of it, and room for as much.</summary>
-    internal int CopyOnce(Fighter caster, Fighter target, SpellEffect effect, FighterStat stat, int share)
+    /// <param name="had">
+    /// What there was of it as the effect began to wait for what sets it off: the client works it out then (fbo.baV), "at its application". What an Osamodas calls is so as its
+    /// master was when the fight began, and not as it is when it comes: it does not come wounded.
+    /// </param>
+    internal int CopyOnce(Fighter caster, Fighter target, SpellEffect effect, FighterStat stat, int share, (int Now, int Most)? had = null)
     {
         int Share(int amount) => Blow.Percent(amount, share);
-        (int now, int most) = caster.Gauge(stat);
+        (int now, int most) = had ?? caster.Gauge(stat);
         (now, most) = (Share(now), stat is FighterStat.Health or FighterStat.WakfuPoints or FighterStat.ActionPoints or FighterStat.MovementPoints
             ? Share(most) : int.MaxValue);
         switch (stat)
@@ -123,6 +127,8 @@ public sealed partial class Fight
     {
         if (!target.Alive || IsCryptGuardian(target) || BlocksHideoutKill(target, effect.Id) || target == _patient && effect.Id != 107114)
             return;
+        if (effect.Action == EffectAction.SendAway && StaysForIt(target))
+            _gotAway.Add(target);
         target.Fall();
         Show(caster, target, effect, 0);
         if (effect.Action == EffectAction.Kill && target.Who.Kind == ActorKind.Player)
@@ -222,7 +228,7 @@ public sealed partial class Fight
         foreach (Lasting state in dead.Lasting.Where(each => each.State is not null).ToList())
             TakeAway(state);
         dead.Lasting.Clear();
-        foreach (Fighter summon in _fighters.Where(each => each.Summoner == dead && each.Present && !each.IndependentSummon).ToList())
+        foreach (Fighter summon in _fighters.Where(each => each.Summoner == dead && each.Present && !each.IndependentSummon && !StaysForIt(each)).ToList())
         {
             summon.Fall();
             Dies(killer, summon);
@@ -409,13 +415,23 @@ public sealed partial class Fight
 
     private void Shove(Fighter from, Fighter who, int way, int cells, SpellEffect effect) => Shove(from, who, way, cells, effect, null, false, out _);
 
-    /// <summary>Brings somebody near a cell: so many cells, always the same way, and no farther than the cell.</summary>
+    /// <summary>
+    /// Brings somebody near a cell: so many cells, always the same way, no farther than the cell and never past who is in the way. Who is held
+    /// on its place stays there, and who cannot come nearer to anything (fbF.fRW of the client).
+    /// </summary>
     internal bool Approach(Fighter who, Cell cell, int? cells, SpellEffect effect)
     {
         Cell before = who.Cell;
-        if (who.Cell != cell)
+        if (who.Cell == cell)
+            return false;
+        if (!who.Has(FightProperty.Rooted) && !who.Has(FightProperty.CannotComeNearer) && (!who.Has(FightProperty.Stabilized) || effect.Has(EffectMark.MovesAnybody)))
             Slide(who, who, effect, cells ?? Arena.Distance(who.Cell, cell), Towards(who.Cell, cell), cell);
-        return who.Cell != before;
+        if (who.Cell != before)
+            return true;
+        // The script of a charge walks it up to the target before this, whoever is on that cell: it has to be told that it is where it was.
+        if (who.Present && !Over)
+            Tell(Of(who, who, effect, 0) with { Path = [before] });
+        return false;
     }
 
     /// <summary>Moves somebody cell by cell; it gives back how many were left when something was in the way.</summary>
@@ -617,7 +633,8 @@ public sealed partial class Fight
             else
                 holder.Team = what.Before;
         }
-        foreach (Lasting child in Holders.SelectMany(each => each.Lasting).Where(each => each.Source == what).ToList())
+        // The health that a mimic comes out with is its own, and does not go with whoever had it inside.
+        foreach (Lasting child in Holders.SelectMany(each => each.Lasting).Where(each => each.Source == what && (what.State?.Id != HasMimic || each.Holder == holder)).ToList())
             TakeAway(child);
         if (holder.Alive && EffectAction.Boosts(what.Effect.Action) is { } less && Says(what.Effect, 2))
             holder.Give(less, -what.Value);

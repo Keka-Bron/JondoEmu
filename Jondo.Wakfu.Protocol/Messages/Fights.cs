@@ -110,20 +110,23 @@ public sealed record FightTimeline(short Round, int Turns, IReadOnlyList<(long I
     public byte[] Pack()
     {
         var writer = new WireWriter().Short(Round).Int(Turns).Byte(Between ? BetweenTurns : Current < 0 ? Initial : InTurn).Long(TurnEnds);
-        foreach (int _ in Enumerable.Range(0, 2))        // the order of this round, and the one of the next
+        // Between two turns nobody is playing. Each time it is told of the turns the client puts its camera, at once, on whoever it says that is (aIW.i), and with the one
+        // who had just finished the view jumped there and came back after every death. So this round begins with who comes next, and those who have played wait for the next.
+        bool nobody = Between && Current >= 0;
+        foreach (var round in new[] { Order.Skip(nobody ? Current + 1 : 0).ToList(), Order })   // the order of what is left of this round, and the one of the next
         {
-            writer.Byte(Order.Count);
-            foreach (var (id, _) in Order)
+            writer.Byte(round.Count);
+            foreach (var (id, _) in round)
                 writer.Long(id);
         }
 
         writer.Byte(Order.Count);
         foreach (var (place, (id, _)) in Order.Index())  // the last round of which each one has ended its turn: the turns left are counted from it (Th.a)
             writer.Long(id).Short(place < Current || place == Current && Between ? Round : Math.Max(0, Round - 1));
-        writer.Byte(Current);
+        writer.Byte(nobody ? -1 : Current);
         writer.Byte(Waiting.Count);
         foreach (var (id, round, place) in Waiting)
-            writer.Long(id).Short(round).Int(place).Short(0);   // and what is to happen on its turn, which nobody asks for
+            writer.Long(id).Short(round).Int(nobody && round == Round ? Math.Max(0, place - Current - 1) : place).Short(0);   // and what is to happen on its turn, which nobody asks for
         writer.Byte(Order.Count);
         foreach (var (id, initiative) in Order)
             writer.Long(id).Int(initiative);
@@ -713,8 +716,11 @@ public enum EffectOrigin
     /// <summary>A bonus of the gauge of speed, by the number of its effect.</summary>
     SpeedBonus = 21,
 
-    /// <summary>The world itself: outside fights the client takes away, when it is told to, only what comes from this one or from 28 (bll.f).</summary>
-    World = 32,
+    /// <summary>
+    /// The world itself: outside fights the client takes away, when it is told to, only what comes from this one or from 32 (bll.f). That other one is of the guilds, and
+    /// goes whole each time that the client hears what its guild does for somebody: what had been eaten went with it.
+    /// </summary>
+    World = 28,
 }
 
 /// <summary>Somebody called to a fight, as the client needs to make it: the rest it has in its own tables.</summary>

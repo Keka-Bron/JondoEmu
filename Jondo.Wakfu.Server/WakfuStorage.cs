@@ -20,7 +20,10 @@ namespace Jondo.Wakfu.Server;
 public sealed record WakfuStorage(IWakfuCharacters Characters, IWakfuItems Items, IWakfuBuilds Builds, IWakfuQuests Quests, IWakfuCrafts Crafts, IWakfuContacts Contacts, IWakfuDeals Deals, IWakfuChests Chests, IWakfuGuilds Guilds, IWakfuHavenBags HavenBags, IWakfuRanches Ranches, IWakfuFurniture Furniture, IWakfuLooks Looks, IWakfuCompanions Companions, IWakfuFeats Feats, IWakfuNations Nations, IWakfuPacts Pacts, IWakfuPrizes Prizes, IWakfuHavenWorlds HavenWorlds, IWakfuLands Lands, IWakfuGobgobs Gobgobs, IWakfuTraits Traits, IWakfuShortcuts Shortcuts, IWakfuGround Ground)
 {
     /// <summary>All of it in tables of its own of one SQLite database.</summary>
-    public static WakfuStorage In(string connectionString) =>
-        new(new SqliteCharacters(connectionString), new SqliteItems(connectionString), new SqliteBuilds(connectionString),
+    public static WakfuStorage In(string connectionString)
+    {
+        WakfuDatabase.KeepALog(connectionString);
+        return new(new SqliteCharacters(connectionString), new SqliteItems(connectionString), new SqliteBuilds(connectionString),
             new SqliteQuests(connectionString), new SqliteCrafts(connectionString), new SqliteContacts(connectionString), new SqliteDeals(connectionString), new SqliteChests(connectionString), new SqliteGuilds(connectionString), new SqliteHavenBags(connectionString), new SqliteRanches(connectionString), new SqliteFurniture(connectionString), new SqliteLooks(connectionString), new SqliteCompanions(connectionString), new SqliteFeats(connectionString), new SqliteNations(connectionString), new Pacts.SqlitePacts(connectionString), new SqlitePrizes(connectionString), new SqliteHavenWorlds(connectionString), new SqliteLands(connectionString), new SqliteGobgobs(connectionString), new SqliteTraits(connectionString), new SqliteShortcuts(connectionString), new SqliteGround(connectionString));
+    }
 }

@@ -11,7 +11,7 @@ public enum QuestLagReason
     NotInTheFight = 3,
     /// <summary>Without the items the objective takes.</summary>
     MissingItems = 4,
-    /// <summary>The reply that did it is not shared: it takes items or kamas, or moves the initiating character.</summary>
+    /// <summary>The reply that did it is not shared: it is paid in kamas, a trade, a choice or a trip of the character's own.</summary>
     NotShared = 5,
     /// <summary>The character has not started the quest.</summary>
     NotStarted = 6,
@@ -28,15 +28,19 @@ public sealed record LagCause(QuestLagReason Reason, int ItemId = 0, int ItemCou
 public sealed record QuestLag(int QuestId, int StepId, QuestLagReason Reason, int ItemId, int ItemCount);
 
 
+/// <summary>What a reply does to whoever says it besides moving the quest on.</summary>
 [Flags]
 public enum QuestReplyEffects
 {
     None = 0,
     Purchase = 1,
+    /// <summary>It takes items of his: each companion hands over his own.</summary>
     RemovesItems = 2,
     Marks = 4,
     DungeonDoor = 8,
     ReturnsHome = 16,
     Phoenix = 32,
     Mutation = 64,
+    /// <summary>What it gives depends on the quality of the items each one hands over.</summary>
+    QualityTrade = 128,
 }

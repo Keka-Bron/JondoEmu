@@ -444,6 +444,18 @@ public sealed partial class QuestHandler(
                 .Select(goal => (goal, 1)));
     }
 
+    /// <summary>
+    /// The quests that run from the beginning and only ask for others to have been ended, such as those of the chapters, count what somebody had ended before we knew
+    /// which ones they were. What can be done again counts only when it is done.
+    /// </summary>
+    internal async Task CatchUpAsync(WakfuConnection client)
+    {
+        foreach (Doer who in DoersOf(client))
+            await DoAsync(who, book => who.Quests.Finished.Keys.Where(quest => book.Quests.GetValueOrDefault(quest)?.Repeats == false).SelectMany(quest => book.ByQuest[quest])
+                .Where(goal => !who.Quests.Goals.Contains(goal) && book.OfGoal.GetValueOrDefault(goal)?.StartsActive == true
+                    && content.Goals[goal] is { Times: 1, Items.Count: 0 } && book.Goals[goal].Wanted <= 1).Distinct().Select(goal => (goal, 1)).ToList());
+    }
+
     /// <summary>The boss of a dungeon has been beaten.</summary>
     /// <param name="first">Whether it fell before all the others.</param>
     /// <param name="last">Whether it fell after them.</param>
@@ -541,6 +553,9 @@ public sealed partial class QuestHandler(
         if (client.Character.Nation != 0)
             await DoAsync(client, _ => [(Allegiance, 1)]);
         await OfferUlluAsync(client);
+        if (!client.Client.IsSimulated)
+            foreach (int call in content.Calls)
+                await StartAsync(client, call);
         // A token may already be in the bag on entering the tavern, e.g. after reconnecting.
         if (place.World == 544 && !client.Quests.Started.ContainsKey(CompensationQuest)
             && !client.Quests.Finished.ContainsKey(CompensationQuest) && client.Bags?.Count(CompensationToken) > 0
@@ -724,7 +739,7 @@ public sealed partial class QuestHandler(
                 continue;
             quests.DiscipleVictories.Remove(goal);       // it counts now, and not again when it comes back
             GoalContent? how = content.Goals.GetValueOrDefault(goal);
-            if (how is { RequiresGoal: > 0 } && !quests.Goals.Contains(how.RequiresGoal))
+            if (how is { RequiresGoal: > 0 } && !quests.Goals.Contains(how.RequiresGoal) || how?.AllQuests.All(quests.Finished.ContainsKey) == false)
                 continue;
             int wanted = book.Goals[goal].Wanted is > 0 and var said ? said : how?.Times ?? 1, had = quests.Progress.GetValueOrDefault(goal);
             if (how is not null && book.Goals[goal] is { Wanted: > 0 } counted)

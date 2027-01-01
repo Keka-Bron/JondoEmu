@@ -9,6 +9,15 @@ namespace Jondo.Unity.Server
     {
         internal DateTime? KeyringRefreshAt { get; set; }
 
+        /// <summary>
+        /// The map a condition is asked as if standing on, while the marks of a whole subarea are judged from one of
+        /// its maps; 0 for the one he is on. The quest «only from this map» of an NPC next door is his all the same.
+        /// </summary>
+        internal long AskedOfMap { get; set; }
+
+        /// <summary>The map a condition is asked of: <see cref="AskedOfMap"/>, or the one he stands on.</summary>
+        internal long MapAsked => AskedOfMap != 0 ? AskedOfMap : MapId;
+
         // The client repeats its saved preference on entering placement.
         internal Protocol.Game.ChallengeBonus ChallengeReward { get; set; }
 
@@ -546,6 +555,9 @@ namespace Jondo.Unity.Server
         /// The objective left open that this talk went back for (<see cref="Managers.QuestHoles"/>), or zero.
         /// </summary>
         public int DialogueBehind { get; set; }
+
+        /// <summary>The companions this talk has moved on with this character.</summary>
+        internal Handlers.TalkFollowing TalkFollowing { get; set; } = new();
 
         /// <summary>
         /// The tax collector or prism being talked to, by its actor id, or zero. Its dialogue has

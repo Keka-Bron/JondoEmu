@@ -26,6 +26,9 @@ namespace Jondo.Unity.Server.Managers
     /// </summary>
     public static class Npcs
     {
+        /// <summary>The bones of somebody who is there and is not seen.</summary>
+        public const long NoFigure = 761;
+
         /// <summary>An NPC placed on a map.</summary>
         public sealed class Spawn
         {
@@ -583,6 +586,21 @@ namespace Jondo.Unity.Server.Managers
         public static IEnumerable<long> Maps
         {
             get { lock (_byMap) return _byMap.Keys.ToArray(); }
+        }
+
+        private sealed record SubAreas(Dictionary<long, List<Spawn>> Of, int Maps, ILookup<int, long> Index);
+        private static SubAreas? _subAreas;
+
+        /// <summary>The maps of a subarea that have some NPC placed.</summary>
+        internal static IEnumerable<long> MapsOfSubArea(int subAreaId)
+        {
+            var known = _subAreas;
+            if (known == null || !ReferenceEquals(known.Of, _byMap) || known.Maps != _byMap.Count)
+            {
+                var maps = Maps.ToArray();
+                _subAreas = known = new(_byMap, maps.Length, maps.ToLookup(map => MapManager.GetMapInfo(map)?.SubAreaId ?? 0));
+            }
+            return known.Index[subAreaId];
         }
 
         /// <summary>

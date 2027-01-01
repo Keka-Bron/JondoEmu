@@ -52,6 +52,9 @@ public sealed class Lasting(long uid, SpellEffect effect, Fighter caster, Fighte
     public IReadOnlyList<FightSpell>? Instead { get; init; }
     public StatCopy? Copy { get; init; }
 
+    /// <summary>What its caster had, as it began to wait, of what it is to copy.</summary>
+    internal (int Now, int Most)? Had { get; init; }
+
     /// <summary>What it adds to each characteristic, for what changes more than one.</summary>
     public IReadOnlyDictionary<FighterStat, int>? Adds { get; init; }
 

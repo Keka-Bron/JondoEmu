@@ -126,6 +126,11 @@ public sealed partial class Travels(WorldEntry worlds, WalkHandler walks, Scener
             return;
         }
         var destination = new Place(exit.World, exit.X, exit.Y, (short)exit.Altitude);
+        if (walks.Maps?.Exists(exit.World) == false)
+        {
+            await StaffCommands.SayAsync(client, Texts.NoWorld(client.Language));
+            return;
+        }
         if (exit.World != client.Character!.Place.World && !HasWayOut(exit.World) && !HasStoryReturn(client, destination))
         {
             await StaffCommands.SayAsync(client, Texts.NoWayBack(client.Language));

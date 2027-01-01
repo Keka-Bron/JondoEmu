@@ -920,7 +920,7 @@ public sealed class JourneyTests
     public async Task Almanax_pays_each_hero_once_even_after_reconnecting()
     {
         if (MapTests.Client is not { } folder) return;
-        await using var party = new Party(folder, new Place(436, 3, 2, 0), 30);
+        await using var party = new Party(folder, new Place(441, 8, 9, 12), 30);
         await party.ConnectAsync();
         party.CheckReward(QuestHandler.Almanax, 14168, 0);
         await party.TalkAsync(Residents.AlmanaxAltar, 230);

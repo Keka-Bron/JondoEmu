@@ -149,6 +149,79 @@ public sealed class TravelTests : IAsyncLifetime
         Assert.InRange(Math.Max(Math.Abs(beside.X - wall.X), Math.Abs(beside.Y - wall.Y)), 0, 6);
     }
 
+    /// <summary>The kingdom of Shhhudoku of an older version: the client has its maps but not the world in its list, and stays black in it. The one of now is another.</summary>
+    private const int OldKingdom = 444, Kingdom = 1295;
+
+    [Fact]
+    public void Every_way_that_players_have_leads_to_a_world_that_the_client_opens()
+    {
+        if (MapTests.Client is not { } client)
+            return;
+        WorldMaps maps = new(client);
+        WorldElements elements = new(client);
+        IReadOnlyDictionary<long, ListedWorld> listed = Territory.Listed(client);
+        Assert.Equal(742, listed.Count);
+        Assert.Equal(Territory.All(client).Count, listed.Values.Sum(world => world.Lands.Count));
+        Assert.False(maps.Exists(OldKingdom));
+        Assert.True(maps.Exists(Kingdom));
+        Assert.Equal([1161, 1203, 1217, 1218, 1219, 1277, 1279], listed.Keys.Where(maps.IsField).Order());
+
+        IReadOnlyDictionary<int, Teleporter> doors = Teleporter.All(client);
+        List<(string Way, long World)> ways =
+        [
+            .. from world in listed.Keys from element in elements.Of(world).Values where element.Kind == ElementKind.Teleporter && Scenery.IsShown(element)
+               where int.TryParse(element.Parameter, out int id) && doors.ContainsKey(id)
+               from exit in doors[int.Parse(element.Parameter)].Exits select ($"door {element.Id} of {world}", (long)exit.World),
+            .. Station.Zaaps(client).Concat(Station.Boats(client)).Where(way => elements.Of(way.World!.Value).ContainsKey(way.Id)).Select(way => ($"zaap or boat {way.Id}", (long)way.World!.Value)),
+            .. Dungeon.All(client).Values.Where(dungeon => listed.ContainsKey(dungeon.Entry)).Select(dungeon => ($"dungeon {dungeon.Id}", dungeon.World)),
+        ];
+        Assert.True(ways.Count > 2000, $"{ways.Count}");
+        Assert.Equal([OldKingdom], ways.Where(way => !maps.Exists(way.World)).Select(way => way.World).Distinct());     // a door of a world that nothing leads to
+    }
+
+    [Fact]
+    public async Task Nobody_is_left_in_a_world_that_the_client_does_not_open()
+    {
+        if (MapTests.Client is null)
+            return;
+        const long before = 552, door = 18996, field = 1218;
+        const int exit = 1088;
+        // Who was left in it comes in somewhere else.
+        WakfuCharacter lost = _store.Add(new WakfuCharacter(0, FakeAccounts.Staff.Length, "Toralin", 8, [1, 2], new Place(OldKingdom, 6, 14, -80)) { IsNew = false })!;
+        (FakeClient staff, _) = await FakeClient.ArriveAsync(_server.Port, FakeAccounts.Staff);
+        using (staff)
+        {
+            await staff.SayAsync("CharacterSelectionRequest", Channel, new WireWriter().Long(lost.Id).LongText(lost.Name).ToArray());
+            await staff.WaitForAsync("EnterWorld");
+            Place now = _store.Find(lost.Id)!.Place;
+            Assert.NotEqual(OldKingdom, now.World);
+            await staff.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+
+            async Task RefusedAsync(string what, byte[] body, string? why = null)
+            {
+                Place from = _store.Find(lost.Id)!.Place;
+                await staff.SayAsync(what, WorldChannel, body);
+                string said;
+                do
+                {
+                    WireReader line = await staff.WaitForAsync("VicinityChat");
+                    line.ShortText();
+                    said = System.Text.Encoding.UTF8.GetString(line.Rest());
+                }
+                while (!said.Contains(why ?? Server.Texts.NoWorld("en")));
+                Assert.Equal(from, _store.Find(lost.Id)!.Place);
+            }
+
+            await RefusedAsync("VicinityChatRequest", new WireWriter().Text($".goto {OldKingdom}").ToArray());
+            await RefusedAsync("VicinityChatRequest", new WireWriter().Text($".goto {field}").ToArray(), Server.Texts.OnlyInBattle("en"));
+            WakfuConnection client = _server.Parts.Population.Everybody().Single();
+            await _server.World.TravelAsync(client, new Place(before, 2, -37, _server.World.Maps!.Nearest(before, 2, -37)!.Value.Altitude));
+            await staff.WaitForAsync("EnterWorld");
+            await staff.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+            await RefusedAsync("TeleporterUseRequest", new WireWriter().Long(door).Int(Teleporter.All(MapTests.Client)[exit].Exits.Single().Id).Bool(false).Int(2).ToArray());
+        }
+    }
+
     [Fact]
     public void Teleporters_lead_to_ground()
     {

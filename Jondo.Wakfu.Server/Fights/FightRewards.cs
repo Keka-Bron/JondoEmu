@@ -18,11 +18,18 @@ internal sealed class FightRewards(FightResult result)
 
     internal IReadOnlyList<(Monster Kind, int Level)> Beaten(Func<int, Monster?> kindOf) =>
         result.Fight.Game is { Kitchen: > 0 } ? [] : result.Fight.NextWave is null
-            ? [.. (result.Fight.Against?.Monsters ?? []).Select(monster => (monster.Kind, monster.Level))]
+            ? [.. (result.Fight.Against?.Monsters ?? []).Select(monster => (monster.Kind, monster.Level)), .. Mimics(kindOf)]
             : [.. from fighter in Defeated
                   let kind = kindOf(fighter.Who.Breed)
                   where kind is not null
-                  select (kind, fighter.Who.Level)];
+                  select (kind, result.Fight.RiftBattle?.WorthAt(kind, fighter.Who.Level) ?? fighter.Who.Level)];
+
+    /// <summary>The mimics that were beaten before they got away, which were in nobody's group.</summary>
+    private IEnumerable<(Monster Kind, int Level)> Mimics(Func<int, Monster?> kindOf) =>
+        from fighter in result.Fallen.Where(each => each is { Team: 1, Gone: false, Alive: false, Summoner: not null, Who.Kind: ActorKind.Monster } && !result.Fight.GotAway(each)).DistinctBy(each => each.Id)
+        let kind = kindOf(fighter.Who.Breed)
+        where kind is { Family: Fight.MimicFamily }
+        select (kind, fighter.Who.Level);
 
     // A character may still have a run while a different encounter is settled.
     internal DungeonRun? RunOf(DungeonRun? run) =>

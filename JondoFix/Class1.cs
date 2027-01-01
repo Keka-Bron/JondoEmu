@@ -14,7 +14,7 @@ using Il2CppCore.DataCenter.Metadata.Item;
 using Il2CppCore.UILogic.Admin;
 using Il2CppCore.UILogic.Components.Filters;
 
-[assembly: MelonInfo(typeof(JondoFix.JondoFixMod), "JondoFix", "1.4.0", "Jondo")]
+[assembly: MelonInfo(typeof(JondoFix.JondoFixMod), "JondoFix", "1.4.2", "Jondo")]
 [assembly: MelonGame("Ankama", "Dofus")]
 
 namespace JondoFix
@@ -435,6 +435,7 @@ namespace JondoFix
             UseLocalRedirect = IsEmulatorActive();
             BellauraRefresh.Install();
             if (UseLocalRedirect) NameRules.Install();
+            if (UseLocalRedirect) QuestMarks.Install();
 #if !JONDO_CLIENT_DECEMBER
             if (UseLocalRedirect) FightDisplayCleanup.Install();
 #endif
@@ -443,7 +444,7 @@ namespace JondoFix
                 role >= RolAdministrador;
             LoggerInstance.Msg("====================================================");
             LoggerInstance.Msg("  JONDO REDIRECTOR & FIX");
-            LoggerInstance.Msg($"  Version: 1.3.4");
+            LoggerInstance.Msg($"  Version: {Info.Version}");
             LoggerInstance.Msg($"  Local Emulator Active? {UseLocalRedirect}");
             LoggerInstance.Msg($"  Jondo Administrator? {IsJondoAdministrator}");
             if (UseLocalRedirect)

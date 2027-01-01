@@ -10,7 +10,8 @@ namespace Jondo.Wakfu.Server.Crafts;
 public sealed class GrowingResource(Resource kind, Place place, int step)
 {
     public Resource Kind { get; } = kind;
-    public Place Place { get; } = place;
+    /// <summary>Its cell, in the copy of the world that it is in.</summary>
+    public Place Place { get; internal set; } = place;
     public int Step
     {
         get;
@@ -83,7 +84,7 @@ public sealed class GrowingResource(Resource kind, Place place, int step)
         (isNew || ComesBack) && Scenery.IsAround(seer, Place) ? [Growth, new ResourceAppears(Sheet)] : [Growth];
 }
 
-/// <summary>Stands of ore of a world that the client draws without a mark in the ground, and the ore we put in them.</summary>
+/// <summary>Stands of ore of a world that the client draws without a mark in the ground, or spots whose mark fits several, and what we put in them.</summary>
 public sealed record OreStands(long World, int Resource, IReadOnlyList<IReadOnlyList<int>> Cells)
 {
     private sealed record Stored(IReadOnlyList<OreStands>? Ores);
@@ -190,7 +191,7 @@ public sealed class ResourceFields : IAsyncDisposable
 
     /// <summary>The ores and the fish that each kind of ground is for.</summary>
     private readonly ILookup<int, Resource> _spots;
-    /// <summary>By world, and by whose it is when it is of somebody: every other copy of a world has the same.</summary>
+    /// <summary>By world and by copy of it: what a party gets in its dungeon is still there in that of another.</summary>
     private readonly Dictionary<(long World, long Copy), Dictionary<(int X, int Y), GrowingResource>> _worlds = [];
     private readonly TimeProvider _clock;
     private readonly Population _population;
@@ -418,10 +419,40 @@ public sealed class ResourceFields : IAsyncDisposable
         await TellAsync([resource]);
     }
 
-    private (long World, long Copy) KeyOf(Place place) => (place.World, IsApart(place) ? place.Copy : Math.Min(place.Copy, 0));
+    private static (long World, long Copy) KeyOf(Place place) => (place.World, place.Copy);
 
-    /// <summary>Whether what grows in a copy of a world is of that copy alone.</summary>
-    public Func<Place, bool> IsApart { get; set; } = _ => false;
+    /// <summary>Ours: how long what grows in the copy of a party stays as it has left it, once nobody is there.</summary>
+    internal static readonly TimeSpan Unvisited = TimeSpan.FromHours(1);
+
+    /// <summary>When somebody was last in each of those copies.</summary>
+    private readonly Dictionary<(long World, long Copy), DateTimeOffset> _visited = [];
+
+    /// <summary>Lets go of the copies of the parties that nobody has come back to: there is a new one each time.</summary>
+    private void LeaveEmpty(DateTimeOffset now)
+    {
+        HashSet<(long, long)> there = [.. _population.Everybody().Select(each => each.Character?.Place).OfType<Place>().Where(each => each.Copy > 0).Select(KeyOf)];
+        foreach ((long World, long Copy) copy in _worlds.Keys.Where(each => each.Copy > 0).ToList())
+            if (there.Contains(copy) || !_visited.TryGetValue(copy, out DateTimeOffset last))
+                _visited[copy] = now;
+            else if (now - last > Unvisited)
+            {
+                _worlds.Remove(copy);
+                _visited.Remove(copy);
+            }
+    }
+
+    /// <summary>Whether what grows in a world is in every cell of its soil.</summary>
+    public Func<long, bool> IsFull { get; set; } = _ => false;
+
+    /// <summary>What grows in a copy of a world is as at the beginning for whoever goes into it next.</summary>
+    public void Forget(long world, long copy)
+    {
+        lock (_gate)
+        {
+            _worlds.Remove((world, copy));
+            _visited.Remove((world, copy));
+        }
+    }
 
     /// <summary>Has what somebody owns kept, as it is now.</summary>
     private void Tell(Place place)
@@ -453,8 +484,14 @@ public sealed class ResourceFields : IAsyncDisposable
         foreach (Territory land in _lands[world])        // also those with no protector, such as the mines
             FillSpots(field, kept, land);
         FillUnmarked(field, kept, world);
-        if (_territories.Worlds.Contains(world))
-            FillLand(field, kept, world);
+        FillLand(field, kept, world, place.Copy);
+        if (place.Copy > 0)                              // of a party, and made anew for it: nothing of it is written down
+        {
+            foreach (GrowingResource each in field.Values)
+                each.Place = each.Place with { Copy = place.Copy };
+            return field;
+        }
+
         // As the players have left it: first what they have taken, and over it what they have sown.
         foreach (KeptGrowth each in (Ground?.Of(world) ?? []).OrderBy(each => each.Sown))
         {
@@ -513,20 +550,21 @@ public sealed class ResourceFields : IAsyncDisposable
     }
 
     /// <summary>The trees, crops and plants of a world as it is made.</summary>
-    private void FillLand(Dictionary<(int, int), GrowingResource> field, HashSet<(int, int)> kept, long world)
+    private void FillLand(Dictionary<(int, int), GrowingResource> field, HashSet<(int, int)> kept, long world, long copy)
     {
-        foreach (var (protector, _) in _territories.Of(world))
+        Dictionary<int, Protector> keepers = _territories.KeptIn(world).ToDictionary(each => each.Land.Id, each => each.Protector);
+        foreach (Territory land in _lands[world])        // those with no protector too: the client says what is in each
         {
-            Territory land = _territories.LandOf(protector);
-            var luck = new Random(protector.Id);         // the same places every time
+            Protector? protector = keepers.GetValueOrDefault(land.Id);
+            var luck = new Random(protector?.Id ?? land.Id);         // the same places every time
             ILookup<int, Place> cells = CellsOf(land).ToLookup(each => each.Soil, each => each.Cell);
             foreach (IGrouping<ResourceKind, Resource> sort in land.Resources.Select(id => _all.GetValueOrDefault(id)).OfType<Resource>().Where(each => each.Family == 0 && !HasSpots(each)).GroupBy(each => each.Kind))
             {
                 Resource[] kinds = [.. sort];
-                Wanted? asked = protector.Resources.Select(each => (Wanted?)each).FirstOrDefault(each => each!.Value.Family == (int)sort.Key);
-                int count = asked is { } wanted ? (wanted.Fewest + wanted.Most) / 2 : land.Amounts.GetValueOrDefault((int)sort.Key) is { Most: > 0 } own ? (own.Fewest + own.Most) / 2 : Untold;
+                Wanted? asked = protector?.Resources.Select(each => (Wanted?)each).FirstOrDefault(each => each!.Value.Family == (int)sort.Key);
+                int count = IsFull(world) ? cells.Sum(soil => soil.Count()) * kinds.Length : asked is { } wanted ? (wanted.Fewest + wanted.Most) / 2 : land.Amounts.GetValueOrDefault((int)sort.Key) is { Most: > 0 } own ? (own.Fewest + own.Most) / 2 : Untold;
                 foreach (Resource kind in kinds)
-                    if (Plant(field, kept, [.. cells.Where(soil => Grows(kind, soil.Key)).SelectMany(soil => soil)], luck, kind, Math.Max(1, count / kinds.Length)) is { Count: > 0 } wild && wild[0].Wild)
+                    if (Plant(field, kept, [.. cells.Where(soil => Grows(kind, soil.Key)).SelectMany(soil => soil)], luck, kind, Math.Max(1, count / kinds.Length)) is { Count: > 0 } wild && wild[0].Wild && copy == 0 && !IsFull(world))
                         _stocks.Add(new Stock(land, kind, wild));
             }
         }
@@ -542,8 +580,8 @@ public sealed class ResourceFields : IAsyncDisposable
         var luck = new Random(land.Id);                  // the same in the same places every time
         foreach (IGrouping<int, Place> same in SpotsOf(land, soil => sorts.Contains(soil) || _spots.Contains(soil)).ToLookup(each => each.Soil, each => each.Cell).OrderByDescending(each => sorts.Contains(each.Key)))
         {
-            Resource[] kinds = sorts.Contains(same.Key) ? [.. sorts[same.Key]] : same.Count() < FewestMarks ? [] : Unlisted([.. _spots[same.Key]], land);
-            if (kinds.Length == 0)
+            Resource[] kinds = sorts.Contains(same.Key) ? [.. sorts[same.Key]] : Unlisted([.. _spots[same.Key]], land);
+            if (kinds.Length == 0 || (kinds.Length > 1 && !sorts.Contains(same.Key) && same.Count() < FewestMarks))
                 continue;
             Place[] spots = [.. same.Where(cell => kept.Add((cell.X, cell.Y)))];
             luck.Shuffle(spots);
@@ -552,7 +590,7 @@ public sealed class ResourceFields : IAsyncDisposable
         }
     }
 
-    /// <summary>Ours: fewer cells than these with a mark that the territory has nothing for are left alone, for they look like slips of its maker.</summary>
+    /// <summary>Ours: fewer cells than these with a mark that the territory has nothing for, and that could be of several, are left alone.</summary>
     private const int FewestMarks = 5;
 
     /// <summary>Ours: a territory for levels further apart than these says nothing of which resource it would have.</summary>
@@ -576,25 +614,27 @@ public sealed class ResourceFields : IAsyncDisposable
         var luck = new Random((int)world);
         foreach (OreStands stands in Unmarked.Where(each => each.World == world))
             foreach (IReadOnlyList<int> at in stands.Cells)
-                if (_all.TryGetValue(stands.Resource, out Resource? kind) && _maps.At(world, at[0], at[1]).Where(ground => ground.Walkable).Select(ground => (Ground?)ground).FirstOrDefault() is { } floor
-                    && new Place(world, at[0], at[1], floor.Altitude) is var cell && _maps.IsReached(cell) && kept.Add((cell.X, cell.Y)))
+                if (_all.TryGetValue(stands.Resource, out Resource? kind) && SpotAt(world, at[0], at[1]) is { } cell && kept.Add((cell.X, cell.Y)))
                     field[(cell.X, cell.Y)] = Grown(kind, cell, luck);
+    }
+
+    /// <summary>A cell where there may be an ore or a shoal: one gets to it, or it is of the water and a line reaches it from a shore.</summary>
+    private Place? SpotAt(long world, int x, int y)
+    {
+        if (!_maps.BlocksOf(world).TryGetValue(((int)Math.Floor(x / (double)MapBlock.Side), (int)Math.Floor(y / (double)MapBlock.Side)), out MapBlock? block))
+            return null;
+        var cell = new Place(world, x, y, block.HeightAt(x, y));
+        return !_maps.At(world, x, y).Any() ? IsCastAt(cell) ? cell : null : FloorAt(cell) is { } floor && _maps.IsReached(floor) ? floor : null;
     }
 
     /// <summary>The cells of a territory with some kinds of ground: those one gets to, and those of the water that a line reaches from a shore.</summary>
     private IEnumerable<(int Soil, Place Cell)> SpotsOf(Territory land, Func<int, bool> isOne)
     {
         foreach (var (column, row) in land.Squares)
-            if (_maps.BlocksOf(land.World).TryGetValue((column, row), out MapBlock? block))
-                for (int x = column * MapBlock.Side; x < (column + 1) * MapBlock.Side; x++)
-                    for (int y = row * MapBlock.Side; y < (row + 1) * MapBlock.Side; y++)
-                    {
-                        if (_elements.SoilAt(land.World, x, y) is var soil && !isOne(soil))
-                            continue;
-                        var cell = new Place(land.World, x, y, block.HeightAt(x, y));
-                        if (!_maps.At(land.World, x, y).Any() ? IsCastAt(cell) : FloorAt(cell) is { } floor && _maps.IsReached(cell = floor))
-                            yield return (soil, cell);
-                    }
+            for (int x = column * MapBlock.Side; x < (column + 1) * MapBlock.Side; x++)
+                for (int y = row * MapBlock.Side; y < (row + 1) * MapBlock.Side; y++)
+                    if (_elements.SoilAt(land.World, x, y) is var soil && isOne(soil) && SpotAt(land.World, x, y) is { } cell)
+                        yield return (soil, cell);
     }
 
     /// <summary>Whether somebody can fish in a cell of the water: from the shore in a straight line, as the client looks for where to stand.</summary>
@@ -684,6 +724,7 @@ public sealed class ResourceFields : IAsyncDisposable
                 DateTimeOffset now = _clock.GetUtcNow();
                 lock (_gate)
                 {
+                    LeaveEmpty(now);
                     foreach (GrowingResource resource in _worlds.Values.SelectMany(field => field.Values))
                     {
                         if (resource.Taker is not null || resource.GrowsAt > now)

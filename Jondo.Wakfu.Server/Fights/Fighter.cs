@@ -154,7 +154,7 @@ public sealed record Challenger(long Id, int Kind, int Breed, int Level, World.P
 public static class FightProperty
 {
     public const int SkipsTurn = 1, Rooted = 3, KeepsMovement = 4, Stabilized = 11, CannotBeMoved = 56, UsesSummonerMastery = 81,
-        DoesNotMove = 88, CannotTeleport = 57, CannotBeTurned = 51, CannotTurnItself = 112, CannotCast = 95, CannotBeCarried = 70, CannotBeRaised = 66, CannotUseGates = 105;
+        DoesNotMove = 88, CannotTeleport = 57, CannotBeTurned = 51, CannotTurnItself = 112, CannotCast = 95, CannotBeCarried = 70, CannotBeRaised = 66, CannotUseGates = 105, CannotComeNearer = 71;
 
     /// <summary>What heals it hurts it (UNDEAD of the client).</summary>
     public const int Undead = 20;
@@ -201,6 +201,9 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
     public Fighter? CarriedBy { get; set; }
     public Cell Cell { get; set; } = cell;
     public int Direction { get; set; }
+
+    /// <summary>Whether it looks where it has walked to, having done nothing to anybody in its turn since.</summary>
+    internal bool HasWalkedLast { get; set; }
 
     public int Radius => Who.Radius;
 

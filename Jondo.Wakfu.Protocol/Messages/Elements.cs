@@ -205,6 +205,15 @@ public sealed record SitsDown(long CharacterId, long SeatId) : IToClient
     public void Write(WireWriter writer) => writer.Byte(Occupation.Begins).Short(Occupation.Sitting).Long(SeatId).Long(CharacterId);
 }
 
+/// <summary>
+/// The player begins to take something out of a well, a chest and the like: its client makes the gesture of that one, fills a bar and says when it is done.
+/// It is only for who does it, for a client takes it as its own player's whoever it names.
+/// </summary>
+public sealed record DrawStarts(long CharacterId, long ElementId, long Milliseconds) : IToClient
+{
+    public void Write(WireWriter writer) => writer.Byte(Occupation.Begins).Short(Occupation.Drawing).Long(CharacterId).Long(ElementId).Long(Milliseconds);
+}
+
 /// <summary>Somebody gets up from its seat.</summary>
 /// <param name="Slowly">Being seen to; otherwise it is on its feet at once.</param>
 public sealed record GetsUp(long CharacterId, bool Slowly) : IToClient

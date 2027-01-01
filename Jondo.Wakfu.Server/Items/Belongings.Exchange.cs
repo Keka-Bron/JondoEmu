@@ -13,14 +13,21 @@ public sealed partial class Belongings
     private Belongings(Belongings source)
     {
         (Owner, _store, _book, _shared) = (source.Owner, source._store, source._book, source._shared);
+        using var turn = source._turn.EnterScope();
         _items = new(source._items);
         _preview = true;
     }
+
+    /// <summary>The order in which two of them are taken, always the same, so that two players who change things at once do not wait for each other for ever.</summary>
+    private static (Belongings First, Belongings Then) InTurn(Belongings one, Belongings other) => one.Owner <= other.Owner ? (one, other) : (other, one);
 
     /// <summary>Changes the things of two characters of a player at once: either all of it is kept, or nothing has changed.</summary>
     /// <param name="how">Does it with the two of them, and says whether it can be.</param>
     private static bool Together(Belongings one, Belongings other, Func<Belongings, Belongings, bool> how)
     {
+        (Belongings low, Belongings high) = InTurn(one, other);
+        using var turn = low._turn.EnterScope();
+        using var turnOfOther = high._turn.EnterScope();
         var (first, second) = (new Belongings(one), new Belongings(other));
         if (!how(first, second))
             return false;
@@ -82,6 +89,9 @@ public sealed partial class Belongings
     {
         one = [];
         two = [];
+        (Belongings low, Belongings high) = InTurn(first.Bags, second.Bags);
+        using var turn = low._turn.EnterScope();
+        using var turnOfOther = high._turn.EnterScope();
         var a = new Belongings(first.Bags);
         var b = new Belongings(second.Bags);
         if (a.Owner == b.Owner || a._store != b._store || first.Account == second.Account)
@@ -106,6 +116,7 @@ public sealed partial class Belongings
         IReadOnlyList<Trade.Deal> changes, IReadOnlyList<OwnedItem> outgoing, OwnedItem? incoming, out List<ItemChange> news)
     {
         news = [];
+        using var turn = _turn.EnterScope();
         var preview = new Belongings(this);
         foreach (var stack in outgoing)
         {
@@ -165,6 +176,8 @@ public sealed partial class Belongings
 
     private void ApplyTo(Belongings target)
     {
+        using var turn = target._turn.EnterScope();
+        target._seen = null;
         foreach (long uid in _gone)
             target._items.Remove(uid);
         foreach (long uid in _changed)

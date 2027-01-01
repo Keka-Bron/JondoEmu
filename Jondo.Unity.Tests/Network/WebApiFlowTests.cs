@@ -255,10 +255,12 @@ public sealed class WebApiFlowTests : IDisposable
             var before = await Board();
             Assert.Contains(id, before.GetProperty("lines").EnumerateArray().Select(l => l.GetProperty("character").GetProperty("id").GetInt64()));
             Assert.Equal(1, before.GetProperty("mine").GetArrayLength());
+            Assert.Equal(1, (await Board("search=" + _login)).GetProperty("lines").GetArrayLength());
 
             Sql("UPDATE Accounts SET Role = 5 WHERE Id = $id;");
             var after = await Board();
-            Assert.Equal(before.GetProperty("total").GetInt32() - 1, after.GetProperty("total").GetInt32());
+            // Not by how many there are: other tests make characters in this world meanwhile, and take them away.
+            Assert.DoesNotContain(id, after.GetProperty("lines").EnumerateArray().Select(l => l.GetProperty("character").GetProperty("id").GetInt64()));
             Assert.Equal(0, after.GetProperty("mine").GetArrayLength());
             Assert.Equal(0, (await Board("search=" + _login)).GetProperty("lines").GetArrayLength());
             // No gap where the administrator was.

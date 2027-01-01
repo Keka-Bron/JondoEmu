@@ -46,7 +46,7 @@ public sealed class QuestBook
         ByMerge = Look(goal => goal.Merge);
         ByEmote = Look(goal => goal.Emote);
         ByDungeon = Look(goal => goal.Dungeon != 0 ? [goal.Dungeon] : []);
-        ByQuest = Look(goal => goal.Quest != 0 ? [goal.Quest] : goal.AnyQuest);
+        ByQuest = Look(goal => goal.Quest != 0 ? [goal.Quest] : [.. goal.AnyQuest, .. goal.AllQuests]);
         ByWorld = Goals.Values.Where(goal => content.Goals.GetValueOrDefault(goal.Id)?.Reach > 0)
             .SelectMany(goal => goal.Places.Where(place => content.Goals[goal.Id].World == 0 || content.Goals[goal.Id].World == place.World).Select(place => (place.World, goal.Id))).Distinct().ToLookup(each => each.World, each => each.Id);
         ByArriving = content.Goals.Where(goal => goal.Value.World != 0 && goal.Value.Reach == 0 && Goals.ContainsKey(goal.Key)).ToLookup(goal => goal.Value.World, goal => goal.Key);

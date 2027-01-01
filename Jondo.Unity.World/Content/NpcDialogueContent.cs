@@ -1231,15 +1231,16 @@ namespace Jondo.Unity.World.Content
         /// <summary>Whether a reply of this tree does that objective (<see cref="DialogueChoice.Completes"/>).</summary>
         public bool HasReplyFor(int objectiveId)
         {
-            foreach (var line in Lines)
-            {
-                foreach (var choice in line.Choices)
-                {
-                    if (choice.Does(objectiveId)) return true;
-                }
-            }
-            return false;
+            // Asked of every NPC of a subarea for every objective under way. Kept with the lines it was read
+            // from: a copy with others (WithLines) works out its own.
+            var known = _does;
+            if (known == null || !ReferenceEquals(known.Lines, _lines))
+                _does = known = new(_lines, _lines.SelectMany(line => line.Choices).SelectMany(choice => choice.Objectives()).ToHashSet());
+            return known.Objectives.Contains(objectiveId);
         }
+
+        private sealed record WhatItDoes(IReadOnlyList<DialogueLine> Lines, HashSet<int> Objectives);
+        private WhatItDoes? _does;
 
         /// <summary>Whether a line of this tree offers that reply.</summary>
         public bool Offers(long reply)

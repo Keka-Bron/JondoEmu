@@ -11,6 +11,9 @@ public sealed class WorldCopies
     /// <summary>Whether a world has a copy for each party.</summary>
     public Func<long, bool> IsForParties { get; set; } = _ => false;
 
+    /// <summary>The copy that somebody has for itself alone in a world; 0 in those that are not like that.</summary>
+    public Func<long, long> RoomIn { get; set; } = _ => 0;
+
     /// <summary>Whether what somebody left in a copy is still there.</summary>
     public Func<long, long, bool> IsKept { get; set; } = (_, _) => false;
 
@@ -32,6 +35,8 @@ public sealed class WorldCopies
         long copy = 0;
         if (leaving is { } from && from.World == place.World)
             copy = from.Copy;
+        else if (RoomIn(place.World) is not 0 and var own)
+            copy = own;
         else if (IsForParties(place.World))
         {
             copy = PartyOf(client).Where(each => each != client && each.InWorld).Select(each => each.Character?.Place).FirstOrDefault(other => other?.World == place.World && other?.Copy != 0)?.Copy

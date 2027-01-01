@@ -20,7 +20,7 @@ namespace Jondo.Unity.Server.Handlers
     /// </remarks>
     internal static class DialogueResume
     {
-        private static readonly Regex Before = new(@"(Qo<|Qa!|Qf!)(\d+)", RegexOptions.Compiled);
+        private static readonly Regex Before = new(@"(Qo<|Qo=|Qa!|Qf!)(\d+)", RegexOptions.Compiled);
         private static readonly Regex Named = new(@"(Q[afo])[=!<>](\d+)", RegexOptions.Compiled);
 
         /// <summary>
@@ -107,6 +107,32 @@ namespace Jondo.Unity.Server.Handlers
             }
         }
 
+        /// <summary>
+        /// The quests a talk with an NPC can hand over as things stand: from the line he greets this character
+        /// with, through the replies the talk itself would offer, or offer again. Each reply is asked what the
+        /// talk asks it, so the mark over his head (<see cref="Quests.OfferedRightNowBy"/>) goes by the same
+        /// rule: 628 of the 1,963 replies that hand a quest over have a condition of their own, and the mark
+        /// stood there whatever it said.
+        /// </summary>
+        public static HashSet<int> HandsOver(NpcDialogue tree, int npcId)
+        {
+            var quests = new HashSet<int>();
+            if (SessionContext.State.Quests is not { } log || NpcHandler.OpeningFor(tree) is not { } greeting) return quests;
+
+            var seen = new HashSet<(int, long)> { (npcId, greeting.Message) };
+            var left = new Queue<(NpcDialogue Tree, int Npc, DialogueChoice Choice)>(
+                greeting.Choices.Concat(Elsewhere(tree, greeting, npcId).Select(one => one.Choice)).Select(choice => (tree, npcId, choice)));
+            while (left.TryDequeue(out var said))
+            {
+                bool offered = NpcHandler.ChoiceBlocker(SessionContext.Current, said.Choice, said.Npc, anywhere: true) == null;
+                if (offered) quests.UnionWith(said.Choice.QuestsItStarts());
+                else if (!Said(said.Choice, log)) continue;
+                if (After(said.Tree, said.Npc, said.Choice) is not { } next || !seen.Add((next.Npc, next.Line))) continue;
+                foreach (var choice in next.Tree.Line(next.Line)?.Choices ?? []) left.Enqueue((next.Tree, next.Npc, choice));
+            }
+            return quests;
+        }
+
         /// <summary>The replies of a line the character has already said and needs to say again to go on.</summary>
         public static IReadOnlyList<DialogueChoice> SaidAgain(NpcDialogue tree, DialogueLine line, int npcId)
         {
@@ -141,7 +167,7 @@ namespace Jondo.Unity.Server.Handlers
         private static (NpcDialogue Tree, int Npc, long Line)? After(NpcDialogue tree, int npc, DialogueChoice choice)
         {
             if (choice.Next != 0) return (tree, npc, choice.Next);
-            if (choice.ThenNpc == 0 || NpcDialogues.For(choice.ThenNpc, SessionContext.State.MapId) is not { } other) return null;
+            if (choice.ThenNpc == 0 || NpcDialogues.For(choice.ThenNpc, SessionContext.State.MapAsked) is not { } other) return null;
             long line = choice.ThenLine != 0 ? choice.ThenLine : NpcHandler.OpeningFor(other)?.Message ?? 0;
             return line == 0 ? null : (other, choice.ThenNpc, line);
         }
@@ -165,7 +191,7 @@ namespace Jondo.Unity.Server.Handlers
             foreach (Match past in Before.Matches(choice.Criterion))
             {
                 int id = int.Parse(past.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture);
-                if (past.Groups[1].Value switch { "Qo<" => log.ObjectiveDone(id), "Qa!" => log.Active(id), _ => log.Finished(id) }) return true;
+                if (past.Groups[1].Value switch { "Qo<" or "Qo=" => log.ObjectiveDone(id), "Qa!" => log.Active(id), _ => log.Finished(id) }) return true;
             }
             return false;
         }
