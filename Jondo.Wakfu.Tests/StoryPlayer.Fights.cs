@@ -70,7 +70,7 @@ internal sealed partial class StoryPlayer
         IEnumerable<MonsterArea> areas = _book.Areas.Concat(monsters.Dungeons!.All.SelectMany(each => monsters.Dungeons.AreasOf(each.World))).Concat(monsters.Territories!.Worlds.Distinct().SelectMany(monsters.Territories.AreasOf))
             .Concat(Dungeons.StoryMaps.SelectMany(monsters.Dungeons.AreasOf));
         List<MonsterArea> there = [.. areas.Where(area => area.Groups > 0 && Lives(new Place(area.World, area.X, area.Y, 0)) && (dungeon == 0 ? kinds is null ? area.World == world : area.Monsters.Any(kinds.Contains) || kinds.Contains(area.Boss) || kinds.Contains(area.Leader)
-            : area.Dungeon == dungeon && area.Boss != 0)).OrderByDescending(area => area.World == world)];
+            : area.Dungeon == dungeon && area.Boss != 0)).OrderByDescending(area => area.World == world).ThenByDescending(area => area.World == Here.World)];
         if (there.Count == 0)
         {
             Try($"for {why} there is no {(dungeon != 0 ? $"boss of dungeon {dungeon}" : kinds is null ? $"monster in {world}" : $"monster {string.Join(',', kinds.Take(5))}")} anywhere");

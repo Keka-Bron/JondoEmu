@@ -709,6 +709,63 @@ internal sealed partial class StoryPlayer : IDisposable
         }
     }
 
+    /// <summary>Plant only seeds still present in the bags. Failed rolls can also consume a seed.</summary>
+    private async Task<bool> SowNearbyAsync(int resource, Func<bool> done)
+    {
+        if (_server.Server.Fields is not { } fields || _me.Belongings is not { } bags)
+            return false;
+        var soil = from dx in Enumerable.Range(-4, 9)
+                   from dy in Enumerable.Range(-4, 9)
+                   where dx != 0 || dy != 0
+                   let cell = Here with { X = Here.X + dx, Y = Here.Y + dy }
+                   where fields.FloorAt(cell) is { } floor && fields.WouldGrow(resource, floor)
+                   orderby Math.Abs(dx) + Math.Abs(dy)
+                   select cell;
+        foreach (Place cell in soil.Take(12))
+        {
+            var seeds = from item in bags.Bags.SelectMany(bag => bags.In(bag.Uid))
+                        from action in _book.Items.GetValueOrDefault(item.Kind)?.Actions ?? []
+                        where action.Kind == Jondo.Wakfu.Server.Items.ItemUses.Use.Seed
+                            && action.Values is [_, _, _, var kind] && int.TryParse(kind, out int id) && id == resource
+                        select (action.Id, item.Uid);
+            if (seeds.FirstOrDefault() is not { Uid: not 0 } seed)
+                break;
+            await SayAsync("ItemUseRequest", new WireWriter().Int(seed.Id).Long(seed.Uid).Int(cell.X).Int(cell.Y));
+            await PingAsync();
+            _server.Clock.Ahead += TimeSpan.FromMilliseconds(CraftHandler.SeedTime(0, 0));
+            await SayAsync("OccupationEndRequest", new WireWriter().Byte(OccupationEndRequest.Done).Short(Occupation.Planting));
+            await SettleAsync();
+            if (done())
+                return true;
+        }
+        return false;
+    }
+
+    private async Task<bool> TrapNearbyAsync(IReadOnlyCollection<int> actions, Func<bool> done)
+    {
+        if (_server.Server.Parts.Population.Monsters is not { } groups)
+            return false;
+        var candidates = from pack in groups.With(Here)
+                         where !pack.Fighting
+                         from monster in pack.Monsters
+                         from trap in monster.Kind.Collects
+                         where !trap.Dead && actions.Contains(trap.Id) && !groups.IsSpent(monster, trap.Id)
+                         orderby Math.Abs(monster.Place.X - Here.X) + Math.Abs(monster.Place.Y - Here.Y)
+                         select (monster, trap);
+        foreach (var (monster, trap) in candidates.Take(12).ToArray())
+        {
+            await GoAsync(monster.Place.World, monster.Place.X, monster.Place.Y);
+            await SayAsync("MonsterCollectRequest", new WireWriter().Raw(new ProtoWriter().Number(1, trap.Id).Number(2, monster.Id).ToArray()));
+            await PingAsync();
+            _server.Clock.Ahead += TimeSpan.FromMilliseconds(trap.Milliseconds);
+            await SayAsync("OccupationEndRequest", new WireWriter().Byte(OccupationEndRequest.Done).Short(Occupation.Trapping));
+            await SettleAsync();
+            if (done())
+                return true;
+        }
+        return false;
+    }
+
     /// <summary>Clears, digs out or cuts something as its client does, and waits for as long as it takes.</summary>
     private async Task<bool> HarvestAsync(long world, int collect, Func<bool> done)
     {
@@ -738,8 +795,8 @@ internal sealed partial class StoryPlayer : IDisposable
         foreach (GrowingResource one in some)
         {
             Collect how = one.Kind.Steps[one.Step].First(each => each.Id == collect);
-            if (how.Craft != 0)
-                return false;                            // the crafts have tests of their own
+            if (how.Craft != 0 && how.Level > 1)
+                continue;
             if (GalleryOf(one.Place) is > 0 and var beaten && Log.Variables.GetValueOrDefault("BontaGallery") < beaten && !await ArrangeAsync($"GetAchievementVariable(\"BontaGallery\") == {beaten}", false, 1)
                 || !Holds(how.When) && !await ArrangeAsync(how.When, false, 1))
                 continue;
@@ -751,7 +808,7 @@ internal sealed partial class StoryPlayer : IDisposable
                 await GoAsync(world, cell.X, cell.Y);
             await SayAsync("CollectRequest", new WireWriter().Raw(new ProtoWriter().Number(1, collect).Number(2, one.Place.X).Number(3, one.Place.Y).ToArray()));
             await PingAsync();
-            _server.Clock.Ahead += TimeSpan.FromMilliseconds(how.Milliseconds);
+            _server.Clock.Ahead += TimeSpan.FromMilliseconds(how.Craft == 0 ? how.Milliseconds : Math.Max(how.Milliseconds, CraftHandler.SeedTime(0, 0)));
             await SayAsync("OccupationEndRequest", new WireWriter().Byte(OccupationEndRequest.Done).Short(Occupation.Collecting));
             await SettleAsync();
             if (done())
@@ -1236,14 +1293,25 @@ internal sealed partial class StoryPlayer : IDisposable
             Try($"joining {needed} of {part} did not do it");
         }
 
+        foreach (int resource in how.Plant)
+            if (await SowNearbyAsync(resource, done))
+                return true;
+
         if (how.Gather.Count > 0)
-            foreach (long world in goal.Places.Select(place => place.World).Distinct().Take(2))
-                for (int left = Math.Max(1, how.Times); left > 0; left--)
-                    if (await HarvestAsync(world, how.Gather[0], done))
-                        return true;
+        {
+            if (await TrapNearbyAsync(how.Gather, done))
+                return true;
+            // Some tutorial goals have no waypoint. Use the current field in that case.
+            foreach (long world in goal.Places.Select(place => place.World).DefaultIfEmpty(Here.World).Distinct().Take(2))
+                foreach (int action in how.Gather.Distinct())
+                    for (int left = Math.Max(1, how.Times); left > 0; left--)
+                        if (await HarvestAsync(world, action, done))
+                            return true;
+            _notes.Add($"goal {goal.Id}: harvest {string.Join(',', how.Gather)} incomplete in {Here.World}");
+        }
 
         if (how.Collect.Count + how.Make.Count + how.Gather.Count + how.Plant.Count + how.Challenge.Count + how.Merge.Count > 0 || how.Level > 0 || !plain)
-            return await SkipAsync(goal, how.Level > 0 ? "level" : !plain ? "dungeon rules" : how.Challenge.Count > 0 ? "challenge" : "craft");
+            return await SkipAsync(goal, how.Level > 0 ? "level" : !plain ? "dungeon rules" : how.Challenge.Count > 0 ? "challenge" : how.Gather.Count > 0 ? "harvest" : how.Plant.Count > 0 ? "plant" : "craft");
         return false;
     }
 

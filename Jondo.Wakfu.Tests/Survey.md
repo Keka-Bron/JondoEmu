@@ -24,6 +24,12 @@ if ($diff.ReplayIds) {
 
 The comparison checks assisted outcomes and completion receipts by ID. It excludes partial runs from the totals by requiring the full CSV and summary. A result change alone does not establish a regression. The assisted fighter retries after a defeat. After two losses against each enemy breed in the same world, it can skip that fight. These skips and the round and encounter limits are recorded in the JSONL notes.
 
+## Rii ecosystem replay
+
+Select `5145,5155` to exercise the two introductory ecosystem quests. In the 1.94.3 client these objectives have no waypoint. The replay looks for nearby live Wodents (actions 5097 and 5027) and ripe celestial flowers (2269). It prefers local fights when several worlds contain the same monster. It cuts flowers with an available action from 2268, 2270 or 2271 and uses seeds from the inventory for resources 823 and 825. The server decides whether the soil and planting roll allow growth.
+
+These are assisted checks. They use staff travel, boosted combat strength and a test clock. Inspect each JSONL row for skipped harvests or planting, even when the server sent a completion after a skipped goal.
+
 ## Evidence by quest ID
 
 The assisted run and the protocol tests can cover the same ID. The CSV keeps both results on one row. The visual ledger is maintained independently. Take a set union of the IDs for a combined count.
