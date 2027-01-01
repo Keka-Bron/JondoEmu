@@ -500,8 +500,9 @@ public sealed partial class QuestHandler(
             foreach (var hero in HeroesWith(client))
             {
                 await OfferUlluAsync(hero);
-                if (client.Character?.Place.World == Astrub)
-                    await OfferTourAsync(hero);
+                if (hero.Character.Place.World == Astrub && await OfferTourAsync(hero))
+                    continue;
+                await OfferNearbyAsync(hero);
             }
     }
 
@@ -518,6 +519,17 @@ public sealed partial class QuestHandler(
         item == CompensationToken && !client.SkipsStories
             ? StartAsync(client, CompensationQuest, id => id == owner)
             : Task.CompletedTask;
+
+    private async Task<bool> OfferNearbyAsync(Doer who)
+    {
+        Place place = who.Character.Place;
+        int level = who.Level;
+        foreach (var (quest, at) in Book?.Around[place.World] ?? [])
+            if (quest.Level <= level && Math.Max(Math.Abs(at.X - place.X), Math.Abs(at.Y - place.Y)) <= StartsWithin(quest, place.World)
+                && await StartAsync(who, quest.Id))
+                return true; // Starting a quest already checks for further offers.
+        return false;
+    }
 
     private async Task ArrivedAsync(Doer client)
     {
@@ -542,9 +554,7 @@ public sealed partial class QuestHandler(
         if (place.World == Astrub && client.Quests.Finished.ContainsKey(2170)
             && !client.Quests.Finished.ContainsKey(5491) && !client.Quests.Goals.Contains(11374))
             await DoAsync(client, book => book.ByQuest[2170].Where(goal => goal == 11374).Select(goal => (goal, 1)));
-        foreach (var (quest, at) in Book?.Around[place.World] ?? [])
-            if (quest.Level <= level && Math.Max(Math.Abs(at.X - place.X), Math.Abs(at.Y - place.Y)) <= StartsWithin(quest, place.World) && await StartAsync(client, quest.Id))
-                return;                                  // which looks around again by itself
+        if (await OfferNearbyAsync(client)) return;
         await DoAsync(client, book => book.ByWorld[place.World].Where(goal => IsNear(book, goal, place)).Select(goal => (goal, 1)));
         await DoAsync(client, book => book.ByArriving[place.World].Select(goal => (goal, 1)));
         await DoAsync(client, book => book.ByLeaving.Where(goal => book.Goals[goal].Places.All(each => each.World != place.World)).Select(goal => (goal, 1)));
