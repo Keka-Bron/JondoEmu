@@ -555,12 +555,23 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         return spell.SummonOf(ValueOf(effect, 0, current) ?? 0, level);
     }
 
-    private bool Summon(SpellEffect effect, Scene scene) =>
-        SummonedBy(scene.Caster, effect, scene.Level) is { } who
-            && (fight.IsFree(scene.Cell) || scene.Beneath && fight.StandingAt(scene.Cell) == scene.Caster)
+    private bool Summon(SpellEffect effect, Scene scene)
+    {
+        if (SummonedBy(scene.Caster, effect, scene.Level) is not { } who)
+            return false;
+        // The client summons Minibulia before removing the egg in the same effect group.
+        bool hatch = effect.Id == 238804 && scene.Caster.Who.Breed == 4400 && who.Breed == 4211;
+        if (hatch)
+        {
+            scene = scene with { Cell = scene.Caster.Cell };
+            if (fight.DungeonRun is { } run)
+                who = Challengers.Scaled(who, run);
+        }
+        return (fight.IsFree(scene.Cell) || (scene.Beneath || hatch) && fight.StandingAt(scene.Cell) == scene.Caster)
             && fight.Summon(scene.Caster, effect, who, scene.Cell, ValueOf(effect, 4, scene.Level) is >= 0 and <= 1 and var team ? fight.NumberOf(team) : scene.Caster.Team,
                 ValueOf(effect, 3, scene.Level) is >= 0 and var facing ? facing : null,
             ValueOf(effect, 6, scene.Level) ?? 1, (SummonedAfter)(ValueOf(effect, 5, scene.Level) ?? (int)SummonedAfter.Caster), arrival: Arrival(effect, scene)) is not null;
+    }
 
     /// <summary>
     /// Somebody like the caster, or like the target, with the numbers it has at that moment (eLS of the client). What makes a double different from

@@ -22,6 +22,55 @@ public sealed class DungeonSweepTests
     }
 
     [Fact]
+    public void The_ancient_egg_hatches_only_at_full_charge_on_each_difficulty()
+    {
+        if (MapTests.Client is not { } folder) return;
+        var dungeon = Dungeon.All(folder)[129];
+        var kinds = Monster.All(folder);
+        var room = Assert.Single(new Dungeons(folder, new WorldMaps(folder), kinds, new WakfuSettings().ContentFolder)
+            .AreasOf(dungeon.World), area => area.Boss == 4400);
+        var origin = new Place(dungeon.World, 0, 0, 0);
+        var group = new MonsterGroup(-1, room, [new WorldMonster(-2, kinds[4400], 197, origin),
+            new WorldMonster(-3, kinds[4209], 195, origin)]);
+        var challengers = Challengers.From(folder);
+        for (int level = 1; level <= Stasis.Highest; level++)
+        {
+            var run = Assert.IsType<DungeonRun>(DungeonRun.Into(dungeon, level, false));
+            var player = new Challenger(1, ActorKind.Player, 1, 200, origin) { Health = 5000, ActionPoints = 10 };
+            var fight = new Fight(1, new Arena(origin, null), [player], challengers.Of(group, run),
+                new HandClock(), _ => Task.CompletedTask) { Against = group, DungeonRun = run, Being = challengers.BeingIn, Lots = new Random(level) };
+            var egg = fight.Fighters.Single(f => f.Who.Breed == 4400);
+            var hero = fight.Fighters[0];
+            hero.Cell = new Cell(-4, 0, 0);
+            egg.Cell = new Cell(0, 0, 0);
+            fight.Fighters.Single(f => f.Who.Breed == 4209).Cell = new Cell(4, 2, 0);
+            Open(fight);
+            Assert.NotNull(egg.InState(4926));
+            Assert.Equal(1, egg.InState(4924)?.Level);
+            for (int i = 1; i <= 25; i++)
+            {
+                hero.Rest();
+                hero.StartTurn();
+                Assert.True(fight.Cast(hero, Spell(Does(EffectKind.FireDamage, Enemy, 200)), egg.Cell));
+                if (i < 25)
+                {
+                    Assert.True(egg.Alive);
+                    Assert.Equal(1 + 2 * i, egg.InState(4924)?.Level);
+                    Assert.DoesNotContain(fight.Fighters, f => f.Who.Breed == 4211);
+                }
+            }
+            Assert.False(egg.Alive);
+            var dragon = Assert.Single(fight.Fighters, f => f.Who.Breed == 4211);
+            Assert.True(dragon.Present && dragon.IndependentSummon);
+            Assert.Equal(egg.Cell, dragon.Cell);
+            Assert.Equal(egg.Team, dragon.Team);
+            Assert.Equal(egg.Who.Level, dragon.Who.Level);
+            Assert.Equal(Stasis.Damage(dungeon.StasisProfile, level), dragon.Who.Strength);
+            Assert.NotNull(dragon.InState(4602));
+        }
+    }
+
+    [Fact]
     public void The_Giant_Moon_cycles_at_all_ten_difficulties()
     {
         if (MapTests.Client is not { } folder) return;

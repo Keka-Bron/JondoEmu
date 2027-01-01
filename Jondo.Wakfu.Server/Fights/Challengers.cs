@@ -80,21 +80,26 @@ public sealed class Challengers(
     /// <param name="run">The dungeon the fight is in, which makes them harder or easier.</param>
     public IReadOnlyList<Challenger> Of(MonsterGroup group, DungeonRun? run = null) =>
     [
-        .. group.Monsters.Select(Of).Select(each => group.Health > 0 ? each with { Health = group.Health } : each).Select(each => run is null ? each : each with
-        {
-            Health = Math.Max(1, Blow.TruncatedPercent(each.Health, Stasis.Health(run.Dungeon.StasisProfile, run.Level))),
-            Strength = Stasis.Damage(run.Dungeon.StasisProfile, run.Level),
-            ActionPoints = Stasis.Points(each.ActionPoints, run.Level),
-            MovementPoints = Stasis.Points(each.MovementPoints, run.Level),
-            Stat = stat => stat switch
+        .. group.Monsters.Select(Of).Select(each => group.Health > 0 ? each with { Health = group.Health } : each).Select(each =>
+            run is null ? each : Scaled(each, run) with
             {
-                FighterStat.ActionPoints or FighterStat.MovementPoints => Stasis.Points(each.Stat(stat), run.Level),
-                FighterStat.Willpower => each.Stat(stat) + Stasis.Willpower(run.Level),
-                _ => each.Stat(stat)
-            },
-            Passives = each.Breed == group.Area.Boss && run.Stele is { } stele ? [.. each.Passives, .. stele.Trials.Select(trial => spells.Being(trial.State, 1))] : each.Passives,
-        }).Select(Hardened),
+                Passives = each.Breed == group.Area.Boss && run.Stele is { } stele ? [.. each.Passives, .. stele.Trials.Select(trial => spells.Being(trial.State, 1))] : each.Passives,
+            }).Select(Hardened),
     ];
+
+    internal static Challenger Scaled(Challenger each, DungeonRun run) => each with
+    {
+        Health = Math.Max(1, Blow.TruncatedPercent(each.Health, Stasis.Health(run.Dungeon.StasisProfile, run.Level))),
+        Strength = Stasis.Damage(run.Dungeon.StasisProfile, run.Level),
+        ActionPoints = Stasis.Points(each.ActionPoints, run.Level),
+        MovementPoints = Stasis.Points(each.MovementPoints, run.Level),
+        Stat = stat => stat switch
+        {
+            FighterStat.ActionPoints or FighterStat.MovementPoints => Stasis.Points(each.Stat(stat), run.Level),
+            FighterStat.Willpower => each.Stat(stat) + Stasis.Willpower(run.Level),
+            _ => each.Stat(stat)
+        },
+    };
 
     /// <summary>How strong the operator of the server wants the monsters: so many times their health and their blows.</summary>
     public Func<int> TimesStronger { get; set; } = () => 1;
