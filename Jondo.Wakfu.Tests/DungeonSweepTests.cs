@@ -42,6 +42,29 @@ public sealed class DungeonSweepTests
         Assert.DoesNotContain(new Cell(1, 0, 0), connected);
     }
 
+    [Fact]
+    public void Hoodlum_room_six_draws_only_spawns_with_a_way_back()
+    {
+        if (MapTests.Client is not { } folder) return;
+        var dungeons = new Dungeons(folder, new WorldMaps(folder), Monster.All(folder), new WakfuSettings().ContentFolder);
+        var area = Assert.Single(dungeons.AreasOf(456), a => a.Room == 6 && a.Order == 0);
+        Assert.Null(area.Placement);
+        var arena = Assert.IsType<Arena>(dungeons.FieldOf(area));
+        var origin = Assert.IsType<Cell>(arena.At(-57, -152));
+        var connected = RoundTrip(arena, origin);
+        var ledge = Assert.IsType<Cell>(arena.At(-55, -150));
+        Assert.DoesNotContain(ledge, connected);
+        var other = arena.Nearest(origin).First(c => c != origin);
+        for (int seed = 0; seed < 100; seed++)
+        {
+            Assert.True(arena.Share(origin, other, 12, 3, new Random(seed)));
+            var starts = arena.All.Where(c => arena.SideOf(c) != null).ToArray();
+            Assert.Equal(12, starts.Count(c => arena.SideOf(c) == 0));
+            Assert.Equal(12, starts.Count(c => arena.SideOf(c) == 1));
+            Assert.All(starts, cell => Assert.True(connected.Contains(cell), $"Disconnected start {cell} at seed {seed}"));
+        }
+    }
+
     // Exercise native passives without starting the asynchronous player timeline.
     private static void Open(Fight fight)
     {

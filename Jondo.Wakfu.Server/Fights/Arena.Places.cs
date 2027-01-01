@@ -60,6 +60,8 @@ public sealed partial class Arena
         IReadOnlyList<Cell> good = [.. All.Where(MayStart).OrderBy(cell => cell.X).ThenBy(cell => cell.Y)];
         if (Rooms is { } rooms && rooms.Together(World, good, first, second) is var room && room.Count >= 2 * needed)
             good = room;
+        if (PreferInteriorStarts && LargestMutualRegion(good) is var connected && connected.Count >= 2 * needed)
+            good = connected;
         if (good.Where(IsClear).ToArray() is var clear && clear.Length >= 2 * needed)
             good = clear;
         // In rooms with no authored starts the client darkens the perimeter. Keep the
@@ -78,6 +80,49 @@ public sealed partial class Arena
         for (int at = 0; at < 2 * each; at++)
             _sides[mixed[at]] = (byte)(at % 2);
         return true;
+    }
+
+    // A dungeon room may start on a ledge with a way down but no way back.
+    // Partition the full walking graph, including tiles which cannot be starting
+    // positions. Keep the original draw order within the largest eligible region.
+    private IReadOnlyList<Cell> LargestMutualRegion(IReadOnlyList<Cell> candidates)
+    {
+        HashSet<Cell> eligible = [.. candidates];
+        HashSet<Cell> best = [];
+        Dictionary<Cell, int> index = [], low = [];
+        Stack<Cell> path = new();
+        HashSet<Cell> active = [];
+
+        void Visit(Cell cell)
+        {
+            index[cell] = low[cell] = index.Count;
+            path.Push(cell);
+            active.Add(cell);
+            foreach (var next in Around(cell))
+            {
+                if (!index.ContainsKey(next))
+                {
+                    Visit(next);
+                    low[cell] = Math.Min(low[cell], low[next]);
+                }
+                else if (active.Contains(next))
+                    low[cell] = Math.Min(low[cell], index[next]);
+            }
+            if (low[cell] != index[cell]) return;
+            HashSet<Cell> region = [];
+            Cell member;
+            do
+            {
+                member = path.Pop();
+                active.Remove(member);
+                if (eligible.Contains(member)) region.Add(member);
+            } while (member != cell);
+            if (region.Count > best.Count) best = region;
+        }
+
+        foreach (var cell in candidates)
+            if (!index.ContainsKey(cell)) Visit(cell);
+        return best.Count == candidates.Count ? candidates : candidates.Where(best.Contains).ToArray();
     }
 
     /// <summary>
