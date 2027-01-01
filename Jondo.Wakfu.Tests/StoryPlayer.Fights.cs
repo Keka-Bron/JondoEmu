@@ -266,9 +266,86 @@ internal sealed partial class StoryPlayer
     /// <summary>How many blows in a row have done nothing to each.</summary>
     private readonly Dictionary<(int Fight, long Foe), int> _inVain = [];
 
-    /// <summary>Hurts somebody or goes where it can; false when nothing more can be done this turn.</summary>
+    // Each request moves either the player or the dummy. Re-evaluate the glyph after every cast.
+    private async Task<bool> MoveDummyAsync(Fight fight, Fighter me, Fighter bag, int stage)
+    {
+        const int pull = 7972, push = 7973, jump = 7974, swap = 7975;
+        if (fight.Zones.FirstOrDefault(z => z.Row.Id == 1807) is not { } marker)
+            return false;
+        Cell glyph = marker.Cell;
+        var tools = me.Castable.ToDictionary(s => s.Id);
+        if (stage == 4 && me.Cell == glyph)
+            return tools.TryGetValue(swap, out var exchange) && await PlayAsync(fight, me, exchange, bag.Cell);
+
+        bool Advances(Cell from, FightSpell tool)
+        {
+            int sign = tool.Id == push ? 1 : -1;
+            Cell to = new(bag.Cell.X + sign * Math.Sign(bag.Cell.X - from.X),
+                bag.Cell.Y + sign * Math.Sign(bag.Cell.Y - from.Y), bag.Cell.Altitude);
+            return to != from && (from.X == bag.Cell.X || from.Y == bag.Cell.Y)
+                && Arena.Distance(to, glyph) < Arena.Distance(bag.Cell, glyph)
+                && fight.InReach(me, tool, from, bag.Cell);
+        }
+
+        var moves = tools.Values.Where(s => (s.Id == push && stage != 2) || (s.Id == pull && stage != 1)).ToList();
+        if (stage != 4 && moves.FirstOrDefault(t => Advances(me.Cell, t)) is { } move)
+            return await PlayAsync(fight, me, move, bag.Cell);
+        if (stage < 3 || !tools.TryGetValue(jump, out var leap))
+            return false;
+        Cell[] goals = stage == 4 ? [glyph] : [.. fight.Arena.All.Where(c => fight.IsFree(c) && moves.Any(t => Advances(c, t)))];
+        if (goals.Length == 0) return false;
+        var landing = fight.Arena.All.Where(c => fight.IsFree(c) && fight.CanCast(me, leap, me.Cell, c))
+            .OrderBy(c => goals.Min(g => Arena.Distance(c, g))).Select(c => (Cell?)c);
+        return landing.FirstOrDefault() is { } dest && await PlayAsync(fight, me, leap, dest);
+    }
+
+    /// <summary>Attack or reposition. Return false to end the turn.</summary>
     private async Task<bool> ActAsync(Fight fight, Fighter me, HashSet<(long, Cell)> useless)
     {
+        if (fight.Fighters.FirstOrDefault(f => f.Team != me.Team && f.Present && f.Who.Breed == 5466) is { } bag)
+        {
+            if (fight.Against?.Ordeal.FromBehind == true && !Blow.IsFromBehind(me, bag))
+            {
+                var rear = Ways(fight, me.Cell, me.MovementPoints, fight.IsFree).Values
+                    .Where(p => p.Count > 1 && Fight.Towards(bag.Cell, p[^1]) == (bag.Direction + 4) % 8)
+                    .MinBy(p => p.Count);
+                if (rear is null) return false;
+                var origin = me.Cell;
+                await WalkAsync(me, rear);
+                return me.Cell != origin;
+            }
+            if (bag.InState(8011) is { } stage)
+                return await MoveDummyAsync(fight, me, bag, stage.Level);
+            if (bag.InState(8007) is not null)
+            {
+                // A shape can cover the four dummies even when its centre is empty.
+                foreach (var shape in me.Castable)
+                    foreach (var at in fight.Arena.All.OrderBy(c => Arena.Distance(c, bag.Cell)))
+                        if (!useless.Contains((shape.Uid, at)) && await PlayAsync(fight, me, shape, at))
+                        {
+                            useless.Add((shape.Uid, at));
+                            return true;
+                        }
+                return false;
+            }
+            if (bag.InState(8012) is not null && me.Castable.FirstOrDefault(s => s.Id == 7967) is { } strike)
+            {
+                bool close = bag.InState(8013) is not null;
+                bool position = close || bag.InState(8014) is not null;
+                int color = bag.InState(8015) is not null ? 1103 : 1102;
+                bool Correct(Cell c) => position
+                    ? close ? Arena.Distance(c, bag.Cell) == 1 : Arena.Distance(c, bag.Cell) >= 6
+                    : fight.InReach(me, strike, c, bag.Cell) && fight.Zones.Any(z => z.Row.Id == color && z.Covers(c));
+                if (Correct(me.Cell))
+                    return !position && await PlayAsync(fight, me, strike, bag.Cell);
+                var practicePath = Ways(fight, me.Cell, me.MovementPoints, fight.IsFree).Values
+                    .Where(p => p.Count > 1 && Correct(p[^1])).MinBy(p => p.Count);
+                if (practicePath is null) return false;
+                var start = me.Cell;
+                await WalkAsync(me, practicePath);
+                return me.Cell != start;
+            }
+        }
         // Minibulia is protected again on each player turn. Walk onto a shell before spending AP.
         if (me.MovementPoints > 0 && fight.Fighters.FirstOrDefault(f => f.Team != me.Team && f.Present
             && f.Who.Breed == 4211 && f.InState(4599) is not null) is { } dragon)

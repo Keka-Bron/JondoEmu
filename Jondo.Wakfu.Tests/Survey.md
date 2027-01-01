@@ -30,6 +30,10 @@ Select `5145,5155` to exercise the two introductory ecosystem quests. In the 1.9
 
 These are assisted checks. They use staff travel, boosted combat strength and a test clock. Inspect each JSONL row for skipped harvests or planting, even when the server sent a completion after a skipped goal.
 
+## Rii combat replay
+
+Select `5143` to replay the seven training fights. The assisted fighter uses paths and casts to attack from behind, aim area spells at empty cells, move the dummy onto glyph 1807 and respond to positioning and color instructions. Check for the seven success moments 22540 through 22546 of scene 2543, an empty skip list and a completion receipt for 5143. Staff travel and combat boosts keep this route in the assisted column.
+
 ## Evidence by quest ID
 
 The assisted run and the protocol tests can cover the same ID. The CSV keeps both results on one row. The visual ledger is maintained independently. Take a set union of the IDs for a combined count.
