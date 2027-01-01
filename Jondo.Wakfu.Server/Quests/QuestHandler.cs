@@ -491,6 +491,16 @@ public sealed partial class QuestHandler(
             await ArrivedAsync(who);
     }
 
+    // A follower added after arrival missed the invitation. Do not replay world
+    // entry for the leader or count a fresh visit to the map for the group.
+    internal async Task HeroesJoinedAsync(WakfuConnection client)
+    {
+        await HarvestAsync(client);
+        if (!client.SkipsStories)
+            foreach (var hero in HeroesWith(client))
+                await OfferUlluAsync(hero);
+    }
+
     private Task OfferUlluAsync(Doer who) =>
         who.Quests.Finished.ContainsKey(2170) && !who.Quests.Started.ContainsKey(LeavingAstrub)
             ? StartAsync(who, LeavingAstrub) : Task.CompletedTask;

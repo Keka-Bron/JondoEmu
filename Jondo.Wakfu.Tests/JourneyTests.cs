@@ -148,6 +148,48 @@ public sealed class JourneyTests
             return Assert.Single(targets.Distinct());
         }
 
+        public void AfterCult(int count)
+        {
+            foreach (long id in _ids.Take(count))
+                _store.Storage.Quests.Save(id, new QuestLog { Finished = { [2170] = 1 } });
+        }
+
+        public async Task HearUlluAsync(int eligible)
+        {
+            _wire!.Heard.Clear();
+            await TalkAsync(1134, 46);
+            if (eligible > 0)
+            {
+                foreach (var (page, reply) in new[] { (3199, 7944), (3200, 7946), (3201, 7947), (3202, 7948), (3203, 7949) })
+                {
+                    var shown = _wire.Heard.Last(m => m.Name is "DialogOpen" or "DialogStep");
+                    Assert.Equal(page, new WireReader(shown.Body).Int());
+                    CheckReward(2675, 18768, 0);
+                    await _wire.SayAsync("DialogReplyRequest", 3, new WireWriter().Int(page).Int(reply).ToArray());
+                    await SyncAsync();
+                }
+            }
+            else
+                Assert.DoesNotContain(_wire.Heard, m => m.Name == "DialogOpen" && new WireReader(m.Body).Int() == 3199);
+            var paid = _wire.Heard.Where(m => m.Name == "QuestDone").Select(m =>
+            {
+                var body = new WireReader(m.Body);
+                return (Who: body.Long(), Quest: body.Int());
+            }).Where(p => p.Quest == 2675).Select(p => p.Who).Order();
+            Assert.Equal(_ids.Take(eligible).Order(), paid);
+        }
+
+        public void CheckUllu(int level, int eligible)
+        {
+            foreach (var (index, id) in _ids.Index())
+            {
+                bool completed = index < eligible;
+                Assert.Equal(completed, _store.Storage.Quests.Of(id).Finished.ContainsKey(2675));
+                Assert.Equal(completed ? 1 : 0, _store.Storage.Items.Of(id).Where(i => i.Kind == 18768).Sum(i => i.Quantity));
+                Assert.Equal(Experience.Of(level) + (completed ? 2308 : 0), _store.Of(Login.Length).Single(c => c.Id == id).Experience);
+            }
+        }
+
         public async Task RuelAsync(bool eligible)
         {
             _wire!.Heard.Clear();
@@ -563,6 +605,35 @@ public sealed class JourneyTests
                 Start = start, Level = level, Npc = 4573, Quest = quest.Id, Characters = 3,
                 CompletionCount = eligible ? 3 : 0, Reconnected = true };
             File.WriteAllText(Path.Combine(directory, $"journey-ruel-{level}.json"), System.Text.Json.JsonSerializer.Serialize(evidence));
+        }
+    }
+
+    [Theory]
+    [InlineData(20, 3, 0)]
+    [InlineData(21, 0, 0)]
+    [InlineData(21, 2, 2)]
+    [InlineData(21, 3, 3)]
+    public async Task Ullu_needs_the_cult_and_all_five_replies(int level, int cult, int eligible)
+    {
+        if (MapTests.Client is not { } folder) return;
+        var quest = Quest.All(folder)[2675];
+        Assert.Equal(21, quest.Level);
+        Assert.Equal("IsAchievementComplete(2170)", quest.When);
+        Assert.Equal(5319, Assert.Single(quest.Goals).Id);
+        var start = new Place(527, 38, 2, 5);
+        await using var party = new Party(folder, start, level);
+        party.AfterCult(cult);
+        await party.ConnectAsync();
+        party.CheckReward(2675, 18768, 0);
+        await party.HearUlluAsync(eligible);
+        await party.ConnectAsync();
+        party.CheckUllu(level, eligible);
+        if (Environment.GetEnvironmentVariable("JONDO_PLAY_REPORT") is { Length: > 0 } directory)
+        {
+            var evidence = new { Test = nameof(Ullu_needs_the_cult_and_all_five_replies), Start = start,
+                Level = level, Previous = 2170, Prepared = cult, Npc = 1134, Quest = quest.Id, Characters = 3,
+                CompletionCount = eligible, Item = 18768, ExperiencePerCompletion = 2308, Reconnected = true };
+            File.WriteAllText(Path.Combine(directory, $"journey-ullu-{level}-{cult}.json"), System.Text.Json.JsonSerializer.Serialize(evidence));
         }
     }
 

@@ -63,6 +63,22 @@ if ($ruelTests.Count) {
     }
     if (3971 -notin $catalogue.Id -or !$strict.Add(3971)) { throw 'Unexpected Ruel journey' }
 } elseif (!$ReportOnly) { throw 'Missing Ruel test' }
+$ullu = 'Jondo.Wakfu.Tests.JourneyTests.Ullu_needs_the_cult_and_all_five_replies'
+$ulluTests = @($results.testName | Where-Object { $_.StartsWith($ullu) })
+if ($ulluTests.Count) {
+    if ($ulluTests.Count -ne 4) { throw 'Incomplete Ullu checks' }
+    foreach ($case in @(@(20,3,0), @(21,0,0), @(21,2,2), @(21,3,3))) {
+        $level, $prepared, $expected = $case
+        $proof = Get-Content -Raw -LiteralPath "$folder/journey-ullu-$level-$prepared.json" | ConvertFrom-Json
+        if ("Jondo.Wakfu.Tests.JourneyTests.$($proof.Test)" -ne $ullu -or $proof.Level -ne $level -or
+            $proof.Start.World -ne 527 -or $proof.Start.X -ne 38 -or $proof.Start.Y -ne 2 -or $proof.Start.Altitude -ne 5 -or
+            $proof.Previous -ne 2170 -or $proof.Prepared -ne $prepared -or $proof.Characters -ne 3 -or
+            $proof.Npc -ne 1134 -or $proof.Quest -ne 2675 -or $proof.Item -ne 18768 -or
+            $proof.ExperiencePerCompletion -ne 2308 -or $proof.CompletionCount -ne $expected -or
+            $proof.Reconnected -ne $true) { throw 'Invalid Ullu evidence' }
+    }
+    if (2675 -notin $catalogue.Id -or !$strict.Add(2675)) { throw 'Unexpected Ullu journey' }
+} elseif (!$ReportOnly) { throw 'Missing Ullu test' }
 $trial = 'Jondo.Wakfu.Tests.JourneyTests.The_court_needs_evidence_before_the_verdict'
 if ($trial -in $results.testName) {
     $proof = Get-Content -Raw -LiteralPath "$folder/journey-court.json" | ConvertFrom-Json
