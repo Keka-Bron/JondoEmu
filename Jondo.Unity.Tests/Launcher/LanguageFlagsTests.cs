@@ -94,11 +94,14 @@ public sealed class LanguageFlagsTests
         try
         {
             window.HablarDeMentira(Language.Es);
+            window.MeterCuentasDeMentira(1);
+            window.MostrarSeccionDeMentira("jugar");
             foreach (var chosen in new[] { Jondo.Unity.Launcher.GameVersion.Flash, Jondo.Unity.Launcher.GameVersion.Wakfu, Jondo.Unity.Launcher.GameVersion.Experimental })
             {
                 LauncherPreferences.GameVersion = chosen;
                 window.EnLineaDeMentira(Jondo.Unity.Launcher.GameVersion.Experimental.Protocol);
                 window.CaptureRenderedFrame();
+                Assert.True(window.GetControl<Border>("PildoraEstado").IsEffectivelyVisible);
                 Assert.EndsWith(" \u00b7 " + chosen.Client, window.GetControl<TextBlock>("TextoEstado").Text);
                 Assert.Contains(Jondo.Unity.Launcher.GameVersion.Experimental.Client, (string)ToolTip.GetTip(window.GetControl<Border>("PildoraEstado"))!);
                 string pictures = Path.Combine(LauncherShotTests.RaizDeLaSolucion(), "capturas-lanzador");
