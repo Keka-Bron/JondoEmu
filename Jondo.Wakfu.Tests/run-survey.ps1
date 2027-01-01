@@ -14,7 +14,7 @@ if (!$ReportOnly) {
     $env:JONDO_PLAY_REPORT = $folder
     $env:JONDO_DUNGEON_REPORT = Join-Path $folder 'rooms.ndjson'
     $env:JONDO_PLAY_STORIES = 'catalogue'
-    $filter = 'FullyQualifiedName~Assisted_hunts_preserve|FullyQualifiedName~AbraknydeTests|FullyQualifiedName~SchnekQueenTests|FullyQualifiedName~WildGobballTests|FullyQualifiedName~BilbyQueenTests|FullyQualifiedName~ChuchokuTests|FullyQualifiedName~ScaradorTests|FullyQualifiedName~The_first_quest_begins_in_its_house|FullyQualifiedName~Grandmeows_exit_in_a_private_copy|FullyQualifiedName~StoryPlay|FullyQualifiedName~JourneyTests|FullyQualifiedName~DungeonSweepTests|FullyQualifiedName~ShinLarvaTests|FullyQualifiedName~GobballChargeTests|FullyQualifiedName~TofuTests|FullyQualifiedName~BossMindTests|FullyQualifiedName~PlacementTests|FullyQualifiedName~MonsterTests|FullyQualifiedName~Hunters_assign_one_target|FullyQualifiedName~Mineral_Tower_clears|FullyQualifiedName~The_Giant_Moon|FullyQualifiedName~CommunityTests'
+    $filter = 'FullyQualifiedName~Melmac_accepts_a_shared_permit|FullyQualifiedName~Astrub_tour_restores_party_history|FullyQualifiedName~Astrub_tour_waits_for_the_party|FullyQualifiedName~Assisted_hunts_preserve|FullyQualifiedName~AbraknydeTests|FullyQualifiedName~SchnekQueenTests|FullyQualifiedName~WildGobballTests|FullyQualifiedName~BilbyQueenTests|FullyQualifiedName~ChuchokuTests|FullyQualifiedName~ScaradorTests|FullyQualifiedName~The_first_quest_begins_in_its_house|FullyQualifiedName~Grandmeows_exit_in_a_private_copy|FullyQualifiedName~StoryPlay|FullyQualifiedName~JourneyTests|FullyQualifiedName~DungeonSweepTests|FullyQualifiedName~ShinLarvaTests|FullyQualifiedName~GobballChargeTests|FullyQualifiedName~TofuTests|FullyQualifiedName~BossMindTests|FullyQualifiedName~PlacementTests|FullyQualifiedName~MonsterTests|FullyQualifiedName~Hunters_assign_one_target|FullyQualifiedName~Mineral_Tower_clears|FullyQualifiedName~The_Giant_Moon|FullyQualifiedName~CommunityTests'
     dotnet test "$PSScriptRoot/Jondo.Wakfu.Tests.csproj" --configuration Release -m:1 --disable-build-servers -p:NuGetAudit=false --filter $filter --results-directory $folder --logger "trx;LogFileName=tests.trx"
     if ($LASTEXITCODE -ne 0) { throw 'Test failure. Inspect logs before publishing.' }
 }
@@ -76,6 +76,21 @@ if ($chadRuns.Count -or !$ReportOnly) {
             $proof.Reconnected -ne $true) { throw 'Invalid ambush evidence' }
     }
     if (1976 -notin $catalogue.Id -or !$strict.Add(1976)) { throw 'Unexpected ambush journey' }
+}
+$melmac = 'Melmac_accepts_a_shared_permit_without_replaying_the_tour'
+$melmacRuns = @($results.testName | Where-Object { $_.StartsWith("Jondo.Wakfu.Tests.HeroTests.$melmac") })
+if ($melmacRuns.Count -or !$ReportOnly) {
+    if ($melmacRuns.Count -ne 3) { throw 'Incomplete Melmac checks' }
+    foreach ($count in 0,2,3) {
+        $proof = Get-Content -Raw -LiteralPath "$folder/journey-melmac-$count.json" | ConvertFrom-Json
+        if ($proof.Test -ne $melmac -or $proof.Quest -ne 5594 -or
+            $proof.Start.World -ne 527 -or $proof.Start.X -ne -88 -or $proof.Start.Y -ne -57 -or $proof.Start.Altitude -ne 0 -or
+            $proof.HeroLevel -ne $(if ($count -eq 2) { 34 } else { 35 }) -or
+            $proof.Permit -ne $(if ($count) { 1 } else { 0 }) -or $proof.Mounts -ne $count -or
+            $proof.Receipts.Count -ne $count -or @($proof.Completed | Sort-Object -Unique).Count -ne $count -or
+            ($proof.Receipts -join ',') -ne ($proof.Completed -join ',')) { throw 'Invalid Melmac evidence' }
+    }
+    if (5594 -notin $catalogue.Id -or !$strict.Add(5594)) { throw 'Unexpected Melmac journey' }
 }
 $house = 'Xelorium_house_requires_the_rescue_and_records_the_visit'
 $houseRuns = @($results.testName | Where-Object { $_.StartsWith("Jondo.Wakfu.Tests.JourneyTests.$house") })
@@ -281,7 +296,7 @@ $summary = [ordered]@{
     AssistedFailed=@($rows | Where-Object Assisted -eq 'Failed').Count
     OutsideCatalogue=$byId.Count-$rows.Count
     Blockers=@($rows | Where-Object Reason | Group-Object Reason | Sort-Object Count -Descending | Select-Object Name,Count)
-    ProtocolScenarios=@($results.testName -match 'JourneyTests')
+    ProtocolScenarios=@($results.testName -match 'JourneyTests') + $melmacRuns
     DungeonIds=@($cases.Id | Sort-Object -Unique).Count
     Groups=@($keys | ForEach-Object { $_ -replace '/\d+$','' } | Sort-Object -Unique).Count
     Deployments=$cases.Count
