@@ -295,6 +295,36 @@ public sealed class JourneyTests
             }
         }
 
+        public async Task ReachChadAsync(int count, Place start)
+        {
+            var body = new WireWriter().Int(1);
+            new WalkPath(start.X, start.Y, start.Altitude, [.. Enumerable.Repeat(new Step(7, 0), 6)]).Write(body);
+            await _wire!.SayAsync("WalkRequest", 3, body.ToArray());
+            await SyncAsync();
+            var leader = _server.Parts.Population.Everybody().Single(p => p.Character?.Id == _ids[0]);
+            var at = leader.Character!.Place;
+            Assert.Equal((845L, 1, -4, 0), (at.World, at.X, at.Y, (int)at.Altitude));
+            _wire.Heard.Clear();
+            var chad = Assert.Single(_server.Parts.Residents.Everybody.Index(), pair => pair.Item.Kind == 3238 && pair.Item.World == 845);
+            await _wire.SayAsync("NpcActionRequest", 3, new WireWriter().Long(-1_000_001L - chad.Index).Long(584).ToArray());
+            await SyncAsync();
+            Assert.Equal(2651, new WireReader(_wire.Heard.Last(m => m.Name == "DialogOpen").Body).Int());
+            await _wire.SayAsync("DialogReplyRequest", 3, new WireWriter().Int(2651).Int(6365).ToArray());
+            await SyncAsync();
+            CheckReceipts(1976, count);
+            if (count > 0) Assert.Equal(2652, new WireReader(_wire.Heard.Last(m => m.Name == "DialogStep").Body).Int());
+            await _wire.SayAsync("DialogReplyRequest", 3, new WireWriter().Int(2652).Int(6366).ToArray());
+            await SyncAsync();
+            CheckReceipts(1977, 0);
+            var fight = _server.Parts.Fights.Of(leader);
+            if (count == 0) Assert.Null(fight);
+            else
+            {
+                Assert.NotNull(fight);
+                Assert.Equal(new[] { 4654, 4654, 4683 }, fight.Fighters.Where(f => f.Team == 1).Select(f => f.Who.Breed).Order());
+            }
+        }
+
         public long Kamas => _store.Storage.Items.Kamas(Login.Length);
 
         public async Task ReportChaosAsync(int count)
@@ -827,6 +857,34 @@ public sealed class JourneyTests
                 Start = start, Level = level, Npc = 4573, Quest = quest.Id, Characters = 3,
                 CompletionCount = eligible ? 3 : 0, Reconnected = true };
             File.WriteAllText(Path.Combine(directory, $"journey-ruel-{level}.json"), System.Text.Json.JsonSerializer.Serialize(evidence));
+        }
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public async Task Chad_waits_for_the_report_before_the_militia_ambush(int count)
+    {
+        if (MapTests.Client is not { } folder) return;
+        var quest = Quest.All(folder)[1976];
+        Assert.Equal("GetRealLevel() >= 140 and IsAchievementComplete(1975)", quest.When);
+        Assert.Equal(3999, Assert.Single(quest.Goals).Id);
+        var start = new Place(845, 1, 2, 0);
+        await using var party = new Party(folder, start, 140);
+        party.PrepareVisit(count, 1975, 1976);
+        await party.ConnectAsync();
+        party.CheckVisit(0, 1976, 140, 11568230);
+        await party.ReachChadAsync(count, start);
+        party.CheckVisit(count, 1976, 140, 11568230);
+        await party.ConnectAsync();
+        party.CheckVisit(count, 1976, 140, 11568230);
+        if (Environment.GetEnvironmentVariable("JONDO_PLAY_REPORT") is { Length: > 0 } directory)
+        {
+            var evidence = new { Test = nameof(Chad_waits_for_the_report_before_the_militia_ambush), Start = start,
+                Level = 140, Previous = 1975, Active = count, Npc = 3238, Quest = 1976, Characters = 3, Steps = 6,
+                CompletionCount = count, ExperiencePerCompletion = 11568230, Reconnected = true, Ambush = count > 0 };
+            File.WriteAllText(Path.Combine(directory, $"journey-chad-{count}.json"), System.Text.Json.JsonSerializer.Serialize(evidence));
         }
     }
 

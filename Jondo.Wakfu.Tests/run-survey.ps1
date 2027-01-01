@@ -63,6 +63,20 @@ if ($ruelTests.Count) {
     }
     if (3971 -notin $catalogue.Id -or !$strict.Add(3971)) { throw 'Unexpected Ruel journey' }
 } elseif (!$ReportOnly) { throw 'Missing Ruel test' }
+$chad = 'Chad_waits_for_the_report_before_the_militia_ambush'
+$chadRuns = @($results.testName | Where-Object { $_.StartsWith("Jondo.Wakfu.Tests.JourneyTests.$chad") })
+if ($chadRuns.Count -or !$ReportOnly) {
+    if ($chadRuns.Count -ne 3) { throw 'Incomplete ambush checks' }
+    foreach ($count in 0,2,3) {
+        $proof = Get-Content -Raw -LiteralPath "$folder/journey-chad-$count.json" | ConvertFrom-Json
+        if ($proof.Test -ne $chad -or $proof.Quest -ne 1976 -or $proof.Level -ne 140 -or $proof.Previous -ne 1975 -or
+            $proof.Start.World -ne 845 -or $proof.Start.X -ne 1 -or $proof.Start.Y -ne 2 -or $proof.Start.Altitude -ne 0 -or
+            $proof.Active -ne $count -or $proof.Npc -ne 3238 -or $proof.Steps -ne 6 -or $proof.Ambush -ne ($count -gt 0) -or
+            $proof.Characters -ne 3 -or $proof.CompletionCount -ne $count -or $proof.ExperiencePerCompletion -ne 11568230 -or
+            $proof.Reconnected -ne $true) { throw 'Invalid ambush evidence' }
+    }
+    if (1976 -notin $catalogue.Id -or !$strict.Add(1976)) { throw 'Unexpected ambush journey' }
+}
 $visits = 'Field_reports_pay_only_eligible_heroes'
 $visitRuns = @($results.testName | Where-Object { $_.StartsWith("Jondo.Wakfu.Tests.JourneyTests.$visits") })
 if ($visitRuns.Count -or !$ReportOnly) {
