@@ -10,6 +10,92 @@ namespace Jondo.Wakfu.Tests;
 public sealed class BossMindTests
 {
     [Fact]
+    public void Maine_Cooyne_can_infest_two_enemies_after_approaching()
+    {
+        if (MapTests.Client is not { } folder) return;
+        var here = new Place(312, 0, 0, 0);
+        var deck = new FightSpells(new SpellBook(folder));
+        var boss = deck.Of(Monster.All(folder)[1816], 10, -1, here);
+        var foe = new Challenger(1, ActorKind.Player, 1, 10, here) { Health = 1000 };
+        var fight = new Fight(1, new Arena(here, null), [boss], [foe, foe with { Id = 2 }],
+            new HandClock(), _ => Task.CompletedTask) { Lots = new Random(1) };
+        var cat = fight.Fighters[0];
+        cat.Cell = new Cell(0, 0, 0);
+        fight.Fighters[1].Cell = new Cell(3, 0, 0);
+        fight.Fighters[2].Cell = new Cell(4, 0, 0);
+        MonsterMind.Play(fight, cat);
+        Assert.NotEqual(new Cell(0, 0, 0), cat.Cell);
+        Assert.All(fight.Fighters.Skip(1), f => Assert.True(f.InState(1202)?.Level is 8 or 10));
+    }
+
+    [Theory]
+    [InlineData(1, 25, true)]
+    [InlineData(2, 70, true)]
+    [InlineData(2, 100, false)]
+    [InlineData(3, 25, false)]
+    public void White_Bow_Meow_heals_wounded_allies_in_the_ring_only(int distance, int health, bool heals)
+    {
+        if (MapTests.Client is not { } folder) return;
+        var here = new Place(312, 0, 0, 0);
+        var deck = new FightSpells(new SpellBook(folder));
+        var white = deck.Of(Monster.All(folder)[2617], 4, -1, here) with { MovementPoints = 0 };
+        var friend = new Challenger(-2, ActorKind.Monster, 2616, 4, here) { Health = 100 };
+        var foe = new Challenger(1, ActorKind.Player, 1, 10, here) { Health = 1000 };
+        var fight = new Fight(1, new Arena(here, null), [white, friend, friend with { Id = -3 }], [foe],
+            new HandClock(), _ => Task.CompletedTask) { Lots = new Random(1) };
+        Fighter cat = fight.Fighters[0], ally = fight.Fighters[1], other = fight.Fighters[2], enemy = fight.Fighters[3];
+        cat.Cell = new Cell(0, 0, 0);
+        ally.Cell = new Cell(-distance, 0, 0);
+        other.Cell = new Cell(0, 3, 0);
+        enemy.Cell = new Cell(1, 0, 0);
+        ally.Rise(health);
+        other.Rise(10);
+        enemy.Rise(500);
+        MonsterMind.Play(fight, cat);
+        var meow = white.Spells.Single(s => s.Id == 2794);
+        Assert.Equal(heals, !cat.HasLeft(meow, cat.Cell));
+        Assert.Equal(heals, ally.Health > health);
+        Assert.Equal(10, other.Health);
+        Assert.True(enemy.Health <= 500);
+        if (!heals) Assert.True(enemy.Health < 500);
+    }
+
+    [Theory]
+    [InlineData(1, true)]
+    [InlineData(2, true)]
+    [InlineData(3, false)]
+    public void Maine_Cooyne_infests_enemies_in_the_ring_only(int distance, bool infests)
+    {
+        if (MapTests.Client is not { } folder) return;
+        var here = new Place(312, 0, 0, 0);
+        var deck = new FightSpells(new SpellBook(folder));
+        var boss = deck.Of(Monster.All(folder)[1816], 10, -1, here) with { MovementPoints = 0 };
+        var friend = new Challenger(-2, ActorKind.Monster, 2616, 4, here) { Health = 100 };
+        var foe = new Challenger(1, ActorKind.Player, 1, 10, here) { Health = 1000 };
+        var fight = new Fight(1, new Arena(here, null), [boss, friend], [foe, foe with { Id = 2 }],
+            new HandClock(), _ => Task.CompletedTask) { Lots = new Random(1) };
+        Fighter cat = fight.Fighters[0], ally = fight.Fighters[1], target = fight.Fighters[2], outside = fight.Fighters[3];
+        cat.Cell = new Cell(0, 0, 0);
+        ally.Cell = new Cell(-1, 0, 0);
+        target.Cell = new Cell(distance, 0, 0);
+        outside.Cell = new Cell(0, 3, 0);
+        MonsterMind.Play(fight, cat);
+        Assert.Equal(infests, target.InState(1202) is not null);
+        Assert.Null(outside.InState(1202));
+        Assert.Null(ally.InState(1202));
+        Assert.Null(cat.InState(1202));
+        var fleas = boss.Spells.Single(s => s.Id == 2784);
+        Assert.Equal(infests, !cat.HasLeft(fleas, cat.Cell));
+        if (!infests) return;
+        Assert.True(target.InState(1202)?.Level is 8 or 10);
+        for (int turn = 1; turn <= fleas.Cooldown; turn++)
+        {
+            cat.StartTurn();
+            Assert.Equal(turn == fleas.Cooldown, cat.HasLeft(fleas, cat.Cell));
+        }
+    }
+
+    [Fact]
     public void Flexington_hits_three_lanes_and_cannot_deploy_into_a_narrow_corridor()
     {
         if (MapTests.Client is not { } folder) return;

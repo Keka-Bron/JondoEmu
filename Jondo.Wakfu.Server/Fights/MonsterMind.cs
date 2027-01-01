@@ -211,6 +211,16 @@ public static class MonsterMind
                     && WalkTo(fight, self, next))
                     continue;
             }
+            // Recheck the flea ring after approaching, before spending AP on a bite.
+            if (self.Who is { Kind: ActorKind.Monster, Breed: 1816 } && self.Summoner is null
+                && self.Castable.FirstOrDefault(s => s.Id == 2784) is { } fleas
+                && fleas.Effects.FirstOrDefault() is { } ring && fight.CanCast(self, fleas, self.Cell, self.Cell)
+                && new SpellRun(fight, fleas).ProjectedTargets(self, self.Cell, ring).Any(f => f.Present && f.Visible)
+                && fight.Cast(self, fleas, self.Cell))
+            {
+                left--;
+                continue;
+            }
             // The Shin Larva advances even when both spit spells are in range.
             // Its 3x3 body hits the outer ring, including the four diagonal corners.
             if (self.Who is { Kind: ActorKind.Monster, Breed: 2157 } && self.Summoner is null && !away
