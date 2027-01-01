@@ -94,16 +94,14 @@ public sealed class JourneyTests
             await _wire.WaitForAsync("EnterWorld");
             await _wire.SayAsync("PlayerLanguage", 3, "fr"u8.ToArray());
             await _wire.WaitForAsync("ActorSpawnPhase");
-            var walk = new WireWriter().Int(1);
-            new WalkPath(-3, 2, 0, [new Step(7, 0)]).Write(walk);
-            await _wire.SayAsync("WalkRequest", 3, walk.ToArray());
+            // The installed client talks to Mod'Ule directly from the bag entrance.
             await SyncAsync();
         }
 
         public async Task ChooseAsync(int reply, bool close = false)
         {
             _wire!.Heard.Clear();
-            await TalkAsync(4399, 1);
+            await TalkAsync(4399, 884);
             var opening = Assert.Single(_wire.Heard, m => m.Name == "DialogOpen");
             Assert.Equal(3972, new WireReader(opening.Body).Int());
             if (close) await _wire.SayAsync("DialogCloseRequest", 3, []);

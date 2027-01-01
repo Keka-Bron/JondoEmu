@@ -87,10 +87,7 @@ public sealed class CommunityTests
             await client.SayAsync("PlayerLanguage", 3, "fr"u8.ToArray());
             await client.WaitForAsync("ActorSpawnPhase");
             var npc = server.Parts.Residents.Find(9, 4399)!.Value.Id;
-            var walk = new WireWriter().Int(1);
-            new WalkPath(-3, 2, 0, [new Step(7, 0)]).Write(walk);
-            await client.SayAsync("WalkRequest", 3, walk.ToArray());
-            var talk = new WireWriter().Long(npc).Long(1).ToArray();
+            var talk = new WireWriter().Long(npc).Long(884).ToArray();
             await client.SayAsync("NpcActionRequest", 3, talk);
             var opened = await client.WaitForAsync("DialogOpen");
             Assert.Equal(4105, opened.Int());

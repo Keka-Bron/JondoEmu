@@ -973,7 +973,8 @@ public sealed partial class Residents(NpcContent content, QuestHandler quests, A
         if (request.DialogId is 3972 or 4105)
             allowed &= client.Character is { } who && module is { } pending && pending.Character == who.Id
                 && pending.Page == request.DialogId && who.Place.World == pending.At.World && who.Place.Copy == pending.At.Copy
-                && Math.Abs(who.Place.X - pending.At.X) <= Earshot && Math.Abs(who.Place.Y - pending.At.Y) <= Earshot
+                // Mod'Ule action 884 is remote. The bag entrance is seven cells away.
+                && Scenery.IsAround(who.Place, pending.At)
                 && quests.QuestionsOf(client)?.Holds(_dialogs[request.DialogId].When) == true;
         if (request is { DialogId: 4105, ReplyId: 10270 })
         {
