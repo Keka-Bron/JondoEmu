@@ -44,6 +44,8 @@ The assisted 2161 replay in world 889 approaches the summoner (3511) within two 
 
 Assisted hunts preserve the configured escort pool and fixed room rosters when spawning a missing group. Earlier replays could fill every escort slot with a copy of the requested boss. Compare completion IDs and skips when reviewing results across this change.
 
+For Koko the Nutt (3865), the player approaches the protected boss and aims at Nodkokos to turn them toward the boss. The explosion of spell 5554 can remove state 4009 within one or two cells. The player then prioritizes the exposed boss. Placement and turn order can still affect the outcome. These hunts use staff travel and boosted damage.
+
 For 1641 the replay lures the infected Bwork back among the barrels in world 720 and attacks adjacent barrels until the third drink. Check for completion 1641 with an empty skip list. The replay still uses staff travel and boosted strength.
 
 For 2162 the replay selects an available starting cell near the Nanny Larva. The boss fight retains its six AP. The character takes a charge from the barrel (4622), lines up with a trap, tenderizes the larva (4535), arms it (4623) and pushes it (4624). A trap can trigger on either cell of the push. The replay still uses staff travel and boosted damage in the approach fights. Check the skip list alongside the completion receipt, since a skipped fight can still produce that receipt.

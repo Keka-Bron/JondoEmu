@@ -436,6 +436,39 @@ internal sealed partial class StoryPlayer
         }
         List<Fighter> foes = [.. fight.Fighters.Where(each => each.Team != me.Team && each.Alive && each.CarriedBy is null).OrderBy(each => _inVain.GetValueOrDefault((fight.Id, each.Id))).ThenBy(each => Arena.Distance(me.Cell, each.Cell))]; // first those that can be hurt
         FightSpell[] spells = [.. me.Castable.Where(spell => spell.Hurts && !spell.IsItem).OrderByDescending(spell => spell.Power)];
+        // Nodkokos explode on their own countdown. Stay near Koko to draw them
+        // into the 1–2 cell ring of spell 5554, then use the opening immediately.
+        if (foes.FirstOrDefault(f => f.Who.Breed == 3865) is { } koko)
+        {
+            foes.RemoveAll(f => f.Who.Breed == 3878);
+            foes.Remove(koko);
+            if (koko.InState(4009) is null)
+                foes.Insert(0, koko);
+            else if (foes.Count == 0)
+            {
+                // A hit turns a Nodkoko towards its attacker. Lure one on
+                // the far side of the boss towards the boss before it bursts.
+                foreach (var nut in fight.Fighters.Where(f => f.Present && f.Who.Breed == 3878
+                    && f.InState(4007) != null && f.DistanceTo(koko) is >= 3 and <= 6
+                    && Fight.Towards(f.Cell, me.Cell) == Fight.Towards(f.Cell, koko.Cell)
+                    && f.Direction != Fight.Towards(f.Cell, me.Cell)).OrderBy(f => f.DistanceTo(koko)))
+                {
+                    var shot = spells.FirstOrDefault(hit => !useless.Contains((hit.Uid, nut.Cell))
+                        && fight.CanCast(me, hit, me.Cell, nut.Cell));
+                    if (shot is null) continue;
+                    useless.Add((shot.Uid, nut.Cell));
+                    await FightingAsync("FightSpellCastRequest", At(new WireWriter().Long(me.Id).Long(shot.Uid), nut.Cell));
+                    return true;
+                }
+                if (me.MovementPoints <= 0 || me.DistanceTo(koko) <= 1) return false;
+                var chase = fight.Arena.Way(me.Cell, c => Arena.Distance(c, koko.Cell) == 1,
+                    c => !fight.IsFree(c));
+                if (chase is not { Count: > 1 }) return false;
+                var from = me.Cell;
+                await WalkAsync(me, chase.Take(me.MovementPoints + 1));
+                return me.Cell != from;
+            }
+        }
         // Quarantine: break only one adjacent cask each round and let the patient drink.
         if (fight.Arena.World == 720 && foes.FirstOrDefault(f => f.Who.Breed == 2803) is { } patient)
         {
