@@ -20,8 +20,15 @@ internal enum Outcome { Ok, Skipped, Failed }
 /// <param name="Notes">What it was given so as to go on, and what was taken for so.</param>
 internal sealed record Played(int Quest, Outcome How, IReadOnlyList<string> Skipped, IReadOnlyList<string> Notes, string Failure)
 {
+    public int PlayedQuest { get; init; }
+    public IReadOnlyList<SceneReceipt> Scenes { get; init; } = [];
+    public IReadOnlyList<int> Dialogs { get; init; } = [];
+    public IReadOnlyList<int> Completions { get; init; } = [];
+    public IReadOnlyDictionary<string, int> Commands { get; init; } = new Dictionary<string, int>();
     public TimeSpan Took { get; init; }
 }
+
+internal sealed record SceneReceipt(int Scene, int Moment, int? Acknowledged, bool KnownContinuation);
 
 /// <summary>A server for the player, whose accounts are all of the staff and which keeps what it says.</summary>
 internal sealed class StoryServer : IAsyncDisposable
@@ -71,6 +78,9 @@ internal sealed partial class StoryPlayer : IDisposable
     private readonly List<string> _notes = [], _skipped = [], _tried = [];
     private readonly HashSet<int> _forced = [], _trying = [];
     private int _pings;
+    private readonly List<SceneReceipt> _scenes = [];
+    private readonly List<int> _dialogs = [], _completions = [];
+    private readonly Dictionary<string, int> _commands = [];
 
     /// <summary>The dialog that is open; 0 is none.</summary>
     private int _open;
@@ -102,7 +112,10 @@ internal sealed partial class StoryPlayer : IDisposable
                 player._notes.AddRange(server.Said);
             if (server.Said.FirstOrDefault(line => line.Contains("failed:") || line.Contains("dropped:")) is { } fault)
                 failure = $"the server broke: {fault[..Math.Min(fault.Length, 700)]} {failure}";
-            return new Played(quest, failure.Length > 0 ? Outcome.Failed : player._skipped.Count > 0 ? Outcome.Skipped : Outcome.Ok, player._skipped, [.. player._notes.Distinct()], failure) { Took = player._time.Elapsed };
+            return new Played(quest, failure.Length > 0 ? Outcome.Failed : player._skipped.Count > 0 ? Outcome.Skipped : Outcome.Ok, player._skipped, [.. player._notes.Distinct()], failure) {
+                Took = player._time.Elapsed, PlayedQuest = player._quest.Id, Scenes = player._scenes, Dialogs = player._dialogs,
+                Completions = player._completions, Commands = player._commands
+            };
         }
         catch (Exception e)
         {
@@ -187,7 +200,7 @@ internal sealed partial class StoryPlayer : IDisposable
                 return "all its goals are done but it is not finished";
             _tried.Clear();
             await ReachAsync(missing.FirstOrDefault(goal => Holds(goal.Before)) ?? missing[0], 0);
-            return Finished ? "" : $"goal {string.Join(',', missing.Select(goal => goal.Id))}: {Tried()}";
+            if (!Finished) return $"goal {string.Join(',', missing.Select(goal => goal.Id))}: {Tried()}";
         }
 
         await CollectOverflowAsync();
@@ -276,11 +289,20 @@ internal sealed partial class StoryPlayer : IDisposable
                     Assert.False(_inFight, "a scene begins before the client has closed its fight, and will never end");
                     body.Bool();
                     int moment = body.Int();
-                    await SayAsync("SceneMomentRequest", new WireWriter().Int(_book.SceneEnds.GetValueOrDefault(moment, moment)));
+                    int scene = body.Int();
+                    bool mapped = _book.SceneEnds.TryGetValue((scene, moment), out int? end);
+                    if (!mapped) end = moment;
+                    if (end is { } signal)
+                        await SayAsync("SceneMomentRequest", new WireWriter().Int(signal));
+                    _scenes.Add(new SceneReceipt(scene, moment, end, mapped));
                     asks = true;
                     break;
                 case "DialogOpen" or "DialogStep":
                     _open = body.Int();
+                    if (_open > 0) _dialogs.Add(_open);
+                    break;
+                case "QuestDone":
+                    if (body.Long() == _me.Character?.Id) _completions.Add(body.Int());
                     break;
             }
         }
@@ -320,6 +342,8 @@ internal sealed partial class StoryPlayer : IDisposable
 
     private async Task CommandAsync(string text)
     {
+        string command = text.Split(' ', 2)[0];
+        _commands[command] = _commands.GetValueOrDefault(command) + 1;
         await SayAsync("VicinityChatRequest", new WireWriter().Text(text));
         await SettleAsync();
     }

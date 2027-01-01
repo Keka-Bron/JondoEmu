@@ -74,7 +74,7 @@ public abstract class StoryPlays(int part) : IAsyncLifetime
             if (Worse())
                 broken.Add($"quest {quest}: {each.How} {each.Failure}{string.Join("; ", each.Skipped)}");
             if (report is not null)
-                await File.AppendAllLinesAsync(report, [JsonSerializer.Serialize(new { each.Quest, How = each.How.ToString(), each.Skipped, each.Notes, each.Failure, Took = (int)each.Took.TotalMilliseconds })]);
+                await File.AppendAllLinesAsync(report, [JsonSerializer.Serialize(new { each.Quest, How = each.How.ToString(), each.Skipped, each.Notes, each.Failure, each.PlayedQuest, each.Scenes, each.Dialogs, each.Completions, each.Commands, Took = (int)each.Took.TotalMilliseconds })]);
         }
 
         Assert.True(broken.Count == 0, $"{story} does worse: {string.Join(Environment.NewLine, broken)}");

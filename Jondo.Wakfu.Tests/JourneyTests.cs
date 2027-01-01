@@ -14,6 +14,7 @@ public sealed class JourneyTests
 {
     private sealed class Party : IAsyncDisposable
     {
+        private readonly HandClock _clock = new();
         private readonly CharacterStore _store = new();
         private readonly WakfuServer _server;
         private FakeClient? _wire;
@@ -21,7 +22,7 @@ public sealed class JourneyTests
         private const string Login = "journey";
         public Party(string folder, Place start, int level, DateTimeOffset? at = null)
         {
-            var clock = new HandClock();
+            var clock = _clock;
             if (at is { } time) clock.Ahead = time - DateTimeOffset.UtcNow;
             _server = new WakfuServer(new WakfuSettings { Address = IPAddress.Loopback, Port = 0 },
                 new FakeAccounts(), _store.Storage, _ => { }, clock);
@@ -145,6 +146,33 @@ public sealed class JourneyTests
                 return daily;
             });
             return Assert.Single(targets.Distinct());
+        }
+
+        public void Tomorrow() => _clock.Ahead += TimeSpan.FromDays(1);
+
+        public async Task PrayAsync(bool accepted, bool fiftieth = false)
+        {
+            _wire!.Heard.Clear();
+            await TalkAsync(Residents.AlmanaxAltar, 230);
+            var paid = _wire.Heard.Where(m => m.Name == "QuestDone").Select(m =>
+            {
+                var body = new WireReader(m.Body);
+                return (Who: body.Long(), Quest: body.Int());
+            }).ToArray();
+            foreach (int quest in new[] { QuestHandler.Almanax, 4249 })
+            {
+                long[] expected = (quest == 4249 ? fiftieth : accepted) ? _ids : [];
+                Assert.Equal(expected.Order(), paid.Where(p => p.Quest == quest).Select(p => p.Who).Order());
+            }
+        }
+
+        public void CheckPrayers(int days)
+        {
+            CheckReward(QuestHandler.Almanax, 14168, days);
+            CheckReward(4249, 23958, days >= 50 ? 1 : 0);
+            if (days is > 0 and < 50)
+                foreach (long id in _ids)
+                    Assert.Equal(days, _store.Storage.Quests.Of(id).Progress[QuestHandler.Prayers]);
         }
 
         public void CheckReward(int quest, int item, int count)
@@ -314,6 +342,54 @@ public sealed class JourneyTests
                 Assert.True(seen.Add(target));
             }
             Assert.Equal(choices, seen.Order());
+        }
+    }
+
+    [Fact]
+    public async Task Almanax_checks_the_level_before_granting_a_prayer()
+    {
+        if (MapTests.Client is not { } folder) return;
+        await using var party = new Party(folder, new Place(436, 3, 2, 0), 9);
+        await party.ConnectAsync();
+        await party.PrayAsync(false);
+        party.CheckPrayers(0);
+    }
+
+    [Fact]
+    public async Task Fifty_daily_prayers_pay_each_hero_once_and_survive_reconnect()
+    {
+        if (MapTests.Client is not { } folder) return;
+        var start = new Place(436, 3, 2, 0);
+        const int level = 10;
+        var daily = Quest.All(folder)[QuestHandler.Almanax];
+        Assert.Equal(TimeSpan.FromDays(1), daily.Period);
+        Assert.Equal(50, Assert.Single(Quest.All(folder)[4249].Goals).Wanted);
+        await using var party = new Party(folder, start, level, daily.PeriodsFrom.AddDays(5000).AddHours(12));
+        await party.ConnectAsync();
+        party.CheckPrayers(0);
+        for (int day = 1; day <= 50; day++)
+        {
+            if (day > 1) party.Tomorrow();
+            await party.PrayAsync(true, day == 50);
+            party.CheckPrayers(day);
+            if (day is 1 or 49 or 50)
+            {
+                await party.ConnectAsync();
+                party.CheckPrayers(day);
+            }
+            await party.PrayAsync(false);
+            party.CheckPrayers(day);
+        }
+        if (Environment.GetEnvironmentVariable("JONDO_PLAY_REPORT") is { Length: > 0 } directory)
+        {
+            var evidence = new
+            {
+                Test = nameof(Fifty_daily_prayers_pay_each_hero_once_and_survive_reconnect),
+                Start = start, Level = level, Characters = 3, VirtualDays = 50, ReconnectedAfter = new[] { 1, 49, 50 },
+                Action = "NpcActionRequest", Npc = Residents.AlmanaxAltar, ActionId = 230, DuplicateAttempts = 50,
+                Results = new[] { new { Quest = daily.Id, Reward = 14168, Quantity = 50 }, new { Quest = 4249, Reward = 23958, Quantity = 1 } }
+            };
+            File.WriteAllText(Path.Combine(directory, "journey-prayers.json"), System.Text.Json.JsonSerializer.Serialize(evidence));
         }
     }
 

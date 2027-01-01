@@ -53,7 +53,10 @@ internal sealed class StoryBook
         Quests = new QuestBook(Quest.All(client), Quest.Variables(client), QuestContent.Load(folder), People.Quests);
         SceneEnds = People.Deeds.Values.Concat(People.Snares.Select(each => each.Deed)).Concat(People.Feats.Select(each => each.Deed)).Concat(People.Touches.Select(each => each.Deed)).Concat(People.Welcomes.Select(each => each.Deed))
             .Concat(People.Npcs.SelectMany(npc => npc.Acts.Values))
-            .SelectMany(deed => deed.All).Where(deed => deed is { SceneEnd: > 0, Scene.Count: 2 }).DistinctBy(deed => deed.Scene[1]).ToDictionary(deed => deed.Scene[1], deed => deed.SceneEnd);
+            .SelectMany(deed => deed.All).Where(deed => deed.Scene.Count == 2 && deed.Then is not null)
+            .GroupBy(deed => (deed.Scene[0], deed.Scene[1]))
+            .ToDictionary(group => group.Key, group => group.Select(deed => deed.SceneDurationMs > 0 ? (int?)null
+                : deed.SceneEnd > 0 ? deed.SceneEnd : deed.Scene[1]).Distinct().Single());
         Items = new ItemBook(client).Items;
         Monsters = Monster.All(client);
         Activables = Activable.All(client);
@@ -122,8 +125,8 @@ internal sealed class StoryBook
     public ILookup<int, (WorldElement Element, string When)> ByScript { get; }
     public ILookup<int, (WorldElement Element, string When)> Boards { get; }
 
-    /// <summary>The scenes whose script tells of its end by another number than its own.</summary>
-    public IReadOnlyDictionary<int, int> SceneEnds { get; }
+    /// <summary>End signals by scene and starting moment. Timed continuations need no client signal.</summary>
+    public IReadOnlyDictionary<(int Scene, int Moment), int?> SceneEnds { get; }
     public ILookup<int, (WorldElement Element, string When)> QuestThings { get; }
     public ILookup<int, (WorldElement Element, string When)> ItemThings { get; }
 

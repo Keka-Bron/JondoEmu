@@ -14,7 +14,7 @@ if (!$ReportOnly) {
     $env:JONDO_PLAY_REPORT = $folder
     $env:JONDO_DUNGEON_REPORT = Join-Path $folder 'rooms.ndjson'
     $env:JONDO_PLAY_STORIES = 'catalogue'
-    $filter = 'FullyQualifiedName~StoryPlay|FullyQualifiedName~JourneyTests|FullyQualifiedName~DungeonSweepTests|FullyQualifiedName~PlacementTests|FullyQualifiedName~MonsterTests|FullyQualifiedName~Hunters_assign_one_target|FullyQualifiedName~Mineral_Tower_clears|FullyQualifiedName~The_Giant_Moon|FullyQualifiedName~CommunityTests'
+    $filter = 'FullyQualifiedName~The_first_quest_begins_in_its_house|FullyQualifiedName~Grandmeows_exit_in_a_private_copy|FullyQualifiedName~StoryPlay|FullyQualifiedName~JourneyTests|FullyQualifiedName~DungeonSweepTests|FullyQualifiedName~PlacementTests|FullyQualifiedName~MonsterTests|FullyQualifiedName~Hunters_assign_one_target|FullyQualifiedName~Mineral_Tower_clears|FullyQualifiedName~The_Giant_Moon|FullyQualifiedName~CommunityTests'
     dotnet test "$PSScriptRoot/Jondo.Wakfu.Tests.csproj" --configuration Release -m:1 --disable-build-servers -p:NuGetAudit=false --filter $filter --results-directory $folder --logger "trx;LogFileName=tests.trx"
     if ($LASTEXITCODE -ne 0) { throw 'Test failure. Inspect logs before publishing.' }
 }
@@ -32,6 +32,23 @@ Get-ChildItem -LiteralPath $folder -Filter '*.jsonl' | Get-Content | ForEach-Obj
     if ($q.How -notin 'Ok','Skipped','Failed') { throw 'Unknown story outcome' }
     $byId.Add([long]$q.Quest, $q)
 }
+$strict = [Collections.Generic.HashSet[int]]::new()
+$prayerTest = 'Jondo.Wakfu.Tests.JourneyTests.Fifty_daily_prayers_pay_each_hero_once_and_survive_reconnect'
+if ($results.testName -contains $prayerTest) {
+    $proof = Get-Content -Raw -LiteralPath "$folder/journey-prayers.json" | ConvertFrom-Json
+    if ("Jondo.Wakfu.Tests.JourneyTests.$($proof.Test)" -ne $prayerTest -or $proof.Characters -ne 3 -or
+        $proof.VirtualDays -ne 50 -or $proof.DuplicateAttempts -ne 50 -or ($proof.ReconnectedAfter -join ',') -ne '1,49,50' -or
+        $proof.Level -ne 10 -or $proof.Start.World -ne 436 -or $proof.Results.Count -ne 2 -or
+        !($results.testName -contains 'Jondo.Wakfu.Tests.JourneyTests.Almanax_checks_the_level_before_granting_a_prayer')) {
+        throw 'Missing prayer evidence'
+    }
+    foreach ($entry in $proof.Results) {
+        if ($entry.Quest -notin $catalogue.Id -or !$strict.Add($entry.Quest) -or
+            "$($entry.Quest)/$($entry.Reward)/$($entry.Quantity)" -notin '5259/14168/50','4249/23958/1') {
+            throw 'Unexpected journey result'
+        }
+    }
+} elseif (!$ReportOnly) { throw 'Missing prayer test' }
 $rows = foreach ($q in $catalogue) {
     $r = $byId[[long]$q.Id]
     if (!$r) { throw "Missing quest $($q.Id)" }
@@ -43,7 +60,7 @@ $rows = foreach ($q in $catalogue) {
         '^goal ' { 'Objective'; break }
         default { if ($r.How -eq 'Skipped') { ($r.Skipped[0] -split ':')[0] } elseif ($r.How -eq 'Failed') { 'Other failure' } else { '' } }
     }
-    [pscustomobject]@{Id=$q.Id; Category=$q.Category; Level=$q.Level; Assisted=$r.How; Reason=$why; Milliseconds=$r.Took}
+    [pscustomobject]@{Id=$q.Id; Category=$q.Category; Level=$q.Level; Assisted=$r.How; Protocol=$strict.Contains($q.Id); Scenes=$r.Scenes.Count; Dialogs=$r.Dialogs.Count; CompletionReceived=($r.Completions -contains $q.Id); Reason=$why; Milliseconds=$r.Took}
 }
 $rooms = @(Get-Content -LiteralPath "$folder/rooms.ndjson" | ForEach-Object { ConvertFrom-Json -InputObject $_ })
 $cases = @($rooms | Where-Object { $_.data.status -in 'deployed','review' })
@@ -78,6 +95,11 @@ $rows | Export-Csv -LiteralPath "$folder/quests.csv"
 $issues | Export-Csv -LiteralPath "$folder/inspect.csv"
 $summary = [ordered]@{
     Visible=$rows.Count
+    ProtocolQuestIds=@($strict | Sort-Object)
+    ProtocolCompleted=$strict.Count
+    AssistedWithScenes=@($rows | Where-Object Scenes -gt 0).Count
+    AssistedWithDialogs=@($rows | Where-Object Dialogs -gt 0).Count
+    AssistedOkWithCompletion=@($rows | Where-Object { $_.Assisted -eq 'Ok' -and $_.CompletionReceived }).Count
     AssistedOk=@($rows | Where-Object Assisted -eq 'Ok').Count
     AssistedSkipped=@($rows | Where-Object Assisted -eq 'Skipped').Count
     AssistedFailed=@($rows | Where-Object Assisted -eq 'Failed').Count

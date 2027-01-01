@@ -570,6 +570,12 @@ public sealed class QuestTests : IAsyncLifetime
         Assert.Equal((23928, 1340), (scene.Int(), scene.Int()));
         Assert.Contains(11514, _store.Storage.Quests.Of(id).Goals);
         Assert.DoesNotContain(11515, _store.Storage.Quests.Of(id).Goals);
+        // A delayed signal from the preceding scene must not open the exit.
+        await me.SayAsync("SceneMomentRequest", WorldChannel, new WireWriter().Int(23926).ToArray());
+        await me.SayAsync("PlayedTimeRequest", WorldChannel, []);
+        await me.WaitForAsync("PlayedTime");
+        Assert.DoesNotContain(11515, _store.Storage.Quests.Of(id).Goals);
+        Assert.Equal(312, _store.Of(3).Single().Place.World);
         // The native skip button sends the same moment as normal playback.
         await me.SayAsync("SceneMomentRequest", WorldChannel, new WireWriter().Int(23928).ToArray());
         await me.WaitForAsync("EnterWorld");

@@ -8,6 +8,15 @@ pwsh -File Jondo.Wakfu.Tests/run-survey.ps1 -Client D:/Games/wakfu -OutputPath D
 
 The standard test sample is unchanged. The survey enables `JONDO_PLAY_STORIES=catalogue`. The usual six story partitions also cover visible client quests of kinds 1 through 5 missing from the named scenarios. Out-of-catalogue scenarios still run for regression coverage. Only visible IDs count in the CSV.
 
+## Evidence by quest ID
+
+The assisted run and the protocol tests can cover the same ID. The CSV keeps both results on one row. The visual ledger is maintained independently. Take a set union of the IDs for a combined count.
+
+* `ProtocolCompleted` counts only quests with a matching successful test and evidence in the same run directory. The prayer route begins beside the altar at level 10 with three fresh characters. It never writes quest state, changes equipment or supplies items after login. The test clock advances by one day between prayers. All 50 daily payments, all 50 duplicate attempts, the fiftieth reward, three reconnects and the denial at level 9 are checked. The route covers two visible IDs, 5259 and 4249. It does not cover travel to the Bibliotemple.
+* Each assisted JSONL row records the ID actually played, staff command counts, dialog IDs, scene and moment pairs, acknowledgements and quest completion messages for the leader. A timed continuation receives no acknowledgement. An unknown continuation uses the original moment and is flagged. Seeing a scene message does not establish that the screen rendered it. The counts for dialogs, scenes and completion messages are independent and may overlap.
+* The Astrub prologue tests exercise the blocked exit before the conversation, the expected dialogue steps and the transition to the harbour. The Grandmeow exit tests start from saved objective fixtures, reject a stale moment and accept the native end signal. A skipped scene and a watched scene send the same signal. These partial scenarios do not earn protocol completions.
+* The Ancient Egg regression starts a local encounter and strikes the egg with a synthetic two-AP spell. It checks charge, replacement, survival, inherited level, damage scaling and state 4602 across Stasis 1–10. This isolates the transition from the rest of the boss fight.
+
 ## Interpreting a run
 
 * `quests.csv` contains one row per visible entry. Every row is assisted. The story runner can move characters, change the test clock, provide levels or items and arrange prerequisites. Even an Ok result does not prove a normal player can finish. Skipped means a goal or fight rule was bypassed. Failed may indicate a defect, missing automation, inactive events or content disabled by the client. The per-story JSONL files contain the evidence.
