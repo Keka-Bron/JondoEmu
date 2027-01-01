@@ -1,4 +1,5 @@
 using Jondo.Wakfu.Protocol.Messages;
+using Jondo.Wakfu.Server;
 using Jondo.Wakfu.Server.Data;
 using Jondo.Wakfu.Server.Fights;
 using Jondo.Wakfu.Server.World;
@@ -87,6 +88,23 @@ public sealed class MimicTests
             if (!away)
                 Assert.Equal(3, Loot.Of(Beaten(fight, kinds).Select(each => each.Kind), 0, new Random(1), run: fight.DungeonRun).Where(each => each.Item == Slobber).Sum(each => each.Quantity));
         }
+    }
+
+    /// <summary>
+    /// What is told of a runic mimic in the game, by level; and in the server itself, which for a while gave all sixteen amounts at once: 2,436, whatever the level.
+    /// </summary>
+    [Fact]
+    public async Task The_server_gives_one_amount_of_shards_by_the_level()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        using var store = new CharacterStore();
+        await using var server = new WakfuServer(new WakfuSettings { Port = 0 }, new FakeAccounts(), store.Storage, _ => { }, new HandClock());
+        server.UseClient(folder);
+        IReadOnlyDictionary<int, Monster> kinds = Monster.All(folder);
+        MimicLoot loot = Assert.IsType<MimicLoot>(server.Parts.Fights.MimicLoot);
+        foreach (var (level, shards) in new[] { (20, 6), (35, 7), (50, 9), (95, 24), (155, 88), (170, 124) })
+            Assert.Equal([(27083, shards)], Loot.Of([loot.Of(kinds[Runic], level, null)], 0, new Random(1), gain: 1000).Where(each => each.Item == 27083));
     }
 
     /// <summary>The dungeons where that of the nations comes are each in the land of one, and only the blueprint of its sword is to be had there.</summary>
