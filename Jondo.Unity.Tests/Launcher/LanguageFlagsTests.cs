@@ -8,6 +8,7 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.VisualTree;
+using Jondo.Unity.Launcher.Setup;
 using Jondo.Unity.Launcher.UI;
 using Jondo.Unity.Launcher.UI.Widgets;
 using Xunit;
@@ -114,6 +115,46 @@ public sealed class LanguageFlagsTests
             LauncherPreferences.GameVersion = before;
             window.Close();
         }
+    }
+
+    /// <summary>A newer release is offered and not imposed: below the button that updates, another one plays without it, and back.</summary>
+    [AvaloniaTheory]
+    [InlineData("Es")]
+    [InlineData("Ru")]
+    public void A_newer_release_does_not_keep_anybody_from_playing(string language)
+    {
+        var window = new MainWindow { Width = 1280, Height = 720 };
+        window.Show();
+        try
+        {
+            window.HablarDeMentira(Enum.Parse<Language>(language));
+            window.MeterCuentasDeMentira(2);
+            window.MostrarSeccionDeMentira("jugar");
+            window.EnLineaDeMentira(Jondo.Unity.Launcher.GameVersion.Stable.Protocol);
+            window.CaptureRenderedFrame();
+            var without = window.GetControl<Button>("BotonSinActualizar");
+            string Plays() => window.GetVisualDescendants().OfType<SpacedText>().Single(each => each.Name == "TextoJugar").Text ?? "";
+            string play = Plays();
+            Assert.False(without.IsEffectivelyVisible);
+
+            window.SalirVersionDeMentira(new UpdateCheck(new Release("v9.9.9", "", "", DateTime.UnixEpoch, []), new ReleaseManifest(), new UpdatePlan(), null));
+            window.CaptureRenderedFrame();
+            Assert.Contains("9.9.9", Plays());
+            Assert.True(without.IsEffectivelyVisible && without.IsEffectivelyEnabled);
+            Fits(window, 1280);
+            string pictures = Path.Combine(LauncherShotTests.RaizDeLaSolucion(), "capturas-lanzador");
+            Directory.CreateDirectory(pictures);
+            window.CaptureRenderedFrame()!.Save(Path.Combine(pictures, $"sin-actualizar-{language}.png"));
+
+            without.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            window.CaptureRenderedFrame()!.Save(Path.Combine(pictures, $"sin-actualizar-{language}-2.png"));
+            Assert.Equal(play, Plays());
+            Assert.Contains("9.9.9", window.GetControl<TextBlock>("TextoSinActualizar").Text);
+
+            without.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            Assert.Contains("9.9.9", Plays());
+        }
+        finally { window.Close(); }
     }
 
     /// <summary>The name of the active server beside its status, when there are several, and the version when there is room for it.</summary>

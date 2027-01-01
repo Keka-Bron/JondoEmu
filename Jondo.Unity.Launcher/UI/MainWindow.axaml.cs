@@ -577,8 +577,13 @@ namespace Jondo.Unity.Launcher.UI
                 ? _textos.DeselectAll
                 : _textos.SelectAll);
 
-            // With a newer release out, the button updates instead: nothing is played on an old version.
-            if (_actualizacion is { } nueva)
+            BotonSinActualizar.IsVisible = _actualizacion != null;
+            BotonSinActualizar.IsEnabled = !_trabajando;
+            IconoSinActualizar.Kind = _sinActualizar ? "download" : "play";
+            TextoSinActualizar.Text = _sinActualizar ? SetupTexts.UpdateAfterAll(_idioma, _actualizacion?.Release.Tag ?? "") : SetupTexts.PlayWithoutUpdating(_idioma);
+
+            // With a newer release out the button updates, and the one below plays without it.
+            if (_actualizacion is { } nueva && ActualizarPrimero)
             {
                 TextoJugar.Text = SetupTexts.UpdateButton(_idioma, nueva.Release.Tag);
                 IconoJugar.Kind = "download";
@@ -1079,9 +1084,16 @@ namespace Jondo.Unity.Launcher.UI
             => _ = RegistrarAsync();
 
         private void AlPulsarJugar(object? remitente, Avalonia.Interactivity.RoutedEventArgs e)
-            => _ = _actualizacion != null ? ActualizarAsync()
+            => _ = ActualizarPrimero ? ActualizarAsync()
                  : !_estadoVersion.Ready ? PrepararLaVersionAsync()
                  : JugarAsync();
+
+        private void AlPulsarSinActualizar(object? remitente, Avalonia.Interactivity.RoutedEventArgs e)
+        {
+            _sinActualizar = !_sinActualizar;
+            RefrescarBotonDeJugar();
+            Recolocar();
+        }
 
         private void AlPulsarQuitarCuentas(object? remitente, Avalonia.Interactivity.RoutedEventArgs e)
         {
