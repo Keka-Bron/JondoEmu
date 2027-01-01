@@ -29,6 +29,16 @@ namespace Jondo.Unity.Tests.World
             Assert.False(MobSpawnManager.Roams(MobSpawnManager.PunchingBag));
         }
 
+        /// <summary>A subarea's pool is made of its maps' groups, so the bags placed by hand in the Kanojedo of Astrub reached its streets.</summary>
+        [Theory]
+        [InlineData(MobSpawnManager.PunchingBag)]
+        [InlineData(3588)]
+        public void A_group_drawn_from_the_neighbours_never_has_a_bag(int bag)
+        {
+            const long astrubStreet = 191105026;
+            Assert.Null(MobSpawnManager.BuildRandomGroup(astrubStreet, new List<int> { bag }, new List<int> { 300, 301 }, new HashSet<int>()));
+        }
+
         private const int MilifutaieSubarea = 482;
 
         [Theory]

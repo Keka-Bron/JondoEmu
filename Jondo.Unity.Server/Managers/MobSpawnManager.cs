@@ -1667,11 +1667,11 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>Each subzone's monsters, which are worked out once and kept.</summary>
         private static readonly Dictionary<int, List<int>> _bySubArea = new Dictionary<int, List<int>>();
 
-        private static MobGroup? BuildRandomGroup(long mapId, List<int> availableMonsters, List<int> validCells, HashSet<int> usedCells)
+        internal static MobGroup? BuildRandomGroup(long mapId, List<int> availableMonsters, List<int> validCells, HashSet<int> usedCells)
         {
-            // A subarea's cached pool (built from the groups loaded before this rule) may still hold the
-            // training punchbags; a group that comes out now never has them.
-            if (availableMonsters.Any(IsTrainingBag)) availableMonsters = availableMonsters.Where(id => !IsTrainingBag(id)).ToList();
+            // A subarea's pool is made of the groups of its maps, those placed by hand too: the bags of the
+            // Kanojedo of Astrub came out among the piwis of its streets. A group drawn now has none of them.
+            if (availableMonsters.Any(id => !Roams(mapId, id))) availableMonsters = availableMonsters.Where(id => Roams(mapId, id)).ToList();
             if (availableMonsters.Count == 0 || validCells.Count == 0) return null;
 
             int cellId = validCells[_rand.Next(validCells.Count)];
