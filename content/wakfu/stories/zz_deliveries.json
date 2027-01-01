@@ -1,5 +1,8 @@
 {
-  "about": "What the client has somebody hand over in so many words, and was left in the bags: as many as the condition of the reply asks for, all or none, once, and each hero its own. What is only shown to somebody is not here: the amulet and the wand to Mishell, the amulet to Jenry. Nor is the Imperfect Kel'Dwa that Otomai is brought with its inhibitors (3375): the client does not tell whether he keeps it, so it stays with the player. Laura Craft takes the tails and the tears of Beware: Gorila together, with the last reply, which asks for both.",
+  "about": "What the client has somebody hand over in so many words, and was left in the bags: as many as the condition of the reply asks for, all or none, once, and each hero its own. What is only shown to somebody is not here: the amulet and the wand to Mishell, the amulet to Jenry. Nor is the Imperfect Kel'Dwa that Otomai is brought with its inhibitors (3375): the client does not tell whether he keeps it, so it stays with the player. Laura Craft takes the tears and the tails of Beware: Gorila with the last reply, which asks for both: the tears end 11309, and its deed gives the tails for 11308, unless they had been given already.",
+  "deeds": {
+    "14760": {"goals": [11308]}
+  },
   "goals": {
     "1714": {"items": {"20678": 150}, "individualHandIn": true},
     "1715": {"items": {"20677": 150}, "individualHandIn": true},
@@ -32,7 +35,7 @@
     "11268": {"items": {"31811": 1}, "individualHandIn": true},
     "11273": {"items": {"31772": 10, "31773": 1, "31830": 10}, "individualHandIn": true},
     "11297": {"items": {"31809": 30}, "individualHandIn": true},
-    "11309": {"items": {"24029": 50, "31767": 2}, "individualHandIn": true},
+    "11309": {"items": {"24029": 50}, "individualHandIn": true},
     "11843": {"items": {"33044": 250, "27849": 100, "13180": 100, "26405": 20, "33497": 10}, "individualHandIn": true}
   }
 }

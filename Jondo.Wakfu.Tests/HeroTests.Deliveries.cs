@@ -27,12 +27,24 @@ public sealed partial class HeroTests
         Belongings own = owner.Belongings!;
         Assert.Single(handler.HeroesOf(owner));
         var replies = Dialog.All(folder).Values.SelectMany(dialog => dialog.Replies).DistinctBy(reply => reply.Id).ToDictionary(reply => reply.Id);
+        var people = Server.World.NpcContent.Load(new WakfuSettings().ContentFolder);
         List<string> wrong = [];
         foreach (int goal in Deliveries)
         {
             Quest quest = book.OfGoal[goal];
             DialogReply reply = replies[book.Content.Ends.First(each => each.Value == goal).Key];
-            IReadOnlyDictionary<int, int> asked = QuestHandoverTests.AskedBy(reply.Criterion), takes = book.Content.Goals[goal].Items;
+            // A reply may end another goal as well, which takes the rest of what it asks for.
+            int[] also = [.. people.Deeds.GetValueOrDefault(reply.Id)?.Goals ?? []];
+            IReadOnlyDictionary<int, int> asked = QuestHandoverTests.AskedBy(reply.Criterion),
+                takes = also.Prepend(goal).SelectMany(each => book.Content.Goals[each].Items).ToDictionary();
+            async Task SayAsync()
+            {
+                if (also.Length > 0 && handler.QuestionsOf(owner)?.Holds(reply.Criterion) != true && !handler.LogOf(_first).Goals.Contains(goal))
+                    return;                                                                              // it is not offered
+                await handler.RepliedAsync(owner, reply.Id, reply.Criterion);
+                await handler.DoneAsync(owner, also);
+            }
+
             void Check(bool right, string what)
             {
                 if (!right)
@@ -50,23 +62,23 @@ public sealed partial class HeroTests
                 log.Finished.Remove(quest.Id);
                 log.Started[quest.Id] = 1;
                 log.Goals.ExceptWith(quest.Goals.Select(each => each.Id));
-                log.Goals.UnionWith(quest.Goals.Select(each => each.Id).Where(each => each != goal && each != left && !IsAfter(each)));
+                log.Goals.UnionWith(quest.Goals.Select(each => each.Id).Where(each => each != goal && each != left && !IsAfter(each) && !also.Contains(each)));
                 _store.Storage.Quests.Save(who, log);
             }
 
             foreach (Belongings bags in new[] { own, Has(_hero) })
                 foreach (OwnedItem old in bags.Bags.ToList().SelectMany(bag => bags.In(bag.Uid)).ToList())
                     bags.Remove(old.Uid);
-            bool Done(long who) => handler.LogOf(who).Goals.Contains(goal);
+            bool Done(long who) => also.Prepend(goal).All(handler.LogOf(who).Goals.Contains);
             foreach (var (item, many) in takes)
                 own.Add(item, many, out _);
             (int last, int _) = takes.Last();
             own.Take(last, 1);
-            await handler.RepliedAsync(owner, reply.Id, reply.Criterion);
+            await SayAsync();
             Check(!Done(_first) && takes.All(each => own.Count(each.Key) == each.Value - (each.Key == last ? 1 : 0)), "with one less it was done, or something was taken");
 
             own.Add(last, 4, out _);                                                                     // now there are three to spare
-            await handler.RepliedAsync(owner, reply.Id, reply.Criterion);
+            await SayAsync();
             Check(Done(_first) && takes.All(each => own.Count(each.Key) == (each.Key == last ? 3 : 0)), $"it was not done, or something else was taken: {string.Join(", ", takes.Select(each => own.Count(each.Key)))} left");
             Check(!Done(_hero), "the hero, who has none of it, got it for nothing");
 
@@ -75,7 +87,7 @@ public sealed partial class HeroTests
             foreach (var (item, many) in takes)
                 Has(_hero).Add(item, many, out _);
             own.Add(last, takes[last], out _);
-            await handler.RepliedAsync(owner, reply.Id, reply.Criterion);
+            await SayAsync();
             Check(Done(_hero), "the hero had it all and it was not done");
             Check(takes.Keys.All(item => Has(_hero).Count(item) == 0), "the hero did not pay for its own");
             Check(own.Count(last) == 3 + takes[last], "it was taken again from who had done it");

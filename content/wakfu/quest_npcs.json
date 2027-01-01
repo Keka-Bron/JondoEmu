@@ -136,7 +136,7 @@
     {"name": "Sindrya", "kind": 5546, "world": 1384, "x": -109, "y": -255, "altitude": -3, "direction": 3, "dialog": 0, "dialogs": [5911]},
     {"name": "Patwick", "kind": 5948, "world": 1390, "x": -94, "y": -57, "altitude": 0, "direction": 3, "dialog": 0, "dialogs": [5967, 5981, 6104]},
     {"name": "Lebbocq", "kind": 2794, "world": 1431, "x": -4, "y": -42, "altitude": 3, "direction": 3, "dialog": 0, "dialogs": [3555, 6564, 6432]},
-    {"name": "Laura Craft", "kind": 3814, "world": 1401, "x": -125, "y": -100, "altitude": 12, "direction": 3, "dialog": 6561, "dialogs": [6532, 6529, 6530, 6803]},
+    {"name": "Laura Craft", "kind": 3814, "world": 1401, "x": -125, "y": -100, "altitude": 12, "direction": 3, "dialog": 6561, "dialogs": [6532, 6529, 6530, 6800]},
     {"name": "Julpi", "kind": 5617, "world": 1401, "x": 39, "y": -174, "altitude": -12, "direction": 3, "dialog": 0, "dialogs": [6493, 6507, 6524]},
     {"name": "Brossar", "kind": 5621, "world": 1401, "x": -17, "y": -70, "altitude": 4, "direction": 3, "dialog": 0, "dialogs": [6481]},
     {"name": "The Heart", "kind": 5735, "world": 1407, "x": 2, "y": 5, "altitude": 0, "direction": 3, "dialog": 0, "dialogs": [6375, 7093, 7091, 7092]},
