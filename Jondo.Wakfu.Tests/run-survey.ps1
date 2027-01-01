@@ -63,6 +63,15 @@ if ($ruelTests.Count) {
     }
     if (3971 -notin $catalogue.Id -or !$strict.Add(3971)) { throw 'Unexpected Ruel journey' }
 } elseif (!$ReportOnly) { throw 'Missing Ruel test' }
+$trial = 'Jondo.Wakfu.Tests.JourneyTests.The_court_needs_evidence_before_the_verdict'
+if ($trial -in $results.testName) {
+    $proof = Get-Content -Raw -LiteralPath "$folder/journey-court.json" | ConvertFrom-Json
+    if ("Jondo.Wakfu.Tests.JourneyTests.$($proof.Test)" -ne $trial -or $proof.Level -ne 15 -or
+        $proof.Start.World -ne 1214 -or $proof.Start.X -ne 0 -or $proof.Start.Y -ne 0 -or
+        $proof.Previous -ne 3972 -or $proof.Quest -ne 3973 -or $proof.Next -ne 3974 -or
+        $proof.Characters -ne 3 -or $proof.Reconnected -ne $true -or
+        3973 -notin $catalogue.Id -or !$strict.Add(3973)) { throw 'Invalid courtroom evidence' }
+} elseif (!$ReportOnly) { throw 'Missing courtroom test' }
 $rows = foreach ($q in $catalogue) {
     $r = $byId[[long]$q.Id]
     if (!$r) { throw "Missing quest $($q.Id)" }

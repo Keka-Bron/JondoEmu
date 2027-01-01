@@ -192,6 +192,79 @@ public sealed class JourneyTests
             }
         }
 
+        // A saved party arriving from the hideout, before the court introduction.
+        public void PrepareTrial()
+        {
+            Assert.Null(_wire);
+            foreach (long id in _ids)
+                _store.Storage.Quests.Save(id, new QuestLog { Finished = { [3971] = 1, [3972] = 1 }, Started = { [3973] = 1 } });
+        }
+
+        public async Task TrialAsync(string folder)
+        {
+            var people = NpcContent.Load(new WakfuSettings().ContentFolder).Npcs.Index()
+                .Where(p => p.Item.World == 1214 && p.Item.Kind is 4694 or 4695).ToDictionary(p => p.Item.Kind, p => -1_000_001L - p.Index);
+            var monsters = Monster.All(folder);
+            var dialogs = Dialog.All(folder);
+            async Task Act(int kind, long action)
+            {
+                _wire!.Heard.Clear();
+                await _wire.SayAsync("NpcActionRequest", 3, new WireWriter().Long(people[kind]).Long(action).ToArray());
+                await SyncAsync();
+            }
+            async Task Interview(int kind, params (int Page, int Answer)[] choices)
+            {
+                await Act(kind, monsters[kind].Actions.First(a => a.Kind == MonsterAction.Talk).Id);
+                foreach (var (page, answer) in choices)
+                {
+                    var shown = Assert.Single(_wire!.Heard, m => m.Name is "DialogOpen" or "DialogStep");
+                    Assert.Equal(page, new WireReader(shown.Body).Int());
+                    Assert.Contains(dialogs[page].Replies, r => r.Id == answer);
+                    _wire.Heard.Clear();
+                    await _wire.SayAsync("DialogReplyRequest", 3, new WireWriter().Int(page).Int(answer).ToArray());
+                    await SyncAsync();
+                }
+            }
+            async Task Watch(int moment, int actors, int signal)
+            {
+                var scene = new WireReader(Assert.Single(_wire!.Heard, m => m.Name == "SceneMoment").Body);
+                Assert.False(scene.Bool());
+                Assert.Equal((moment, 2321, actors), (scene.Int(), scene.Int(), scene.Byte()));
+                for (int i = 0; i < actors; i++) Assert.NotEqual(0, scene.Long());
+                await _wire.SayAsync("SceneMomentRequest", 3, new WireWriter().Int(signal).ToArray());
+                await SyncAsync();
+            }
+
+            await Watch(19518, 3, 2);
+            await Act(4694, 974);
+            Assert.DoesNotContain(_wire!.Heard, m => m.Name == "SceneMoment");
+            await Interview(4695, (4162, 10381), (4164, 10380), (4168, 10390), (4166, 10383), (4165, 10397));
+            await Interview(4694, (4173, 10401), (4174, 10431), (4180, 10419), (4181, 10420), (4182, 10421),
+                (4177, 10432), (4185, 10433), (4184, 10423), (4178, 10413), (4179, 10417));
+            foreach (int clue in new[] { 25015, 25018, 25019 })
+                Assert.Contains(_store.Storage.Items.Of(_ids[0]), item => item.Kind == clue);
+            await Act(4694, 974);
+            foreach (long id in _ids) Assert.Contains(3973, _store.Storage.Quests.Of(id).Started.Keys);
+            await Watch(19563, 6, 42);
+            var receipts = _wire.Heard.Where(m => m.Name == "QuestDone").Select(m =>
+            {
+                var reader = new WireReader(m.Body);
+                return (Who: reader.Long(), Quest: reader.Int());
+            }).Where(x => x.Quest == 3973).Select(x => x.Who).Order();
+            Assert.Equal(_ids.Order(), receipts);
+        }
+
+        public void CheckTrial()
+        {
+            foreach (long id in _ids)
+            {
+                var log = _store.Storage.Quests.Of(id);
+                Assert.Contains(3973, log.Finished.Keys);
+                Assert.Contains(3974, log.Started.Keys);
+                Assert.Equal(Experience.Of(15) + 6235, _store.Of(Login.Length).Single(c => c.Id == id).Experience);
+            }
+        }
+
         public void Tomorrow() => _clock.Ahead += TimeSpan.FromDays(1);
 
         public async Task PrayAsync(bool accepted, bool fiftieth = false)
@@ -490,6 +563,28 @@ public sealed class JourneyTests
                 Start = start, Level = level, Npc = 4573, Quest = quest.Id, Characters = 3,
                 CompletionCount = eligible ? 3 : 0, Reconnected = true };
             File.WriteAllText(Path.Combine(directory, $"journey-ruel-{level}.json"), System.Text.Json.JsonSerializer.Serialize(evidence));
+        }
+    }
+
+    [Fact]
+    public async Task The_court_needs_evidence_before_the_verdict()
+    {
+        if (MapTests.Client is not { } folder) return;
+        var quest = Quest.All(folder)[3973];
+        Assert.Equal(8458, Assert.Single(quest.Goals).Id);
+        Assert.Equal(5404, Assert.Single(Assert.Single(quest.Rewards).Values));
+        var start = new Place(1214, 0, 0, 0);
+        await using var party = new Party(folder, start, 15);
+        party.PrepareTrial();
+        await party.ConnectAsync();
+        await party.TrialAsync(folder);
+        await party.ConnectAsync();
+        party.CheckTrial();
+        if (Environment.GetEnvironmentVariable("JONDO_PLAY_REPORT") is { Length: > 0 } directory)
+        {
+            var evidence = new { Test = nameof(The_court_needs_evidence_before_the_verdict), Start = start,
+                Level = 15, Previous = 3972, Quest = quest.Id, Next = 3974, Characters = 3, Reconnected = true };
+            File.WriteAllText(Path.Combine(directory, "journey-court.json"), System.Text.Json.JsonSerializer.Serialize(evidence));
         }
     }
 }
