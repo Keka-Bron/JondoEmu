@@ -25,7 +25,7 @@ public sealed class RoomTests
             var areas = one.AreasOf(dungeon.World);
             foreach (var (area, again) in areas.Zip(other.AreasOf(dungeon.World)))
             {
-                if (!area.Together && dungeon.World != 910)          // players say of the Sureberry Fields that they are never the same
+                if (!area.Together)
                     wrong.Add($"{area.Name}: drawn each time");
                 if (area.Lot == 0 || area.Lot != again.Lot || !area.Monsters.SequenceEqual(again.Monsters) || area.Placement?.Monsters[0] != again.Placement?.Monsters[0])
                     wrong.Add($"{area.Name}: not the same");
@@ -40,8 +40,8 @@ public sealed class RoomTests
         Assert.Equal(324, one.All.Sum(dungeon => one.AreasOf(dungeon.World).Count));
         // All the kinds of a dungeon are somewhere in it: there are quests that ask for each.
         HashSet<long> known = [.. JsonDocument.Parse(File.ReadAllText(Path.Combine(new WakfuSettings().ContentFolder!, "dungeons.json")), new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true })
-            .RootElement.GetProperty("groups").EnumerateArray().Select(each => each.GetProperty("world").GetInt64())];
-        Dungeon[] without = [.. one.All.Where(dungeon => !known.Contains(dungeon.World) && dungeon.World != 910 && one.AreasOf(dungeon.World).Count > 0 && dungeon.Monsters
+            .RootElement.GetProperty("groups").EnumerateArray().Select(each => each.GetProperty("world").GetInt64()), .. ToldRoom.Load(new WakfuSettings().ContentFolder).Keys.Select(each => each.World)];
+        Dungeon[] without = [.. one.All.Where(dungeon => !known.Contains(dungeon.World) && one.AreasOf(dungeon.World).Count > 0 && dungeon.Monsters
             .Where(kind => Monster.All(MapTests.Client!)[kind].Rank is MonsterRank.Common or MonsterRank.Dominant).Except(one.AreasOf(dungeon.World).SelectMany(area => area.Monsters)).Any())];
         Assert.True(without.Length == 0, string.Join(" ", without.Select(dungeon => dungeon.World)));
     }
@@ -71,6 +71,26 @@ public sealed class RoomTests
         }
 
         Assert.Single(sides);
+    }
+
+    /// <summary>What is told of a room is of the client and fits it: kinds that it has, no more than a side holds, and the boss of the dungeon in the last room alone.</summary>
+    [Fact]
+    public void What_is_told_of_the_rooms_is_coherent()
+    {
+        if (MapTests.Client is null)
+            return;
+        Dungeons dungeons = Load();
+        IReadOnlyDictionary<int, Monster> kinds = Monster.All(MapTests.Client);
+        foreach (var ((world, room), told) in ToldRoom.Load(new WakfuSettings().ContentFolder).Where(each => each.Value.Monsters.Count > 0))
+        {
+            IReadOnlyList<MonsterArea> areas = dungeons.AreasOf(world);
+            MonsterArea area = areas[room - 1];
+            Assert.All(told.Monsters, kind => Assert.True(kinds.ContainsKey(kind), $"world {world}, room {room}: {kind}"));
+            Assert.InRange(told.Monsters.Count, 1, 8);
+            Assert.Equal(told.Monsters.Order(), area.Monsters.Order());
+            Assert.Equal(room == areas.Count ? 1 : 0, told.Monsters.Count(kind => kind == areas[^1].Boss));
+            Assert.True(area.Boss == 0 || told.Monsters[0] == area.Boss, $"world {world}, room {room}: the boss is not the first");
+        }
     }
 
     /// <summary>A room whose cells nobody has told: the same ones for each side in every fight, and the boss always in the same one, whoever is attacked and wherever from.</summary>

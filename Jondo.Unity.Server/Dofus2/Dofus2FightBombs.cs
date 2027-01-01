@@ -10,33 +10,37 @@ internal sealed partial class Dofus2Fighter
     /// <summary>What it explodes with; null for whatever is no bomb.</summary>
     public Dofus2BombKind? Bomb { get; init; }
 
-    /// <summary>The turns of its Rogue it has seen start.</summary>
+    /// <summary>The turns of its Rogue it has seen start: each brings the next step of its combo and of its size.</summary>
     public int BombAge { get; set; }
 
-    /// <summary>The turn of its Rogue it goes off at the end of (3, 2, 1...), and what that adds to its combo.</summary>
+    /// <summary>The turn of its Rogue it goes off at the end of (3, 2, 1...), the spell that lit it and what that adds to its combo.</summary>
     public int? Fuse { get; set; }
+    public int FuseSpell { get; set; }
     public int FuseCombo { get; set; }
 
     /// <summary>The turn of its Rogue it was baited on (Cebo).</summary>
     public int? Bait { get; set; }
-
-    /// <summary>What waiting adds to its power: 40, then 60, then 80 more, and no further.</summary>
-    public int Combo => Math.Min(BombAge, 3) switch { 0 => 0, 1 => 40, 2 => 100, _ => 180 };
 }
 
 /// <summary>
-/// The Rogue's bombs. The rows and spells are the client's; what its data leaves out (how the combo grows, how far
-/// apart two bombs join, who a wall takes) comes from the class guides of those years.
+/// The Rogue's bombs. The rows and spells are the client's; what its data leaves out (that the combo grows each turn and
+/// counts as power, how far apart two bombs join, who a wall takes) comes from the class guides of those years.
 /// </summary>
 internal sealed partial class Dofus2Fight
 {
     private const int PutsBomb = 1008, Explodes = 1009, BombCombo = 1027;
+
+    /// <summary>Encendimiento: what a bomb gains each turn, its combo (1027) and its size (1060), a step after another and for good.</summary>
+    internal const int Ignition = 2928;
 
     /// <summary>Under Pólvora nothing moves a bomb or sets it off, except dying.</summary>
     private const int Powder = 97;
 
     /// <summary>Kabúm: neither explosions nor walls hurt, and an explosion gives its bonus instead.</summary>
     private const int BlastProof = 92;
+
+    /// <summary>Damage taken off every blow (265), and the push that Remisión answers a blow from the next cell with.</summary>
+    private const int Lessens = 265, Remission = 2552;
 
     private const int MostBombs = 3, BlastReach = 2, WallFrom = 2, WallTo = 7;
 
@@ -81,9 +85,23 @@ internal sealed partial class Dofus2Fight
         finally { _blast = before; }
     }
 
-    private static void GrowCombos(IEnumerable<Dofus2Fighter> bombs)
+    /// <summary>A Rogue's turn starts: its bombs grow. What the clients are told of it, in a sequence of its own.</summary>
+    internal List<NetworkMessage> GrowBombs(Dofus2Fighter rogue)
     {
-        foreach (var bomb in bombs) bomb.BombAge++;
+        var steps = (Dofus2Spells.Level(Ignition, 1)?.Effects.Select(Dofus2Effects.Row) ?? []).ToLookup(r => r.EffectId);
+        var messages = new List<NetworkMessage>();
+        foreach (var bomb in BombsOf(rogue))
+        {
+            foreach (int effect in new[] { BombCombo, Grows })
+                foreach (var step in steps[effect].Skip(bomb.BombAge).Take(1))
+                    Set(rogue, bomb, Ignition, step, null, 0, effect, 0, messages);
+            bomb.BombAge++;
+        }
+        return messages.Count == 0 ? [] :
+        [
+            new SequenceStartMessage { SequenceType = SpellSequence, AuthorId = rogue.Id }, .. messages,
+            new SequenceEndMessage { ActionId = (uint)NextAction(), AuthorId = rogue.Id, SequenceType = SpellSequence },
+        ];
     }
 
     /// <summary>
@@ -103,9 +121,15 @@ internal sealed partial class Dofus2Fight
         {
             // The kick's bonus is for allies: its text says so, its row does not.
             if (row.EffectId == 112 && rows.Any(r => r.EffectId == 1103)) return target.Team == caster.Team;
+            // So are the damage and the power that come with a bomb's combo (Último Aliento; 3, 2, 1...), and the shelter of Kabúm.
+            if (row.EffectId is 112 or 138 && rows.Any(r => r.EffectId == BombCombo) || row.EffectId == 950 && row.Value == BlastProof)
+                return target.Team == caster.Team;
             // So are the range of whoever is carried and the state of whoever will go back.
             if (row.EffectId == 117 && rows.Any(r => r.EffectId == Carries)) return target.Team == caster.Team;
             if (row.EffectId == 950 && rows.Any(r => r.EffectId == 1099)) return target.Team == caster.Team;
+            // What grows with a combo is the bomb, and only on a bomb does Remisión take from the blows that come from afar.
+            if (row.EffectId == Grows) return target.Bomb is not null && target.Summoner == caster;
+            if (row.EffectId == Lessens && rows.Any(r => r.EffectId == OnBlow && r.DiceNum == Remission)) return target.Bomb is not null;
             // Cofre Animado kills over the whole map, for no one in particular, and then summons: only its caster's last chest goes.
             if (row.EffectId == 141 && row.Mask == 0 && rows.Any(r => r.EffectId == Summon))
                 return target.Summoner == caster && target.Kind?.Id == rows.First(r => r.EffectId == Summon).DiceNum;
@@ -141,7 +165,8 @@ internal sealed partial class Dofus2Fight
                 if (!Holds(bomb, Powder) && !_lit.Contains(bomb)) _lit.Add(bomb);
                 return true;
             case Explodes when fuse:
-                bomb.Fuse = caster.Turns + 1;
+                // One that is lit already goes off when it was going to.
+                (bomb.Fuse, bomb.FuseSpell) = (bomb.Fuse ?? caster.Turns + 1, spell.SpellId);
                 break;
             case BombCombo when fuse:
                 bomb.FuseCombo += row.DiceNum;
@@ -154,10 +179,13 @@ internal sealed partial class Dofus2Fight
         return true;
     }
 
+    /// <summary>What a fighter's shelters take off a blow; a bomb's, only when the blow comes from farther than the next cell.</summary>
+    private static int LessOf(Dofus2Fighter attacker, Dofus2Fighter target) =>
+        target.Bomb is not null && Dofus2Maps.Distance(attacker.Cell, target.Cell) <= 1 ? 0 : target.Bonus("reduction");
+
     // What 3, 2, 1... adds is kept on the bomb: the effect itself is over before the bomb goes off.
-    private static int ComboOf(Dofus2Fighter bomb) => bomb.Combo + (bomb.Fuse is null
-        ? bomb.Buffs.Where(b => b.EffectId == BombCombo).Sum(b => b.Row.DiceNum)
-        : bomb.FuseCombo);
+    internal static int ComboOf(Dofus2Fighter bomb) => bomb.FuseCombo
+        + bomb.Buffs.Where(b => b.EffectId == BombCombo && (bomb.Fuse is null || b.SpellId != bomb.FuseSpell)).Sum(b => b.Row.DiceNum);
 
     /// <summary>The bombs one takes with it: its Rogue's others within its blast or joined to it by a wall, and theirs.</summary>
     private List<Dofus2Fighter> Chain(Dofus2Fighter first)
@@ -224,7 +252,7 @@ internal sealed partial class Dofus2Fight
     /// <summary>The cells of the wall between two bombs; null when they are not of a kind, in line or at the right distance.</summary>
     private static List<int>? Between(Dofus2Fighter a, Dofus2Fighter b)
     {
-        if (a.Bomb is null || a.Bomb != b.Bomb || a.Summoner != b.Summoner) return null;
+        if (a.Bomb is null || a.Bomb != b.Bomb || a.Summoner != b.Summoner || a.CarriedBy is not null || b.CarriedBy is not null) return null;
         var (x, y) = Dofus2Maps.Point(a.Cell);
         var (toX, toY) = Dofus2Maps.Point(b.Cell);
         if (x != toX && y != toY) return null;
@@ -277,12 +305,16 @@ internal sealed partial class Dofus2Fight
                 Id = ++_markId, Author = a.Summoner!, SpellId = spell.SpellId, Row = new Dofus2EffectRow { EffectId = LayGlyph }, Spell = spell,
                 Cell = a.Cell, Cells = [.. cells], Ends = (a, b),
             };
+            // Each of its cells has a number.
+            _markId += Math.Max(0, cells.Count - 1);
             _marks.Add(wall);
             risen.Add(wall);
             // A client only takes a mark while a cast is open: the first message, about a mark it does not know, opens it.
             await SendAsync(
-                new SequenceStartMessage { SequenceType = (int)MarkSequence, AuthorId = wall.Author.Id }, Trigger(wall, a), Shown(wall),
-                new SequenceEndMessage { ActionId = (uint)NextAction(), AuthorId = wall.Author.Id, SequenceType = (int)MarkSequence });
+            [
+                new SequenceStartMessage { SequenceType = (int)MarkSequence, AuthorId = wall.Author.Id }, Trigger(wall, a), .. Shown(wall),
+                new SequenceEndMessage { ActionId = (uint)NextAction(), AuthorId = wall.Author.Id, SequenceType = (int)MarkSequence },
+            ]);
         }
         foreach (var fighter in _fighters.Where(f => f.Alive).ToList())
             foreach (var wall in _marks.Where(m => m.IsWall && m.Cells.Contains(fighter.Cell)).ToList())

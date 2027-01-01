@@ -1,5 +1,5 @@
 {
-  "about": "Ours: the mercenary contracts of Mount Zinit: the pillars, the finds of the Summit, the beasts of the dungeons and Otomai's culprit.",
+  "about": "Ours: the mercenary contracts of Mount Zinit: the pillars, the finds of the Summit, the beasts of the dungeons and Otomai's culprit. What has to be looked at, searched or treated is the thing that the client has in the very cell that its goal marks.",
   "npcs": [
     {"name": "Mount Zinit Mercenary, at the Summit post", "kind": 4320, "world": 1124, "x": -12, "y": 1, "altitude": 28, "direction": 3, "dialog": 3999}
   ],
@@ -25,6 +25,24 @@
     "7727": {"use": [28480]},
     "7728": {"use": [28481]},
     "7729": {"use": [28482]},
-    "7739": {"kill": [4400]}
+    "7739": {"kill": [4400]},
+    "6997": {"use": [27830]},
+    "7019": {"use": [27831]},
+    "7020": {"use": [27832]},
+    "7021": {"use": [27833]},
+    "7027": {"use": [27851]},
+    "7031": {"use": [27887]},
+    "7032": {"use": [27849]},
+    "7041": {"use": [27870]},
+    "7042": {"use": [27871]},
+    "7043": {"use": [27872]},
+    "7458": {"use": [27974]},
+    "7484": {"use": [28006]},
+    "7486": {"use": [28008]},
+    "7514": {"use": [28068]},
+    "7516": {"use": [28070]},
+    "7737": {"use": [28485]},
+    "7738": {"use": [28486]},
+    "7709": {"use": [28462]}
   }
 }

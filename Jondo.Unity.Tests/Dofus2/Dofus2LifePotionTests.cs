@@ -206,6 +206,9 @@ public sealed class Dofus2LifePotionTests
     {
         if (!Open()) return;
         using var seat = await SitAsync();
+        // Another test may have beaten it just now, and it takes two minutes to be somewhere again.
+        long haunt = Dofus2ItemUseMore.PlaceOf(boss)!.Value.Map;
+        if (!Dofus2Monsters.On(haunt).Any(g => g.Monsters.Any(m => m.Kind.Id == boss))) Dofus2Monsters.Wander(Dofus2Maps.SubAreaOf(haunt), Dofus2Monsters.Kind(boss)!);
         await UseAsync(seat, seat.Give(item));
         var place = Dofus2ItemUseMore.PlaceOf(boss);
         Assert.NotNull(place);

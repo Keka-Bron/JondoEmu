@@ -78,6 +78,13 @@ public sealed class FightBorderTests : IAsyncLifetime
         foreach (Cell cell in arena.All)
         {
             bool marked = (cells[(cell.Y - top) * width + cell.X - left0] & mark) != 0;
+            // Where the ground is told cell by cell, its edge is too, and there may be some in the middle of it.
+            if (group.Area.Placement is { Ground: not null } placement)
+            {
+                Assert.Equal(placement.Edge.Contains((cell.X, cell.Y)), marked);
+                continue;
+            }
+
             // At the sides of the square everything is edge, but where a wall ends the ground in the open; with ground on its four sides nothing is.
             if (!open && (cell.X == left0 || cell.X == left0 + width - 1 || cell.Y == top || cell.Y == top + height - 1))
                 Assert.True(marked);

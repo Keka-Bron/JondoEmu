@@ -131,7 +131,9 @@ public sealed class Dofus2BelongingsTests
         using var one = new Someone(level: 1);
         Dofus2ShortcutBars.Fill(one.Player);
         var bar = Dofus2ShortcutBars.Content(one.Player, 1).Shortcuts;
-        Assert.Equal(Dofus2Spells.Known(8, 1).Count, bar.Count);
+        // The blow first: the client shows it as the weapon, or as the fists.
+        Assert.Equal([0, .. Dofus2Spells.Known(8, 1)], bar.Cast<ShortcutSpell>().OrderBy(s => s.Slot).Select(s => (int)s.SpellId));
+        Assert.Equal(0u, bar[0].Slot);
 
         var told = await one.Ask(new ShortcutBarSwapRequestMessage { BarType = 1, FirstSlot = 0, SecondSlot = 40 });
         Assert.Equal(0u, Assert.Single(told.OfType<ShortcutBarRemovedMessage>()).Slot);
@@ -149,6 +151,65 @@ public sealed class Dofus2BelongingsTests
         int opened = Dofus2Spells.Known(8, 30).Count - Dofus2Spells.Known(8, 1).Count;
         Assert.True(opened > 0);
         Assert.Equal(bar.Count - 1 + opened, Dofus2ShortcutBars.Content(one.Player, 1).Shortcuts.Count);
+    }
+
+    /// <summary>The bar of a character of before the blow had its place, with its class's spells of level 30 where these slots say.</summary>
+    private static List<(int Slot, int Spell)> BarFrom(Someone one, Func<int, int, int> slotOf)
+    {
+        var known = Dofus2Spells.Known(8, 30);
+        using (var connection = Dofus2Ledger.Open())
+        {
+            void Run(string sql)
+            {
+                using var command = connection.CreateCommand();
+                command.CommandText = sql;
+                command.ExecuteNonQuery();
+            }
+            long id = one.Player.Character.Id;
+            _ = Dofus2CharacterExtras.Of(id);
+            Dofus2ShortcutBars.Content(one.Player, 1);
+            Run($"INSERT OR REPLACE INTO Dofus2Extras (CharacterId, BarLevel, Scrolled, Learnt) VALUES ({id}, 30, '', '');");
+            for (int i = 0; i < known.Count; i++)
+                Run($"INSERT INTO Dofus2Shortcuts (CharacterId, Bar, Slot, Kind, Value, Gid) VALUES ({id}, 1, {slotOf(i, known.Count)}, 4, {known[i]}, 0);");
+        }
+        one.Again();
+        Dofus2ShortcutBars.Fill(one.Player);
+        return [.. Dofus2ShortcutBars.Content(one.Player, 1).Shortcuts.Cast<ShortcutSpell>().Select(s => ((int)s.Slot, (int)s.SpellId))];
+    }
+
+    [Fact]
+    public async Task A_bar_of_before_gets_the_blow_and_only_what_the_server_laid_gives_way()
+    {
+        if (!Ready()) return;
+        var known = Dofus2Spells.Known(8, 30);
+        // Nobody has touched it: all of it one place on.
+        using (var one = new Someone())
+        {
+            var bar = BarFrom(one, (i, _) => i);
+            Assert.Equal((0, 0), bar[0]);
+            Assert.Equal(known.Select((s, i) => (i + 1, s)), bar.Skip(1));
+            // Taken off by its player, it does not come back.
+            await one.Ask(new ShortcutBarRemoveRequestMessage { BarType = 1, Slot = 0 });
+            one.Again();
+            Dofus2ShortcutBars.Fill(one.Player);
+            Assert.DoesNotContain(Dofus2ShortcutBars.Content(one.Player, 1).Shortcuts.Cast<ShortcutSpell>(), s => s.SpellId == 0);
+        }
+        // One moved by hand: that one and the others stay, and only the first spell leaves its place.
+        using (var one = new Someone())
+        {
+            var bar = BarFrom(one, (i, n) => i == n - 1 ? 40 : i);
+            Assert.Contains((0, 0), bar);
+            Assert.Contains((40, known[^1]), bar);
+            Assert.Contains((known.Count - 1, known[0]), bar);
+            for (int i = 1; i < known.Count - 1; i++) Assert.Contains((i, known[i]), bar);
+        }
+        // The first place is what its player put there: the blow goes to the first free one.
+        using (var one = new Someone())
+        {
+            var bar = BarFrom(one, (i, n) => n - 1 - i);
+            Assert.Contains((0, known[^1]), bar);
+            Assert.Contains((known.Count, 0), bar);
+        }
     }
 
     [Fact]

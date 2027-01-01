@@ -207,6 +207,13 @@
                                 FontWeight="Bold" Foreground="White" />
                 </StackPanel>
               </Button>
+              <Button x:Name="BotonSinActualizar" Classes="secondary" HorizontalAlignment="Stretch" Height="40" IsVisible="False"
+                      Click="AlPulsarSinActualizar">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <w:Icon x:Name="IconoSinActualizar" Kind="play" Width="14" Height="14" VerticalAlignment="Center" />
+                  <TextBlock x:Name="TextoSinActualizar" VerticalAlignment="Center" />
+                </StackPanel>
+              </Button>
               <Button x:Name="BotonServiciosCuenta" Classes="secondary" HorizontalAlignment="Stretch" Height="36"
                       Click="AlPulsarServiciosCuenta">
                 <TextBlock x:Name="TextoServiciosCuenta" VerticalAlignment="Center" />

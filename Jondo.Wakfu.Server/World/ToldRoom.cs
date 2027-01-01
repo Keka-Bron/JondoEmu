@@ -7,6 +7,9 @@ namespace Jondo.Wakfu.Server.World;
 /// <param name="Cells">The ground with the cells of each side; null when it is not told.</param>
 internal sealed record ToldRoom(IReadOnlyList<int> Monsters, Placement? Cells)
 {
+    /// <summary>What lies on its ground from the first turn on: the client's area, and where.</summary>
+    public IReadOnlyList<(int Area, int X, int Y)> Laid { get; init; } = [];
+
     /// <summary>All of them, by the world of their dungeon and their place in it: 1 is the first group one gets to, and that of the boss is the last.</summary>
     public static IReadOnlyDictionary<(long World, int Room), ToldRoom> Load(string? contentFolder)
     {
@@ -20,7 +23,10 @@ internal sealed record ToldRoom(IReadOnlyList<int> Monsters, Placement? Cells)
             int room = each.GetProperty("room").GetInt32();
             all.Add((world, room), new ToldRoom(
                 each.TryGetProperty("monsters", out JsonElement who) ? [.. who.EnumerateArray().SelectMany(one => Enumerable.Repeat(one[0].GetInt32(), one[1].GetInt32()))] : [],
-                each.TryGetProperty("ground", out _) ? Placement.Drawn(each, world, room) : null));
+                each.TryGetProperty("ground", out _) ? Placement.Drawn(each, world, room) : null)
+            {
+                Laid = each.TryGetProperty("laid", out JsonElement laid) ? Placement.Three(laid) : [],
+            });
         }
 
         return all;

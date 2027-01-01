@@ -220,7 +220,7 @@ public sealed class DungeonTests : IAsyncLifetime
         int Count(long world, int room, int kind) => dungeons.AreasOf(world)[room].Monsters.Count(each => each == kind);
         Assert.Equal((1, 3, 2), (Count(493, 0, 4755), Count(493, 0, 4756), Count(493, 0, 4757)));       // the moogrrs
         Assert.Equal((2, 2, 2, 1), (Count(493, 2, 4755), Count(493, 2, 4756), Count(493, 2, 4757), Count(493, 2, 4758)));
-        Assert.All(dungeons.AreasOf(910), area => Assert.True(area.Mixed));                             // never the same in the Sureberry Fields
+        Assert.Equal([7, 7, 8], dungeons.AreasOf(910).Select(area => area.Together ? area.Monsters.Count : 0));     // always the same in the Sureberry Fields, as in the rest
     }
 
     /// <summary>The ground is that of the room and not that around whoever attacks, so it is the same in every fight there.</summary>

@@ -70,6 +70,9 @@ internal sealed partial class Dofus2Fight
                 case GameContextQuitMessage:
                     await StopWatchingAsync(player);
                     break;
+                case GameActionAcknowledgementMessage played:
+                    await PlayedAsync(player, played);
+                    break;
                 case ShowCellRequestMessage show:
                     var shown = new ShowCellSpectatorMessage { SourceId = player.ActorId, CellId = show.CellId, PlayerName = player.Character.Name };
                     await Task.WhenAll(Watching.ToList().Select(w => w.Connection.SendAsync(shown)));
@@ -82,6 +85,7 @@ internal sealed partial class Dofus2Fight
     private async Task StopWatchingAsync(Dofus2Player player)
     {
         if (!_spectators.TryRemove(player, out _)) return;
+        _playing.Remove(player);
         player.Fight = null;
         await player.Connection.SendAsync([new GameFightLeaveMessage { CharId = player.ActorId }, .. BackToMap(player)]);
     }
@@ -89,7 +93,7 @@ internal sealed partial class Dofus2Fight
     /// <summary>The fight is over: those who watched see its results and are back on the map.</summary>
     private async Task EndWatchingAsync(GameFightEndMessage end)
     {
-        foreach (var player in _spectators.Keys.ToList())
+        foreach (var player in _spectators.Keys.Where(p => !_playing.ContainsKey(p)).ToList())
         {
             bool watching = _spectators.TryRemove(player, out bool there) && there;
             player.Fight = null;
@@ -111,7 +115,7 @@ internal sealed partial class Dofus2Fight
             },
         };
         messages.AddRange(InformationsFor(me?.Team).Select(i => new GameFightShowFighterMessage { Informations = i }));
-        var marks = _marks.Select(Shown).Where(m => m.Mark.MarkType != 2 || me is not null && TeamOfMark(m) == me.Team).Select(m => m.Mark).ToList();
+        var marks = _marks.SelectMany(Shown).Where(m => m.Mark.MarkType != 2 || me is not null && TeamOfMark(m) == me.Team).Select(m => m.Mark).ToList();
         // A client that comes to watch shows one turn less than it is told (FightContextFrame), while a new round
         // shows the number it carries: one more here, so that it reads what the players read.
         if (me is null)
@@ -164,6 +168,7 @@ internal sealed partial class Dofus2Fight
             if (IsSpectator(player))
             {
                 _spectators.TryRemove(player, out _);
+                _playing.Remove(player);
                 player.Fight = null;
                 return true;
             }
@@ -236,7 +241,7 @@ internal sealed partial class Dofus2Fight
             Died(fighter, fighter, messages);
             await SequenceAsync(fighter, messages);
             await SpringAsync();
-            if (Decided) await EndedAsync();
+            if (Decided) await EndAsync();
             else await EndTurnAsync();
             return;
         }

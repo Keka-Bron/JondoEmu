@@ -35,6 +35,9 @@ public sealed record Placement(long World, int Room, bool Exact, IReadOnlyList<(
         return this with { FirstMonster = breed, Leader = breed, Monsters = [own, .. Monsters.Where(cell => cell != own)] };
     }
 
+    /// <summary>The cells where only some kind of monster begins, and who: all of its kind there is room for, and nobody else.</summary>
+    internal IReadOnlyList<(int Kind, int X, int Y)> Own { get; init; } = [];
+
     /// <summary>Who takes its cell before the others.</summary>
     internal int Leader { get; init; }
 
@@ -94,8 +97,12 @@ public sealed record Placement(long World, int Room, bool Exact, IReadOnlyList<(
         return new Placement(world, room, !each.TryGetProperty("exact", out JsonElement exact) || exact.GetBoolean(), [.. cells['P']], [.. cells['B'], .. cells['M']])
         {
             IsTold = cells['B'].Any(), Ground = cells.SelectMany(same => same).ToHashSet(), Edge = cells['o'].ToHashSet(), Meddler = cells['I'].Select(cell => ((int X, int Y)?)cell).FirstOrDefault(),
+            Own = each.TryGetProperty("own", out JsonElement own) ? Three(own) : [],
         };
     }
+
+    /// <summary>What comes as a number and the cell where it is.</summary>
+    internal static IReadOnlyList<(int What, int X, int Y)> Three(JsonElement all) => [.. all.EnumerateArray().Select(one => (one[0].GetInt32(), one[1].GetInt32(), one[2].GetInt32()))];
 
     /// <summary>The middles of the chambers of the worlds of stories, by world.</summary>
     internal static IReadOnlyDictionary<long, (int X, int Y)[]> Chambers(string? contentFolder)

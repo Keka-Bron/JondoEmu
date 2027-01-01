@@ -343,12 +343,16 @@ namespace Jondo.Unity.Launcher.UI
 
         public static string UpdateButton(Language i, string version)
             => T(i, $"ACTUALIZAR A {version}", $"UPDATE TO {version}", $"METTRE À JOUR ({version})", $"ATUALIZAR PARA {version}", $"ОБНОВИТЬ ДО {version}");
-        public static string UpdateRequired(Language i, string installed, string latest)
-            => T(i, $"Hay una versión nueva ({latest}; tienes la {installed}). Actualiza para poder jugar.",
-                    $"A new version is out ({latest}; you have {installed}). Update to play.",
-                    $"Une nouvelle version est sortie ({latest} ; tu as la {installed}). Mets à jour pour jouer.",
-                    $"Há uma versão nova ({latest}; você tem a {installed}). Atualize para poder jogar.",
-                    $"Вышла новая версия ({latest}; у вас {installed}). Обновите эмулятор, чтобы играть.");
+        public static string PlayWithoutUpdating(Language i)
+            => T(i, "Jugar sin actualizar", "Play without updating", "Jouer sans mettre à jour", "Jogar sem atualizar", "Играть без обновления");
+        public static string UpdateAfterAll(Language i, string version)
+            => T(i, $"Actualizar a {version}", $"Update to {version}", $"Mettre à jour ({version})", $"Atualizar para {version}", $"Обновить до {version}");
+        public static string UpdateOffered(Language i, string installed, string latest)
+            => T(i, $"Hay una versión nueva ({latest}; tienes la {installed}). Puedes actualizar ahora o jugar sin actualizar.",
+                    $"A new version is out ({latest}; you have {installed}). You can update now or play without updating.",
+                    $"Une nouvelle version est sortie ({latest} ; tu as la {installed}). Tu peux mettre à jour maintenant ou jouer sans mettre à jour.",
+                    $"Há uma versão nova ({latest}; você tem a {installed}). Você pode atualizar agora ou jogar sem atualizar.",
+                    $"Вышла новая версия ({latest}; у вас {installed}). Можно обновить сейчас или играть без обновления.");
         public static string UpdateSize(Language i, int files, string size, bool full)
             => full
                 ? T(i, $"Actualización completa · {size}", $"Full update · {size}", $"Mise à jour complète · {size}", $"Atualização completa · {size}", $"Полное обновление · {size}")

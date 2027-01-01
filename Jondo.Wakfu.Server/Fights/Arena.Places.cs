@@ -19,8 +19,8 @@ public sealed partial class Arena
     public static Arena Of(Placement placement, WorldMaps? maps, Func<int, int, bool>? shut = null, Func<Cell, bool>? taken = null) =>
         new(placement.Start, maps, centre: placement.Middle,
             // The western spectator gallery is walkable outside combat, and the passage behind the altar's ground too.
-            shut: (x, y) => placement is { World: 1087, Room: 1 } && x < 33 || y < placement.FirstRow || placement.Ground?.Contains((x, y)) == false || shut?.Invoke(x, y) == true,
-            taken: taken)
+            shut: (x, y) => placement is { World: 1087, Room: 1 } && x < 33 || y < placement.FirstRow || shut?.Invoke(x, y) == true,
+            taken: taken, whole: placement.Ground)
         {
             _deployment = [.. placement.Players, .. placement.Monsters],
             _told = placement.Ground is null ? null : placement.Edge,
@@ -32,8 +32,8 @@ public sealed partial class Arena
     {
         _deployment ??= [.. placement.Players, .. placement.Monsters];
         _edge?.ExceptWith(_deployment);
-        Cell[] first = [.. placement.Players.Select(cell => At(cell.X, cell.Y)).OfType<Cell>()];
-        Cell[] second = [.. placement.Monsters.Select(cell => At(cell.X, cell.Y)).OfType<Cell>()];
+        Cell[] first = [.. placement.Players.Select(cell => At(cell.X, cell.Y)).OfType<Cell>().Where(cell => !IsApart(cell))];
+        Cell[] second = [.. placement.Monsters.Select(cell => At(cell.X, cell.Y)).OfType<Cell>().Where(cell => !IsApart(cell) || placement.Own.Any(own => (own.X, own.Y) == (cell.X, cell.Y)))];
         if (first.Length == 0 || second.Length == 0)
             return null;
         _sides.Clear();

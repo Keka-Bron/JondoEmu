@@ -138,7 +138,7 @@ namespace Jondo.Unity.Launcher.UI
             NotaVersion.Text = nota;
             NotaVersion.IsVisible = nota.Length > 0 && _estadoVersion.Ready;
 
-            TarjetaVersion.IsVisible = !_estadoVersion.Ready && _actualizacion == null;
+            TarjetaVersion.IsVisible = !_estadoVersion.Ready && !ActualizarPrimero;
             if (TarjetaVersion.IsVisible) RellenarTarjetaDeVersion();
             RefrescarResumen();
         }

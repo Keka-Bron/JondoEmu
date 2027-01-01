@@ -82,8 +82,14 @@ namespace Jondo.Unity.Launcher.UI
         private Action? _alTerminar;
         private Action? _alReintentar;
 
-        /// <summary>The newer release found, which has to be installed before playing. Null while there is none.</summary>
+        /// <summary>The newer release found. Null while there is none.</summary>
         private UpdateCheck? _actualizacion;
+
+        /// <summary>Whether the player has chosen to play on without it. Until the launcher is opened again.</summary>
+        private bool _sinActualizar;
+
+        /// <summary>Whether the big button updates: there is a newer release and nobody has said to play without it.</summary>
+        private bool ActualizarPrimero => _actualizacion != null && !_sinActualizar;
 
         // ═══════════════════════════════════════════════════════════════════════
         //  The mode the window opens in
@@ -563,8 +569,8 @@ namespace Jondo.Unity.Launcher.UI
         // ═══════════════════════════════════════════════════════════════════════
 
         /// <summary>
-        /// Asks the repository for a newer release. With one, playing waits: the play button
-        /// becomes the update button. Without a connection the game is not held hostage; the
+        /// Asks the repository for a newer release. With one, the play button becomes the update
+        /// button and another below it plays without updating: nobody is made to download it. The
         /// check is only reported when the player asked for it.
         /// </summary>
         private async Task BuscarActualizacionAsync(bool manual)
@@ -580,10 +586,10 @@ namespace Jondo.Unity.Launcher.UI
                     Console.WriteLine($"[Update] {state.Version} -> {nueva.Release.Tag} available: " +
                                       $"{nueva.Plan.Fetch.Count} file(s), {Format.Bytes(nueva.DownloadSize)}" +
                                       (nueva.Plan.Full ? " (full zip)." : "."));
-                    Avisar(SetupTexts.UpdateRequired(_idioma, state.Version, nueva.Release.Tag) + Environment.NewLine +
+                    Avisar(SetupTexts.UpdateOffered(_idioma, state.Version, nueva.Release.Tag) + Environment.NewLine +
                            SetupTexts.UpdateSize(_idioma, nueva.Plan.Fetch.Count, Format.Bytes(nueva.DownloadSize), nueva.Plan.Full),
                            Tono.Atencion);
-                    if (manual) _seccion = Seccion.Jugar;
+                    if (manual) (_seccion, _sinActualizar) = (Seccion.Jugar, false);
                 }
                 else if (manual)
                 {
@@ -607,7 +613,7 @@ namespace Jondo.Unity.Launcher.UI
         /// <summary>The play button, or the update button while an update is due.</summary>
         private void RefrescarBotonDeJugar()
         {
-            bool actualizar = _actualizacion != null;
+            bool actualizar = ActualizarPrimero;
             BotonJugar.Classes.Set("green", !actualizar);
             BotonJugar.Classes.Set("purple", actualizar);
             RefrescarResumen();
@@ -918,6 +924,15 @@ namespace Jondo.Unity.Launcher.UI
             SelectProvider(SelectorProveedor, ReleaseFeed.DefaultProvider);
             RefrescarInstalador();
             MostrarVista(Vista.Instalar);
+        }
+
+        /// <summary>For the tests: a newer release is out.</summary>
+        internal void SalirVersionDeMentira(UpdateCheck check)
+        {
+            _actualizacion = check;
+            Avisar(SetupTexts.UpdateOffered(_idioma, "v1.0.0", check.Release.Tag), Tono.Atencion);
+            RefrescarBotonDeJugar();
+            Recolocar();
         }
 
         /// <summary>For the screenshot harness: the installed launcher's sections, whatever mode the test runs in.</summary>

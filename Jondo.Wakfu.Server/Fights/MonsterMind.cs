@@ -174,6 +174,10 @@ public static class MonsterMind
                 break;
             }
         }
+        // Whoever stands where no step gets to flies down as soon as it may, as the Beefy Borbats do when there is no Ghourmand left (spell 2882).
+        if (fight.Arena.IsApart(self.Cell) && self.Castable.FirstOrDefault(spell => spell is { MinRange: 0, MaxRange: 0 } && fight.CanCast(self, spell, self.Cell, self.Cell)
+            && spell.Effects.Any(effect => effect.Action == EffectAction.TeleportCaster || spell.Inside(effect).Any(inner => inner.Action == EffectAction.TeleportCaster))) is { } down)
+            fight.Cast(self, down, self.Cell);
         bool moved = Obey(fight, self), away = self.Lasting.Exists(each => each.Effect.Action == EffectAction.OrderAboutSomebody && each.Value == EffectAction.KeepAway);
         bool withdraw = false;
         int left = MostCasts;
