@@ -46,6 +46,8 @@ Assisted hunts preserve the configured escort pool and fixed room rosters when s
 
 For Koko the Nutt (3865), the player approaches the protected boss and aims at Nodkokos to turn them toward the boss. The explosion of spell 5554 can remove state 4009 within one or two cells. The player then prioritizes the exposed boss. Placement and turn order can still affect the outcome. These hunts use staff travel and boosted damage.
 
+In Bworkball (1638), teammates look for a receiving position away from the carrier’s lane. The carrier can pass forward with spell 4025. The log records the first confirmed transfer per match. A replay may still lose a match and retry with level assistance.
+
 For 1641 the replay lures the infected Bwork back among the barrels in world 720 and attacks adjacent barrels until the third drink. Check for completion 1641 with an empty skip list. The replay still uses staff travel and boosted strength.
 
 For 2162 the replay selects an available starting cell near the Nanny Larva. The boss fight retains its six AP. The character takes a charge from the barrel (4622), lines up with a trap, tenderizes the larva (4535), arms it (4623) and pushes it (4624). A trap can trigger on either cell of the push. The replay still uses staff travel and boosted damage in the approach fights. Check the skip list alongside the completion receipt, since a skipped fight can still produce that receipt.
@@ -83,3 +85,7 @@ The assisted run and the protocol tests can cover the same ID. The CSV keeps bot
 * `summary.json` is produced only after test results and catalogue coverage are checked. Test success means no regression against the repository baseline, not that every quest is supported. Never add automated counts to the visual ledger.
 
 For focused replays, set `JONDO_PLAY_STORIES` to a comma-separated list of quest IDs in named stories. Re-run the full survey after changing a shared rule. Use a fresh directory for each run. Rebuild a report from an existing successful run by passing `-ReportOnly`.
+
+### Schnek Queen
+
+At Stasis 1–10, a two-character synthetic arena isolates the shield mechanic. Spell 6011 places glyph 1173. The first character ends a turn on it, transforms at the next turn start and casts 6007 at the nearest cell of the queen. The second character targets the same edge cell before and after the shield breaks. This checks damage immunity and removal without counting a dungeon clear.

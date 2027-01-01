@@ -735,9 +735,10 @@ internal sealed partial class StoryPlayer
     /// <summary>Bworkball: it calls its mates, whom it plays as well, and whoever is nearest takes the ball, or takes it back, and runs with it to the other end.</summary>
     private async Task RunWithBallAsync(Fight fight, Fighter captain)
     {
-        const int takes = 4026, scores = 4045, throwsIn = 4044, sprints = 4023, tackles = 4024, bench = 635, longest = 300;
+        const int passes = 4025, takes = 4026, scores = 4045, throwsIn = 4044, sprints = 4023, tackles = 4024, bench = 635, longest = 300;
         int[] calls = [4027, 4028, 4029];                // each brings a mate of another sort, onto its own line
         int called = 0;
+        bool reported = false;
         for (int turn = 0; turn < longest && !fight.Over; turn++)
         {
             if (!fight.OwnsTurn(_me) || fight.Current is not { Present: true } me)
@@ -765,9 +766,36 @@ internal sealed partial class StoryPlayer
                     tackled = tackled || await TryAsync(tackles, rival.Cell);
                 if (tackled)
                     continue;
+                // The captain can pass to a runner ahead instead of waiting for
+                // another turn in a scrum. Prefer a receiver already in goal.
+                int Forward(Cell cell) => me.Team == 0 ? cell.X : -cell.X;
+                if (holds)
+                {
+                    bool passed = false;
+                    foreach (var mate in fight.Fighters.Where(f => f.Team == me.Team && f.Present && f != me
+                        && f != fight.Ball && Forward(f.Cell) > Forward(me.Cell))
+                        .OrderByDescending(f => Fight.InGoal(me.Team, f.Cell)).ThenByDescending(f => Forward(f.Cell)).ToArray())
+                    {
+                        if (!await TryAsync(passes, mate.Cell)) continue;
+                        passed = fight.BallHolder == mate;
+                        if (passed)
+                        {
+                            if (!reported) _notes.Add($"Bworkball: first forward pass in round {fight.Round}");
+                            reported = true;
+                            break;
+                        }
+                    }
+                    if (passed) break;
+                }
                 Cell[] rivals = [.. fight.Fighters.Where(each => each.Team != me.Team && each.Present && each != fight.Ball).Select(each => each.Cell)];
-                IReadOnlyList<Cell>? way = Ways(fight, me.Cell, 200, fight.IsFree)
-                    .Where(each => holds ? Fight.InGoal(me.Team, each.Key) : ours ? rivals.Any(rival => Arena.Distance(each.Key, rival) == 1) : Arena.Distance(each.Key, ball) == 1).Select(each => each.Value).MinBy(each => each.Count);
+                var routes = Ways(fight, me.Cell, 200, fight.IsFree);
+                IReadOnlyList<Cell>? way = routes.Where(each => holds ? Fight.InGoal(me.Team, each.Key)
+                    : ours ? rivals.Any(rival => Arena.Distance(each.Key, rival) == 1)
+                    : Arena.Distance(each.Key, ball) == 1).Select(each => each.Value).MinBy(each => each.Count);
+                if (ours && !holds && fight.BallHolder is { } carrier && me != captain)
+                    way = routes.Values.Where(path => path.Count <= me.MovementPoints + 1
+                            && Arena.Distance(path[^1], carrier.Cell) is >= 2 and <= 5 && path[^1].Y != carrier.Cell.Y)
+                        .OrderByDescending(path => Forward(path[^1])).ThenBy(path => path.Count).FirstOrDefault() ?? way;
                 if (way is { Count: > 1 } && way.Count - 1 > me.MovementPoints && (holds || !ours))
                     await TryAsync(sprints, me.Cell);
                 if (way is not { Count: > 1 } || me.MovementPoints <= 0)
