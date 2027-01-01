@@ -55,6 +55,17 @@ public sealed class TerritoryTests : IAsyncLifetime
         _store.Dispose();
     }
 
+    /// <summary>
+    /// Keeps how a territory is before the server has begun: it reads each one once, and its challenges do within a second of beginning. On a slow machine what a test wrote
+    /// later was not seen.
+    /// </summary>
+    private async Task KeepAsync(Land land, TimeProvider? clock = null)
+    {
+        await _server.DisposeAsync();
+        _store.Storage.Lands.Save(land);
+        Begin(clock);
+    }
+
     private async Task<FakeClient> EnterAsync(string login, long id, string name)
     {
         (FakeClient client, _) = await FakeClient.ArriveAsync(_server.Port, login);
@@ -166,7 +177,7 @@ public sealed class TerritoryTests : IAsyncLifetime
         const string citizenLogin = "other";
         long governorId = Add(FakeAccounts.Staff, "Belnador", protector.Nation, place), citizenId = Add(citizenLogin, "Selmaris", protector.Nation, place);
         _store.Storage.Nations.Govern(protector.Nation, new InOffice(governorId, DateTimeOffset.UtcNow, "", 0));
-        _store.Storage.Lands.Save(new Land(id) { Kamas = Begins });
+        await KeepAsync(new Land(id) { Kamas = Begins });
         _store.Storage.Items.Pay(FakeAccounts.Staff.Length, 1_000);
         WireWriter Of() => new WireWriter().Int(id);
         long bought;
@@ -293,9 +304,7 @@ public sealed class TerritoryTests : IAsyncLifetime
         long id = Add(FakeAccounts.Staff, "Belnador", protector.Nation, beside);
         _store.Storage.Nations.AddScore(id, protector.Nation, had);
         _store.Storage.Crafts.Add(FakeAccounts.Staff.Length, collect.Craft, CraftExperience.Of(collect.Level + 1));
-        await _server.DisposeAsync();                                // it may have read that territory by now, and it reads each one once
-        _store.Storage.Lands.Save(new Land(protector.Id) { Resources = [(int)resource.Kind.Kind] });
-        Begin();
+        await KeepAsync(new Land(protector.Id) { Resources = [(int)resource.Kind.Kind] });
         using FakeClient client = await EnterAsync(FakeAccounts.Staff, id, "Belnador");
         await client.WaitForAsync("WorldEffect");                    // how the territory is, for one of its nation
         await client.SayAsync("CollectRequest", WorldChannel, new ProtoWriter().Number(1, collect.Id).Number(2, resource.Place.X).Number(3, resource.Place.Y).ToArray());
@@ -319,7 +328,7 @@ public sealed class TerritoryTests : IAsyncLifetime
         long id = Add(FakeAccounts.Staff, "Belnador", protector.Nation, _territories.Of(world).First(each => each.Protector.Id == protector.Id).Ground[0]);
         _store.Storage.Nations.Govern(protector.Nation, new InOffice(id, DateTimeOffset.UtcNow, "", 0));
         var land = new Land(protector.Id);
-        _store.Storage.Lands.Save(land with { Funds = land.Funds.SetItem(LandFund.Species, gone.Return) });
+        await KeepAsync(land with { Funds = land.Funds.SetItem(LandFund.Species, gone.Return) });
         using FakeClient client = await EnterAsync(FakeAccounts.Staff, id, "Belnador");
         for (int time = 0; time < 2; time++)                         // it is only paid for once
         {
@@ -478,11 +487,9 @@ public sealed class TerritoryTests : IAsyncLifetime
         if (MapTests.Client is null)
             return;
         const int prowler = -2265;
-        await _server.DisposeAsync();
         var clock = new LaterClock();
-        Begin(clock);
         var (world, protector) = _territories.All.First(each => each.Protector.Nation != 0 && each.Protector.Challenges != 0);
-        _store.Storage.Lands.Save(new Land(protector.Id) { Challenges = [new BoughtChallenge(prowler, DateTimeOffset.UtcNow, Chosen: true)] });
+        await KeepAsync(new Land(protector.Id) { Challenges = [new BoughtChallenge(prowler, DateTimeOffset.UtcNow, Chosen: true)] }, clock);
         long id = Add(FakeAccounts.Staff, "Belnador", protector.Nation, _territories.Of(world).First(each => each.Protector.Id == protector.Id).Ground[0]);
         using FakeClient client = await EnterAsync(FakeAccounts.Staff, id, "Belnador");
         for (int now = 0; now != prowler;)

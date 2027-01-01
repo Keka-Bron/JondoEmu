@@ -95,8 +95,6 @@ public sealed class WeatherTests
             return;
         using var store = new CharacterStore();
         await using var server = new WakfuServer(new WakfuSettings { Port = 0 }, new FakeAccounts(), store.Storage, _ => { }, new Stopped(_noon));
-        server.UseClient(folder);
-        server.Start();
         IReadOnlyDictionary<int, Monster> kinds = Monster.All(folder);
         var maps = new WorldMaps(folder);
         var territories = new Territories(folder, maps, kinds, new Dungeons(folder, maps, kinds));
@@ -126,7 +124,9 @@ public sealed class WeatherTests
 
         static int[] WarmerOf(byte[] days) => [.. Enumerable.Range(0, 5).Select(day => (int)(sbyte)days[1 + day * 12 + 9])];
 
-        store.Storage.Lands.Save(new Land(protector.Id) { Kamas = 40_000 });
+        store.Storage.Lands.Save(new Land(protector.Id) { Kamas = 40_000 });             // before it begins: it reads each one once
+        server.UseClient(folder);
+        server.Start();
         (FakeClient governor, long governorId) = await EnterAsync(FakeAccounts.Staff, "Belnador", protector);
         (FakeClient neighbour, _) = await EnterAsync("other", "Selmaris", other);
         using (governor)
