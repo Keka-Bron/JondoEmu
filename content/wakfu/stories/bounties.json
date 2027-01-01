@@ -34,11 +34,11 @@
     "10347": {"oneOf": 681},
     "10354": {"when": "GetItemQuantity(25012) < 1", "gives": {"25012": 1}, "oneOf": 682, "instead": {"oneOf": 682}},
     "10358": {"when": "GetItemQuantity(25012) < 1", "gives": {"25012": 1}},
-    "10124": {"oneOf": 684},
-    "10019": {"oneOf": 685},
-    "10020": {"oneOf": 686},
-    "10441": {"oneOf": 687},
-    "11972": {"oneOf": 810}
+    "10124": {"shareHunt": true, "oneOf": 684},
+    "10019": {"shareHunt": true, "oneOf": 685},
+    "10020": {"shareHunt": true, "oneOf": 686},
+    "10441": {"shareHunt": true, "oneOf": 687},
+    "11972": {"shareHunt": true, "oneOf": 810}
   },
   "areas": [
     {"name": "Explosive Larvawork, among its own", "world": 546, "x": 2, "y": -27, "radius": 10, "groups": 1, "smallest": 8, "biggest": 8, "maxLevel": 28, "leader": 4097, "monsters": [124, 125, 123, 785]},

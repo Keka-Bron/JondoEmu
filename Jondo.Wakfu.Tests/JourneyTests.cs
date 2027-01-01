@@ -87,6 +87,41 @@ public sealed class JourneyTests
             Assert.Equal(0, new WireReader(close.Body).Int());
         }
 
+        public async Task VisitModuleAsync()
+        {
+            await _wire!.SayAsync("EnterHavenBagRequest", 3, new WireWriter().Long(0).ToArray());
+            await _wire.WaitForAsync("HavenBagEntered");
+            await _wire.WaitForAsync("EnterWorld");
+            await _wire.SayAsync("PlayerLanguage", 3, "fr"u8.ToArray());
+            await _wire.WaitForAsync("ActorSpawnPhase");
+            var walk = new WireWriter().Int(1);
+            new WalkPath(-3, 2, 0, [new Step(7, 0)]).Write(walk);
+            await _wire.SayAsync("WalkRequest", 3, walk.ToArray());
+            await SyncAsync();
+        }
+
+        public async Task ChooseAsync(int reply, bool close = false)
+        {
+            _wire!.Heard.Clear();
+            await TalkAsync(4399, 1);
+            var opening = Assert.Single(_wire.Heard, m => m.Name == "DialogOpen");
+            Assert.Equal(3972, new WireReader(opening.Body).Int());
+            if (close) await _wire.SayAsync("DialogCloseRequest", 3, []);
+            await _wire.SayAsync("DialogReplyRequest", 3, new WireWriter().Int(3972).Int(reply).ToArray());
+            await SyncAsync();
+        }
+
+        public void CheckAssignment(IEnumerable<Quest> pool, int expected)
+        {
+            var ids = pool.Select(q => q.Id).ToHashSet();
+            foreach (long id in _ids)
+            {
+                var owned = _store.Storage.Quests.Of(id).Started.Keys.Where(ids.Contains);
+                if (expected == 0) Assert.Empty(owned);
+                else Assert.Equal(expected, Assert.Single(owned));
+            }
+        }
+
         public async Task<int> TakeHuntAsync()
         {
             var post = NpcContent.Load(new WakfuSettings().ContentFolder).Npcs.Index()
@@ -132,6 +167,51 @@ public sealed class JourneyTests
     }
 
     [Fact]
+    public void Every_offered_Module_target_has_a_dungeon_of_the_requested_level()
+    {
+        if (MapTests.Client is not { } folder) return;
+        var goals = QuestContent.Load(new WakfuSettings().ContentFolder).Goals;
+        var dungeons = Dungeon.All(folder);
+        var targets = Quest.All(folder).Values.Where(q => q.Category is 684 or 685 or 686 or 687 or 810);
+        var ids = new HashSet<int>();
+        foreach (var quest in targets.Where(q => q.Id != 4065))
+        {
+            var goal = goals[Assert.Single(quest.Goals).Id];
+            Assert.Equal(quest.Level, goal.AtLevel);
+            Assert.Equal(goal.AtLevel, dungeons[goal.Dungeon].HighestLevel);
+            Assert.True(ids.Add(goal.Dungeon), $"Duplicate scoreboard for dungeon {goal.Dungeon}");
+        }
+        Assert.Equal(103, ids.Count);
+    }
+
+    [Theory]
+    [InlineData(50)]
+    [InlineData(51)]
+    [InlineData(231)]
+    public async Task Module_offers_one_shared_daily_per_unlocked_bracket(int level)
+    {
+        if (MapTests.Client is not { } folder) return;
+        var noon = new DateTimeOffset(2027, 1, 1, 12, 0, 0, TimeSpan.Zero);
+        await using var party = new Party(folder, new Place(527, 8, 53, 0), level, noon);
+        await party.ConnectAsync();
+        await party.VisitModuleAsync();
+        var quests = Quest.All(folder).Values.ToLookup(q => q.Category);
+        (int Category, int Reply, int Minimum)[] bands =
+            [(684, 10124, 51), (685, 10019, 96), (686, 10020, 141), (687, 10441, 186), (810, 11972, 231)];
+        await party.ChooseAsync(10124, close: true);
+        party.CheckAssignment(quests[684], 0);
+        foreach (var (category, reply, min) in bands)
+        {
+            await party.ChooseAsync(reply);
+            await party.ChooseAsync(reply);
+            party.CheckAssignment(quests[category], level < min ? 0 : QuestHandler.DailyHunt(quests[category], noon));
+        }
+        await party.ConnectAsync();
+        foreach (var (category, _, min) in bands)
+            party.CheckAssignment(quests[category], level < min ? 0 : QuestHandler.DailyHunt(quests[category], noon));
+    }
+
+    [Fact]
     public async Task Independent_parties_keep_the_same_Astrub_hunt_through_reconnect()
     {
         if (MapTests.Client is not { } folder) return;
@@ -158,6 +238,7 @@ public sealed class JourneyTests
         var hunts = NpcContent.Load(new WakfuSettings().ContentFolder).Deeds.Values
             .Where(d => d.ShareHunt).Select(d => d.OneOf).Distinct().ToArray();
         Assert.Contains(701, hunts);
+        Assert.Contains(684, hunts);
         foreach (int category in hunts)
         {
             var pool = quests.Where(q => q.Category == category).ToArray();
@@ -167,10 +248,13 @@ public sealed class JourneyTests
             {
                 Assert.Equal(TimeSpan.FromDays(1), q.Period);
                 Assert.Equal(first.PeriodsFrom, q.PeriodsFrom);
-                Assert.Equal(first.Level, q.Level);
-                Assert.Contains(q.When.Trim(), new[] { "", "False" });
+                if (category is not (684 or 685 or 686 or 687 or 810))
+                {
+                    Assert.Equal(first.Level, q.Level);
+                    Assert.Contains(q.When.Trim(), new[] { "", "False" });
+                }
             });
-            var choices = pool.Where(q => q.When.Trim() != "False").Select(q => q.Id).Order().ToArray();
+            var choices = pool.Where(q => q.When.Trim() != "False" && q.Id != 4065).Select(q => q.Id).Order().ToArray();
             Assert.True(choices.Length > 1);
             HashSet<int> seen = [];
             for (int day = 0; day < choices.Length; day++)

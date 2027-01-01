@@ -145,6 +145,43 @@ public sealed class CommunityTests
         }
     }
 
+    [Fact]
+    public async Task The_tofu_scoreboard_pays_once_at_the_level_played_before_victory_xp()
+    {
+        if (MapTests.Client is not { } folder) return;
+        using var store = new CharacterStore();
+        await using var server = new WakfuServer(new WakfuSettings { Port = 0, Address = System.Net.IPAddress.Loopback },
+            new FakeAccounts(), store.Storage, _ => { }, new FixedDay());
+        server.UseClient(folder);
+        server.Start();
+        const string login = "scoreboard", name = "Liorane";
+        const int quest = 4063, tokens = 20752;
+        long id = store.Add(new WakfuCharacter(0, login.Length, name, 8, [], new Place(527, 8, 53, 0))
+            { IsNew = false, Experience = Experience.Of(51) })!.Id;
+        (FakeClient client, _) = await FakeClient.ArriveAsync(server.Port, login);
+        using (client)
+        {
+            await client.SayAsync("CharacterSelectionRequest", 2, new WireWriter().Long(id).LongText(name).ToArray());
+            await client.WaitForAsync("EnterWorld");
+            await client.SayAsync("PlayerLanguage", 3, "fr"u8.ToArray());
+            await client.WaitForAsync("ActorSpawnPhase");
+            await client.WaitForAsync("ActorSpawnPhase");
+            var player = server.Parts.Population.Everybody().Single(p => p.Character?.Id == id);
+            var quests = server.Parts.Quests;
+            Assert.True(await quests.StartAsync(player, quest));
+            Task Win(int dungeon, long fighter, int level) => quests.ClearedAsync(player, dungeon, false, true,
+                new FightFacts { Levels = new Dictionary<long, int> { [fighter] = level } });
+            await Win(90, id, 20);
+            await Win(27, id, 21);
+            await Win(27, id + 1, 20);
+            Assert.False(player.Quests!.Finished.ContainsKey(quest));
+            await Win(27, id, 20);
+            await Win(27, id, 20);
+            Assert.True(store.Storage.Quests.Of(id).Finished.ContainsKey(quest));
+            Assert.Equal(2, store.Storage.Items.Of(id).Where(item => item.Kind == tokens).Sum(item => item.Quantity));
+        }
+    }
+
     private static WireReader Sent(Jondo.Wakfu.Protocol.IToClient message)
     {
         var writer = new WireWriter();
