@@ -278,6 +278,29 @@ public sealed class CallingTests : IAsyncLifetime
         }
     }
 
+    /// <summary>An archmonster that is called is fought on the ground of its room, the same from wherever it is attacked.</summary>
+    [Fact]
+    public void Whoever_is_called_to_a_room_is_fought_on_the_ground_of_that_room()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        var dungeons = new Dungeons(folder, new WorldMaps(folder), Monster.All(folder), new WakfuSettings().ContentFolder);
+        Calling[] callings = [.. Calling.Load(new WakfuSettings().ContentFolder).Values];
+        Assert.Equal(4, callings.Length);
+        foreach (Calling calling in callings)
+        {
+            DungeonPlan plan = dungeons.PlanOf(calling.World)!;
+            Place at = plan.Rooms.SelectMany(room => room.Cells.Keys).MinBy(cell => (Math.Abs(cell.X - calling.At[0]) + Math.Abs(cell.Y - calling.At[1]), cell.X, cell.Y));
+            var bare = new MonsterArea(calling.World, at.X, at.Y, 2, 1, [calling.Leader]);
+            Assert.Null(dungeons.FieldOf(bare));
+            Arena field = dungeons.FieldOf(dungeons.InRoom(bare, plan, at))!;
+            Assert.True(field.Count >= Arena.Least + 1 + calling.With.Count, $"{calling.World}: {field.Count} cells");
+            Assert.Contains(field.All, cell => Math.Abs(cell.X - at.X) + Math.Abs(cell.Y - at.Y) <= 2);
+            if (dungeons.AreasOf(calling.World).LastOrDefault(area => area.Room == plan.RoomOf(at)) is { } own)
+                Assert.Equal(dungeons.FieldOf(own)!.All.ToHashSet(), field.All.ToHashSet());
+        }
+    }
+
     /// <summary>What is said of the callings has to be in the client: their things, their rooms and their kinds.</summary>
     [Fact]
     public void All_that_the_callings_name_is_in_the_client()

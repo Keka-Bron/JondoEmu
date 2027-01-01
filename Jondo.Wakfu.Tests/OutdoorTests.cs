@@ -72,19 +72,61 @@ public sealed class OutdoorTests
                 g.Walkable && g.Altitude == cell.Altitude && (g.Properties & 1) != 0));
     }
 
-    /// <summary>The area of a spell: a circle that grows by more each time up to four, and no more.</summary>
+    /// <summary>As many cells as a player counted in the game, whoever the enemies are, and those of the edge besides.</summary>
     [Theory]
-    [InlineData(1, 85)]
-    [InlineData(2, 113)]
-    [InlineData(3, 145)]
-    [InlineData(4, 181)]
-    [InlineData(8, 181)]
+    [InlineData(1, 79)]
+    [InlineData(2, 114)]
+    [InlineData(3, 154)]
+    [InlineData(4, 202)]
+    [InlineData(8, 202)]
     public void It_is_as_large_as_there_are_enemies(int enemies, int cells)
     {
         Arena arena = Arena.InTheOpen(Left, Right, enemies, null)!;
-        Assert.Equal(cells, arena.Count);
-        Assert.All(arena.All, cell => Assert.True(Arena.Distance(cell, new Cell(0, 0, 0)) <= Arena.RadiusFor(enemies)));
-        Assert.Equal(4 * Arena.RadiusFor(enemies), arena.EdgeCells.Count());
+        Assert.Equal(cells, arena.All.Count(cell => !arena.IsEdge(cell)));
+        Assert.Equal(arena.Count - cells, arena.EdgeCells.Count());
+        // All that is beside the inside of it is of it, and all of its edge is beside the inside.
+        Assert.All(arena.All.Where(cell => !arena.IsEdge(cell)), cell => Assert.Equal(4, arena.Around(cell).Count()));
+        Assert.All(arena.EdgeCells, cell => Assert.Contains(arena.Around(cell), next => !arena.IsEdge(next)));
+    }
+
+    /// <summary>
+    /// The fights in the fields of Astrub that a player measured in the game: the square that the client was told, how many cells were of the inside and how many of the edge,
+    /// and the lowest and the highest. The first ones stood free of trees; in the last three there were some, and the ones here are among those known to grow there.
+    /// </summary>
+    [Theory]
+    [InlineData(1, -206, -10, 13, 13, -212, -16, 79, 30, 0, 0)]
+    [InlineData(1, -210, -9, 12, 14, -214, -16, 79, 20, 0, 0)]
+    [InlineData(1, -209, -39, 13, 13, -215, -45, 79, 32, 0, 0)]
+    [InlineData(1, -208, -40, 13, 13, -214, -46, 79, 32, 0, 0)]
+    [InlineData(1, -208, -36, 13, 13, -214, -42, 79, 29, 0, 0)]
+    [InlineData(4, -216, -33, 20, 21, -225, -43, 202, 40, 0, 3)]
+    [InlineData(2, -213, -30, 16, 15, -221, -37, 114, 32, 0, 0, -210, -27, -210, -29, -207, -31)]
+    [InlineData(8, -209, -39, 21, 20, -219, -49, 202, 44, 0, 0, -205, -44, -201, -36)]
+    public void It_is_that_of_the_fights_measured_in_the_game(int enemies, int x, int y, int width, int height, int left, int top, int cells, int edge, int lowest, int highest, params int[] trees)
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        var maps = new WorldMaps(folder);
+        HashSet<(int, int)> standing = [.. trees.Chunk(2).Select(tree => (tree[0], tree[1]))];
+        var middle = new Place(527, x, y, 0);
+        Arena arena = Arena.InTheOpen(middle, middle, enemies, maps, new WorldRooms(folder), taken: cell => standing.Contains((cell.X, cell.Y)))!;
+        FightGround told = arena.Describe([]);
+        Assert.Equal((width, height, left, top), (told.Width, told.Height, told.X, told.Y));
+        Assert.Equal((cells, edge), (arena.All.Count(cell => !arena.IsEdge(cell)), arena.All.Count(arena.IsEdge)));
+        Assert.Equal((lowest, highest), (arena.All.Min(cell => cell.Altitude), arena.All.Max(cell => cell.Altitude)));
+    }
+
+    /// <summary>On the two banks of a chasm and the bridge over it, it goes on along them until it has them all, as it did in the game.</summary>
+    [Fact]
+    public void Over_a_bridge_it_has_as_many_cells_as_in_a_field()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        var bank = new Place(527, -237, -42, 0);
+        Arena arena = Arena.InTheOpen(bank, bank, 8, new WorldMaps(folder), new WorldRooms(folder))!;
+        Assert.Equal(202, arena.All.Count(cell => !arena.IsEdge(cell)));
+        Assert.InRange(arena.All.Count(arena.IsEdge), 22, 25);
+        Assert.True(arena.Describe([]).Width > 2 * Arena.RadiusFor(8) + 3);
     }
 
     [Fact]
@@ -158,7 +200,7 @@ public sealed class OutdoorTests
         Arena arena = Arena.InTheOpen(Left, Right, 1, null, taken: cell => trees.Contains((cell.X, cell.Y)))!;
         arena.KnowTrees(trees);
         ushort Told(Cell cell) => arena.Describe([]).Cells[arena.IndexOf(cell)];
-        Assert.Equal(83, arena.Count);
+        Assert.Equal(79 + 31, arena.Count);                               // all its cells in spite of the tree, and the edge but for the other one
         Assert.Equal((FightGround.Outside, FightGround.Edge), (Told(inside), Told(edge)));
         Assert.Contains(edge, arena.EdgeCells);
         Assert.Null(arena.At(1, 1));
@@ -178,21 +220,19 @@ public sealed class OutdoorTests
 
     /// <summary>The client draws as in the way every row and column it is told that has no cell of the fight, so there is none.</summary>
     [Theory]
-    [InlineData(1, 13)]
-    [InlineData(4, 19)]
-    public void The_client_is_told_no_more_than_the_ground(int enemies, int side)
+    [InlineData(1, 13, 13)]
+    [InlineData(4, 20, 19)]
+    public void The_client_is_told_no_more_than_the_ground(int enemies, int width, int height)
     {
         Arena arena = Arena.InTheOpen(Left, Right, enemies, null)!;
         FightGround told = arena.Describe([new Cell(-2, 0, 0)]);
-        Assert.Equal((side, side, side * side), (told.Width, told.Height, told.Cells.Count));
+        Assert.Equal((width, height, width * height), (told.Width, told.Height, told.Cells.Count));
         Assert.Equal((told.X, told.Y), (arena.Corner.X, arena.Corner.Y));
         Assert.Equal(arena.Count, told.Cells.Count(cell => cell != FightGround.Outside));
         Assert.Equal((0, (0 - told.Y) * told.Width + -2 - told.X), Assert.Single(told.Standing));
-        for (int line = 0; line < side; line++)
-        {
-            Assert.Contains(told.Cells.Skip(line * side).Take(side), cell => cell != FightGround.Outside);
-            Assert.Contains(told.Cells.Where((_, at) => at % side == line), cell => cell != FightGround.Outside);
-        }
+        Assert.All(told.Cells.Chunk(width), row => Assert.Contains(row, cell => cell != FightGround.Outside));
+        for (int column = 0; column < width; column++)
+            Assert.Contains(told.Cells.Where((_, at) => at % width == column), cell => cell != FightGround.Outside);
     }
 
     /// <summary>A fight looks at what grows as each turn begins: somebody else can cut and sow beside it.</summary>
@@ -257,7 +297,7 @@ public sealed class OutdoorTests
         void IsGood(Arena? arena, Place mine, Place its)
         {
             Assert.NotNull(arena);
-            Assert.True(arena.Count >= 50 && arena.IsFor(mine) && arena.IsFor(its), $"{arena.Count} cells");
+            Assert.True(arena.Count >= 45 && arena.IsFor(mine) && arena.IsFor(its), $"{arena.Count} cells");
             Assert.InRange(arena.All.Min(cell => Arena.Distance(cell, new Cell(x, y, altitude))), 1, 2);
             Assert.All(arena.All, cell => Assert.True(FloorOf(cell) is { NoFights: false, IsInside: false }));
         }

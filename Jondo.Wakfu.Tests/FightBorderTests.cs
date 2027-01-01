@@ -81,8 +81,12 @@ public sealed class FightBorderTests : IAsyncLifetime
             // At the sides of the square everything is edge, but where a wall ends the ground in the open; with ground on its four sides nothing is.
             if (!open && (cell.X == left0 || cell.X == left0 + width - 1 || cell.Y == top || cell.Y == top + height - 1))
                 Assert.True(marked);
-            if (new[] { (1, 0), (-1, 0), (0, 1), (0, -1) }.All(way => arena.At(cell.X + way.Item1, cell.Y + way.Item2) is not null))
+            Cell[] beside = [.. new[] { (1, 0), (-1, 0), (0, 1), (0, -1) }.Select(way => arena.At(cell.X + way.Item1, cell.Y + way.Item2)).OfType<Cell>()];
+            if (!open && beside.Length == 4)
                 Assert.False(marked);
+            // In the open it is what is beside the inside.
+            if (open && marked)
+                Assert.Contains(beside, next => (cells[(next.Y - top) * width + next.X - left0] & mark) == 0);
         }
         Assert.Contains(arena.All, cell => (cells[(cell.Y - top) * width + cell.X - left0] & mark) != 0);
 

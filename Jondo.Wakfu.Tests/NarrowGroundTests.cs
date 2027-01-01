@@ -13,8 +13,8 @@ public sealed class NarrowGroundTests : IAsyncLifetime
 {
     private const byte Channel = 2, WorldChannel = 3;
 
-    /// <summary>A nook of Astrub with fewer than forty cells.</summary>
-    private static readonly Place Mine = new(527, 43, -63, 0), Its = new(527, 44, -63, 0);
+    /// <summary>An islet of Astrub with fewer than forty cells.</summary>
+    private static readonly Place Mine = new(527, -187, -217, -3), Its = new(527, -188, -217, -3);
 
     private readonly CharacterStore _store = new();
     private WakfuServer _server = null!;

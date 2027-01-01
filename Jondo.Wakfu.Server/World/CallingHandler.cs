@@ -368,10 +368,10 @@ public sealed class CallingHandler(Scenery scenery, Population population, ItemH
 
         Place at = plan.Rooms.SelectMany(room => room.Cells.Keys).MinBy(cell => (Math.Abs(cell.X - calling.At[0]) + Math.Abs(cell.Y - calling.At[1]), cell.X, cell.Y));
         int room = plan.RoomOf(at);
-        MonsterGroup? group = (await monsters.BringAsync(new MonsterArea(place.World, at.X, at.Y, Beside, 1, [calling.Leader, .. calling.With])
+        MonsterGroup? group = (await monsters.BringAsync(dungeons.InRoom(new MonsterArea(place.World, at.X, at.Y, Beside, 1, [calling.Leader, .. calling.With])
         {
             Name = $"Calling of dungeon {dungeon.Id}", Dungeon = dungeon.Id, Border = dungeons.BorderOf(place.World), Passing = true, Together = true, Ground = [at], Within = cell => plan.RoomOf(cell) == room,
-        }, place.Copy)).FirstOrDefault();
+        }, plan, at), place.Copy)).FirstOrDefault();
         lock (_gate)
             VisitOf(place).Group = group;
         log($"archmonster {calling.Leader} comes to world {place.World}");

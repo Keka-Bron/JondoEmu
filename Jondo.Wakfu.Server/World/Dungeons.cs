@@ -256,6 +256,18 @@ public sealed class Dungeons
         return [.. areas.OrderBy(area => area.Boss != 0)];
     }
 
+    /// <summary>
+    /// Some monsters that come to a room of a dungeon, such as an archmonster that is called there: they are fought on the ground of that room, as players tell of the game,
+    /// and not on one that depends on where they are attacked.
+    /// </summary>
+    public MonsterArea InRoom(MonsterArea area, DungeonPlan plan, Place at)
+    {
+        int room = plan.RoomOf(at);
+        if (AreasOf(area.World).LastOrDefault(each => each.Room == room) is { Field: not null } own)
+            return area with { Field = own.Field, Placement = own.Placement };
+        return plan.Rooms.FirstOrDefault(each => each.Id == room) is { } empty ? area with { Field = FieldIn(plan, empty, at, null) } : area;
+    }
+
     // The altar reuses the boss room, but the party starts on the nest.
     // Measured from the raised 3x3 platform in the supplied placement views.
     public static MonsterArea AltarGroup(DungeonPlan plan, MonsterArea area)
