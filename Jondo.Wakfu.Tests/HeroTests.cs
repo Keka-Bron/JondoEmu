@@ -75,6 +75,86 @@ public sealed partial class HeroTests : IAsyncLifetime
         return client;
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Grandmeow_exit_credits_each_eligible_hero_only_after_the_correct_scene(bool allReady)
+    {
+        if (MapTests.Client is null) return;
+        long leader = Keep(Player, "Lanoria", 8, 100_000, new Place(312, 24, -10, -11));
+        foreach (long id in new[] { leader, _first, _hero })
+        {
+            var log = new QuestLog { Started = { [5568] = 1 } };
+            log.Goals.UnionWith([11508, 11509, 11510, 11511, 11512]);
+            if (id != _hero || allReady) log.Goals.Add(11513);
+            _store.Storage.Quests.Save(id, log);
+        }
+
+        using var client = await EnterAsync("one", leader, "Lanoria");
+        foreach (long id in new[] { _first, _hero })
+        {
+            await client.SayAsync("HeroFollowRequest", WorldChannel, new WireWriter().Long(id).ToArray());
+            Assert.Equal(FollowerAnswer.Ok, (await client.WaitForAsync("FollowerAnswer")).Byte());
+        }
+        await client.SayAsync("TeleporterUseRequest", WorldChannel, new WireWriter().Long(14514).Int(4769).Bool(false).Int(0).ToArray());
+        var scene = await client.WaitForAsync("SceneMoment");
+        Assert.False(scene.Bool());
+        Assert.Equal((23928, 1340), (scene.Int(), scene.Int()));
+        await client.SayAsync("SceneMomentRequest", WorldChannel, new WireWriter().Int(23926).ToArray());
+        await SettleAsync(client);
+        foreach (long id in new[] { leader, _first, _hero })
+        {
+            var goals = _store.Storage.Quests.Of(id).Goals;
+            Assert.Equal(id != _hero || allReady, goals.Contains(11514));
+            Assert.DoesNotContain(11515, goals);
+        }
+
+        await client.SayAsync("SceneMomentRequest", WorldChannel, new WireWriter().Int(23928).ToArray());
+        await client.WaitForAsync("EnterWorld");
+        await client.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+        await client.WaitForAsync("ActorSpawn");
+        await SettleAsync(client);
+        foreach (long id in new[] { leader, _first, _hero })
+            Assert.Equal(id != _hero || allReady, _store.Storage.Quests.Of(id).Goals.Contains(11515));
+
+        var goultard = NpcContent.Load(new WakfuSettings().ContentFolder).Npcs.Index()
+            .Single(pair => pair.Item.World == 527 && pair.Item.Kind == 4688);
+        await client.SayAsync("NpcActionRequest", WorldChannel, new WireWriter().Long(-1_000_001 - goultard.Index).Long(1).ToArray());
+        Assert.Equal(7129, (await client.WaitForAsync("DialogOpen")).Int());
+        int[] replies = [allReady ? 15226 : 15227, 15228, 15229, 15230, 15231, allReady ? 15232 : 15233, 15234, 15235, 15236];
+        var before = _store.Of(Player).ToDictionary(c => c.Id, c => c.Experience);
+        foreach (var (index, reply) in replies.Index())
+        {
+            foreach (long id in before.Keys)
+                Assert.False(_store.Storage.Quests.Of(id).Finished.ContainsKey(5568));
+            await client.SayAsync("DialogReplyRequest", WorldChannel, new WireWriter().Int(7129 + index).Int(reply).ToArray());
+            Assert.Equal(reply == 15236 ? DialogStep.End : 7130 + index, (await client.WaitForAsync("DialogStep")).Int());
+        }
+        await SettleAsync(client);
+        foreach (var character in _store.Of(Player))
+        {
+            bool eligible = character.Id != _hero || allReady;
+            Assert.Equal(eligible, _store.Storage.Quests.Of(character.Id).Finished.ContainsKey(5568));
+            Assert.Equal(eligible, character.Experience > before[character.Id]);
+        }
+        var paid = _store.Of(Player).ToDictionary(c => c.Id, c => c.Experience);
+        await client.SayAsync("DialogReplyRequest", WorldChannel, new WireWriter().Int(7137).Int(15236).ToArray());
+        await SettleAsync(client);
+        client.Dispose();
+        for (int wait = 0; wait < 100 && _server.Parts.Population.Everybody().Any(each => each.Account?.Id == Player); wait++)
+            await Task.Delay(20);
+        using var back = await EnterAsync("one", leader, "Lanoria");
+        foreach (var character in _store.Of(Player))
+        {
+            bool eligible = character.Id != _hero || allReady;
+            Assert.Equal(eligible, _store.Storage.Quests.Of(character.Id).Finished.ContainsKey(5568));
+            Assert.Equal(paid[character.Id], character.Experience);
+            // Client reward 10366 (35,000 fixed XP). Tilvena has two higher-level characters on the account.
+            long expected = character.Id == _hero ? (allReady ? 3 * 40_383 : 0) : 40_383;
+            Assert.Equal(expected, character.Experience - before[character.Id]);
+        }
+    }
+
     /// <summary>Who comes into the game has with it the heroes it had when it left, told as when they were taken along, and none that it had left.</summary>
     [Fact]
     public async Task The_heroes_one_had_are_there_on_coming_back()
