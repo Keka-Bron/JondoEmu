@@ -24,6 +24,8 @@ namespace Jondo.Unity.Tests.World
             TeleportManager.Initialize();
             DungeonManager.Initialize();
             MobSpawnManager.EnsureMonsterData();
+            // The rooms take their monsters from the zones' lists, which only the seeding reads.
+            if (MobSpawnManager.RecomposeDungeonRoom(First) == null) MobSpawnManager.InitializeAndSpawnAll();
             return DungeonManager.Get(Id)!;
         }
 

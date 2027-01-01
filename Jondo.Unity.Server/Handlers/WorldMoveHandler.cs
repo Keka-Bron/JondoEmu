@@ -124,7 +124,8 @@ namespace Jondo.Unity.Server.Handlers
             var cells = ExpandRoleplayPath(steps);
             if (cells.Count == 0) return cells;
 
-            if (CrossesClosedGate(cells, state.CellId, cell => InteractiveTriggers.IsBlocked(state.MapId, cell)))
+            if (CrossesClosedGate(cells, state.CellId, cell => InteractiveTriggers.IsBlocked(state.MapId, cell))
+                || !Managers.MazeDoors.MayWalk(state.MapId, state.CellId, cells))
             {
                 blocked = true;
                 Console.WriteLine($"[Move] {state.CharacterName} attempted to cross a closed interactive obstacle on {state.MapId}.");
@@ -317,7 +318,7 @@ namespace Jondo.Unity.Server.Handlers
             }
 
             var (toMap, toCell) = TeleportHandler.ResolveDestination(route, Managers.ItemCriteria.Holds);
-            await Managers.MazeDoors.CrossAsync(mapId, cellId, toMap);
+            await Managers.MazeDoors.CrossAsync(mapId, toMap);
             int landed = await TeleportHandler.ToMapAsync(session, toMap, toCell);
             if (landed >= 0)
             {

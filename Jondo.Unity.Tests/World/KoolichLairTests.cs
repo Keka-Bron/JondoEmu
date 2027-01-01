@@ -30,6 +30,26 @@ namespace Jondo.Unity.Tests.World
         }
 
         [Fact]
+        public void The_zone_s_archmonster_may_come_into_one_room_while_it_stands_nowhere_else()
+        {
+            try
+            {
+                MobSpawnManager.InitializeAndSpawnAll();
+                bool Comes(long room) => MobSpawnManager.RecomposeDungeonRoom(room)!.Members.Any(m => m.Monster?.Id == Archmonster);
+                // It stands out in the koalaks' mountains most of the time, and then in no room.
+                Archimonsters.Thin(Lair[1], 1, [Archmonster], draw: false);
+                Assert.False(Archimonsters.IsUp(Archmonster));
+                Assert.DoesNotContain(Enumerable.Range(0, 100), _ => Comes(Lair[0]));
+
+                foreach (long map in MapManager.Maps.Keys) Archimonsters.Release(map, [Archmonster], beaten: false);
+                Assert.True(Archimonsters.IsUp(Archmonster));
+                Assert.Contains(Enumerable.Range(0, 300), _ => Comes(Lair[0]));       // one group in ten
+                Assert.DoesNotContain(Enumerable.Range(0, 100), _ => Comes(Lair[2]));
+            }
+            finally { MobSpawnManager.InitializeAndSpawnAll(); }
+        }
+
+        [Fact]
         public void The_lair_is_fought_on_the_boards_of_its_cave()
         {
             MapManager.Initialize();

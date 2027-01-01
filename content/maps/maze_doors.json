@@ -14,8 +14,9 @@
     "",
     "THE DRAGON PIG'S (subarea 200, [2,33] to [6,37]). The client's world graph has the doors up (186) and down",
     "(402) of every room, and its floor is open under them and shut under the other two: so those are open first.",
-    "INFERRED: the cells of the doors right and left, which the graph cannot show, by the same step out from the",
-    "door's element (648 on 201 leads on by 186, 1619 on 387 by 402, 1648 on 177 by 163, 1649 on 353 by 367).",
+    "INFERRED: the cells of the doors right and left, which the graph cannot show: left by the same step out from the",
+    "door's element as the graph's (648 on 201 leads on by 186, 1619 on 387 by 402, 1649 on 353 by 367); right on the",
+    "element's own cell (1648 on 177), for whoever stood a step out (163) when it shut had no way back.",
     "In 72092674 the client has no floor before the door right (190 and 191): it opens there and is not walked to.",
     "The slabs of 72089600 that lead into the sixteen rooms of its rim are the graph's floor passages."
   ],
@@ -31,7 +32,7 @@
       ],
       "doors": {
         "up":    { "gfx": 648,  "passage": 186, "leaves": [186],      "lands": 215 },
-        "right": { "gfx": 1648, "passage": 163, "leaves": [163, 177], "lands": 190 },
+        "right": { "gfx": 1648, "passage": 177, "leaves": [177],      "lands": 190 },
         "down":  { "gfx": 1619, "passage": 402, "leaves": [402],      "lands": 373 },
         "left":  { "gfx": 1649, "passage": 367, "leaves": [367],      "lands": 340 }
       },

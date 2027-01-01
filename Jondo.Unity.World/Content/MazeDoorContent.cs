@@ -52,14 +52,15 @@ namespace Jondo.Unity.World.Content
                 return 0;
             }
 
-            /// <summary>The cells that lead from one room to another.</summary>
-            public IEnumerable<FloorPassage> Passages()
+            /// <summary>The cells that lead from one room to another: each door's, and the floor beyond it.</summary>
+            public IEnumerable<FloorPassage> Passages(Func<long, Door, IEnumerable<int>> beyond)
                 => from row in Rooms
                    from map in row
                    from side in Enumerable.Range(0, Doors.Length)
+                   from cell in beyond(map, Doors[side]).Prepend(Doors[side].Passage)
                    select new FloorPassage
                    {
-                       SourceMapId = map, SourceCell = Doors[side].Passage,
+                       SourceMapId = map, SourceCell = cell,
                        DestinationMapId = Next(map, side), DestinationCell = Doors[(side + 2) % 4].Lands,
                        Criterion = "",
                    };
