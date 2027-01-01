@@ -77,6 +77,22 @@ if ($chadRuns.Count -or !$ReportOnly) {
     }
     if (1976 -notin $catalogue.Id -or !$strict.Add(1976)) { throw 'Unexpected ambush journey' }
 }
+$house = 'Xelorium_house_requires_the_rescue_and_records_the_visit'
+$houseRuns = @($results.testName | Where-Object { $_.StartsWith("Jondo.Wakfu.Tests.JourneyTests.$house") })
+if ($houseRuns.Count -or !$ReportOnly) {
+    if ($houseRuns.Count -ne 3) { throw 'Incomplete Xelorium house checks' }
+    foreach ($count in 0,2,3) {
+        $proof = Get-Content -Raw -LiteralPath "$folder/journey-house-$count.json" | ConvertFrom-Json
+        if ($proof.Test -ne $house -or $proof.Quest -ne 2448 -or $proof.Level -ne 155 -or $proof.Previous -ne 2447 -or
+            $proof.Start.World -ne 922 -or $proof.Start.X -ne -29 -or $proof.Start.Y -ne 45 -or $proof.Start.Altitude -ne -35 -or
+            $proof.Active -ne $count -or $proof.Npc -ne 3405 -or $proof.Element -ne 25093 -or $proof.Action -ne 1056 -or
+            ($proof.Replies -join ',') -ne $(if ($count) { '7585,7587' } else { '' }) -or
+            $proof.Entered -ne $(if ($count) { 919 } else { 0 }) -or $proof.Characters -ne 3 -or
+            $proof.CompletionCount -ne $count -or $proof.ExperiencePerCompletion -ne 54228600 -or
+            $proof.Reconnected -ne $true) { throw 'Invalid Xelorium house evidence' }
+    }
+    if (2448 -notin $catalogue.Id -or !$strict.Add(2448)) { throw 'Unexpected Xelorium house journey' }
+}
 $visits = 'Field_reports_pay_only_eligible_heroes'
 $visitRuns = @($results.testName | Where-Object { $_.StartsWith("Jondo.Wakfu.Tests.JourneyTests.$visits") })
 if ($visitRuns.Count -or !$ReportOnly) {

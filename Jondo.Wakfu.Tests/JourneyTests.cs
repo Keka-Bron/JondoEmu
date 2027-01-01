@@ -346,6 +346,37 @@ public sealed class JourneyTests
             }
         }
 
+        public async Task VisitHouseAsync(int count)
+        {
+            _wire!.Heard.Clear();
+            if (count > 0)
+            {
+                await TalkAsync(3405, 654);
+                Assert.Equal(3048, new WireReader(Assert.Single(_wire.Heard, m => m.Name == "DialogOpen").Body).Int());
+                await _wire.SayAsync("DialogReplyRequest", 3, new WireWriter().Int(3048).Int(7585).ToArray());
+                await SyncAsync();
+                Assert.Equal(3049, new WireReader(_wire.Heard.Last(m => m.Name == "DialogStep").Body).Int());
+                await _wire.SayAsync("DialogReplyRequest", 3, new WireWriter().Int(3049).Int(7587).ToArray());
+                await SyncAsync();
+            }
+            CheckReceipts(2448, 0);
+            foreach (var (index, id) in _ids.Index())
+            {
+                var log = _store.Storage.Quests.Of(id);
+                Assert.Equal(index < count, log.Goals.Contains(4850));
+                Assert.DoesNotContain(4855, log.Goals);
+            }
+            await _wire.SayAsync("ElementActionRequest", 3, new WireWriter().Long(25093).Short(1056).ToArray());
+            await SyncAsync();
+            CheckReceipts(2448, count);
+            Assert.Equal(count > 0, _wire.Heard.Any(m => m.Name == "EnterWorld"));
+            if (count == 0) return;
+            await _wire.SayAsync("PlayerLanguage", 3, "fr"u8.ToArray());
+            await _wire.WaitForAsync("ActorSpawnPhase");
+            await SyncAsync();
+            Assert.Equal(919, _server.Parts.Population.Everybody().Single(p => p.Character?.Id == _ids[0]).Character!.Place.World);
+        }
+
         public async Task ReachChadAsync(int count, Place start)
         {
             var body = new WireWriter().Int(1);
@@ -936,6 +967,37 @@ public sealed class JourneyTests
                 Level = 140, Previous = 1975, Active = count, Npc = 3238, Quest = 1976, Characters = 3, Steps = 6,
                 CompletionCount = count, ExperiencePerCompletion = 11568230, Reconnected = true, Ambush = count > 0 };
             File.WriteAllText(Path.Combine(directory, $"journey-chad-{count}.json"), System.Text.Json.JsonSerializer.Serialize(evidence));
+        }
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public async Task Xelorium_house_requires_the_rescue_and_records_the_visit(int count)
+    {
+        if (MapTests.Client is not { } folder) return;
+        var quest = Quest.All(folder)[2448];
+        Assert.Equal("GetRealLevel() >= 155 and IsAchievementComplete(2447)", quest.When);
+        Assert.Equal(new[] { 4850, 4855 }, quest.Goals.Select(g => g.Id));
+        var xp = Experience.FixedQuest(Assert.Single(Assert.Single(quest.Rewards).Values));
+        Assert.Equal(54228600, xp);
+        var start = new Place(922, -29, 45, -35);
+        await using var party = new Party(folder, start, 155);
+        party.PrepareVisit(count, 2447, 2448);
+        await party.ConnectAsync();
+        party.CheckVisit(0, 2448, 155, xp);
+        await party.VisitHouseAsync(count);
+        party.CheckVisit(count, 2448, 155, xp);
+        await party.ConnectAsync();
+        party.CheckVisit(count, 2448, 155, xp);
+        if (Environment.GetEnvironmentVariable("JONDO_PLAY_REPORT") is { Length: > 0 } directory)
+        {
+            var evidence = new { Test = nameof(Xelorium_house_requires_the_rescue_and_records_the_visit), Start = start,
+                Level = 155, Previous = 2447, Active = count, Npc = 3405, Quest = 2448, Characters = 3,
+                Replies = count == 0 ? Array.Empty<int>() : new[] { 7585, 7587 }, Element = 25093, Action = 1056,
+                Entered = count > 0 ? 919 : 0, CompletionCount = count, ExperiencePerCompletion = xp, Reconnected = true };
+            File.WriteAllText(Path.Combine(directory, $"journey-house-{count}.json"), System.Text.Json.JsonSerializer.Serialize(evidence));
         }
     }
 
