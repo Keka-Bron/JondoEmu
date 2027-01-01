@@ -31,7 +31,8 @@ internal static class Dofus2ItemEffects
         template.SuperType == WeaponType && effect is >= 91 and <= 101 or 108;
 
     /// <summary>What a new copy of an item has of its own: its rolls, a boost's fights, a pet's or a living object's state.</summary>
-    public static List<(int EffectId, int Value)> Fresh(Dofus2ItemTemplate template)
+    /// <param name="best">The best of each roll instead of one at random: the most of what it adds, the least of what it takes.</param>
+    public static List<(int EffectId, int Value)> Fresh(Dofus2ItemTemplate template, bool best = false)
     {
         if (Dofus2LivingObjects.CategoryOf(template.Id) is > 0 and var category)
             return [(Mood, 1), (Skin, 1), (Category, category), (LivingExperience, 0), (LastMeal, Now())];
@@ -42,7 +43,8 @@ internal static class Dofus2ItemEffects
         {
             if (line.Id == FightsLeft && line.Value > 0) effects.Add((line.Id, line.Value));
             else if (line is { Num: > 0, Value: 0 } && !IsHit(template, line.Id))
-                effects.Add((line.Id, Random.Shared.Next(line.Num, Math.Max(line.Num, line.Side) + 1)));
+                effects.Add((line.Id, !best ? Random.Shared.Next(line.Num, Math.Max(line.Num, line.Side) + 1)
+                    : Dofus2Stats.StatOf(line.Id) is { Sign: < 0 } ? line.Num : Math.Max(line.Num, line.Side)));
         }
         if (template.SuperType == PetType) Dofus2Pets.Born(template.Id, effects);
         return effects;

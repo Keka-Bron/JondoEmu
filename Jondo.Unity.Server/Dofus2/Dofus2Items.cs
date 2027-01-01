@@ -297,10 +297,11 @@ internal static class Dofus2Items
     /// Puts items in a character's bag: the item's effects are rolled between their dice, and an identical stack
     /// in the bag grows instead of a new one. Returns the stack that changed and whether it is new.
     /// </summary>
-    public static (Dofus2Item Item, bool Created)? Give(long characterId, Dofus2Bag inventory, int gid, int quantity)
+    /// <param name="best">The best of each roll instead of one at random.</param>
+    public static (Dofus2Item Item, bool Created)? Give(long characterId, Dofus2Bag inventory, int gid, int quantity, bool best = false)
     {
         if (quantity <= 0 || Template(gid) is not { } template) return null;
-        var effects = Dofus2ItemEffects.Fresh(template);
+        var effects = Dofus2ItemEffects.Fresh(template, best);
         return Dofus2Ledger.Together(() =>
         {
             if (quantity == 1 && !Dofus2Captures.Fill(characterId, gid, effects)) Dofus2MountItems.Fill(characterId, gid, effects);

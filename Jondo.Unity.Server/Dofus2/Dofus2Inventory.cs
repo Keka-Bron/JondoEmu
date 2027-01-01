@@ -193,10 +193,10 @@ internal static class Dofus2Inventory
     }
 
     /// <summary>Puts items in the bag and tells the client.</summary>
-    public static async Task<bool> GiveAsync(Dofus2Player player, int gid, int quantity)
+    public static async Task<bool> GiveAsync(Dofus2Player player, int gid, int quantity, bool best = false)
     {
         var messages = new List<NetworkMessage>();
-        if (!Give(player, gid, quantity, messages)) return false;
+        if (!Give(player, gid, quantity, messages, best)) return false;
         await GivenAsync(player, gid, messages);
         return true;
     }
@@ -207,10 +207,10 @@ internal static class Dofus2Inventory
         Dofus2Items.Template(gid) is { Usable: false } boost && Dofus2ItemEffects.IsBoost(boost);
 
     /// <summary>Puts items in the bag and leaves what the client is told in the caller's messages, for <see cref="GivenAsync"/>.</summary>
-    internal static bool Give(Dofus2Player player, int gid, int quantity, List<NetworkMessage> messages)
+    internal static bool Give(Dofus2Player player, int gid, int quantity, List<NetworkMessage> messages, bool best = false)
     {
         if (GoesToItsSlot(gid)) return Dofus2Boosts.Give(player, gid, messages);
-        if (Dofus2Items.Give(player.Character.Id, player.Inventory, gid, quantity) is not { } given) return false;
+        if (Dofus2Items.Give(player.Character.Id, player.Inventory, gid, quantity, best) is not { } given) return false;
         messages.Add(given.Created
             ? new ObjectAddedMessage { Object = given.Item.ToObjectItem() }
             : new ObjectQuantityMessage { ObjectUID = (uint)given.Item.Uid, Quantity = (uint)given.Item.Quantity });

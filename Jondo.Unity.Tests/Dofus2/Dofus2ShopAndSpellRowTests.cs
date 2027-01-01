@@ -18,6 +18,35 @@ namespace Jondo.Unity.Tests.Dofus2;
 /// </summary>
 public sealed class Dofus2ShopAndSpellRowTests
 {
+    /// <summary>".item 2469 max" rolled the dice all the same. The best is the most of what an item adds and the least of what it takes.</summary>
+    [Fact]
+    public void The_best_copy_of_an_item_has_the_top_of_every_roll()
+    {
+        if (Dofus2Maps.FindClient() is not { } client) return;
+        Dofus2Items.Open(client);
+        int adds = 0, takes = 0;
+        foreach (var template in Dofus2Items.All.Where(Dofus2ItemEffects.IsWorn))
+        {
+            var best = Dofus2ItemEffects.Fresh(template, best: true);
+            foreach (var line in template.Lines.Where(l => l is { Num: > 0, Value: 0 } && l.Side > l.Num))
+            {
+                if (Dofus2Stats.StatOf(line.Id) is not { } stat || template.Lines.Count(l => l.Id == line.Id) > 1) continue;
+                if (!best.Exists(e => e.EffectId == line.Id)) continue;
+                Assert.Contains((line.Id, stat.Sign > 0 ? line.Side : line.Num), best);
+                if (stat.Sign > 0) adds++; else takes++;
+            }
+        }
+        Assert.True(adds > 1000 && takes > 50, $"{adds} that add, {takes} that take");
+    }
+
+    /// <summary>".shop", which was only in the 3.x worlds: to the map where every item is for sale.</summary>
+    [Fact]
+    public void The_shop_command_takes_to_the_map_with_most_sellers()
+    {
+        Dofus2Shops.Open();
+        Assert.Equal((88212234L, 20), Dofus2Shops.Market);
+    }
+
     [Fact]
     public void Every_item_of_the_client_is_sold_by_a_seller_who_can_sell()
     {

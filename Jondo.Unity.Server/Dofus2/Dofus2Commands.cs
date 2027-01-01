@@ -20,7 +20,7 @@ internal static class Dofus2Commands
     private static readonly string[] Known =
     [
         ".kamas", ".level", ".joblevel", ".teleport", ".item", ".itemset", ".heal", ".who", ".whoami", ".where", ".mapinfo",
-        ".goto", ".summon", ".kick", ".announce", ".win", ".save", .. Dofus2StaffDesk.Names,
+        ".goto", ".summon", ".kick", ".announce", ".win", ".save", ".shop", .. Dofus2StaffDesk.Names,
     ];
 
     /// <summary>ConsoleMessageTypeEnum: plain text and errors.</summary>
@@ -113,14 +113,32 @@ internal static class Dofus2Commands
                     await Say(CommandTexts.Get(language, "teleport.no_such_map", map), error: true);
                 break;
 
+            case ".shop" when player.Fight is not null:
+                await Say(CommandTexts.Get(language, "teleport.in_fight"), error: true);
+                break;
+
+            case ".shop":
+                if (Dofus2Shops.Market is not { } market || !Dofus2Maps.Exists(market.Map))
+                {
+                    await Say(CommandTexts.Get(language, "shop.no_npcs"), error: true);
+                    break;
+                }
+                int beside = Dofus2Maps.NearestWalkable(market.Map, 300);
+                await Dofus2World.TeleportAsync(player, market.Map, beside);
+                await Say(CommandTexts.Get(language, "shop.result", market.Map,
+                    Dofus2Maps.PlaceOf(market.Map) is { } spot ? $"[{spot.X},{spot.Y}]" : CommandTexts.Get(language, "shop.unknown_place"), market.Sellers, beside));
+                break;
+
             case ".item" when args.Length >= 1 && int.TryParse(args[0], out int gid) && Dofus2Items.Exists(gid):
+                // As in the 3.x worlds: "random" as the last word rolls each characteristic; "max", or nothing, gives the best of every one.
+                bool random = CommandHandler.TryParseStatMode(args[^1], out bool asked) && asked;
                 int quantity = args.Length > 1 && int.TryParse(args[1], out int q) ? Math.Clamp(q, 1, 100_000) : 1;
-                await Dofus2Inventory.GiveAsync(player, gid, quantity);
+                await Dofus2Inventory.GiveAsync(player, gid, quantity, best: !random);
                 break;
 
             case ".itemset" when args.Length == 1 && int.TryParse(args[0], out int set)
                                 && Dofus2Items.All.Where(i => i.ItemSetId == set).ToList() is { Count: > 0 } pieces:
-                foreach (var piece in pieces) await Dofus2Inventory.GiveAsync(player, piece.Id, 1);
+                foreach (var piece in pieces) await Dofus2Inventory.GiveAsync(player, piece.Id, 1, best: true);
                 break;
 
             case ".heal":

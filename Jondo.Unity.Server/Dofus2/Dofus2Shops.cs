@@ -29,6 +29,10 @@ internal static class Dofus2Shops
     /// <summary>The shops paid with an item: which, and the price of each thing.</summary>
     private static Dictionary<(long Map, int Npc), (int Token, Dictionary<int, int> Prices)> _tokenShops = [];
 
+    /// <summary>The map with most sellers and how many, where ".shop" takes: the one where every item is for sale. Null without shops.</summary>
+    public static (long Map, int Sellers)? Market =>
+        _shops.Keys.GroupBy(k => k.Map).OrderByDescending(g => g.Count()).ThenBy(g => g.Key).Select(g => ((long, int)?)(g.Key, g.Count())).FirstOrDefault();
+
     public static void Open()
     {
         var shops = new Dictionary<(long, int), List<int>>();
