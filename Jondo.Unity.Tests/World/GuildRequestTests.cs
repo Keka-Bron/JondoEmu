@@ -260,7 +260,7 @@ public sealed class GuildRequestTests : IDisposable
     [Theory]
     [InlineData(0)]
     [InlineData(-42)]
-    public async Task Tier_preserves_both_lists_and_reply_uid_and_unsupported_counts_do_not_charge(int uid)
+    public async Task Tier_preserves_both_lists_and_reply_uid_and_impossible_counts_do_not_charge(int uid)
     {
         const long leader = 9_970_100_003;
         var guild = GuildStore.Create(leader, "Activity", 165, 8, 1, 2);
@@ -273,8 +273,46 @@ public sealed class GuildRequestTests : IDisposable
         Assert.Equal(uid, reply.Uid);
         pipe.Session.State.Kamas = 3 * GuildStore.ContributionKamas;
         await Dispatch(pipe.Session, new GuildContributionRequest(-1));
-        await Dispatch(pipe.Session, new GuildContributionRequest(2));
+        await Dispatch(pipe.Session, new GuildContributionRequest(4));
+        await Dispatch(pipe.Session, new GuildContributionRequest(6));
+        await Dispatch(pipe.Session, new GuildContributionRequest(int.MaxValue));
         Assert.Equal(3 * GuildStore.ContributionKamas, pipe.Session.State.Kamas);
         Assert.Equal(0, GuildStore.ContributedBy(leader));
+    }
+
+    /// <summary>
+    /// The contribution window takes as many as are left this week (MAX) and sends them in one request: four of them
+    /// with one made are 40,000 kamas, 40 for the guild, 40 tokens and 400 activity points, as it shows before paying.
+    /// </summary>
+    [Theory]
+    [InlineData(1, 4)]
+    [InlineData(0, 5)]
+    [InlineData(2, 2)]
+    public async Task Several_contributions_at_once_are_all_made(int before, int asked)
+    {
+        long leader = 9_970_100_050 + before;
+        var guild = GuildStore.Create(leader, "Several" + before, 165, 8, 1, 2);
+        GuildActivity.Choose(guild.Id, 1, [], DateTimeOffset.UtcNow);
+        for (int i = 0; i < before; i++) GuildStore.Contribute(leader, guild.Id);
+        await using var pipe = await ClientPipe.OpenAsync(leader, leader, 91700050);
+        pipe.Session.State.Kamas = 10 * GuildStore.ContributionKamas;
+
+        // One more than are left: none is made.
+        await Dispatch(pipe.Session, new GuildContributionRequest(GuildStore.ContributionsPerWeek - before + 1));
+        Assert.Equal(10 * GuildStore.ContributionKamas, pipe.Session.State.Kamas);
+        Assert.Equal(GuildStore.ContributionsPerWeek - before, GuildStore.ContributionsLeft(leader));
+
+        await Dispatch(pipe.Session, new GuildContributionRequest(asked));
+        int left = GuildStore.ContributionsPerWeek - before - asked;
+        Assert.Equal((10 - asked) * GuildStore.ContributionKamas, pipe.Session.State.Kamas);
+        Assert.Equal(left, GuildStore.ContributionsLeft(leader));
+        Assert.Equal((before + asked) * GuildStore.ContributionGuildKamas, GuildStore.ById(guild.Id).GuildKamas);
+        var now = DateTimeOffset.UtcNow;
+        Assert.Equal(asked * GuildActivity.ContributionTokens, GuildActivity.TokensOf(leader, now));
+        Assert.Equal(asked * GuildActivity.ContributionActivityPoints, GuildActivity.Of(guild.Id, now).Points);
+        GuildContributionResultEvent? told = null;
+        for (int i = 0; i < 32 && told == null; i++)
+            told = Codec.Decode(await Jondo.Protocol.NetworkMessage.ReadFrameAsync(pipe.FromServer).WaitAsync(TimeSpan.FromSeconds(5))).Content as GuildContributionResultEvent;
+        Assert.Equal(new GuildContributionResultEvent(asked * (long)GuildStore.ContributionKamas, left), told);
     }
 }

@@ -1350,7 +1350,8 @@ namespace Jondo.Unity.Server.Handlers
         /// week at most, and with them ten tokens for him and a hundred activity points for the guild
         /// (<see cref="GuildActivity"/>). It is answered with the contribution made, the guild's
         /// kamas and the character's. The tokens are items in his bag (32441), told as the capture
-        /// «contribuir» tells them: ivj, lqn 21, then the week (jex).
+        /// «contribuir» tells them: ivj, lqn 21, then the week (jex). The window asks for several at once (MIN,
+        /// less, more, MAX), up to those left this week: all of them are made, or none.
         /// </summary>
         /// <remarks>
         /// Only with a tier chosen, as the client has it: without one its button says to choose a
@@ -1358,22 +1359,24 @@ namespace Jondo.Unity.Server.Handlers
         /// </remarks>
         public static async Task ContributeAsync(GameSession session, Game.GuildContributionRequest request)
         {
-            // The old empty request and an explicit single unit both buy one. Never partially charge a batch.
-            if (request.ContributionCount is not (0 or 1)) return;
+            // An empty request is for one. Never partially charge a batch.
+            int count = request.ContributionCount == 0 ? 1 : request.ContributionCount;
+            if (count is < 1 or > GuildStore.ContributionsPerWeek) return;
+            long kamas = count * (long)GuildStore.ContributionKamas;
             long who = session.CharacterId;
             var guild = who == 0 ? null : GuildStore.GuildOf(who);
             if (guild == null) return;
-            if (session.State.Kamas < GuildStore.ContributionKamas) return;
+            if (session.State.Kamas < kamas) return;
             var now = DateTimeOffset.UtcNow;
             if (!GuildActivity.Of(guild.Id, now).HasActivity) return;
 
-            int left = GuildStore.Contribute(who, guild.Id);
-            if (left < 0) return;   // he had none left this week
+            int left = GuildStore.Contribute(who, guild.Id, count);
+            if (left < 0) return;   // he had not so many left this week
 
-            session.State.Kamas -= GuildStore.ContributionKamas;
+            session.State.Kamas -= kamas;
             DatabaseManager.SaveCharacter(session.State);
-            var credited = GuildActivity.Credit(guild, who, GuildActivity.ContributionTokens,
-                                                GuildActivity.ContributionActivityPoints, now);
+            var credited = GuildActivity.Credit(guild, who, count * GuildActivity.ContributionTokens,
+                                                count * GuildActivity.ContributionActivityPoints, now);
 
             // The capture's order: ivf, jgz, ivj, lqn, jex, jia, iun, (khd), jle.
             await session.SendAsync(new Game.KamasUpdateEvent(session.State.Kamas));
@@ -1387,7 +1390,7 @@ namespace Jondo.Unity.Server.Handlers
             await GuildMissionWatcher.TellTheWeekAsync(guild, now);
             await session.SendAsync(new Game.GuildKamasUpdatedEvent(GuildStore.GuildOf(who).GuildKamas));
             if (credited.Tokens > 0) await InventoryMessages.WeighAsync(session);
-            await session.SendAsync(new Game.GuildContributionResultEvent(GuildStore.ContributionKamas, left));
+            await session.SendAsync(new Game.GuildContributionResultEvent(kamas, left));
             await session.SendAsync(new Jondo.Unity.Protocol.Game.GuildContributionLeftEvent(left));
 
             // A milestone reached moves the guild's experience, and maybe its level: everybody's header.

@@ -1102,23 +1102,31 @@ namespace Jondo.Unity.Server.Managers
         }
 
         /// <summary>
-        /// Records a contribution and adds its kamas to the guild. Returns how many the character
-        /// has left this week, or minus one if he had none left.
+        /// Records so many contributions and adds their kamas to the guild. Returns how many the character
+        /// has left this week, or minus one, and nothing recorded, if he had not so many.
         /// </summary>
-        public static int Contribute(long characterId, long guildId)
+        public static int Contribute(long characterId, long guildId, int count = 1)
         {
-            if (ContributionsLeft(characterId) <= 0) return -1;
+            if (count is < 1 or > ContributionsPerWeek) return -1;
             using var conexion = Open();
+            using var all = conexion.BeginTransaction();
             var apunta = conexion.CreateCommand();
+            apunta.Transaction = all;
             apunta.CommandText = @"
-                INSERT INTO GuildContributions (CharacterId, Week, Done) VALUES ($c, $w, 1)
-                ON CONFLICT (CharacterId, Week) DO UPDATE SET Done = Done + 1;
-                UPDATE Guilds SET GuildKamas = GuildKamas + $k WHERE Id = $g;";
+                INSERT INTO GuildContributions (CharacterId, Week, Done) VALUES ($c, $w, $n)
+                ON CONFLICT (CharacterId, Week) DO UPDATE SET Done = Done + $n WHERE Done + $n <= $most;";
             apunta.Parameters.AddWithValue("$c", characterId);
             apunta.Parameters.AddWithValue("$w", WeekOf(DateTimeOffset.UtcNow));
-            apunta.Parameters.AddWithValue("$k", ContributionGuildKamas);
-            apunta.Parameters.AddWithValue("$g", guildId);
-            apunta.ExecuteNonQuery();
+            apunta.Parameters.AddWithValue("$n", count);
+            apunta.Parameters.AddWithValue("$most", ContributionsPerWeek);
+            if (apunta.ExecuteNonQuery() == 0) return -1;
+            var suma = conexion.CreateCommand();
+            suma.Transaction = all;
+            suma.CommandText = "UPDATE Guilds SET GuildKamas = GuildKamas + $k WHERE Id = $g;";
+            suma.Parameters.AddWithValue("$k", count * ContributionGuildKamas);
+            suma.Parameters.AddWithValue("$g", guildId);
+            suma.ExecuteNonQuery();
+            all.Commit();
             return ContributionsLeft(characterId);
         }
 

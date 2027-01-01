@@ -124,6 +124,16 @@ namespace Jondo.Unity.Tests.Quests
             Assert.Equal(1, Equipment.HowMany(session, jewels));
             await FromAsync(azra, bank, 28657, 28656);
             Assert.Equal(2, Equipment.HowMany(session, jewels));
+
+            // The treasurer is shown the three, and adds her box of pearls and no more jewels.
+            const int nicole = 3280, pearls = 17943;
+            await Equipment.GiveAsync(session, jewels, 1);
+            InHand(session, 1738, 11052);
+            await TalkAsync(session, nicole, 170133512);
+            await SayAsync(session, 28672);
+            await SayAsync(session, 28671);
+            Assert.Equal(3, Equipment.HowMany(session, jewels));
+            Assert.Equal(1, Equipment.HowMany(session, pearls));
         });
 
         [Fact]
