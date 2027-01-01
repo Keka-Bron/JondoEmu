@@ -83,7 +83,6 @@ public sealed partial class BattleHandler(
         ILookup<int, Protector> byPlace = territories.All.ToLookup(each => each.Protector.Zone, each => each.Protector);
         IReadOnlyList<BattleTerritory> all = BattleTerritory.All(folder);
         _worlds = [.. all.SelectMany(each => each.Fields).Select(field => field.World)];
-        fields.IsApart = place => _worlds.Contains(place.World);
         foreach (long world in elements.Worlds())
             foreach (WorldElement entrance in elements.Of(world).Values.Where(each => each.Kind == ElementKind.BattleEntrance))
                 if (territories.At(new Place(world, entrance.X, entrance.Y, entrance.Altitude)) is { } protector)

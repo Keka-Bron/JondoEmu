@@ -751,6 +751,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         };
         _battles.UseClient(folder, territories, _walks.Maps, fields);
         _callings.UseClient(folder, _content, fields);
+        OpenFair(_walks.Maps!, fields);
         _openOfferings.UseClient(folder);
         _challenges.UseClient(folder, _content, territories, fields);
         _ecosystems.UseClient(territories, fields);

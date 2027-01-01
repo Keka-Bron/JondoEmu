@@ -10,7 +10,8 @@ namespace Jondo.Wakfu.Server.Crafts;
 public sealed class GrowingResource(Resource kind, Place place, int step)
 {
     public Resource Kind { get; } = kind;
-    public Place Place { get; } = place;
+    /// <summary>Its cell, in the copy of the world that it is in.</summary>
+    public Place Place { get; internal set; } = place;
     public int Step
     {
         get;
@@ -190,7 +191,7 @@ public sealed class ResourceFields : IAsyncDisposable
 
     /// <summary>The ores and the fish that each kind of ground is for.</summary>
     private readonly ILookup<int, Resource> _spots;
-    /// <summary>By world, and by whose it is when it is of somebody: every other copy of a world has the same.</summary>
+    /// <summary>By world and by copy of it: what a party gets in its dungeon is still there in that of another.</summary>
     private readonly Dictionary<(long World, long Copy), Dictionary<(int X, int Y), GrowingResource>> _worlds = [];
     private readonly TimeProvider _clock;
     private readonly Population _population;
@@ -418,10 +419,40 @@ public sealed class ResourceFields : IAsyncDisposable
         await TellAsync([resource]);
     }
 
-    private (long World, long Copy) KeyOf(Place place) => (place.World, IsApart(place) ? place.Copy : Math.Min(place.Copy, 0));
+    private static (long World, long Copy) KeyOf(Place place) => (place.World, place.Copy);
 
-    /// <summary>Whether what grows in a copy of a world is of that copy alone.</summary>
-    public Func<Place, bool> IsApart { get; set; } = _ => false;
+    /// <summary>Ours: how long what grows in the copy of a party stays as it has left it, once nobody is there.</summary>
+    internal static readonly TimeSpan Unvisited = TimeSpan.FromHours(1);
+
+    /// <summary>When somebody was last in each of those copies.</summary>
+    private readonly Dictionary<(long World, long Copy), DateTimeOffset> _visited = [];
+
+    /// <summary>Lets go of the copies of the parties that nobody has come back to: there is a new one each time.</summary>
+    private void LeaveEmpty(DateTimeOffset now)
+    {
+        HashSet<(long, long)> there = [.. _population.Everybody().Select(each => each.Character?.Place).OfType<Place>().Where(each => each.Copy > 0).Select(KeyOf)];
+        foreach ((long World, long Copy) copy in _worlds.Keys.Where(each => each.Copy > 0).ToList())
+            if (there.Contains(copy) || !_visited.TryGetValue(copy, out DateTimeOffset last))
+                _visited[copy] = now;
+            else if (now - last > Unvisited)
+            {
+                _worlds.Remove(copy);
+                _visited.Remove(copy);
+            }
+    }
+
+    /// <summary>Whether what grows in a world is in every cell of its soil.</summary>
+    public Func<long, bool> IsFull { get; set; } = _ => false;
+
+    /// <summary>What grows in a copy of a world is as at the beginning for whoever goes into it next.</summary>
+    public void Forget(long world, long copy)
+    {
+        lock (_gate)
+        {
+            _worlds.Remove((world, copy));
+            _visited.Remove((world, copy));
+        }
+    }
 
     /// <summary>Has what somebody owns kept, as it is now.</summary>
     private void Tell(Place place)
@@ -453,7 +484,14 @@ public sealed class ResourceFields : IAsyncDisposable
         foreach (Territory land in _lands[world])        // also those with no protector, such as the mines
             FillSpots(field, kept, land);
         FillUnmarked(field, kept, world);
-        FillLand(field, kept, world);
+        FillLand(field, kept, world, place.Copy);
+        if (place.Copy > 0)                              // of a party, and made anew for it: nothing of it is written down
+        {
+            foreach (GrowingResource each in field.Values)
+                each.Place = each.Place with { Copy = place.Copy };
+            return field;
+        }
+
         // As the players have left it: first what they have taken, and over it what they have sown.
         foreach (KeptGrowth each in (Ground?.Of(world) ?? []).OrderBy(each => each.Sown))
         {
@@ -512,7 +550,7 @@ public sealed class ResourceFields : IAsyncDisposable
     }
 
     /// <summary>The trees, crops and plants of a world as it is made.</summary>
-    private void FillLand(Dictionary<(int, int), GrowingResource> field, HashSet<(int, int)> kept, long world)
+    private void FillLand(Dictionary<(int, int), GrowingResource> field, HashSet<(int, int)> kept, long world, long copy)
     {
         Dictionary<int, Protector> keepers = _territories.KeptIn(world).ToDictionary(each => each.Land.Id, each => each.Protector);
         foreach (Territory land in _lands[world])        // those with no protector too: the client says what is in each
@@ -524,9 +562,9 @@ public sealed class ResourceFields : IAsyncDisposable
             {
                 Resource[] kinds = [.. sort];
                 Wanted? asked = protector?.Resources.Select(each => (Wanted?)each).FirstOrDefault(each => each!.Value.Family == (int)sort.Key);
-                int count = asked is { } wanted ? (wanted.Fewest + wanted.Most) / 2 : land.Amounts.GetValueOrDefault((int)sort.Key) is { Most: > 0 } own ? (own.Fewest + own.Most) / 2 : Untold;
+                int count = IsFull(world) ? cells.Sum(soil => soil.Count()) * kinds.Length : asked is { } wanted ? (wanted.Fewest + wanted.Most) / 2 : land.Amounts.GetValueOrDefault((int)sort.Key) is { Most: > 0 } own ? (own.Fewest + own.Most) / 2 : Untold;
                 foreach (Resource kind in kinds)
-                    if (Plant(field, kept, [.. cells.Where(soil => Grows(kind, soil.Key)).SelectMany(soil => soil)], luck, kind, Math.Max(1, count / kinds.Length)) is { Count: > 0 } wild && wild[0].Wild)
+                    if (Plant(field, kept, [.. cells.Where(soil => Grows(kind, soil.Key)).SelectMany(soil => soil)], luck, kind, Math.Max(1, count / kinds.Length)) is { Count: > 0 } wild && wild[0].Wild && copy == 0 && !IsFull(world))
                         _stocks.Add(new Stock(land, kind, wild));
             }
         }
@@ -686,6 +724,7 @@ public sealed class ResourceFields : IAsyncDisposable
                 DateTimeOffset now = _clock.GetUtcNow();
                 lock (_gate)
                 {
+                    LeaveEmpty(now);
                     foreach (GrowingResource resource in _worlds.Values.SelectMany(field => field.Values))
                     {
                         if (resource.Taker is not null || resource.GrowsAt > now)
