@@ -199,7 +199,22 @@ $rows = foreach ($q in $catalogue) {
         '^goal ' { 'Objective'; break }
         default { if ($r.How -eq 'Skipped') { ($r.Skipped[0] -split ':')[0] } elseif ($r.How -eq 'Failed') { 'Other failure' } else { '' } }
     }
-    [pscustomobject]@{Id=$q.Id; Category=$q.Category; Level=$q.Level; Assisted=$r.How; Protocol=$strict.Contains($q.Id); Scenes=$r.Scenes.Count; Dialogs=$r.Dialogs.Count; CompletionReceived=($r.Completions -contains $q.Id); Reason=$why; Milliseconds=$r.Took}
+    # These are overlapping observations from the replay log, never a proof of unassisted play.
+    $credited = foreach ($note in $r.Notes) {
+        if ($note -match '^quest (\d+) was taken for done$') { [int]$Matches[1] }
+    }
+    $creditedGoals = foreach ($note in $r.Notes) {
+        if ($note -match '^goal (\d+) of another quest was taken for done$') { [int]$Matches[1] }
+    }
+    $boosts = foreach ($note in $r.Notes) {
+        if ($note -match '^level (\d+) to win a fight$') { [int]$Matches[1] }
+    }
+    $adjusted = foreach ($note in $r.Notes) {
+        if ($note -match '^goal (\d+): some of the .* beaten, the others counted$') { [int]$Matches[1] }
+    }
+    [pscustomobject]@{Id=$q.Id; Category=$q.Category; Level=$q.Level; Assisted=$r.How; Protocol=$strict.Contains($q.Id); Scenes=$r.Scenes.Count; Dialogs=$r.Dialogs.Count; CompletionReceived=($r.Completions -contains $q.Id); Reason=$why; Milliseconds=$r.Took
+        CreditedQuests=($credited -join ','); CreditedGoals=($creditedGoals -join ','); FightBoostLevels=($boosts -join ','); AdjustedKillGoals=($adjusted -join ',')
+    }
 }
 $rooms = @(Get-Content -LiteralPath "$folder/rooms.ndjson" | ForEach-Object { ConvertFrom-Json -InputObject $_ })
 $cases = @($rooms | Where-Object { $_.data.status -in 'deployed','review' })
@@ -239,6 +254,10 @@ $summary = [ordered]@{
     AssistedWithScenes=@($rows | Where-Object Scenes -gt 0).Count
     AssistedWithDialogs=@($rows | Where-Object Dialogs -gt 0).Count
     AssistedOkWithCompletion=@($rows | Where-Object { $_.Assisted -eq 'Ok' -and $_.CompletionReceived }).Count
+    AssistedOkWithCreditedQuests=@($rows | Where-Object { $_.Assisted -eq 'Ok' -and $_.CreditedQuests }).Count
+    AssistedOkWithCreditedGoals=@($rows | Where-Object { $_.Assisted -eq 'Ok' -and $_.CreditedGoals }).Count
+    AssistedOkWithFightBoosts=@($rows | Where-Object { $_.Assisted -eq 'Ok' -and $_.FightBoostLevels }).Count
+    AssistedOkWithAdjustedKills=@($rows | Where-Object { $_.Assisted -eq 'Ok' -and $_.AdjustedKillGoals }).Count
     AssistedOk=@($rows | Where-Object Assisted -eq 'Ok').Count
     AssistedSkipped=@($rows | Where-Object Assisted -eq 'Skipped').Count
     AssistedFailed=@($rows | Where-Object Assisted -eq 'Failed').Count
