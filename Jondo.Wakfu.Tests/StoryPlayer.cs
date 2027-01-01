@@ -1169,14 +1169,15 @@ internal sealed partial class StoryPlayer : IDisposable
                 return true;
         }
 
-        if ((how.Quest != 0 ? how.Quest : how.AnyQuest.FirstOrDefault()) is not 0 and var ended && _book.Quests.Quests.GetValueOrDefault(ended) is { } other)
-        {
-            _notes.Add($"quest {other.Id} was taken for done");
-            await EndAsync(other);
-            if (done())
-                return true;
-            Try($"ending quest {other.Id} did not do it");
-        }
+        foreach (int ended in how.Quest != 0 ? [how.Quest] : how.AllQuests.Count > 0 ? how.AllQuests : how.AnyQuest.Take(1).ToArray())
+            if (_book.Quests.Quests.GetValueOrDefault(ended) is { } other)
+            {
+                _notes.Add($"quest {other.Id} was taken for done");
+                await EndAsync(other);
+                if (done())
+                    return true;
+                Try($"ending quest {other.Id} did not do it");
+            }
 
         if (how.Make.Count > 0 && await CraftAsync(how, depth, done))
             return true;

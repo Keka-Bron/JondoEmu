@@ -453,8 +453,7 @@ public sealed class ResourceFields : IAsyncDisposable
         foreach (Territory land in _lands[world])        // also those with no protector, such as the mines
             FillSpots(field, kept, land);
         FillUnmarked(field, kept, world);
-        if (_territories.Worlds.Contains(world))
-            FillLand(field, kept, world);
+        FillLand(field, kept, world);
         // As the players have left it: first what they have taken, and over it what they have sown.
         foreach (KeptGrowth each in (Ground?.Of(world) ?? []).OrderBy(each => each.Sown))
         {
@@ -515,15 +514,16 @@ public sealed class ResourceFields : IAsyncDisposable
     /// <summary>The trees, crops and plants of a world as it is made.</summary>
     private void FillLand(Dictionary<(int, int), GrowingResource> field, HashSet<(int, int)> kept, long world)
     {
-        foreach (var (protector, _) in _territories.Of(world))
+        Dictionary<int, Protector> keepers = _territories.KeptIn(world).ToDictionary(each => each.Land.Id, each => each.Protector);
+        foreach (Territory land in _lands[world])        // those with no protector too: the client says what is in each
         {
-            Territory land = _territories.LandOf(protector);
-            var luck = new Random(protector.Id);         // the same places every time
+            Protector? protector = keepers.GetValueOrDefault(land.Id);
+            var luck = new Random(protector?.Id ?? land.Id);         // the same places every time
             ILookup<int, Place> cells = CellsOf(land).ToLookup(each => each.Soil, each => each.Cell);
             foreach (IGrouping<ResourceKind, Resource> sort in land.Resources.Select(id => _all.GetValueOrDefault(id)).OfType<Resource>().Where(each => each.Family == 0 && !HasSpots(each)).GroupBy(each => each.Kind))
             {
                 Resource[] kinds = [.. sort];
-                Wanted? asked = protector.Resources.Select(each => (Wanted?)each).FirstOrDefault(each => each!.Value.Family == (int)sort.Key);
+                Wanted? asked = protector?.Resources.Select(each => (Wanted?)each).FirstOrDefault(each => each!.Value.Family == (int)sort.Key);
                 int count = asked is { } wanted ? (wanted.Fewest + wanted.Most) / 2 : land.Amounts.GetValueOrDefault((int)sort.Key) is { Most: > 0 } own ? (own.Fewest + own.Most) / 2 : Untold;
                 foreach (Resource kind in kinds)
                     if (Plant(field, kept, [.. cells.Where(soil => Grows(kind, soil.Key)).SelectMany(soil => soil)], luck, kind, Math.Max(1, count / kinds.Length)) is { Count: > 0 } wild && wild[0].Wild)

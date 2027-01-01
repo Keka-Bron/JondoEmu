@@ -400,4 +400,17 @@ public sealed class GrowthTests
         await PassAsync(fields, TimeSpan.FromSeconds(95));
         Assert.NotEqual(Resource.Taken, wild.Step);
     }
+
+    /// <summary>Kwismas Island has no families of its own, nor has the Trool Fair, which has not even a protector; but the client says that there are walls of snow in one and veins of balloons in the other.</summary>
+    [Theory]
+    [InlineData(472, 465)]
+    [InlineData(337, 410)]
+    public async Task What_grows_in_a_land_grows_there_whether_monsters_live_in_it_or_not(long world, int resource)
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        Assert.Contains(Territory.All(folder), land => land.World == world && land.Resources.Contains(resource) && land.Families.Count == 0);
+        await using ResourceFields fields = FieldsOf(folder, new Population());
+        Assert.Contains(fields.In(world), each => each.Kind.Id == resource && each.Step != Resource.Taken);
+    }
 }

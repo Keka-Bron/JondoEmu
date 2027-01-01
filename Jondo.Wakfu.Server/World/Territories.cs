@@ -69,6 +69,9 @@ public sealed class Territories
     /// <summary>Each of those that look after some land, with it: the ones of <see cref="All"/> and of <see cref="Keepers"/>.</summary>
     public IEnumerable<(Territory Land, Protector Protector)> Kept => _byWorld.Concat(_held).SelectMany(world => world).DistinctBy(each => each.Protector.Id);
 
+    /// <summary>Every land of a world that somebody looks after, whether anything lives in it or not.</summary>
+    public IEnumerable<(Territory Land, Protector Protector)> KeptIn(long world) => _byWorld[world].Concat(_held[world]).DistinctBy(each => each.Land.Id);
+
     /// <summary>Who looks after the ground that somebody stands on, whether it wants monsters or not; null when nobody does.</summary>
     public Protector? KeeperAt(Place place) => place.Copy != 0 ? null
         : At(place) ?? _held[place.World].FirstOrDefault(each => each.Land.Has(place)).Protector;

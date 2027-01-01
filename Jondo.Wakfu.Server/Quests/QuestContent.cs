@@ -89,6 +89,9 @@ public sealed record GoalContent
     /// <summary>Having finished any of these.</summary>
     public IReadOnlyList<int> AnyQuest { get; init; } = [];
 
+    /// <summary>Or having ended all of these, in whatever order.</summary>
+    public IReadOnlyList<int> AllQuests { get; init; } = [];
+
     /// <summary>Making one thing out of many of these, or doing one of these things for others to see.</summary>
     public IReadOnlyList<int> Merge { get; init; } = [];
     public IReadOnlyList<int> Emote { get; init; } = [];
@@ -139,6 +142,12 @@ public sealed record QuestContent(
     /// <summary>Materials for a shared hand-in, granted once to the character accepting the quest.</summary>
     public IReadOnlyDictionary<int, Dictionary<int, int>> Supplies { get; init; } = new Dictionary<int, Dictionary<int, int>>();
 
+    /// <summary>
+    /// The quests that nobody gives and whose own words call somebody from afar: they come to whoever may have them, wherever it is. Mostly those of an event, for as long
+    /// as their condition says that it lasts.
+    /// </summary>
+    public IReadOnlyList<int> Calls { get; init; } = [];
+
     /// <summary>What moves each count that no goal of ours moves by itself.</summary>
     public IReadOnlyDictionary<string, CounterContent> Counters { get; init; } = new Dictionary<string, CounterContent>();
 
@@ -164,7 +173,7 @@ public sealed record QuestContent(
                 Goals = Over(all.Goals, story.Goals), Starts = Over(all.Starts, story.Starts), Ends = Over(all.Ends, story.Ends), Counters = Over(all.Counters, story.Counters),
                 Supplies = Over(all.Supplies, story.Supplies),
                 Scenes = Over(all.Scenes, story.Scenes), Drops = Over(all.Drops, story.Drops),
-                DropLimits = Over(all.DropLimits, story.DropLimits),
+                DropLimits = Over(all.DropLimits, story.DropLimits), Calls = [.. all.Calls, .. story.Calls],
             };
         return all;
 
