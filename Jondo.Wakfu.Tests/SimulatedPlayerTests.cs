@@ -498,7 +498,8 @@ public sealed class SimulatedPlayerTests : IAsyncLifetime
     public async Task It_gets_ready_when_a_person_can_see_it_and_fights_back(FightKind kind)
     {
         const double least = 1.5;
-        _server.Bots.Pace = Hurried with { Idling = Within(5, 6), Placing = Within(least, least + 0.3) };
+        // It stays where it is: on a slow machine it had walked too far away for a fight by the time it was asked.
+        _server.Bots.Pace = Hurried with { Idling = Within(180, 181), Placing = Within(least, least + 0.3) };
         if (!Start())
             return;
         _server.Parts.Fights.MayAttack = (_, _) => true;
