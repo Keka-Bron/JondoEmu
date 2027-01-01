@@ -32,7 +32,15 @@ public sealed class WorldMaps(string clientFolder)
     /// <summary>The ground of the worlds that their owners make; null for those of the client's maps.</summary>
     public Func<long, int, int, IEnumerable<Ground>?> Made { get; set; } = (_, _, _) => null;
 
-    public bool Exists(long world) => File.Exists(ArchiveOf(world));
+    /// <summary>The worlds that the client can enter; null where its folder has no list of them.</summary>
+    private readonly Lazy<IReadOnlyDictionary<long, Data.ListedWorld>?> _listed = new(() => File.Exists(Path.Combine(clientFolder, "contents", "maps", "data.jar"))
+        ? Data.Territory.Listed(clientFolder) : null);
+
+    /// <summary>Whether players can be in a world: the client has its maps and, in its list, the world itself.</summary>
+    public bool Exists(long world) => File.Exists(ArchiveOf(world)) && _listed.Value?.ContainsKey(world) != false;
+
+    /// <summary>Whether a world is a field of the battles: the client stays black in it when it has been told of no battle there.</summary>
+    public bool IsField(long world) => _listed.Value?.GetValueOrDefault(world)?.IsField == true;
 
     /// <summary>Every floor of a cell; none where the world has nothing.</summary>
     public IEnumerable<Ground> At(long world, int x, int y) =>

@@ -220,12 +220,18 @@ public sealed class StaffCommands(WorldEntry worlds, WalkHandler walks, ItemHand
         if (!words.Skip(1).All(word => int.TryParse(word, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out _))
             || await Task.Run(() => PlaceOf([.. words.Skip(1).Select(int.Parse)])) is not { } place)
         {
-            await SayAsync(client, Texts.NoGround(client.Language));
+            await SayAsync(client, walks.Maps?.Exists(numbers[0]) == false ? Texts.NoWorld(client.Language) : Texts.NoGround(client.Language));
             return true;
         }
 
         if (place.World == character.Place.World)
             place = place with { Copy = character.Place.Copy };
+        else if (walks.Maps?.IsField(place.World) == true)
+        {
+            await SayAsync(client, Texts.OnlyInBattle(client.Language));
+            return true;
+        }
+
         log($"staff: character {character.Id} goes to {place}");
         await worlds.TravelAsync(client, place);
         return true;

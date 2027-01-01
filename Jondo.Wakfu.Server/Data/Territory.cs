@@ -2,6 +2,9 @@ using System.IO.Compression;
 
 namespace Jondo.Wakfu.Server.Data;
 
+/// <summary>A world of the client's list: its territories, and whether it is a field of the battles, which the client only opens once it knows of the battle there.</summary>
+public sealed record ListedWorld(IReadOnlyList<Territory> Lands, bool IsField);
+
 /// <summary>A piece of a world with its own life: which squares of the map are of it, and what lives and grows there.</summary>
 /// <param name="Id">Its number, which is also that of its name.</param>
 public sealed record Territory(int Id, long World, int MinLevel, int MaxLevel)
@@ -19,7 +22,13 @@ public sealed record Territory(int Id, long World, int MinLevel, int MaxLevel)
     public IReadOnlyDictionary<int, (int Fewest, int Most)> Amounts { get; init; } = new Dictionary<int, (int, int)>();
 
     /// <summary>All of them, from the client's list of worlds (<c>contents/maps/data.jar</c>, <c>worlds.lib</c>).</summary>
-    public static IReadOnlyList<Territory> All(string clientFolder)
+    public static IReadOnlyList<Territory> All(string clientFolder) => [.. Listed(clientFolder).SelectMany(world => world.Value.Lands)];
+
+    /// <summary>
+    /// The worlds of that list, each with its territories, also those that have none. The client has the maps of over two hundred more, from
+    /// older versions of the game, but it cannot enter a world that is not in the list: it stays black for good.
+    /// </summary>
+    public static IReadOnlyDictionary<long, ListedWorld> Listed(string clientFolder)
     {
         string file = Path.Combine(clientFolder, "contents", "maps", "data.jar");
         using ZipArchive archive = ZipFile.OpenRead(file);
@@ -28,19 +37,24 @@ public sealed record Territory(int Id, long World, int MinLevel, int MaxLevel)
         packed.CopyTo(bytes);
         bytes.Position = 0;
         using var reader = new BinaryReader(bytes);
-        List<Territory> all = [];
+        Dictionary<long, ListedWorld> all = [];
         for (int left = reader.ReadInt16(); left > 0; left--)
-            all.AddRange(ReadWorld(reader));
+        {
+            (long world, ListedWorld own) = ReadWorld(reader);
+            all[world] = own;
+        }
         return all;
     }
 
-    private static IEnumerable<Territory> ReadWorld(BinaryReader reader)
+    private static (long World, ListedWorld Own) ReadWorld(BinaryReader reader)
     {
         long world = reader.ReadInt64();
         Skip(reader, 8 + 4 + 4 + 4);                     // the world around it and its colours
         Skip(reader, reader.ReadSByte() * (2 + 1 + 3 * 4));
-        const int marks = 1 + 10 + 1 + 4 + 1 + 1 + 2;
-        Skip(reader, marks);
+        const int before = 3, after = 7 + 1 + 4 + 1 + 1 + 2;
+        Skip(reader, before);
+        bool isField = reader.ReadByte() != 0;
+        Skip(reader, after);
         List<Territory> own = [.. Many(reader.ReadByte(), () =>
         {
             int id = reader.ReadInt32();
@@ -65,7 +79,7 @@ public sealed record Territory(int Id, long World, int MinLevel, int MaxLevel)
             });
             return (id, Amounts: amounts.GroupBy(each => each.Kind).ToDictionary(same => same.Key, same => same.First().Item2), Resources: parts.SelectMany(part => part.Resources).Distinct().ToArray(), Families: parts.SelectMany(part => part.Families).Distinct().ToArray());
         }).ToDictionary(each => each.id);
-        return own.Select(each => lives.TryGetValue(each.Id, out var life) ? each with { Resources = life.Resources, Families = life.Families, Amounts = life.Amounts } : each);
+        return (world, new ListedWorld([.. own.Select(each => lives.TryGetValue(each.Id, out var life) ? each with { Resources = life.Resources, Families = life.Families, Amounts = life.Amounts } : each)], isField));
     }
 
     private static void Skip(BinaryReader reader, int count) => reader.BaseStream.Position += count;

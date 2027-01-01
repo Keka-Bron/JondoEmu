@@ -67,7 +67,7 @@ public sealed class TransportTests : IAsyncLifetime
         };
 
         HashSet<long> shut = [];
-        foreach (long world in elements.Worlds())
+        foreach (long world in elements.Worlds().Where(maps.Exists))
         {
             WorldElement[] here = [.. elements.Of(world).Values.Where(Scenery.IsShown)];
             foreach (WorldElement each in here)
@@ -86,6 +86,12 @@ public sealed class TransportTests : IAsyncLifetime
                     case ElementKind.Teleporter when int.TryParse(each.Parameter, out int id) && teleporters.TryGetValue(id, out Teleporter? teleporter):
                         foreach (TeleporterExit exit in teleporter.Exits)
                         {
+                            if (!maps.Exists(exit.World))
+                            {
+                                shut.Add(exit.World);        // the client does not open it
+                                continue;
+                            }
+
                             Arrives($"teleporter {id} of {world}", exit.World, exit.X, exit.Y, (short)exit.Altitude);
                             if (exit.World != world && !elements.Of(exit.World).Values.Any(element => LeadsOut(element, exit.World)))
                                 shut.Add(exit.World);

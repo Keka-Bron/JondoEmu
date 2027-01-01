@@ -216,6 +216,16 @@ internal static class Texts
         "There is nowhere to stand there.", "Ahí no hay suelo donde ponerse.", "Il n'y a pas de sol à cet endroit.", "Não há chão nesse lugar.",
         "Там негде встать.");
 
+    public static string NoWorld(string language) => In(language,
+        "The game no longer opens that world: it is from an older version.", "El juego ya no abre ese mundo: es de una versión anterior.",
+        "Le jeu n'ouvre plus ce monde : il vient d'une ancienne version.", "O jogo já não abre esse mundo: é de uma versão anterior.",
+        "Игра больше не открывает этот мир: он остался от старой версии.");
+
+    public static string OnlyInBattle(string language) => In(language,
+        "That is a battlefield: one only goes in through a battle.", "Eso es un campo de batalla: solo se entra con una batalla.",
+        "C'est un champ de bataille : on n'y entre que par une bataille.", "Isso é um campo de batalha: só se entra com uma batalha.",
+        "Это поле битвы: попасть туда можно только во время битвы.");
+
     public static string NoWayBack(string language) => In(language,
         "That place has no way back yet, so it stays closed.", "Ese sitio aún no tiene vuelta, así que sigue cerrado.",
         "Cet endroit n'a pas encore de retour, il reste donc fermé.", "Esse lugar ainda não tem volta, por isso continua fechado.",
