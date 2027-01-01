@@ -26,6 +26,9 @@ namespace Jondo.Unity.Server.Managers
     /// </summary>
     public static class Npcs
     {
+        /// <summary>The bones of somebody who is there and is not seen.</summary>
+        public const long NoFigure = 761;
+
         /// <summary>An NPC placed on a map.</summary>
         public sealed class Spawn
         {

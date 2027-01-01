@@ -46,8 +46,12 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>«+#3 puntos de experiencia»: a food's own experience.</summary>
         public const int FixedExperience = 2820;
 
-        /// <summary>The most a feeding takes (FeedUI.GetMaxFeedItems).</summary>
-        public const int MostPerFeeding = 50;
+        /// <summary>
+        /// The most lines a meal has in the window (FeedUI.GetMaxFeedItems): it counts the foods dropped in it,
+        /// one line for each stack, not their units. How many of each, the window only holds to what
+        /// the character carries and to the experience the pet lacks to be full grown.
+        /// </summary>
+        public const int MostFoodsPerFeeding = 50;
 
         public sealed record Growth(int Action, IReadOnlyList<(int Level, float PerLevel)> Ranges);
 

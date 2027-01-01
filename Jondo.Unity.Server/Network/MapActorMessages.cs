@@ -134,13 +134,12 @@ internal static class MapActorMessages
         // With what hangs from it: the pet at an NPC's feet, the rider on its back.
         if ((variant ?? npc.Variants.FirstOrDefault()) is { Attached.Count: > 0 } whole)
             look = look with { SubEntities = CharacterLookBuilder.Attached(whole) };
-        var offered = Quests.OfferedRightNowBy(npc.NpcId, mapId).ToArray();
-        var doing = Quests.InProgressWith(npc.NpcId, mapId).ToArray();
+        var (offered, doing) = Quests.MarksOver(npc, mapId);
         var template = Npcs.TemplateOf(npc.NpcId);
         // Only template gender 1 is transmitted as female; other values retain
         // the capture's omitted/male default. No quests means absent, not empty.
         return Roleplay(npc.ContextualId, npc.Cell, npc.Orientation, look,
-            new RolePlayActorCaseNpcStaticInformation(new("", doing.Length == 0 && offered.Length == 0 ? null : new(doing, offered),
+            new RolePlayActorCaseNpcStaticInformation(new("", doing.Count == 0 && offered.Count == 0 ? null : new(doing, offered),
                 template?.Gender == 1 ? Gender.Female : Gender.Male, 0, npc.NpcId, [])));
     }
 

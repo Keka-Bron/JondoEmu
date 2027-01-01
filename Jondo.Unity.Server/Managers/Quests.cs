@@ -3047,13 +3047,21 @@ namespace Jondo.Unity.Server.Managers
             var marks = new List<(long Actor, IReadOnlyList<int> Offers, IReadOnlyList<int> InProgress)>(here.Count);
             foreach (var npc in here)
             {
-                var offers = OfferedRightNowBy(npc.NpcId, mapId);
-                var waiting = InProgressWith(npc.NpcId, mapId);
+                var (offers, waiting) = MarksOver(npc, mapId);
                 if (offers.Count > 0 || waiting.Count > 0) marks.Add((npc.ContextualId, offers, waiting));
             }
 
             return QuestMessages.Marks(mapId, marks);
         }
+
+        /// <summary>
+        /// The quests marked over an NPC's head: the ones he offers and the ones waiting on him. Somebody without a
+        /// figure has no head to mark, and the two captures of the tutorial send its voice with no quests both for a
+        /// new character, who has 2545 to take from it, and with 2545 under way. The client waits for the figure
+        /// before it puts a mark on, and a mark left waiting ends up over whoever comes next: the player.
+        /// </summary>
+        internal static (List<int> Offers, List<int> InProgress) MarksOver(Npcs.Spawn npc, long mapId)
+            => npc.Bones == Npcs.NoFigure ? ([], []) : (OfferedRightNowBy(npc.NpcId, mapId), InProgressWith(npc.NpcId, mapId));
 
         /// <summary>
         /// What this NPC can hand over to THIS character right now, conditions included.

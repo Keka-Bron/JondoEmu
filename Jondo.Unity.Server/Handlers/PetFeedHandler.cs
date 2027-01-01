@@ -20,7 +20,8 @@ namespace Jondo.Unity.Server.Handlers
     /// and, for a worn pet that grew, the sheet (kub).
     /// What is refused is let go, as the client refuses it first: a legendary pet («errorOnlyInfuse»),
     /// one at level 100 («errorMaximumExperienceReached»), what is no food («errorResourceIsNotFood»)
-    /// and more than fifty («errorMaximumResourcesCountReached»).
+    /// and more than fifty foods («errorMaximumResourcesCountReached»), which are the lines of the
+    /// window and not the units: one line may be a whole stack.
     /// </remarks>
     public static class PetFeedHandler
     {
@@ -42,7 +43,7 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
 
-            // The foods: his, in the bag, other than the pet, food at all, fifty at most.
+            // The foods: his, in the bag, other than the pet, food at all, fifty of them at most, as many units of each as he likes.
             var foods = new List<(Equipment.Item Item, int Quantity)>();
             double gained = 0;
             foreach (var (uid, quantity) in meals.Where(m => m.ObjectUid != 0 && m.Quantity > 0)
@@ -64,9 +65,9 @@ namespace Jondo.Unity.Server.Handlers
                 gained += worth;
             }
             if (foods.Count == 0) return;
-            if (foods.Sum(f => f.Quantity) > Pets.MostPerFeeding)
+            if (foods.Count > Pets.MostFoodsPerFeeding)
             {
-                Console.WriteLine($"[Pets] {who} offers more than {Pets.MostPerFeeding} foods at once.");
+                Console.WriteLine($"[Pets] {who} offers more than {Pets.MostFoodsPerFeeding} foods at once.");
                 return;
             }
 

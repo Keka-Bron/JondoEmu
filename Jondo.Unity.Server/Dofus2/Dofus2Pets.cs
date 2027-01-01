@@ -88,6 +88,9 @@ internal static class Dofus2Pets
 
     // ----- food -----------------------------------------------------------------------------------------------
 
+    /// <summary>The most units of a food in one meal.</summary>
+    private const int MostPerMeal = 50;
+
     public static bool Eats(int pet, int food) => _food.TryGetValue(pet, out var own)
         && (own.Items.Contains(food) || own.Types.Contains(Dofus2Items.Template(food)?.TypeId ?? -1)
             || (_food.TryGetValue(Everybody, out var common) && common.Items.Contains(food)));
@@ -99,7 +102,7 @@ internal static class Dofus2Pets
             await player.Connection.SendAsync(new ObjectErrorMessage { Reason = RefusedFood });
             return;
         }
-        quantity = Math.Min(Math.Min(quantity, food.Quantity), Pets.MostPerFeeding);
+        quantity = Math.Min(Math.Min(quantity, food.Quantity), MostPerMeal);
         var effects = Shared(pet);
         if (Pets.IsPet(pet.Gid))
         {
