@@ -303,7 +303,7 @@ public sealed class JourneyTests
             foreach (var (page, reply) in steps)
             {
                 if (count > 0) Assert.Equal(page, new WireReader(_wire.Heard.Last(m => m.Name is "DialogOpen" or "DialogStep").Body).Int());
-                if (quest is 1949 or 1978 or 2705 or 2707 or 2709) CheckReceipts(quest, 0);
+                if (quest is 1949 or 1995 or 1978 or 2705 or 2707 or 2709) CheckReceipts(quest, 0);
                 Assert.Contains(dialogs[page].Replies, option => option.Id == reply);
                 await _wire.SayAsync("DialogReplyRequest", 3, new WireWriter().Int(page).Int(reply).ToArray());
                 await SyncAsync();
@@ -939,7 +939,7 @@ public sealed class JourneyTests
         }
     }
 
-    private static int? VisitReward(int quest) => quest switch { 1764 => 18190, 2712 => 19665, 2713 => 19639, 2714 => 19661, _ => null };
+    private static int? VisitReward(int quest) => quest switch { 1764 => 18190, 1995 => 18601, 2712 => 19665, 2713 => 19639, 2714 => 19661, _ => null };
 
     [Theory]
     [InlineData(0)]
@@ -961,7 +961,7 @@ public sealed class JourneyTests
             Assert.Equal(goal, Assert.Single(quest.Goals).Id);
             var reward = Assert.Single(quest.Rewards, r => r.Kind == QuestReward.Experience);
             if (id == 2714) Assert.Contains(quest.Rewards, r => r.Kind == QuestReward.Item && r.Values is [19799, 1]);
-            int kamas = id switch { 1949 => 5000, 1978 => 10000, 1859 => 10000, 2707 or 2714 => 500, _ => 0 };
+            int kamas = id switch { 1949 => 5000, 1978 => 10000, 1995 => 20000, 1859 => 10000, 2707 or 2714 => 500, _ => 0 };
             Assert.Equal(1 + (VisitReward(id) != null ? 1 : 0) + (kamas > 0 ? 1 : 0) + (id == 2714 ? 1 : 0), quest.Rewards.Count);
             if (VisitReward(id) is int item) Assert.Contains(quest.Rewards, r => r.Kind == QuestReward.Item && r.Values is [var kind, 1] && kind == item);
             if (kamas > 0) Assert.Contains(quest.Rewards, r => r.Kind == QuestReward.Kamas && r.Values is [var amount] && amount == kamas);
@@ -986,6 +986,8 @@ public sealed class JourneyTests
                 File.WriteAllText(Path.Combine(directory, $"journey-visit-{id}-{count}.json"), System.Text.Json.JsonSerializer.Serialize(evidence));
             }
         }
+        await Visit(1995, 1994, 4035, 145, 32012181, new Place(858, 2, -4, 0), 3119, 572,
+            (2630, 6320), (2631, 6321), (2633, 6323));
         await using (var home = new Party(folder, new Place(838, 2, -1, 0), 140))
         {
             home.PrepareVisit(count, 1954, 1955);

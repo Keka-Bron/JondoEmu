@@ -56,6 +56,7 @@
     "6458": 0
   },
   "deeds": {
+    "6323": {"when": "IsAchievementRunning(1995)", "goals": [4035]},
     "6344": {"when": "IsAchievementRunning(1989)", "takes": {"18598": 2000}, "goals": [4026]},
     "6349": {"when": "IsAchievementRunning(1989)", "takes": {"18598": 2000}, "goals": [4026]},
     "6351": {"when": "IsAchievementRunning(1989)", "takes": {"18598": 2000}, "goals": [4026]},
@@ -81,7 +82,7 @@
     "4029": {},
     "4030": {"talk": [3106]},
     "4032": {"talk": [3106]},
-    "4035": {"talk": [3119]},
+    "4035": {},
     "4036": {},
     "4056": {}
   }
