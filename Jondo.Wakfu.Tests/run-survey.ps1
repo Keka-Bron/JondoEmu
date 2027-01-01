@@ -63,6 +63,21 @@ if ($ruelTests.Count) {
     }
     if (3971 -notin $catalogue.Id -or !$strict.Add(3971)) { throw 'Unexpected Ruel journey' }
 } elseif (!$ReportOnly) { throw 'Missing Ruel test' }
+$chaos = 'Jondo.Wakfu.Tests.JourneyTests.Chaos_seed_requires_an_active_report_and_pays_each_hero_once'
+$chaosTests = @($results.testName | Where-Object { $_.StartsWith($chaos) })
+if ($chaosTests.Count) {
+    if ($chaosTests.Count -ne 3) { throw 'Incomplete Wikan checks' }
+    foreach ($count in 0,2,3) {
+        $proof = Get-Content -Raw -LiteralPath "$folder/journey-chaos-$count.json" | ConvertFrom-Json
+        if ("Jondo.Wakfu.Tests.JourneyTests.$($proof.Test)" -ne $chaos -or $proof.Level -ne 5 -or
+            $proof.Start.World -ne 527 -or $proof.Start.X -ne 58 -or $proof.Start.Y -ne 15 -or $proof.Start.Altitude -ne 4 -or
+            $proof.Previous -ne 2158 -or $proof.Active -ne $count -or $proof.Characters -ne 3 -or
+            $proof.Npc -ne 3272 -or $proof.Quest -ne 2159 -or $proof.Item -ne 32788 -or $proof.Kamas -ne (250 * $count) -or
+            $proof.ExperiencePerCompletion -ne 577 -or $proof.CompletionCount -ne $count -or
+            $proof.Reconnected -ne $true) { throw 'Invalid Wikan evidence' }
+    }
+    if (2159 -notin $catalogue.Id -or !$strict.Add(2159)) { throw 'Unexpected Wikan journey' }
+} elseif (!$ReportOnly) { throw 'Missing Wikan test' }
 $ullu = 'Jondo.Wakfu.Tests.JourneyTests.Ullu_needs_the_cult_and_all_five_replies'
 $ulluTests = @($results.testName | Where-Object { $_.StartsWith($ullu) })
 if ($ulluTests.Count) {

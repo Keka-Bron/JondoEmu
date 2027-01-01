@@ -148,6 +148,62 @@ public sealed class JourneyTests
             return Assert.Single(targets.Distinct());
         }
 
+        // Saved at the end of 2158, before speaking to Wikan. Other heroes have no quest.
+        public void PrepareChaos(int count)
+        {
+            foreach (long id in _ids.Take(count))
+                _store.Storage.Quests.Save(id, new QuestLog { Finished = { [2158] = 1 }, Started = { [2159] = 1 } });
+        }
+
+        public long Kamas => _store.Storage.Items.Kamas(Login.Length);
+
+        public async Task ReportChaosAsync(int count)
+        {
+            _wire!.Heard.Clear();
+            await TalkAsync(3272, 594);
+            Assert.Equal(2814, new WireReader(_wire.Heard.Last(m => m.Name == "DialogOpen").Body).Int());
+            CheckReward(2159, 32788, 0);
+            await _wire.SayAsync("DialogReplyRequest", 3, new WireWriter().Int(2814).Int(15250).ToArray());
+            await SyncAsync();
+            if (count > 0)
+            {
+                Assert.Equal(7144, new WireReader(_wire.Heard.Last(m => m.Name == "DialogStep").Body).Int());
+                await _wire.SayAsync("DialogReplyRequest", 3, new WireWriter().Int(7144).Int(15251).ToArray());
+                await SyncAsync();
+            }
+            CheckReceipts(2159, count);
+            if (count > 0)
+            {
+                _wire.Heard.Clear();
+                await TalkAsync(3272, 594);
+                await _wire.SayAsync("DialogReplyRequest", 3, new WireWriter().Int(2814).Int(15250).ToArray());
+                await SyncAsync();
+                CheckReceipts(2159, 0);
+            }
+        }
+
+        private void CheckReceipts(int quest, int count)
+        {
+            var paid = _wire!.Heard.Where(m => m.Name == "QuestDone").Select(m =>
+            {
+                var body = new WireReader(m.Body);
+                return (Who: body.Long(), Quest: body.Int());
+            }).Where(p => p.Quest == quest).Select(p => p.Who).Order();
+            Assert.Equal(_ids.Take(count).Order(), paid);
+        }
+
+        public void CheckChaos(int count, long before)
+        {
+            Assert.Equal(before + count * 250, Kamas);
+            foreach (var (index, id) in _ids.Index())
+            {
+                bool completed = index < count;
+                Assert.Equal(completed, _store.Storage.Quests.Of(id).Finished.ContainsKey(2159));
+                Assert.Equal(completed ? 1 : 0, _store.Storage.Items.Of(id).Where(i => i.Kind == 32788).Sum(i => i.Quantity));
+                Assert.Equal(Experience.Of(5) + (completed ? 577 : 0), _store.Of(Login.Length).Single(c => c.Id == id).Experience);
+            }
+        }
+
         public void AfterCult(int count)
         {
             foreach (long id in _ids.Take(count))
@@ -171,12 +227,7 @@ public sealed class JourneyTests
             }
             else
                 Assert.DoesNotContain(_wire.Heard, m => m.Name == "DialogOpen" && new WireReader(m.Body).Int() == 3199);
-            var paid = _wire.Heard.Where(m => m.Name == "QuestDone").Select(m =>
-            {
-                var body = new WireReader(m.Body);
-                return (Who: body.Long(), Quest: body.Int());
-            }).Where(p => p.Quest == 2675).Select(p => p.Who).Order();
-            Assert.Equal(_ids.Take(eligible).Order(), paid);
+            CheckReceipts(2675, eligible);
         }
 
         public void CheckUllu(int level, int eligible)
@@ -605,6 +656,33 @@ public sealed class JourneyTests
                 Start = start, Level = level, Npc = 4573, Quest = quest.Id, Characters = 3,
                 CompletionCount = eligible ? 3 : 0, Reconnected = true };
             File.WriteAllText(Path.Combine(directory, $"journey-ruel-{level}.json"), System.Text.Json.JsonSerializer.Serialize(evidence));
+        }
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public async Task Chaos_seed_requires_an_active_report_and_pays_each_hero_once(int count)
+    {
+        if (MapTests.Client is not { } folder) return;
+        var quest = Quest.All(folder)[2159];
+        Assert.Equal("IsAchievementComplete(2158)", quest.When);
+        Assert.Equal(4278, Assert.Single(quest.Goals).Id);
+        var start = new Place(527, 58, 15, 4);
+        await using var party = new Party(folder, start, 5);
+        party.PrepareChaos(count);
+        await party.ConnectAsync();
+        long before = party.Kamas;
+        await party.ReportChaosAsync(count);
+        await party.ConnectAsync();
+        party.CheckChaos(count, before);
+        if (Environment.GetEnvironmentVariable("JONDO_PLAY_REPORT") is { Length: > 0 } directory)
+        {
+            var evidence = new { Test = nameof(Chaos_seed_requires_an_active_report_and_pays_each_hero_once), Start = start,
+                Level = 5, Previous = 2158, Active = count, Npc = 3272, Quest = quest.Id, Characters = 3,
+                CompletionCount = count, Item = 32788, Kamas = party.Kamas - before, ExperiencePerCompletion = 577, Reconnected = true };
+            File.WriteAllText(Path.Combine(directory, $"journey-chaos-{count}.json"), System.Text.Json.JsonSerializer.Serialize(evidence));
         }
     }
 
