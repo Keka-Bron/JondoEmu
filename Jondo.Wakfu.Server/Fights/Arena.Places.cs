@@ -67,8 +67,11 @@ public sealed partial class Arena
         // In rooms with no authored starts the client darkens the perimeter. Keep the
         // full choice of starting cells on small maps if the interior cannot fit both sides.
         int each = Math.Min(Math.Max(cells, needed), good.Count / 2);
-        if (PreferInteriorStarts && good.Where(c => !IsEdge(c)).ToArray() is var inside && inside.Length >= 2 * each)
+        if (PreferInteriorStarts && good.Where(c => !IsEdge(c)).ToArray() is var inside && inside.Length >= 2 * (CompactStarts ? needed : each))
+        {
             good = inside;
+            each = Math.Min(each, inside.Length / 2);
+        }
         if (_maps is null || each < needed)
         {
             Share(first, second, Math.Max(cells, needed));
@@ -165,6 +168,9 @@ public sealed partial class Arena
     }
 
     internal bool PreferInteriorStarts { get; init; }
+
+    /// <summary>Small story rooms can offer fewer deployment cells to keep both sides off harmful borders.</summary>
+    internal bool CompactStarts { get; init; }
 
     private int? _highest;
 

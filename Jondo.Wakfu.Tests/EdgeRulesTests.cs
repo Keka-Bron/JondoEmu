@@ -39,13 +39,22 @@ public sealed class EdgeRulesTests
         Assert.Equal(3, rooms.Length);
         var challengers = Challengers.From(folder);
         var maps = new WorldMaps(folder);
+        var dungeons = new Dungeons(folder, maps, Monster.All(folder), new WakfuSettings().ContentFolder);
         foreach (var room in rooms)
         {
             var border = challengers.BorderOf(new MonsterGroup(5, room, []));
             Assert.Equal(561, border?.Id);
-            var centre = maps.At(room.World, room.X, room.Y)
-                .Select(g => new Place(room.World, room.X, room.Y, g.Altitude)).First(maps.CanStand);
-            var arena = Arena.Between(centre, maps.Steps(centre).First().Place, maps);
+            var arena = Assert.IsType<Arena>(dungeons.FieldOf(room));
+            Assert.True(arena.Count >= Arena.Least + 3);
+            Assert.All(arena.All, c => Assert.True(room.Monsters.Contains(1816)
+                ? c.Altitude == -11 : c.Altitude == 0 && (c.Y < -2) == (room.Y < -2)));
+            for (int seed = 0; seed < 100; seed++)
+            {
+                Assert.True(arena.Share(arena.Start, arena.Start, 12, 4, new Random(seed)));
+                var starts = arena.All.Where(c => arena.SideOf(c) is not null).ToArray();
+                Assert.True(starts.Length >= 8 && !starts.Any(arena.IsEdge),
+                    $"Room {room.X}: {arena.Count} ground, {arena.All.Count(c => !arena.IsEdge(c))} inside, {starts.Length} starts");
+            }
             var (edge, inside) = arena.EdgeCells.SelectMany(e => arena.Around(e)
                 .Where(c => !arena.IsEdge(c)).Select(c => (e, c))).First();
             var far = arena.All.MaxBy(c => Arena.Distance(c, edge));

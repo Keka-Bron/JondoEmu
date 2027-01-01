@@ -299,9 +299,23 @@ public sealed class Dungeons
     /// <summary>The ground of a fight in a room of a dungeon, the same one every time; null for a group that has none of its own.</summary>
     /// <param name="shut">What else is closed there.</param>
     internal Arena? FieldOf(MonsterArea area, Func<int, int, bool>? shut = null, Func<Cell, bool>? taken = null) =>
-        area.Field is not var (start, x, y) || PlanOf(area.World) is not { } plan ? null
+        area is { World: 312, Ally: 4691 } ? GrandmeowRoom(area, shut, taken)
+            : area.Field is not var (start, x, y) || PlanOf(area.World) is not { } plan ? null
             : area.Placement is { World: 1087 } or { Ground: not null } ? Arena.Of(area.Placement, _maps, (cx, cy) => plan.GatesAt(cx, cy).Any() || shut?.Invoke(cx, cy) == true, taken)
             : new Arena(start, _maps, centre: (x, y), shut: (cx, cy) => plan.GatesAt(cx, cy).Any() || shut?.Invoke(cx, cy) == true, taken: taken) { PreferInteriorStarts = area.Placement is null };
+
+    /// <summary>
+    /// The hall and corridor share a floor across the doorway at Y=-2. The cellar is below both.
+    /// Anchor each fight on its own group even when attacked through the connecting passage.
+    /// </summary>
+    private Arena GrandmeowRoom(MonsterArea area, Func<int, int, bool>? shut, Func<Cell, bool>? taken)
+    {
+        short floor = area.Monsters.Contains(1816) ? (short)-11 : (short)0;
+        var centre = new Place(area.World, area.X, area.Y, floor);
+        return new Arena(centre, _maps, level: true, taken: taken,
+            shut: (x, y) => floor == 0 && (y < -2) != (area.Y < -2) || shut?.Invoke(x, y) == true)
+            { PreferInteriorStarts = true, CompactStarts = true };
+    }
 
     /// <summary>
     /// The ground of the fights of a room, which is always the same: that around the cells of the game where they are known. The client does not say
