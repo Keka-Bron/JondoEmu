@@ -98,6 +98,14 @@ public static class MonsterMind
             PlayBall(fight, self, ball);
             return;
         }
+        // Bilby Queen announces a sector for the next turn. Both spells cost
+        // four AP and set up the other one, so only resolve the opening state.
+        if (self.Who is { Kind: ActorKind.Monster, Breed: 2469 } && self.Summoner is null)
+        {
+            int sector = self.InState(2026) != null ? 3711 : self.InState(2025) != null ? 3670 : 0;
+            if (sector != 0 && self.Castable.FirstOrDefault(s => s.Id == sector) is { } dance)
+                fight.Cast(self, dance, self.Cell);
+        }
         if (self.Who is { Kind: ActorKind.Monster, Breed: 1259 or 4101 } && self.Summoner is null
             && self.Castable.Any(s => s.Id == 5791))
         {
