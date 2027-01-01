@@ -303,7 +303,7 @@ public sealed class JourneyTests
             foreach (var (page, reply) in steps)
             {
                 if (count > 0) Assert.Equal(page, new WireReader(_wire.Heard.Last(m => m.Name is "DialogOpen" or "DialogStep").Body).Int());
-                if (quest is 1949 or 2705 or 2707 or 2709) CheckReceipts(quest, 0);
+                if (quest is 1949 or 1978 or 2705 or 2707 or 2709) CheckReceipts(quest, 0);
                 Assert.Contains(dialogs[page].Replies, option => option.Id == reply);
                 await _wire.SayAsync("DialogReplyRequest", 3, new WireWriter().Int(page).Int(reply).ToArray());
                 await SyncAsync();
@@ -961,7 +961,7 @@ public sealed class JourneyTests
             Assert.Equal(goal, Assert.Single(quest.Goals).Id);
             var reward = Assert.Single(quest.Rewards, r => r.Kind == QuestReward.Experience);
             if (id == 2714) Assert.Contains(quest.Rewards, r => r.Kind == QuestReward.Item && r.Values is [19799, 1]);
-            int kamas = id switch { 1949 => 5000, 1859 => 10000, 2707 or 2714 => 500, _ => 0 };
+            int kamas = id switch { 1949 => 5000, 1978 => 10000, 1859 => 10000, 2707 or 2714 => 500, _ => 0 };
             Assert.Equal(1 + (VisitReward(id) != null ? 1 : 0) + (kamas > 0 ? 1 : 0) + (id == 2714 ? 1 : 0), quest.Rewards.Count);
             if (VisitReward(id) is int item) Assert.Contains(quest.Rewards, r => r.Kind == QuestReward.Item && r.Values is [var kind, 1] && kind == item);
             if (kamas > 0) Assert.Contains(quest.Rewards, r => r.Kind == QuestReward.Kamas && r.Values is [var amount] && amount == kamas);
@@ -1015,6 +1015,8 @@ public sealed class JourneyTests
         await Visit(3238, 3236, 6772, 120, 11538, new Place(1120, 5, 6, 4), 4273, 851, (3849, 9741), (3857, 9742));
         await Visit(3243, 3241, 6784, 145, 11538, new Place(1120, 5, 6, 4), 4273, 851, (3849, 9747), (3860, 9748));
         await Visit(1568, 1567, 2948, 135, 3905613, new Place(593, -4, 9, 2), 2625, 401, (2259, 5437), (2263, 5434));
+        await Visit(1978, 1977, 4001, 140, 23106230, new Place(845, 1, -4, 0), 3238, 584,
+            (2651, 6368), (2653, 6369), (2654, 6371), (2655, 6372));
         await Visit(1986, 1983, 4020, 140, 11568230, new Place(859, 179, -4, 0), 3116, 551,
             (2619, 6281), (2671, 6411), (2672, 6413), (2674, 6410), (2675, 6414), (2676, 6415));
         await Visit(1418, 1249, 2681, 102, 230760, new Place(1384, -57, -50, 6), 5537, 1261, (2174, 5299), (2212, 5300));
