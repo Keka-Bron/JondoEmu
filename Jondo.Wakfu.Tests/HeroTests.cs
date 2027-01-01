@@ -422,6 +422,63 @@ public sealed partial class HeroTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Mineral_Tower_clears_and_stasis_progress_stay_in_the_right_bracket_for_both_heroes()
+    {
+        if (MapTests.Client is not { } folder) return;
+        using var client = await EnterWithHeroAsync();
+        var owner = Of(Player);
+        var handler = _server.Parts.Quests;
+        var dungeons = Server.Data.Dungeon.All(folder);
+        async Task Clear(int dungeon, int stasis, bool competitive)
+        {
+            owner.Run = new DungeonRun(dungeons[dungeon], stasis, competitive);
+            await handler.ClearedAsync(owner, dungeon, false, true, new FightFacts());
+        }
+
+        await Clear(134, 5, false);
+        foreach (long id in new[] { _first, _hero })
+        {
+            var journal = handler.LogOf(id);
+            Assert.Contains(9953, journal.Goals);
+            Assert.Equal(1, journal.Progress[8410]);
+            Assert.DoesNotContain(8412, journal.Goals);
+            Assert.DoesNotContain(9952, journal.Goals);
+            Assert.DoesNotContain(9955, journal.Goals);
+        }
+        await Clear(133, 3, true);
+        await Clear(134, 4, true);
+        await Clear(164, 5, true);
+        foreach (long id in new[] { _first, _hero })
+        {
+            var journal = handler.LogOf(id);
+            Assert.Equal(1, journal.Progress[8411]);
+            Assert.Equal(2, journal.Progress[8410]);
+            Assert.Equal(1, journal.Progress[9954]);
+            foreach (int goal in new[] { 9952, 9953, 9955, 8415, 8412, 8413, 9958, 9959, 9960 })
+                Assert.Contains(goal, journal.Goals);
+            foreach (int goal in new[] { 8416, 8417, 8414 })
+                Assert.DoesNotContain(goal, journal.Goals);
+        }
+    }
+
+    [Fact]
+    public async Task The_Giant_Moon_hunt_requires_dungeon_47_for_the_party()
+    {
+        if (MapTests.Client is null) return;
+        using var client = await EnterWithHeroAsync();
+        var owner = Of(Player);
+        var handler = _server.Parts.Quests;
+        Assert.True(await handler.StartAsync(owner, 4175));
+        await handler.BeatenAsync(owner, [5361, 4006], new FightFacts());
+        await handler.ClearedAsync(owner, 46, false, true, new FightFacts());
+        foreach (long id in new[] { _first, _hero })
+            Assert.DoesNotContain(8662, handler.LogOf(id).Goals);
+        await handler.ClearedAsync(owner, 47, false, true, new FightFacts());
+        foreach (long id in new[] { _first, _hero })
+            Assert.Contains(4175, handler.LogOf(id).Finished.Keys);
+    }
+
+    [Fact]
     public async Task Disciple_remembers_prior_boss_kills_without_replaying_loot_or_crediting_the_daily_hunt()
     {
         if (MapTests.Client is null)

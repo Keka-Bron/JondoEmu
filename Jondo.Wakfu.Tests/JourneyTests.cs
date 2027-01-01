@@ -165,6 +165,56 @@ public sealed class JourneyTests
     }
 
     [Fact]
+    public void Dungeon_hunts_bind_to_the_boss_room_and_not_to_similarly_named_monsters()
+    {
+        if (MapTests.Client is not { } folder) return;
+        var goals = QuestContent.Load(new WakfuSettings().ContentFolder).Goals;
+        var dungeons = Dungeon.All(folder);
+        (int Goal, int Dungeon, int Boss)[] targets =
+        [
+            (8662, 47, 5114),
+            (8680, 9, 2348),
+            (8705, 127, 4327),
+            (8706, 129, 4400),
+            (9151, 152, 4780),
+            (9557, 154, 5040),
+            (10244, 176, 5277),
+            (10245, 177, 5283),
+            (10246, 178, 5289),
+            (10247, 179, 5295),
+            (10501, 185, 5382),
+            (10951, 164, 5229),
+        ];
+        foreach (var (goal, dungeon, boss) in targets)
+        {
+            Assert.Equal(dungeon, goals[goal].Dungeon);
+            Assert.Empty(goals[goal].Kill);
+            Assert.Contains(boss, dungeons[dungeon].Monsters);
+        }
+    }
+
+    [Theory]
+    [InlineData(133, 50, 9952, 8411, 8415)]
+    [InlineData(134, 200, 9953, 8410, 8412)]
+    [InlineData(164, 215, 9955, 9954, 9958)]
+    public void Mineral_Tower_brackets_keep_separate_clears_and_competitive_goals(
+        int dungeon, int bracket, int first, int repeat, int tierThree)
+    {
+        if (MapTests.Client is not { } folder) return;
+        var goals = QuestContent.Load(new WakfuSettings().ContentFolder).Goals;
+        Assert.Equal(bracket, Dungeon.All(folder)[dungeon].HighestLevel);
+        Assert.Equal(dungeon, goals[first].Dungeon);
+        Assert.Equal(dungeon, goals[repeat].Dungeon);
+        for (int tier = 3; tier <= 5; tier++)
+        {
+            var rule = goals[tierThree + tier - 3];
+            Assert.Equal(dungeon, rule.Dungeon);
+            Assert.Equal(tier, rule.Stasis);
+            Assert.True(rule.Competitive);
+        }
+    }
+
+    [Fact]
     public void Every_offered_Module_target_has_a_dungeon_of_the_requested_level()
     {
         if (MapTests.Client is not { } folder) return;
@@ -252,7 +302,7 @@ public sealed class JourneyTests
                     Assert.Contains(q.When.Trim(), new[] { "", "False" });
                 }
             });
-            var choices = pool.Where(q => q.When.Trim() != "False" && q.Id != 4065).Select(q => q.Id).Order().ToArray();
+            var choices = pool.Where(q => q.When.Trim() != "False" && q.Id is not (4065 or 4165)).Select(q => q.Id).Order().ToArray();
             Assert.True(choices.Length > 1);
             HashSet<int> seen = [];
             for (int day = 0; day < choices.Length; day++)

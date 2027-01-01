@@ -542,9 +542,9 @@ public sealed partial class QuestHandler(
     // ID order so a restart or a different order of the client tables cannot reroll it.
     internal static int DailyHunt(IEnumerable<Quest> options, DateTimeOffset now)
     {
-        // The journal retains the old Bow Meow scoreboard. This client only has
-        // the story encounter, with no level-adjustable dungeon to clear.
-        var pool = options.Where(q => q.Id != 4065 && !q.When.Trim().Equals("False", StringComparison.OrdinalIgnoreCase))
+        // The journal retains an old Bow Meow scoreboard and the Dark Hurl captain.
+        // Neither has a matching dungeon in the installed client.
+        var pool = options.Where(q => q.Id is not (4065 or 4165) && !q.When.Trim().Equals("False", StringComparison.OrdinalIgnoreCase))
             .OrderBy(q => q.Id).ToArray();
         if (pool.Length == 0) return 0;
         var first = pool[0];
