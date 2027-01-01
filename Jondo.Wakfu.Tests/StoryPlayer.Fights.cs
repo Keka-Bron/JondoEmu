@@ -148,7 +148,7 @@ internal sealed partial class StoryPlayer
         _fights++;
         if (fight.FighterOf(_me) is { } own)
         {
-            if (fight.Game is not { IsCastuc: true })    // nothing is lent for what is won by words
+            if (fight.Game is not ({ IsCastuc: true } or { Kitchen: > 0 }))
                 own.SetHealth(Robust, most: true);       // whoever plays it comes with others and well dressed
             if (!fight.IsGame)
             {
@@ -232,7 +232,7 @@ internal sealed partial class StoryPlayer
         {
             _hard = true;
             Try($"beaten in {fight.Round} rounds by {string.Join(',', fight.Fighters.Where(each => each.Team == 1).Select(each => each.Who.Breed))} at level {Experience.LevelAt(_me.Character!.Experience)}");
-            if (Experience.LevelAt(_me.Character.Experience) < StrongLevel)
+            if (fight.Game is not { Kitchen: > 0 } && Experience.LevelAt(_me.Character.Experience) < StrongLevel)
             {
                 _notes.Add($"level {StrongLevel} to win a fight");
                 _me.Character = _me.Character with { Experience = Experience.Of(StrongLevel) };
@@ -527,19 +527,81 @@ internal sealed partial class StoryPlayer
         }
     }
 
-    /// <summary>The kitchen of Astrub: it is given the points it takes, for the orders are not cooked here (PuzzleTests has them), and it ends with the third mistake.</summary>
+    private const int ArcadeTarget = 400;
+    private int _arcadePoints;
+
+    /// <summary>Cook the orders with movement and the four chef spells. No direct score or death effects.</summary>
     private async Task CookAsync(Fight fight, Fighter me)
     {
-        const int score = 3050, enough = 80;
-        _skipped.Add($"{RulesOfAFight}: the orders of the kitchen");
-        FightSpell rules = me.Who.Passives[0];
-        SpellEffect any = rules.Effects[0];
-        fight.PutOn(me, me, any, rules.StateOf(score)!, enough, null);
-        await FightingAsync("FighterTurnEndRequest", new WireWriter().Long(me.Id).Short(fight.Round));
-        for (int turn = 0; turn < 5 && !fight.Over; turn++)
+        const int tenderize = 4535, push = 4536, garnish = 4537, pickUp = 4538;
+        const int tender = 3045, firstTopping = 3046, score = 3050, baked = 3123;
+        int[] recipes = [3051, 3053, 3054, 3055, 3056, 3057, 3058, 3059, 3060];
+        Dictionary<long, bool> lanes = [];
+        bool Ready(Fighter larva) => Enumerable.Range(firstTopping, 3).Any(id => larva.InState(id) != null);
+        async Task Cast(int id, Cell target) => await PlayAsync(fight, me, me.Castable.Single(s => s.Id == id), target);
+        async Task Go(Cell cell)
         {
-            fight.Kill(me, me, any);
-            await FightingAsync("FighterTurnEndRequest", new WireWriter().Long(me.Id).Short(fight.Round));
+            if (cell != me.Cell && me.MovementPoints > 0 && Ways(fight, me.Cell, 20, fight.IsFree).TryGetValue(cell, out var way))
+                await WalkAsync(me, way.Take(me.MovementPoints + 1));
+        }
+
+        int points = 0;
+        for (int turn = 0; turn < 90 && !fight.Over; turn++)
+        {
+            // Remember which way each larva entered. At a crossing either lane fits the coordinates.
+            var larvae = fight.Fighters.Where(f => f.Team == 1 && f.Present && f.InState(baked) == null).ToList();
+            foreach (var larva in larvae)
+                lanes.TryAdd(larva.Id, larva.Cell.X is -4 or 2);
+            points = Math.Max(points, (me.InState(score)?.Level ?? 0) * 5);
+            // Arcade ends after three missed orders. In story mode finish every order instead.
+            if (points < ArcadeTarget || fight.Game!.Kitchen == 1)
+            {
+                foreach (var larva in larvae)
+                {
+                    var cell = larva.Cell;
+                    // Highest scoring order of this colour first. Garnish a surplus larva before pushing it away.
+                    int first = larva.Who.Breed switch { 3206 => 0, 3239 => 3, 3240 => 6, _ => throw new InvalidOperationException("Unknown kitchen colour") };
+                    int recipe = Array.FindLastIndex(recipes, first + 2, 3, id => me.InState(id) != null);
+                    int topping = Math.Max(0, recipe) % 3;
+                    bool Carrying() => me.InState(firstTopping + topping) != null;
+                    if (!Ready(larva) && !Carrying() && me.ActionPoints >= 2)
+                    {
+                        var shelf = fight.Zones.Single(z => z.Row.Id == 769 + topping).Cell;
+                        await Go(shelf with { Y = shelf.Y + 1 });
+                        await Cast(pickUp, shelf);
+                    }
+                    if (!Ready(larva) && larva.InState(tender) != null && Carrying())
+                        await Cast(garnish, cell);
+
+                    var side = lanes[larva.Id] ? cell with { X = cell.X + (cell.X < 0 ? 1 : -1) }
+                        : cell with { Y = cell.Y + (cell.Y < -7 ? 1 : -1) };
+                    await Go(side);
+                    if (me.Cell != side)
+                        break;
+                    bool oven = fight.Zones.Any(z => z.Row.Id == 772 && z.Cell.X == cell.X * 2 - side.X && z.Cell.Y == cell.Y * 2 - side.Y);
+                    if (!Ready(larva) && larva.InState(tender) == null)
+                        await Cast(tenderize, cell);
+                    if (!Ready(larva) && larva.InState(tender) != null && Carrying())
+                        await Cast(garnish, cell);
+                    if (oven && Ready(larva))
+                        await Cast(push, cell);
+                    if (fight.Over)
+                        break;
+                    if (larva.InState(baked) != null)
+                        continue;
+                    // Slow it a single tile if a full move would pass the next oven.
+                    if (!oven && larva.InState(tender) == null && (lanes[larva.Id] ? cell.Y : cell.X - 6) is -10 or -7 or -4)
+                        await Cast(tenderize, cell);
+                    break;
+                }
+            }
+            if (!fight.Over)
+                await FightingAsync("FighterTurnEndRequest", new WireWriter().Long(me.Id).Short(fight.Round));
+        }
+        if (fight.Game!.Kitchen == 2)
+        {
+            _arcadePoints = points;
+            _notes.Add($"Arcade kitchen: {points} points after {fight.Round} rounds");
         }
     }
 

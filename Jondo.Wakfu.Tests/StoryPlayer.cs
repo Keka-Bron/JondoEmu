@@ -211,6 +211,10 @@ internal sealed partial class StoryPlayer : IDisposable
             if (!Finished) return $"goal {string.Join(',', missing.Select(goal => goal.Id))}: {Tried()}";
         }
 
+        if (_quest.Id == 2149 && (_arcadePoints < ArcadeTarget || !_completions.Contains(2149)
+            || !_scenes.Any(s => s is { Scene: 1844, Moment: 15522, Acknowledged: 15522 })))
+            return $"missing kitchen evidence: {_arcadePoints} points, expected a completion and the exit scene";
+
         await CollectOverflowAsync();
         foreach (QuestReward reward in _quest.Rewards.Where(reward => reward is { Kind: QuestReward.Item, Values.Count: > 0 }))
             if (_me.Belongings!.Count(reward.Values[0]) == 0)
