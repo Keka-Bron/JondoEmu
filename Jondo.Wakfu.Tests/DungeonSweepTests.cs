@@ -11,6 +11,60 @@ namespace Jondo.Wakfu.Tests;
 /// <summary>Opt-in deployment diagnostics. A successful deployment is never a recorded dungeon clear.</summary>
 public sealed class DungeonSweepTests
 {
+    // Test terrain only. Scripted islands, teleports and ranged encounters need individual review.
+    // A one-way drop is reachable from above, but is not a return route.
+    private static HashSet<Cell> RoundTrip(Arena arena, Cell origin)
+    {
+        static HashSet<Cell> Flood(Cell start, Func<Cell, IEnumerable<Cell>> steps)
+        {
+            HashSet<Cell> visited = [start];
+            Queue<Cell> pending = new();
+            pending.Enqueue(start);
+            while (pending.TryDequeue(out var here))
+                foreach (var next in steps(here))
+                    if (visited.Add(next)) pending.Enqueue(next);
+            return visited;
+        }
+
+        var incoming = arena.All.SelectMany(fromCell => arena.Around(fromCell).Select(to => (fromCell, to)))
+            .ToLookup(step => step.to, step => step.fromCell);
+        var reachable = Flood(origin, arena.Around);
+        reachable.IntersectWith(Flood(origin, at => incoming[at]));
+        return reachable;
+    }
+
+    [Fact]
+    public void Terrain_probe_keeps_a_detour_around_a_closed_cell()
+    {
+        var arena = new Arena(new Place(1, 0, 0, 0), null, shut: (x, y) => x == 1 && y != 2);
+        var connected = RoundTrip(arena, new Cell(0, 0, 0));
+        Assert.Contains(new Cell(2, 0, 0), connected);
+        Assert.DoesNotContain(new Cell(1, 0, 0), connected);
+    }
+
+    [Fact]
+    public void Hoodlum_room_six_draws_only_spawns_with_a_way_back()
+    {
+        if (MapTests.Client is not { } folder) return;
+        var dungeons = new Dungeons(folder, new WorldMaps(folder), Monster.All(folder), new WakfuSettings().ContentFolder);
+        var area = Assert.Single(dungeons.AreasOf(456), a => a.Room == 6 && a.Order == 0);
+        Assert.Null(area.Placement);
+        var arena = Assert.IsType<Arena>(dungeons.FieldOf(area));
+        var origin = Assert.IsType<Cell>(arena.At(-57, -152));
+        var connected = RoundTrip(arena, origin);
+        var ledge = Assert.IsType<Cell>(arena.At(-55, -150));
+        Assert.DoesNotContain(ledge, connected);
+        var other = arena.Nearest(origin).First(c => c != origin);
+        for (int seed = 0; seed < 100; seed++)
+        {
+            Assert.True(arena.Share(origin, other, 12, 3, new Random(seed)));
+            var starts = arena.All.Where(c => arena.SideOf(c) != null).ToArray();
+            Assert.Equal(12, starts.Count(c => arena.SideOf(c) == 0));
+            Assert.Equal(12, starts.Count(c => arena.SideOf(c) == 1));
+            Assert.All(starts, cell => Assert.True(connected.Contains(cell), $"Disconnected start {cell} at seed {seed}"));
+        }
+    }
+
     // Exercise native passives without starting the asynchronous player timeline.
     private static void Open(Fight fight)
     {
@@ -19,6 +73,64 @@ public sealed class DungeonSweepTests
                 if (member.Present) new SpellRun(fight, passive).Stand(member);
         fight.Broadcast(FightEvent.FightStart);
         fight.Broadcast(FightEvent.RoundStart);
+    }
+
+    [Fact]
+    public void The_ancient_egg_hatches_only_at_full_charge_on_each_difficulty()
+    {
+        if (MapTests.Client is not { } folder) return;
+        var dungeon = Dungeon.All(folder)[129];
+        var kinds = Monster.All(folder);
+        var room = Assert.Single(new Dungeons(folder, new WorldMaps(folder), kinds, new WakfuSettings().ContentFolder)
+            .AreasOf(dungeon.World), area => area.Boss == 4400);
+        var origin = new Place(dungeon.World, 0, 0, 0);
+        var group = new MonsterGroup(-1, room, [new WorldMonster(-2, kinds[4400], 197, origin),
+            new WorldMonster(-3, kinds[4209], 195, origin)]);
+        var challengers = Challengers.From(folder);
+        for (int level = 1; level <= Stasis.Highest; level++)
+        {
+            var run = Assert.IsType<DungeonRun>(DungeonRun.Into(dungeon, level, false));
+            var player = new Challenger(1, ActorKind.Player, 1, 200, origin) { Health = 5000, ActionPoints = 10, MovementPoints = 6 };
+            var fight = new Fight(1, new Arena(origin, null), [player], challengers.Of(group, run),
+                new HandClock(), _ => Task.CompletedTask) { Against = group, DungeonRun = run, Being = challengers.BeingIn, Lots = new Random(level) };
+            var egg = fight.Fighters.Single(f => f.Who.Breed == 4400);
+            var hero = fight.Fighters[0];
+            hero.Cell = new Cell(-4, 0, 0);
+            egg.Cell = new Cell(0, 0, 0);
+            fight.Fighters.Single(f => f.Who.Breed == 4209).Cell = new Cell(4, 2, 0);
+            Open(fight);
+            Assert.NotNull(egg.InState(4926));
+            Assert.Equal(1, egg.InState(4924)?.Level);
+            for (int i = 1; i <= 25; i++)
+            {
+                hero.Rest();
+                hero.StartTurn();
+                Assert.True(fight.Cast(hero, Spell(Does(EffectKind.FireDamage, Enemy, 200)), egg.Cell));
+                if (i < 25)
+                {
+                    Assert.True(egg.Alive);
+                    Assert.Equal(1 + 2 * i, egg.InState(4924)?.Level);
+                    Assert.DoesNotContain(fight.Fighters, f => f.Who.Breed == 4211);
+                }
+            }
+            Assert.False(egg.Alive);
+            var dragon = Assert.Single(fight.Fighters, f => f.Who.Breed == 4211);
+            Assert.True(dragon.Present && dragon.IndependentSummon);
+            Assert.Equal(egg.Cell, dragon.Cell);
+            Assert.Equal(egg.Team, dragon.Team);
+            Assert.Equal(egg.Who.Level, dragon.Who.Level);
+            Assert.Equal(level, dragon.InState(Stasis.StateOf(dungeon.StasisProfile))?.Level);
+            Assert.NotNull(dragon.InState(4602));
+            hero.Rest();
+            hero.StartTurn();
+            fight.Raise(FightEvent.TurnStart, hero);
+            fight.Raise(FightEvent.AnyTurnStart, hero);
+            Assert.NotNull(dragon.InState(4599));
+            var shells = fight.Zones.Where(z => z.Row.Id == 1164).Select(z => z.Cell).ToArray();
+            Assert.True(shells.Contains(new Cell(-4, 6, 0)), string.Join(" ", fight.Zones.Select(z => $"{z.Row.Id}@{z.Cell}")));
+            Assert.True(fight.Walk(hero, Enumerable.Range(0, 7).Select(y => new Cell(-4, y, 0)).ToArray()));
+            Assert.Null(dragon.InState(4599));
+        }
     }
 
     [Fact]
@@ -193,7 +305,10 @@ public sealed class DungeonSweepTests
                     for (int i = 0; i < enemies.Count; i++)
                         if (!enemies[i].Passives.Any(each => each.Id == -Stasis.StateOf(dungeon.StasisProfile) && each.Level == level) || enemies[i].Health != baseline[i].Health)
                             issues.Add("scaling");
-                    Write(new { area.Room, area.Order, area.Boss, level, levels = dungeon.HasStasis && !dungeon.IsScored ? Stasis.Highest : 1, authored = area.Placement != null, exact = area.Placement?.Exact,
+                    var connected = RoundTrip(arena, fight.Fighters.First(f => f.Team == 0).Cell);
+                    var isolated = fight.Fighters.Where(f => !connected.Contains(f.Cell))
+                        .Select(f => new { f.Team, f.Who.Breed, f.Cell.X, f.Cell.Y }).ToArray();
+                    Write(new { area.Room, area.Order, area.Boss, level, isolated, levels = dungeon.HasStasis && !dungeon.IsScored ? Stasis.Highest : 1, authored = area.Placement != null, exact = area.Placement?.Exact,
                         pack = enemies.Select(e => e.Breed),
                         positions = fight.Fighters.Select(f => new { f.Team, f.Who.Breed, f.Radius, f.Cell.X, f.Cell.Y }),
                         missing = area.Placement?.Monsters.Where(p => arena.At(p.X, p.Y) is null).Select(p => new[] { p.X, p.Y }),

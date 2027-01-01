@@ -1,5 +1,6 @@
 using Jondo.Wakfu.Protocol;
 using Jondo.Wakfu.Protocol.Messages;
+using Jondo.Wakfu.Server;
 using Jondo.Wakfu.Server.Data;
 using Jondo.Wakfu.Server.Fights;
 using Jondo.Wakfu.Server.World;
@@ -45,5 +46,44 @@ public sealed class TofuTests
         (fight.Fighters.Single(each => each.Id == 1).Cell, fight.Fighters.Single(each => each.Id == 2).Cell) = (new Cell(1, 0, 0), new Cell(0, second, 0));
         MonsterMind.Play(fight, tofu);
         Assert.Equal(cries ? 1 : 0, told.Count(each => each is SpellCast { SpellId: Cry }));
+    }
+
+    [Fact]
+    public void Royal_tofu_checks_the_crowd_before_moving_and_tears_at_eighty_percent_across_stasis()
+    {
+        if (MapTests.Client is not { } folder) return;
+        var dungeon = Dungeon.All(folder)[27];
+        var kinds = Monster.All(folder);
+        var room = Assert.Single(new Dungeons(folder, new WorldMaps(folder), kinds, new WakfuSettings().ContentFolder)
+            .AreasOf(dungeon.World), area => area.Boss == 1259);
+        var origin = new Place(dungeon.World, 0, 0, 0);
+        var group = new MonsterGroup(-1, room, [new WorldMonster(-2, kinds[1259], 23, origin)]);
+        var challengers = Challengers.From(folder);
+        var hero = new Challenger(1, ActorKind.Player, 1, 23, origin) { Health = 5000, ActionPoints = 6, MovementPoints = 3 };
+        for (int level = 1; level <= Stasis.Highest; level++)
+        foreach (var (distance, extra) in new[] { (2, 1), (6, 1), (6, 0) })
+        {
+            var run = Assert.IsType<DungeonRun>(DungeonRun.Into(dungeon, level, dungeon.AlwaysCompetitive));
+            List<IToClient> told = [];
+            var fight = new Fight(1, new Arena(origin, null), [hero, hero with { Id = 2 }], challengers.Of(group, run),
+                new HandClock(), _ => Task.CompletedTask)
+                { Against = group, DungeonRun = run, Being = challengers.BeingIn, Lots = new Random(level), Overheard = told.Add };
+            Fighter bird = fight.Fighters.Single(f => f.Who.Breed == 1259);
+            bird.Cell = new Cell(0, 0, 0);
+            fight.Fighters[0].Cell = new Cell(1, 0, 0);
+            fight.Fighters[1].Cell = new Cell(0, distance, 0);
+            foreach (var passive in bird.Who.Passives) new SpellRun(fight, passive).Stand(bird);
+            fight.Broadcast(FightEvent.FightStart);
+            bird.Rise(4 * bird.MostHealth / 5 + extra);
+            fight.NewRound();
+            bird.StartTurn();
+            told.Clear();
+            fight.Raise(FightEvent.TurnStart, bird);
+            Assert.Equal(distance == 2 ? 1 : 0, told.Count(m => m is SpellCast { SpellId: Cry }));
+            MonsterMind.Play(fight, bird);
+            Assert.Equal(distance == 2 ? 1 : 0, told.Count(m => m is SpellCast { SpellId: Cry }));
+            Assert.Equal(extra == 0, told.Any(m => m is SpellCast { SpellId: 5786 }));
+            Assert.True(fight.Fighters[0].Health < fight.Fighters[0].MostHealth, $"S{level}, distance {distance}, extra {extra}: {string.Join(',', told.OfType<SpellCast>().Select(c => c.SpellId))}");
+        }
     }
 }

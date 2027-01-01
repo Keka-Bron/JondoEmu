@@ -282,6 +282,11 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         // spell came to by the mark it has left on it: the Voodoll's Totemic Ritual, for the armor around the tree.
         if (who == EffectTargets.Anybody && scene.IsTurnedTo && !effect.Waits && AsksForMark.IsMatch(effect.Criterion) && !CanGo(scene.Target!))
             return fight.Fighters.Where(each => each.Present && CanGo(each));
+        // The vault glob's death is the trigger target, but the removal and kill
+        // inside its reaction belong to the shell that released it (state 2982).
+        if (effect.Id is 117417 or 117421 && scene.State?.Holder is { } shell
+            && scene.Cause?.OutsideTarget is { Who.Breed: 3170 } glob)
+            return glob.Summoner == shell && shell.Present && CanGo(shell) ? [shell] : [];
         // What says that it looks in some cells and has none to look in is for whoever it has come to: a state does all of its own to who is in it, and a group
         // to whom it has found, and neither looks for anybody (fdz.c, fcv.a and Qj.a of the client). The look of the Dragon Form of the Osamodas is so.
         if ((who == EffectTargets.Anybody || who == EffectTargets.InArea && effect.Area == AreaShape.Nothing) && scene.Target is { } given)
@@ -561,12 +566,23 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         return spell.SummonOf(ValueOf(effect, 0, current) ?? 0, level);
     }
 
-    private bool Summon(SpellEffect effect, Scene scene) =>
-        SummonedBy(scene.Caster, effect, scene.Level) is { } who
-            && (fight.IsFree(scene.Cell) || scene.Beneath && fight.StandingAt(scene.Cell) == scene.Caster)
+    private bool Summon(SpellEffect effect, Scene scene)
+    {
+        if (SummonedBy(scene.Caster, effect, scene.Level) is not { } who)
+            return false;
+        // The client summons Minibulia before removing the egg in the same effect group.
+        bool hatch = effect.Id == 238804 && scene.Caster.Who.Breed == 4400 && who.Breed == 4211;
+        if (hatch)
+        {
+            scene = scene with { Cell = scene.Caster.Cell };
+            if (fight.DungeonRun is { } run && fight.Being is { } being)
+                who = who with { Passives = [being(Stasis.StateOf(run.Dungeon.StasisProfile), Stasis.Clamp(run.Level)), .. who.Passives] };
+        }
+        return (fight.IsFree(scene.Cell) || (scene.Beneath || hatch) && fight.StandingAt(scene.Cell) == scene.Caster)
             && fight.Summon(scene.Caster, effect, who, scene.Cell, ValueOf(effect, 4, scene.Level) is >= 0 and <= 1 and var team ? fight.NumberOf(team) : scene.Caster.Team,
                 ValueOf(effect, 3, scene.Level) is >= 0 and var facing ? facing : null,
             ValueOf(effect, 6, scene.Level) ?? 1, (SummonedAfter)(ValueOf(effect, 5, scene.Level) ?? (int)SummonedAfter.Caster), arrival: Arrival(effect, scene)) is not null;
+    }
 
     /// <summary>
     /// Somebody like the caster, or like the target, with the numbers it has at that moment (eLS of the client). What makes a double different from

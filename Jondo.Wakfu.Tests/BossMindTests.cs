@@ -1,4 +1,5 @@
 using Jondo.Wakfu.Protocol.Messages;
+using Jondo.Wakfu.Server;
 using Jondo.Wakfu.Server.Data;
 using Jondo.Wakfu.Server.Fights;
 using Jondo.Wakfu.Server.World;
@@ -8,6 +9,305 @@ namespace Jondo.Wakfu.Tests;
 
 public sealed class BossMindTests
 {
+    [Fact]
+    public void Maine_Cooyne_can_infest_two_enemies_after_approaching()
+    {
+        if (MapTests.Client is not { } folder) return;
+        var here = new Place(312, 0, 0, 0);
+        var deck = new FightSpells(new SpellBook(folder));
+        var boss = deck.Of(Monster.All(folder)[1816], 10, -1, here);
+        var foe = new Challenger(1, ActorKind.Player, 1, 10, here) { Health = 1000 };
+        var fight = new Fight(1, new Arena(here, null), [boss], [foe, foe with { Id = 2 }],
+            new HandClock(), _ => Task.CompletedTask) { Lots = new Random(1) };
+        var cat = fight.Fighters[0];
+        cat.Cell = new Cell(0, 0, 0);
+        fight.Fighters[1].Cell = new Cell(3, 0, 0);
+        fight.Fighters[2].Cell = new Cell(4, 0, 0);
+        MonsterMind.Play(fight, cat);
+        Assert.NotEqual(new Cell(0, 0, 0), cat.Cell);
+        Assert.All(fight.Fighters.Skip(1), f => Assert.True(f.InState(1202)?.Level is 8 or 10));
+    }
+
+    [Theory]
+    [InlineData(1, 25, true)]
+    [InlineData(2, 70, true)]
+    [InlineData(2, 100, false)]
+    [InlineData(3, 25, false)]
+    public void White_Bow_Meow_heals_wounded_allies_in_the_ring_only(int distance, int health, bool heals)
+    {
+        if (MapTests.Client is not { } folder) return;
+        var here = new Place(312, 0, 0, 0);
+        var deck = new FightSpells(new SpellBook(folder));
+        var white = deck.Of(Monster.All(folder)[2617], 4, -1, here) with { MovementPoints = 0 };
+        var friend = new Challenger(-2, ActorKind.Monster, 2616, 4, here) { Health = 100 };
+        var foe = new Challenger(1, ActorKind.Player, 1, 10, here) { Health = 1000 };
+        var fight = new Fight(1, new Arena(here, null), [white, friend, friend with { Id = -3 }], [foe],
+            new HandClock(), _ => Task.CompletedTask) { Lots = new Random(1) };
+        Fighter cat = fight.Fighters[0], ally = fight.Fighters[1], other = fight.Fighters[2], enemy = fight.Fighters[3];
+        cat.Cell = new Cell(0, 0, 0);
+        ally.Cell = new Cell(-distance, 0, 0);
+        other.Cell = new Cell(0, 3, 0);
+        enemy.Cell = new Cell(1, 0, 0);
+        ally.Rise(health);
+        other.Rise(10);
+        enemy.Rise(500);
+        MonsterMind.Play(fight, cat);
+        var meow = white.Spells.Single(s => s.Id == 2794);
+        Assert.Equal(heals, !cat.HasLeft(meow, cat.Cell));
+        Assert.Equal(heals, ally.Health > health);
+        Assert.Equal(10, other.Health);
+        Assert.True(enemy.Health <= 500);
+        if (!heals) Assert.True(enemy.Health < 500);
+    }
+
+    [Theory]
+    [InlineData(1, true)]
+    [InlineData(2, true)]
+    [InlineData(3, false)]
+    public void Maine_Cooyne_infests_enemies_in_the_ring_only(int distance, bool infests)
+    {
+        if (MapTests.Client is not { } folder) return;
+        var here = new Place(312, 0, 0, 0);
+        var deck = new FightSpells(new SpellBook(folder));
+        var boss = deck.Of(Monster.All(folder)[1816], 10, -1, here) with { MovementPoints = 0 };
+        var friend = new Challenger(-2, ActorKind.Monster, 2616, 4, here) { Health = 100 };
+        var foe = new Challenger(1, ActorKind.Player, 1, 10, here) { Health = 1000 };
+        var fight = new Fight(1, new Arena(here, null), [boss, friend], [foe, foe with { Id = 2 }],
+            new HandClock(), _ => Task.CompletedTask) { Lots = new Random(1) };
+        Fighter cat = fight.Fighters[0], ally = fight.Fighters[1], target = fight.Fighters[2], outside = fight.Fighters[3];
+        cat.Cell = new Cell(0, 0, 0);
+        ally.Cell = new Cell(-1, 0, 0);
+        target.Cell = new Cell(distance, 0, 0);
+        outside.Cell = new Cell(0, 3, 0);
+        MonsterMind.Play(fight, cat);
+        Assert.Equal(infests, target.InState(1202) is not null);
+        Assert.Null(outside.InState(1202));
+        Assert.Null(ally.InState(1202));
+        Assert.Null(cat.InState(1202));
+        var fleas = boss.Spells.Single(s => s.Id == 2784);
+        Assert.Equal(infests, !cat.HasLeft(fleas, cat.Cell));
+        if (!infests) return;
+        Assert.True(target.InState(1202)?.Level is 8 or 10);
+        for (int turn = 1; turn <= fleas.Cooldown; turn++)
+        {
+            cat.StartTurn();
+            Assert.Equal(turn == fleas.Cooldown, cat.HasLeft(fleas, cat.Cell));
+        }
+    }
+
+    /// <summary>A whole turn as the fight plays it: what the client hangs on its beginning and its end is set off too, and not only what the mind chooses.</summary>
+    private static void PlayTurn(Fight fight, Fighter boss, Action placed)
+    {
+        fight.NewRound();
+        boss.StartTurn();
+        placed();
+        fight.Raise(FightEvent.TurnStart, boss);
+        fight.Raise(FightEvent.AnyTurnStart, boss);
+        MonsterMind.Play(fight, boss);
+        fight.Raise(FightEvent.TurnEnding, boss);
+        fight.Raise(FightEvent.TurnEnd, boss);
+        boss.Rest();
+    }
+
+    /// <summary>The cannon goes off once as each of his turns begins, down the three lanes he faces; and where there is no room for him beside anybody he deploys nowhere.</summary>
+    [Fact]
+    public void Flexington_hits_three_lanes_and_cannot_deploy_into_a_narrow_corridor()
+    {
+        if (MapTests.Client is not { } folder) return;
+        var kinds = Monster.All(folder);
+        var origin = new Place(1373, 0, 0, 0);
+        var spells = new FightSpells(new SpellBook(folder), kinds);
+        var player = new Challenger(1, ActorKind.Player, 1, 230, origin) { Health = 5000000 };
+        var monster = spells.Of(kinds[5400], 238, -1, origin);
+        var (dx, dy) = EffectArea.Step(1);
+        var arena = new Arena(origin, null, shut: (x, y) => x * dx + y * dy is > 2 or < -1 && x * dy != y * dx || Math.Abs(x * dy - y * dx) > 1);
+        List<int> casts = [];
+        var fight = new Fight(1, arena, [player, player with { Id = 2 }, player with { Id = 3 }, player with { Id = 4 }], [monster], new HandClock(), _ => Task.CompletedTask)
+            { Lots = new Random(4), Overheard = what => { if (what is SpellCast cast) casts.Add(cast.SpellId); } };
+        var boss = fight.Fighters.Single(f => f.Who.Breed == 5400);
+        foreach (var passive in monster.Passives) new SpellRun(fight, passive).Stand(boss);
+        for (int round = 1; round <= 6; round++)
+        {
+            casts.Clear();
+            long[] before = [];
+            PlayTurn(fight, boss, () =>
+            {
+                boss.Cell = new Cell(0, 0, 0);
+                boss.Direction = 1;
+                boss.ActionPoints = boss.MovementPoints = 0;
+                for (int i = -1; i <= 1; i++)
+                    fight.Fighters[i + 1].Cell = new Cell(2 * dx - i * dy, 2 * dy + i * dx, 0);
+                fight.Fighters[3].Cell = new Cell(-7 * dx, -7 * dy, 0);
+                before = [.. fight.Fighters.Take(4).Select(f => (long)f.Health)];
+            });
+            Assert.Equal([7683], casts.Where(spell => spell is 7683 or 7638));
+            Assert.Equal([true, true, true, false], fight.Fighters.Take(4).Select((f, at) => f.Health < before[at]));
+            Assert.Equal(new Cell(0, 0, 0), boss.Cell);
+        }
+    }
+
+    /// <summary>His three forms follow one another every two turns, and each change arms the deployment for the turn after it (state 7676): the fourth, the sixth and so on.</summary>
+    [Theory]
+    [InlineData(1)]
+    [InlineData(3)]
+    [InlineData(5)]
+    [InlineData(7)]
+    public void Flexington_deploys_beside_somebody_on_the_turns_of_the_client_at_every_stasis(int direction)
+    {
+        if (MapTests.Client is not { } folder) return;
+        var dungeon = Dungeon.All(folder)[188];
+        var kinds = Monster.All(folder);
+        var room = Assert.Single(new Dungeons(folder, new WorldMaps(folder), kinds, new WakfuSettings().ContentFolder)
+            .AreasOf(dungeon.World), area => area.Boss == 5400);
+        var origin = new Place(dungeon.World, 0, 0, 0);
+        var group = new MonsterGroup(-1, room, [new WorldMonster(-2, kinds[5400], kinds[5400].MinLevel, origin)]);
+        var challengers = Challengers.From(folder);
+        var player = new Challenger(1, ActorKind.Player, 1, 230, origin) { Health = 50000000 };
+        for (int level = 1; level <= Stasis.Highest; level++)
+        {
+            var run = Assert.IsType<DungeonRun>(DungeonRun.Into(dungeon, level, false));
+            List<int> casts = [];
+            var enemy = Assert.Single(challengers.Of(group, run));
+            var fight = new Fight(1, new Arena(origin, null), [player, player with { Id = 2 }],
+                [enemy], new HandClock(), _ => Task.CompletedTask)
+                { Against = group, DungeonRun = run, Being = challengers.BeingIn, Lots = new Random(level), Overheard = what => { if (what is SpellCast cast) casts.Add(cast.SpellId); } };
+            var boss = fight.Fighters.Single(f => f.Who.Breed == 5400);
+            foreach (var passive in enemy.Passives) new SpellRun(fight, passive).Stand(boss);
+            var (dx, dy) = EffectArea.Step(direction);
+            var (front, behind) = (fight.Fighters[0], fight.Fighters[1]);
+            for (int round = 1; round <= 6; round++)
+            {
+                casts.Clear();
+                long before = 0;
+                PlayTurn(fight, boss, () =>
+                {
+                    boss.Cell = new Cell(0, 0, 0);
+                    boss.Direction = direction;
+                    boss.ActionPoints = boss.MovementPoints = 0;
+                    front.Cell = new Cell(3 * dx, 3 * dy, 0);
+                    behind.Cell = new Cell(-6 * dx, -6 * dy, 0);
+                    before = front.Health;
+                });
+                Assert.Equal(1, casts.Count(spell => spell == 7683));
+                Assert.Equal(round is 4 or 6 ? 1 : 0, casts.Count(spell => spell == 7638));
+                Assert.True(front.Health < before, $"S{level} T{round}");
+                if (round is 4 or 6)
+                    Assert.InRange(new[] { front, behind }.Min(each => Arena.Distance(boss.Cell, each.Cell)), 2, 3);
+                else
+                    Assert.Equal(new Cell(0, 0, 0), boss.Cell);
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData(2, false, false)]
+    [InlineData(1, true, false)]
+    [InlineData(1, true, true)]
+    public void Vault_golem_releases_the_glob_only_at_one_health(int hp, bool exposed, bool reform)
+    {
+        if (MapTests.Client is not { } folder) return;
+        var origin = new Place(855, 0, 0, 0);
+        var kinds = Monster.All(folder);
+        var deck = new FightSpells(new SpellBook(folder), kinds);
+        var monster = deck.Of(kinds[3121], 150, -1, origin);
+        var player = new Challenger(1, ActorKind.Player, 1, 145, origin) { Health = 50000 };
+        var fight = new Fight(1, new Arena(origin, null), [monster], [player], new HandClock(), _ => Task.CompletedTask)
+            { Being = Challengers.From(folder).BeingIn, Lots = new Random(855) };
+        var shell = fight.Fighters[0];
+        shell.Cell = new Cell(0, 0, 0);
+        fight.Fighters[1].Cell = new Cell(3, 0, 0);
+        foreach (var passive in monster.Passives) new SpellRun(fight, passive).Stand(shell);
+        var hero = fight.Fighters[1];
+        var blow = Does(EffectAction.KnockOut, EffectTargets.InArea);
+        fight.Hurt(hero, shell, blow, hp == 1 ? shell.Health + 100 : shell.Health - hp,
+            new Happening(new HashSet<int>(), hero, shell) { Effect = blow });
+        Assert.Equal(hp, shell.Health);
+        fight.Raise(FightEvent.TurnStart, shell);
+        Assert.Equal(exposed, shell.InState(2982) != null);
+        Assert.Equal(!exposed, shell.InState(2969) != null);
+        Assert.Equal(exposed ? 1 : 0, fight.Fighters.Count(f => f.Who.Breed == 3170 && f.Present));
+        if (!exposed) return;
+        var glob = fight.Fighters.Single(f => f.Who.Breed == 3170);
+        Assert.Equal(1, glob.DistanceTo(shell));
+        Assert.Same(shell, glob.Summoner);
+        if (reform)
+        {
+            var restore = glob.Who.Spells.Single(s => s.Id == 4473);
+            for (int level = 1; level <= 4; level++)
+            {
+                Assert.Equal(level, shell.InState(2982)?.Level);
+                Assert.Equal(level == 4, fight.CanCast(glob, restore, glob.Cell, shell.Cell));
+                if (level < 4) fight.Raise(FightEvent.TurnStart, shell);
+            }
+            MonsterMind.Play(fight, glob);
+            Assert.False(glob.Alive);
+            Assert.True(shell.Health > 1);
+            Assert.Null(shell.InState(2982));
+            Assert.NotNull(shell.InState(2969));
+            Assert.NotNull(shell.InState(2988));
+            return;
+        }
+        fight.Kill(hero, glob, blow);
+        Assert.False(glob.Alive);
+        Assert.False(shell.Alive);
+    }
+
+    [Fact]
+    public void Royal_piwi_quilt_buffs_only_the_flock_inside_the_circle_at_every_stasis_level()
+    {
+        if (MapTests.Client is not { } folder) return;
+        var dungeon = Dungeon.All(folder)[26];
+        var kinds = Monster.All(folder);
+        var room = Assert.Single(new Dungeons(folder, new WorldMaps(folder), kinds, new WakfuSettings().ContentFolder)
+            .AreasOf(dungeon.World), area => area.Boss == 1187);
+        var origin = new Place(dungeon.World, 0, 0, 0);
+        var group = new MonsterGroup(-1, room, [
+            new WorldMonster(-2, kinds[1187], kinds[1187].MinLevel, origin),
+            new WorldMonster(-3, kinds[272], kinds[272].MinLevel, origin),
+            new WorldMonster(-4, kinds[272], kinds[272].MinLevel, origin)]);
+        var challengers = Challengers.From(folder);
+        var player = new Challenger(1, ActorKind.Player, 1, 35, origin) { Health = 50000 };
+        for (int level = 1; level <= Stasis.Highest; level++)
+        {
+            var run = Assert.IsType<DungeonRun>(DungeonRun.Into(dungeon, level, false));
+            var fight = new Fight(1, new Arena(origin, null), [player, player with { Id = 2 }, player with { Id = 3 }],
+                challengers.Of(group, run), new HandClock(), _ => Task.CompletedTask)
+                { Against = group, DungeonRun = run, Being = challengers.BeingIn, Lots = new Random(level) };
+            var boss = fight.Fighters.Single(f => f.Who.Breed == 1187);
+            var allies = fight.Fighters.Where(f => f.Who.Breed == 272).ToArray();
+            boss.Cell = new Cell(0, 0, 0);
+            allies[0].Cell = new Cell(-2, -2, 0);
+            allies[1].Cell = new Cell(-2, -3, 0);
+            for (int i = 0; i < 3; i++) fight.Fighters[i].Cell = new Cell(1, i, 0);
+            fight.NewRound();
+            int block = allies[0].Stat(FighterStat.Block);
+            int critical = allies[0].Stat(FighterStat.CriticalHit);
+            MonsterMind.Play(fight, boss);
+            Assert.Equal(block + 50, allies[0].Stat(FighterStat.Block));
+            Assert.Equal(critical + 25, allies[0].Stat(FighterStat.CriticalHit));
+            Assert.Equal(50, allies[0].InState(4456)?.Level);
+            Assert.Equal(25, allies[0].InState(4457)?.Level);
+            Assert.All(fight.Fighters.Where(f => f != allies[0]), f =>
+            {
+                Assert.Null(f.InState(4456));
+                Assert.Null(f.InState(4457));
+            });
+
+            // Both states count the caster's turns, even if the ally acts first next round.
+            fight.Age(boss, starting: false);
+            fight.NewRound();
+            fight.Age(allies[0], starting: true);
+            fight.Age(allies[0], starting: false);
+            Assert.Equal(block + 50, allies[0].Stat(FighterStat.Block));
+            Assert.Equal(critical + 25, allies[0].Stat(FighterStat.CriticalHit));
+            fight.Age(boss, starting: true);
+            Assert.Null(allies[0].InState(4456));
+            Assert.Null(allies[0].InState(4457));
+            Assert.Equal(block, allies[0].Stat(FighterStat.Block));
+            Assert.Equal(critical, allies[0].Stat(FighterStat.CriticalHit));
+        }
+    }
+
     [Theory]
     [InlineData(1, 0)]
     [InlineData(-1, 0)]

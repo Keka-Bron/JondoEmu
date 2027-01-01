@@ -16,12 +16,10 @@ internal sealed partial class StoryPlayer
     /// <summary>Whether the fight that comes has to be lost.</summary>
     private bool _loses;
 
-    /// <summary>Whether it has been beaten, and does not leave the next one to chance.</summary>
-    private bool _hard;
-
     /// <summary>After how many rounds it gives up finding out how somebody can be hurt.</summary>
     private const int Patience = 24, MostFights = 80;
     private int _fights;
+    private readonly Dictionary<(long World, int Breed), int> _losses = [];
 
     /// <summary>What it skips when a fight takes too long, which chance has a say in.</summary>
     public const string RulesOfAFight = "rules of a fight";
@@ -60,12 +58,19 @@ internal sealed partial class StoryPlayer
         return false;
     }
 
+    // The spawner already prepends the boss. Filtering the escort pool to the
+    // requested breed would replace every escort with another boss.
+    internal static IReadOnlyList<int> HuntPool(MonsterArea area, IReadOnlyList<int>? kinds) =>
+        kinds is null || area.Dungeon != 0 || area.Together || area.Leader != 0 || area.Boss != 0
+            ? area.Monsters : [.. area.Monsters.Where(kinds.Contains)];
+
     /// <summary>Fights a group of monsters that lives somewhere.</summary>
     /// <param name="kinds">One of these has to be in it; null is whoever.</param>
     /// <param name="world">Where to look first, or where it has to be when nobody is asked for; 0 is anywhere.</param>
     /// <param name="dungeon">Of which it has to be the boss.</param>
     /// <param name="lands">In which territories it has to live; none is any.</param>
-    private async Task<bool> HuntAsync(IReadOnlyList<int>? kinds, long world, string why, int dungeon = 0, IReadOnlyList<int>? lands = null, IReadOnlyList<int>? guests = null)
+    /// <param name="atLevel">Highest level eligible for the objective on each attempt, or zero if unrestricted.</param>
+    private async Task<bool> HuntAsync(IReadOnlyList<int>? kinds, long world, string why, int dungeon = 0, IReadOnlyList<int>? lands = null, int atLevel = 0, IReadOnlyList<int>? guests = null)
     {
         InterventionStone? stone = guests is not { Count: > 0 } ? null : Interventions.Load(new WakfuSettings().ContentFolder).Stones
             .First(each => guests.Contains(each.Boss) && (dungeon == GoalContent.AnyDungeon || _server.Server.Parts.Population.Monsters!.Dungeons!.Of(each.World)!.Id == dungeon));
@@ -77,7 +82,7 @@ internal sealed partial class StoryPlayer
         IEnumerable<MonsterArea> areas = _book.Areas.Concat(monsters.Dungeons!.All.SelectMany(each => monsters.Dungeons.AreasOf(each.World))).Concat(monsters.Territories!.Worlds.Distinct().SelectMany(monsters.Territories.AreasOf))
             .Concat(Dungeons.StoryMaps.SelectMany(monsters.Dungeons.AreasOf));
         List<MonsterArea> there = [.. areas.Where(area => area.Groups > 0 && Lives(new Place(area.World, area.X, area.Y, 0)) && (dungeon == 0 ? kinds is null ? area.World == world : area.Monsters.Any(kinds.Contains) || kinds.Contains(area.Boss) || kinds.Contains(area.Leader)
-            : area.Dungeon == dungeon && area.Boss != 0)).OrderByDescending(area => area.World == world)];
+            : area.Dungeon == dungeon && area.Boss != 0)).OrderByDescending(area => area.World == world).ThenByDescending(area => area.World == Here.World)];
         if (there.Count == 0)
         {
             Try($"for {why} there is no {(dungeon != 0 ? $"boss of dungeon {dungeon}" : kinds is null ? $"monster in {world}" : $"monster {string.Join(',', kinds.Take(5))}")} anywhere");
@@ -97,19 +102,19 @@ internal sealed partial class StoryPlayer
             // In those that go room by room one gets to whoever is asked for after the others.
             if (Dungeons.StoryMaps.Contains(area.World) && kinds is not null)
                 foreach (MonsterGroup before in monsters.With(Here).Where(group => group.Area is { Passing: false } own && own.Room < area.Room).OrderBy(group => group.Area.Room).ToList())
-                    await AttackAsync(before);
+                    await AttackAsync(before, atLevel);
             if (stone is not null)
                 await CallAsync(stone);
             List<MonsterGroup> groups = [.. monsters.With(Here).Where(Wanted).OrderBy(group => group.Area.Room).Take(4)];
             Task<IReadOnlyList<MonsterGroup>> BringAsync() => monsters.BringAsync(area with
             {
                 Groups = 1,
-                Monsters = kinds is null ? area.Monsters : [.. area.Monsters.Concat([area.Boss, area.Leader]).Where(kinds.Contains)],
+                Monsters = HuntPool(area, kinds),
                 Passing = true
             }, Here.Copy);
             await foreach (MonsterGroup group in CandidatesAsync(groups, BringAsync, Wanted))
             {
-                if (await AttackAsync(group))
+                if (await AttackAsync(group, atLevel))
                     return true;
             }
 
@@ -129,7 +134,7 @@ internal sealed partial class StoryPlayer
         await _server.Server.Interventions.UseAsync(_me, element, use.Id);
     }
 
-    private async Task<bool> AttackAsync(MonsterGroup group)
+    private async Task<bool> AttackAsync(MonsterGroup group, int atLevel)
     {
         if (_server.Server.Parts.Fights.IsDead(_me))
         {
@@ -139,6 +144,13 @@ internal sealed partial class StoryPlayer
 
         WorldMonster first = group.Monsters[0];
         await GoAsync(first.Place.World, first.Place.X, first.Place.Y);
+        // Respawn and loss recovery can change the level between attempts on the same goal.
+        if (atLevel > 0 && Experience.LevelAt(_me.Character!.Experience) > atLevel)
+        {
+            _notes.Add($"level {atLevel} for a capped fight");
+            _me.Character = _me.Character with { Experience = Experience.Of(atLevel) };
+            _server.Store.Save(_me.Character);
+        }
         int wins = _wins;
         await SayAsync("FightAttackRequest", At(new WireWriter().Long(first.Id), new Cell(first.Place.X, first.Place.Y, first.Place.Altitude)));
         await SettleAsync();
@@ -164,9 +176,15 @@ internal sealed partial class StoryPlayer
     private async Task FightAsync(Fight fight)
     {
         _fights++;
-        if (fight.FighterOf(_me) is { } own)
+        var enemies = fight.Fighters.Where(f => f.Team == 1 && f.Summoner is null)
+            .Select(f => (Here.World, f.Who.Breed)).Distinct().ToArray();
+        // Always allow another attempt. Only fall back after two losses against each enemy breed here.
+        bool exhausted = enemies.Length > 0 && enemies.All(key => _losses.GetValueOrDefault(key) >= 2);
+        // Grougaloragran's scripted finisher must be allowed to end the encounter.
+        bool sanctuary = Here.World == 1387 && fight.Fighters.Any(f => f.Team == 1 && f.Who.Breed == 5458);
+        if (!sanctuary && fight.NestLesson is null && fight.FighterOf(_me) is { } own)
         {
-            if (fight.Game is not { IsCastuc: true })    // nothing is lent for what is won by words
+            if (fight.Game is not ({ IsCastuc: true } or { Kitchen: > 0 }))
                 own.SetHealth(Robust, most: true);       // whoever plays it comes with others and well dressed
             if (!fight.IsGame)
             {
@@ -176,6 +194,14 @@ internal sealed partial class StoryPlayer
             }
         }
 
+        if (fight.NestLesson is not null && fight.FighterOf(_me) is { } pupil
+            && fight.Fighters.FirstOrDefault(f => f.Who.Breed == Fight.NannyLarva) is { } teacher)
+        {
+            var start = fight.Arena.All.Where(c => fight.Arena.SideOf(c) == pupil.Team && (c == pupil.Cell || fight.IsFree(c)))
+                .OrderBy(c => Arena.Distance(c, teacher.Cell)).Select(c => (Cell?)c).FirstOrDefault();
+            if (start is { } choice && choice != pupil.Cell)
+                await FightingAsync("FightPlacementRequest", At(new WireWriter().Long(pupil.Id), choice));
+        }
         await SayAsync("FightReadyRequest", new WireWriter().Bool(true));
         await PingAsync();
         _inFight = true;
@@ -192,19 +218,27 @@ internal sealed partial class StoryPlayer
         if (fight.IsGame)
             await SolveAsync(fight);
         HashSet<(long, Cell)> useless = [];
+        int patience = Patience;
+        HashSet<long> secondPhases = [];
         for (int left = Unbeaten * 12; left > 0 && !fight.Over && fight.Round < Unbeaten; left--)
         {
-            if ((_hard || _fights > MostFights || fight.Round > Patience && fight.NextWave is null) && fight.Current?.Id == _me.Character!.Id)
+            // A replacement may be the last enemy. Give it its own turns before reporting a skipped fight.
+            foreach (var phase in fight.Fighters.Where(f => f.Team == 1 && f.Present && f.IndependentSummon))
+                if (secondPhases.Add(phase.Id))
+                    patience = Math.Min(Unbeaten - 5, Math.Max(patience, fight.Round + 10));
+            if ((exhausted || _fights > MostFights || fight.Round > patience && fight.NextWave is null) && fight.Current?.Id == _me.Character!.Id)
             {
-                Fighter[] standing = [.. fight.Fighters.Where(each => each.Team == 1 && each.Alive && each.Summoner is null)];
+                Fighter[] standing = [.. fight.Fighters.Where(each => each.Team == 1 && each.Alive && (each.Summoner is null || each.IndependentSummon))];
                 if (standing.Length > 0)
+                {
                     _skipped.Add($"{RulesOfAFight}: {string.Join(',', standing.Select(each => each.Who.Breed).Distinct())}");
+                    _notes.Add($"fight {_fights} skipped at round {fight.Round}: {(exhausted ? "repeat losses" : _fights > MostFights ? "fight limit" : "round limit")}");
+                }
                 foreach (Fighter foe in standing)
                 {
                     foe.Lasting.Clear();                 // nothing of theirs is set off by it
                     foe.Fall();                          // what has to be done to hurt them is for the tests of the monsters
                 }
-                _hard = false;
                 if (!fight.OwnsTurn(_me))
                     _server.Clock.Advance(TimeSpan.FromSeconds(5)); // a turn it is made to skip ends by itself
                 await SayAsync("FighterTurnEndRequest", new WireWriter().Long(_me.Character.Id).Short(fight.Round));
@@ -239,12 +273,16 @@ internal sealed partial class StoryPlayer
             await PingAsync();
         }
         else if (_server.Said.Any(line => line.StartsWith($"fight {fight.Id} ends") && line.Contains(", won")))
+        {
+            foreach (var key in enemies) _losses.Remove(key);
             _wins++;
+        }
         else
         {
-            _hard = true;
+            foreach (var key in enemies) _losses[key] = _losses.GetValueOrDefault(key) + 1;
+            _notes.Add($"lost fight {_fights} after {fight.Round} rounds");
             Try($"beaten in {fight.Round} rounds by {string.Join(',', fight.Fighters.Where(each => each.Team == 1).Select(each => each.Who.Breed))} at level {Experience.LevelAt(_me.Character!.Experience)}");
-            if (Experience.LevelAt(_me.Character.Experience) < StrongLevel)
+            if (!sanctuary && fight.Game is not { Kitchen: > 0 } && Experience.LevelAt(_me.Character.Experience) < StrongLevel)
             {
                 _notes.Add($"level {StrongLevel} to win a fight");
                 _me.Character = _me.Character with { Experience = Experience.Of(StrongLevel) };
@@ -262,11 +300,249 @@ internal sealed partial class StoryPlayer
     /// <summary>How many blows in a row have done nothing to each.</summary>
     private readonly Dictionary<(int Fight, long Foe), int> _inVain = [];
 
-    /// <summary>Hurts somebody or goes where it can; false when nothing more can be done this turn.</summary>
+    // Each request moves either the player or the dummy. Re-evaluate the glyph after every cast.
+    private async Task<bool> MoveDummyAsync(Fight fight, Fighter me, Fighter bag, int stage)
+    {
+        const int pull = 7972, push = 7973, jump = 7974, swap = 7975;
+        if (fight.Zones.FirstOrDefault(z => z.Row.Id == 1807) is not { } marker)
+            return false;
+        Cell glyph = marker.Cell;
+        var tools = me.Castable.ToDictionary(s => s.Id);
+        if (stage == 4 && me.Cell == glyph)
+            return tools.TryGetValue(swap, out var exchange) && await PlayAsync(fight, me, exchange, bag.Cell);
+
+        bool Advances(Cell from, FightSpell tool)
+        {
+            int sign = tool.Id == push ? 1 : -1;
+            Cell to = new(bag.Cell.X + sign * Math.Sign(bag.Cell.X - from.X),
+                bag.Cell.Y + sign * Math.Sign(bag.Cell.Y - from.Y), bag.Cell.Altitude);
+            return to != from && (from.X == bag.Cell.X || from.Y == bag.Cell.Y)
+                && Arena.Distance(to, glyph) < Arena.Distance(bag.Cell, glyph)
+                && fight.InReach(me, tool, from, bag.Cell);
+        }
+
+        var moves = tools.Values.Where(s => (s.Id == push && stage != 2) || (s.Id == pull && stage != 1)).ToList();
+        if (stage != 4 && moves.FirstOrDefault(t => Advances(me.Cell, t)) is { } move)
+            return await PlayAsync(fight, me, move, bag.Cell);
+        if (stage < 3 || !tools.TryGetValue(jump, out var leap))
+            return false;
+        Cell[] goals = stage == 4 ? [glyph] : [.. fight.Arena.All.Where(c => fight.IsFree(c) && moves.Any(t => Advances(c, t)))];
+        if (goals.Length == 0) return false;
+        var landing = fight.Arena.All.Where(c => fight.IsFree(c) && fight.CanCast(me, leap, me.Cell, c))
+            .OrderBy(c => goals.Min(g => Arena.Distance(c, g))).Select(c => (Cell?)c);
+        return landing.FirstOrDefault() is { } dest && await PlayAsync(fight, me, leap, dest);
+    }
+
+    /// <summary>Attack or reposition. Return false to end the turn.</summary>
     private async Task<bool> ActAsync(Fight fight, Fighter me, HashSet<(long, Cell)> useless)
     {
+        if (fight.Fighters.FirstOrDefault(f => f.Team != me.Team && f.Present && f.Who.Breed == 5466) is { } bag)
+        {
+            if (fight.Against?.Ordeal.FromBehind == true && !Blow.IsFromBehind(me, bag))
+            {
+                var rear = Ways(fight, me.Cell, me.MovementPoints, fight.IsFree).Values
+                    .Where(p => p.Count > 1 && Fight.Towards(bag.Cell, p[^1]) == (bag.Direction + 4) % 8)
+                    .MinBy(p => p.Count);
+                if (rear is null) return false;
+                var origin = me.Cell;
+                await WalkAsync(me, rear);
+                return me.Cell != origin;
+            }
+            if (bag.InState(8011) is { } stage)
+                return await MoveDummyAsync(fight, me, bag, stage.Level);
+            if (bag.InState(8007) is not null)
+            {
+                // A shape can cover the four dummies even when its centre is empty.
+                foreach (var shape in me.Castable)
+                    foreach (var at in fight.Arena.All.OrderBy(c => Arena.Distance(c, bag.Cell)))
+                        if (!useless.Contains((shape.Uid, at)) && await PlayAsync(fight, me, shape, at))
+                        {
+                            useless.Add((shape.Uid, at));
+                            return true;
+                        }
+                return false;
+            }
+            if (bag.InState(8012) is not null && me.Castable.FirstOrDefault(s => s.Id == 7967) is { } strike)
+            {
+                bool close = bag.InState(8013) is not null;
+                bool position = close || bag.InState(8014) is not null;
+                int color = bag.InState(8015) is not null ? 1103 : 1102;
+                bool Correct(Cell c) => position
+                    ? close ? Arena.Distance(c, bag.Cell) == 1 : Arena.Distance(c, bag.Cell) >= 6
+                    : fight.InReach(me, strike, c, bag.Cell) && fight.Zones.Any(z => z.Row.Id == color && z.Covers(c));
+                if (Correct(me.Cell))
+                    return !position && await PlayAsync(fight, me, strike, bag.Cell);
+                var practicePath = Ways(fight, me.Cell, me.MovementPoints, fight.IsFree).Values
+                    .Where(p => p.Count > 1 && Correct(p[^1])).MinBy(p => p.Count);
+                if (practicePath is null) return false;
+                var start = me.Cell;
+                await WalkAsync(me, practicePath);
+                return me.Cell != start;
+            }
+        }
+        // Astrub sewers: pick up the barrel charge, line up with a trap, then
+        // tenderise, arm and push the nanny. No special server commands.
+        if (fight.Fighters.FirstOrDefault(f => f.Team != me.Team && f.Present && f.Who.Breed == Fight.NannyLarva) is { } nanny
+            && me.Castable.Any(s => s.Id == 4622))
+        {
+            async Task<bool> Use(int id, Cell target)
+            {
+                if (me.Castable.FirstOrDefault(s => s.Id == id) is not { } spell ||
+                    !fight.CanCast(me, spell, me.Cell, target) || !useless.Add((spell.Uid, target))) return false;
+                await FightingAsync("FightSpellCastRequest", At(new WireWriter().Long(me.Id).Long(spell.Uid), target));
+                return true;
+            }
+
+            var routes = Ways(fight, me.Cell, 100, fight.IsFree);
+            async Task<bool> Approach(Func<Cell, bool> suitable)
+            {
+                if (me.MovementPoints <= 0 || routes.Values.Where(path => suitable(path[^1])).MinBy(path => path.Count) is not { Count: > 1 } route)
+                    return false;
+                var origin = me.Cell;
+                await WalkAsync(me, route.Take(me.MovementPoints + 1));
+                return origin != me.Cell;
+            }
+
+            if (nanny.InState(3135) == null && me.InState(3135) == null)
+            {
+                var barrels = fight.Zones.Where(z => z.Row.Id == 789).Select(z => z.Cell).ToArray();
+                foreach (var barrel in barrels)
+                    if (await Use(4622, barrel)) return true;
+                return await Approach(cell => barrels.Any(b => Arena.Distance(cell, b) == 1));
+            }
+            // The trap can fire on either step of the push.
+            var traps = fight.Zones.Where(z => z.Row.Id == 790).Select(z => z.Cell).ToArray();
+            bool InLine(Cell cell) => Arena.Distance(cell, nanny.Cell) == 1 && traps.Any(t =>
+                (t.X == nanny.Cell.X || t.Y == nanny.Cell.Y)
+                && Arena.Distance(t, nanny.Cell) is 1 or 2
+                && Arena.Distance(t, cell) == Arena.Distance(t, nanny.Cell) + 1
+                && (t.X == cell.X || t.Y == cell.Y));
+            if (!InLine(me.Cell))
+            {
+                if (routes.Keys.Any(InLine)) return await Approach(InLine);
+                // Leave a clear lane for the nanny to approach from the trap side.
+                bool Bait(Cell cell) => traps.Any(t =>
+                {
+                    int length = Arena.Distance(cell, t);
+                    if (length is not (2 or 3) || (cell.X != t.X && cell.Y != t.Y)) return false;
+                    for (int i = 1; i < length; i++)
+                        if (fight.Arena.At(cell.X + Math.Sign(t.X - cell.X) * i,
+                            cell.Y + Math.Sign(t.Y - cell.Y) * i) is not { } middle
+                            || (middle != nanny.Cell && !fight.IsFree(middle))) return false;
+                    return true;
+                });
+                return await Approach(Bait);
+            }
+            if (nanny.InState(3045) == null) return me.ActionPoints >= 6 && await Use(4535, nanny.Cell);
+            return await Use(nanny.InState(3135) == null ? 4623 : 4624, nanny.Cell);
+        }
+
+        // Minibulia is protected again on each player turn. Walk onto a shell before spending AP.
+        if (me.MovementPoints > 0 && fight.Fighters.FirstOrDefault(f => f.Team != me.Team && f.Present
+            && f.Who.Breed == 4211 && f.InState(4599) is not null) is { } dragon)
+        {
+            var pickups = fight.Zones.Where(z => z.Row.Id == 1208).Select(z => z.Cell).ToHashSet();
+            var route = Ways(fight, me.Cell, me.MovementPoints, fight.IsFree).Values
+                .Where(path => path.Count > 1 && pickups.Contains(path[^1]))
+                .MinBy(path => (Arena.Distance(path[^1], dragon.Cell), path.Count));
+            if (route is not null)
+            {
+                var from = me.Cell;
+                await WalkAsync(me, route);
+                if (me.Cell != from) return true;
+            }
+        }
         List<Fighter> foes = [.. fight.Fighters.Where(each => each.Team != me.Team && each.Alive && each.CarriedBy is null).OrderBy(each => _inVain.GetValueOrDefault((fight.Id, each.Id))).ThenBy(each => Arena.Distance(me.Cell, each.Cell))]; // first those that can be hurt
         FightSpell[] spells = [.. me.Castable.Where(spell => spell.Hurts && !spell.IsItem).OrderByDescending(spell => spell.Power)];
+        // Nodkokos explode on their own countdown. Stay near Koko to draw them
+        // into the 1–2 cell ring of spell 5554, then use the opening immediately.
+        if (foes.FirstOrDefault(f => f.Who.Breed == 3865) is { } koko)
+        {
+            foes.RemoveAll(f => f.Who.Breed == 3878);
+            foes.Remove(koko);
+            if (koko.InState(4009) is null)
+                foes.Insert(0, koko);
+            else if (foes.Count == 0)
+            {
+                // A hit turns a Nodkoko towards its attacker. Lure one on
+                // the far side of the boss towards the boss before it bursts.
+                foreach (var nut in fight.Fighters.Where(f => f.Present && f.Who.Breed == 3878
+                    && f.InState(4007) != null && f.DistanceTo(koko) is >= 3 and <= 6
+                    && Fight.Towards(f.Cell, me.Cell) == Fight.Towards(f.Cell, koko.Cell)
+                    && f.Direction != Fight.Towards(f.Cell, me.Cell)).OrderBy(f => f.DistanceTo(koko)))
+                {
+                    var shot = spells.FirstOrDefault(hit => !useless.Contains((hit.Uid, nut.Cell))
+                        && fight.CanCast(me, hit, me.Cell, nut.Cell));
+                    if (shot is null) continue;
+                    useless.Add((shot.Uid, nut.Cell));
+                    await FightingAsync("FightSpellCastRequest", At(new WireWriter().Long(me.Id).Long(shot.Uid), nut.Cell));
+                    return true;
+                }
+                if (me.MovementPoints <= 0 || me.DistanceTo(koko) <= 1) return false;
+                var chase = fight.Arena.Way(me.Cell, c => Arena.Distance(c, koko.Cell) == 1,
+                    c => !fight.IsFree(c));
+                if (chase is not { Count: > 1 }) return false;
+                var from = me.Cell;
+                await WalkAsync(me, chase.Take(me.MovementPoints + 1));
+                return me.Cell != from;
+            }
+        }
+        // Quarantine: break only one adjacent cask each round and let the patient drink.
+        if (fight.Arena.World == 720 && foes.FirstOrDefault(f => f.Who.Breed == 2803) is { } patient)
+        {
+            async Task Lure()
+            {
+                var barrels = fight.Zones.Where(z => z.Row.Id == 630).Select(z => z.Cell).ToArray();
+                if (me.MovementPoints <= 0 || barrels.Length == 0) return;
+                var route = Ways(fight, me.Cell, me.MovementPoints, fight.IsFree).Values
+                    .MinBy(path => (barrels.Sum(b => Arena.Distance(b, path[^1])), path.Count));
+                if (route is { Count: > 1 }) await WalkAsync(me, route);
+            }
+            var casks = fight.Zones.Where(z => z.Row.Id == 630 && Math.Abs(z.Cell.X - patient.Cell.X) <= 1
+                && Math.Abs(z.Cell.Y - patient.Cell.Y) <= 1).Select(z => z.Cell).ToArray();
+            if (casks.Length == 0)
+            {
+                await Lure();
+                return false;
+            }
+            foreach (var target in casks.OrderBy(c => Arena.Distance(c, me.Cell)))
+                foreach (var hit in spells)
+                    if (!useless.Contains((hit.Uid, target)) && fight.CanCast(me, hit, me.Cell, target))
+                    {
+                        int level = patient.InState(2365)?.Level ?? 0;
+                        await SayAsync("FightSpellCastRequest", At(new WireWriter().Long(me.Id).Long(hit.Uid), target));
+                        await PingAsync();
+                        useless.Add((hit.Uid, target));
+                        if (!patient.Alive) return false;
+                        if ((patient.InState(2365)?.Level ?? 0) == level) return true;
+                        await Lure();
+                        return false;
+                    }
+            if (me.MovementPoints <= 0) return false;
+            var step = Ways(fight, me.Cell, me.MovementPoints, fight.IsFree).Values
+                .Where(path => path.Count > 1 && casks.Any(c => spells.Any(hit =>
+                    !useless.Contains((hit.Uid, c)) && fight.CanCast(me, hit, path[^1], c))))
+                .MinBy(path => path.Count);
+            if (step is null) return false;
+            var start = me.Cell;
+            await WalkAsync(me, step);
+            return me.Cell != start;
+        }
+        // Crypt state 3338 negates non-melee hits. Its guardian plants (3339) cannot be damaged.
+        if (fight.Arena.World == 889 && foes.FirstOrDefault(f => f.Who.Breed == 3511) is { } summoner)
+        {
+            foes.RemoveAll(f => f.Who.Breed == 3510);
+            if (me.DistanceTo(summoner) > 2)
+            {
+                if (me.MovementPoints <= 0) return false;
+                var approach = fight.Arena.Way(me.Cell, c => Arena.Distance(c, summoner.Cell) <= 2,
+                    c => !fight.IsFree(c));
+                if (approach is not { Count: > 1 }) return false;
+                var origin = me.Cell;
+                await WalkAsync(me, approach.Take(me.MovementPoints + 1));
+                return me.Cell != origin;
+            }
+        }
         foreach (Fighter foe in foes)
             foreach (FightSpell spell in spells)
                 if (!useless.Contains((spell.Uid, foe.Cell)) && fight.CanCast(me, spell, me.Cell, foe.Cell))
@@ -477,9 +753,10 @@ internal sealed partial class StoryPlayer
     /// <summary>Bworkball: it calls its mates, whom it plays as well, and whoever is nearest takes the ball, or takes it back, and runs with it to the other end.</summary>
     private async Task RunWithBallAsync(Fight fight, Fighter captain)
     {
-        const int takes = 4026, scores = 4045, throwsIn = 4044, sprints = 4023, tackles = 4024, bench = 635, longest = 300;
+        const int passes = 4025, takes = 4026, scores = 4045, throwsIn = 4044, sprints = 4023, tackles = 4024, bench = 635, longest = 300;
         int[] calls = [4027, 4028, 4029];                // each brings a mate of another sort, onto its own line
         int called = 0;
+        bool reported = false;
         for (int turn = 0; turn < longest && !fight.Over; turn++)
         {
             if (!fight.OwnsTurn(_me) || fight.Current is not { Present: true } me)
@@ -507,9 +784,36 @@ internal sealed partial class StoryPlayer
                     tackled = tackled || await TryAsync(tackles, rival.Cell);
                 if (tackled)
                     continue;
+                // The captain can pass to a runner ahead instead of waiting for
+                // another turn in a scrum. Prefer a receiver already in goal.
+                int Forward(Cell cell) => me.Team == 0 ? cell.X : -cell.X;
+                if (holds)
+                {
+                    bool passed = false;
+                    foreach (var mate in fight.Fighters.Where(f => f.Team == me.Team && f.Present && f != me
+                        && f != fight.Ball && Forward(f.Cell) > Forward(me.Cell))
+                        .OrderByDescending(f => Fight.InGoal(me.Team, f.Cell)).ThenByDescending(f => Forward(f.Cell)).ToArray())
+                    {
+                        if (!await TryAsync(passes, mate.Cell)) continue;
+                        passed = fight.BallHolder == mate;
+                        if (passed)
+                        {
+                            if (!reported) _notes.Add($"Bworkball: first forward pass in round {fight.Round}");
+                            reported = true;
+                            break;
+                        }
+                    }
+                    if (passed) break;
+                }
                 Cell[] rivals = [.. fight.Fighters.Where(each => each.Team != me.Team && each.Present && each != fight.Ball).Select(each => each.Cell)];
-                IReadOnlyList<Cell>? way = Ways(fight, me.Cell, 200, fight.IsFree)
-                    .Where(each => holds ? Fight.InGoal(me.Team, each.Key) : ours ? rivals.Any(rival => Arena.Distance(each.Key, rival) == 1) : Arena.Distance(each.Key, ball) == 1).Select(each => each.Value).MinBy(each => each.Count);
+                var routes = Ways(fight, me.Cell, 200, fight.IsFree);
+                IReadOnlyList<Cell>? way = routes.Where(each => holds ? Fight.InGoal(me.Team, each.Key)
+                    : ours ? rivals.Any(rival => Arena.Distance(each.Key, rival) == 1)
+                    : Arena.Distance(each.Key, ball) == 1).Select(each => each.Value).MinBy(each => each.Count);
+                if (ours && !holds && fight.BallHolder is { } carrier && me != captain)
+                    way = routes.Values.Where(path => path.Count <= me.MovementPoints + 1
+                            && Arena.Distance(path[^1], carrier.Cell) is >= 2 and <= 5 && path[^1].Y != carrier.Cell.Y)
+                        .OrderByDescending(path => Forward(path[^1])).ThenBy(path => path.Count).FirstOrDefault() ?? way;
                 if (way is { Count: > 1 } && way.Count - 1 > me.MovementPoints && (holds || !ours))
                     await TryAsync(sprints, me.Cell);
                 if (way is not { Count: > 1 } || me.MovementPoints <= 0)
@@ -524,19 +828,81 @@ internal sealed partial class StoryPlayer
         }
     }
 
-    /// <summary>The kitchen of Astrub: it is given the points it takes, for the orders are not cooked here (PuzzleTests has them), and it ends with the third mistake.</summary>
+    private const int ArcadeTarget = 400;
+    private int _arcadePoints;
+
+    /// <summary>Cook the orders with movement and the four chef spells. No direct score or death effects.</summary>
     private async Task CookAsync(Fight fight, Fighter me)
     {
-        const int score = 3050, enough = 80;
-        _skipped.Add($"{RulesOfAFight}: the orders of the kitchen");
-        FightSpell rules = me.Who.Passives[0];
-        SpellEffect any = rules.Effects[0];
-        fight.PutOn(me, me, any, rules.StateOf(score)!, enough, null);
-        await FightingAsync("FighterTurnEndRequest", new WireWriter().Long(me.Id).Short(fight.Round));
-        for (int turn = 0; turn < 5 && !fight.Over; turn++)
+        const int tenderize = 4535, push = 4536, garnish = 4537, pickUp = 4538;
+        const int tender = 3045, firstTopping = 3046, score = 3050, baked = 3123;
+        int[] recipes = [3051, 3053, 3054, 3055, 3056, 3057, 3058, 3059, 3060];
+        Dictionary<long, bool> lanes = [];
+        bool Ready(Fighter larva) => Enumerable.Range(firstTopping, 3).Any(id => larva.InState(id) != null);
+        async Task Cast(int id, Cell target) => await PlayAsync(fight, me, me.Castable.Single(s => s.Id == id), target);
+        async Task Go(Cell cell)
         {
-            fight.Kill(me, me, any);
-            await FightingAsync("FighterTurnEndRequest", new WireWriter().Long(me.Id).Short(fight.Round));
+            if (cell != me.Cell && me.MovementPoints > 0 && Ways(fight, me.Cell, 20, fight.IsFree).TryGetValue(cell, out var way))
+                await WalkAsync(me, way.Take(me.MovementPoints + 1));
+        }
+
+        int points = 0;
+        for (int turn = 0; turn < 90 && !fight.Over; turn++)
+        {
+            // Remember which way each larva entered. At a crossing either lane fits the coordinates.
+            var larvae = fight.Fighters.Where(f => f.Team == 1 && f.Present && f.InState(baked) == null).ToList();
+            foreach (var larva in larvae)
+                lanes.TryAdd(larva.Id, larva.Cell.X is -4 or 2);
+            points = Math.Max(points, (me.InState(score)?.Level ?? 0) * 5);
+            // Arcade ends after three missed orders. In story mode finish every order instead.
+            if (points < ArcadeTarget || fight.Game!.Kitchen == 1)
+            {
+                foreach (var larva in larvae)
+                {
+                    var cell = larva.Cell;
+                    // Highest scoring order of this colour first. Garnish a surplus larva before pushing it away.
+                    int first = larva.Who.Breed switch { 3206 => 0, 3239 => 3, 3240 => 6, _ => throw new InvalidOperationException("Unknown kitchen colour") };
+                    int recipe = Array.FindLastIndex(recipes, first + 2, 3, id => me.InState(id) != null);
+                    int topping = Math.Max(0, recipe) % 3;
+                    bool Carrying() => me.InState(firstTopping + topping) != null;
+                    if (!Ready(larva) && !Carrying() && me.ActionPoints >= 2)
+                    {
+                        var shelf = fight.Zones.Single(z => z.Row.Id == 769 + topping).Cell;
+                        await Go(shelf with { Y = shelf.Y + 1 });
+                        await Cast(pickUp, shelf);
+                    }
+                    if (!Ready(larva) && larva.InState(tender) != null && Carrying())
+                        await Cast(garnish, cell);
+
+                    var side = lanes[larva.Id] ? cell with { X = cell.X + (cell.X < 0 ? 1 : -1) }
+                        : cell with { Y = cell.Y + (cell.Y < -7 ? 1 : -1) };
+                    await Go(side);
+                    if (me.Cell != side)
+                        break;
+                    bool oven = fight.Zones.Any(z => z.Row.Id == 772 && z.Cell.X == cell.X * 2 - side.X && z.Cell.Y == cell.Y * 2 - side.Y);
+                    if (!Ready(larva) && larva.InState(tender) == null)
+                        await Cast(tenderize, cell);
+                    if (!Ready(larva) && larva.InState(tender) != null && Carrying())
+                        await Cast(garnish, cell);
+                    if (oven && Ready(larva))
+                        await Cast(push, cell);
+                    if (fight.Over)
+                        break;
+                    if (larva.InState(baked) != null)
+                        continue;
+                    // Slow it a single tile if a full move would pass the next oven.
+                    if (!oven && larva.InState(tender) == null && (lanes[larva.Id] ? cell.Y : cell.X - 6) is -10 or -7 or -4)
+                        await Cast(tenderize, cell);
+                    break;
+                }
+            }
+            if (!fight.Over)
+                await FightingAsync("FighterTurnEndRequest", new WireWriter().Long(me.Id).Short(fight.Round));
+        }
+        if (fight.Game!.Kitchen == 2)
+        {
+            _arcadePoints = points;
+            _notes.Add($"Arcade kitchen: {points} points after {fight.Round} rounds");
         }
     }
 

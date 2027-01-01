@@ -20,8 +20,15 @@ internal enum Outcome { Ok, Skipped, Failed }
 /// <param name="Notes">What it was given so as to go on, and what was taken for so.</param>
 internal sealed record Played(int Quest, Outcome How, IReadOnlyList<string> Skipped, IReadOnlyList<string> Notes, string Failure)
 {
+    public int PlayedQuest { get; init; }
+    public IReadOnlyList<SceneReceipt> Scenes { get; init; } = [];
+    public IReadOnlyList<int> Dialogs { get; init; } = [];
+    public IReadOnlyList<int> Completions { get; init; } = [];
+    public IReadOnlyDictionary<string, int> Commands { get; init; } = new Dictionary<string, int>();
     public TimeSpan Took { get; init; }
 }
+
+internal sealed record SceneReceipt(int Scene, int Moment, int? Acknowledged, bool KnownContinuation);
 
 /// <summary>A server for the player, whose accounts are all of the staff and which keeps what it says.</summary>
 internal sealed class StoryServer : IAsyncDisposable
@@ -71,6 +78,9 @@ internal sealed partial class StoryPlayer : IDisposable
     private readonly List<string> _notes = [], _skipped = [], _tried = [];
     private readonly HashSet<int> _forced = [], _trying = [];
     private int _pings;
+    private readonly List<SceneReceipt> _scenes = [];
+    private readonly List<int> _dialogs = [], _completions = [];
+    private readonly Dictionary<string, int> _commands = [];
 
     /// <summary>The dialog that is open; 0 is none.</summary>
     private int _open;
@@ -102,7 +112,10 @@ internal sealed partial class StoryPlayer : IDisposable
                 player._notes.AddRange(server.Said);
             if (server.Said.FirstOrDefault(line => line.Contains("failed:") || line.Contains("dropped:")) is { } fault)
                 failure = $"the server broke: {fault[..Math.Min(fault.Length, 700)]} {failure}";
-            return new Played(quest, failure.Length > 0 ? Outcome.Failed : player._skipped.Count > 0 ? Outcome.Skipped : Outcome.Ok, player._skipped, [.. player._notes.Distinct()], failure) { Took = player._time.Elapsed };
+            return new Played(quest, failure.Length > 0 ? Outcome.Failed : player._skipped.Count > 0 ? Outcome.Skipped : Outcome.Ok, player._skipped, [.. player._notes.Distinct()], failure) {
+                Took = player._time.Elapsed, PlayedQuest = player._quest.Id, Scenes = player._scenes, Dialogs = player._dialogs,
+                Completions = player._completions, Commands = player._commands
+            };
         }
         catch (Exception e)
         {
@@ -127,9 +140,18 @@ internal sealed partial class StoryPlayer : IDisposable
         await wire.WaitForAsync("ActorSpawnPhase");
         WakfuConnection me = server.Server.Parts.Population.Everybody().First(each => each.Character?.Id == id);
         var player = new StoryPlayer(book, server, wire, me, quest);
+        // Level reminders can finish during login, before the first survey ping.
+        foreach (var frame in wire.Heard.Where(frame => frame.Name == "QuestDone"))
+            player.RecordCompletion(new WireReader(frame.Body));
         await player.SettleAsync();
-        await player.CommandAsync($".strength {Strong}");
+        if (quest.Id is not (5146 or 5161))
+            await player.CommandAsync($".strength {Strong}");
         return player;
+    }
+
+    private void RecordCompletion(WireReader body)
+    {
+        if (body.Long() == _me.Character?.Id) _completions.Add(body.Int());
     }
 
     private async Task LeaveAsync()
@@ -187,8 +209,12 @@ internal sealed partial class StoryPlayer : IDisposable
                 return "all its goals are done but it is not finished";
             _tried.Clear();
             await ReachAsync(missing.FirstOrDefault(goal => Holds(goal.Before)) ?? missing[0], 0);
-            return Finished ? "" : $"goal {string.Join(',', missing.Select(goal => goal.Id))}: {Tried()}";
+            if (!Finished) return $"goal {string.Join(',', missing.Select(goal => goal.Id))}: {Tried()}";
         }
+
+        if (_quest.Id == 2149 && (_arcadePoints < ArcadeTarget || !_completions.Contains(2149)
+            || !_scenes.Any(s => s is { Scene: 1844, Moment: 15522, Acknowledged: 15522 })))
+            return $"missing kitchen evidence: {_arcadePoints} points, expected a completion and the exit scene";
 
         await CollectOverflowAsync();
         foreach (QuestReward reward in _quest.Rewards.Where(reward => reward is { Kind: QuestReward.Item, Values.Count: > 0 }))
@@ -276,11 +302,20 @@ internal sealed partial class StoryPlayer : IDisposable
                     Assert.False(_inFight, "a scene begins before the client has closed its fight, and will never end");
                     body.Bool();
                     int moment = body.Int();
-                    await SayAsync("SceneMomentRequest", new WireWriter().Int(_book.SceneEnds.GetValueOrDefault(moment, moment)));
+                    int scene = body.Int();
+                    bool mapped = _book.SceneEnds.TryGetValue((scene, moment), out int? end);
+                    if (!mapped) end = moment;
+                    if (end is { } signal)
+                        await SayAsync("SceneMomentRequest", new WireWriter().Int(signal));
+                    _scenes.Add(new SceneReceipt(scene, moment, end, mapped));
                     asks = true;
                     break;
                 case "DialogOpen" or "DialogStep":
                     _open = body.Int();
+                    if (_open > 0) _dialogs.Add(_open);
+                    break;
+                case "QuestDone":
+                    RecordCompletion(body);
                     break;
             }
         }
@@ -320,6 +355,8 @@ internal sealed partial class StoryPlayer : IDisposable
 
     private async Task CommandAsync(string text)
     {
+        string command = text.Split(' ', 2)[0];
+        _commands[command] = _commands.GetValueOrDefault(command) + 1;
         await SayAsync("VicinityChatRequest", new WireWriter().Text(text));
         await SettleAsync();
     }
@@ -680,6 +717,63 @@ internal sealed partial class StoryPlayer : IDisposable
         }
     }
 
+    /// <summary>Plant only seeds still present in the bags. Failed rolls can also consume a seed.</summary>
+    private async Task<bool> SowNearbyAsync(int resource, Func<bool> done)
+    {
+        if (_server.Server.Fields is not { } fields || _me.Belongings is not { } bags)
+            return false;
+        var soil = from dx in Enumerable.Range(-4, 9)
+                   from dy in Enumerable.Range(-4, 9)
+                   where dx != 0 || dy != 0
+                   let cell = Here with { X = Here.X + dx, Y = Here.Y + dy }
+                   where fields.FloorAt(cell) is { } floor && fields.WouldGrow(resource, floor)
+                   orderby Math.Abs(dx) + Math.Abs(dy)
+                   select cell;
+        foreach (Place cell in soil.Take(12))
+        {
+            var seeds = from item in bags.Bags.SelectMany(bag => bags.In(bag.Uid))
+                        from action in _book.Items.GetValueOrDefault(item.Kind)?.Actions ?? []
+                        where action.Kind == Jondo.Wakfu.Server.Items.ItemUses.Use.Seed
+                            && action.Values is [_, _, _, var kind] && int.TryParse(kind, out int id) && id == resource
+                        select (action.Id, item.Uid);
+            if (seeds.FirstOrDefault() is not { Uid: not 0 } seed)
+                break;
+            await SayAsync("ItemUseRequest", new WireWriter().Int(seed.Id).Long(seed.Uid).Int(cell.X).Int(cell.Y));
+            await PingAsync();
+            _server.Clock.Ahead += TimeSpan.FromMilliseconds(CraftHandler.SeedTime(0, 0));
+            await SayAsync("OccupationEndRequest", new WireWriter().Byte(OccupationEndRequest.Done).Short(Occupation.Planting));
+            await SettleAsync();
+            if (done())
+                return true;
+        }
+        return false;
+    }
+
+    private async Task<bool> TrapNearbyAsync(IReadOnlyCollection<int> actions, Func<bool> done)
+    {
+        if (_server.Server.Parts.Population.Monsters is not { } groups)
+            return false;
+        var candidates = from pack in groups.With(Here)
+                         where !pack.Fighting
+                         from monster in pack.Monsters
+                         from trap in monster.Kind.Collects
+                         where !trap.Dead && actions.Contains(trap.Id) && !groups.IsSpent(monster, trap.Id)
+                         orderby Math.Abs(monster.Place.X - Here.X) + Math.Abs(monster.Place.Y - Here.Y)
+                         select (monster, trap);
+        foreach (var (monster, trap) in candidates.Take(12).ToArray())
+        {
+            await GoAsync(monster.Place.World, monster.Place.X, monster.Place.Y);
+            await SayAsync("MonsterCollectRequest", new WireWriter().Raw(new ProtoWriter().Number(1, trap.Id).Number(2, monster.Id).ToArray()));
+            await PingAsync();
+            _server.Clock.Ahead += TimeSpan.FromMilliseconds(trap.Milliseconds);
+            await SayAsync("OccupationEndRequest", new WireWriter().Byte(OccupationEndRequest.Done).Short(Occupation.Trapping));
+            await SettleAsync();
+            if (done())
+                return true;
+        }
+        return false;
+    }
+
     /// <summary>Clears, digs out or cuts something as its client does, and waits for as long as it takes.</summary>
     private async Task<bool> HarvestAsync(long world, int collect, Func<bool> done)
     {
@@ -709,8 +803,8 @@ internal sealed partial class StoryPlayer : IDisposable
         foreach (GrowingResource one in some)
         {
             Collect how = one.Kind.Steps[one.Step].First(each => each.Id == collect);
-            if (how.Craft != 0)
-                return false;                            // the crafts have tests of their own
+            if (how.Craft != 0 && how.Level > 1)
+                continue;
             if (GalleryOf(one.Place) is > 0 and var beaten && Log.Variables.GetValueOrDefault("BontaGallery") < beaten && !await ArrangeAsync($"GetAchievementVariable(\"BontaGallery\") == {beaten}", false, 1)
                 || !Holds(how.When) && !await ArrangeAsync(how.When, false, 1))
                 continue;
@@ -722,7 +816,7 @@ internal sealed partial class StoryPlayer : IDisposable
                 await GoAsync(world, cell.X, cell.Y);
             await SayAsync("CollectRequest", new WireWriter().Raw(new ProtoWriter().Number(1, collect).Number(2, one.Place.X).Number(3, one.Place.Y).ToArray()));
             await PingAsync();
-            _server.Clock.Ahead += TimeSpan.FromMilliseconds(how.Milliseconds);
+            _server.Clock.Ahead += TimeSpan.FromMilliseconds(how.Craft == 0 ? how.Milliseconds : Math.Max(how.Milliseconds, CraftHandler.SeedTime(0, 0)));
             await SayAsync("OccupationEndRequest", new WireWriter().Byte(OccupationEndRequest.Done).Short(Occupation.Collecting));
             await SettleAsync();
             if (done())
@@ -1143,18 +1237,11 @@ internal sealed partial class StoryPlayer : IDisposable
             for (int left = 4; left > 0 && !done(); left--)
             {
                 int had = Log.Progress.GetValueOrDefault(goal.Id);
-                if (how.AtLevel > 0 && Experience.LevelAt(_me.Character!.Experience) > how.AtLevel)
-                {
-                    // It is played at the level of the dungeon, as the build one makes for it would be.
-                    _me.Character = _me.Character with { Experience = Experience.Of(how.AtLevel) };
-                    _server.Store.Save(_me.Character);
-                }
-
-                if (!await HuntAsync(how.Kill.Count > 0 ? how.Kill : null, goal.Places.FirstOrDefault().World, $"goal {goal.Id}", how.Kill.Count > 0 ? 0 : how.Dungeon, how.KillTerritories, how.Guest) || done())
+                if (!await HuntAsync(how.Kill.Count > 0 ? how.Kill : null, goal.Places.FirstOrDefault().World, $"goal {goal.Id}", how.Kill.Count > 0 ? 0 : how.Dungeon, how.KillTerritories, how.AtLevel, how.Guest) || done())
                     break;
                 if (Log.Progress.GetValueOrDefault(goal.Id) <= had)
                 {
-                    Try($"beating {string.Join(',', how.Kill.Take(4))} does not count");
+                    Try(how.Kill.Count == 0 ? $"dungeon {how.Dungeon} did not credit goal {goal.Id}" : $"beating {string.Join(',', how.Kill.Take(4))} does not count");
                     break;
                 }
 
@@ -1215,14 +1302,25 @@ internal sealed partial class StoryPlayer : IDisposable
             Try($"joining {needed} of {part} did not do it");
         }
 
+        foreach (int resource in how.Plant)
+            if (await SowNearbyAsync(resource, done))
+                return true;
+
         if (how.Gather.Count > 0)
-            foreach (long world in goal.Places.Select(place => place.World).Distinct().Take(2))
-                for (int left = Math.Max(1, how.Times); left > 0; left--)
-                    if (await HarvestAsync(world, how.Gather[0], done))
-                        return true;
+        {
+            if (await TrapNearbyAsync(how.Gather, done))
+                return true;
+            // Some tutorial goals have no waypoint. Use the current field in that case.
+            foreach (long world in goal.Places.Select(place => place.World).DefaultIfEmpty(Here.World).Distinct().Take(2))
+                foreach (int action in how.Gather.Distinct())
+                    for (int left = Math.Max(1, how.Times); left > 0; left--)
+                        if (await HarvestAsync(world, action, done))
+                            return true;
+            _notes.Add($"goal {goal.Id}: harvest {string.Join(',', how.Gather)} incomplete in {Here.World}");
+        }
 
         if (how.Collect.Count + how.Make.Count + how.Gather.Count + how.Plant.Count + how.Challenge.Count + how.Merge.Count > 0 || how.Level > 0 || !plain)
-            return await SkipAsync(goal, how.Level > 0 ? "level" : !plain ? "dungeon rules" : how.Challenge.Count > 0 ? "challenge" : "craft");
+            return await SkipAsync(goal, how.Level > 0 ? "level" : !plain ? "dungeon rules" : how.Challenge.Count > 0 ? "challenge" : how.Gather.Count > 0 ? "harvest" : how.Plant.Count > 0 ? "plant" : "craft");
         return false;
     }
 

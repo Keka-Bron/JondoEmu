@@ -1,4 +1,5 @@
 using Jondo.Wakfu.Protocol.Messages;
+using Jondo.Wakfu.Server;
 using Jondo.Wakfu.Server.Data;
 using Jondo.Wakfu.Server.Fights;
 using Jondo.Wakfu.Server.World;
@@ -28,6 +29,65 @@ public sealed class EdgeRulesTests
         foreach (Fighter each in new[] { me, monster })
             each.SetStat(FighterStat.Willpower, will);
         return (fight, me, monster, edge, inside);
+    }
+
+    [Fact]
+    public void Grandmeows_three_rooms_use_the_flea_border()
+    {
+        if (MapTests.Client is not { } folder) return;
+        var rooms = MonsterArea.Load(new WakfuSettings().ContentFolder).Where(a => a.World == 312 && a.Ally == 4691).ToArray();
+        Assert.Equal(3, rooms.Length);
+        var challengers = Challengers.From(folder);
+        var maps = new WorldMaps(folder);
+        var dungeons = new Dungeons(folder, maps, Monster.All(folder), new WakfuSettings().ContentFolder);
+        foreach (var room in rooms)
+        {
+            var border = challengers.BorderOf(new MonsterGroup(5, room, []));
+            Assert.Equal(561, border?.Id);
+            var arena = Assert.IsType<Arena>(dungeons.FieldOf(room));
+            Assert.True(arena.Count >= Arena.Least + 3);
+            Assert.All(arena.All, c => Assert.True(room.Monsters.Contains(1816)
+                ? c.Altitude == -11 : c.Altitude == 0 && (c.Y < -2) == (room.Y < -2)));
+            for (int seed = 0; seed < 100; seed++)
+            {
+                Assert.True(arena.Share(arena.Start, arena.Start, 12, 4, new Random(seed)));
+                var starts = arena.All.Where(c => arena.SideOf(c) is not null).ToArray();
+                Assert.True(starts.Length >= 8 && !starts.Any(arena.IsEdge),
+                    $"Room {room.X}: {arena.Count} ground, {arena.All.Count(c => !arena.IsEdge(c))} inside, {starts.Length} starts");
+            }
+            var (edge, inside) = arena.EdgeCells.SelectMany(e => arena.Around(e)
+                .Where(c => !arena.IsEdge(c)).Select(c => (e, c))).First();
+            var far = arena.All.MaxBy(c => Arena.Distance(c, edge));
+            var player = new Challenger(1, ActorKind.Player, 8, 10, new Place(312, inside.X, inside.Y, inside.Altitude))
+                { Health = 1000, MovementPoints = 6 };
+            var cat = new Challenger(-1, ActorKind.Monster, room.Monsters[0], 4, new Place(312, far.X, far.Y, far.Altitude))
+                { Health = 1000 };
+            var fight = new Fight(1, arena, [player], [cat], TimeProvider.System, _ => Task.CompletedTask,
+                startsInPlace: true) { Border = border };
+            fight.DrawEdge();
+            var me = fight.Fighters.Single(f => f.Id == player.Id);
+            fight.Walk(me, [inside, edge]);
+            Assert.Equal(edge, me.Cell);
+            Assert.Equal(985, me.Health);
+        }
+    }
+
+    [Fact]
+    public void Fleas_hurt_players_and_heal_monsters_only_once_each()
+    {
+        if (MapTests.Client is not { } folder) return;
+        var (fight, me, monster, edge, inside) = Enter(folder, 561);
+        foreach (var each in new[] { me, monster })
+        {
+            each.Rise(500);
+            each.Cell = inside;
+            Assert.True(fight.Teleport(each, each, edge, Does(EffectAction.Nothing, EffectTargets.Caster)));
+            Assert.Equal(each == me ? 485 : 515, each.Health);
+            each.Cell = inside;
+            Assert.True(fight.Teleport(each, each, edge, Does(EffectAction.Nothing, EffectTargets.Caster)));
+            Assert.Equal(each == me ? 485 : 515, each.Health);
+            each.Cell = new Cell(0, 0, 0);
+        }
     }
 
     private static FightSpell Real(string folder, params SpellEffect[] effects)

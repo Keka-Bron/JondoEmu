@@ -105,7 +105,6 @@ public sealed record MonsterArea(long World, int X, int Y, int Radius, int Group
     public int Boss { get; init; }
 
     /// <summary>The area of the client that goes along the edge of its fights; 0 is one that does nothing.</summary>
-    [JsonIgnore]
     public int Border { get; init; }
 
     /// <summary>What lies on the ground of its fights from the first turn on, by the number of the client's area, and on which cell.</summary>

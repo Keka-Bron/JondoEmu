@@ -23,9 +23,6 @@
     {"world": 922, "x": -23, "y": 39, "reach": 10, "when": "IsAchievementRunning(2447)", "deed": {"fight": 3122, "with": [3122, 3122], "won": {"goals": [4849]}}},
     {"world": 922, "x": -29, "y": 44, "reach": 6, "when": "IsAchievementRunning(2449)", "deed": {"fight": 3122, "with": [3122, 3122, 3122], "won": {"goals": [4851]}}}
   ],
-  "touches": [
-    {"element": 25093, "when": "IsAchievementRunning(2448) and IsAchievementObjectiveComplete(4850)", "deed": {"goals": [4855]}}
-  ],
   "goals": {
     "4846": {},
     "4847": {},
