@@ -203,9 +203,8 @@ public sealed class QuestTests : IAsyncLifetime
         if (MapTests.Client is null)
             return;
         long id = _store.Add(new WakfuCharacter(0, 3, "Maloren", 8, [1, 2], new Place(House, 0, 0, 0)))!.Id;
-        QuestLog log = new();
+        QuestLog log = new() { Followed = [1612, Meeting] };
         log.Started[1612] = log.Started[Meeting] = 1;
-        log.Followed.AddRange([1612, Meeting]);
         _store.Storage.Quests.Save(id, log);
         _server.Parts.Quests.SheetOf(id, 50);
         Assert.Contains(1612, _store.Storage.Quests.Of(id).Followed);

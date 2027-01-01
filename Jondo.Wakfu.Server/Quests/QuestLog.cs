@@ -4,44 +4,74 @@ using Microsoft.Data.Sqlite;
 
 namespace Jondo.Wakfu.Server.Quests;
 
-/// <summary>What one character has done of its quests.</summary>
+/// <summary>
+/// What one character has done of its quests. A player talks and walks on a thread of its own, while a fight that another one ends, or the clock, writes here on theirs: what
+/// is done once, as ending a goal or a quest, belongs to whoever gets to say so first.
+/// </summary>
 public sealed class QuestLog
 {
     /// <summary>When each quest was given, in milliseconds.</summary>
-    public Dictionary<int, long> Started { get; init; } = [];
-    public Dictionary<int, long> GuildAtStart { get; init; } = [];
-    public Dictionary<int, long> Finished { get; init; } = [];
-    public HashSet<int> Goals { get; init; } = [];
+    public SharedMap<int, long> Started { get; init; } = new();
+    public SharedMap<int, long> GuildAtStart { get; init; } = new();
+    public SharedMap<int, long> Finished { get; init; } = new();
+    public SharedSet<int> Goals { get; init; } = new();
 
     /// <summary>How far it is in the goals that take several times.</summary>
-    public Dictionary<int, int> Progress { get; init; } = [];
+    public SharedMap<int, int> Progress { get; init; } = new();
 
     /// <summary>What it remembers by name; the client's conditions do not mind capitals.</summary>
-    public Dictionary<string, long> Variables
-    {
-        get;
-        init => field = value.GroupBy(each => each.Key, StringComparer.OrdinalIgnoreCase).ToDictionary(each => each.Key, each => each.Last().Value, StringComparer.OrdinalIgnoreCase);
-    } = new(StringComparer.OrdinalIgnoreCase);
+    public SharedMap<string, long> Variables { get; init => field = new(StringComparer.OrdinalIgnoreCase, value); } = new(StringComparer.OrdinalIgnoreCase, []);
 
     /// <summary>Boss victories witnessed before accepting the Disciple's list (dialog 2406).</summary>
-    public HashSet<int> DiscipleVictories { get; init; } = [];
+    public SharedSet<int> DiscipleVictories { get; init; } = new();
 
     /// <summary>No client shows more of them at the side of the screen (bfK.Bl); the oldest goes when another comes.</summary>
     public const int MostFollowed = 4;
 
+    private readonly Lock _turn = new();
+    private readonly HashSet<int> _ending = [];
+    private int[] _followed = [];
+
+    /// <summary>It is written down one at a time, and whoever does it last does it with all there is by then.</summary>
+    internal Lock Writing { get; } = new();
+
     /// <summary>The ones shown at the side of the screen, the oldest first.</summary>
-    public List<int> Followed { get; init => field = [.. value.Distinct().TakeLast(MostFollowed)]; } = [];
+    public IReadOnlyList<int> Followed { get => _followed; init => _followed = [.. value.Distinct().TakeLast(MostFollowed)]; }
+
+    /// <summary>Takes it upon oneself to end a goal, which may have to be paid for: nobody else can until <see cref="LeaveOff"/>.</summary>
+    /// <returns>False when it is ended, or somebody is at it.</returns>
+    internal bool TakeUp(int goal)
+    {
+        using var turn = _turn.EnterScope();
+        return !Goals.Contains(goal) && _ending.Add(goal);
+    }
+
+    internal void LeaveOff(int goal)
+    {
+        using var turn = _turn.EnterScope();
+        _ending.Remove(goal);
+    }
 
     /// <summary>Shows a quest at the side of the screen.</summary>
     /// <returns>Those that had to go for it; null when it was there already.</returns>
     public IReadOnlyList<int>? Follow(int quest)
     {
-        if (Followed.Contains(quest))
+        using var turn = _turn.EnterScope();
+        if (_followed.Contains(quest))
             return null;
-        int[] gone = [.. Followed.Take(Math.Max(0, Followed.Count - MostFollowed + 1))];
-        Followed.RemoveRange(0, gone.Length);
-        Followed.Add(quest);
+        int[] gone = [.. _followed.Take(Math.Max(0, _followed.Length - MostFollowed + 1))];
+        _followed = [.. _followed.Skip(gone.Length), quest];
         return gone;
+    }
+
+    /// <returns>Whether it was there.</returns>
+    public bool Unfollow(int quest)
+    {
+        using var turn = _turn.EnterScope();
+        if (!_followed.Contains(quest))
+            return false;
+        _followed = [.. _followed.Where(each => each != quest)];
+        return true;
     }
 
     /// <summary>Forgets all of a quest.</summary>
@@ -50,7 +80,7 @@ public sealed class QuestLog
         Started.Remove(quest.Id);
         GuildAtStart.Remove(quest.Id);
         Finished.Remove(quest.Id);
-        Followed.Remove(quest.Id);
+        Unfollow(quest.Id);
         foreach (int goal in quest.Goals.Select(goal => goal.Id))
         {
             Goals.Remove(goal);
@@ -104,6 +134,7 @@ public sealed partial class SqliteQuests : IWakfuQuests
 
     public void Save(long characterId, QuestLog log)
     {
+        using var turn = log.Writing.EnterScope();
         using SqliteConnection db = Open();
         using SqliteCommand command = db.CreateCommand();
         command.CommandText = "INSERT OR REPLACE INTO WakfuQuests VALUES ($owner, $log)";

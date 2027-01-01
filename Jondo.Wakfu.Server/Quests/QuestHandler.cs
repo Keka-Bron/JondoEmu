@@ -76,7 +76,7 @@ public sealed partial class QuestHandler(
             QuestFollowRequest asked = QuestFollowRequest.Read(body);
             if (client is not { Character: { } character, Quests: { } quests } || Book?.Quests.ContainsKey(asked.Quest) != true)
                 return;
-            IReadOnlyList<int>? gone = asked.Followed ? quests.Follow(asked.Quest) : quests.Followed.Remove(asked.Quest) ? [] : null;
+            IReadOnlyList<int>? gone = asked.Followed ? quests.Follow(asked.Quest) : quests.Unfollow(asked.Quest) ? [] : null;
             if (gone is not null)
                 store.Save(character.Id, quests);
             foreach (int quest in gone ?? [])
@@ -662,7 +662,8 @@ public sealed partial class QuestHandler(
                 return false;
             quests.GuildAtStart[quest] = guild;
         }
-        quests.Started[quest] = Now;
+        if (!quests.Started.TryAdd(quest, Now))
+            return false;                                // another thread has just given it, and what goes with it
         // What comes by itself every day does not push out what the player has at the side of the screen.
         bool follows = what is { Kind: not 0, Visible: true } && (quest != Almanax || quests.Followed.Count < QuestLog.MostFollowed);
         IReadOnlyList<int> gone = follows ? quests.Follow(quest) ?? [] : [];
@@ -714,31 +715,43 @@ public sealed partial class QuestHandler(
             GoalContent? how = content.Goals.GetValueOrDefault(goal);
             if (how is { RequiresGoal: > 0 } && !quests.Goals.Contains(how.RequiresGoal) || how?.AllQuests.All(quests.Finished.ContainsKey) == false)
                 continue;
-            int wanted = book.Goals[goal].Wanted is > 0 and var said ? said : how?.Times ?? 1, had = quests.Progress.GetValueOrDefault(goal);
+            int wanted = book.Goals[goal].Wanted is > 0 and var said ? said : how?.Times ?? 1;
+            int now = wanted > 1 && how is not null ? quests.Progress.Change(goal, had => had + times) : quests.Progress.GetValueOrDefault(goal) + times;
             if (how is not null && book.Goals[goal] is { Wanted: > 0 } counted)
-                await SetAsync(client, counted.Names.First(), Math.Min(wanted, had + times));
-            if (wanted > 1 && how is not null && (quests.Progress[goal] = had + times) < wanted)
+                await SetAsync(client, counted.Names.First(), Math.Min(wanted, now));
+            if (wanted > 1 && how is not null && now < wanted)
             {
                 store.Save(character.Id, quests);
                 continue;
             }
 
-            // Older heroes got the three flower objectives without the tears. Recover only
-            // the missing flower drops at the hand-in after the gravedigger's fourth tear.
-            if (quest.Id == 3095 && goal == 6937 && quests.Goals.Contains(6936)
-                && Enumerable.Range(6933, 3).All(quests.Goals.Contains)
-                && client.Bags is { } bags && bags.Count(21602) is > 0 and < 4 and var tears)
-                await ItemHandler.TellAsync(client.Client, character.Id, bags.Add(21602, 4 - tears, out _));
-            // Each eligible character needs their own shell to give to Mishell.
-            if (quest.Id == 3227 && goal == 6748 && client.Bags?.Count(21601) == 0
-                && await items.GiveToAsync(client.Client, character.Id, 21601, 1) != 1)
+            // What it asks for is paid once, though two things may end it at the same time.
+            if (!quests.TakeUp(goal))
                 continue;
-            if (how is { Items.Count: > 0 } && RequiresHandIn(client.IsHero, quest.Category, how, done?.Contains(goal) == true) && !await HandOverAsync(client, how.Items))
-                continue;
-            if (!client.IsHero)
-                done?.Add(goal);
-            quests.Progress.Remove(goal);
-            quests.Goals.Add(goal);
+            try
+            {
+                // Older heroes got the three flower objectives without the tears. Recover only
+                // the missing flower drops at the hand-in after the gravedigger's fourth tear.
+                if (quest.Id == 3095 && goal == 6937 && quests.Goals.Contains(6936)
+                    && Enumerable.Range(6933, 3).All(quests.Goals.Contains)
+                    && client.Bags is { } bags && bags.Count(21602) is > 0 and < 4 and var tears)
+                    await ItemHandler.TellAsync(client.Client, character.Id, bags.Add(21602, 4 - tears, out _));
+                // Each eligible character needs their own shell to give to Mishell.
+                if (quest.Id == 3227 && goal == 6748 && client.Bags?.Count(21601) == 0
+                    && await items.GiveToAsync(client.Client, character.Id, 21601, 1) != 1)
+                    continue;
+                if (how is { Items.Count: > 0 } && RequiresHandIn(client.IsHero, quest.Category, how, done?.Contains(goal) == true) && !await HandOverAsync(client, how.Items))
+                    continue;
+                if (!client.IsHero)
+                    done?.Add(goal);
+                quests.Progress.Remove(goal);
+                quests.Goals.Add(goal);
+            }
+            finally
+            {
+                quests.LeaveOff(goal);
+            }
+
             store.Save(character.Id, quests);
             log($"character {character.Id} does {goal} of quest {quest.Id}");
             // The chief's gate checks each party member. Also cover heroes who finished
@@ -788,6 +801,11 @@ public sealed partial class QuestHandler(
     private async Task SetAsync(Doer client, string name, long value)
     {
         client.Quests.Variables[name] = value;
+        await TellCountAsync(client, name, value);
+    }
+
+    private async Task TellCountAsync(Doer client, string name, long value)
+    {
         if (Book!.Variables.TryGetValue(name, out int number))
             await client.SendAsync(new QuestCount(client.Character.Id, number, value));
     }
@@ -832,10 +850,10 @@ public sealed partial class QuestHandler(
                 more = Math.Min(10, guildCount ?? more);
                 if (more <= 0)
                     continue;
-                await SetAsync(client, name, Math.Min(10, quests.Variables.GetValueOrDefault(name) + more));
+                await TellCountAsync(client, name, quests.Variables.Change(name, had => Math.Min(10, had + more)));
             }
             else
-                await SetAsync(client, name, quests.Variables.GetValueOrDefault(name) + more);
+                await TellCountAsync(client, name, quests.Variables.Change(name, had => had + more));
             moved.UnionWith(waiting);
         }
 
@@ -889,8 +907,9 @@ public sealed partial class QuestHandler(
         if (Book is not { } book)
             return;
         (WakfuCharacter character, QuestLog quests) = (client.Character, client.Quests);
-        quests.Finished[quest.Id] = Now;
-        bool followed = quests.Followed.Remove(quest.Id);
+        if (!quests.Finished.TryAdd(quest.Id, Now))
+            return;                                      // two of its goals were ended at once, and the other one has come first: the reward is given only once
+        bool followed = quests.Unfollow(quest.Id);
         store.Save(character.Id, quests);
         log($"character {character.Id} finishes quest {quest.Id}");
         await client.SendAsync(new QuestDone(character.Id, quest.Id, quests.Finished[quest.Id]));
