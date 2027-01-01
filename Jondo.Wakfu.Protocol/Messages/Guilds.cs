@@ -29,6 +29,9 @@ public sealed record GuildMemberSheet(long Id, long Account, string Name, long R
     /// <summary>When it was last here, in milliseconds.</summary>
     public long LastSeen { get; init; }
 
+    /// <summary>The same with its time so many milliseconds later, for a clock that goes by another date.</summary>
+    public GuildMemberSheet Later(long by) => LastSeen == 0 ? this : this with { LastSeen = LastSeen + by };
+
     internal ProtoWriter Pack() =>
         new ProtoWriter().Number(1, Id).Number(2, Account).Number(3, Points).Number(4, Rank).Number(5, Experience).Flag(6, Online)
             .Bytes(7, [Mood]).Bytes(8, [Sex]).Number(9, Breed).Number(10, Nation).Text(11, Name).Number(12, LastSeen)
@@ -39,6 +42,9 @@ public sealed record GuildMemberSheet(long Id, long Account, string Name, long R
 /// <param name="Active">When it was learnt, in milliseconds; 0 while it is not.</param>
 public sealed record GuildBonusSheet(int Id, long Bought, long Active)
 {
+    /// <summary>The same with its times so many milliseconds later, for a clock that goes by another date.</summary>
+    public GuildBonusSheet Later(long by) => this with { Bought = Bought + by, Active = Active == 0 ? 0 : Active + by };
+
     internal ProtoWriter Pack() => new ProtoWriter().Number(1, Id).Number(2, Active).Number(3, Bought);
 }
 
@@ -84,6 +90,12 @@ public sealed record OwnGuild(long CharacterId, int Nation, GuildSheet? Guild) :
 {
     private const int NationMoneySize = 8;
 
+    /// <summary>
+    /// What the client multiplies the time of whatever a guild learns by (bmW.ey and byM.b). With nothing there all that is bought was learnt at once for it: it was neither
+    /// in the queue nor to be bought again.
+    /// </summary>
+    private const float LearningTime = 1;
+
     /// <summary>What it is in the government of its nation; 0 for nothing.</summary>
     public long Rank { get; init; }
     public Ballot Ballot { get; init; }
@@ -93,7 +105,7 @@ public sealed record OwnGuild(long CharacterId, int Nation, GuildSheet? Guild) :
         var part = new WireWriter().Byte((int)CharacterForm.OwnNationAndGuild).Int(Nation);
         Minister.WriteRank(part, Rank, Ballot);
         byte[] guild = Guild?.Pack() ?? [];
-        part.Short(guild.Length).Raw(guild).Float(0).Raw(new byte[NationMoneySize]);
+        part.Short(guild.Length).Raw(guild).Float(LearningTime).Raw(new byte[NationMoneySize]);
         writer.Long(CharacterId).Short(part.Length).Raw(part.ToArray());
     }
 }
@@ -143,6 +155,12 @@ public sealed record GuildMemberChanged(GuildMemberSheet Member) : GuildChange(2
 public sealed record GuildBonusAdded(GuildBonusSheet Bonus) : GuildChange(3)
 {
     internal override byte[] Pack() => Bonus.Pack().ToArray();
+}
+
+/// <summary>One that only worked for a while is over: the client tells its members so, and it can be bought again.</summary>
+public sealed record GuildBonusGone(int Id) : GuildChange(4)
+{
+    internal override byte[] Pack() => Of(writer => writer.Int(Id));
 }
 
 public sealed record GuildBonusChanged(GuildBonusSheet Bonus) : GuildChange(5)

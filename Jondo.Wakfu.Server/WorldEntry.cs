@@ -182,6 +182,7 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
         await client.SendAsync(new AccountKamas(items.Kamas(character.AccountId)));
         await Before(client);
         await items.SendOutfitsAsync(client, [character]);
+        client.FromGuild[character.Id] = sheet.FromGuild;
         await client.SendAsync(InformationOf(sheet, builds) with { ReservedIds = items.NewUids() });
         if (kept is null)
             client.Run = RunLeftIn(character.Id, character.Place) ?? DungeonRun.Into(population.Monsters?.Dungeons?.Of(character.Place.World), Data.Stasis.Normal, competitive: false);
@@ -193,7 +194,7 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
     /// <summary>A character with all that it carries, wears and knows.</summary>
     private CharacterSheet Complete(WakfuCharacter character, Belongings? belongings, CharacterBuilds builds)
     {
-        CharacterSheet sheet = SheetOf(character) with { WakfuGauge = GaugeOf(character.Id), MapMarks = quests.MapMarksOf(character.Id), Bags = belongings?.Sheets ?? [], CanSwim = belongings?.Count(SwimmingAbility.Amulet) > 0, QuestItems = belongings?.QuestItems ?? new Dictionary<int, int>(), Worn = builds.Seen, Outfit = OutfitOf(character), HavenBag = HavenBagOf(character), Gobgob = GobgobOf(character)?.Sheet, Phoenix = PhoenixOf(character.Id), Shortcuts = ShortcutsOf(character.Id), LearnsFaster = LearnsFaster(character.Id), DungeonRecords = RecordsOf(character.Id), Lineage = LineageOf(character, builds, quests.LogOf(character.Id)) };
+        CharacterSheet sheet = SheetOf(character) with { WakfuGauge = GaugeOf(character.Id), MapMarks = quests.MapMarksOf(character.Id), Bags = belongings?.Sheets ?? [], CanSwim = belongings?.Count(SwimmingAbility.Amulet) > 0, FromGuild = builds.Shared(), QuestItems = belongings?.QuestItems ?? new Dictionary<int, int>(), Worn = builds.Seen, Outfit = OutfitOf(character), HavenBag = HavenBagOf(character), Gobgob = GobgobOf(character)?.Sheet, Phoenix = PhoenixOf(character.Id), Shortcuts = ShortcutsOf(character.Id), LearnsFaster = LearnsFaster(character.Id), DungeonRecords = RecordsOf(character.Id), Lineage = LineageOf(character, builds, quests.LogOf(character.Id)) };
         if (Challengers is { } challengers)
             sheet = sheet with { Health = challengers.HealthOf(character, builds) };
         sheet = PetHandler.WithPets(sheet, builds);
@@ -225,6 +226,7 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
         OpenBuilds(hero, builds, belongings);
         await items.SendOutfitsAsync(client, [hero]);
         CharacterSheet sheet = Complete(hero with { Place = client.Character!.Place }, belongings, builds) with { Quests = quests.SheetOf(hero.Id, LevelOf(hero)), Scores = ScoresOf(hero.Id) };
+        client.FromGuild[hero.Id] = sheet.FromGuild;
         await client.SendAsync(new HeroInformation(InformationOf(sheet, builds)));
     }
 

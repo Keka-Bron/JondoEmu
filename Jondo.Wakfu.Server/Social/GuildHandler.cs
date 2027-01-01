@@ -124,6 +124,21 @@ public sealed partial class GuildHandler : IAsyncDisposable
         Online = true, Languages = client.Spoken.Languages, Community = client.Spoken.Community, LastSeen = Now,
     };
 
+    /// <summary>Some changes for the members, with their times by the clock of their clients: what is learnt would take a year more once that one goes round.</summary>
+    private IToClient NewsOf(long guild, IReadOnlyList<GuildChange> changes)
+    {
+        DateTimeOffset now = _clock.GetUtcNow();
+        long ahead = Guild.Ahead(now, GameTime(now.UtcDateTime));
+        return new GuildNews(guild, [.. changes.Select(change => change switch
+        {
+            GuildBonusAdded added => added with { Bonus = added.Bonus.Later(ahead) },
+            GuildBonusChanged changed => changed with { Bonus = changed.Bonus.Later(ahead) },
+            GuildMemberAdded added => added with { Member = added.Member.Later(ahead) },
+            GuildMemberChanged changed => changed with { Member = changed.Member.Later(ahead) },
+            _ => change,
+        })]);
+    }
+
     /// <summary>Keeps a guild as it is after a change, and tells its members what it was.</summary>
     private async Task ChangeAsync(Guild guild, params IReadOnlyList<GuildChange> changes)
     {
@@ -154,7 +169,7 @@ public sealed partial class GuildHandler : IAsyncDisposable
         }
         IReadOnlyList<WakfuConnection> here = Here(guild);
         if (changes.Count > 0)
-            await Population.TellAsync(here.Select(each => (each, (IToClient)new GuildNews(guild.Id, changes))));
+            await Population.TellAsync(here.Select(each => (each, NewsOf(guild.Id, changes))));
         if (changes.Any(change => change is GuildLevelChanged or GuildNameChanged or GuildBlazonChanged))
             foreach (WakfuConnection member in here)
                 await ShowAsync(member, guild);
@@ -216,11 +231,36 @@ public sealed partial class GuildHandler : IAsyncDisposable
 
     private Task GiveAllAsync(WakfuConnection client, Guild? guild) => client.Character is { } character ? GiveAllAsync(client, character, guild) : Task.CompletedTask;
 
-    private Task GiveAllAsync(WakfuConnection client, Characters.WakfuCharacter character, Guild? guild)
+    private async Task GiveAllAsync(WakfuConnection client, Characters.WakfuCharacter character, Guild? guild)
     {
         DateTimeOffset now = _clock.GetUtcNow();
-        return client.SendAsync(new OwnGuild(character.Id, character.Nation, guild?.SheetAt(now, GameTime(now.UtcDateTime), client.Language)) { Rank = RankOf(character), Ballot = BallotOf(character) });
+        await client.SendAsync(new OwnGuild(character.Id, character.Nation, guild?.SheetAt(now, GameTime(now.UtcDateTime), client.Language)) { Rank = RankOf(character), Ballot = BallotOf(character) });
+        await TellEffectsAsync(client);
     }
+
+    /// <summary>Tells a player what its guild does now for each of its characters, when it is not what its client knows. In a fight that changes nothing: it is told after it.</summary>
+    public async Task TellEffectsAsync(WakfuConnection client)
+    {
+        if (client.Character is not { } own || IsFighting(client))
+            return;
+        bool any = false;
+        foreach (Characters.WakfuCharacter each in HeroesOf(client).Prepend(own))
+        {
+            IReadOnlyList<int> now = EffectsOn(each.Id);
+            if (!client.FromGuild.TryGetValue(each.Id, out var known) || known.SequenceEqual(now))
+                continue;
+            (any, client.FromGuild[each.Id]) = (true, now);
+            await client.SendAsync(new GuildEffects(each.Id, now));
+        }
+
+        if (any)
+            await HealAsync(client);
+    }
+
+    public Func<WakfuConnection, bool> IsFighting { get; set; } = _ => false;
+
+    /// <summary>Gives the characters of a player all the health that they can have now.</summary>
+    public Func<WakfuConnection, Task> HealAsync { get; set; } = _ => Task.CompletedTask;
 
     /// <summary>The moment as the clock the client was given counts it.</summary>
     public Func<DateTime, DateTime> GameTime { get; set; } = now => now;
@@ -518,7 +558,7 @@ public sealed partial class GuildHandler : IAsyncDisposable
         var bought = new GuildBonusSheet(id, Now, 0);
         await ChangeAsync(guild.With(bought) with { Points = guild.Points - bonus.Cost }, new GuildBonusAdded(bought));
         foreach (WakfuConnection member in Here(guild))
-            await GiveAllAsync(member, Of(member));                                      // there is no news of points spent
+            await GiveAllAsync(member, Of(member));                                      // with it the window asks again what may be bought, and with how many points
         _log($"guild {guild.Id} starts to learn {id}");
     }
 
@@ -561,15 +601,24 @@ public sealed partial class GuildHandler : IAsyncDisposable
 
                     await ChangeAsync(now, changes);
                     await Population.TellAsync(Here(now).Select(member => (member, (IToClient)new GuildBonusLearnt(each.Id))));
+                    await GiveAgainAsync(now.Id);        // there is room for something else, and the window has to ask again
                 }
                 else if (each.Active > 0 && bonus.Minutes > 0 && Now >= each.Active + (long)TimeSpan.FromMinutes(bonus.Minutes).TotalMilliseconds)
                 {
                     now = now with { Bonuses = [.. now.Bonuses.Where(other => other.Id != each.Id)] };
-                    await ChangeAsync(now);
-                    foreach (WakfuConnection member in Here(now))
-                        await GiveAllAsync(member, now);
+                    await ChangeAsync(now, new GuildBonusGone(each.Id));
+                    await GiveAgainAsync(now.Id);
                 }
             }
+    }
+
+    private async Task GiveAgainAsync(long id)
+    {
+        if (Find(id) is { } guild)
+            foreach (WakfuConnection member in Here(guild))
+                await GiveAllAsync(member, Of(member));
+        foreach (WakfuConnection each in _population.Everybody())       // somebody may only have a hero in it
+            await TellEffectsAsync(each);
     }
 
     private Guild? Of(Guild guild)
@@ -608,7 +657,7 @@ public sealed partial class GuildHandler : IAsyncDisposable
             changes.Add(new GuildPointsEarned(next.Points - current.Points));
             changes.AddRange(next.Members.Where(m => m.Points != current.Member(m.Id)?.Points).Select(m => new GuildMemberChanged(m)));
         }
-        await Population.TellAsync(Here(next).Select(client => (client, (IToClient)new GuildNews(id, changes))));
+        await Population.TellAsync(Here(next).Select(client => (client, NewsOf(id, changes))));
     }
 
     private async Task RepaintAsync(WakfuConnection client, long blazon)

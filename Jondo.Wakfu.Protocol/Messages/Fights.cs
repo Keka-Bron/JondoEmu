@@ -713,8 +713,11 @@ public enum EffectOrigin
     /// <summary>A bonus of the gauge of speed, by the number of its effect.</summary>
     SpeedBonus = 21,
 
-    /// <summary>The world itself: outside fights the client takes away, when it is told to, only what comes from this one or from 28 (bll.f).</summary>
-    World = 32,
+    /// <summary>
+    /// The world itself: outside fights the client takes away, when it is told to, only what comes from this one or from 32 (bll.f). That other one is of the guilds, and
+    /// goes whole each time that the client hears what its guild does for somebody: what had been eaten went with it.
+    /// </summary>
+    World = 28,
 }
 
 /// <summary>Somebody called to a fight, as the client needs to make it: the rest it has in its own tables.</summary>

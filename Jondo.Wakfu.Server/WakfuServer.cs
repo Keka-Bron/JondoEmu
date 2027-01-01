@@ -608,6 +608,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
             await _battles.SteppedAsync(client);
         };
         _quests.HealAsync = _fights.HealAsync;
+        (_guilds.HealAsync, _guilds.IsFighting) = (_fights.HealAsync, _fights.IsFighting);
         var choice = new CharacterHandler(settings, characters, storage.Builds, storage.Shortcuts, world, _items, looks, log) { Telling = _ranches.TellAsync };
         choice.AddTo(_handlers);
         _uses.ChangeLook = (client, what) => choice.ChangeAsync(client, what, async () =>
@@ -666,6 +667,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
     internal WorldEntry World => _world;
     internal (QuestHandler Quests, Population Population, FightHandler Fights, Residents Residents, NationHandler Nations, WorldEntry World, Scenery Scenery) Parts => (_quests, _population, _fights, _residents, _nations, _world, _scenery);
     internal WorldStates States => _states;
+    internal GuildHandler Guilds => _guilds;
     internal Crafts.ResourceFields? Fields => _crafts.Fields;
     internal RanchHandler Ranches => _ranches!;
 
@@ -731,6 +733,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _fights.Back = async client =>
         {
             await _residents.OutOfFightAsync(client);
+            await _guilds.TellEffectsAsync(client);
             await _states!.AgainAsync(client);
         };
         _quests.MonstersIn = _population.Monsters.Count;

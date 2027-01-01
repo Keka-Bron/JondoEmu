@@ -42,6 +42,9 @@ public sealed record CharacterSheet(long Id, long OwnerId, string Name, int Bree
     public IReadOnlyDictionary<int, int> QuestItems { get; init; } = new Dictionary<int, int>();
     public GuildMark Guild { get; init; } = GuildMark.None;
 
+    /// <summary>The effects on it of what its guild has learnt.</summary>
+    public IReadOnlyList<int> FromGuild { get; init; } = [];
+
     /// <summary>The hardest it has ever done each dungeon at.</summary>
     public IReadOnlyDictionary<int, int> DungeonRecords { get; init; } = new Dictionary<int, int>();
     public HavenBagSheet? HavenBag { get; init; }
@@ -158,7 +161,7 @@ public sealed record CharacterSheet(long Id, long OwnerId, string Name, int Bree
         Quests.Write(writer);
         writer.Short(0).Int(FullSubscription).Raw(new byte[AccountInformationRest]); // no staff rights
         writer.Short(0);                                 // locks
-        writer.Short(0).Short(0).Short(0);               // personal effects
+        GuildEffects.Pack(writer, FromGuild);
         writer.Bool(false);                              // playing time limits
         SwimmingAbility.Pack(writer, CanSwim);
         writer.Bool(true);                               // visible
@@ -268,6 +271,28 @@ public enum CharacterForm
     Pets = 29,
     Outfit = 30,
     OfItsBreed = 31,
+    PersonalEffects = 32,
+}
+
+/// <summary>
+/// The effects on a character of what its guild has learnt. The client adds them to it by itself and calls them the bonuses of its guild (bkS, bes.a and bSr.getName),
+/// but only when it is given them here: those of the guild itself it just writes in its window.
+/// </summary>
+public sealed record GuildEffects(long CharacterId, IReadOnlyList<int> Effects) : IToClient
+{
+    public void Write(WireWriter writer)
+    {
+        WireWriter part = Pack(new WireWriter().Byte((int)CharacterForm.PersonalEffects), Effects);
+        writer.Long(CharacterId).Short(part.Length).Raw(part.ToArray());
+    }
+
+    internal static WireWriter Pack(WireWriter writer, IReadOnlyList<int> effects)
+    {
+        writer.Short(effects.Count);
+        foreach (int effect in effects)
+            writer.Int(effect);
+        return writer.Short(0).Short(0);                 // those of the haven world, and those against playing too much
+    }
 }
 
 /// <summary>World abilities on login and when an account obtains the Luminescent Amulet.</summary>

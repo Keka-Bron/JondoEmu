@@ -322,6 +322,7 @@
     "AccountChestOrder": { "opcode": 12208, "class": "cAk" },
     "AccountChestAnswer": { "opcode": 12308, "class": "cAq" },
     "OwnGuild": { "opcode": 14422, "class": "cBk" },
+    "GuildEffects": { "opcode": 14422, "class": "cBk" },
     "GuildSeen": { "opcode": 13399, "class": "cvV" },
     "GuildNews": { "opcode": 14741, "class": "cGd" },
     "GuildRankOfCharacter": { "opcode": 14939, "class": "cGf" },
