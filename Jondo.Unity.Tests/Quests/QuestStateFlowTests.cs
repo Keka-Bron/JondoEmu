@@ -153,7 +153,7 @@ public sealed class QuestStateFlowTests
             await QuestEngine.SendMarksAsync(own.Session, mapId).WaitAsync(TimeSpan.FromSeconds(5));
             Assert.Equal(RecordingCodec.Token(1), await Read(own));
         }
-        var first = Assert.Single(Assert.IsType<NpcsMapQuestStatusUpdateEvent>(codec.Frames[0].Content).MapInformation);
+        var first = Assert.Single(Assert.IsType<NpcsMapQuestStatusUpdateEvent>(codec.Frames[0].Content).MapInformation, map => map.MapId == mapId);
         Assert.Equal(mapId, first.MapId);
         Npcs.Spawn recruiter;
         using (SessionContext.Push(own.Session)) recruiter = Assert.Single(Npcs.OnMap(mapId), npc => npc.NpcId == 735);

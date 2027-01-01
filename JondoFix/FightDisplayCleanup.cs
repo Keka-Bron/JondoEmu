@@ -16,9 +16,9 @@ namespace JondoFix
         {
             try
             {
-                var service = AccessTools.TypeByName("Il2CppCore.Services.Fight.FightEntitiesService.FightEntitiesService");
-                var display = AccessTools.TypeByName("Il2CppCore.Rendering.Entity.Display.EntityDisplay");
-                if (service == null || display == null) return;
+                // Named, not looked up by text: that walks every type of the client, and the log filled with the few it cannot load.
+                var service = typeof(Il2CppCore.Services.Fight.FightEntitiesService.FightEntitiesService);
+                var display = typeof(Il2CppCore.Rendering.Entity.Display.EntityDisplay);
                 var clear = AccessTools.DeclaredMethod(service, "yyv", Type.EmptyTypes);
                 var detach = AccessTools.DeclaredMethod(display, "rjl", Type.EmptyTypes);
                 if (clear?.ReturnType != typeof(void) || detach?.ReturnType != typeof(void)) return;

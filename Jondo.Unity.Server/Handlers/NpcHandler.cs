@@ -1067,8 +1067,8 @@ namespace Jondo.Unity.Server.Handlers
                 escrito.OpeningsThatHold(breed, active, finished, onStep, objectiveDone,
                                          quest => diario != null && diario.CanStart(quest, out _),
                                          item => Managers.Equipment.HowMany(SessionContext.Current, item) > 0,
-                                         criterion => Managers.PlayerCriteria.Met(criterion, SessionContext.State.MapId),
-                                         SessionContext.State.CellId,
+                                         criterion => Managers.PlayerCriteria.Met(criterion, SessionContext.State.MapAsked),
+                                         SessionContext.State.MapAsked == SessionContext.State.MapId ? SessionContext.State.CellId : -1,
                                          element => SessionContext.State.ElementsUsed.Contains(element)).ToList());
         }
 
@@ -1250,10 +1250,11 @@ namespace Jondo.Unity.Server.Handlers
             return Managers.PlayerCriteria.Met("Ps=2&Pa>9", guard.State.MapId);
         }
 
-        internal static string? ChoiceBlocker(GameSession session, DialogueChoice choice, int npcId)
-            => Blocker(session, choice, npcId) is { } blocker && !Managers.QuestHoles.Reopens(session, choice, npcId) ? blocker : null;
+        internal static string? ChoiceBlocker(GameSession session, DialogueChoice choice, int npcId, bool anywhere = false)
+            => Blocker(session, choice, npcId, anywhere) is { } blocker && !Managers.QuestHoles.Reopens(session, choice, npcId) ? blocker : null;
 
-        internal static string? Blocker(GameSession session, DialogueChoice choice, int npcId)
+        /// <summary>What a reply asks of this very moment: who stands where on the map, a gate held open.</summary>
+        private static string? MomentBlocker(GameSession session, DialogueChoice choice)
         {
             // The quest holder can also be the smithmagus.
             if (choice.Quest == 324 && choice.Reply == 6066 &&
@@ -1281,6 +1282,15 @@ namespace Jondo.Unity.Server.Handlers
                 .Any(other => other.State.CharacterId != session.State.CharacterId &&
                     !other.State.IsInFight && other.State.CellId == choice.OtherPlayerCell))
                 return "another player must stand on cell " + choice.OtherPlayerCell;
+            return null;
+        }
+
+        /// <summary>Why a reply is not offered, or null when it is.</summary>
+        /// <param name="anywhere">Asked from afar, as the mark over an NPC is: what hangs on where
+        /// the character, somebody else or a gate stands this very moment is taken as met.</param>
+        internal static string? Blocker(GameSession session, DialogueChoice choice, int npcId, bool anywhere = false)
+        {
+            if (!anywhere && MomentBlocker(session, choice) is { } moment) return moment;
             if (Managers.OsatopiaSeason.RequiresDailyReward(choice.StartsQuest, choice.Quest, choice.Completes)
                 && Managers.OsatopiaSeason.Enabled && Managers.OsatopiaSeason.DailyReward() == 0)
                 return "no scheduled Osatopia reward";
@@ -1306,18 +1316,18 @@ namespace Jondo.Unity.Server.Handlers
                     || diario.WaitedSince(choice.StillWaiting[0], choice.StillWaiting[1]))) return $"stillWaiting {string.Join(",", choice.StillWaiting)}";
             if (choice.Holds != 0 && Managers.Equipment.HowMany(session, choice.Holds) < choice.HoldsCount) return $"holds {choice.Holds} x{choice.HoldsCount} (have {Managers.Equipment.HowMany(session, choice.Holds)})";
             if (!Managers.Quests.HandsOverEnough(choice.Objectives(), choice.Partial)) return $"objective handover {string.Join(",", choice.Objectives())} (missing items or souls)";
-            if (choice.Criterion.Length > 0 && !Managers.PlayerCriteria.Met(choice.Criterion, state.MapId)) return $"criterion {choice.Criterion}";
+            if (choice.Criterion.Length > 0 && !Managers.PlayerCriteria.Met(choice.Criterion, state.MapAsked)) return $"criterion {choice.Criterion}";
             // The keyring's door only while the keyring can open it, as the guardians' own reply.
             if (choice.Door == Jondo.Unity.World.Content.DialogueChoice.KeyringDoor
-                && DungeonHandler.KeyringCannotOpen(session, state.MapId, npcId)) return "door keyring unavailable";
+                && DungeonHandler.KeyringCannotOpen(session, state.MapAsked, npcId)) return "door keyring unavailable";
             // A resume reply only while there is a room to go back to: the template's is offered the same way.
             if (choice.Door == Jondo.Unity.World.Content.DialogueChoice.ResumeDoor
-                && DungeonHandler.ResumeRoomFor(session, choice.Dungeon, state.MapId, npcId) == 0)
+                && DungeonHandler.ResumeRoomFor(session, choice.Dungeon, state.MapAsked, npcId) == 0)
                 return $"door resume (no saved room in dungeon {choice.Dungeon})";
             // A colour dungeon's boss room only for the colours won (the Gelatinous Dimension's puddles).
             if (choice.TeleportsTo != 0 && !Managers.DungeonPuddles.Opens(session.CharacterId, choice.TeleportsTo)) return $"teleport {choice.TeleportsTo} (dungeon conditions)";
-            if (choice.Cells.Count > 0 && !choice.Cells.Contains(state.CellId)) return $"cells {string.Join(",", choice.Cells)} (current {state.CellId})";
-            if (choice.PlateItem > 0)
+            if (!anywhere && choice.Cells.Count > 0 && !choice.Cells.Contains(state.CellId)) return $"cells {string.Join(",", choice.Cells)} (current {state.CellId})";
+            if (!anywhere && choice.PlateItem > 0)
             {
                 // Check the speaker and every other plate again at reply time. Use persisted
                 // inventory for helpers rather than enumerating another session's mutable bag.

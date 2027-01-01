@@ -76,6 +76,33 @@ namespace Jondo.Unity.Replay.Tests
             Emotes.Load();
         }
 
+        /// <summary>JONDO_MARKS_WORLD=file writes every quest mark of the world for a few new characters, and the flags astray beside it.</summary>
+        [Fact]
+        public void Every_mark_of_the_world_written_down()
+        {
+            if (Environment.GetEnvironmentVariable("JONDO_MARKS_WORLD") is not { Length: > 0 } file || !File.Exists(Paths.WorldDb)) return;
+            var console = Console.Out;
+            Console.SetOut(TextWriter.Null);
+            long character = 0;
+            var shift = Jondo.Unity.World.Quests.QuestCriterion.ClockShift;
+            Jondo.Unity.World.Quests.QuestCriterion.ShiftClockTo(QuestReplay.Noon);
+            try
+            {
+                LoadTheWorld();
+                character = QuestReplay.NewCharacter();
+                File.WriteAllLines(file, QuestReplay.WorldMarks(character));
+                File.WriteAllLines(file + ".flags", QuestReplay.FlagsAstray());
+                File.WriteAllLines(file + ".cost", QuestReplay.WhatMarksCost(character, veteran: false)
+                    .Concat(QuestReplay.WhatMarksCost(character, veteran: true).Select(line => "veteran " + line)));
+            }
+            finally
+            {
+                Console.SetOut(console);
+                Jondo.Unity.World.Quests.QuestCriterion.ClockShift = shift;
+                if (character > 0) QuestReplay.Forget(character);
+            }
+        }
+
         [Fact]
         public async Task What_could_be_played_from_nothing_still_can()
         {
@@ -117,10 +144,14 @@ namespace Jondo.Unity.Replay.Tests
                               $"{now.Values.Count(o => o.Taken && o.Objectives.Values.All(h => h >= QuestReplay.How.LooseFight))} quests whole.");
             if (Environment.GetEnvironmentVariable("JONDO_REPLAY_REPORT") is { Length: > 0 } report)
                 File.WriteAllLines(report, now.Values.Select(one => Line(one) + "\t" + one.Trouble.ReplaceLineEndings(" ")));
+            if (Environment.GetEnvironmentVariable("JONDO_REPLAY_MARKS") is { Length: > 0 } marks)
+                File.WriteAllLines(marks + ".unmarked", QuestReplay.Unmarked);
             if (write) Write(Baseline(), before, now);
             Assert.True(worse.Count == 0 && gone.Count == 0,
                 $"{worse.Count} steps that could be played no longer can:\n" + string.Join("\n", worse.Take(60)) +
                 (gone.Count > 0 ? "\nquests gone: " + string.Join(", ", gone) : ""));
+            // And nobody gave a quest or took what one asks for without his mark over his head first.
+            Assert.Empty(QuestReplay.Unmarked);
         }
 
         /// <summary>

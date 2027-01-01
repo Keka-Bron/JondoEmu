@@ -149,6 +149,15 @@ namespace Jondo.Unity.Server.Network
         /// </summary>
         internal bool OwesWeight { get; private set; }
 
+        /// <summary>
+        /// Whether something the NPCs' quest marks hang on changed since they were last told: an item, a level, an
+        /// oath, a quest given up. Settled as the weight is (<see cref="QuestStateService.MarkOwedAsync"/>).
+        /// </summary>
+        internal bool OwesMarks { get; set; }
+
+        /// <summary>Whether the bag alone changed since: looked at with the changes that follow it, not one by one.</summary>
+        internal bool OwesMarksForItems { get; set; }
+
         public async Task SendAsync(GameEvent message)
         {
             ArgumentNullException.ThrowIfNull(message);
@@ -156,6 +165,8 @@ namespace Jondo.Unity.Server.Network
 
             if (message is InventoryWeightEvent) OwesWeight = false;
             else if (InventoryMessages.ChangesWeight(message)) OwesWeight = true;
+            if (QuestStateService.ChangesMarks(message)) OwesMarks = true;
+            else if (InventoryMessages.ChangesWeight(message)) OwesMarksForItems = true;
             if (await HoldsSequenceAsync(message)) return;
             await SendAsync(_codec.Encode(new GameFrame(message)));
 

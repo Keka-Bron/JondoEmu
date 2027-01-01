@@ -192,16 +192,118 @@ internal sealed class QuestStateService(IQuestStateBackend backend)
         Console.WriteLine($"[Quests] Box of {before} made {characterId}'s: {shown.Length} shown, {added.Count} added.");
     }
 
-    internal async Task SendMarksAsync(GameSession session, long mapId)
+    /// <param name="arriving">On coming to a map: inside the same subarea, with nothing changed, the list is the one
+    /// already told and is not worked out again.</param>
+    internal async Task SendMarksAsync(GameSession session, long mapId, bool arriving = false)
     {
         // Do not send roleplay NPC markers into a fight or spectator context.
         // MapInformation rebuilds the current marks from the saved quest state.
         if (!SessionRegistry.StandsOnTheMap(session)) return;
+        if (arriving && !session.OwesMarks && !session.OwesMarksForItems && Told.TryGetValue(session, out var told) && told.Message != null
+            && told.CharacterId == session.CharacterId && told.SubArea != 0 && told.SubArea == SubAreaOf(mapId)
+            && Environment.TickCount64 - told.LookedAt < LookAgainMs)
+        {
+            await session.SendAsync(told.Message);
+            return;
+        }
         var marks = backend.Marks(session, mapId);
         if (marks == null) return;
+        await TellMarksAsync(session, mapId, marks);
+    }
+
+    // The marks a client was last told, for which subarea, and when they were last looked at.
+    private sealed class ToldMarks
+    {
+        internal long CharacterId, LookedAt;
+        internal int SubArea;
+        internal NpcsMapQuestStatusUpdateEvent? Message;
+        internal string Marks = "";
+    }
+
+    private static int SubAreaOf(long mapId) => MapManager.GetMapInfo(mapId)?.SubAreaId ?? 0;
+
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<GameSession, ToldMarks> Told = new();
+
+    /// <summary>How often the marks are looked at again with nothing known to have changed: hours and days go by too.</summary>
+    private const long LookAgainMs = 60_000;
+
+    /// <summary>How long the changes of the bag are let pile up: a harvest or a fight's loot is many of them.</summary>
+    private const long ItemsMs = 1_500;
+
+    /// <summary>
+    /// Whether a message tells of something a quest's condition, or a reply's, may ask besides what is carried: a level,
+    /// a job's, an oath, an achievement, an alteration, the journal itself.
+    /// </summary>
+    internal static bool ChangesMarks(GameEvent message) => message is CharacterLevelUpEvent or JobLevelUpEvent or AlignmentRankUpdateEvent or AchievementFinishedEvent
+            or AlterationAddedEvent or AlterationsEvent or AlterationsUpdateEvent or QuestsEvent or QuestValidatedEvent;
+
+    /// <summary>
+    /// The marks of the map again when what they hang on changed since they were told, once the request is served.
+    /// They used to go out with a quest's own steps and on coming to a map only: whoever grew a level, got the item
+    /// a reply asks for, swore to a city or gave a quest up went on seeing the old ones until he left and came back.
+    /// </summary>
+    internal async Task MarkOwedAsync(GameSession session)
+    {
+        if (ToLookAt(session) is not { } told) return;
+        session.OwesMarks = session.OwesMarksForItems = false;
+        told.LookedAt = Environment.TickCount64;
+        var marks = backend.Marks(session, session.MapId);
+        if (marks != null && Written(marks) != told.Marks) await TellMarksAsync(session, session.MapId, marks);
+    }
+
+    // In one order whatever map of the subarea they are looked at from.
+    /// <summary>What a session was last told when it is time to look again, or null.</summary>
+    private static ToldMarks? ToLookAt(GameSession session)
+    {
+        if (!session.IsInWorld || session.MapId == 0 || !SessionRegistry.StandsOnTheMap(session)) return null;
+        // Not before the map's own: they come with it.
+        if (!Told.TryGetValue(session, out var told) || told.SubArea != SubAreaOf(session.MapId) || told.CharacterId != session.CharacterId) return null;
+        return session.OwesMarks || Environment.TickCount64 - told.LookedAt >= (session.OwesMarksForItems ? ItemsMs : LookAgainMs) ? told : null;
+    }
+
+    private static Timer? _clock;
+    private static int _looking;
+
+    /// <summary>
+    /// Looks at whoever owes marks every two seconds, at the server's start. A crop gathered, a trade the other one
+    /// accepts and midnight all come outside his own requests, and a client left alone sends none for minutes.
+    /// </summary>
+    internal static void StartClock() => _clock ??= new Timer(_ => _ = LookAtAllAsync(), null, 2_000, 2_000);
+
+    /// <summary>One turn of the clock: each session that owes them, in its own turn, as a request would be.</summary>
+    internal static async Task LookAtAllAsync()
+    {
+        if (Interlocked.Exchange(ref _looking, 1) == 1) return;
+        try
+        {
+            foreach (var session in SessionRegistry.InWorld())
+            {
+                if (!session.HasTransport || ToLookAt(session) == null) continue;
+                try
+                {
+                    using var context = SessionContext.Push(session);
+                    using var turn = await session.EnterTurnAsync();
+                    await Live.MarkOwedAsync(session);
+                }
+                catch (Exception ex) { Console.WriteLine($"[Quests] The marks of {session.CharacterId} could not be looked at: {ex.Message}"); }
+            }
+        }
+        finally { Interlocked.Exchange(ref _looking, 0); }
+    }
+
+    private static string Written(NpcsMapQuestStatusUpdateEvent marks)
+        => string.Join(';', marks.MapInformation.OrderBy(map => map.MapId).SelectMany(map => map.NpcsWithQuests
+            .Select(npc => $"{map.MapId}/{npc.NpcId}:{string.Join(',', npc.QuestsToStart)}/{string.Join(',', npc.QuestsToValidate)}")));
+
+    private static async Task TellMarksAsync(GameSession session, long mapId, NpcsMapQuestStatusUpdateEvent marks)
+    {
+        var told = Told.GetValue(session, _ => new ToldMarks());
+        (told.CharacterId, told.SubArea, told.Message, told.Marks, told.LookedAt) =
+            (session.CharacterId, SubAreaOf(mapId), marks, Written(marks), Environment.TickCount64);
+        session.OwesMarks = session.OwesMarksForItems = false;
         await session.SendAsync(marks);
         var npcs = marks.MapInformation.SelectMany(map => map.NpcsWithQuests).ToArray();
-        Console.WriteLine($"[Quests] Marks of map {mapId}: {npcs.Count(npc => npc.QuestsToStart.Count > 0)} of {npcs.Length} NPCs " +
+        Console.WriteLine($"[Quests] Marks of map {mapId} and its subarea: {npcs.Count(npc => npc.QuestsToStart.Count > 0)} of {npcs.Length} NPCs " +
             $"with something to offer, {npcs.Sum(npc => npc.QuestsToStart.Count)} quest(s); {npcs.Sum(npc => npc.QuestsToValidate.Count)} under way waiting on them.");
     }
 

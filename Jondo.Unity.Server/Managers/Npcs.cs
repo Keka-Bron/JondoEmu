@@ -588,6 +588,21 @@ namespace Jondo.Unity.Server.Managers
             get { lock (_byMap) return _byMap.Keys.ToArray(); }
         }
 
+        private sealed record SubAreas(Dictionary<long, List<Spawn>> Of, int Maps, ILookup<int, long> Index);
+        private static SubAreas? _subAreas;
+
+        /// <summary>The maps of a subarea that have some NPC placed.</summary>
+        internal static IEnumerable<long> MapsOfSubArea(int subAreaId)
+        {
+            var known = _subAreas;
+            if (known == null || !ReferenceEquals(known.Of, _byMap) || known.Maps != _byMap.Count)
+            {
+                var maps = Maps.ToArray();
+                _subAreas = known = new(_byMap, maps.Length, maps.ToLookup(map => MapManager.GetMapInfo(map)?.SubAreaId ?? 0));
+            }
+            return known.Index[subAreaId];
+        }
+
         /// <summary>
         /// A map that will have NPCs by turns -- the temple's rooms, a saint each day --, with its list
         /// from the start: a day's placement then replaces a list, it does not grow the table that

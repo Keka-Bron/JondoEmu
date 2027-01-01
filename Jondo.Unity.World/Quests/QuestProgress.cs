@@ -285,12 +285,13 @@ namespace Jondo.Unity.World.Quests
         public bool ObjectiveDone(int objectiveId)
         {
             if (_rewound is { } held && ReferenceEquals(held.Log, this) && held.Undone.Contains(objectiveId)) return false;
-            foreach (var run in _runs.Values)
-            {
-                if (run.Done.Contains(objectiveId)) return true;
-                if (Passed(run, objectiveId)) return true;
-            }
 
+            // An objective belongs to one quest. Going through every one the character has done, objective by
+            // objective, was most of what a veteran's map took to draw: each «Qo» of each placement and reply.
+            if (_book.Step(_book.Objective(objectiveId)?.StepId ?? 0) is { } step)
+                return _runs.TryGetValue(step.QuestId, out var own) && (own.Done.Contains(objectiveId) || Passed(own, objectiveId));
+            foreach (var run in _runs.Values)
+                if (run.Done.Contains(objectiveId)) return true;
             return false;
         }
 
