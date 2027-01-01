@@ -247,6 +247,9 @@ public static class FightEvent
         _ => Movement(effect.Action),
     };
 
+    /// <summary>Whether it tells of what a breed gathers, from the Feca to the Foggernaut: one number for more and another for less.</summary>
+    internal static bool IsOfGauge(int id) => id is >= 2283 and <= 2314;
+
     private static int StatEvent(SpellEffect effect) =>
         StatChange.Of(effect) is { } change && OfStat(change.Stat) is { Gain: > 0 } both
             ? change.Sign > 0 ? both.Gain : both.Loss

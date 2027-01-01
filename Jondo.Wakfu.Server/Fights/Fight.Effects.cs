@@ -719,6 +719,22 @@ public sealed partial class Fight
     private EffectExecution Of(Fighter caster, Fighter target, SpellEffect effect, int value) =>
         new(Id, NextNumber(), effect.Action, effect.Id, caster.Id, target.Id, value) { SetOff = effect.Waits, Detail = Naming(effect, value) };
 
+    /// <summary>A row of the client with no conditions, marks or anything to show, that stays for good: one without a row, or that does not stay, is not put on anybody (feg.Ty).</summary>
+    private const int NothingThatLasts = 394705;
+
+    /// <summary>
+    /// Has the client draw the gauge of a breed again. It does so only as something that lasts is put on somebody or goes (bet and bmL.a), which for a Sram is before it is told how
+    /// many weak points are left: the bar went on with the 105 of before beside a state of 5. Something that does nothing comes and goes at once; how to go about it is ours.
+    /// </summary>
+    internal void DrawAgain(Fighter target)
+    {
+        if (target.Who.Kind != ActorKind.Player)
+            return;
+        var nothing = new EffectExecution(Id, NextNumber(), EffectAction.Nothing, NothingThatLasts, target.Id, target.Id, 0) { Uid = NextNumber(), Stays = true };
+        Tell(nothing);                                   // what waits for nothing is put on as it is carried out, not when it is announced (aUf and aVD)
+        Tell(new EffectRemoval(nothing with { Number = NextNumber() }));
+    }
+
     /// <summary>For the gain or the loss of any characteristic, which one and how much: without it the client changes nothing (fbl.f).</summary>
     private static IReadOnlyList<(int Field, long Value)> Naming(SpellEffect effect, int value) =>
         effect.Action is EffectAction.AnyGain or EffectAction.AnyLoss && StatChange.Of(effect) is { } change ? [(12, (int)change.Stat), (25, value)] : [];

@@ -318,6 +318,12 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
     internal static bool IsStore(FighterStat stat) => stat is FighterStat.OuginakResource or FighterStat.StasisPoints or FighterStat.QuadramentalBreeze
         or FighterStat.Charge or >= FighterStat.FecaResource and <= FighterStat.FoggernautResource;
 
+    /// <summary>
+    /// Whether the client draws it beside the heart and does not look at it when it changes: what each breed gathers, but for the breeze of the Huppermage and the fury of the
+    /// Ouginak (bmp.aD, that lists what the bar listens to).
+    /// </summary>
+    internal static bool IsDrawnWithStates(FighterStat stat) => stat is >= FighterStat.FecaResource and <= FighterStat.FoggernautResource;
+
     /// <summary>The breeze goes by the wakfu points there is room for (fjJ of the client); the others have no end.</summary>
     internal int MostOf(FighterStat stat) => stat == FighterStat.QuadramentalBreeze ? 50 + 75 * MostWakfuPoints : int.MaxValue;
 

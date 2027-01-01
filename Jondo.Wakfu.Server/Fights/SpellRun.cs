@@ -707,7 +707,14 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         // A vetoed state change or an empty transfer cannot spend a finite reaction.
         // Check the final amount because an interrupt can change the recipient or its gauge.
         if (effect.Action is EffectAction.PutState or EffectAction.TakeState or EffectAction.Raise && outcome.Value == 0)
+        {
+            // With no room for more the gauge of the breed still takes the level of its state: Cold Blood fills it up first with a row that says nothing of it. Ours.
+            if (effect.Action == EffectAction.PutState && target.InState(ValueOf(effect, 0, scene.Level) ?? 0) is { State: { Cumulative: true } full } held && held.Level >= full.MaxLevel
+                && what.Ids.Where(FightEvent.IsOfGauge).ToHashSet() is { Count: > 0 } gauge)
+                fight.Raise(new Happening(gauge, caster, target) { Effect = effect, Spell = spell }, Moment.AfterDoing);
             return default;
+        }
+
         if (moved == false || outcome.Value == 0 && RequiresGaugeChange(effect))
             what.SkipChange(effect);
         what.Value = outcome.Value;
@@ -1062,7 +1069,10 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
             if (amount <= 0)
                 return 0;
             target.SetStat(resource.Stat, current + sign * amount);
-            return fight.Show(caster, target, effect, amount);
+            fight.Show(caster, target, effect, amount);
+            if (Fighter.IsDrawnWithStates(resource.Stat))
+                fight.DrawAgain(target);
+            return amount;
         }
         switch (effect.Action)
         {
