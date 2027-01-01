@@ -156,7 +156,9 @@ internal sealed partial class StoryPlayer
             .Select(f => (Here.World, f.Who.Breed)).Distinct().ToArray();
         // Always allow another attempt. Only fall back after two losses against each enemy breed here.
         bool exhausted = enemies.Length > 0 && enemies.All(key => _losses.GetValueOrDefault(key) >= 2);
-        if (fight.FighterOf(_me) is { } own)
+        // Grougaloragran's scripted finisher must be allowed to end the encounter.
+        bool sanctuary = Here.World == 1387 && fight.Fighters.Any(f => f.Team == 1 && f.Who.Breed == 5458);
+        if (!sanctuary && fight.FighterOf(_me) is { } own)
         {
             if (fight.Game is not ({ IsCastuc: true } or { Kitchen: > 0 }))
                 own.SetHealth(Robust, most: true);       // whoever plays it comes with others and well dressed
@@ -248,7 +250,7 @@ internal sealed partial class StoryPlayer
             foreach (var key in enemies) _losses[key] = _losses.GetValueOrDefault(key) + 1;
             _notes.Add($"lost fight {_fights} after {fight.Round} rounds");
             Try($"beaten in {fight.Round} rounds by {string.Join(',', fight.Fighters.Where(each => each.Team == 1).Select(each => each.Who.Breed))} at level {Experience.LevelAt(_me.Character!.Experience)}");
-            if (fight.Game is not { Kitchen: > 0 } && Experience.LevelAt(_me.Character.Experience) < StrongLevel)
+            if (!sanctuary && fight.Game is not { Kitchen: > 0 } && Experience.LevelAt(_me.Character.Experience) < StrongLevel)
             {
                 _notes.Add($"level {StrongLevel} to win a fight");
                 _me.Character = _me.Character with { Experience = Experience.Of(StrongLevel) };

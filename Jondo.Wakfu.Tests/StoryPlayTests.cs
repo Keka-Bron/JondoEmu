@@ -68,6 +68,14 @@ public abstract class StoryPlays(int part) : IAsyncLifetime
             bool Worse() => passing.TryGetValue(quest, out Outcome before) && each.How > before && (each.How == Outcome.Failed || !each.Skipped.All(what => what.StartsWith(StoryPlayer.RulesOfAFight, StringComparison.Ordinal)));
             if (Worse())
                 each = await StoryPlayer.PlayAsync(book, _server, quest);              // a fight may have gone badly
+            if (quest is 5146 or 5161)
+            {
+                Assert.Equal(Outcome.Ok, each.How);
+                Assert.Empty(each.Skipped);
+                Assert.DoesNotContain(".strength", each.Commands.Keys);
+                Assert.Contains(each.Scenes, scene => scene is { Scene: 2548, Moment: 22532, Acknowledged: 22532 });
+                Assert.Contains(quest, each.Completions);
+            }
             if (Worse())
                 broken.Add($"quest {quest}: {each.How} {each.Failure}{string.Join("; ", each.Skipped)}");
             if (report is not null)

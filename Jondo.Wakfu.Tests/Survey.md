@@ -34,6 +34,8 @@ These are assisted checks. They use staff travel, boosted combat strength and a 
 
 Select `5143` to replay the seven training fights. The assisted fighter uses paths and casts to attack from behind, aim area spells at empty cells, move the dummy onto glyph 1807 and respond to positioning and color instructions. Check for the seven success moments 22540 through 22546 of scene 2543, an empty skip list and a completion receipt for 5143. Staff travel and combat boosts keep this route in the assisted column.
 
+The sanctuary replays (5146 and 5161) omit the combat strength command. The simulator also leaves the character's health and combat stats alone against Grougaloragran in world 1387. Raising health to ten million prevented his finishing spell from ending the encounter. The tests require receipt and acknowledgement of scene 2548 at moment 22532 and the requested quest completion without skipped objectives. Travel is still assisted.
+
 ## Evidence by quest ID
 
 The assisted run and the protocol tests can cover the same ID. The CSV keeps both results on one row. The visual ledger is maintained independently. Take a set union of the IDs for a combined count.

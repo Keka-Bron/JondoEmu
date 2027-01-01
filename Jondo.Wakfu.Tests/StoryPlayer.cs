@@ -144,7 +144,8 @@ internal sealed partial class StoryPlayer : IDisposable
         foreach (var frame in wire.Heard.Where(frame => frame.Name == "QuestDone"))
             player.RecordCompletion(new WireReader(frame.Body));
         await player.SettleAsync();
-        await player.CommandAsync($".strength {Strong}");
+        if (quest.Id is not (5146 or 5161))
+            await player.CommandAsync($".strength {Strong}");
         return player;
     }
 
