@@ -49,6 +49,20 @@ if ($results.testName -contains $prayerTest) {
         }
     }
 } elseif (!$ReportOnly) { throw 'Missing prayer test' }
+$ruel = 'Jondo.Wakfu.Tests.JourneyTests.Ruel_checks_the_level_and_remembers_the_three_hunters'
+$ruelTests = @($results.testName | Where-Object { $_.StartsWith($ruel) })
+if ($ruelTests.Count) {
+    if ($ruelTests.Count -ne 2) { throw 'Incomplete Ruel level checks' }
+    foreach ($level in 14,15) {
+        $proof = Get-Content -Raw -LiteralPath "$folder/journey-ruel-$level.json" | ConvertFrom-Json
+        $expected = if ($level -eq 15) { 3 } else { 0 }
+        if ("Jondo.Wakfu.Tests.JourneyTests.$($proof.Test)" -ne $ruel -or $proof.Level -ne $level -or
+            $proof.Start.World -ne 527 -or $proof.Start.X -ne -24 -or $proof.Start.Y -ne 2 -or
+            $proof.Npc -ne 4573 -or $proof.Quest -ne 3971 -or $proof.Characters -ne 3 -or
+            $proof.CompletionCount -ne $expected -or $proof.Reconnected -ne $true) { throw 'Missing Ruel evidence' }
+    }
+    if (3971 -notin $catalogue.Id -or !$strict.Add(3971)) { throw 'Unexpected Ruel journey' }
+} elseif (!$ReportOnly) { throw 'Missing Ruel test' }
 $rows = foreach ($q in $catalogue) {
     $r = $byId[[long]$q.Id]
     if (!$r) { throw "Missing quest $($q.Id)" }

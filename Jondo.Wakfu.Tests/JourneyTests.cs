@@ -148,6 +148,50 @@ public sealed class JourneyTests
             return Assert.Single(targets.Distinct());
         }
 
+        public async Task RuelAsync(bool eligible)
+        {
+            _wire!.Heard.Clear();
+            await TalkAsync(4573, 930);
+            async Task Reply(int dialog, int reply)
+            {
+                var page = _wire.Heard.Last(m => m.Name is "DialogOpen" or "DialogStep");
+                Assert.Equal(dialog, new WireReader(page.Body).Int());
+                await _wire.SayAsync("DialogReplyRequest", 3, new WireWriter().Int(dialog).Int(reply).ToArray());
+                await SyncAsync();
+            }
+            if (eligible)
+            {
+                await Reply(4142, 10342);
+                await Reply(4143, 10343);
+                await Reply(4145, 10345);
+                await TalkAsync(4573, 930);
+                await Reply(4150, 10351);
+            }
+            else
+            {
+                Assert.DoesNotContain(_wire.Heard, m => m.Name == "DialogOpen" && new WireReader(m.Body).Int() == 4142);
+                await _wire.SayAsync("DialogReplyRequest", 3, new WireWriter().Int(4150).Int(10351).ToArray());
+                await SyncAsync();
+            }
+            var completed = _wire.Heard.Where(m => m.Name == "QuestDone").Select(m =>
+            {
+                var body = new WireReader(m.Body);
+                return (Who: body.Long(), Quest: body.Int());
+            }).Where(p => p.Quest == 3971).Select(p => p.Who).Order();
+            Assert.Equal(eligible ? _ids.Order().ToArray() : Array.Empty<long>(), completed.ToArray());
+            CheckRuel(eligible);
+        }
+
+        public void CheckRuel(bool eligible)
+        {
+            foreach (long id in _ids)
+            {
+                var log = _store.Storage.Quests.Of(id);
+                Assert.Equal(eligible, log.Finished.ContainsKey(3971));
+                if (!eligible) Assert.DoesNotContain(3971, log.Started.Keys);
+            }
+        }
+
         public void Tomorrow() => _clock.Ahead += TimeSpan.FromDays(1);
 
         public async Task PrayAsync(bool accepted, bool fiftieth = false)
@@ -420,6 +464,32 @@ public sealed class JourneyTests
         {
             await party.TalkAsync(4687, talk.Id);
             await party.FollowAsync(dialogs, 4191, 6136, 6137, 6138, 6139, 6140);
+        }
+    }
+
+    [Theory]
+    [InlineData(14, false)]
+    [InlineData(15, true)]
+    public async Task Ruel_checks_the_level_and_remembers_the_three_hunters(int level, bool eligible)
+    {
+        if (MapTests.Client is not { } folder) return;
+        var quest = Quest.All(folder)[3971];
+        Assert.Equal(15, quest.Level);
+        Assert.Equal(8451, Assert.Single(quest.Goals).Id);
+        Assert.Empty(quest.Rewards);
+        var start = new Place(527, -24, 2, 0);
+        await using var party = new Party(folder, start, level);
+        await party.ConnectAsync();
+        party.CheckRuel(false);
+        await party.RuelAsync(eligible);
+        await party.ConnectAsync();
+        party.CheckRuel(eligible);
+        if (Environment.GetEnvironmentVariable("JONDO_PLAY_REPORT") is { Length: > 0 } directory)
+        {
+            var evidence = new { Test = nameof(Ruel_checks_the_level_and_remembers_the_three_hunters),
+                Start = start, Level = level, Npc = 4573, Quest = quest.Id, Characters = 3,
+                CompletionCount = eligible ? 3 : 0, Reconnected = true };
+            File.WriteAllText(Path.Combine(directory, $"journey-ruel-{level}.json"), System.Text.Json.JsonSerializer.Serialize(evidence));
         }
     }
 }
