@@ -29,10 +29,7 @@ public sealed record InterventionStone(long World, long Element, int Boss, int S
 /// <summary>All of them, with what the client does not say of them.</summary>
 public sealed record Interventions(IReadOnlyList<InterventionStone> Stones)
 {
-    public const string Never = "never", WhenLost = "lost";
-
     public string GivesWay { get; init; } = InterventionStone.Last;
-    public string KeyBack { get; init; } = Never;
 
     private static readonly JsonSerializerOptions Format = new(JsonSerializerDefaults.Web) { ReadCommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true };
 

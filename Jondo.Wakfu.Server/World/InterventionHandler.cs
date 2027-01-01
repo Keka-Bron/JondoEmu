@@ -7,8 +7,8 @@ using Jondo.Wakfu.Server.Quests;
 namespace Jondo.Wakfu.Server.World;
 
 /// <summary>
-/// The stones of intervention: for a key, one boss more comes to the group of the boss of a dungeon, in the place of one of its own. Each copy of the dungeon has its own, and they
-/// can be used again when the fight is lost.
+/// The stones of intervention: for a key, one boss more comes to the group of the boss of a dungeon, in the place of one of its own. Each copy of the dungeon has its own, and who
+/// has come stays there until that copy is gone or its stasis changes: a fight that is lost takes neither him nor the key (a player of the game says so).
 /// </summary>
 public sealed class InterventionHandler(Scenery scenery, Population population, ItemHandler items, DeviceHandler devices, Action<string> log)
 {
@@ -20,9 +20,6 @@ public sealed class InterventionHandler(Scenery scenery, Population population, 
         /// <summary>Somebody is paying for it.</summary>
         public bool Taken { get; set; }
         public bool Done { get; set; }
-
-        /// <summary>Who has paid, for when the keys come back.</summary>
-        public List<WakfuConnection> Paid { get; } = [];
     }
 
     private readonly Lock _gate = new();
@@ -110,9 +107,7 @@ public sealed class InterventionHandler(Scenery scenery, Population population, 
         int level;
         lock (_gate)
         {
-            Stone own = StoneOf(place, stone);
-            own.Paid.Add(client);
-            level = ++own.Level;
+            level = ++StoneOf(place, stone).Level;
         }
 
         var guest = new Guest(stone.Boss, level, stone.State, _all.Barred(stone, level));
@@ -128,12 +123,8 @@ public sealed class InterventionHandler(Scenery scenery, Population population, 
         {
             // It has gone into a fight, or nobody knows who should come: the key is for another time.
             lock (_gate)
-            {
                 StoneOf(place, stone).Level--;
-                StoneOf(place, stone).Paid.Remove(client);
-            }
-
-            await GiveBackAsync([client], stone);
+            await GiveBackAsync(client, stone);
             return;
         }
 
@@ -169,21 +160,18 @@ public sealed class InterventionHandler(Scenery scenery, Population population, 
         }
     }
 
-    /// <summary>A fight has been lost: whoever had come goes, and for another key it comes again.</summary>
-    public Task LostAsync(MonsterGroup group) => OutAsync(group, lost: true);
-
-    /// <summary>The dungeon is harder or easier than it was: the stones go out.</summary>
+    /// <summary>The dungeon is harder or easier than it was: the stones go out, and whoever had come goes.</summary>
     public async Task StasisChangedAsync(Place place)
     {
         if (!In(place).Any() || population.Monsters?.OfBoss(place) is not { Guests: { Count: > 0 } guests } group)
             return;
-        await OutAsync(group, lost: false);
+        await OutAsync(group);
         foreach (InterventionStone stone in In(place).Where(stone => stone.StasisChanged != 0 && guests.Any(guest => guest.Kind == stone.Boss)).ToList())
             foreach (WakfuConnection client in Here(place))
                 await TellAsync(client, new SceneMoment(stone.Scene, stone.StasisChanged));
     }
 
-    private async Task OutAsync(MonsterGroup group, bool lost)
+    private async Task OutAsync(MonsterGroup group)
     {
         Place place = group.Middle;
         MonsterGroup? before;
@@ -193,26 +181,16 @@ public sealed class InterventionHandler(Scenery scenery, Population population, 
         await population.Monsters!.PutBackAsync(group, before);
         foreach (InterventionStone stone in In(place).Where(stone => IsIn(stone, group)).ToList())
         {
-            WakfuConnection[] paid;
             lock (_gate)
-            {
-                Stone own = StoneOf(place, stone);
-                paid = [.. own.Paid];
-                own.Paid.Clear();
-                own.Level = 0;
-            }
-
-            if (lost && _all.KeyBack == Interventions.WhenLost)
-                await GiveBackAsync(paid, stone);
+                StoneOf(place, stone).Level = 0;
             await ShowAsync(place, stone);
         }
     }
 
-    private async Task GiveBackAsync(IEnumerable<WakfuConnection> paid, InterventionStone stone)
+    private async Task GiveBackAsync(WakfuConnection client, InterventionStone stone)
     {
-        if (scenery.Elements?.Of(stone.World).GetValueOrDefault(stone.Element) is { } element && devices.RowsOf(element) is [_, var uses, ..])
-            foreach (WakfuConnection client in paid.Where(client => client.Character is not null))
-                await items.GiveAsync(client, uses.Item, Math.Max(1, uses.Quantity));
+        if (client.Character is not null && scenery.Elements?.Of(stone.World).GetValueOrDefault(stone.Element) is { } element && devices.RowsOf(element) is [_, var uses, ..])
+            await items.GiveAsync(client, uses.Item, Math.Max(1, uses.Quantity));
     }
 
     private List<WakfuConnection> Here(Place place) => [.. population.Everybody().Where(client => client.Character?.Place.IsWith(place) == true)];

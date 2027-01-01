@@ -111,20 +111,20 @@ public sealed class InterventionTests : IAsyncLifetime
         await ActAsync(stone);                                            // it has one level alone
         Assert.Equal(1, Me.Belongings.Count(key));
 
-        // Lost: he goes, the other is back, and for another key he comes again.
+        // Lost: he stays, with the stone as it was, and nobody is asked for another key.
         MonsterGroup with = Group;
         Assert.True(Monsters.Take(with));
         await ActAsync(stone);
         await Monsters.FreeAsync(with);
-        Assert.Equal((1, true), (Me.Belongings.Count(key), StateOf(stone).Usable));
-        Assert.Equal(before, Kinds());
+        Assert.Same(with, Group);
+        Assert.Equal([.. before[..^1], Anathar], Kinds());
         await ActAsync(stone);
-        Assert.Equal((0, Anathar), (Me.Belongings.Count(key), Kinds()[^1]));
+        Assert.Equal((1, false), (Me.Belongings.Count(key), StateOf(stone).Usable));
+        Assert.True(Monsters.Take(with));
 
         // Won: there is nobody else to bring.
         await Monsters.BeatenAsync(Group);
         Assert.False(StateOf(stone).Usable);
-        await _server.Items.GiveAsync(Me, key, 1);
         await ActAsync(stone);
         Assert.Equal(1, Me.Belongings.Count(key));
     }
@@ -150,6 +150,10 @@ public sealed class InterventionTests : IAsyncLifetime
             // 27553 is a prize of the first level, 27551 of the second, 27554 of the third; 27433 is of the other factory, and 27558 is no prize of any.
             int[] falls = [.. Loot.As(harebourg, Group.Guests).Drops.Select(drop => drop.Item)];
             Assert.Equal((true, level > 1, level > 2, false), (falls.Contains(27553), falls.Contains(27551), falls.Contains(27554), falls.Contains(27433)));
+            MonsterGroup with = Group;                                    // lost: he waits there as hard as he was, and the next key goes on from it
+            Assert.True(Monsters.Take(with));
+            await Monsters.FreeAsync(with);
+            Assert.Equal((Harebourg, level), (Assert.Single(Group.Guests).Kind, Group.Guests[0].Level));
         }
 
         await ActAsync(stone);
@@ -197,7 +201,7 @@ public sealed class InterventionTests : IAsyncLifetime
         MonsterGroup with = Group;
         Monsters.Take(with);
         await Monsters.FreeAsync(with);
-        Assert.Empty(Kinds().Intersect([5378, 5384, 5390, 5418]));
+        Assert.Equal([5378, 5384, 5390, 5418], Kinds().Intersect([5378, 5384, 5390, 5418]).Order());
         Assert.Equal(size, Kinds().Length);
     }
 

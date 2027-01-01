@@ -720,7 +720,6 @@ public sealed partial class WakfuServer : IAsyncDisposable
                 await _callings.BeatenAsync(group);
                 await _interventions.BeatenAsync(group);
             },
-            Freed = _interventions.LostAsync,
             Dropped = (world, copy) =>
             {
                 _doors.Forget(world, copy);

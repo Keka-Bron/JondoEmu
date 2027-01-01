@@ -233,11 +233,7 @@ public sealed class MonsterGroups : IAsyncDisposable
         }
 
         await Population.TellAsync(news);
-        await Freed(group);
     }
-
-    /// <summary>Told of each group that has won its fight.</summary>
-    internal Func<MonsterGroup, Task> Freed { get; set; } = _ => Task.CompletedTask;
 
     /// <summary>The group of the boss of a copy of a dungeon; null once it has been beaten.</summary>
     internal MonsterGroup? OfBoss(Place place)
