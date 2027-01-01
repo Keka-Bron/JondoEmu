@@ -230,5 +230,11 @@ if ($null -ne $probes) {
     $summary.AiOutside = @($probes | Where-Object outside).Count
     $summary.AiNoMoveNetApOrDamage = @($probes | Where-Object { $_.played -and !$_.moved -and !$_.spent -and !$_.hurt }).Count
 }
+$terrain = @($cases | Where-Object { $null -ne $_.data.isolated })
+if ($terrain.Count -or !$ReportOnly) {
+    if ($terrain.Count -ne $cases.Count) { throw 'Incomplete terrain checks' }
+    $summary.TerrainChecks = $terrain.Count
+    $summary.NoRoundTrip = @($terrain | Where-Object { $_.data.isolated.Count -gt 0 }).Count
+}
 $summary | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath "$folder/summary.json"
 [pscustomobject]$summary

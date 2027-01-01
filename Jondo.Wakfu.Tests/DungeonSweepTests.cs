@@ -11,6 +11,37 @@ namespace Jondo.Wakfu.Tests;
 /// <summary>Opt-in deployment diagnostics. A successful deployment is never a recorded dungeon clear.</summary>
 public sealed class DungeonSweepTests
 {
+    // Test terrain only. Scripted islands, teleports and ranged encounters need individual review.
+    // A one-way drop is reachable from above, but is not a return route.
+    private static HashSet<Cell> RoundTrip(Arena arena, Cell origin)
+    {
+        static HashSet<Cell> Flood(Cell start, Func<Cell, IEnumerable<Cell>> steps)
+        {
+            HashSet<Cell> visited = [start];
+            Queue<Cell> pending = new();
+            pending.Enqueue(start);
+            while (pending.TryDequeue(out var here))
+                foreach (var next in steps(here))
+                    if (visited.Add(next)) pending.Enqueue(next);
+            return visited;
+        }
+
+        var incoming = arena.All.SelectMany(fromCell => arena.Around(fromCell).Select(to => (fromCell, to)))
+            .ToLookup(step => step.to, step => step.fromCell);
+        var reachable = Flood(origin, arena.Around);
+        reachable.IntersectWith(Flood(origin, at => incoming[at]));
+        return reachable;
+    }
+
+    [Fact]
+    public void Terrain_probe_keeps_a_detour_around_a_closed_cell()
+    {
+        var arena = new Arena(new Place(1, 0, 0, 0), null, shut: (x, y) => x == 1 && y != 2);
+        var connected = RoundTrip(arena, new Cell(0, 0, 0));
+        Assert.Contains(new Cell(2, 0, 0), connected);
+        Assert.DoesNotContain(new Cell(1, 0, 0), connected);
+    }
+
     // Exercise native passives without starting the asynchronous player timeline.
     private static void Open(Fight fight)
     {
@@ -274,7 +305,10 @@ public sealed class DungeonSweepTests
                             enemies[i].Strength != Stasis.Damage(dungeon.StasisProfile, level) ||
                             enemies[i].Health != Math.Max(1, (long)baseline[i].Health * Stasis.Health(dungeon.StasisProfile, level) / 100))
                             issues.Add("scaling");
-                    Write(new { area.Room, area.Order, area.Boss, level, levels = dungeon.HasStasis && !dungeon.IsScored ? Stasis.Highest : 1, authored = area.Placement != null, exact = area.Placement?.Exact,
+                    var connected = RoundTrip(arena, fight.Fighters.First(f => f.Team == 0).Cell);
+                    var isolated = fight.Fighters.Where(f => !connected.Contains(f.Cell))
+                        .Select(f => new { f.Team, f.Who.Breed, f.Cell.X, f.Cell.Y }).ToArray();
+                    Write(new { area.Room, area.Order, area.Boss, level, isolated, levels = dungeon.HasStasis && !dungeon.IsScored ? Stasis.Highest : 1, authored = area.Placement != null, exact = area.Placement?.Exact,
                         pack = enemies.Select(e => e.Breed),
                         positions = fight.Fighters.Select(f => new { f.Team, f.Who.Breed, f.Radius, f.Cell.X, f.Cell.Y }),
                         missing = area.Placement?.Monsters.Where(p => arena.At(p.X, p.Y) is null).Select(p => new[] { p.X, p.Y }),
