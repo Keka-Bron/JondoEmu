@@ -266,7 +266,7 @@ public sealed class JourneyTests
                     log.Finished[2692] = 1;
                     log.Goals.Add(5312); // Laura's earlier introduction unlocks the camp dialogue.
                 }
-                if (quest is 2712 or 2713)
+                if (quest is 2712 or 2713 or 2714)
                     _store.Storage.Items.Save([new OwnedItem(_store.Storage.Items.NextUid(), id, quest == 2712 ? 19660 : 19665)
                         { Bag = OwnedItem.ForQuests, Quantity = 1 }], []);
                 _store.Storage.Quests.Save(id, log);
@@ -304,8 +304,10 @@ public sealed class JourneyTests
                 Assert.Equal(completed, _store.Storage.Quests.Of(id).Finished.ContainsKey(quest));
                 if (quest == 2712)
                     Assert.Equal(index < active && !completed ? 1 : 0, _store.Storage.Items.Of(id).Where(item => item.Kind == 19660).Sum(item => item.Quantity));
-                if (quest == 2713)
-                    Assert.Equal(index < active ? 1 : 0, _store.Storage.Items.Of(id).Where(item => item.Kind == 19665).Sum(item => item.Quantity));
+                if (quest is 2713 or 2714)
+                    Assert.Equal(index < active && (quest == 2713 || !completed) ? 1 : 0, _store.Storage.Items.Of(id).Where(item => item.Kind == 19665).Sum(item => item.Quantity));
+                if (quest == 2714)
+                    Assert.Equal(completed ? 1 : 0, _store.Storage.Items.Of(id).Where(item => item.Kind == 19799).Sum(item => item.Quantity));
                 if (VisitReward(quest) is int reward)
                     Assert.Equal(completed ? 1 : 0, _store.Storage.Items.Of(id).Where(item => item.Kind == reward).Sum(item => item.Quantity));
                 Assert.Equal(Experience.Of(level) + (completed ? xp : 0), _store.Of(Login.Length).Single(c => c.Id == id).Experience);
@@ -905,7 +907,7 @@ public sealed class JourneyTests
         }
     }
 
-    private static int? VisitReward(int quest) => quest switch { 1764 => 18190, 2712 => 19665, 2713 => 19639, _ => null };
+    private static int? VisitReward(int quest) => quest switch { 1764 => 18190, 2712 => 19665, 2713 => 19639, 2714 => 19661, _ => null };
 
     [Theory]
     [InlineData(0)]
@@ -922,13 +924,14 @@ public sealed class JourneyTests
             // The laboratory entry lists level 135, but its activation criterion is level 121.
             Assert.Equal(level, quest.Level);
             int minimum = id == 1568 ? 121 : level;
-            var gate = id is 2705 or 2707 or 2709 or 2712 or 2713 ? "" : $"GetRealLevel()>={minimum}and";
+            var gate = id is 2705 or 2707 or 2709 or 2712 or 2713 or 2714 ? "" : $"GetRealLevel()>={minimum}and";
             Assert.Equal($"{gate}IsAchievementComplete({previous})", quest.When.Replace(" ", ""));
             Assert.Equal(goal, Assert.Single(quest.Goals).Id);
             var reward = Assert.Single(quest.Rewards, r => r.Kind == QuestReward.Experience);
-            Assert.Equal(VisitReward(id) != null || id == 2707 ? 2 : 1, quest.Rewards.Count);
+            if (id == 2714) Assert.Contains(quest.Rewards, r => r.Kind == QuestReward.Item && r.Values is [19799, 1]);
+            Assert.Equal(id == 2714 ? 4 : VisitReward(id) != null || id == 2707 ? 2 : 1, quest.Rewards.Count);
             if (VisitReward(id) is int item) Assert.Contains(quest.Rewards, r => r.Kind == QuestReward.Item && r.Values is [var kind, 1] && kind == item);
-            if (id == 2707) Assert.Contains(quest.Rewards, r => r.Kind == QuestReward.Kamas && r.Values is [500]);
+            if (id is 2707 or 2714) Assert.Contains(quest.Rewards, r => r.Kind == QuestReward.Kamas && r.Values is [500]);
             Assert.Equal(xp, Experience.FixedQuest(Assert.Single(reward.Values)));
             await using var party = new Party(folder, start, level);
             party.PrepareVisit(count, previous, id);
@@ -937,10 +940,10 @@ public sealed class JourneyTests
             party.CheckVisit(0, id, level, xp, count);
             await party.VisitAsync(count, id, start, npc, action, dialogs, steps);
             party.CheckVisit(count, id, level, xp, count);
-            if (id == 2707) Assert.Equal(before + count * 500, party.Kamas);
+            if (id is 2707 or 2714) Assert.Equal(before + count * 500, party.Kamas);
             await party.ConnectAsync();
             party.CheckVisit(count, id, level, xp, count);
-            if (id == 2707) Assert.Equal(before + count * 500, party.Kamas);
+            if (id is 2707 or 2714) Assert.Equal(before + count * 500, party.Kamas);
             if (Environment.GetEnvironmentVariable("JONDO_PLAY_REPORT") is { Length: > 0 } directory)
             {
                 var evidence = new { Test = nameof(Field_reports_pay_only_eligible_heroes), Start = start,
@@ -955,6 +958,7 @@ public sealed class JourneyTests
         await Visit(2709, 2708, 5344, 20, 3461, new Place(1134, 16, 9, 0), 3819, 703, (3225, 8083), (3279, 8084), (3280, 8085));
         await Visit(2712, 2720, 5347, 20, 3461, new Place(1134, 16, 9, 0), 3819, 703, (3225, 8086), (3281, 8087));
         await Visit(2713, 2712, 5348, 20, 3461, new Place(1134, -22, 78, -11), 3814, 698, (3219, 8088), (3282, 8089));
+        await Visit(2714, 2713, 5349, 20, 5769, new Place(436, 0, 1, 0), 2805, 436, (2315, 8094), (3283, 8098), (3284, 8102), (3285, 8103));
         await Visit(1568, 1567, 2948, 135, 3905613, new Place(593, -4, 9, 2), 2625, 401, (2259, 5437), (2263, 5434));
         await Visit(1986, 1983, 4020, 140, 11568230, new Place(859, 179, -4, 0), 3116, 551,
             (2619, 6281), (2671, 6411), (2672, 6413), (2674, 6410), (2675, 6414), (2676, 6415));
