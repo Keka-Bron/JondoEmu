@@ -419,7 +419,14 @@ public static class MonsterMind
     /// Whether a spell is still kept for later. The Last Rampart comes with the fury of the royal Gobballs, which the client gives them at half of their health or
     /// less (state 4404); without this they opened the fight with it, as with anything else they only have now and then.
     /// </summary>
-    private static bool IsTooSoon(Fighter self, int spell) => spell == LastRampart && 2L * self.Health > self.MostHealth;
+    // Chuchoku's state 7624 casts 3089 at TurnEnding every third round (342418/342419).
+    // Choosing it as an opening move spends its five-turn cooldown before that trigger.
+    private static bool IsTooSoon(Fighter self, int spell) => spell switch
+    {
+        LastRampart => 2L * self.Health > self.MostHealth,
+        3089 => self.Who.Breed == 2100 && self.InState(7624) is not null,
+        _ => false,
+    };
 
     /// <summary>How many turns a spell takes to be ready again for a boss to have it for the moments of its fight, and not for every turn.</summary>
     private const int Long = 3;
