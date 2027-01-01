@@ -37,7 +37,7 @@
   },
   "deeds": {
     "6251": {"when": "IsAchievementRunning(1948)", "goals": [3961]},
-    "6255": {"goals": [3962], "travel": [840, -3, -1, -20]},
+    "6255": {"when": "GetInstanceId()==838 and IsAchievementComplete(1948) and not IsAchievementRunning(1954) and (IsAchievementRunning(1949) or not IsAchievementComplete(1950) or not IsAchievementComplete(1951) or not IsAchievementComplete(1952))", "goals": [3962], "travel": [840, -3, 0, 0]},
     "6290": {"travel": [527, -151, 111, 0]}
   },
   "touches": [

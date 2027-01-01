@@ -303,9 +303,16 @@ public sealed class JourneyTests
             foreach (var (page, reply) in steps)
             {
                 if (count > 0) Assert.Equal(page, new WireReader(_wire.Heard.Last(m => m.Name is "DialogOpen" or "DialogStep").Body).Int());
-                if (quest is 2705 or 2707 or 2709) CheckReceipts(quest, 0);
+                if (quest is 1949 or 2705 or 2707 or 2709) CheckReceipts(quest, 0);
                 Assert.Contains(dialogs[page].Replies, option => option.Id == reply);
                 await _wire.SayAsync("DialogReplyRequest", 3, new WireWriter().Int(page).Int(reply).ToArray());
+                await SyncAsync();
+            }
+            if (quest == 1949 && count > 0)
+            {
+                Assert.Contains(_wire.Heard, m => m.Name == "EnterWorld");
+                await _wire.SayAsync("PlayerLanguage", 3, "fr"u8.ToArray());
+                await _wire.WaitForAsync("ActorSpawnPhase");
                 await SyncAsync();
             }
             CheckReceipts(quest, count);
@@ -313,10 +320,16 @@ public sealed class JourneyTests
             await _wire.SayAsync("DialogReplyRequest", 3, new WireWriter().Int(steps[^1].Page).Int(steps[^1].Reply).ToArray());
             await SyncAsync();
             CheckReceipts(quest, 0);
+            if (quest == 1949) Assert.DoesNotContain(_wire.Heard, m => m.Name == "EnterWorld");
         }
 
         public void CheckVisit(int count, int quest, int level, long xp, int active = 0)
         {
+            if (quest == 1949)
+            {
+                var place = _server.Parts.Population.Everybody().Single(p => p.Character?.Id == _ids[0]).Character!.Place;
+                Assert.Equal(count > 0 ? (840, -3, 0, 0) : (838, 2, -1, 0), ((int)place.World, place.X, place.Y, (int)place.Altitude));
+            }
             foreach (var (index, id) in _ids.Index())
             {
                 bool completed = index < count;
@@ -948,7 +961,7 @@ public sealed class JourneyTests
             Assert.Equal(goal, Assert.Single(quest.Goals).Id);
             var reward = Assert.Single(quest.Rewards, r => r.Kind == QuestReward.Experience);
             if (id == 2714) Assert.Contains(quest.Rewards, r => r.Kind == QuestReward.Item && r.Values is [19799, 1]);
-            int kamas = id switch { 1859 => 10000, 2707 or 2714 => 500, _ => 0 };
+            int kamas = id switch { 1949 => 5000, 1859 => 10000, 2707 or 2714 => 500, _ => 0 };
             Assert.Equal(1 + (VisitReward(id) != null ? 1 : 0) + (kamas > 0 ? 1 : 0) + (id == 2714 ? 1 : 0), quest.Rewards.Count);
             if (VisitReward(id) is int item) Assert.Contains(quest.Rewards, r => r.Kind == QuestReward.Item && r.Values is [var kind, 1] && kind == item);
             if (kamas > 0) Assert.Contains(quest.Rewards, r => r.Kind == QuestReward.Kamas && r.Values is [var amount] && amount == kamas);
@@ -980,6 +993,14 @@ public sealed class JourneyTests
             await home.VisitAsync(count, 1955, new Place(838, 2, -1, 0), 3150, 569, dialogs, []);
             home.CheckVisit(0, 1955, 140, 703818);
         }
+        if (count == 3)
+        {
+            var maps = new WorldMaps(folder);
+            var arrival = new Place(840, -3, 0, 0);
+            Assert.True(maps.CanStand(arrival));
+            Assert.NotEmpty(maps.Steps(arrival));
+        }
+        await Visit(1949, 1948, 3962, 140, 703818, new Place(838, 2, -1, 0), 3150, 569, (2607, 6253), (2608, 6255));
         await Visit(1955, 1954, 3970, 140, 703818, new Place(839, -8, 3, 5), 3108, 557);
         await Visit(1859, 1848, 3863, 115, 2959497, new Place(800, -14, -11, 0), 2997, 519, (2548, 6236), (2600, 6237));
         await Visit(1860, 1859, 3864, 115, 2959497, new Place(792, -121, -92, -80), 2978, 518, (2574, 6233), (2599, 6235));
