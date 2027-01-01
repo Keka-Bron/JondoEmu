@@ -1,9 +1,9 @@
 {
   "about": "Ours: Mount Zinit, chapter 2. Ullu in the rooms of the Vessel (present and past), its Greedovores, its levers and its archives.",
   "npcs": [
-    {"name": "Ullu, in the Screen Room", "kind": 4276, "world": 1121, "x": -38, "y": -58, "altitude": 0, "direction": 3, "dialog": 3892},
-    {"name": "Ullu, in AIRLOCK-12", "kind": 4276, "world": 1121, "x": -11, "y": -211, "altitude": 0, "direction": 3, "dialog": 3892},
-    {"name": "Ullu, in the Screen Room of the past", "kind": 4276, "world": 1121, "x": 236, "y": -62, "altitude": 0, "direction": 3, "dialog": 3893},
+    {"name": "Ullu, in the Screen Room", "kind": 4276, "world": 1121, "x": -38, "y": -58, "altitude": 0, "direction": 1, "dialog": 3892},
+    {"name": "Ullu, in AIRLOCK-12", "kind": 4276, "world": 1121, "x": -11, "y": -211, "altitude": 0, "direction": 5, "dialog": 3892},
+    {"name": "Ullu, in the Screen Room of the past", "kind": 4276, "world": 1121, "x": 236, "y": -62, "altitude": 0, "direction": 1, "dialog": 3893},
     {"name": "Kali, in the second part of the Upper Slope", "kind": 4278, "world": 1122, "x": 89, "y": -35, "altitude": -50, "direction": 1, "dialog": 3917}
   ],
   "replies": {

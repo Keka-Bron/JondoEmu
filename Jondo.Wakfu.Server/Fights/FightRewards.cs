@@ -59,6 +59,17 @@ internal sealed class FightRewards(FightResult result)
         return (long)(total * percent / (100 * levels.Length));
     }
 
+    /// <summary>
+    /// The kamas that each level of a beaten monster is worth, and how many levels above it one still gets any. The client only says that there are some ("It's
+    /// also possible to get kamas", of the end of a fight) and has the column for them. By the blog of its makers and by its players it is about one for each level,
+    /// "split among surviving party members", and none for those far above the monsters. How far is ours: the measure the quests of the guilds have for it.
+    /// </summary>
+    internal const int KamasPerLevel = 1, KamasReach = 35;
+
+    /// <summary>The part of those kamas of somebody of a level, among all that are left standing.</summary>
+    internal static long KamasOf(IReadOnlyList<(Monster Kind, int Level)> beaten, int level, int standing) =>
+        standing <= 0 ? 0 : beaten.Where(monster => level - monster.Level <= KamasReach).Sum(monster => (long)Math.Max(0, monster.Level) * KamasPerLevel) / standing;
+
     // Potion bonuses add points to the dungeon rate, outside the wisdom and prospecting caps.
     internal static int LootRate(Fighter winner, DungeonRun? run, int rate) =>
         Math.Max(0, (run is null ? rate : Stasis.Gain(run.Level, run.Competitive)) + winner.Stat(FighterStat.FightLootBonus));

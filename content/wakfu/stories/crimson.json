@@ -1,11 +1,11 @@
 {
   "npcs": [
     {"name": "Old Amnesiac, before the dragon", "kind": 5904, "world": 1488, "x": -24, "y": -126, "altitude": 0, "direction": 3, "dialog": 7369, "dialogs": [7377, 7378, 7370, 7379]},
-    {"name": "Old Amnesiac, at the end of the Stalagmotel", "kind": 5904, "world": 963, "x": 44, "y": -22, "altitude": -20, "direction": 3, "dialog": 7300},
-    {"name": "Old Amnesiac, in the shop", "kind": 5904, "world": 944, "x": 2, "y": -13, "altitude": 4, "direction": 3, "dialog": 7287},
-    {"name": "Old Amnesiac, in the Hooded Passage", "kind": 5904, "world": 1211, "x": 8364, "y": 8362, "altitude": 0, "direction": 3, "dialog": 7257},
+    {"name": "Old Amnesiac, at the end of the Stalagmotel", "kind": 5904, "world": 963, "x": 44, "y": -22, "altitude": -20, "direction": 1, "dialog": 7300},
+    {"name": "Old Amnesiac, in the shop", "kind": 5904, "world": 944, "x": 2, "y": -13, "altitude": 4, "direction": 1, "dialog": 7287},
+    {"name": "Old Amnesiac, in the Hooded Passage", "kind": 5904, "world": 1211, "x": 8364, "y": 8362, "altitude": 0, "direction": 1, "dialog": 7257},
     {"name": "Guard, at the headquarters in Amakna", "kind": 3140, "world": 1134, "x": -42, "y": -52, "altitude": 36, "direction": 3, "dialog": 4613},
-    {"name": "Guard, by the prison of Amakna", "kind": 3135, "world": 1134, "x": -84, "y": -34, "altitude": 19, "direction": 3, "dialog": 4446}
+    {"name": "Guard, by the prison of Amakna", "kind": 3135, "world": 1134, "x": -84, "y": -34, "altitude": 19, "direction": 1, "dialog": 4446}
   ],
   "about": "Ours: the Crimson Spark. The Old Amnesiac's talk in Ereboria ends where he asks for a portrait.",
   "replies": {

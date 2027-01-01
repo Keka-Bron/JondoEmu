@@ -1,7 +1,7 @@
 {
   "about": "Ours: the courtyard of Harebourg Castle and the Count's return by the old Gallewy, its elevator and the site.",
   "npcs": [
-    {"name": "Porous Slimsis, in the courtyard", "kind": 2392, "world": 508, "x": 20, "y": 10, "altitude": 0, "direction": 3, "dialog": 0, "acts": {"276": {"when": "IsAchievementRunning(1190) and not IsAchievementObjectiveComplete(2313)", "gives": {"15861": 1}, "goals": [2313]}}}
+    {"name": "Porous Slimsis, in the courtyard", "kind": 2392, "world": 508, "x": 20, "y": 10, "altitude": 0, "direction": 1, "dialog": 0, "acts": {"276": {"when": "IsAchievementRunning(1190) and not IsAchievementObjectiveComplete(2313)", "gives": {"15861": 1}, "goals": [2313]}}}
   ],
   "welcomes": [
     {"world": 508, "until": 0, "deed": {"quests": [1189]}},

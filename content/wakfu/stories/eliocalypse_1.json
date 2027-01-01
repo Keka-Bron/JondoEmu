@@ -1,7 +1,7 @@
 {
   "about": "Ours: Eliocalypse chapter 1. The client's films of Pandalucia close the goals they close in its own scripts; Amalia stands in the Sadida Kingdom.",
   "npcs": [
-    {"name": "Amalia Sheran Sharm, who has never left the kingdom", "kind": 4571, "world": 1264, "x": -67, "y": -108, "altitude": 0, "direction": 3, "dialog": 4095}
+    {"name": "Amalia Sheran Sharm, who has never left the kingdom", "kind": 4571, "world": 1264, "x": -67, "y": -108, "altitude": 0, "direction": 5, "dialog": 4095}
   ],
   "deeds": {
     "11570": {"goals": [9599]}

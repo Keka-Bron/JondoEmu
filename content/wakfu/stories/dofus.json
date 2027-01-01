@@ -1,7 +1,7 @@
 {
   "about": "Ours: the Turquoise, Ivory and Ebony Dofus stories. The damage record against Nox and the island's last secret are left out.",
   "npcs": [
-    {"name": "Arlemia, at the workers' headquarters", "kind": 5787, "world": 1423, "x": 20, "y": 6, "altitude": -19, "direction": 3, "dialog": 0, "dialogs": [6871]}
+    {"name": "Arlemia, at the workers' headquarters", "kind": 5787, "world": 1423, "x": 20, "y": 6, "altitude": -19, "direction": 1, "dialog": 0, "dialogs": [6871]}
   ],
   "replies": {
     "12362": 5190,

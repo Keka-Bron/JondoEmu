@@ -1,9 +1,9 @@
 {
   "about": "Ours: the secondary stories. Places are checked by going there, dungeons by being completed, and the client's films close what its scripts close.",
   "npcs": [
-    {"name": "Nao, on the beach", "kind": 5407, "world": 1358, "x": -74, "y": 18, "altitude": -51, "direction": 3, "dialog": 5541},
-    {"name": "Unknown Ghost, at the west entrance of the cemetery", "kind": 5092, "world": 1252, "x": 30, "y": -186, "altitude": -60, "direction": 3, "dialog": 0, "dialogs": [4687, 4676, 4682]},
-    {"name": "Lela, in her tower", "kind": 5481, "world": 1389, "x": 85, "y": 13, "altitude": 0, "direction": 3, "dialog": 0}
+    {"name": "Nao, on the beach", "kind": 5407, "world": 1358, "x": -74, "y": 18, "altitude": -51, "direction": 1, "dialog": 5541},
+    {"name": "Unknown Ghost, at the west entrance of the cemetery", "kind": 5092, "world": 1252, "x": 30, "y": -186, "altitude": -60, "direction": 1, "dialog": 0, "dialogs": [4687, 4676, 4682]},
+    {"name": "Lela, in her tower", "kind": 5481, "world": 1389, "x": 85, "y": 13, "altitude": 0, "direction": 1, "dialog": 0}
   ],
   "deeds": {
     "11545": {"fight": 5053, "with": [5054, 5055], "won": {"goals": [9667]}},

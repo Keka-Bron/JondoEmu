@@ -8,7 +8,7 @@
    "x": 5,
    "y": -2,
    "altitude": 0,
-   "direction": 3,
+   "direction": 1,
    "dialog": 2615
   },
   {
@@ -18,7 +18,7 @@
    "x": 1,
    "y": -5,
    "altitude": 0,
-   "direction": 3,
+   "direction": 1,
    "dialog": 2651
   },
   {
@@ -28,7 +28,7 @@
    "x": 5,
    "y": -8,
    "altitude": 0,
-   "direction": 3,
+   "direction": 1,
    "dialog": 2616,
    "dialogs": [
     2616
@@ -41,7 +41,7 @@
    "x": -5,
    "y": -5,
    "altitude": 0,
-   "direction": 3,
+   "direction": 1,
    "dialog": 2617
   },
   {
@@ -51,7 +51,7 @@
    "x": 180,
    "y": -4,
    "altitude": 0,
-   "direction": 3,
+   "direction": 1,
    "dialog": 2619
   },
   {
@@ -61,7 +61,7 @@
    "x": -3,
    "y": -5,
    "altitude": 0,
-   "direction": 3,
+   "direction": 1,
    "dialog": 0,
    "dialogs": [
     2643,
@@ -88,7 +88,7 @@
    "x": 0,
    "y": -4,
    "altitude": 0,
-   "direction": 3,
+   "direction": 1,
    "dialog": 0,
    "acts": {
     "547": {
@@ -106,7 +106,7 @@
    "x": 4,
    "y": -8,
    "altitude": 0,
-   "direction": 3,
+   "direction": 1,
    "dialog": 0,
    "acts": {
     "558": {
@@ -124,7 +124,7 @@
    "x": -4,
    "y": -8,
    "altitude": 0,
-   "direction": 3,
+   "direction": 1,
    "dialog": 0,
    "acts": {
     "547": {
@@ -142,7 +142,7 @@
    "x": 0,
    "y": -12,
    "altitude": 0,
-   "direction": 3,
+   "direction": 1,
    "dialog": 0,
    "acts": {
     "558": {
@@ -160,7 +160,7 @@
    "x": -8,
    "y": -4,
    "altitude": 0,
-   "direction": 3,
+   "direction": 1,
    "dialog": 0,
    "acts": {
     "547": {
@@ -178,7 +178,7 @@
    "x": 4,
    "y": -16,
    "altitude": 0,
-   "direction": 3,
+   "direction": 1,
    "dialog": 0,
    "acts": {
     "558": {
@@ -196,7 +196,7 @@
    "x": -4,
    "y": -16,
    "altitude": 1,
-   "direction": 3,
+   "direction": 1,
    "dialog": 0,
    "acts": {
     "547": {
@@ -232,7 +232,7 @@
    "x": -8,
    "y": -12,
    "altitude": 0,
-   "direction": 3,
+   "direction": 1,
    "dialog": 0,
    "acts": {
     "547": {
@@ -250,7 +250,7 @@
    "x": 0,
    "y": -6,
    "altitude": 0,
-   "direction": 3,
+   "direction": 1,
    "dialog": 0,
    "acts": {
     "577": {
@@ -268,7 +268,7 @@
    "x": -6,
    "y": 0,
    "altitude": 0,
-   "direction": 3,
+   "direction": 1,
    "dialog": 0,
    "acts": {
     "577": {
@@ -286,7 +286,7 @@
    "x": 137,
    "y": -5,
    "altitude": 3,
-   "direction": 3,
+   "direction": 1,
    "dialog": 0,
    "acts": {
     "552": {
@@ -329,7 +329,7 @@
    "x": 134,
    "y": -2,
    "altitude": 0,
-   "direction": 3,
+   "direction": 1,
    "dialog": 0,
    "acts": {
     "562": {
@@ -442,7 +442,7 @@
    "x": 134,
    "y": -5,
    "altitude": 0,
-   "direction": 3,
+   "direction": 1,
    "dialog": 0,
    "acts": {
     "566": {
@@ -484,7 +484,7 @@
    "x": 143,
    "y": -2,
    "altitude": 0,
-   "direction": 3,
+   "direction": 1,
    "dialog": 0,
    "acts": {}
   },
@@ -495,7 +495,7 @@
    "x": -2,
    "y": -1,
    "altitude": 0,
-   "direction": 3,
+   "direction": 1,
    "dialog": 0,
    "acts": {
     "567": {
@@ -728,7 +728,7 @@
   },
   {
    "element": 22367,
-   "when": "IsAchievementRunning(1967)",
+   "when": "IsAchievementRunning(1967) and not IsAchievementActive(4750)",
    "deed": {
     "goals": [
      3988
@@ -743,7 +743,7 @@
   },
   {
    "element": 22367,
-   "when": "IsAchievementComplete(1967)",
+   "when": "IsAchievementComplete(1967) and not IsAchievementActive(4750)",
    "deed": {
     "travel": [
      837,

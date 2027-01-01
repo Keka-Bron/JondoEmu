@@ -1,7 +1,7 @@
 {
   "about": "Ours: the Huppermage School: the platform of Astrub, the night in the dormitory, the secret passage, the labyrinth and the Occullege.",
   "npcs": [
-    {"name": "Jang Offett, by the access platform", "kind": 3934, "world": 527, "x": 82, "y": 49, "altitude": 3, "direction": 3, "dialog": 3358}
+    {"name": "Jang Offett, by the access platform", "kind": 3934, "world": 527, "x": 82, "y": 49, "altitude": 3, "direction": 1, "dialog": 3358}
   ],
   "replies": {
     "8296": 3359,

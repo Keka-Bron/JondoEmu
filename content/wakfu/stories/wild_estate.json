@@ -8,7 +8,7 @@
    "x": 0,
    "y": -5,
    "altitude": 0,
-   "direction": 3,
+   "direction": 1,
    "dialog": 2331,
    "dialogs": [
     2331
@@ -21,7 +21,7 @@
    "x": -6,
    "y": -37,
    "altitude": 80,
-   "direction": 3,
+   "direction": 1,
    "dialog": 2320
   }
  ],

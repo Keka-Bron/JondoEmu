@@ -957,6 +957,12 @@ public sealed partial class FightHandler(
         }
 
         List<FightShare> shares = [];
+        // None for a fight that a story brings, which gives what is its own, nor for a duel. One share for each of those that earn experience: that of a hero goes to
+        // the purse of its account, as all are one, and that of a companion to whoever it is of. Simulated players take up their shares and are not paid.
+        Fighter[] standing = won && !scenario && !fight.IsGame && group is { After: null }
+            ? [.. fight.Fighters.Where(each => each is { Summoner: null, Gone: false, Alive: true, Who.Client.Character: not null } && each.Team == 0)] : [];
+        long KamasOf(WakfuConnection client, Func<Fighter, bool> which) => client.IsSimulated ? 0 : WakfuRules.More(
+            standing.Where(each => each.Who.Client == client && which(each)).Sum(each => FightRewards.KamasOf(beaten, each.Who.Level, standing.Length)), Rules().KamasBonusPercent);
         var tries = new SharedTries(fight.Fighters.Count(each => each is { Summoner: null, Gone: false } && (each.Who.Hero is not null || each.Who.IsPlayer || each.Who.Companion != 0) && each.Who.Client is { IsSimulated: false, Character: not null }));
         foreach (Fighter fighter in fight.Fighters.Where(each => each.Summoner is null && !each.Gone))
         {
@@ -978,7 +984,7 @@ public sealed partial class FightHandler(
                 {
                     IsPlayer = true, IsHero = true, OwnerId = hero.AccountId, Name = hero.Name, Dead = !fighter.Alive, Male = !fighter.Who.Female,
                     Experience = earned, TotalExperience = knew + earned, LevelBefore = Experience.LevelAt(knew), LevelAfter = Experience.LevelAt(knew + earned),
-                    LoweredLevel = fighter.Who.IsLowered ? fighter.Who.Level : 0,
+                    LoweredLevel = fighter.Who.IsLowered ? fighter.Who.Level : 0, Kamas = (int)KamasOf(client, each => each == fighter),
                     Loot = won ? await LootAsync(client, fighter, beaten, run, result.DungeonBoss, fight, tries) : [],
                 });
                 continue;
@@ -1003,8 +1009,13 @@ public sealed partial class FightHandler(
             earned = scenario ? 0 : earned;
             // The pitch is disconnected from the spectator path. Keep the entry position for the return.
             long before = fight.Game is { Bworkball: > 0 } ? client.Character.Experience : Settle(client, fighter, earned);
-            shares.Add(ShareOf(fighter, before, earned, won && !scenario && !client.IsSimulated ? await LootAsync(client, fighter, beaten, run, result.DungeonBoss, fight, tries) : []));
+            shares.Add(ShareOf(fighter, before, earned, won && !scenario && !client.IsSimulated ? await LootAsync(client, fighter, beaten, run, result.DungeonBoss, fight, tries) : [])
+                with { Kamas = (int)KamasOf(client, each => each.Who.Hero is null) });
         }
+
+        foreach (WakfuConnection client in standing.Select(each => each.Who.Client!).Distinct())
+            if (shares.Where(each => each.OwnerId == client.Account?.Id).Sum(each => (long)each.Kamas) is > 0 and var kamas)
+                await items.PayAsync(client, kamas);
 
         foreach (Fighter fighter in fight.Fighters.Where(each => each.Summoner is null && each.Who.Client is { IsSimulated: false } && (each.Who.Hero is not null || each.Who.IsPlayer)))
             CameOut(fighter.Who.Client!, fighter.Who.Hero?.Id ?? fighter.Id, !fighter.Gone && fighter.Team == winner, !fighter.Alive, fight.Kind);

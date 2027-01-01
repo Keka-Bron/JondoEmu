@@ -751,6 +751,8 @@ public sealed class QuestTests : IAsyncLifetime
         await me.WaitForAsync("EnterWorld");
         await me.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
         WireReader goal = await me.WaitForAsync("QuestGoalDone");
+        Assert.Equal((id, QuestHandler.OffTheFirstIslands), (goal.Long(), goal.Int()));
+        goal = await me.WaitForAsync("QuestGoalDone");
         Assert.Equal((id, 11516), (goal.Long(), goal.Int()));
         await me.SayAsync("DialogReplyRequest", WorldChannel, new WireWriter().Int(3203).Int(7949).ToArray());
         await me.WaitForAsync("DialogStep");
@@ -1349,7 +1351,7 @@ public sealed class QuestTests : IAsyncLifetime
         long id = _store.Of(3).Single().Id;
         // Already accepted at the board, not by walking up to this grave.
         var log = new QuestLog();
-        log.Finished[5144] = 1; // Already past the level 30 class change reminder.
+        log.Finished[5144] = log.Finished[5165] = 1; // Already past the level 30 class change reminder, and off the first islands.
         log.Started[spirits] = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
         _store.Storage.Quests.Save(id, log);
         (FakeClient client, _) = await FakeClient.ArriveAsync(_server.Port, "one");

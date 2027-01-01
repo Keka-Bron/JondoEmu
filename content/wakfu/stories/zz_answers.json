@@ -2,8 +2,8 @@
   "about": "Ours: what is said after a reply, read in the words of both, where counting the replies led to the talk of somebody else (the client tells some conversations in turns). 0 ends the talk: nothing the client has answers those words. What ends a goal goes with them.",
   "npcs": [
     {"name": "Master Hoot, at the headquarters in Bonta", "kind": 1245, "world": 1136, "x": -16, "y": -11, "altitude": -44, "direction": 3, "dialog": 4620},
-    {"name": "Berylbell Copperbeard, in the Bitter-Hammer Cavern", "kind": 5409, "world": 1364, "x": 0, "y": -156, "altitude": -34, "direction": 3, "dialog": 5559},
-    {"name": "Captured Yokai, beside Katrina Slevastan", "kind": 4865, "world": 527, "x": -83, "y": -49, "altitude": 0, "direction": 3, "dialog": 4407, "dialogs": [4412], "when": "IsAfter(16,10,2026,10,0,0) and IsBefore(3,11,2026,10,0,0)"}
+    {"name": "Berylbell Copperbeard, in the Bitter-Hammer Cavern", "kind": 5409, "world": 1364, "x": 0, "y": -156, "altitude": -34, "direction": 1, "dialog": 5559},
+    {"name": "Captured Yokai, beside Katrina Slevastan", "kind": 4865, "world": 527, "x": -83, "y": -49, "altitude": 0, "direction": 1, "dialog": 4407, "dialogs": [4412], "when": "IsAfter(16,10,2026,10,0,0) and IsBefore(3,11,2026,10,0,0)"}
   ],
   "replies": {
     "2221": 0, "4037": 0, "4315": 1970, "4316": 0, "4318": 0, "4336": 1972, "4338": 1972, "4342": 1972, "4650": 2005, "4658": 2046, "4661": 2012, "4666": 2011,

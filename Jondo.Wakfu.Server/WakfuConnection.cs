@@ -243,6 +243,61 @@ public sealed class WakfuConnection(TcpClient client, ProtocolProfile profile)
 
     private static bool IsForQuests(ItemChange change) => change is QuestItemChange or AccountItemChange;
 
+    private readonly List<(IToClient What, byte[] Frame)> _together = [];
+    private int _gathering;
+
+    /// <summary>
+    /// Does something and has the client hear of all of it at once. It turns its music down for the sound of each goal and of each quest that is done, and afterwards
+    /// puts it back to what it was when that sound began (cJk.a, cJn): with two of them a few milliseconds apart, as those of a quest and of its last goal are, or those of
+    /// a party of heroes, the second one takes the lowered music for the real one. Each quest left it at less than half, until nothing was heard. For
+    /// the same reason the ends of quests go first, then the rest of what happens with them, and then all that comes of it.
+    /// </summary>
+    public async Task TogetherAsync(Func<Task> what)
+    {
+        Interlocked.Increment(ref _gathering);
+        try
+        {
+            await what();
+        }
+        finally
+        {
+            await _writing.WaitAsync();
+            try
+            {
+                if (Interlocked.Decrement(ref _gathering) == 0 && _together.Count > 0)
+                {
+                    byte[] all = [.. _together.OrderBy(each => each.What switch
+                    {
+                        QuestDone done => _together.Exists(other => other.What is QuestStarted began && (began.CharacterId, began.Quest) == (done.CharacterId, done.Quest)) ? 1 : 0,
+                        QuestStarted or QuestAnew or QuestFailed or QuestCount or QuestGoalDone => 1,
+                        _ => 2,
+                    }).SelectMany(each => each.Frame)];
+                    _together.Clear();
+                    await WriteAsync(all, CancellationToken.None);
+                }
+            }
+            finally
+            {
+                _writing.Release();
+            }
+        }
+    }
+
+    private async Task WriteAsync(byte[] frames, CancellationToken stop)
+    {
+        if (Lost || _broken)
+            return;
+        try
+        {
+            await _stream.WriteAsync(frames, stop);
+        }
+        catch (Exception e) when (e is IOException or ObjectDisposedException)
+        {
+            _broken = true;
+            client.Close();
+        }
+    }
+
     /// <summary>
     /// Tells the client something. A line that breaks here stops nothing: what was being done is done to its end, and not left with the
     /// potion drunk and without its effect; whoever reads from the line sees that it is over.
@@ -270,12 +325,10 @@ public sealed class WakfuConnection(TcpClient client, ProtocolProfile profile)
         await _writing.WaitAsync(stop);
         try
         {
-            await _stream.WriteAsync(frame, stop);
-        }
-        catch (Exception e) when (e is IOException or ObjectDisposedException)
-        {
-            _broken = true;
-            client.Close();
+            if (Volatile.Read(ref _gathering) > 0)
+                _together.Add((message, frame));
+            else
+                await WriteAsync(frame, stop);
         }
         finally
         {

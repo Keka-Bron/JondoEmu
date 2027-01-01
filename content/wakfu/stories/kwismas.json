@@ -36,7 +36,7 @@
     "1710": {"items": {"15137": 1}}
   },
   "npcs": [
-    {"name": "Father Kwismas, beside the machine of Kwismas Island", "kind": 2226, "world": 472, "x": 1, "y": -10, "altitude": -81, "direction": 3, "dialog": 0, "dialogs": [1971, 1974, 1979, 1969]}
+    {"name": "Father Kwismas, beside the machine of Kwismas Island", "kind": 2226, "world": 472, "x": 1, "y": -10, "altitude": -81, "direction": 1, "dialog": 0, "dialogs": [1971, 1974, 1979, 1969]}
   ],
   "areas": [
     {"name": "Kwismas Forest, by the workshop", "world": 472, "x": 8, "y": -82, "radius": 8, "groups": 2, "biggest": 4, "maxLevel": 30, "monsters": [2201, 2224, 2231, 2232, 2233, 2234, 2874, 2875, 2200]},

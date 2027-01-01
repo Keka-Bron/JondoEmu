@@ -1,10 +1,10 @@
 {
   "about": "Ours: The Voyager, prologue: Pandora at home in Astrub, the trip to Chillberg Island and back, the Temple of Scriptures.",
   "npcs": [
-    {"name": "Pandora, in her house", "kind": 3150, "world": 838, "x": 2, "y": -2, "altitude": 0, "direction": 3, "dialog": 2607},
-    {"name": "Pandora, at the foot of the tower", "kind": 3168, "world": 840, "x": -3, "y": -1, "altitude": -20, "direction": 3, "dialog": 2620},
+    {"name": "Pandora, in her house", "kind": 3150, "world": 838, "x": 2, "y": -2, "altitude": 0, "direction": 5, "dialog": 2607},
+    {"name": "Pandora, at the foot of the tower", "kind": 3168, "world": 840, "x": -3, "y": -1, "altitude": -20, "direction": 1, "dialog": 2620},
     {"name": "Pandora, in the Trophy Room", "kind": 3082, "world": 842, "x": 0, "y": -4, "altitude": 14, "direction": 3, "dialog": 0},
-    {"name": "Pandora, in the machine room", "kind": 3108, "world": 839, "x": -9, "y": 3, "altitude": 5, "direction": 3, "dialog": 0, "dialogs": [2622, 2621]}
+    {"name": "Pandora, in the machine room", "kind": 3108, "world": 839, "x": -9, "y": 3, "altitude": 5, "direction": 1, "dialog": 0, "dialogs": [2622, 2621]}
   ],
   "welcomes": [
     {"world": 527, "until": 0, "deed": {"quests": [1947]}}

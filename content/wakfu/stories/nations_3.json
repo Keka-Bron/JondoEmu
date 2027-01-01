@@ -3,12 +3,12 @@
   "npcs": [
     {"name": "Jenry Hones Jr., by the Kara geyser", "kind": 3828, "world": 1136, "x": -44, "y": 92, "altitude": -80, "direction": 3, "dialog": 3330},
     {"name": "Jenry Hones Jr., in the university hall", "kind": 3828, "world": 1030, "x": -1, "y": -14, "altitude": 0, "direction": 3, "dialog": 3335},
-    {"name": "Professor, in the amphitheater", "kind": 3951, "world": 1032, "x": 11, "y": 11, "altitude": -16, "direction": 3, "dialog": 3399},
+    {"name": "Professor, in the amphitheater", "kind": 3951, "world": 1032, "x": 11, "y": 11, "altitude": -16, "direction": 1, "dialog": 3399},
     {"name": "Jenry Hones Jr., at the ruins", "kind": 3828, "world": 1033, "x": 1, "y": 8, "altitude": 0, "direction": 3, "dialog": 3362},
-    {"name": "Jenry Hones Jr., at the cemetery", "kind": 3828, "world": 1034, "x": 0, "y": 1, "altitude": -4, "direction": 3, "dialog": 3362},
-    {"name": "Jenry Hones Jr., at the stadium", "kind": 3828, "world": 1035, "x": -5, "y": 2, "altitude": 0, "direction": 3, "dialog": 3362},
-    {"name": "Khan Karkass's ghostof, by the graves", "kind": 3915, "world": 1034, "x": 27, "y": -19, "altitude": -20, "direction": 3, "dialog": 3421, "when": "IsAchievementRunning(2765) or IsAchievementComplete(2765)"},
-    {"name": "Mimi the Marvelous, before the stadium", "kind": 3905, "world": 1034, "x": 24, "y": -42, "altitude": -4, "direction": 3, "dialog": 3381}
+    {"name": "Jenry Hones Jr., at the cemetery", "kind": 3828, "world": 1034, "x": 0, "y": 1, "altitude": -4, "direction": 1, "dialog": 3362},
+    {"name": "Jenry Hones Jr., at the stadium", "kind": 3828, "world": 1035, "x": -5, "y": 2, "altitude": 0, "direction": 1, "dialog": 3362},
+    {"name": "Khan Karkass's ghostof, by the graves", "kind": 3915, "world": 1034, "x": 27, "y": -19, "altitude": -20, "direction": 1, "dialog": 3421, "when": "IsAchievementRunning(2765) or IsAchievementComplete(2765)"},
+    {"name": "Mimi the Marvelous, before the stadium", "kind": 3905, "world": 1034, "x": 24, "y": -42, "altitude": -4, "direction": 1, "dialog": 3381}
   ],
   "replies": {
     "8245": 3332,

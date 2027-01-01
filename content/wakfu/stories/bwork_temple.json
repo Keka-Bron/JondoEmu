@@ -160,7 +160,7 @@
       "x": -157,
       "y": 3,
       "altitude": 0,
-      "direction": 3,
+      "direction": 1,
       "dialog": 2348,
       "when": "IsAchievementRunning(1684) and not IsAchievementObjectiveComplete(3164) and GetAchievementVariable(\"BworkInfiniteRooms\") == 1"
     },

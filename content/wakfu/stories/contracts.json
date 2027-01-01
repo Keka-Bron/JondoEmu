@@ -1,16 +1,16 @@
 {
   "about": "Ours: the mercenary contracts and the quests of the Amakna, Sufokia and Brakmar streets. A mercenary of each city stands where the contracts ask for him.",
   "npcs": [
-    {"name": "Almangro Wildor, who signs up for the Mooligrr Prize", "kind": 4775, "world": 1134, "x": 85, "y": 48, "altitude": 0, "direction": 3, "dialog": 0, "dialogs": [4253, 4292, 4293, 4255]},
-    {"name": "Bakander, the blacksmith of Amakna", "kind": 4800, "world": 1134, "x": -18, "y": 9, "altitude": -4, "direction": 3, "dialog": 4510},
-    {"name": "Hugo Tydal, on the Terrana Dune", "kind": 4829, "world": 1135, "x": 80, "y": -12, "altitude": -59, "direction": 3, "dialog": 4503, "dialogs": [4438, 4440], "says": [{"dialog": 4503, "when": "IsAchievementRunning(4280) and IsAchievementObjectiveComplete(8910) and not IsAchievementObjectiveComplete(8911)"}]},
+    {"name": "Almangro Wildor, who signs up for the Mooligrr Prize", "kind": 4775, "world": 1134, "x": 85, "y": 48, "altitude": 0, "direction": 1, "dialog": 0, "dialogs": [4253, 4292, 4293, 4255]},
+    {"name": "Bakander, the blacksmith of Amakna", "kind": 4800, "world": 1134, "x": -18, "y": 9, "altitude": -4, "direction": 1, "dialog": 4510},
+    {"name": "Hugo Tydal, on the Terrana Dune", "kind": 4829, "world": 1135, "x": 80, "y": -12, "altitude": -59, "direction": 1, "dialog": 4503, "dialogs": [4438, 4440], "says": [{"dialog": 4503, "when": "IsAchievementRunning(4280) and IsAchievementObjectiveComplete(8910) and not IsAchievementObjectiveComplete(8911)"}]},
     {"name": "Amakna Mercenary, at the guild", "kind": 4783, "world": 1134, "x": 55, "y": -12, "altitude": 7, "direction": 3, "dialog": 4224},
     {"name": "Sufokia Mercenary, at the guild", "kind": 4746, "world": 1135, "x": 50, "y": -28, "altitude": -52, "direction": 3, "dialog": 4207, "says": [{"dialog": 4207, "when": "IsAchievementRunning(4230) and IsAchievementObjectiveComplete(8734) and not IsAchievementObjectiveComplete(8749)"}, {"dialog": 4207, "when": "IsAchievementRunning(4285) and IsAchievementObjectiveComplete(9184) and not IsAchievementObjectiveComplete(9262) and (IsAchievementObjectiveComplete(9258) or IsAchievementObjectiveComplete(9259)) and (IsAchievementObjectiveComplete(9260) or IsAchievementObjectiveComplete(9261))"}, {"dialog": 4588, "when": "IsAchievementRunning(4285) and IsAchievementObjectiveComplete(9184) and not IsAchievementObjectiveComplete(9262)"}]},
     {"name": "Bonta Mercenary, at the guild", "kind": 4863, "world": 1136, "x": -2, "y": 55, "altitude": -59, "direction": 3, "dialog": 4394},
     {"name": "Brakmar Mercenary, at the guild", "kind": 4864, "world": 1137, "x": -22, "y": -53, "altitude": -32, "direction": 3, "dialog": 0, "dialogs": [4498]},
-    {"name": "Xav the Baker, at the Gobball fields", "kind": 4802, "world": 1134, "x": 144, "y": 0, "altitude": 5, "direction": 3, "dialog": 4516},
-    {"name": "Tibia-Thrasher, a prisoner in the hideout", "kind": 4919, "world": 1250, "x": -93, "y": -14, "altitude": 12, "direction": 3, "dialog": 0, "says": [{"dialog": 4561, "when": "IsAchievementRunning(4509) and IsAchievementObjectiveComplete(9255) and not IsAchievementObjectiveComplete(9256)"}]},
-    {"name": "Remington Smisse, in the hideout", "kind": 5031, "world": 1250, "x": -88, "y": -19, "altitude": 8, "direction": 3, "dialog": 0, "says": [{"dialog": 4560, "when": "IsAchievementRunning(4509) and IsAchievementObjectiveComplete(9255) and not IsAchievementObjectiveComplete(9257)"}]}
+    {"name": "Xav the Baker, at the Gobball fields", "kind": 4802, "world": 1134, "x": 144, "y": 0, "altitude": 5, "direction": 1, "dialog": 4516},
+    {"name": "Tibia-Thrasher, a prisoner in the hideout", "kind": 4919, "world": 1250, "x": -93, "y": -14, "altitude": 12, "direction": 1, "dialog": 0, "says": [{"dialog": 4561, "when": "IsAchievementRunning(4509) and IsAchievementObjectiveComplete(9255) and not IsAchievementObjectiveComplete(9256)"}]},
+    {"name": "Remington Smisse, in the hideout", "kind": 5031, "world": 1250, "x": -88, "y": -19, "altitude": 8, "direction": 1, "dialog": 0, "says": [{"dialog": 4560, "when": "IsAchievementRunning(4509) and IsAchievementObjectiveComplete(9255) and not IsAchievementObjectiveComplete(9257)"}]}
   ],
   "deeds": {
     "10496": {"takes": {"26270": 1}, "goals": [8749]},

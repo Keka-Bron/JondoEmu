@@ -1,7 +1,7 @@
 {
   "about": "Ours: the Dragoturkey quest of Astrub: Melmac, the three books and the saddle. The training is a game of the client: tire it, put the harness on it and catch it before it panics.",
   "npcs": [
-    {"name": "Melmac, by the enclosure", "kind": 2622, "world": 527, "x": -89, "y": -59, "altitude": 0, "direction": 3, "dialog": 2166}
+    {"name": "Melmac, by the enclosure", "kind": 2622, "world": 527, "x": -89, "y": -59, "altitude": 0, "direction": 1, "dialog": 2166}
   ],
   "replies": {
     "6483": 2705,

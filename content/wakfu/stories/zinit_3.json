@@ -1,10 +1,10 @@
 {
   "about": "Ours: Mount Zinit, chapter 3. The Sadida court in the palace (the client's old world 321 has no ground), Otomai on the second part of the Summit and the hand-overs as their dialogs tell them.",
   "npcs": [
-    {"name": "King Sheran Sharm, in his palace", "kind": 1386, "world": 1267, "x": -68, "y": -76, "altitude": -2, "direction": 3, "dialog": 1149},
-    {"name": "Renata, in the palace", "kind": 1389, "world": 1267, "x": -65, "y": -72, "altitude": -2, "direction": 3, "dialog": 3976},
+    {"name": "King Sheran Sharm, in his palace", "kind": 1386, "world": 1267, "x": -68, "y": -76, "altitude": -2, "direction": 1, "dialog": 1149},
+    {"name": "Renata, in the palace", "kind": 1389, "world": 1267, "x": -65, "y": -72, "altitude": -2, "direction": 1, "dialog": 3976},
     {"name": "Canar, in the palace", "kind": 1388, "world": 1267, "x": -66, "y": -79, "altitude": -2, "direction": 3, "dialog": 3975},
-    {"name": "Otomai, on the second part of the Summit", "kind": 4272, "world": 1124, "x": 26, "y": -121, "altitude": -17, "direction": 3, "dialog": 3966}
+    {"name": "Otomai, on the second part of the Summit", "kind": 4272, "world": 1124, "x": 26, "y": -121, "altitude": -17, "direction": 1, "dialog": 3966}
   ],
   "replies": {
     "10028": 3977,

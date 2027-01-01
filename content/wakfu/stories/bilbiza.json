@@ -2,13 +2,13 @@
   "about": "Ours: Bilbiza: the call of the new shores and the Jellix Show. The show is played whole each time somebody comes in, as the scenario of the client (1575) begins it, and the chest is for whoever lacks the amulet, as its own action (1163) asks and nothing else.",
   "npcs": [
     {
-      "name": "Gelax Show host 1", "kind": 2528, "world": 554, "x": -12, "y": 0, "altitude": 6, "direction": 3, "dialog": 0
+      "name": "Gelax Show host 1", "kind": 2528, "world": 554, "x": -12, "y": 0, "altitude": 6, "direction": 1, "dialog": 0
     },
     {
-      "name": "Gelax Show host 2", "kind": 2528, "world": 554, "x": 42, "y": 0, "altitude": 6, "direction": 3, "dialog": 0
+      "name": "Gelax Show host 2", "kind": 2528, "world": 554, "x": 42, "y": 0, "altitude": 6, "direction": 1, "dialog": 0
     },
     {
-      "name": "Gelax Show host 3", "kind": 2528, "world": 554, "x": 96, "y": 0, "altitude": 6, "direction": 3, "dialog": 0
+      "name": "Gelax Show host 3", "kind": 2528, "world": 554, "x": 96, "y": 0, "altitude": 6, "direction": 1, "dialog": 0
     },
     {
       "name": "Lemon Jelly", "kind": 2508, "world": 554, "x": -7, "y": 4, "altitude": 1, "direction": 7, "dialog": 0,

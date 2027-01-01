@@ -1,7 +1,7 @@
 {
   "about": "Ours: The Voyager, chapter 3: from the Wiseman of Enurado to the past of the Xelorium and Sram's ambushes.",
   "npcs": [
-    {"name": "Explorancient, before her house", "kind": 3405, "world": 922, "x": -29, "y": 44, "altitude": -35, "direction": 3, "dialog": 0, "dialogs": [3048, 3050, 3067]}
+    {"name": "Explorancient, before her house", "kind": 3405, "world": 922, "x": -29, "y": 44, "altitude": -35, "direction": 1, "dialog": 0, "dialogs": [3048, 3050, 3067]}
   ],
   "replies": {
     "7591": 3051,

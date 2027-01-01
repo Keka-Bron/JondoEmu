@@ -24,6 +24,12 @@ public sealed partial class QuestHandler(
     /// </summary>
     internal const int Allegiance = 4332;
 
+    /// <summary>
+    /// The goal of a quest of the first islands (5165) that no client shows either: its client keeps all the chapters of the journal, which are the
+    /// whole of its "Saga" tab, from whoever has not done it. Ours: it is done by being in the World of Twelve, where the chapters begin.
+    /// </summary>
+    internal const int OffTheFirstIslands = 10636;
+
     /// <summary>How near of its first goal a quest that nobody gives begins, in cells.</summary>
     private const int InView = 15;
 
@@ -498,9 +504,12 @@ public sealed partial class QuestHandler(
     {
         if (client.SkipsStories)
             return;
-        await HarvestAsync(client);
-        foreach (Doer who in DoersOf(client))
-            await ArrivedAsync(who);
+        await client.TogetherAsync(async () =>
+        {
+            await HarvestAsync(client);
+            foreach (Doer who in DoersOf(client))
+                await ArrivedAsync(who);
+        });
     }
 
     private Task OfferUlluAsync(Doer who) =>
@@ -523,6 +532,8 @@ public sealed partial class QuestHandler(
             await StartAsync(client, Almanax);
         if (client.Character.Nation != 0)
             await DoAsync(client, _ => [(Allegiance, 1)]);
+        if (_lands.Contains(place.World) || client.Quests.Started.ContainsKey(Arrival))
+            await DoAsync(client, _ => [(OffTheFirstIslands, 1)]);
         await OfferUlluAsync(client);
         if (!client.Client.IsSimulated)
             foreach (int call in content.Calls)
@@ -628,8 +639,12 @@ public sealed partial class QuestHandler(
         if (quest == 3874 && (!Calm(clock.GetUtcNow()) || team.Any(who => who.Client.IsSimulated)))
             return false;
         bool started = false;
-        foreach (Doer who in team)
-            started |= await StartAsync(who, quest) && !who.IsHero;
+        if (team.Count > 0)
+            await team[0].Client.TogetherAsync(async () =>
+            {
+                foreach (Doer who in team)
+                    started |= await StartAsync(who, quest) && !who.IsHero;
+            });
         return started;
     }
 
@@ -694,13 +709,21 @@ public sealed partial class QuestHandler(
     private async Task DoAsync(IEnumerable<Doer> team, Func<QuestBook, Doer, IEnumerable<(int Goal, int Times)>> which)
     {
         HashSet<int> done = [];
-        foreach (Doer who in team)
-            await DoAsync(who, book => which(book, who), done);
+        Doer[] all = [.. team];
+        if (all.Length > 0)
+            await all[0].Client.TogetherAsync(async () =>
+            {
+                foreach (Doer who in all)
+                    await DoAsync(who, book => which(book, who), done);
+            });
     }
 
     /// <summary>Moves goals on, and ends whatever that ends.</summary>
     /// <param name="done">Those the one who leads has just done: what it has handed over for one is not asked again of its heroes.</param>
-    private async Task DoAsync(Doer client, Func<QuestBook, IEnumerable<(int Goal, int Times)>> which, HashSet<int>? done = null)
+    private Task DoAsync(Doer client, Func<QuestBook, IEnumerable<(int Goal, int Times)>> which, HashSet<int>? done = null) =>
+        client.Client.TogetherAsync(() => MoveAsync(client, which, done));
+
+    private async Task MoveAsync(Doer client, Func<QuestBook, IEnumerable<(int Goal, int Times)>> which, HashSet<int>? done)
     {
         if (Book is not { } book)
             return;
@@ -759,11 +782,13 @@ public sealed partial class QuestHandler(
             if ((quest.Id == 1646 && goal == 3056 || quest.Id == 1637 && goal == 3057 && quests.Finished.ContainsKey(1646))
                 && client.Bags?.Count(17828) == 0)
                 await items.GiveToAsync(client.Client, character.Id, 17828, 1);
-            await client.SendAsync(new QuestGoalDone(character.Id, goal));
+            bool ends = quest.Goals.All(each => quests.Goals.Contains(each.Id));
+            if (!ends)
+                await client.SendAsync(new QuestGoalDone(character.Id, goal));
             if (!client.IsHero && content.Scenes.TryGetValue(goal, out IReadOnlyList<int>? scene) && IsNear(book, goal, client.Character.Place, SceneReach))
                 await client.SendAsync(new SceneMoment(scene[0], scene[1]));
-            if (quest.Goals.All(each => quests.Goals.Contains(each.Id)))
-                await FinishAsync(client, quest);
+            if (ends)
+                await FinishAsync(client, quest, goal);
         }
     }
 
@@ -902,17 +927,22 @@ public sealed partial class QuestHandler(
 
     internal Task FinishAsync(WakfuConnection client, Quest quest) => LeaderOf(client) is { } leader ? FinishAsync(leader, quest) : Task.CompletedTask;
 
-    private async Task FinishAsync(Doer client, Quest quest)
+    /// <param name="last">The goal that ends it, which is told after it: so its client has only the sound of the quest, and not that of the goal under it (bkT.iob).</param>
+    private async Task FinishAsync(Doer client, Quest quest, int last = 0)
     {
         if (Book is not { } book)
             return;
         (WakfuCharacter character, QuestLog quests) = (client.Character, client.Quests);
-        if (!quests.Finished.TryAdd(quest.Id, Now))
+        bool first = quests.Finished.TryAdd(quest.Id, Now);
+        if (first)
+            await client.SendAsync(new QuestDone(character.Id, quest.Id, quests.Finished[quest.Id]));
+        if (last != 0)
+            await client.SendAsync(new QuestGoalDone(character.Id, last));
+        if (!first)
             return;                                      // two of its goals were ended at once, and the other one has come first: the reward is given only once
         bool followed = quests.Unfollow(quest.Id);
         store.Save(character.Id, quests);
         log($"character {character.Id} finishes quest {quest.Id}");
-        await client.SendAsync(new QuestDone(character.Id, quest.Id, quests.Finished[quest.Id]));
         if (followed)
             await client.SendAsync(new QuestFollowed(character.Id, quest.Id, Followed: false));
         foreach (QuestReward reward in quest.Rewards)

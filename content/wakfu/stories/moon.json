@@ -1,8 +1,8 @@
 {
   "about": "Ours: Moon Island: the Nyl logbook pages, Botan Ficus and old Jacky.",
   "npcs": [
-    {"name": "Botan Ficus, spiritual leader of the village", "kind": 3873, "world": 999, "x": -8, "y": -37, "altitude": -71, "direction": 3, "dialog": 3298, "dialogs": [3298]},
-    {"name": "Jacky Lilye Tstrong, in the Kannivore Dungeon", "kind": 4017, "world": 1006, "x": 34, "y": 20, "altitude": -29, "direction": 3, "dialog": 3456}
+    {"name": "Botan Ficus, spiritual leader of the village", "kind": 3873, "world": 999, "x": -8, "y": -37, "altitude": -71, "direction": 1, "dialog": 3298, "dialogs": [3298]},
+    {"name": "Jacky Lilye Tstrong, in the Kannivore Dungeon", "kind": 4017, "world": 1006, "x": 34, "y": 20, "altitude": -29, "direction": 1, "dialog": 3456}
   ],
   "snares": [
     {"world": 999, "x": -8, "y": -37, "reach": 300, "when": "GetItemQuantity(20429) >= 1 and not IsAchievementActive(2895)", "deed": {"quests": [2895]}}

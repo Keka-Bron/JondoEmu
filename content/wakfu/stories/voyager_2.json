@@ -1,7 +1,7 @@
 {
   "about": "Ours: The Voyager, chapter 2: the contracts of Srambad, the Enutrof bank and the chest of the voyagers in Enurado.",
   "npcs": [
-    {"name": "Enurado Banker, at the front desk", "kind": 3119, "world": 858, "x": 2, "y": -5, "altitude": 0, "direction": 3, "dialog": 0, "dialogs": [2630, 2632, 2634]},
+    {"name": "Enurado Banker, at the front desk", "kind": 3119, "world": 858, "x": 2, "y": -5, "altitude": 0, "direction": 1, "dialog": 0, "dialogs": [2630, 2632, 2634]},
     {"name": "Wiseman of Enurado, by the chest", "kind": 3509, "world": 853, "x": -34, "y": -122, "altitude": 0, "direction": 3, "dialog": 0, "dialogs": [2635, 2637, 2640]}
   ],
   "replies": {

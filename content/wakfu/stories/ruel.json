@@ -1,15 +1,15 @@
 {
   "about": "Ours: Ruel the Bounty Hunter: the offer, the thief, the three of the hideout and the court with its judge, where each one testifies; only the Sadida, with all the clues, is the right one to accuse. What each suspect says is a few pages, and a page has another wording once its clue is held: next and previous go to the wording that goes with the clues, as their conditions ask.",
   "npcs": [
-    {"name": "Ruel Stroud, by the court", "kind": 4573, "world": 527, "x": -25, "y": 2, "altitude": 0, "direction": 3, "dialog": 4194, "dialogs": [4144, 4195, 4150, 4142, 4146]},
+    {"name": "Ruel Stroud, by the court", "kind": 4573, "world": 527, "x": -25, "y": 2, "altitude": 0, "direction": 1, "dialog": 4194, "dialogs": [4144, 4195, 4150, 4142, 4146]},
     {"name": "Pandawa of Ogrest's Cult, in the hideout", "kind": 4693, "world": 1213, "x": 0, "y": -14, "altitude": 0, "direction": 7, "dialog": 0},
     {"name": "Ouginak of Ogrest's Cult, in the hideout", "kind": 4695, "world": 1213, "x": 2, "y": -14, "altitude": 0, "direction": 7, "dialog": 0},
     {"name": "Sadida of Ogrest's Cult, in the hideout", "kind": 4694, "world": 1213, "x": 4, "y": -14, "altitude": 0, "direction": 7, "dialog": 0},
-    {"name": "Ruel Stroud, the judge", "kind": 4573, "world": 1214, "x": 0, "y": -13, "altitude": 8, "direction": 3, "dialog": 4194, "dialogs": [4144, 4195]},
-    {"name": "Tymothy S. Mart, beside the judge", "kind": 4697, "world": 1214, "x": -3, "y": -13, "altitude": 8, "direction": 3, "dialog": 0},
+    {"name": "Ruel Stroud, the judge", "kind": 4573, "world": 1214, "x": 0, "y": -13, "altitude": 8, "direction": 1, "dialog": 4194, "dialogs": [4144, 4195]},
+    {"name": "Tymothy S. Mart, beside the judge", "kind": 4697, "world": 1214, "x": -3, "y": -13, "altitude": 8, "direction": 1, "dialog": 0},
     {"name": "Tetras O'waysright, beside the judge", "kind": 4696, "world": 1214, "x": 3, "y": -13, "altitude": 8, "direction": 3, "dialog": 0},
     {"name": "Astrubian Mercenary, on the left of the stand", "kind": 4698, "world": 1214, "x": -2, "y": -9, "altitude": 4, "direction": 3, "dialog": 0, "when": "not IsAchievementComplete(3973)"},
-    {"name": "Astrubian Mercenary, on the right of the stand", "kind": 4698, "world": 1214, "x": 2, "y": -9, "altitude": 4, "direction": 3, "dialog": 0, "when": "not IsAchievementComplete(3973)"},
+    {"name": "Astrubian Mercenary, on the right of the stand", "kind": 4698, "world": 1214, "x": 2, "y": -9, "altitude": 4, "direction": 1, "dialog": 0, "when": "not IsAchievementComplete(3973)"},
     {"name": "Pandawa of Ogrest's Cult, a suspect", "kind": 4693, "world": 1214, "x": -5, "y": -8, "altitude": 6, "direction": 1, "dialog": 4155, "acts": {
       "979": {"scene": [2321, 19559], "cast": [4693, 4695, 4694], "sceneEnd": 42, "then": {"travel": [1214, 5, -9, 6]}},
       "975": {"when": "IsAchievementRunning(3973) and GetItemQuantity(25019) >= 1", "scene": [2321, 19521], "cast": [4693, 4695, 4694, 4573], "sceneEnd": 42, "then": {"travel": [1214, 5, -9, 6]}}}},

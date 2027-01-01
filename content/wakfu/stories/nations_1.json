@@ -2,8 +2,8 @@
   "about": "Ours: Nations, chapter 1. The Hullcatz take the player to the reefs; the client's own portals lead from there to the beach.",
   "npcs": [
     {"name": "Astrubian Mercenary, at the mercenary post", "kind": 3275, "world": 527, "x": 12, "y": 48, "altitude": 8, "direction": 3, "dialog": 2805},
-    {"name": "Hunter of the Astrub Sewers", "kind": 5818, "world": 546, "x": -8, "y": 14, "altitude": 0, "direction": 3, "dialog": 3561},
-    {"name": "Otomai's Disciple, in Astrub", "kind": 2873, "world": 527, "x": -96, "y": -48, "altitude": 4, "direction": 3, "dialog": 0},
+    {"name": "Hunter of the Astrub Sewers", "kind": 5818, "world": 546, "x": -8, "y": 14, "altitude": 0, "direction": 1, "dialog": 3561},
+    {"name": "Otomai's Disciple, in Astrub", "kind": 2873, "world": 527, "x": -96, "y": -48, "altitude": 4, "direction": 1, "dialog": 0},
     {"name": "Buddy Hully, at the port of Astrub", "kind": 1745, "world": 527, "x": 109, "y": -20, "altitude": 0, "direction": 3, "dialog": 1729},
     {"name": "Buddy Hully, on the reefs", "kind": 3801, "world": 980, "x": 3, "y": -4, "altitude": 0, "direction": 3, "dialog": 3212}
   ],

@@ -17,7 +17,7 @@ public sealed record WakfuRules
     /// <summary>Extra chance of whatever a monster can leave, in percent.</summary>
     public int DropBonusPercent { get; init; }
 
-    /// <summary>Extra kamas out of quests and challenges, in percent: the monsters of this game carry none.</summary>
+    /// <summary>Extra kamas out of fights, quests and challenges, in percent.</summary>
     public int KamasBonusPercent { get; init; }
 
     /// <summary>How much faster the resources of the world grow, in percent: with 100 they take half the time.</summary>

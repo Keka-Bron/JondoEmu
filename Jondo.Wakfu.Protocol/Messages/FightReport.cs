@@ -19,6 +19,9 @@ public sealed record FightShare(long Id, int Team, int Breed)
     public int LevelBefore { get; init; } = 1;
     public int LevelAfter { get; init; } = 1;
 
+    /// <summary>What it has been given of the kamas, of a player or of one of its heroes only.</summary>
+    public int Kamas { get; init; }
+
     /// <summary>The level it has fought at when its build has a lower one than its own; 0 is its own.</summary>
     public int LoweredLevel { get; init; }
 }
@@ -91,6 +94,6 @@ public sealed record FightReport(int FightId, int Number, int WinnerTeam, long I
             .Number(1, share.Id).Number(2, share.OwnerId).Text(3, share.Name).Number(4, share.Breed)
             .Flag(5, share.Male).Flag(6, share.IsHero);
         AddLoot(player, 7, share);
-        return player.Message(8, Experience(share)).Number(9, 0).Flag(10, share.Dead);
+        return player.Message(8, Experience(share)).Number(9, share.Kamas).Flag(10, share.Dead);
     }
 }

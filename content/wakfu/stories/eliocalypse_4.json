@@ -1,11 +1,11 @@
 {
   "about": "Ours: Eliocalypse chapter 4. The client's films close the talks and the two summit fights its scripts close; the last stele and stopping time are left out.",
   "npcs": [
-    {"name": "Mishell", "kind": 4305, "world": 1118, "x": 8, "y": -29, "altitude": 0, "direction": 3, "dialog": 0, "dialogs": [3802, 4909, 4952, 3845], "says": [{"dialog": 5116, "when": "IsAchievementComplete(4771) and not IsAchievementActive(4825)"}]},
-    {"name": "Pandora, in Osamosa", "kind": 3150, "world": 1276, "x": 76, "y": -207, "altitude": 0, "direction": 3, "dialog": 4848},
-    {"name": "Max Arturo, in the antechamber", "kind": 5210, "world": 436, "x": -6, "y": -3, "altitude": 0, "direction": 3, "dialog": 0, "dialogs": [4845]},
-    {"name": "King Mallory, in the antechamber", "kind": 5209, "world": 436, "x": -4, "y": -1, "altitude": 0, "direction": 3, "dialog": 0, "dialogs": [4839]},
-    {"name": "Pandora, in the Shhhudoku Kingdom", "kind": 3150, "world": 1295, "x": -231, "y": -45, "altitude": -80, "direction": 3, "dialog": 0, "dialogs": [4822, 4848, 4969, 4962, 2622], "says": [{"dialog": 4848, "when": "IsAchievementRunning(4825) and not IsAchievementObjectiveComplete(9962)"}, {"dialog": 4962, "when": "IsAchievementRunning(4826) and not IsAchievementObjectiveComplete(9967)"}, {"dialog": 4962, "when": "IsAchievementRunning(4826) and IsAchievementObjectiveComplete(9971) and IsAchievementObjectiveComplete(10086) and not IsAchievementObjectiveComplete(9972)"}]}
+    {"name": "Mishell", "kind": 4305, "world": 1118, "x": 8, "y": -29, "altitude": 0, "direction": 1, "dialog": 0, "dialogs": [3802, 4909, 4952, 3845], "says": [{"dialog": 5116, "when": "IsAchievementComplete(4771) and not IsAchievementActive(4825)"}]},
+    {"name": "Pandora, in Osamosa", "kind": 3150, "world": 1276, "x": 76, "y": -207, "altitude": 0, "direction": 1, "dialog": 4848},
+    {"name": "Max Arturo, in the antechamber", "kind": 5210, "world": 1289, "x": -3, "y": -7, "altitude": 0, "direction": 1, "dialog": 0, "dialogs": [4845]},
+    {"name": "King Mallory, in the antechamber", "kind": 5209, "world": 1289, "x": -3, "y": -5, "altitude": 0, "direction": 1, "dialog": 0, "dialogs": [4839]},
+    {"name": "Pandora, in the Shhhudoku Kingdom", "kind": 3150, "world": 1295, "x": -231, "y": -45, "altitude": -80, "direction": 1, "dialog": 0, "dialogs": [4822, 4848, 4969, 4962, 2622], "says": [{"dialog": 4848, "when": "IsAchievementRunning(4825) and not IsAchievementObjectiveComplete(9962)"}, {"dialog": 4962, "when": "IsAchievementRunning(4826) and not IsAchievementObjectiveComplete(9967)"}, {"dialog": 4962, "when": "IsAchievementRunning(4826) and IsAchievementObjectiveComplete(9971) and IsAchievementObjectiveComplete(10086) and not IsAchievementObjectiveComplete(9972)"}]}
   ],
   "replies": {
     "12141": 4943,
@@ -19,6 +19,10 @@
     "12343": {"goals": [9998], "travel": [1124, -2, -57, 24]}
   },
   "snares": [
+    {"world": 1289, "x": 0, "y": 0, "reach": 2, "arriving": true, "when": "IsAchievementRunning(4750) and IsAchievementObjectiveComplete(9862) and not IsAchievementObjectiveComplete(9863) and IsAchievementComplete(3228)", "deed": {"scene": [2422, 20940], "cast": [5210, 5209], "then": {"goals": [9863]}}},
+    {"world": 1289, "x": 0, "y": 0, "reach": 2, "arriving": true, "when": "IsAchievementRunning(4750) and IsAchievementObjectiveComplete(9862) and not IsAchievementObjectiveComplete(9863) and not IsAchievementComplete(3228)", "deed": {"scene": [2422, 20941], "cast": [5210, 5209], "then": {"goals": [9863]}}},
+    {"world": 1289, "x": 0, "y": 0, "reach": 2, "arriving": true, "when": "IsAchievementRunning(4750) and IsAchievementObjectiveComplete(9865) and not IsAchievementObjectiveComplete(9866)", "deed": {"scene": [2422, 20943], "cast": [5210, 5209], "then": {"fight": 5213, "won": {"scene": [2422, 20945], "cast": [5210, 5209], "then": {"goals": [9866], "travel": [1276, -2, -5, 0]}}}}},
+    {"world": 1289, "x": 0, "y": 0, "reach": 2, "arriving": true, "when": "IsAchievementComplete(4750)", "deed": {"scene": [2422, 20946]}},
     {"world": 1295, "x": -141, "y": -141, "reach": 6, "when": "IsAchievementRunning(4826) and IsAchievementObjectiveComplete(9972) and not IsAchievementObjectiveComplete(9973)", "deed": {"goals": [9973]}},
     {"world": 1295, "x": -141, "y": -141, "reach": 6, "when": "IsAchievementRunning(4826) and IsAchievementObjectiveComplete(9970) and not IsAchievementObjectiveComplete(10086)", "deed": {"goals": [10086]}},
     {"world": 1295, "x": -119, "y": -144, "reach": 3, "when": "IsAchievementRunning(4826) and IsAchievementObjectiveComplete(9968) and not IsAchievementObjectiveComplete(9969)", "deed": {"scene": [1450, 21249], "cast": [5152, 5152, 5152, 5152, 5152, 5152, 5152, 5152, 5152, 5152, 5152, 5152], "then": {"goals": [9969]}}},
@@ -26,7 +30,11 @@
     {"world": 1124, "x": -2, "y": -57, "reach": 4, "when": "IsAchievementRunning(4829) and IsAchievementObjectiveComplete(9987) and not IsAchievementObjectiveComplete(9988)", "deed": {"goals": [9988]}},
     {"world": 1124, "x": -2, "y": -57, "reach": 4, "when": "IsAchievementRunning(4830) and IsAchievementObjectiveComplete(9998) and not IsAchievementObjectiveComplete(9999)", "deed": {"fight": 5252, "won": {"scene": [2452, 21375], "then": {"goals": [9999, 10000]}}}}
   ],
+  "reveals": [
+    {"world": 1289, "element": 32594, "when": "IsAchievementComplete(4750)"}
+  ],
   "goals": {
+    "9866": {},
     "9966": {},
     "9967": {},
     "9969": {},
