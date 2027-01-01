@@ -207,6 +207,8 @@ public sealed class PrizeHandler(IWakfuPrizes store, ItemHandler items, Action<s
                 store.Remove(prize.Id);
             else
                 store.Leave(rest);
+            if (orbs > 0)
+                await items.PayOrbsAsync(client, character.Id, orbs);
             log($"character {character.Id} takes prize {prize.Id}");
             foreach (var (item, quantity) in things[true])
                 await items.GiveAsync(client, item, quantity);
@@ -216,8 +218,6 @@ public sealed class PrizeHandler(IWakfuPrizes store, ItemHandler items, Action<s
                 await EarnAsync(client, experience);
             if (merit > 0)
                 await HonourAsync(client, merit);
-            if (orbs > 0)
-                await items.GiveAsync(client, Pacts.Merit.Orb, (int)orbs);
         }
 
         await TellAsync(client);

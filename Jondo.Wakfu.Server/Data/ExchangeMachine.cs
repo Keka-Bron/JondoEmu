@@ -3,8 +3,9 @@ namespace Jondo.Wakfu.Server.Data;
 /// <summary>Something a machine gives for something else.</summary>
 /// <param name="When">Who can have it.</param>
 /// <param name="Wants">The items it takes, and <paramref name="Kamas"/> besides.</param>
+/// <param name="Orbs">The orbs of glory it costs: the machines of Ecaflipus ask for nothing else.</param>
 /// <param name="GivesKamas">The money it gives, when it does.</param>
-public sealed record MachineExchange(int Id, string When, IReadOnlyList<(int Item, int Quantity)> Wants, int Kamas, IReadOnlyList<(int Item, int Quantity)> Gives, int GivesKamas);
+public sealed record MachineExchange(int Id, string When, IReadOnlyList<(int Item, int Quantity)> Wants, int Kamas, int Orbs, IReadOnlyList<(int Item, int Quantity)> Gives, int GivesKamas);
 
 /// <summary>A machine of the world that changes some things for others.</summary>
 public sealed record ExchangeMachine(int Id, IReadOnlyDictionary<int, MachineExchange> Exchanges)
@@ -24,8 +25,7 @@ public sealed record ExchangeMachine(int Id, IReadOnlyDictionary<int, MachineExc
             int number = row.Int();
             string when = row.Text();
             (int, int)[] wants = row.Many(() => (row.Int(), (int)row.Short()));
-            int kamas = row.Int();
-            row.Int();                                   // the money of the wars
+            int kamas = row.Int(), orbs = row.Int();
             (int, int)[] gives = row.Many(() =>
             {
                 (int, int) one = (row.Int(), row.Short());
@@ -33,7 +33,7 @@ public sealed record ExchangeMachine(int Id, IReadOnlyDictionary<int, MachineExc
                 row.Bool();
                 return one;
             });
-            return new MachineExchange(number, when, wants, kamas, gives, row.Int());
+            return new MachineExchange(number, when, wants, kamas, orbs, gives, row.Int());
         }).ToDictionary(exchange => exchange.Id));
     }
 }

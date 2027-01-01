@@ -159,13 +159,135 @@ public sealed class BattleTests : IAsyncLifetime
         }
     }
 
+    /// <summary>The prizes are for those who are there when it ends: who has left gets none, and who was cut off and is back by then does.</summary>
+    [Theory]
+    [InlineData("stays", true)]
+    [InlineData("leaves", false)]
+    [InlineData("is cut off", false)]
+    [InlineData("comes back", true)]
+    public async Task Only_who_is_there_until_the_end_gets_a_prize(string what, bool paid)
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        WorldElement entrance = new WorldElements(folder).Of(World).Values.First(element => element.Kind == ElementKind.BattleEntrance);
+        long id = _store.Add(new WakfuCharacter(0, FakeAccounts.Staff.Length, "Belnador", 8, [1, 2], new WorldMaps(folder).Nearest(World, entrance.X, entrance.Y + 1, 2)!.Value)
+            { IsNew = false, Nation = 30, Experience = 90_000_000 })!.Id;
+        FakeClient client = await ComeAsync();
+        try
+        {
+            await client.SayAsync("VicinityChatRequest", WorldChannel, new WireWriter().Text($".battle {(int)BattleKind.Brawl}").ToArray());
+            await _clock.UntilAsync(client.WaitForAsync("BattleBegins"), TimeSpan.FromSeconds(1));
+            await client.SayAsync("ElementActionRequest", WorldChannel, new WireWriter().Long(entrance.Id).Short(0).ToArray());
+            await client.WaitForAsync("BattleJoined");
+            await client.WaitForAsync("EnterWorld");
+            await client.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+            await client.WaitForAsync("WorldEffect");
+            WakfuConnection player = _server.Parts.Population.Everybody().Single(each => each.Character?.Id == id);
+            for (int fight = 0; fight < 3; fight++)              // 20 points each, and the first chest is for 50
+                await _server.Parts.Warfare.FoughtAsync([player], []);
+            if (what == "leaves")
+            {
+                await client.SayAsync("BattleLeaveRequest", WorldChannel, []);
+                await client.WaitForAsync("EnterWorld");
+                await client.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+                await client.WaitForAsync("ActorSpawnPhase");
+            }
+            else if (what != "stays")
+            {
+                client.Dispose();
+                while (_server.Parts.Population.Everybody().Any(each => each.Character?.Id == id))
+                    await Task.Delay(20);
+                if (what == "comes back")
+                {
+                    client = await ComeAsync();
+                    Assert.Equal(1219, _store.Storage.Characters.Find(id)!.Place.World);       // in its camp, and not put out of the field
+                }
+            }
+
+            _clock.Ahead += BattleHandler.Lasts;
+            for (int second = 0; second < 5; second++)
+            {
+                _clock.Advance(TimeSpan.FromSeconds(1));
+                await Task.Delay(50);
+            }
+        }
+        finally
+        {
+            client.Dispose();
+        }
+
+        Assert.Equal(paid ? 1 : 0, _store.Storage.Prizes.Of(id).Count);
+
+        async Task<FakeClient> ComeAsync()
+        {
+            (FakeClient comes, _) = await FakeClient.ArriveAsync(_server.Port, FakeAccounts.Staff);
+            await comes.SayAsync("CharacterSelectionRequest", Channel, new WireWriter().Long(id).LongText("Belnador").ToArray());
+            await comes.WaitForAsync("EnterWorld");
+            await comes.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+            await comes.WaitForAsync("ActorSpawnPhase");
+            return comes;
+        }
+    }
+
+    /// <summary>Whoever attacks a chief of the militia is heard of by all in the battle, with where it is.</summary>
+    [Fact]
+    public async Task An_attack_on_a_chief_of_the_militia_is_told_to_all_in_the_battle()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        WorldElement entrance = new WorldElements(folder).Of(World).Values.First(element => element.Kind == ElementKind.BattleEntrance);
+        long id = _store.Add(new WakfuCharacter(0, FakeAccounts.Staff.Length, "Belnador", 8, [1, 2], new WorldMaps(folder).Nearest(World, entrance.X, entrance.Y + 1, 2)!.Value)
+            { IsNew = false, Nation = 30, Experience = 90_000_000 })!.Id;
+        (FakeClient client, _) = await FakeClient.ArriveAsync(_server.Port, FakeAccounts.Staff);
+        using (client)
+        {
+            await client.SayAsync("CharacterSelectionRequest", Channel, new WireWriter().Long(id).LongText("Belnador").ToArray());
+            await client.WaitForAsync("EnterWorld");
+            await client.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+            await client.WaitForAsync("ActorSpawnPhase");
+            await client.SayAsync("VicinityChatRequest", WorldChannel, new WireWriter().Text($".battle {(int)BattleKind.Escort}").ToArray());
+            await _clock.UntilAsync(client.WaitForAsync("BattleBegins"), TimeSpan.FromSeconds(1));
+            await client.SayAsync("ElementActionRequest", WorldChannel, new WireWriter().Long(entrance.Id).Short(0).ToArray());
+            await client.WaitForAsync("BattleJoined");
+            await client.WaitForAsync("EnterWorld");
+            await client.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+            await client.WaitForAsync("WorldEffect");
+
+            const int supply = 694, scene = 2311, comes = 19208, attacked = 19406, attackers = 0, defenders = 1;
+            WakfuConnection player = _server.Parts.Population.Everybody().Single(each => each.Character?.Id == id);
+            var supplies = new Server.Crafts.GrowingResource(Resource.All(folder)[supply], player.Character!.Place, Resource.Taken);
+            for (int time = 0; time < 2; time++)                 // ten of them bring the first chief
+                await _server.Parts.Warfare.CollectedAsync(player, supplies);
+            WireReader came = await MomentAsync(comes);
+            (long chief, long side) = (came.Long(), came.Long());
+            MonsterGroup group = _server.Parts.Population.Monsters!.With(player.Character.Place, fighting: true).Single(each => each.Id == chief);
+            await _server.Parts.Fights.Begun(group);
+            WireReader told = await MomentAsync(attacked);
+            Assert.Equal(side == attackers ? defenders : attackers, told.Long());      // the scene says whose the chief is by who attacks it
+            long where = told.Long();
+            var cell = ((int)((where >> 28 & 262143) - 131071), (int)((where >> 10 & 262143) - 131071));
+            Assert.Equal((group.Monsters[0].Place.X, group.Monsters[0].Place.Y), cell);
+
+            async Task<WireReader> MomentAsync(int moment)
+            {
+                while (true)
+                {
+                    WireReader heard = await client.WaitForAsync("SceneMoment");
+                    heard.Bool();
+                    if ((heard.Int(), heard.Int()) == (moment, scene) && heard.Byte() > 0)
+                        return heard;
+                }
+            }
+        }
+    }
+
     [Theory]
     [InlineData(49, 0, 0)]
     [InlineData(50, 24369, 1)]
     [InlineData(1300, 24372, 4)]
     public async Task A_better_mark_gives_a_better_chest_and_more_of_all_that_the_client_promises(int score, int chest, int times)
     {
-        const int level = 90, orb = 24268;
+        const int level = 90;
         long id = _store.Add(new WakfuCharacter(0, FakeAccounts.Staff.Length, "Belnador", 8, [1, 2], new Place(527, 8, 53, 0)) { IsNew = false, Nation = 30, Experience = Experience.Of(level) })!.Id;
         Prize prize = BattlePrizes.For(80, 7, new BattlePlayer(id, 0, 30) { Score = score, Level = level }, won: true);
         Assert.Equal(times > 0 ? [(chest, 2)] : [], prize.Items);
@@ -191,7 +313,7 @@ public sealed class BattleTests : IAsyncLifetime
         }
 
         Assert.Empty(_store.Storage.Prizes.Of(id));
-        Assert.Equal(prize.Orbs, _store.Storage.Items.Of(id).Single(item => item.Kind == orb).Quantity);
+        Assert.Equal(prize.Orbs, _store.Storage.Items.Orbs(id));
         Assert.Equal(prize.Merit, _store.Storage.Pacts.Ladder().Single(each => each.Character == id).Merit);
         Assert.Equal(Experience.Of(level) + prize.Experience, _store.Storage.Characters.Find(id)!.Experience);
     }

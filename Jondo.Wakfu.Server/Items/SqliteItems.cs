@@ -33,6 +33,7 @@ public sealed class SqliteItems : IWakfuItems
                 Locked INTEGER NOT NULL);
             CREATE INDEX IF NOT EXISTS WakfuItemsByOwner ON WakfuItems (Owner);
             CREATE TABLE IF NOT EXISTS WakfuPurses (AccountId INTEGER PRIMARY KEY, Kamas INTEGER NOT NULL);
+            CREATE TABLE IF NOT EXISTS WakfuOrbs (Character INTEGER PRIMARY KEY, Orbs INTEGER NOT NULL);
             """;
         command.ExecuteNonQuery();
         foreach (string later in new[] { "Pet TEXT", "Companion INTEGER" })
@@ -123,11 +124,12 @@ public sealed class SqliteItems : IWakfuItems
             """, ("$account", account), ("$debit", debit), ("$credit", credit), ("$limit", long.MaxValue - credit)) == 1;
     }
 
-    public bool Replace(IReadOnlyList<OwnedItem> before, IReadOnlyList<OwnedItem> after, long account = 0, long debit = 0, long credit = 0)
+    public bool Replace(IReadOnlyList<OwnedItem> before, IReadOnlyList<OwnedItem> after, long account = 0, long debit = 0, long credit = 0, long payer = 0, long orbs = 0)
     {
         using var db = Open();
         using var transaction = db.BeginTransaction();
-        if ((account == 0 && (debit != 0 || credit != 0)) || !Move(db, transaction, account, debit, credit) || !Replace(db, transaction, before, after))
+        if ((account == 0 && (debit != 0 || credit != 0)) || !Move(db, transaction, account, debit, credit) || orbs < 0 || !AddOrbs(db, transaction, payer, -orbs)
+            || !Replace(db, transaction, before, after))
             return false;
         transaction.Commit();
         return true;
@@ -181,6 +183,61 @@ public sealed class SqliteItems : IWakfuItems
             return null;
         all.Commit();
         return Kamas(accountId);
+    }
+
+    public long Orbs(long characterId)
+    {
+        using SqliteConnection db = Open();
+        using SqliteCommand command = db.CreateCommand();
+        command.CommandText = "SELECT Orbs FROM WakfuOrbs WHERE Character = $character";
+        command.Parameters.AddWithValue("$character", characterId);
+        return command.ExecuteScalar() is long orbs ? orbs : 0;
+    }
+
+    public long? PayOrbs(long characterId, long amount)
+    {
+        using SqliteConnection db = Open();
+        using SqliteTransaction all = db.BeginTransaction();
+        if (!AddOrbs(db, all, characterId, amount))
+            return null;
+        all.Commit();
+        return Orbs(characterId);
+    }
+
+    /// <returns>False, and nothing done, when it would have less than none, or more than can be counted.</returns>
+    private static bool AddOrbs(SqliteConnection db, SqliteTransaction within, long character, long amount)
+    {
+        if (amount == 0)
+            return true;
+        if (amount == long.MinValue)
+            return false;
+        Run(db, within, "INSERT OR IGNORE INTO WakfuOrbs VALUES ($character, 0)", ("$character", character));
+        return Run(db, within, "UPDATE WakfuOrbs SET Orbs = Orbs + $amount WHERE Character = $character AND Orbs >= $least AND Orbs <= $most",
+            ("$character", character), ("$amount", amount), ("$least", Math.Max(0, -amount)), ("$most", long.MaxValue - Math.Max(0, amount))) == 1;
+    }
+
+    public (bool Any, bool InChest) GatherOrbs(long accountId, long comes, IReadOnlyList<long> characters, int kind)
+    {
+        using SqliteConnection db = Open();
+        using SqliteTransaction all = db.BeginTransaction();
+        (bool any, bool inChest) = (false, false);
+        foreach (long owner in characters.Append(-accountId).Distinct())
+        {
+            using SqliteCommand command = db.CreateCommand();
+            command.Transaction = all;
+            command.CommandText = "SELECT COALESCE(SUM(Quantity), 0) FROM WakfuItems WHERE Owner = $owner AND Kind = $kind";
+            command.Parameters.AddWithValue("$owner", owner);
+            command.Parameters.AddWithValue("$kind", kind);
+            if (command.ExecuteScalar() is not (long and > 0 and var orbs))
+                continue;
+            if (!AddOrbs(db, all, owner < 0 ? comes : owner, orbs))
+                return (false, false);
+            Run(db, all, "DELETE FROM WakfuItems WHERE Owner = $owner AND Kind = $kind", ("$owner", owner), ("$kind", kind));
+            (any, inChest) = (true, inChest || owner < 0);
+        }
+
+        all.Commit();
+        return (any, inChest);
     }
 
     /// <summary>The sockets, and after them the sublimations, the charges and the looks of another if it has any.</summary>

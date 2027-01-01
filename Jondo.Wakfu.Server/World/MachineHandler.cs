@@ -87,11 +87,13 @@ public sealed class MachineHandler(ItemHandler items, QuestHandler quests, Trave
         if (exchange.Gives.Any(g => g.Quantity <= 0 || (long)g.Quantity * times > int.MaxValue))
             return;
         var output = exchange.Gives.Select(g => (g.Item, g.Quantity * times)).ToArray();
-        long debit = (long)Math.Max(exchange.Kamas, 0) * times, credit = (long)Math.Max(exchange.GivesKamas, 0) * times;
-        if (!belongings.Manufacture(inputs, output, out var changes, out var waiting, account.Id, debit, credit))
+        long debit = (long)Math.Max(exchange.Kamas, 0) * times, credit = (long)Math.Max(exchange.GivesKamas, 0) * times, orbs = (long)Math.Max(exchange.Orbs, 0) * times;
+        if (!belongings.Manufacture(inputs, output, out var changes, out var waiting, account.Id, debit, credit, orbs: orbs))
             return;
         if (debit != 0 || credit != 0)
             await client.SendAsync(new PurseChanged(items.Kamas(account.Id)));
+        if (orbs != 0)
+            await items.TellWorthAsync(client, belongings.Owner);
         foreach (var change in changes)
             await client.SendAsync(new InventoryChanges([change], Announced: true) { CharacterId = belongings.Owner });
         await WaitingItems.ShowAsync(client, waiting);

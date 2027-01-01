@@ -90,8 +90,22 @@ public sealed class PactHandler(IWakfuPacts store, ItemHandler items, Scenery sc
         if (client.Account is not { } account || client.Greeted)
             return;
         await client.SendAsync(BagOf(account.Id));
+        if (client.Character is { } character)
+            await TellWorthAsync(client, character.Id);
         if (_altars.Values.Where(altar => altar.State != AltarState.Inactive).ToList() is { Count: > 0 } awake)
             await client.SendAsync(new AltarsNow(awake));
+    }
+
+    /// <summary>What a character is against others, and the orbs it has.</summary>
+    public (byte Rank, long Orbs) WorthOf(long character) => ((byte)RankOf(character), items.Orbs(character));
+
+    /// <summary>Tells a player that of one of its characters.</summary>
+    public Task TellWorthAsync(WakfuConnection client, long character)
+    {
+        if (client.IsSimulated)
+            return Task.CompletedTask;
+        (byte rank, long orbs) = WorthOf(character);
+        return client.SendAsync(new OwnWorth(character, rank, orbs));
     }
 
     public void Forget(WakfuConnection client)
@@ -373,7 +387,11 @@ public sealed class PactHandler(IWakfuPacts store, ItemHandler items, Scenery sc
 
         MeritChange[] changes = [.. winners.Concat(losers).Select(client => new MeritChange(client.Character!.Id, In(before, client.Character.Id), In(after, client.Character.Id)))];
         foreach (WakfuConnection client in winners.Concat(losers))
+        {
             await Population.TellAsync([(client, new MeritReport(fight, changes))]);
+            if (client.Character is { } character)
+                await TellWorthAsync(client, character.Id);  // as it is now: another gain may have come meanwhile
+        }
     }
 
     /// <summary>What a fight gives and what a prize gives are added to the same record, each on its own thread.</summary>
@@ -382,8 +400,9 @@ public sealed class PactHandler(IWakfuPacts store, ItemHandler items, Scenery sc
     /// <summary>A player is worth more for what it has done in a battle.</summary>
     public Task HonourAsync(WakfuConnection client, long merit)
     {
-        using var turn = _merits.EnterScope();
-        if (client.Character is { } character)
+        if (client.Character is not { } character)
+            return Task.CompletedTask;
+        lock (_merits)
         {
             MeritRecord before = store.Ladder().FirstOrDefault(each => each.Character == character.Id) ?? new MeritRecord(character.Id);
             int now = (int)Math.Min(int.MaxValue, before.Merit + merit);
@@ -393,7 +412,7 @@ public sealed class PactHandler(IWakfuPacts store, ItemHandler items, Scenery sc
             });
         }
 
-        return Task.CompletedTask;
+        return TellWorthAsync(client, character.Id);     // its rank goes by it
     }
 
     /// <summary>Who leaves its nation loses the merit and the orbs that it has won with it.</summary>
@@ -404,8 +423,12 @@ public sealed class PactHandler(IWakfuPacts store, ItemHandler items, Scenery sc
         lock (_merits)
             if (store.Ladder().FirstOrDefault(each => each.Character == character.Id) is { } record)
                 store.Save(record with { Merit = 0, Streak = 0, Nation = 0 });
-        if (client.Belongings?.Count(Merit.Orb) is > 0 and var orbs)
-            await items.TakeAsync(client, Merit.Orb, orbs);
+        if (client.Belongings?.Count(Merit.Orb) is > 0 and var carried)
+            await items.TakeAsync(client, Merit.Orb, carried);  // such as those bought in the market, which are still things
+        if (items.Orbs(character.Id) is > 0 and var orbs)
+            await items.PayOrbsAsync(client, character.Id, -orbs);
+        else
+            await TellWorthAsync(client, character.Id);
     }
 
     private MeritRecord After(MeritRecord record, WakfuCharacter character, int change, int size, bool wins)

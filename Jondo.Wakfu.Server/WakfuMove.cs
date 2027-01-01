@@ -20,7 +20,7 @@ public static class WakfuMove
     [
         ("WakfuPlayed", "Character"), ("WakfuBuilds", "Owner"), ("WakfuTraits", "Character"), ("WakfuQuests", "Owner"),
         ("WakfuShortcuts", "Character"), ("WakfuGobgobs", "Character"), ("WakfuHavenBags", "Owner"), ("WakfuPresetsInUse", "Character"),
-        ("WakfuPrizes", "Character"), ("WakfuMerits", "Character"), ("WakfuCitizens", "Character"), ("WakfuSeasonAwards", "Character"),
+        ("WakfuPrizes", "Character"), ("WakfuMerits", "Character"), ("WakfuOrbs", "Character"), ("WakfuCitizens", "Character"), ("WakfuSeasonAwards", "Character"),
     ];
 
     /// <summary>Tables of the accounts, where what is already there stays.</summary>

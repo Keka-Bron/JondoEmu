@@ -187,6 +187,8 @@ public sealed partial class ItemHandler(IWakfuItems store, IWakfuBuilds builds, 
     {
         if (client.Belongings is not { } belongings || quantity <= 0)
             return 0;
+        if (kind == Pacts.Merit.Orb)
+            return await PayOrbsAsync(client, belongings.Owner, quantity) ? quantity : 0;
         if (waits && Book?.Items.ContainsKey(kind) == true && !belongings.HasRoom(new OwnedItem(0, belongings.Owner, kind), quantity))
         {
             if (!belongings.Manufacture(new Dictionary<int, int>(), [(kind, quantity)], out var granted, out var pending))
@@ -221,6 +223,8 @@ public sealed partial class ItemHandler(IWakfuItems store, IWakfuBuilds builds, 
     {
         if (character == client.Character?.Id || quantity <= 0 || BagsOf(client, character) is not { } belongings)
             return await GiveAsync(client, kind, quantity, announced);
+        if (kind == Pacts.Merit.Orb)
+            return await PayOrbsAsync(client, character, quantity) ? quantity : 0;
         IReadOnlyList<ItemChange> news = belongings.Add(kind, quantity, out int left);
         if (news.Count > 0)
         {
@@ -313,6 +317,33 @@ public sealed partial class ItemHandler(IWakfuItems store, IWakfuBuilds builds, 
             return false;
         await client.SendAsync(new PurseChanged(left));
         return true;
+    }
+
+    public long Orbs(long character) => store.Orbs(character);
+
+    /// <summary>The worth of one of the characters of a player is not what it was, or its orbs: its client has to know.</summary>
+    public Func<WakfuConnection, long, Task> TellWorthAsync { get; set; } = (_, _) => Task.CompletedTask;
+
+    /// <summary>Something has gone from the chest of an account that was not taken out of it.</summary>
+    public Action<long> ChestChanged { get; set; } = _ => { };
+
+    /// <summary>Gives orbs of glory to one of the characters of a player, or takes them from it; false when it has not so many.</summary>
+    public async Task<bool> PayOrbsAsync(WakfuConnection client, long character, long amount)
+    {
+        if (store.PayOrbs(character, amount) is null)
+            return false;
+        await TellWorthAsync(client, character);
+        return true;
+    }
+
+    /// <summary>The orbs that the characters of an account still carry as items are theirs as orbs from now on. Before any of its bags are taken out.</summary>
+    internal void GatherOrbs(WakfuCharacter comes, IReadOnlyList<long> characters)
+    {
+        (bool any, bool inChest) = store.GatherOrbs(comes.AccountId, comes.Id, characters, Pacts.Merit.Orb);
+        if (any)
+            log($"character {comes.Id} comes in: the orbs in the bags of its account are no longer items");
+        if (inChest)
+            ChestChanged(comes.AccountId);
     }
 
     /// <summary>Numbers no item has had, for the client to split its own with.</summary>

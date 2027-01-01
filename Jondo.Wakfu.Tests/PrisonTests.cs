@@ -223,6 +223,7 @@ public sealed class PrisonTests : IAsyncLifetime
         await TalkAsync();
         Assert.Equal(4129, await SayAsync(2437, isReady));
         client.Heard.Clear();
+        Assert.Equal(12, _store.Storage.Items.Orbs(id));
         Assert.Equal(4130, await SayAsync(4129, pays));
         await SettleAsync(client);
         Assert.Equal((0, 1L), (_store.Find(id)!.Nation, _store.Storage.Items.Kamas(account)));
@@ -232,6 +233,7 @@ public sealed class PrisonTests : IAsyncLifetime
         Assert.Contains(papers, _store.Storage.Quests.Of(id).Finished.Keys);
         Assert.Contains(client.Heard, each => each.Name == FakeClient.HeardAs("CitizenScore"));
         Assert.Equal(0, _server.Parts.Population.Everybody().Single(each => each.Character?.Id == id).Belongings!.Count(orbs));
+        Assert.Equal(0, _store.Storage.Items.Orbs(id));
 
         await client.SayAsync("NationJoinRequest", WorldChannel, new WireWriter().Int(33).Short(0).ToArray());
         await SettleAsync(client);

@@ -449,7 +449,14 @@ public sealed partial class BattleHandler(
     /// <summary>Somebody has won a battle for a nation, on a side.</summary>
     public Func<WakfuConnection, int, int, Task> Won { get; init; } = (_, _, _) => Task.CompletedTask;
 
-    /// <summary>The time is over: the side with more points wins, and its prizes wait for each player.</summary>
+    /// <summary>
+    /// Whether somebody is there until the end. Read from the client: what its scene does then is "only for the players still present in the instance when the
+    /// battlefield ends" (2320.lua, 19485). Who lost the connection and is back by then is one of them, also while its world loads.
+    /// </summary>
+    private bool IsStill(Battle battle, BattlePlayer player) => battle.Inside.Values.Contains(player)
+        || population.Everybody().Any(each => each.Character is { } character && character.Id == player.Id && character.Place.World == battle.Field.World && character.Place.Copy == battle.Copy);
+
+    /// <summary>The time is over: the side with more points wins, and the prizes of those who are still there wait for them.</summary>
     private async Task EndAsync(Battle battle)
     {
         battle.Stage = BattleStage.Over;
@@ -465,7 +472,7 @@ public sealed partial class BattleHandler(
         }
 
         BattleSheet sheet = SheetOf(battle);
-        foreach (BattlePlayer player in battle.Players.Values)
+        foreach (BattlePlayer player in battle.Players.Values.Where(each => IsStill(battle, each)).ToList())
         {
             Prize prize = BattlePrizes.For(battle.Level, battle.Territory.Id, player, won: player.Side == (taken ? Battle.Attackers : Battle.Defenders));
             if (!prize.IsEmpty)

@@ -377,6 +377,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
             GuildOf = nations.GuildOf, PartyOf = client => _parties.With(client), IsFighting = _fights.IsFighting,
         };
         _pacts.AddTo(_handlers);
+        (_items.TellWorthAsync, _items.ChestChanged, _guilds.WorthOf) = (_pacts.TellWorthAsync, _chests.Forget, _pacts.WorthOf);
         var prizes = new PrizeHandler(storage.Prizes, _items, log) { EarnAsync = (client, amount) => _quests.EarnAsync(client, amount), HonourAsync = _pacts.HonourAsync };
         ladders.SettleAsync = (client, month) => client.Character is { } character && !client.IsSimulated && _seasons.Settle(character.Id, month) ? prizes.TellAsync(client) : Task.CompletedTask;
         ladders.ChestsAsync = client => ChestsAsync(client, prizes, (clock ?? TimeProvider.System).GetUtcNow());
@@ -499,7 +500,8 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _uses.LeaveNation = nations.LeaveAsync;
         nations.Lost = client => _pacts!.ForgetAsync(client);
         (nations.CellOf, deaths.CellOf, world.Keeps, machines.Broke) = (prisons.CellOf, prisons.PlaceOf, prisons.Keeps, prisons.BrokeAsync);
-        world.Freed = (client, character) => prisons.PlaceOf(character) ?? _travels.WayIn(client, character.Place) ?? deaths.PlaceOf(character);
+        // The field of a battle has no way out but its own button, and who comes back to one is meant to be there.
+        world.Freed = (client, character) => prisons.PlaceOf(character) ?? (battles.IsField(character.Place.World) ? character.Place : _travels.WayIn(client, character.Place)) ?? deaths.PlaceOf(character);
         // An outlaw cannot open its bag, nor go into those of others, in the land of who wants it.
         bags.IsAway = client => _ranches.IsIn(client) || prisons.IsPrisoner(client) || (client.Character is { } character && nations.IsOutlaw(character.Id, lands.NationAt(character.Place)));
         WakfuHandler played = _handlers["SceneMomentRequest"];
@@ -510,6 +512,11 @@ public sealed partial class WakfuServer : IAsyncDisposable
             await prisons.PlayedAsync(client, new WireReader(said).Int());
         };
         battles.AddTo(_handlers);
+        _fights.Begun = async group =>
+        {
+            await doors.BegunAsync(group);
+            await battles.BegunAsync(group);
+        };
         _devices.Did = async (client, element, action) =>
         {
             if (_doors.Wakes(client, element) is not null)
@@ -665,7 +672,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
     internal Residents Residents => _residents;
     internal Travels Travels => _travels;
     internal WorldEntry World => _world;
-    internal (QuestHandler Quests, Population Population, FightHandler Fights, Residents Residents, NationHandler Nations, WorldEntry World, Scenery Scenery) Parts => (_quests, _population, _fights, _residents, _nations, _world, _scenery);
+    internal (QuestHandler Quests, Population Population, FightHandler Fights, Residents Residents, NationHandler Nations, WorldEntry World, Scenery Scenery, Battles.BattleHandler Warfare) Parts => (_quests, _population, _fights, _residents, _nations, _world, _scenery, _battles);
     internal WorldStates States => _states;
     internal GuildHandler Guilds => _guilds;
     internal Crafts.ResourceFields? Fields => _crafts.Fields;

@@ -88,8 +88,6 @@ public enum GuildRight
 /// <summary>The guild of the player, whole; null is that it has none now.</summary>
 public sealed record OwnGuild(long CharacterId, int Nation, GuildSheet? Guild) : IToClient
 {
-    private const int NationMoneySize = 8;
-
     /// <summary>
     /// What the client multiplies the time of whatever a guild learns by (bmW.ey and byM.b). With nothing there all that is bought was learnt at once for it: it was neither
     /// in the queue nor to be bought again.
@@ -100,12 +98,15 @@ public sealed record OwnGuild(long CharacterId, int Nation, GuildSheet? Guild) :
     public long Rank { get; init; }
     public Ballot Ballot { get; init; }
 
+    /// <summary>What it is against others, and the orbs of glory it has: the client keeps both with its nation.</summary>
+    public (byte Rank, long Orbs) Worth { get; init; }
+
     public void Write(WireWriter writer)
     {
         var part = new WireWriter().Byte((int)CharacterForm.OwnNationAndGuild).Int(Nation);
-        Minister.WriteRank(part, Rank, Ballot);
+        Minister.WriteRank(part, Rank, Ballot, Worth.Rank);
         byte[] guild = Guild?.Pack() ?? [];
-        part.Short(guild.Length).Raw(guild).Float(LearningTime).Raw(new byte[NationMoneySize]);
+        part.Short(guild.Length).Raw(guild).Float(LearningTime).Long(Worth.Orbs);
         writer.Long(CharacterId).Short(part.Length).Raw(part.ToArray());
     }
 }

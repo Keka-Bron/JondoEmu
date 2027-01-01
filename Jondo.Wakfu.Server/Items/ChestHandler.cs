@@ -59,6 +59,9 @@ public sealed class ChestHandler(IWakfuItems items, IWakfuChests tabs, ItemHandl
     private AccountChest? Of(WakfuConnection client) =>
         client.Account is { } account && bags.Book is { } book ? _chests.GetOrAdd(account.Id, id => new AccountChest(id, items, tabs, book, TabsOf(client))) : null;
 
+    /// <summary>What there is in the chest of an account has to be looked at again.</summary>
+    internal void Forget(long account) => _chests.TryRemove(account, out _);
+
     /// <summary>Somebody has just come in: its client opens the chest by itself, and needs all of it.</summary>
     public async Task ArriveAsync(WakfuConnection client)
     {

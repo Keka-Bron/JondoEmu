@@ -54,6 +54,7 @@ public sealed partial class SqliteQuests
             return null;
         command.CommandText = """
             DELETE FROM WakfuCitizens WHERE Character = $id;
+            DELETE FROM WakfuOrbs WHERE Character = $id;
             UPDATE WakfuMerits SET Record = json_set(Record, '$.Merit', 0, '$.Nation', 0)
             WHERE Character = $id;
             """;

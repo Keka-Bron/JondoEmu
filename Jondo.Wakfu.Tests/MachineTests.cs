@@ -111,6 +111,7 @@ public sealed class MachineTests : IAsyncLifetime
                     player.Belongings.Remove(old.Uid);
                 foreach (var (kind, quantity) in offer.Wants.Where(each => each.Quantity > 0))
                     player.Belongings.Add(kind, quantity, out _);
+                _store.Storage.Items.PayOrbs(id, offer.Orbs);
                 int[] had = [.. offer.Gives.Select(each => player.Belongings.Count(each.Item))];
                 bool Got() => offer.Gives.Zip(had).All(each => player.Belongings.Count(each.First.Item) > each.Second);
                 await client.SayAsync("MachineExchangeRequest", WorldChannel, new WireWriter().Int(machine.Id).Long(element.Id).Int(offer.Id).Short(1).Long(id).ToArray());

@@ -69,7 +69,8 @@ public interface IWakfuItems
     void Save(IEnumerable<OwnedItem> changed, IEnumerable<long> gone);
 
     /// <summary>Apply a change only if every input still matches the saved inventory.</summary>
-    bool Replace(IReadOnlyList<OwnedItem> before, IReadOnlyList<OwnedItem> after, long account = 0, long debit = 0, long credit = 0);
+    /// <param name="orbs">The orbs of glory that it costs, of the character that <paramref name="payer"/> says.</param>
+    bool Replace(IReadOnlyList<OwnedItem> before, IReadOnlyList<OwnedItem> after, long account = 0, long debit = 0, long credit = 0, long payer = 0, long orbs = 0);
 
     /// <summary>Move both purses and the affected stacks in a single transaction.</summary>
     bool Exchange(long first, long second, long offered, long returned,
@@ -80,4 +81,17 @@ public interface IWakfuItems
 
     /// <summary>Puts in the purse, or takes out with a number below zero; null, and nothing done, when there is not enough.</summary>
     long? Pay(long accountId, long amount);
+
+    /// <summary>The orbs of glory are of each character.</summary>
+    long Orbs(long characterId);
+
+    /// <summary>Gives orbs, or takes them with a number below zero; null, and nothing done, when there are not enough.</summary>
+    long? PayOrbs(long characterId, long amount);
+
+    /// <summary>
+    /// Turns into what each has the orbs that it carries as items, which is how they were given once. Those of the chest that the whole account shares are for
+    /// the one that comes in. All or nothing: what is cut in the middle is as it was, and the next time does it.
+    /// </summary>
+    /// <returns>Whether there were any, and whether some were in that chest.</returns>
+    (bool Any, bool InChest) GatherOrbs(long accountId, long comes, IReadOnlyList<long> characters, int kind);
 }

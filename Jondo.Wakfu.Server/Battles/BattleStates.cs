@@ -30,7 +30,7 @@ internal static class BattleScenes
     /// <summary>The scene of every one of them.</summary>
     public const int All = 2320, Come = 19478, Full = 19474, InLine = 19584, Closes = 19485;
 
-    public const int Supply = 19207, ChiefComes = 19208, ChiefBeaten = 19342, FlowerTaken = 19701, DarkBeaten = 19447, DarkBack = 19471;
+    public const int Supply = 19207, ChiefComes = 19208, ChiefAttacked = 19406, ChiefBeaten = 19342, FlowerTaken = 19701, DarkBeaten = 19447, DarkBack = 19471;
     public static readonly int[] Pot = [19704, 19706];
 
     public static int ComeTo(BattleKind kind) => Pick(kind, 19202, 19414, 19711);

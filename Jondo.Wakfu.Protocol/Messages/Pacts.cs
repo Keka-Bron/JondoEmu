@@ -110,6 +110,19 @@ public sealed record MeritReport(int FightId, IReadOnlyList<MeritChange> Changes
     }
 }
 
+/// <summary>
+/// What a character is against others, and the orbs of glory it has. For the client they are a sum of the character, as the kamas are one of the account: its
+/// passport and the machines that are paid with them look at it, and at no item (fvz.gpH, of bwp and dbN).
+/// </summary>
+public sealed record OwnWorth(long CharacterId, byte Rank, long Orbs) : IToClient
+{
+    public void Write(WireWriter writer)
+    {
+        WireWriter part = new WireWriter().Byte((int)CharacterForm.Worth).Byte(Rank).Long(Orbs);
+        writer.Long(CharacterId).Short(part.Length).Raw(part.ToArray());
+    }
+}
+
 /// <summary>Somebody in the ladder of those who fight others.</summary>
 public sealed record MeritEntry(long CharacterId, string Name)
 {

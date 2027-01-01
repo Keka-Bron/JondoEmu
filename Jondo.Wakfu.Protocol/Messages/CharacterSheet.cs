@@ -265,6 +265,7 @@ public enum CharacterForm
     OtherPlayer = 11,
     NationAndGuildOfOther = 12,
     CitizenScore = 15,
+    Worth = 16,
     OwnNationAndGuild = 22,
     WorldProperties = 27,
     Position = 28,

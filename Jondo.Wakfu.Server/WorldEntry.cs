@@ -160,6 +160,8 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
         }
 
         Place? kept = await Kept(client, character);
+        if (!client.IsSimulated)
+            items.GatherOrbs(character, [.. characters.Of(character.AccountId).Select(each => each.Id)]);   // once nobody else has these bags out, and before they are taken out here
         client.Character = character = character with { Place = kept ?? Copies.Into(client, character.Id, Back(character), null) };
         client.Belongings = items.Of(character);
         CharacterBuilds builds = client.Builds = items.BuildsOf(character, client.Belongings);
@@ -228,6 +230,7 @@ public sealed class WorldEntry(IWakfuCharacters characters, ItemHandler items, Q
         CharacterSheet sheet = Complete(hero with { Place = client.Character!.Place }, belongings, builds) with { Quests = quests.SheetOf(hero.Id, LevelOf(hero)), Scores = ScoresOf(hero.Id) };
         client.FromGuild[hero.Id] = sheet.FromGuild;
         await client.SendAsync(new HeroInformation(InformationOf(sheet, builds)));
+        await items.TellWorthAsync(client, hero.Id);
     }
 
     /// <summary>Takes out all that is of another character of a player.</summary>

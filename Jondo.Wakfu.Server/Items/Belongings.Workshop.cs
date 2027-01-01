@@ -51,7 +51,7 @@ public sealed partial class Belongings
     // overflow must either all be durable or all remain as they were.
     internal bool Manufacture(IReadOnlyDictionary<int, int> ingredients, IReadOnlyList<(int Item, int Quantity)> products,
         out List<ItemChange> news, out List<OwnedItem> pending, long account = 0, long debit = 0, long credit = 0,
-        IReadOnlyList<OwnedItem>? recycled = null)
+        IReadOnlyList<OwnedItem>? recycled = null, long orbs = 0)
     {
         news = [];
         pending = [];
@@ -116,7 +116,7 @@ public sealed partial class Belongings
             before.AddRange(shared.Values.Where(i => current.GetValueOrDefault(i.Uid) != i));
             after.AddRange(current.Values.Where(i => shared.GetValueOrDefault(i.Uid) != i));
         }
-        if (!_store.Replace(before, after, account, debit, credit))
+        if (!_store.Replace(before, after, account, debit, credit, Owner, orbs))
             return false;
         preview.ApplyTo(this);
         return true;

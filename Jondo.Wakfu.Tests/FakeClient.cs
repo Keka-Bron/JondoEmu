@@ -53,6 +53,18 @@ internal sealed class FakeClient : IDisposable
     /// <summary>The next message with that name, letting any other go by.</summary>
     public Task<WireReader> WaitForAsync(string name) => WaitForAnyAsync(name);
 
+    /// <summary>The next news of the guild and the nation of a character, after whom and how long they are. Its orbs, and other parts of it, come in the same message.</summary>
+    public async Task<WireReader> WaitForGuildAsync()
+    {
+        const byte ofNationAndGuild = 22;
+        while (true)
+        {
+            byte[] heard = (await WaitForAsync("OwnGuild")).Rest();
+            if (heard[10] == ofNationAndGuild)
+                return new WireReader(heard[10..]);
+        }
+    }
+
     /// <summary>Something it has been given: it comes among the changes of the bags, or of what is for quests.</summary>
     public Task<WireReader> WaitForItemAsync() => WaitForAnyAsync("InventoryChanges", "QuestItemChanges", "AccountItemChanged");
 

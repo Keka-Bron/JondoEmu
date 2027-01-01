@@ -77,9 +77,10 @@ public sealed record Minister(Citizen Who, long Rank, int Nation, int? Title = n
     /// <summary>The highest of the ranks there are in a government, and the one after it.</summary>
     public const long Governor = 1 << 1, Deputy = 1 << 2, Marshal = 1 << 3, General = 1 << 4, Last = 1 << 10;
 
-    /// <summary>What a character is for its nation, as its own sheets have it: neither trades, nor candidacy, nor duel rank, which nobody has yet.</summary>
-    internal static void WriteRank(WireWriter writer, long rank, Ballot ballot = default) =>
-        writer.Long(rank).Long(0).Long(ballot.Cast?.ToUnixTimeMilliseconds() ?? 0).Byte(ballot.Opinion).Bool(false).Byte(0);
+    /// <summary>What a character is for its nation, as its own sheets have it: neither trades nor candidacy, which nobody has yet.</summary>
+    /// <param name="worth">Its rank against others, by its merit.</param>
+    internal static void WriteRank(WireWriter writer, long rank, Ballot ballot = default, byte worth = 0) =>
+        writer.Long(rank).Long(0).Long(ballot.Cast?.ToUnixTimeMilliseconds() ?? 0).Byte(ballot.Opinion).Bool(false).Byte(worth);
 
     internal void Write(WireWriter writer)
     {

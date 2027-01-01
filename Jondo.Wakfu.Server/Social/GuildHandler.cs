@@ -219,6 +219,9 @@ public sealed partial class GuildHandler : IAsyncDisposable
     /// <summary>What somebody is in the government of its nation; 0 for nothing.</summary>
     public Func<Characters.WakfuCharacter, long> RankOf { get; set; } = _ => 0;
 
+    /// <summary>What a character is against others, and the orbs it has.</summary>
+    public Func<long, (byte Rank, long Orbs)> WorthOf { get; set; } = _ => default;
+
     /// <summary>What it did at the last election of its nation.</summary>
     public Func<Characters.WakfuCharacter, Ballot> BallotOf { get; set; } = _ => default;
 
@@ -234,7 +237,7 @@ public sealed partial class GuildHandler : IAsyncDisposable
     private async Task GiveAllAsync(WakfuConnection client, Characters.WakfuCharacter character, Guild? guild)
     {
         DateTimeOffset now = _clock.GetUtcNow();
-        await client.SendAsync(new OwnGuild(character.Id, character.Nation, guild?.SheetAt(now, GameTime(now.UtcDateTime), client.Language)) { Rank = RankOf(character), Ballot = BallotOf(character) });
+        await client.SendAsync(new OwnGuild(character.Id, character.Nation, guild?.SheetAt(now, GameTime(now.UtcDateTime), client.Language)) { Rank = RankOf(character), Ballot = BallotOf(character), Worth = WorthOf(character.Id) });
         await TellEffectsAsync(client);
     }
 

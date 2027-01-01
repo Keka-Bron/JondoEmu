@@ -144,6 +144,18 @@ public sealed partial class BattleHandler
             chief.Leaves = now + ChiefStays;
     }
 
+    /// <summary>
+    /// A fight against some monsters begins: when they are a chief of the militia, everybody in the battle hears of it, with a needle towards it. By its words
+    /// the scene is told the side of those who attack, the other way round from the rest (2311.lua, battleground.01.general.attacked).
+    /// </summary>
+    public Task BegunAsync(MonsterGroup group)
+    {
+        foreach (Battle battle in _battles.Values.Where(each => each.Stage == BattleStage.Going))
+            if (battle.Chiefs.ToArray().FirstOrDefault(each => each.Group == group) is { } chief)
+                return ToThoseInAsync(battle, new SceneMoment(battle.Field.Scene, BattleScenes.ChiefAttacked, 1 - chief.Side, ChallengeHandler.AsLong(group.Monsters[0].Place)));
+        return Task.CompletedTask;
+    }
+
     private async Task GatherAsync(Battle battle, int side)
     {
         battle.Gathered[side] += EachSupply;

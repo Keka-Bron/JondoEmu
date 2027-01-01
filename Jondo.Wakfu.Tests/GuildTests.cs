@@ -46,9 +46,7 @@ public sealed class GuildTests : IAsyncLifetime
 
     private static async Task<ProtoReader?> GuildOfAsync(FakeClient client)
     {
-        WireReader update = await client.WaitForAsync("OwnGuild");
-        update.Long();
-        update.Short();
+        WireReader update = await client.WaitForGuildAsync();
         update.Raw(1 + 4 + 27);                                                      // its form, the nation and what it is in it
         byte[] guild = update.Raw(update.Short());
         return guild.Length == 0 ? null : new ProtoReader(guild);
