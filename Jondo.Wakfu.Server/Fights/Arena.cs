@@ -29,7 +29,9 @@ public sealed partial class Arena
     /// <param name="taken">The floors that something takes up, such as a statue or a tree: nobody goes there, and the client draws them shut.</param>
     /// <param name="within">All that it may have; nothing when it is not said.</param>
     /// <param name="reach">How far it goes each way, when it is less than the most.</param>
-    public Arena(Place middle, WorldMaps? maps, bool level = false, (int X, int Y)? centre = null, Func<int, int, bool>? shut = null, Func<Cell, bool>? taken = null, IReadOnlySet<Cell>? within = null, int? reach = null)
+    /// <param name="whole">All its cells, where they are told one by one: then it is as long as they are, and has those that no step gets to.</param>
+    public Arena(Place middle, WorldMaps? maps, bool level = false, (int X, int Y)? centre = null, Func<int, int, bool>? shut = null, Func<Cell, bool>? taken = null, IReadOnlySet<Cell>? within = null, int? reach = null,
+        IReadOnlySet<(int X, int Y)>? whole = null)
     {
         int far = Math.Min(reach ?? Reach, Reach);
         _taken = taken;
@@ -43,17 +45,51 @@ public sealed partial class Arena
         Start = left.Peek();
         if (!IsTaken(Start))
             _ground[(middle.X, middle.Y)] = GroundAt(maps, middle.X, middle.Y, Start) ?? (middle.Altitude, 0);
-        while (left.TryDequeue(out Cell from))
-            foreach (var (dx, dy) in Ways)
+        Dictionary<(int, int), int> pieces = [];
+        bool IsOut(int x, int y) => whole is not null ? !whole.Contains((x, y)) : Math.Abs(x - cx) > far || Math.Abs(y - cy) > far;
+        Spread();
+        Piece();
+        // A step that is too high for anybody leaves some of it apart, such as what a monster stands on away from the rest: each goes on from the floor most level with the nearest cell.
+        foreach (var (x, y) in (whole ?? new HashSet<(int X, int Y)>()).OrderBy(cell => Math.Abs(cell.X - middle.X) + Math.Abs(cell.Y - middle.Y)).ThenBy(cell => cell))
+            if (!_ground.ContainsKey((x, y)) && shut?.Invoke(x, y) != true && Apart(x, y) is { } ground)
             {
-                (int x, int y) = (from.X + dx, from.Y + dy);
-                if (Math.Abs(x - cx) > far || Math.Abs(y - cy) > far || _ground.ContainsKey((x, y)) || shut?.Invoke(x, y) == true)
-                    continue;
-                if (GroundAt(maps, x, y, from) is not { } ground || level && ground.Altitude != middle.Altitude || within?.Contains(new Cell(x, y, ground.Altitude)) == false)
-                    continue;
                 _ground[(x, y)] = ground;
                 left.Enqueue(new Cell(x, y, ground.Altitude));
+                Spread();
+                Piece();
             }
+
+        if (pieces.Values.Distinct().Count() > 1)
+            _apart = [.. pieces.GroupBy(each => each.Value).OrderByDescending(piece => piece.Count()).ThenBy(piece => piece.Key).Skip(1).SelectMany(piece => piece.Select(each => each.Key))];
+
+        void Piece()
+        {
+            int one = pieces.Count;
+            foreach (var cell in whole is null ? [] : _ground.Keys.Where(cell => !pieces.ContainsKey(cell)).ToList())
+                pieces[cell] = one;
+        }
+
+        (short Altitude, ushort Floor)? Apart(int x, int y)
+        {
+            int beside = _ground.Count == 0 ? middle.Altitude : _ground.MinBy(each => Math.Abs(each.Key.Item1 - x) + Math.Abs(each.Key.Item2 - y)).Value.Altitude;
+            return FloorsOf(x, y).Select((floor, at) => (floor.Altitude, Floor: (ushort)at, floor.Walkable)).Where(floor => floor.Walkable && !IsTaken(new Cell(x, y, floor.Altitude)))
+                .OrderBy(floor => Math.Abs(floor.Altitude - beside)).Select(floor => ((short, ushort)?)(floor.Altitude, floor.Floor)).FirstOrDefault();
+        }
+
+        void Spread()
+        {
+            while (left.TryDequeue(out Cell from))
+                foreach (var (dx, dy) in Ways)
+                {
+                    (int x, int y) = (from.X + dx, from.Y + dy);
+                    if (IsOut(x, y) || _ground.ContainsKey((x, y)) || shut?.Invoke(x, y) == true)
+                        continue;
+                    if (GroundAt(maps, x, y, from) is not { } ground || level && ground.Altitude != middle.Altitude || within?.Contains(new Cell(x, y, ground.Altitude)) == false)
+                        continue;
+                    _ground[(x, y)] = ground;
+                    left.Enqueue(new Cell(x, y, ground.Altitude));
+                }
+        }
     }
 
     /// <summary>The ground reached from a place, as far on every side of the middle between it and another one, when it is not too far.</summary>
@@ -94,6 +130,11 @@ public sealed partial class Arena
     public bool Holds(Place place) => At(place.X, place.Y) is not null || new Cell(place.X, place.Y, place.Altitude) is var cell && IsTaken(cell) && (cell == Start || Around(cell).Any());
 
     public int Count => _ground.Count;
+
+    private readonly HashSet<(int, int)>? _apart;
+
+    /// <summary>Whether it is of its ground but no step goes between it and the rest: nobody begins there, as neither would get to the others nor the others to them.</summary>
+    internal bool IsApart(Cell cell) => _apart?.Contains((cell.X, cell.Y)) == true;
 
     private HashSet<(int, int)>? _edge;
 

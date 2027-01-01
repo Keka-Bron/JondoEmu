@@ -126,7 +126,7 @@ public sealed class Dungeons
     }
 
     /// <summary>Who waits in the rooms of a dungeon, in the order in which one gets to them.</summary>
-    /// <param name="Size">How many are drawn from those of each room; 0 is all of them, as many times as they are there.</param>
+    /// <param name="Size">How many wait in each room besides the boss, where only their kinds are told: which there are more of is drawn once for the room; 0 is all of them, as many times as they are there.</param>
     private sealed record Company(long World, IReadOnlyList<IReadOnlyList<int>> Rooms, int Size = 0);
 
     private readonly IReadOnlyDictionary<long, Company> _companies;
@@ -218,8 +218,10 @@ public sealed class Dungeons
         int[] others = [.. dungeon.Monsters.Where(kind => kind != boss && _kinds.GetValueOrDefault(kind) is { Rank: not (MonsterRank.Archmonster or MonsterRank.Intervention) } && !IsBossElsewhere(dungeon, kind))];
         List<MonsterArea> areas = [];
         Company? company = _companies.GetValueOrDefault(world) is { } known && known.Rooms.Count == plan.Rooms.Sum(room => room.Groups) ? known : null;
-        MonsterArea With(MonsterArea area, IReadOnlyList<int> kinds, int size) =>
-            size == 0 ? area with { Monsters = kinds, Together = true } : area with { Monsters = kinds, Mixed = true, Smallest = size, Biggest = size };
+        MonsterArea With(MonsterArea area, IReadOnlyList<int> kinds, int size, int lot = 0) => area with
+        {
+            Monsters = size == 0 ? kinds : [.. area.Boss != 0 ? new[] { area.Boss } : [], .. MonsterArea.Following(kinds, size, new Random(lot))], Together = true
+        };
         int groups = plan.Rooms.Sum(room => room.Groups);
         foreach (DungeonRoom room in plan.Rooms.Where(room => room.Groups > 0))
         {
@@ -234,7 +236,7 @@ public sealed class Dungeons
                 // Where the game's cells are known, the group stands among those of the monsters.
                 ToldRoom? its = _rooms.GetValueOrDefault((world, last ? groups : areas.Count(area => area.Boss == 0) + 1));
                 Placement? placement = its?.Cells is { } seen ? seen with { Room = room.Id } : placed.Length == 0 ? null : last ? placed[^1] : placed[at % placed.Length];
-                if (placement is not null && CellNear(room, placement.Middle) is { } start && CellNear(room, Placement.MiddleOf(placement.Monsters)) is { } among)
+                if (placement is not null && CellNear(room, placement.Middle, placement.Ground) is { } start && CellNear(room, Placement.MiddleOf(placement.Monsters), placement.Ground) is { } among)
                     (spot, placement) = (among, (last ? placement.With(boss, IsBig(boss)) : placement) with { Start = start });
                 else
                     placement = null;
@@ -242,13 +244,13 @@ public sealed class Dungeons
                 {
                     Field = FieldIn(plan, room, placement?.Start ?? spot, placement?.Middle),
                     Name = $"Dungeon {dungeon.Id}, {areas.Count + 1}", Dungeon = dungeon.Id, Boss = last ? boss : 0, Border = _edges.GetValueOrDefault(world)?.In(areas.Count(area => area.Boss == 0), last) ?? 0, Room = room.Id, Order = at, Placement = placement,
-                    Laid = last ? [.. _laid[world].Select(thing => (thing.Area, thing.X, thing.Y))] : [],
+                    Laid = [.. last ? _laid[world].Select(thing => (thing.Area, thing.X, thing.Y)) : [], .. its?.Laid ?? []],
                     Ground = GroundAround(plan, room, spot), Within = cell => plan.RoomOf(cell) == room.Id,
                     Smallest = last ? Math.Min(WithBoss, others.Length + 1) : FewestTogether,
                     Biggest = last ? Math.Min(WithBoss, others.Length + 1) : MostTogether,
                 });
                 if (company is not null && (last ? company.Rooms[^1] : company.Rooms[areas.Count(area => area.Boss == 0) - 1]) is { Count: > 0 } members)
-                    areas[^1] = With(areas[^1], members, company.Size == 0 ? 0 : company.Size + (last ? 1 : 0));
+                    areas[^1] = With(areas[^1], members, company.Size, LotOf(world, room.Id, at));
                 if (its is { Monsters.Count: > 0 })
                     areas[^1] = With(areas[^1], its.Monsters, 0);
                 areas[^1] = areas[^1] with { Lot = LotOf(world, room.Id, at) };
@@ -341,7 +343,8 @@ public sealed class Dungeons
     }
 
     /// <summary>The cell of a room nearest to a place on the map, the lowest of them where there are floors over floors.</summary>
-    private static Place? CellNear(DungeonRoom room, (int X, int Y) at) => room.Cells.Keys
+    /// <param name="within">The only ones that count, when it is not any.</param>
+    private static Place? CellNear(DungeonRoom room, (int X, int Y) at, IReadOnlySet<(int X, int Y)>? within = null) => room.Cells.Keys.Where(cell => within?.Contains((cell.X, cell.Y)) != false)
         .OrderBy(cell => Math.Abs(cell.X - at.X) + Math.Abs(cell.Y - at.Y)).ThenBy(cell => cell.Altitude).ThenBy(cell => cell.X).ThenBy(cell => cell.Y)
         .Select(cell => (Place?)cell).FirstOrDefault();
 
@@ -354,13 +357,16 @@ public sealed class Dungeons
         && middles.Index().MinBy(each => Math.Abs(each.Item.X - area.X) + Math.Abs(each.Item.Y - area.Y)) is var (at, (x, y)) && _maps.Nearest(area.World, x, y) is { } start
             ? area with { Field = (start, x, y), Lot = LotOf(area.World, at, 0) } : area)];
 
-    /// <summary>The ground of a fight in a room of a dungeon, the same one every time; null for a group that has none of its own.</summary>
+    /// <summary>
+    /// The ground of a fight in a room of a dungeon, the same one every time; null for a group that has none of its own. Where all its cells are told they are those, even under a
+    /// door, which the game has as its edge; elsewhere the doors are the end of it.
+    /// </summary>
     /// <param name="shut">What else is closed there.</param>
     internal Arena? FieldOf(MonsterArea area, Func<int, int, bool>? shut = null, Func<Cell, bool>? taken = null) =>
         area is { World: 312, Ally: 4691 } ? GrandmeowRoom(area, shut, taken)
             : area.Field is not var (start, x, y) ? null
             : PlanOf(area.World) is not { } plan ? new Arena(start, _maps, centre: (x, y), shut: shut, taken: taken) { PreferInteriorStarts = true }
-            : area.Placement is { World: 1087 } or { Ground: not null } ? Arena.Of(area.Placement, _maps, (cx, cy) => plan.GatesAt(cx, cy).Any() || shut?.Invoke(cx, cy) == true,
+            : area.Placement is { World: 1087 } or { Ground: not null } ? Arena.Of(area.Placement, _maps, (cx, cy) => area.Placement.Ground is null && (plan.GatesAt(cx, cy).Any() || shut?.Invoke(cx, cy) == true),
                 taken is null ? null : cell => !area.Laid.Any(thing => (thing.X, thing.Y) == (cell.X, cell.Y)) && taken(cell))       // the cube of Nox comes where his stele is
             : new Arena(start, _maps, centre: (x, y), shut: (cx, cy) => plan.GatesAt(cx, cy).Any() || shut?.Invoke(cx, cy) == true, taken: taken) { PreferInteriorStarts = area.Placement is null };
 

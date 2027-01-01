@@ -62,9 +62,11 @@ public sealed class DungeonRoomsPageTests
         ItemNames names = new(folder, NamesOfDungeons), worlds = new(folder, NamesOfWorlds), monsters = new(folder, ItemNames.Monsters);
         string NameOf(Dungeon dungeon) => names.Of(dungeon.Id, English) is { Length: > 0 } name ? name.Trim() : worlds.Of((int)dungeon.World, English) is { Length: > 0 } world ? world.Trim() : $"Dungeon of world {dungeon.World}";
         HashSet<long> Worlds(string list) => [.. Content(Groups).GetProperty(list).EnumerateArray().Select(each => each.GetProperty("world").GetInt64())];
-        HashSet<long> counted = Worlds("groups"), anew = Worlds("drawn");
+        HashSet<long> counted = Worlds("groups"), kindsAlone = Worlds("drawn");
         var told = Content(Told).GetProperty("rooms").EnumerateArray().ToDictionary(each => (each.GetProperty("world").GetInt64(), each.GetProperty("room").GetInt32()),
-            each => (Who: each.TryGetProperty("monsters", out _), Cells: each.TryGetProperty("ground", out _)));
+            each => (Who: !each.TryGetProperty("monsters", out _) ? null : each.TryGetProperty("from", out JsonElement from) && from.GetString() == "wiki" ? "the wiki (wakfu.wiki.gg)" : "players", Cells: !each.TryGetProperty("ground", out _) ? null
+                : !each.TryGetProperty("cellsFrom", out JsonElement whose) || whose.GetString() != "wiki" ? "players"
+                : each.TryGetProperty("exact", out JsonElement exact) && !exact.GetBoolean() ? "the wiki (wakfu.wiki.gg), a few cells off" : "the wiki (wakfu.wiki.gg)"));
         HashSet<long> drawings = [.. Content(Cells).GetProperty("rooms").EnumerateArray().Where(each => each.TryGetProperty("from", out JsonElement from) && from.GetString() == "players")
             .Select(each => each.GetProperty("world").GetInt64())];
 
@@ -82,12 +84,12 @@ public sealed class DungeonRoomsPageTests
                 string[] who = [.. area.Monsters.GroupBy(kind => (Name: Called(kind), Boss: kind == area.Boss)).OrderByDescending(same => same.Key.Boss)
                     .Select(same => (Count: same.Count(), same.Key.Name, same.Key.Boss))
                     .Select(each => (each.Boss ? $"**{each.Name}**" : each.Name) is var name && each.Count > 1 ? $"{each.Count} × {name}" : name)];
-                string from = its.Who ? "players" : anew.Contains(dungeon.World) ? "players" : area.Monsters.Count == 1 && area.Monsters[0] == area.Boss ? "the client"
-                    : counted.Contains(dungeon.World) && !IsEmpty(dungeon.World, at) ? neo ? "players, of the old one" : "players" : "**drawn by us**";
-                string cells = its.Cells ? "players" : area.Placement is not { } placement ? "**drawn by us**" : drawings.Contains(dungeon.World) ? "players"
-                    : placement.Exact ? "pictures of the game" : "pictures, a few cells off";
+                string from = its.Who ?? (kindsAlone.Contains(dungeon.World) ? "**how many of each, drawn by us**; the kinds, players" : area.Monsters.Count == 1 && area.Monsters[0] == area.Boss ? "the client"
+                    : counted.Contains(dungeon.World) && !IsEmpty(dungeon.World, at) ? neo ? "players, of the old one" : "players" : "**drawn by us**");
+                string cells = its.Cells ?? (area.Placement is not { } placement ? "**drawn by us**" : drawings.Contains(dungeon.World) ? "players"
+                    : placement.Exact ? "pictures of the game" : "pictures, a few cells off");
                 sources.Add((from, cells));
-                string them = anew.Contains(dungeon.World) ? $"{area.Smallest} of these, by lot each time: {string.Join(", ", who)}" : string.Join(", ", who);
+                string them = string.Join(", ", who);
                 lines.Append($"| {NameOf(dungeon)} | {dungeon.Level} | {at + 1} of {rooms.Count}{(area.Boss != 0 ? ", boss" : "")} | {them} | {from} | {cells} |\n");
             }
         }
@@ -97,7 +99,8 @@ public sealed class DungeonRoomsPageTests
             # Wakfu: the rooms of the dungeons
 
             Every room of every dungeon, who waits in it in this server, and where that comes from. In the game each room has the same group in every run, and the same
-            cells to start from; the client does not say which. What nobody has told yet is **drawn by us**, once for each room, and stays so until somebody tells the real one.
+            cells to start from; the client does not say which. Those that come from the wiki are of wakfu.wiki.gg: who is there, from its pages; the cells, read one by one from
+            its pictures of the tactical view. What nobody has told yet is **drawn by us**, once for each room, and stays so until somebody tells the real one.
 
             **{dungeons.All.Count(each => dungeons.AreasOf(each.World).Count > 0)} dungeons, {sources.Count} rooms.** Who is there: **{sources.Count - drawnWho} known**, {drawnWho} still drawn by us.
             The cells of each side: **{sources.Count - drawnCells} known**, {drawnCells} still drawn by us.

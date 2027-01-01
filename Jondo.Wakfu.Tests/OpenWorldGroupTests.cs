@@ -77,10 +77,11 @@ public sealed class OpenWorldGroupTests
         IReadOnlyDictionary<int, Monster> kinds = Monster.All(folder);
         var dungeons = new Dungeons(folder, maps, kinds, Content);
         var territories = new Territories(folder, maps, kinds, dungeons);
+        const int reincarnated = 4744;                                   // the six with Chaferfu: the client has them as archmonsters, and nobody calls them
         foreach (MonsterArea area in dungeons.All.SelectMany(dungeon => dungeons.AreasOf(dungeon.World)))
         {
             Assert.DoesNotContain(area.Monsters, _called.Contains);
-            Assert.DoesNotContain(area.Monsters, kind => kinds[kind].Rank is MonsterRank.Archmonster or MonsterRank.Intervention);
+            Assert.DoesNotContain(area.Monsters, kind => kind != reincarnated && kinds[kind].Rank is MonsterRank.Archmonster or MonsterRank.Intervention);
         }
 
         Assert.DoesNotContain(2018, dungeons.AreasOf(1451).SelectMany(area => area.Monsters));   // the old boss beside the new one

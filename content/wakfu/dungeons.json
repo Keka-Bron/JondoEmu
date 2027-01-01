@@ -222,7 +222,8 @@
     { "world": 1459, "rooms": [[39, 2, 1, 41], [39, 1, 41, 41, 3, 3], [5791, 1, 41, 41, 3, 3]] },
     { "world": 1460, "rooms": [[88, 90, 87, 271, 272], [272, 272, 87, 88, 271, 90], [5792, 272, 272, 87, 88, 271, 90]] }
   ],
-  // The Sureberry Fields: seven in each room, never the same ones; the boss has seven with it.
+  // The Sureberry Fields: seven in each room, and the boss has seven with it. A player says that they are always the same; nobody which there are more of, so that is drawn
+  // once for each room, as in the others. Its archmonster, Dandel, only comes when it is called (callings.json).
   "drawn": [
     { "world": 910, "rooms": [[94, 95, 135, 1274, 1275], [94, 95, 135, 1274, 1275, 4544], [94, 95, 135, 1274, 1275, 4544]], "size": 7 }
   ],

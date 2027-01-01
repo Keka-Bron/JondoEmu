@@ -81,6 +81,7 @@ public sealed partial class Fight
         (Id, Arena, _clock, _ended, Middle) = (id, arena, clock, ended, attackers[0].Place);
         _started = clock.GetTimestamp();
         Cell first = Where(attackers[0], null), second = Where(defenders[0], first);
+        _own = startsInPlace || puzzle is not null ? [] : placement?.Own ?? [];
         if (startsInPlace)
         {
             TakeOwn(attackers, 0);
@@ -122,6 +123,9 @@ public sealed partial class Fight
 
     /// <summary>Who always stands in the same cell of those drawn for its side, and the number by which that one is drawn too.</summary>
     private readonly (int Breed, IReadOnlyList<Cell> Cells, int Lot)? _itsOwn;
+
+    /// <summary>The cells where only some kind of monster begins, as told for the room.</summary>
+    private readonly IReadOnlyList<(int Kind, int X, int Y)> _own;
 
     /// <summary>Whoever a stone has brought takes the cell told for it; if somebody had it, they change places.</summary>
     private void PlaceGuest(int breed, (int X, int Y) cell)
@@ -317,7 +321,14 @@ public sealed partial class Fight
     /// <summary>Puts somebody on the nearest cell of its side with room for it, or on any when they were drawn; a big one makes a place of its own.</summary>
     private void Take(Fighter fighter, Cell middle, bool authored)
     {
-        Cell[] order = [.. Arena.Nearest(middle)];
+        if (fighter is { Team: 1, Radius: 0, Who.Kind: ActorKind.Monster }
+            && _own.Where(each => each.Kind == fighter.Who.Breed).Select(each => Arena.At(each.X, each.Y)).OfType<Cell>().FirstOrDefault(cell => StandingAt(cell) is null) is { } own && Arena.SideOf(own) == 1)
+        {
+            fighter.Cell = own;
+            return;
+        }
+
+        Cell[] order = [.. Arena.Nearest(middle).Where(cell => !Arena.IsApart(cell) && !_own.Any(each => (each.X, each.Y) == (cell.X, cell.Y)))];
         if (_drawn)
             _lots.Shuffle(order);
         if (_itsOwn is var (breed, cells, lot) && fighter.Team == 1 && fighter.Who.Breed == breed)

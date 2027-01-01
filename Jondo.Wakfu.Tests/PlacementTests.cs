@@ -49,16 +49,11 @@ public sealed class PlacementTests
         foreach (var area in areas)
         {
             var arena = Assert.IsType<Arena>(dungeons.FieldOf(area));
-            int needed = area.Monsters.Count;
-            for (int seed = 0; seed < 32; seed++)
-            {
-                Assert.True(arena.Share(arena.Start, arena.All.Last(), 8, needed, new Random(seed)));
-                var starts = arena.All.Where(c => arena.SideOf(c) != null).ToArray();
-                Assert.Equal(8, starts.Count(c => arena.SideOf(c) == 0));
-                Assert.Equal(8, starts.Count(c => arena.SideOf(c) == 1));
-                Assert.DoesNotContain(starts, arena.IsEdge);
-                Assert.DoesNotContain(starts, c => (c.X, c.Y) is (-38, -50) or (-35, -48));
-            }
+            Assert.NotNull(arena.Share(area.Placement!));
+            var starts = arena.All.Where(c => arena.SideOf(c) != null).ToArray();
+            Assert.Equal((area.Placement!.Players.Count, area.Placement.Monsters.Count), (starts.Count(c => arena.SideOf(c) == 0), starts.Count(c => arena.SideOf(c) == 1)));
+            Assert.DoesNotContain(starts, arena.IsEdge);
+            Assert.DoesNotContain(starts, c => (c.X, c.Y) is (-38, -50) or (-35, -48));
         }
     }
 
@@ -157,6 +152,106 @@ public sealed class PlacementTests
         }
     }
 
+    /// <summary>Each ground that is told cell by cell is that of its room and is had whole, however long, with what no step gets to; and there each one stands in a cell of its side, the boss in its own.</summary>
+    [Fact]
+    public void Every_ground_told_is_had_whole()
+    {
+        if (MapTests.Client is not { } folder) return;
+        var dungeons = Load(folder);
+        var kinds = Monster.All(folder);
+        var challengers = Challengers.From(folder);
+        List<string> wrong = [];
+        foreach (var ((world, room), told) in ToldRoom.Load(new WakfuSettings().ContentFolder).Where(each => each.Value.Cells is not null).OrderBy(each => each.Key))
+        {
+            void Check(bool right, string what) { if (!right) wrong.Add($"world {world}, room {room}: {what}"); }
+            MonsterArea area = dungeons.AreasOf(world)[room - 1];
+            if (area.Placement is not { Ground: { } ground } placement)
+            {
+                Check(false, "its cells are not those told");
+                continue;
+            }
+
+            Arena arena = dungeons.FieldOf(area, (x, y) => dungeons.PlanOf(world)!.GatesAt(x, y).Any())!;        // with all its doors shut
+            (int X, int Y)[] has = [.. arena.All.Select(cell => (cell.X, cell.Y))];
+            Check(ground.SetEquals(has), $"lacks {string.Join(" ", ground.Except(has))}, has {string.Join(" ", has.Except(ground))}");
+            Challenger[] monsters = [.. area.Monsters.Select((kind, at) => challengers.Of(new WorldMonster(-1 - at, kinds[kind], 25, placement.Start)))];
+            var fight = new Fight(1, arena, [.. Enumerable.Range(1, 6).Select(id => new Challenger(id, ActorKind.Player, 8, 25, placement.Start) { Health = 100 })], monsters, new HandClock(), _ => Task.CompletedTask, placement: placement);
+            Check(fight.Fighters.SelectMany(each => each.Body(each.Cell)).GroupBy(cell => cell).All(same => same.Count() == 1), "two in a cell");
+            Check(fight.Fighters.All(each => !arena.IsApart(each.Cell) || placement.Own.Contains((each.Who.Breed, each.Cell.X, each.Cell.Y))), "somebody begins where no step gets to");
+            bool enough = placement.Monsters.Count(cell => !arena.IsApart(arena.At(cell.X, cell.Y)!.Value)) >= monsters.Length;
+            foreach (Fighter each in fight.Fighters.Where(each => enough || each.Team == 0))
+                Check((each.Team == 0 ? placement.Players : placement.Monsters).Contains((each.Cell.X, each.Cell.Y)), $"{each.Who.Breed} of side {each.Team} in {each.Cell.X},{each.Cell.Y}");
+            if (area.Boss != 0 && told.Cells!.IsTold)
+                Check(fight.Fighters.Single(each => each.Who.Breed == area.Boss && each.Team == 1).Cell is var its && (its.X, its.Y) == told.Cells.Monsters[0], "the boss is not in its cell");
+        }
+
+        Assert.True(wrong.Count == 0, string.Join(Environment.NewLine, wrong));
+    }
+
+    /// <summary>A ground that is told goes as far as it is told, over the 19 cells that any other has each way; what is not told of it is out of it.</summary>
+    [Fact]
+    public void A_told_ground_is_as_long_as_it_is_told()
+    {
+        if (MapTests.Client is not { } folder) return;
+        var dungeons = Load(folder);
+        foreach (var (world, room, width, height) in new[] { (495L, 1, 11, 26), (165L, 3, 13, 24), (1266L, 1, 14, 14) })
+        {
+            MonsterArea area = dungeons.AreasOf(world)[room - 1];
+            FightGround ground = dungeons.FieldOf(area)!.Describe([]);
+            Assert.Equal((width, height), (ground.Width, ground.Height));
+            Assert.Equal(area.Placement!.Ground!.Count, ground.Cells.Count(cell => cell != FightGround.Outside));
+        }
+    }
+
+    /// <summary>
+    /// In the second room of Wagnar's Castle four cells stand apart: the Beefy Borbats begin there, and nobody else, as the area 317 that lies on each slays whoever is not
+    /// one (effect 64881). From there they spit, and when the last Ghourmand is gone they fly down.
+    /// </summary>
+    [Fact]
+    public void The_Beefy_Borbats_begin_on_their_perches_and_come_down_in_the_end()
+    {
+        const int borbat = 1825, ghourmand = 1828, perch = 317;
+        if (MapTests.Client is not { } folder) return;
+        var dungeons = Load(folder);
+        var kinds = Monster.All(folder);
+        var spells = new FightSpells(new SpellBook(folder), kinds);
+        MonsterArea area = dungeons.AreasOf(330)[1];
+        (int X, int Y)[] perches = [(74, -83), (78, -83), (86, -95), (86, -91)];
+        Assert.Equal(perches.Order(), dungeons.FieldOf(area)!.All.Where(cell => dungeons.FieldOf(area)!.IsApart(cell)).Select(cell => (cell.X, cell.Y)).Order());
+        Assert.Equal(perches.Select(cell => (perch, cell.X, cell.Y)).Order(), area.Laid.Order());
+        for (int time = 0; time < 10; time++)
+        {
+            var fight = new Fight(1, dungeons.FieldOf(area)!, [.. Enumerable.Range(1, 6).Select(id => new Challenger(id, ActorKind.Player, 8, 85, area.Placement!.Start) { Health = 50_000 })],
+                [.. area.Monsters.Select((kind, at) => spells.Of(kinds[kind], 85, -1 - at, area.Placement!.Start))], new HandClock(), _ => Task.CompletedTask, placement: area.Placement)
+                { Laid = [.. area.Laid.Select(thing => (spells.Ground(thing.Area)!, thing.X, thing.Y))], Lots = new Random(time) };
+            Fighter[] all = [.. fight.Fighters], borbats = [.. all.Where(each => each.Who.Breed == borbat)];
+            Assert.Equal(14, all.Select(each => each.Cell).Distinct().Count());
+            Assert.Equal(perches.Order(), borbats.Select(each => (each.Cell.X, each.Cell.Y)).Order());
+            Assert.All(all.Except(borbats), each => Assert.False(fight.Arena.IsApart(each.Cell)));
+            fight.LayWhatWasThere();
+            Assert.All(all, each => Assert.True(each.Alive));
+
+            void Turn(Fighter who)
+            {
+                who.StartTurn();
+                fight.Raise(FightEvent.TurnStart, who);
+                MonsterMind.Play(fight, who);
+                who.Rest();
+            }
+
+            int before = all.Where(each => each.Team == 0).Sum(each => each.Health);
+            foreach (Fighter each in borbats)
+                Turn(each);
+            Assert.Equal(perches.Order(), borbats.Select(each => (each.Cell.X, each.Cell.Y)).Order());       // nobody comes down while there is a Ghourmand
+            Assert.True(all.Where(each => each.Team == 0).Sum(each => each.Health) < before, "nobody has been spat at");
+            foreach (Fighter gone in all.Where(each => each.Who.Breed == ghourmand))
+                gone.Fall();
+            foreach (Fighter each in borbats)
+                Turn(each);
+            Assert.All(borbats, each => Assert.True(each.Alive && !fight.Arena.IsApart(each.Cell), $"{each.Cell.X},{each.Cell.Y}"));
+        }
+    }
+
     /// <summary>The Shin Larva takes nine cells: it is where the game has it, and none of those with it is under it.</summary>
     [Fact]
     public void The_Shin_Larva_stands_in_its_place_and_nobody_under_it()
@@ -214,8 +309,8 @@ public sealed class PlacementTests
             var placement = Assert.IsType<Placement>(area.Placement);
             var field = Assert.IsType<Arena>(dungeons.FieldOf(area, (_, _) => false));
             Assert.NotNull(field.Share(placement));
-            Assert.DoesNotContain(field.All, c => plan.GatesAt(c.X, c.Y).Any());
-            Assert.All(field.All, c => Assert.Equal(placement.Room, plan.RoomOf(new Place(311, c.X, c.Y, c.Altitude))));
+            Assert.DoesNotContain(field.All, c => plan.GatesAt(c.X, c.Y).Any() && placement.Ground?.Contains((c.X, c.Y)) != true);     // under a door, only what the game itself has
+            Assert.All(field.All.Where(c => !plan.GatesAt(c.X, c.Y).Any()), c => Assert.Equal(placement.Room, plan.RoomOf(new Place(311, c.X, c.Y, c.Altitude))));
             Assert.True(field.All.Count(c => field.SideOf(c) == 0 && !field.IsEdge(c)) >= 6);
         }
     }
