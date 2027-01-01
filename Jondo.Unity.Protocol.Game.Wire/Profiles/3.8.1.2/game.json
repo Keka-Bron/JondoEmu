@@ -4,101 +4,6 @@
   "className": "GameBindings",
   "conversionException": "GameConversionException",
   "messages": {
-    "hnq": {
-      "name": "PvpEnableSetRequest",
-      "kind": "request",
-      "fields": {
-        "fpjr": "Enable"
-      }
-    },
-    "jdh": {
-      "name": "GuildRecruitmentUpdateRequest",
-      "kind": "request",
-      "fields": {
-        "fvjp": "Recruitment"
-      }
-    },
-    "jfo": {
-      "name": "GuildActivityTierSelectRequest",
-      "kind": "request",
-      "fields": {
-        "fvqt": "TierId",
-        "fvqu": "Preferences"
-      }
-    },
-    "jhk": {
-      "name": "GuildMissionPreferences",
-      "fields": {
-        "fvxh": "SuperCategoryIds",
-        "fvxi": "Ranks"
-      }
-    },
-    "jij": {
-      "name": "GuildJoinAutomaticallyRequest",
-      "kind": "request",
-      "fields": {
-        "fwbh": "GuildId"
-      }
-    },
-    "jii": {
-      "name": "GuildInvitedEvent",
-      "kind": "event",
-      "fields": {
-        "fwbc": "GuildInformation",
-        "fwbd": "RecruiterName"
-      }
-    },
-    "jjg": {
-      "name": "GuildInvitationAnswerRequest",
-      "kind": "request",
-      "fields": {
-        "fwfa": "Accepted"
-      }
-    },
-    "jmf": {
-      "name": "GuildContributionRequest",
-      "kind": "request",
-      "fields": {
-        "fwpe": "ContributionCount"
-      }
-    },
-    "kgi": {
-      "name": "ExchangeNpcTradeStartedEvent",
-      "kind": "event",
-      "fields": {
-        "fzys": "NpcId"
-      }
-    },
-    "kiq": {
-      "name": "EmotePlayRequest",
-      "kind": "request",
-      "fields": {
-        "gaic": "EmoteId",
-        "gaid": "Automatic"
-      }
-    },
-    "kpp": {
-      "name": "FriendAddRequest",
-      "kind": "request",
-      "fields": {
-        "gbec": "Target"
-      }
-    },
-    "kvk": {
-      "name": "CharacterRestrictionsEvent",
-      "kind": "event",
-      "fields": {
-        "gcbd": "CharacterId",
-        "gcbe": "Restrictions"
-      }
-    },
-    "maw": {
-      "name": "AlterationAddedEvent",
-      "kind": "event",
-      "fields": {
-        "ggze": "Alteration"
-      }
-    },
     "inc": {
       "name": "PartyFollowStatusUpdateEvent",
       "kind": "event",
@@ -5446,6 +5351,7 @@
       "oneofs": {
         "gfmk": {
           "member": "ComplementCase",
+          "noneType": "CharacterLookComplementCaseNone",
           "cases": {
             "gfmj": {
               "type": "CharacterLookComplementCaseBaseInformation",
@@ -9291,8 +9197,8 @@
     "lhs": {
       "name": "SocialFight",
       "fields": {
-        "gdsl": "Attackers",
-        "gdsi": "Defenders",
+        "gdsl": "Defenders",
+        "gdsi": "Attackers",
         "gdsj": "Phase",
         "gdsk": "SocialFightInfo"
       },
@@ -11109,7 +11015,10 @@
       "name": "ExchangeRecycleStartedEvent",
       "fields": {
         "fzyk": "PercentToPlayer",
-        "fzym": "PercentToAlliance"
+        "fzym": "PercentToAlliance",
+        "fzyo": "Items",
+        "fzyn": "AdjacentSubareasPossessed",
+        "fzyl": "AdjacentSubareasNotPossessed"
       },
       "kind": "event"
     },
@@ -11278,7 +11187,9 @@
     },
     "mfq": {
       "name": "AllianceNuggetsDistributionRequest",
-      "fields": {},
+      "fields": {
+        "ghua": "Beneficiaries"
+      },
       "kind": "request"
     },
     "mfr": {
@@ -13062,6 +12973,131 @@
         "gfep": "Tag"
       }
     },
+    "jik": {
+      "name": "GuildBulletinSetRequest",
+      "kind": "request",
+      "fields": {
+        "fwbl": "Content"
+      }
+    },
+    "koz": {
+      "name": "FriendDeletionResultEvent",
+      "kind": "event",
+      "fields": {
+        "gbbx": "Success",
+        "gbby": "AccountTag"
+      }
+    },
+    "jjy": {
+      "name": "GuildBulletinEvent",
+      "kind": "event",
+      "fields": {
+        "fwhh": "BulletinInfo"
+      }
+    },
+    "jmc": {
+      "name": "GuildContributionResultEvent",
+      "kind": "event",
+      "fields": {
+        "fwoo": "Kamas",
+        "fwol": "ContributionLeft"
+      }
+    },
+    "hnq": {
+      "name": "PvpEnableSetRequest",
+      "kind": "request",
+      "fields": {
+        "fpjr": "Enable"
+      }
+    },
+    "jdh": {
+      "name": "GuildRecruitmentUpdateRequest",
+      "kind": "request",
+      "fields": {
+        "fvjp": "Recruitment"
+      }
+    },
+    "jfo": {
+      "name": "GuildActivityTierSelectRequest",
+      "kind": "request",
+      "fields": {
+        "fvqt": "TierId",
+        "fvqu": "Preferences"
+      }
+    },
+    "jhk": {
+      "name": "GuildMissionPreferences",
+      "fields": {
+        "fvxh": "SuperCategoryIds",
+        "fvxi": "Ranks"
+      }
+    },
+    "jij": {
+      "name": "GuildJoinAutomaticallyRequest",
+      "kind": "request",
+      "fields": {
+        "fwbh": "GuildId"
+      }
+    },
+    "jii": {
+      "name": "GuildInvitedEvent",
+      "kind": "event",
+      "fields": {
+        "fwbc": "GuildInformation",
+        "fwbd": "RecruiterName"
+      }
+    },
+    "jjg": {
+      "name": "GuildInvitationAnswerRequest",
+      "kind": "request",
+      "fields": {
+        "fwfa": "Accepted"
+      }
+    },
+    "jmf": {
+      "name": "GuildContributionRequest",
+      "kind": "request",
+      "fields": {
+        "fwpe": "ContributionCount"
+      }
+    },
+    "kgi": {
+      "name": "ExchangeNpcTradeStartedEvent",
+      "kind": "event",
+      "fields": {
+        "fzys": "NpcId"
+      }
+    },
+    "kiq": {
+      "name": "EmotePlayRequest",
+      "kind": "request",
+      "fields": {
+        "gaic": "EmoteId",
+        "gaid": "Automatic"
+      }
+    },
+    "kpp": {
+      "name": "FriendAddRequest",
+      "kind": "request",
+      "fields": {
+        "gbec": "Target"
+      }
+    },
+    "kvk": {
+      "name": "CharacterRestrictionsEvent",
+      "kind": "event",
+      "fields": {
+        "gcbd": "CharacterId",
+        "gcbe": "Restrictions"
+      }
+    },
+    "maw": {
+      "name": "AlterationAddedEvent",
+      "kind": "event",
+      "fields": {
+        "ggze": "Alteration"
+      }
+    },
     "hop": {
       "name": "SetMoodEvent",
       "kind": "event",
@@ -13260,14 +13296,6 @@
       "fields": {
         "gbbe": "AccountTag",
         "gbbd": "AccountId"
-      }
-    },
-    "koz": {
-      "name": "FriendDeletionResultEvent",
-      "kind": "event",
-      "fields": {
-        "gbbx": "Success",
-        "gbby": "AccountTag"
       }
     },
     "kpd": {
@@ -13541,7 +13569,8 @@
         "gctp": "AuraId",
         "gctk": "LookWithOutfit",
         "gctf": "Status"
-      }
+      },
+      "ignoredStableMembers": []
     },
     "las": {
       "name": "PlayerCardResponse",
@@ -14170,13 +14199,6 @@
         "fwhc": "InvitationState"
       }
     },
-    "jik": {
-      "name": "GuildBulletinSetRequest",
-      "kind": "request",
-      "fields": {
-        "fwbl": "Content"
-      }
-    },
     "jis": {
       "name": "GuildLogbookEvent",
       "kind": "event",
@@ -14224,13 +14246,6 @@
       "fields": {
         "fwge": "CanChangeEmblem",
         "fwgf": "CanChangeName"
-      }
-    },
-    "jjy": {
-      "name": "GuildBulletinEvent",
-      "kind": "event",
-      "fields": {
-        "fwhh": "BulletinInfo"
       }
     },
     "jin": {
@@ -14366,14 +14381,6 @@
       "kind": "request",
       "fields": {
         "fwkp": "BoostId"
-      }
-    },
-    "jmc": {
-      "name": "GuildContributionResultEvent",
-      "kind": "event",
-      "fields": {
-        "fwoo": "Kamas",
-        "fwol": "ContributionLeft"
       }
     },
     "jmh": {
@@ -15364,7 +15371,10 @@
     "icr": {
       "name": "RaidUnblockRequest",
       "kind": "request",
-      "fields": {}
+      "fields": {
+        "fril": "ParticipantKey",
+        "frik": "RaidUuid"
+      }
     },
     "ibe": {
       "name": "RunningRaidLeaveResponse",
@@ -15394,6 +15404,607 @@
       "fields": {
         "frdq": "RaidId",
         "frdr": "GroupId"
+      }
+    },
+    "hkq": {
+      "name": "TaxCollectorAddedEvent",
+      "kind": "event",
+      "fields": {
+        "foxx": "TaxCollector"
+      }
+    },
+    "hlg": {
+      "name": "TaxCollectorHarvestedEvent",
+      "kind": "event",
+      "fields": {
+        "fpam": "HarvesterName",
+        "fpal": "TaxCollectorUid",
+        "fpap": "HarvesterId"
+      }
+    },
+    "hld": {
+      "name": "TaxCollectorOrderedSpellRemoveRequest",
+      "kind": "request",
+      "fields": {
+        "fozv": "TaxCollectorUid",
+        "fozw": "SlotId"
+      }
+    },
+    "hlq": {
+      "name": "TaxCollectorPresetsUpdatesListenStartRequest",
+      "kind": "request",
+      "fields": {}
+    },
+    "hll": {
+      "name": "TaxCollectorUpdatesListeningConfirmationEvent",
+      "kind": "event",
+      "fields": {
+        "fpbt": "Information"
+      }
+    },
+    "hla": {
+      "name": "TaxCollectorOrderedSpellMoveRequest",
+      "kind": "request",
+      "fields": {
+        "fozk": "ToSlotId",
+        "fozi": "TaxCollectorUid",
+        "fozj": "FromSlotId"
+      }
+    },
+    "hko": {
+      "name": "TaxCollectorEquipmentUpdateEvent",
+      "kind": "event",
+      "fields": {
+        "foxl": "Added",
+        "foxn": "Object",
+        "foxk": "TaxCollectorUid",
+        "foxm": "Characteristics"
+      }
+    },
+    "hlw": {
+      "name": "TaxCollectorOrderedSpellUpdatedEvent",
+      "kind": "event",
+      "fields": {
+        "fpdl": "Spells",
+        "fpdk": "TaxCollectorUid"
+      }
+    },
+    "hlo": {
+      "name": "TaxCollectorPresetsUpdatesListenStopRequest",
+      "kind": "request",
+      "fields": {}
+    },
+    "hlf": {
+      "name": "TaxCollectorPresetSpellAddRequest",
+      "kind": "request",
+      "fields": {
+        "fpaf": "Spell",
+        "fpah": "PresetUid"
+      }
+    },
+    "hlm": {
+      "name": "TaxCollectorUpdatesListenStartRequest",
+      "kind": "request",
+      "fields": {
+        "fpbx": "TaxCollectorUid"
+      }
+    },
+    "hlh": {
+      "name": "TaxCollectorPresetSpellMoveRequest",
+      "kind": "request",
+      "fields": {
+        "fpau": "FromSlotId",
+        "fpat": "PresetUid",
+        "fpav": "ToSlotId"
+      }
+    },
+    "hkw": {
+      "name": "TaxCollectorErrorEvent",
+      "kind": "event",
+      "fields": {
+        "foyu": "Reason"
+      }
+    },
+    "hkn": {
+      "name": "TaxCollectorPresetsEvent",
+      "kind": "event",
+      "fields": {
+        "foxf": "Presets"
+      }
+    },
+    "hkr": {
+      "name": "TaxCollectorRemovedEvent",
+      "kind": "event",
+      "fields": {
+        "foyc": "TaxCollectorUid"
+      }
+    },
+    "hle": {
+      "name": "TaxCollectorOrderedSpellAddRequest",
+      "kind": "request",
+      "fields": {
+        "fpaa": "TaxCollectorUid",
+        "fpab": "AddedSpell"
+      }
+    },
+    "hkt": {
+      "name": "TaxCollectorPresetSpellUpdatedEvent",
+      "kind": "event",
+      "fields": {
+        "foyp": "PresetUid",
+        "foyq": "Spells"
+      }
+    },
+    "hlu": {
+      "name": "TaxCollectorPresetSpellRemoveRequest",
+      "kind": "request",
+      "fields": {
+        "fpdd": "SlotId",
+        "fpdb": "PresetUid"
+      }
+    },
+    "igc": {
+      "name": "PrismExchangeRequest",
+      "kind": "request",
+      "fields": {}
+    },
+    "ipd": {
+      "name": "TaxCollectorDialogQuestionEvent",
+      "kind": "event",
+      "fields": {
+        "ftdh": "LootedPods",
+        "ftdg": "MaxPods",
+        "ftdj": "AllianceInformation",
+        "ftdk": "TaxCollectorsCount",
+        "ftdi": "Prospecting",
+        "ftdd": "PossibleAttack",
+        "ftdf": "LootedItemsValue"
+      }
+    },
+    "ipm": {
+      "name": "PrismDialogQuestionEvent",
+      "kind": "event",
+      "fields": {}
+    },
+    "kgy": {
+      "name": "ExchangeTaxCollectorGetEvent",
+      "kind": "event",
+      "fields": {
+        "gabn": "Coordinates",
+        "gabl": "CallerName",
+        "gabk": "CollectorName",
+        "gabp": "UserName",
+        "gabm": "Objects",
+        "gabq": "CallerId",
+        "gabr": "Pods",
+        "gabo": "Look"
+      }
+    },
+    "kih": {
+      "name": "ExchangeTaxCollectorEquipmentStartedEvent",
+      "kind": "event",
+      "fields": {
+        "gagn": "TaxCollectorInformation"
+      }
+    },
+    "kfs": {
+      "name": "ExchangeTaxCollectorEquipmentRequest",
+      "kind": "request",
+      "fields": {
+        "fzwe": "TaxCollectorUid"
+      }
+    },
+    "kgm": {
+      "name": "RecycleResultEvent",
+      "kind": "event",
+      "fields": {
+        "fzza": "AllianceNuggets",
+        "fzzc": "PlayerNuggets"
+      }
+    },
+    "kvq": {
+      "name": "FreeSoulRequest",
+      "kind": "request",
+      "fields": {}
+    },
+    "lhq": {
+      "name": "TaxCollectorPreset",
+      "fields": {
+        "gdrw": "Characteristics",
+        "gdrx": "Spells",
+        "gdry": "PresetUid"
+      }
+    },
+    "lha": {
+      "name": "ObjectGidWithQuantity",
+      "fields": {
+        "gdok": "ObjectGid",
+        "gdol": "Quantity"
+      }
+    },
+    "mbi": {
+      "name": "AllianceRecruitmentUpdateRequest",
+      "kind": "request",
+      "fields": {
+        "ghay": "Recruitment"
+      }
+    },
+    "mbt": {
+      "name": "AllianceApplicationListenRequest",
+      "kind": "request",
+      "fields": {
+        "ghdd": "State"
+      }
+    },
+    "mbr": {
+      "name": "AllianceRecruitmentAutomaticJoinRequest",
+      "kind": "request",
+      "fields": {
+        "ghct": "AllianceUid"
+      }
+    },
+    "mbz": {
+      "name": "AllianceApplicationReceivedEvent",
+      "kind": "event",
+      "fields": {
+        "ghee": "PlayerId",
+        "ghef": "PlayerName"
+      }
+    },
+    "mbd": {
+      "name": "AllianceApplicationUpdateRequest",
+      "kind": "request",
+      "fields": {
+        "ghaa": "Text",
+        "ghac": "AllianceUid"
+      }
+    },
+    "mbh": {
+      "name": "AllianceApplicationAnswerRequest",
+      "kind": "request",
+      "fields": {
+        "ghau": "Accepted",
+        "ghat": "PlayerId"
+      }
+    },
+    "mbe": {
+      "name": "AllianceApplicationNoInformationEvent",
+      "kind": "event",
+      "fields": {}
+    },
+    "mbu": {
+      "name": "AllianceApplicationListRequest",
+      "kind": "request",
+      "fields": {
+        "ghdh": "Offset",
+        "ghdj": "Count"
+      }
+    },
+    "mby": {
+      "name": "AllianceApplicationSubmitRequest",
+      "kind": "request",
+      "fields": {
+        "ghdy": "AllianceUid",
+        "ghdz": "Text"
+      }
+    },
+    "mbs": {
+      "name": "AllianceApplicationResponseEvent",
+      "kind": "event",
+      "fields": {
+        "ghcy": "AllianceInformation",
+        "ghcx": "Accepted"
+      }
+    },
+    "maz": {
+      "name": "AllianceRecruitmentInformationEvent",
+      "kind": "event",
+      "fields": {
+        "ggzl": "Recruitment"
+      }
+    },
+    "mbg": {
+      "name": "AllianceRecruitmentInformationRequest",
+      "kind": "request",
+      "fields": {}
+    },
+    "mbn": {
+      "name": "AllianceApplicationDeletionRequest",
+      "kind": "request",
+      "fields": {}
+    },
+    "mbv": {
+      "name": "AllianceApplicationDeletedEvent",
+      "kind": "event",
+      "fields": {
+        "ghdn": "Success"
+      }
+    },
+    "mbf": {
+      "name": "AllianceApplicationListEvent",
+      "kind": "event",
+      "fields": {
+        "ghak": "Total",
+        "gham": "Applies",
+        "ghal": "Count",
+        "ghaj": "Offset"
+      }
+    },
+    "mbj": {
+      "name": "AllianceApplicationRequest",
+      "kind": "request",
+      "fields": {}
+    },
+    "mba": {
+      "name": "AllianceApplicationModifiedEvent",
+      "kind": "event",
+      "fields": {
+        "ggzs": "State",
+        "ggzr": "Apply",
+        "ggzq": "PlayerId"
+      }
+    },
+    "mce": {
+      "name": "AllianceRankUpdateRequest",
+      "kind": "request",
+      "fields": {
+        "ghfa": "Rank"
+      }
+    },
+    "mcg": {
+      "name": "AllianceRanksRequest",
+      "kind": "request",
+      "fields": {}
+    },
+    "mcd": {
+      "name": "AllianceRankCreationRequest",
+      "kind": "request",
+      "fields": {
+        "ghew": "GfxId",
+        "gheu": "Name",
+        "ghev": "ParentRankId"
+      }
+    },
+    "mci": {
+      "name": "AllianceRankDeletionRequest",
+      "kind": "request",
+      "fields": {
+        "ghfv": "ReplacementRankId",
+        "ghfu": "RankId"
+      }
+    },
+    "mcf": {
+      "name": "AllianceRightsUpdateRequest",
+      "kind": "request",
+      "fields": {
+        "ghfg": "Rights",
+        "ghff": "RankId"
+      }
+    },
+    "mcc": {
+      "name": "AllianceRankUpdateAllRequest",
+      "kind": "request",
+      "fields": {
+        "gheq": "Ranks"
+      }
+    },
+    "mch": {
+      "name": "AllianceRankChangeRequest",
+      "kind": "request",
+      "fields": {
+        "ghfp": "RankId",
+        "ghfq": "MemberId"
+      }
+    },
+    "mck": {
+      "name": "AllianceInvitationStateRecruiterEvent",
+      "kind": "event",
+      "fields": {
+        "ghgb": "RecruitedName",
+        "ghga": "InvitationState"
+      }
+    },
+    "mct": {
+      "name": "AllianceInvitationRequest",
+      "kind": "request",
+      "fields": {
+        "ghhn": "CharacterId"
+      }
+    },
+    "mcu": {
+      "name": "AllianceInvitedEvent",
+      "kind": "event",
+      "fields": {
+        "ghht": "RecruiterName",
+        "ghhu": "AllianceInformation"
+      }
+    },
+    "mde": {
+      "name": "AllianceLeftEvent",
+      "kind": "event",
+      "fields": {}
+    },
+    "mcn": {
+      "name": "AllianceInvitationAnswerRequest",
+      "kind": "request",
+      "fields": {
+        "ghgr": "Accepted"
+      }
+    },
+    "mcm": {
+      "name": "AllianceMemberLeavingEvent",
+      "kind": "event",
+      "fields": {
+        "ghgn": "MemberId"
+      }
+    },
+    "mda": {
+      "name": "AllianceJoinedEvent",
+      "kind": "event",
+      "fields": {
+        "ghip": "RankId",
+        "ghio": "AllianceInformation"
+      }
+    },
+    "mdd": {
+      "name": "AllianceInvitationStateRecruitedEvent",
+      "kind": "event",
+      "fields": {
+        "ghjj": "InvitationState"
+      }
+    },
+    "mcq": {
+      "name": "AllianceKickRequest",
+      "kind": "request",
+      "fields": {
+        "ghgv": "KickedId"
+      }
+    },
+    "mdh": {
+      "name": "AllianceModificationStartedEvent",
+      "kind": "event",
+      "fields": {
+        "ghjx": "CanChangeEmblem",
+        "ghjy": "CanChangeName"
+      }
+    },
+    "mdu": {
+      "name": "AllianceInsiderInformationRequest",
+      "kind": "request",
+      "fields": {}
+    },
+    "med": {
+      "name": "AllianceNameAndTagModificationValidRequest",
+      "kind": "request",
+      "fields": {
+        "ghob": "AllianceName",
+        "ghoa": "AllianceTag"
+      }
+    },
+    "mdz": {
+      "name": "AllianceFactsRequest",
+      "kind": "request",
+      "fields": {
+        "ghne": "AllianceUuid"
+      }
+    },
+    "mdx": {
+      "name": "AllianceFactsEvent",
+      "kind": "event",
+      "fields": {
+        "ghmq": "Members",
+        "ghmr": "ControlledSubareaIds",
+        "ghms": "LeaderId",
+        "ghmt": "AllianceInformation"
+      }
+    },
+    "mee": {
+      "name": "AllianceModificationResultEvent",
+      "kind": "event",
+      "fields": {
+        "ghof": "Result"
+      }
+    },
+    "mdm": {
+      "name": "AllianceMotdSetErrorEvent",
+      "kind": "event",
+      "fields": {
+        "ghkt": "Error"
+      }
+    },
+    "mdw": {
+      "name": "AllianceBulletinSetErrorEvent",
+      "kind": "event",
+      "fields": {
+        "ghmk": "Error"
+      }
+    },
+    "mec": {
+      "name": "AllianceMotdSetRequest",
+      "kind": "request",
+      "fields": {
+        "ghnv": "Content"
+      }
+    },
+    "mdr": {
+      "name": "AllianceSummaryEvent",
+      "kind": "event",
+      "fields": {
+        "ghlo": "Offset",
+        "ghln": "Alliances",
+        "ghlp": "Total",
+        "ghlq": "Count"
+      }
+    },
+    "mdt": {
+      "name": "AllianceModificationValidRequest",
+      "kind": "request",
+      "fields": {
+        "ghlz": "AllianceEmblem",
+        "ghlx": "AllianceTag",
+        "ghly": "AllianceName"
+      }
+    },
+    "mdg": {
+      "name": "AllianceEmblemModificationValidRequest",
+      "kind": "request",
+      "fields": {
+        "ghjt": "AllianceEmblem"
+      }
+    },
+    "meh": {
+      "name": "AllianceMemberStopWarningOnConnectionRequest",
+      "kind": "request",
+      "fields": {}
+    },
+    "mdq": {
+      "name": "AllianceSummaryRequest",
+      "kind": "request",
+      "fields": {
+        "ghlh": "FollowingAllianceCriteria",
+        "ghlc": "CriterionFilter",
+        "ghkx": "LanguagesFilter",
+        "ghli": "SortType",
+        "ghlj": "Offset",
+        "ghlg": "SortDescending",
+        "ghlf": "TextFilter",
+        "ghld": "MaxPlayerLevelFilter",
+        "ghla": "MinPlayerLevelFilter",
+        "ghky": "Count",
+        "ghlb": "HideFullFilter",
+        "ghkz": "FilterType",
+        "ghle": "RecruitmentTypeFilter"
+      }
+    },
+    "mdk": {
+      "name": "AllianceBulletinSetRequest",
+      "kind": "request",
+      "fields": {
+        "ghkm": "Content"
+      }
+    },
+    "mds": {
+      "name": "AllianceMemberStartWarningOnConnectionRequest",
+      "kind": "request",
+      "fields": {}
+    },
+    "mff": {
+      "name": "NuggetsListenStartRequest",
+      "kind": "request",
+      "fields": {}
+    },
+    "mfb": {
+      "name": "NuggetsBeneficiary",
+      "fields": {
+        "ghrt": "CharacterId",
+        "ghrs": "NuggetsQuantity"
+      }
+    },
+    "mfm": {
+      "name": "AVAStateUpdateRequest",
+      "kind": "request",
+      "fields": {
+        "ghtj": "Enable"
       }
     },
     "lhy": {
@@ -17295,6 +17906,45 @@
         "ehnc": "TargetNotInRaid",
         "ehnd": "TargetIsAlreadyCaptain",
         "ehne": "RaidIsStarting"
+      }
+    },
+    "hku": {
+      "name": "TaxCollectorErrorReason",
+      "values": {
+        "eeci": "TaxCollectorErrorUnknown",
+        "eecj": "TaxCollectorNotFound",
+        "eeck": "TaxCollectorNotOwned",
+        "eecl": "TaxCollectorNoRights",
+        "eecm": "TaxCollectorMaxReached",
+        "eecn": "TaxCollectorAlreadyOne",
+        "eeco": "TaxCollectorCantHireYet",
+        "eecp": "TaxCollectorCantHireHere",
+        "eecq": "TaxCollectorNotEnoughKamas"
+      }
+    },
+    "ldl": {
+      "name": "SocialNoticeError",
+      "values": {
+        "faeq": "SocialNoticeUnknownError",
+        "faer": "SocialNoticeInvalidRights",
+        "faes": "SocialNoticeCooldown"
+      }
+    },
+    "mdn": {
+      "name": "DirectoryTextFilter",
+      "values": {
+        "fhez": "AllianceSearchDefaultFilter",
+        "fhfa": "AllianceSearchNameFilter",
+        "fhfb": "AllianceSearchTagFilter"
+      }
+    },
+    "mdo": {
+      "name": "AllianceSummarySort",
+      "values": {
+        "fhfc": "SortByAllianceName",
+        "fhfd": "SortByAllianceTag",
+        "fhfe": "SortByNbTerritories",
+        "fhff": "SortByAllianceNbMembers"
       }
     }
   },

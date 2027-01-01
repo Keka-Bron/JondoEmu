@@ -125,7 +125,7 @@ namespace Jondo.Unity.Tests.Combat
             public async Task ConfirmAsync()
             {
                 foreach (var pipe in new[] { PandaPipe, MatePipe })
-                    using (SessionContext.Push(pipe.Session)) await FightHandler.ConfirmAsync(pipe.ToClient);
+                    await FightHandler.ConfirmAsync(pipe.Session, Fight);
             }
 
             public async Task CastAsync(int spell, int cell)
@@ -133,7 +133,7 @@ namespace Jondo.Unity.Tests.Combat
                 var who = Fight.CurrentFighter;
                 who.CurrentAP = who.MaxAP;
                 who.Recarga.Clear();
-                using (SessionContext.Push(PipeOf(who).Session)) await FightHandler.CastAsync(PipeOf(who).ToClient, Fight, cell, spell);
+                await FightHandler.CastAsync(PipeOf(who).Session, Fight, cell, spell);
                 await Task.Delay(40);
             }
 
@@ -142,15 +142,13 @@ namespace Jondo.Unity.Tests.Combat
             {
                 var who = Fight.CurrentFighter;
                 var keys = cells.Prepend(who.CellId).Select(c => c | (7 << 12)).ToArray();
-                using (SessionContext.Push(PipeOf(who).Session))
-                    await (Task)typeof(FightHandler).GetMethod("WalkAsync", BindingFlags.NonPublic | BindingFlags.Static)!
-                        .Invoke(null, new object[] { PipeOf(who).ToClient, Fight, new MapMovementRequest(Map, keys, false) })!;
+                await FightHandler.WalkAsync(PipeOf(who).Session, Fight, new MapMovementRequest(Map, keys, false));
             }
 
             public async Task PassAsync()
             {
                 var who = Fight.CurrentFighter;
-                using (SessionContext.Push(PipeOf(who).Session)) await FightHandler.PassTurnAsync(PipeOf(who).ToClient);
+                await FightHandler.PassTurnAsync(PipeOf(who).Session, Fight);
                 await ConfirmAsync();
             }
 
@@ -247,7 +245,7 @@ namespace Jondo.Unity.Tests.Combat
             Assert.Equal(load.Id, b.Panda.Carrying);
             Assert.True(b.Panda.Buffs.TieneEstado(EffectSupport.CarryingState));
             Assert.True(load.Buffs.TieneEstado(EffectSupport.CarriedState));
-            Assert.True(SpellCriteria.Allows(b.Panda, thrower, FightHandler.CastingGradeOf(b.Panda, thrower)), "the throw is not his to cast");
+            Assert.True(SpellCriteria.Allows(b.Panda, thrower, FightHandler.CastingGradeOf(b.PandaPipe.Session, b.Panda, thrower)), "the throw is not his to cast");
             Assert.Equal(ally ? 1 : 0, Vertigos(load));
             Assert.Equal(ally, load.Buffs.TieneEstado(Vertigo));
             var news = await b.NewsAsync();

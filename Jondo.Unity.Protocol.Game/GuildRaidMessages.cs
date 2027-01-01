@@ -94,7 +94,7 @@ public enum RaidRemoveParticipantResult
 {
     Success, RequireRaid, RaidInProgress, NotCaptain, TargetNotInRaid, RaidIsStarting, UnknownError,
 }
-public sealed record RaidUnblockRequest() : GameRequest;
+public sealed record RaidUnblockRequest(string ParticipantKey, string RaidUuid) : GameRequest;
 public sealed record RaidUpdateDescriptionRequest(string Description, string RaidUuid) : GameRequest;
 public sealed record RaidMoveGroupRequest(int GroupId) : GameRequest;
 

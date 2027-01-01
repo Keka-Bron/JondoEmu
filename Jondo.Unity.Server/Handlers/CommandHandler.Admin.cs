@@ -90,9 +90,9 @@ namespace Jondo.Unity.Server.Handlers
         /// state act on it. The staff's own session runs the work directly: its turn is the one the
         /// command is being served on, and waiting for it would wait for itself.
         /// </summary>
-        private static async Task<bool> RunAsAsync(GameSession target, Func<GameSession, Task> work)
+        private static async Task<bool> RunAsAsync(GameSession actor, GameSession target, Func<GameSession, Task> work)
         {
-            if (ReferenceEquals(target, SessionContext.Current))
+            if (ReferenceEquals(target, actor))
             {
                 await work(target);
                 return true;
@@ -144,7 +144,7 @@ namespace Jondo.Unity.Server.Handlers
                 await ReplyAsync(staffSession, "admin.in_fight", name);
                 return;
             }
-            bool ran = await RunAsAsync(target, s => DispatchAsync(command, s, rest));
+            bool ran = await RunAsAsync(staffSession, target, s => DispatchAsync(command, s, rest));
             if (!ran)
             {
                 await ReplyAsync(staffSession, "admin.busy", name);
@@ -300,10 +300,10 @@ namespace Jondo.Unity.Server.Handlers
 
         private static async Task MapInfoAsync(GameSession session)
         {
-            long mapId = GameState.MapId;
-            string where = PlaceOf(session, mapId, GameState.CellId, out int x, out int y);
+            long mapId = session.MapId;
+            string where = PlaceOf(session, mapId, session.State.CellId, out int x, out int y);
             var (npcs, groups) = MapAdmin.On(mapId);
-            await ReplyAsync(session, "mapinfo.result", mapId, x, y, where, GameState.CellId, npcs.Count, groups.Count,
+            await ReplyAsync(session, "mapinfo.result", mapId, x, y, where, session.State.CellId, npcs.Count, groups.Count,
                                         SessionRegistry.OnMap(mapId).Count);
             // What ".remove" takes: the ids of what stands here.
             foreach (var npc in npcs.Take(15))
@@ -411,14 +411,14 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
 
-            long mapId = GameState.MapId;
+            long mapId = session.MapId;
             if (PlateGates.On(mapId) == null)
             {
                 await ReplyAsync(session, "gate.none");
                 return;
             }
 
-            if (!await PlateGates.ForceOpenAsync(mapId, GameState.CharacterName))
+            if (!await PlateGates.ForceOpenAsync(mapId, session.State.CharacterName))
             {
                 await ReplyAsync(session, "gate.already_open");
                 return;
@@ -458,7 +458,7 @@ namespace Jondo.Unity.Server.Handlers
 
         private static async Task GotoAsync(GameSession session, GameSession player)
         {
-            if (GameState.IsInFight)
+            if (session.State.IsInFight)
             {
                 await ReplyAsync(session, "teleport.in_fight");
                 return;
@@ -477,23 +477,23 @@ namespace Jondo.Unity.Server.Handlers
         private static async Task SummonAsync(GameSession session, GameSession player)
         {
             string name = player.State.CharacterName ?? "";
-            long map = GameState.MapId;
-            int cell = GameState.CellId;
-            string staff = GameState.CharacterName ?? "";
+            long map = session.MapId;
+            int cell = session.State.CellId;
+            string staff = session.State.CharacterName ?? "";
             if (ReferenceEquals(player, session))
             {
                 await ReplyAsync(session, "admin.self");
                 return;
             }
             if (!await OutranksAsync(session, player)) return;
-            if (player.State.IsInFight || GameState.IsInFight)
+            if (player.State.IsInFight || session.State.IsInFight)
             {
                 await ReplyAsync(session, "admin.in_fight", player.State.IsInFight ? name : staff);
                 return;
             }
 
             int landed = -1;
-            bool ran = await RunAsAsync(player, async s =>
+            bool ran = await RunAsAsync(session, player, async s =>
             {
                 landed = await TeleportHandler.ToMapAsync(s, map, cell);
                 if (landed >= 0)
@@ -534,7 +534,7 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
             await ReplyAsync(session, "jail.done", name, (int)Jail.Sentence.TotalMinutes);
-            ActivityJournal.Current.Write("admin.jailed", session.AccountId, GameState.CharacterId,
+            ActivityJournal.Current.Write("admin.jailed", session.AccountId, session.CharacterId,
                 new { prisoner = sentence!.CharacterId, name = sentence.Name, until = sentence.UntilUtc, via = "command" });
         }
 
@@ -556,7 +556,7 @@ namespace Jondo.Unity.Server.Handlers
             var refusal = await Jail.ReleaseAsync(prisoner.CharacterId, "released by a command");
             await ReplyAsync(session, refusal == Jail.Refusal.None ? "unjail.done" : JailReason(refusal), prisoner.Name);
             if (refusal == Jail.Refusal.None)
-                ActivityJournal.Current.Write("admin.released", session.AccountId, GameState.CharacterId,
+                ActivityJournal.Current.Write("admin.released", session.AccountId, session.CharacterId,
                     new { prisoner = prisoner.CharacterId, name = prisoner.Name, via = "command" });
         }
 
@@ -586,7 +586,7 @@ namespace Jondo.Unity.Server.Handlers
             // session's own way out saves the character.
             try { player.Stream?.Dispose(); } catch { }
             await ReplyAsync(session, "kick.done", name);
-            ActivityJournal.Current.Write("admin.kicked", session.AccountId, GameState.CharacterId,
+            ActivityJournal.Current.Write("admin.kicked", session.AccountId, session.CharacterId,
                 new { target = player.CharacterId, name });
         }
 
@@ -624,7 +624,7 @@ namespace Jondo.Unity.Server.Handlers
             int minutes = (int)Math.Ceiling(time.TotalMinutes);
             await ReplyAsync(player, "mute.notice", minutes);
             await ReplyAsync(session, "mute.done", player.State.CharacterName, minutes);
-            ActivityJournal.Current.Write("admin.muted", session.AccountId, GameState.CharacterId,
+            ActivityJournal.Current.Write("admin.muted", session.AccountId, session.CharacterId,
                 new { target = player.CharacterId, minutes });
         }
 
@@ -656,7 +656,7 @@ namespace Jondo.Unity.Server.Handlers
             }
             await ReplyAsync(player, "warn.notice", text);
             await ReplyAsync(session, "warn.sent", player.State.CharacterName);
-            ActivityJournal.Current.Write("admin.warned", session.AccountId, GameState.CharacterId,
+            ActivityJournal.Current.Write("admin.warned", session.AccountId, session.CharacterId,
                 new { target = player.CharacterId, text });
         }
 
@@ -705,7 +705,7 @@ namespace Jondo.Unity.Server.Handlers
             string until = ban.UntilUtc == null ? Text(session, "ban.forever")
                 : Text(session, "ban.minutes", (int)Math.Ceiling((ban.UntilUtc.Value - DateTime.UtcNow).TotalMinutes));
             await ReplyAsync(session, "ban.done", who, player.AccountId, until);
-            ActivityJournal.Current.Write("admin.banned", session.AccountId, GameState.CharacterId,
+            ActivityJournal.Current.Write("admin.banned", session.AccountId, session.CharacterId,
                 new { account = player.AccountId, name = who, until = ban.UntilUtc });
         }
 
@@ -720,7 +720,7 @@ namespace Jondo.Unity.Server.Handlers
             bool lifted = Sanctions.Lift(name);
             await ReplyAsync(session, lifted ? "unban.done" : "unban.none", name);
             if (lifted)
-                ActivityJournal.Current.Write("admin.unbanned", session.AccountId, GameState.CharacterId,
+                ActivityJournal.Current.Write("admin.unbanned", session.AccountId, session.CharacterId,
                     new { name });
         }
 
@@ -749,7 +749,7 @@ namespace Jondo.Unity.Server.Handlers
             }
             int told = await AnnounceToAllAsync("announce.line", text);
             await ReplyAsync(session, "announce.sent", told);
-            ActivityJournal.Current.Write("admin.announced", session.AccountId, GameState.CharacterId,
+            ActivityJournal.Current.Write("admin.announced", session.AccountId, session.CharacterId,
                 new { text, told });
         }
 
@@ -778,7 +778,7 @@ namespace Jondo.Unity.Server.Handlers
             int saved = 0;
             foreach (var s in SessionRegistry.InWorld().Where(s => s.HasCharacter).ToList())
             {
-                if (await RunAsAsync(s, _ => { DatabaseManager.SaveCurrentCharacter(); return Task.CompletedTask; })) saved++;
+                if (await RunAsAsync(session, s, target => { DatabaseManager.SaveCharacter(target.State); return Task.CompletedTask; })) saved++;
             }
             await ReplyAsync(session, "save.done", saved);
             Console.WriteLine($"[Commands] Saved {saved} character(s).");
@@ -812,8 +812,8 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
 
-            string who = GameState.CharacterName ?? "";
-            ActivityJournal.Current.Write("admin.server.shutdown", session.AccountId, GameState.CharacterId,
+            string who = session.State.CharacterName ?? "";
+            ActivityJournal.Current.Write("admin.server.shutdown", session.AccountId, session.CharacterId,
                 new { minutes, via = "command" });
             await ReplyAsync(session, minutes == 0 ? "shutdown.now" : "shutdown.scheduled", minutes);
             await ScheduleShutdownAsync(minutes, who);
@@ -866,7 +866,7 @@ namespace Jondo.Unity.Server.Handlers
         /// <summary>What every command that changes the sheet sends after: the stored character, the sheet, the kamas, the pods.</summary>
         public static async Task RefreshSheetAsync(GameSession session)
         {
-            DatabaseManager.SaveCurrentCharacter();
+            DatabaseManager.SaveCharacter(session.State);
             await CharacteristicsMessages.Live.SendAsync(session);
             await session.SendAsync(new Game.KamasUpdateEvent(session.State.Kamas));
             await InventoryMessages.WeighAsync(session);
@@ -924,7 +924,7 @@ namespace Jondo.Unity.Server.Handlers
                 await ReplyAsync(session, "quest.objective_result", quest, objective);
             else
                 await ReplyAsync(session, succeeded ? "quest.result" : "quest.failed", quest, op);
-            ActivityJournal.Current.Write("admin.quest", session.AccountId, GameState.CharacterId,
+            ActivityJournal.Current.Write("admin.quest", session.AccountId, session.CharacterId,
                 new { quest, op, force, objective, succeeded });
         }
 
@@ -993,8 +993,8 @@ namespace Jondo.Unity.Server.Handlers
         /// </summary>
         private static async Task<bool> NotInAFightAsync(GameSession session)
         {
-            if (!GameState.IsInFight) return true;
-            await ReplyAsync(session, "admin.in_fight", GameState.CharacterName ?? "");
+            if (!session.State.IsInFight) return true;
+            await ReplyAsync(session, "admin.in_fight", session.State.CharacterName ?? "");
             return false;
         }
 
@@ -1007,19 +1007,19 @@ namespace Jondo.Unity.Server.Handlers
                 await ReplyUsageAsync(session, ".energy");
                 return;
             }
-            Energy.Set(GameState.CharacterId, wanted);
+            Energy.Set(session.CharacterId, wanted);
             await CharacteristicsMessages.Live.SendAsync(session);
-            await ReplyAsync(session, "energy.result", GameState.CharacterName, Energy.Of(GameState.CharacterId),
+            await ReplyAsync(session, "energy.result", session.State.CharacterName, Energy.Of(session.CharacterId),
                                         DefeatPenalty.MaxEnergy);
         }
 
         private static async Task HealAsync(GameSession session)
         {
             if (!await NotInAFightAsync(session)) return;
-            long id = GameState.CharacterId;
+            long id = session.CharacterId;
             RestingLife.Set(id, 0, DateTime.UtcNow);
             await CharacteristicsMessages.Live.SendAsync(session);
-            await ReplyAsync(session, "heal.result", GameState.CharacterName);
+            await ReplyAsync(session, "heal.result", session.State.CharacterName);
         }
 
         /// <summary>The base characteristics ".stats" sets, by the names the staff types.</summary>
@@ -1110,23 +1110,23 @@ namespace Jondo.Unity.Server.Handlers
         private static async Task SpawnAsync(GameSession session, string rest)
         {
             string kind = FirstWord(rest, out string after).ToLowerInvariant();
-            long mapId = GameState.MapId;
-            int cell = GameState.CellId;
-            if (GameState.IsInFight)
+            long mapId = session.MapId;
+            int cell = session.State.CellId;
+            if (session.State.IsInFight)
             {
-                await ReplyAsync(session, "admin.in_fight", GameState.CharacterName);
+                await ReplyAsync(session, "admin.in_fight", session.State.CharacterName);
                 return;
             }
 
             if (kind == "npc" && int.TryParse(after.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out int npcId) && npcId > 0)
             {
-                var spawn = MapAdmin.SpawnNpc(mapId, npcId, cell, GameState.Orientation);
+                var spawn = MapAdmin.SpawnNpc(mapId, npcId, cell, session.State.Orientation);
                 if (spawn == null)
                 {
                     await ReplyAsync(session, "spawn.refused", npcId);
                     return;
                 }
-                ActivityJournal.Current.Write("admin.npc.spawned", session.AccountId, GameState.CharacterId,
+                ActivityJournal.Current.Write("admin.npc.spawned", session.AccountId, session.CharacterId,
                     new { map = mapId, cell, npc = npcId });
                 await MapAdmin.RefreshAsync(mapId);
                 await ReplyAsync(session, "spawn.npc", npcId, cell);
@@ -1140,7 +1140,7 @@ namespace Jondo.Unity.Server.Handlers
                     await ReplyAsync(session, "spawn.refused", after);
                     return;
                 }
-                ActivityJournal.Current.Write("admin.monsters.spawned", session.AccountId, GameState.CharacterId,
+                ActivityJournal.Current.Write("admin.monsters.spawned", session.AccountId, session.CharacterId,
                     new { map = mapId, cell, group = group.MobId, members = members.Select(m => new { m.Monster, m.Grade }) });
                 await MapAdmin.RefreshAsync(mapId);
                 await ReplyAsync(session, "spawn.group", group.MobId, members.Count, cell);
@@ -1158,14 +1158,14 @@ namespace Jondo.Unity.Server.Handlers
                 await ReplyUsageAsync(session, ".remove");
                 return;
             }
-            long mapId = GameState.MapId;
+            long mapId = session.MapId;
             bool gone = kind == "npc" ? MapAdmin.RemoveNpc(mapId, id) : MapAdmin.RemoveGroup(mapId, id);
             if (!gone)
             {
                 await ReplyAsync(session, "remove.none", Text(session, "remove.kind." + kind), id);
                 return;
             }
-            ActivityJournal.Current.Write("admin.removed", session.AccountId, GameState.CharacterId,
+            ActivityJournal.Current.Write("admin.removed", session.AccountId, session.CharacterId,
                 new { map = mapId, kind, id });
             await MapAdmin.RefreshAsync(mapId);
             await ReplyAsync(session, "remove.done", Text(session, "remove.kind." + kind), id);

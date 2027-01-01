@@ -133,7 +133,7 @@ internal sealed class MapInformationService(IMapInformationBackend backend)
         public Task RestoreAnomalyAsync(GameSession session) => AnomalyHandler.OnMapLoadedAsync(session);
         public async Task RestoreGargandiasAsync(GameSession session)
         {
-            await GargandiasHandler.OnMapLoadedAsync(StreamOf(session), session.MapId);
+            await GargandiasHandler.OnMapLoadedAsync(session);
         }
         // The next fight of a written chain, back on the map after winning the one before (the
         // Xelorium chest's second ambush), or an ambush on the way in: started during the map

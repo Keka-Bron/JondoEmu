@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
+using Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 using Jondo.Unity.World.Content;
@@ -45,8 +47,6 @@ namespace Jondo.Unity.Tests.World
             _sessions.Add(session);
             return session;
         }
-
-        private static List<ProtoField> Fields(byte[] message) => ProtoMessage.Parse(message).Fields.ToList();
 
         /// <summary>Jondo (7001, 7002) has a raid; 7100 is in no guild.</summary>
         private static (GuildRaidBoard.Raid Raid, long Outsider) Setup()
@@ -108,23 +108,32 @@ namespace Jondo.Unity.Tests.World
         }
 
         /// <summary>
-        /// The popup (ibo): f2 the raid's guild, f3 the raid, f4 who invites. The answer (hzb): on
-        /// success f3 the raid in constitution, case 3 of its oneof, which the client takes as his.
+        /// Only the invitee gets the popup. Each response belongs to its own sender.
         /// </summary>
         [Fact]
-        public void The_invitation_frames()
+        public async Task The_invitation_frames()
         {
-            var (raid, _) = Setup();
-            var popup = Fields(GuildRaidProtocol.BuildInvitation(raid, 7001));
-            Assert.Equal(Raids.Gigalodon, popup.Single(f => f.FieldNumber == 3).VarIntValue);
-            Assert.Equal("Jondo", System.Text.Encoding.UTF8.GetString(
-                Fields(popup.Single(f => f.FieldNumber == 2).BytesValue).Single(f => f.FieldNumber == 3).BytesValue));
-            Assert.Equal(7001, Fields(popup.Single(f => f.FieldNumber == 4).BytesValue).Single(f => f.FieldNumber == 3).VarIntValue);
-
-            var answer = Fields(GuildRaidProtocol.BuildInvitationAnswerResult(GuildRaidBoard.InvitationAnswerResult.Done, raid));
-            Assert.Contains(Fields(answer.Single(f => f.FieldNumber == 3).BytesValue), f => f.FieldNumber == 3);
-            Assert.Equal(2, Fields(GuildRaidProtocol.BuildInvitationAnswerResult(GuildRaidBoard.InvitationAnswerResult.RaidFull, raid))
-                .Single().VarIntValue);
+            var (raid, outsider) = Setup();
+            await using var a = await Economy.ClientPipe.OpenAsync(17001, 7001, 1);
+            await using var b = await Economy.ClientPipe.OpenAsync(17100, outsider, 1);
+            await using var peer = await Economy.ClientPipe.OpenAsync(17002, 7002, 1);
+            await a.DispatchAsync(new RaidInvitationRequest(outsider), uid: -42);
+            Assert.Equal(RaidInvitationResult.Success, (await a.NextResponse<RaidInvitationResponse>(-42)).Result);
+            var popup = await b.NextEvent<RaidInvitationEvent>();
+            Assert.Equal(Raids.Gigalodon, popup.RaidId);
+            Assert.Equal("Jondo", popup.Guild!.Name);
+            await b.DispatchAsync(new RaidInvitationAnswerRequest(true));
+            var answer = await b.NextResponse<RaidInvitationAnswerResponse>(0);
+            Assert.Equal(RaidInvitationAnswerResult.Success, answer.Result);
+            Assert.Equal(raid.Uuid, answer.PlayerRaid!.RaidUuid);
+            var open = Assert.IsType<PlayerRaidCaseInConstitution>(answer.PlayerRaid.State).Value;
+            Assert.True(open.Participants.Last().IsGuest);
+            foreach (var client in new[] { a, b, peer })
+                Assert.Equal(raid.Uuid, (await client.NextEvent<RaidUpdatedEvent>()).RaidUuid);
+            await b.DispatchAsync(new RaidInvitationAnswerRequest(true), uid: 3);
+            var failure = await b.NextResponse<RaidInvitationAnswerResponse>(3);
+            Assert.Equal(RaidInvitationAnswerResult.NoPendingInvitation, failure.Result);
+            Assert.Null(failure.PlayerRaid);
         }
     }
 }

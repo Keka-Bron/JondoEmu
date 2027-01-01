@@ -2,7 +2,6 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
-using System.Net.Sockets;
 using System.Threading.Tasks;
 using Jondo.Unity.Protocol;
 using Jondo.Unity.Server.Managers;
@@ -300,7 +299,7 @@ namespace Jondo.Unity.Server.Handlers
         /// <summary>
         /// Everything a fight owes once its first people are in: their own team lists before the
         /// board, the swords for the map, the ilh for their parties and the members who follow
-        /// them in. Runs in the context of the one who opened it, with the fight turn held.
+        /// them in. Runs with the fight turn held.
         /// </summary>
         /// <remarks>
         /// The two kae before the board are measured on the attacker's side in «hablar con poutch
@@ -375,11 +374,12 @@ namespace Jondo.Unity.Server.Handlers
             };
             return option < 0 ? Task.CompletedTask : InParticipantTurnAsync(session, fight =>
                 fight.State is FightState.Placement or FightState.Ongoing
-                    ? SwitchOptionAsync(fight, session.CharacterId, option) : Task.CompletedTask);
+                    ? SwitchOptionAsync(session, fight, option) : Task.CompletedTask);
         }
 
-        private static async Task SwitchOptionAsync(FightInstance fight, long me, int option)
+        private static async Task SwitchOptionAsync(GameSession session, FightInstance fight, int option)
         {
+            long me = session.CharacterId;
             int side = fight.EquipoDe(me);
             var leader = side < 0 ? null : fight.Bando(side).FirstOrDefault(f => !f.IsMonster && !f.EsInvocado);
             if (leader == null || leader.Id != me) return;
@@ -395,7 +395,7 @@ namespace Jondo.Unity.Server.Handlers
             }
             // No spectators: those watching go home.
             if (option == FightInstance.OptionSecret && on) await SpectatorsOutAsync(fight);
-            Program.LogDebug($"[Fight] {GameState.CharacterName} turns option {option} of side {side} " +
+            Program.LogDebug($"[Fight] {session.State.CharacterName} turns option {option} of side {side} " +
                              $"of fight #{fight.FightId} {(on ? "on" : "off")}.");
         }
 
@@ -620,50 +620,29 @@ namespace Jondo.Unity.Server.Handlers
         internal static async Task<bool> JoinFightAsync(GameSession who, FightInstance fight, int team,
                                                         bool autoJoining)
         {
-            Fighter fighter;
+            long me = who.CharacterId;
+            RemovePreviousFights(me, fight);
+            int casillaDeRol = who.State.CellId;
+            long mapaDeRol = who.MapId;
+            var fighter = BuildPlayerFighter(who, fight);
+            bool joined;
+            lock (fight) joined = fight.JoinTeam(fighter, team, CapOf(fight));
+            if (!joined) return false;
+
+            // Place the companion and controlled heroes before sending the board to the joiner.
             Fighter? companion = null;
-            List<Fighter> heroes;
-            using (SessionContext.Push(who))
-            {
-                long me = GameState.CharacterId;
-                foreach (var par in _activeFights)
-                {
-                    if (par.Value != fight && par.Value.EquipoDe(me) >= 0) _activeFights.TryRemove(par.Key, out _);
-                }
+            if (fight.Reglas.EnfrenteHayMonstruos)
+                lock (fight) companion = AddCompanion(who, fight, fighter, fight.SiguienteIdDeInvocado());
+            var heroes = AdmitJoiningParticipants(fight, who, team);
 
-                int casillaDeRol = GameState.CellId;
-                long mapaDeRol = GameState.MapId;
-
-                fighter = BuildPlayerFighter(fight);
-                bool joined;
-                lock (fight) joined = fight.JoinTeam(fighter, team, CapOf(fight));
-                if (!joined) return false;
-
-                // And the companion he wears, against monsters, beside him (FightCompanions.cs).
-                if (fight.Reglas.EnfrenteHayMonstruos)
-                    lock (fight) companion = AddCompanion(fight, fighter, fight.SiguienteIdDeInvocado());
-
-                // And the characters he plays from his client -- his heroes --, behind him as at
-                // an opening (FightControlledParticipants): in before his entry, so the board his
-                // client asks for has them.
-                heroes = AdmitJoiningParticipants(fight, who, team);
-
-                var suyo = SessionContext.State;
-                suyo.MapId = fight.MapId;
-                suyo.CellId = fighter.CellId;
-                suyo.FightId = fight.FightId;
-                suyo.RoleplayMapId = mapaDeRol;
-                suyo.RoleplayCellId = casillaDeRol;
-                suyo.IsInFight = true;
-                suyo.CurrentFightMobId = fight.Reglas.EnfrenteHayMonstruos ? fight.DefenderLeaderId : 0;
-                suyo.PendingMovementMapId = 0;
-                suyo.PendingMovementCellId = -1;
-                fight.DeDondeVenian[me] = (mapaDeRol, casillaDeRol);
-                fight.ForgetPreparation(me);
-                _joinAfterWalk.TryRemove(me, out _);
-
-                await SendFightEntryAsync(who, fight, joining: true);
-            }
+            EnterArena(who, fight, fighter, mapaDeRol, casillaDeRol);
+            who.State.IsInFight = true;
+            who.State.CurrentFightMobId = fight.Reglas.EnfrenteHayMonstruos ? fight.DefenderLeaderId : 0;
+            who.State.PendingMovementMapId = 0;
+            who.State.PendingMovementCellId = -1;
+            fight.ForgetPreparation(me);
+            _joinAfterWalk.TryRemove(me, out _);
+            await SendFightEntryAsync(who, fight, joining: true);
 
             // Where he stands, with the side he faces: the enemies first and him last, as every
             // kmk of a placement move is (follow 152, dungeon 135, challenge 51).
@@ -948,10 +927,9 @@ namespace Jondo.Unity.Server.Handlers
         /// The end of a walk (jqi): apply the deferred party auto-join. The follow capture:
         /// jqi at 18.606 s, his kml at 18.644 s.
         /// </summary>
-        public static async Task AfterWalkAsync(NetworkStream stream)
+        public static async Task AfterWalkAsync(GameSession me)
         {
-            var me = SessionContext.Current;
-            if (!_joinAfterWalk.TryRemove(me.State.CharacterId, out var pending)) return;
+            if (!_joinAfterWalk.TryRemove(me.CharacterId, out var pending)) return;
 
             var fight = pending.Fight;
             await InTurnAsync(fight, async () =>
@@ -1012,7 +990,7 @@ namespace Jondo.Unity.Server.Handlers
             }
             await InParticipantTurnAsync(session, async fight =>
             {
-                if (!await FinishPendingFightAsync(session, fight)) await AbandonAsync(session.Stream, fight);
+                if (!await FinishPendingFightAsync(session, fight)) await AbandonAsync(session, fight);
             });
         }
 
@@ -1023,9 +1001,9 @@ namespace Jondo.Unity.Server.Handlers
         /// the kar and jzu of a monster taken off (dungeon 140) and his side's kae, the map the
         /// same kae and his figure back. If his departure defeats his side, everyone gets the normal result instead.
         /// </summary>
-        internal static async Task LeavePlacementAsync(FightInstance fight)
+        internal static async Task LeavePlacementAsync(GameSession session, FightInstance fight)
         {
-            long me = GameState.CharacterId;
+            long me = session.CharacterId;
             int team = fight.EquipoDe(me);
             bool left;
             var heroes = fight.Todos.Where(f => f.IsPlayedAlly && f.IsCharacter && f.DrivenBy == me).ToList();
@@ -1040,16 +1018,15 @@ namespace Jondo.Unity.Server.Handlers
             }
 
             ReleaseControlledParticipants(fight, heroes);
-            var suyo = SessionContext.State;
+            var suyo = session.State;
             suyo.IsInFight = false;
             suyo.FightId = 0;
             suyo.CurrentFightMobId = 0;
             _joinAfterWalk.TryRemove(me, out _);
             long back = suyo.RoleplayMapId != 0 ? suyo.RoleplayMapId : fight.RoleplayMapId;
-            if (suyo.RoleplayMapId != 0) BackToRoleplayMap();
+            if (suyo.RoleplayMapId != 0) BackToRoleplayMap(session);
             else suyo.MapId = back;
 
-            var session = SessionContext.Current;
             await SendLeaveContextAsync(session);
             await session.SendAsync(new Game.LifePointsRegenBeginEvent(ConnectionProtocol.RegenerationRateNow()));
             suyo.RegenerationStartedUtc = DateTime.UtcNow;
@@ -1059,8 +1036,8 @@ namespace Jondo.Unity.Server.Handlers
             Program.LogDebug($"[Fight] {suyo.CharacterName} leaves fight #{fight.FightId} " +
                              "during its placement.");
 
-            await BackOnTheMapAsync(SessionContext.Current);
-            if (FightParticipants.Policy is { } policy) await policy.RestoreFollowerPresenceAsync(SessionContext.Current);
+            await BackOnTheMapAsync(session);
+            if (FightParticipants.Policy is { } policy) await policy.RestoreFollowerPresenceAsync(session);
 
             bool anybodyLeft = fight.Todos.Any(f => !f.IsMonster && !f.EsInvocado);
             if (!anybodyLeft)

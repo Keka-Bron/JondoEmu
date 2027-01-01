@@ -20,15 +20,16 @@ namespace Jondo.Unity.Server.Handlers
     /// </remarks>
     public static class AchievementWatcher
     {
-        public static void FightEnded(FightInstance fight, bool won)
+        public static void FightEnded(GameSession session, FightInstance fight, bool won)
         {
             // A dream's fight: its fragments, won or with the Fin du rêve's waves down, and what
             // it beat, at its intensity.
             if (fight.Reglas is IvoryTrial trial)
             {
-                if (won) trial.Credit(SessionContext.State.CharacterId);
+                if (won) trial.Credit(session.CharacterId);
                 return;
             }
+            using var context = SessionContext.Push(session); // Legacy achievement counters and quest hooks.
             CountTheDream(fight, won);
 
             // Only a real fight against monsters: a duel, the Koliseo and a training session at
@@ -49,11 +50,11 @@ namespace Jondo.Unity.Server.Handlers
 
             // A colour dungeon's room leaves a puddle of the colour beaten, and its boss room
             // forgets them (the Gelatinous Dimension, DungeonPuddles).
-            DungeonPuddles.AfterAWin(SessionContext.State.CharacterId, fight.RoleplayMapId, beaten);
+            DungeonPuddles.AfterAWin(session.CharacterId, fight.RoleplayMapId, beaten);
 
             TemporisWaves.Won(fight.RoleplayMapId, beaten);
             bool atLeastPlayerLevel = Achievements.HighLevelChallengeGroup(
-                ChallengeHandler.GroupLevel(fight), SessionContext.State.CharacterLevel);
+                ChallengeHandler.GroupLevel(fight), session.State.CharacterLevel);
             IvoryColumns.Won(fight.RoleplayMapId, beaten);
             // La Source's adventure mode counts its own monsters beaten (Eb, Ek).
             // Expedition variants can use the regular boss ID. Keep general monster

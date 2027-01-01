@@ -40,8 +40,8 @@ public sealed class TebesOcreAmberTests
             var f = new FightInstance(Character, BossMap, 0);
             f.AddPlayer(new Fighter { Id=Character, Level=200, MaxHP=1000, CurrentHP=1000 });
             f.AddMonster(new Fighter { Id=-1, MonsterId=3996, IsMonster=true, GradeIndex=0, Level=90, MaxHP=100, CurrentHP=0 });
-            Assert.True(FightHandler.SeLoLleva(f, drop.ReceiverCriterion, _ => 0, 3996));
-            Assert.False(FightHandler.SeLoLleva(f, drop.ReceiverCriterion, i => i == Egg ? 1 : 0, 3996));
+            Assert.True(FightHandler.SeLoLleva(p.Session, f, drop.ReceiverCriterion, _ => 0, 3996));
+            Assert.False(FightHandler.SeLoLleva(p.Session, f, drop.ReceiverCriterion, i => i == Egg ? 1 : 0, 3996));
             Assert.True(await FightHandler.CheckFightOverAsync(p.ToClient, f));
             Assert.True(log.ObjectiveDone(18478));
             Assert.Equal(1, Equipment.HowMany(p.Session, Egg));

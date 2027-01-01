@@ -165,7 +165,7 @@ internal sealed class AscensionMod : IServerMod
             await session.SendAsync(InfoMessages.Notice(AscensionText.For(state.Language).Refused));
             return;
         }
-        int remaining = Math.Max(0, CharacteristicRules.TotalCapitalForLevel(Level) - CommandHandler.SpentCapital());
+        int remaining = Math.Max(0, CharacteristicRules.TotalCapitalForLevel(Level) - CommandHandler.SpentCapital(state));
         long floor = ExperienceTable.LevelFloor(Level);
         var rewards = Rewards(state.Breed, Random.Shared);
         var spells = Loadout(state.Breed);

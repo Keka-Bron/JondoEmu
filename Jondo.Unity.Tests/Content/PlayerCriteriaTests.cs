@@ -467,7 +467,10 @@ namespace Jondo.Unity.Tests.Content
             var session = GameSession.SinSocket();
             session.State.CharacterId = 9_400_000_011;
             session.State.MapId = 191105026;
-            using (SessionContext.Push(session))
+            session.State.CharacterLevel = 75;
+            var other = GameSession.SinSocket();
+            other.State.CharacterLevel = 12;
+            using (SessionContext.Push(other))
             {
                 var fight = new Jondo.Unity.World.Fights.FightInstance(9_400_011, 191105026)
                 {
@@ -477,14 +480,15 @@ namespace Jondo.Unity.Tests.Content
                 fight.AddPlayer(me);
 
                 const string loop = "HA=51|HS=3384|HA=52|HS=3385";
-                Assert.False(Jondo.Unity.Server.Handlers.FightHandler.SeLoLleva(fight, loop, _ => 0, 5662));
+                Assert.False(Jondo.Unity.Server.Handlers.FightHandler.SeLoLleva(session, fight, loop, _ => 0, 5662));
                 me.Buffs.PonerEstado(3384);
-                Assert.True(Jondo.Unity.Server.Handlers.FightHandler.SeLoLleva(fight, loop, _ => 0, 5662));
+                Assert.True(Jondo.Unity.Server.Handlers.FightHandler.SeLoLleva(session, fight, loop, _ => 0, 5662));
 
-                Assert.True(Jondo.Unity.Server.Handlers.FightHandler.SeLoLleva(fight, "PZ=1&Ms=0", _ => 0, 98));
-                Assert.True(Jondo.Unity.Server.Handlers.FightHandler.SeLoLleva(fight, "PZ=1&Ms=0")); // Ms is fight-wide.
-                Assert.True(Jondo.Unity.Server.Handlers.FightHandler.SeLoLleva(fight, "PO<2269,10", item => item == 2269 ? 9 : 0));
-                Assert.False(Jondo.Unity.Server.Handlers.FightHandler.SeLoLleva(fight, "PO<2269,10", item => item == 2269 ? 10 : 0));
+                Assert.True(Jondo.Unity.Server.Handlers.FightHandler.SeLoLleva(session, fight, "PL=75&PZ=1&Ms=0", _ => 0, 98));
+                Assert.True(Jondo.Unity.Server.Handlers.FightHandler.SeLoLleva(session, fight, "PZ=1&Ms=0")); // Ms is fight-wide.
+                Assert.True(Jondo.Unity.Server.Handlers.FightHandler.SeLoLleva(session, fight, "PO<2269,10", item => item == 2269 ? 9 : 0));
+                Assert.False(Jondo.Unity.Server.Handlers.FightHandler.SeLoLleva(session, fight, "PO<2269,10", item => item == 2269 ? 10 : 0));
+                Assert.Same(other, SessionContext.Actual);
             }
         }
 

@@ -8,7 +8,7 @@ using Xunit;
 namespace Jondo.Unity.Tests.Combat
 {
     /// <summary>
-    /// Two rules of the fight engine, checked against its own source code.
+    /// Fight engine rules checked against the server's source code.
     /// </summary>
     /// <remarks>
     /// It is ugly and it does not matter: of the four things done to separate PvM from PvP, this is the
@@ -24,7 +24,7 @@ namespace Jondo.Unity.Tests.Combat
     /// </remarks>
     public class FightArchitectureTests
     {
-        private static string Fuente(string ruta)
+        private static string SolutionRoot()
         {
             var carpeta = new DirectoryInfo(Jondo.Unity.Launcher.Paths.Root);
             while (carpeta != null && !File.Exists(Path.Combine(carpeta.FullName, "Jondo.Unity.sln")))
@@ -33,7 +33,12 @@ namespace Jondo.Unity.Tests.Combat
             }
 
             Assert.True(carpeta != null, "The solution root cannot be found from " + AppContext.BaseDirectory);
-            string fichero = Path.Combine(carpeta!.FullName, ruta);
+            return carpeta!.FullName;
+        }
+
+        private static string Fuente(string ruta)
+        {
+            string fichero = Path.Combine(SolutionRoot(), ruta);
             Assert.True(File.Exists(fichero), "Not there: " + fichero);
             return File.ReadAllText(fichero);
         }
@@ -41,8 +46,7 @@ namespace Jondo.Unity.Tests.Combat
         private const string ElMotor = "Jondo.Unity.Server/Handlers/FightHandler.cs";
 
         /// <summary>
-        /// The engine is one class in two files since joining a fight got its own: the same rules
-        /// read both, or the second one is a way round them.
+        /// Files covered by the side-lookup and direct socket checks.
         /// </summary>
         private static readonly string[] ElMotorEntero =
         {
@@ -91,16 +95,45 @@ namespace Jondo.Unity.Tests.Combat
             // person, and that is what ACadaUnoAsync is for -- or a helper like FichaATodosAsync.
             var malas = new List<string>();
 
-            foreach (var (numero, llamada) in Difusiones(Motor()))
+            // FightHandler is partial. Include new files even when their names don't start with Fight.
+            var handlers = Path.Combine(SolutionRoot(), "Jondo.Unity.Server", "Handlers");
+            foreach (var path in Directory.EnumerateFiles(handlers, "*.cs", SearchOption.AllDirectories))
             {
-                if (!llamada.Contains("GameState")) continue;
-
-                malas.Add($"  line {numero}: {llamada.Split('\n')[0].Trim()}");
+                var source = File.ReadAllText(path);
+                if (!source.Contains("ATodosAsync")) continue;
+                foreach (var (line, call) in Difusiones(source))
+                    if (UsesRecipient(call)) malas.Add($"{Path.GetFileName(path)}:{line}: {call}");
             }
 
             Assert.True(malas.Count == 0,
                 "Broadcasts whose content depends on who is looking:" + Environment.NewLine
                 + string.Join(Environment.NewLine, malas));
+        }
+
+        // Check the shared message, not the surrounding method: an actor's fighter id is
+        // public, but reading the receiving session to decide whose stats these are isn't.
+        private static bool UsesRecipient(string call) => Regex.IsMatch(call,
+            @"\b(SessionContext|SessionRegistry|session|sesion|\w+Session|viewer|recipient|controller)\b" +
+            @"|\.\s*(CharacterId|AccountId|CharacterLevel|EquipmentItems)\b|\b(state|State)\s*\.");
+
+        [Theory]
+        [InlineData("SessionContext.Current.CharacterId")]
+        [InlineData("Network.SessionContext.State.CharacterLevel")]
+        [InlineData("SessionContext.Actual?.CharacterId")]
+        [InlineData("viewer.State.Experience")]
+        [InlineData("state.CharacterLevel")]
+        [InlineData("SheetFromState(session)")]
+        public void Shared_messages_reject_personal_data_but_per_recipient_messages_can_use_it(string personal)
+        {
+            var source = $"""
+                await ATodosAsync(fight, Public(fighter.Id, Jondo.Unity.World.Combat.EffectSupport.AddState));
+                await ACadaUnoAsync(fight, viewer => viewer.SendAsync(Private({personal})));
+                await ATodosAsync(otherFight,
+                    Build(fighter.Id, Nested({personal})));
+                """;
+            Assert.Collection(Difusiones(source),
+                first => Assert.False(UsesRecipient(first.Llamada)),
+                second => Assert.True(UsesRecipient(second.Llamada)));
         }
 
         // ═══════════════════════════════════════════════════════════════════
@@ -112,13 +145,12 @@ namespace Jondo.Unity.Tests.Combat
         /// socket. Any other doing so is skipping the recipient rule.
         /// </summary>
         /// <remarks>
-        /// The spell bar belongs to its recipient; appearance updates need a fight to broadcast.
+        /// The spell bar belongs to its recipient.
         /// </remarks>
         private static readonly string[] VistaDeUnaPersona =
         {
             "SendFightEntryAsync", "TerminarParaUnoAsync",
             "RefreshPlayerSpellBarAsync",
-            "AnnounceAppearanceAsync",
             // FightJoin.cs: the jqz behind the jss of the one loading a map, the answer to the
             // party window's switch of the one who clicked it, and the way back of the one who
             // leaves the placement -- all three are one person's own view.
@@ -193,21 +225,23 @@ namespace Jondo.Unity.Tests.Combat
         private static List<(int Numero, string Llamada)> Difusiones(string fuente)
         {
             var salida = new List<(int, string)>();
-            var lineas = fuente.Split('\n');
-
-            for (int i = 0; i < lineas.Length; i++)
+            // Start at the helper's own opening parenthesis, even in a lambda or condition.
+            // Stop at its matching ')' so the next statement cannot taint a one-line call.
+            var code = Regex.Replace(fuente, @"//[^\n]*", "");
+            int line = 1, previous = 0;
+            foreach (Match start in Regex.Matches(code, @"\bATodosAsync\s*\((?!\s*FightInstance\b)"))
             {
-                if (!lineas[i].Contains("ATodosAsync(fight,")) continue;
-
-                var trozo = new List<string>();
-                int profundidad = 0;
-                for (int j = i; j < lineas.Length && j < i + 12; j++)
+                line += code.AsSpan(previous, start.Index - previous).Count('\n');
+                previous = start.Index;
+                int depth = 1, end = start.Index + start.Length;
+                while (depth > 0 && end < code.Length)
                 {
-                    trozo.Add(lineas[j]);
-                    profundidad += lineas[j].Count(c => c == '(') - lineas[j].Count(c => c == ')');
-                    if (j > i && profundidad <= 0) break;
+                    char c = code[end++];
+                    if (c == '(') depth++;
+                    if (c == ')') depth--;
                 }
-                salida.Add((i + 1, string.Join("\n", trozo)));
+                Assert.True(depth == 0, $"Incomplete broadcast on line {line}");
+                salida.Add((line, code[start.Index..end]));
             }
             return salida;
         }

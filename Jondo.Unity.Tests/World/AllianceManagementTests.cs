@@ -6,6 +6,8 @@ using Jondo.Unity.Server;
 using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
+using Jondo.Unity.Protocol.Game;
+using static Jondo.Unity.Tests.World.AllianceTests;
 using Microsoft.Data.Sqlite;
 using Xunit;
 
@@ -186,7 +188,8 @@ namespace Jondo.Unity.Tests.World
         {
             var row = new AllianceProtocol.ApplicationRow(
                 new AllianceStore.Application(9601, 1, "Hola", 1786000000000), "Member-Three", 200, 7777, 2, 1, true);
-            var mbb = ProtoMessage.Parse(AllianceProtocol.BuildApplicationsMoved(AllianceProtocol.ApplicationGone, row, 9001));
+            var application = AllianceProtocol.ApplicationInformation(row, "Member-Three", "");
+            var mbb = ProtoMessage.Parse(Payload(new AllianceApplicationModifiedEvent(SocialApplicationState.ApplicationDeleted, application, 9001)));
 
             Assert.Equal(1, mbb.Fields.Single(f => f.FieldNumber == 2).VarIntValue);
             Assert.Equal(9001, mbb.Fields.Single(f => f.FieldNumber == 4).VarIntValue);
@@ -198,7 +201,7 @@ namespace Jondo.Unity.Tests.World
             Assert.Equal(200, lgm.Fields.Single(f => f.FieldNumber == 10).VarIntValue);
 
             // The page: f1 how many are pending -- the window's counter --, then the page.
-            var maz = ProtoMessage.Parse(AllianceProtocol.BuildApplications(3, new[] { row }, 8, 0));
+            var maz = ProtoMessage.Parse(Payload(new AllianceApplicationListEvent([application], 3, 0, 8)));
             Assert.Equal(3, maz.Fields.Single(f => f.FieldNumber == 1).VarIntValue);
             Assert.Single(maz.Fields, f => f.FieldNumber == 2);
         }
@@ -215,15 +218,13 @@ namespace Jondo.Unity.Tests.World
                 Recruitment = 2, MinLevel = 120, Description = "Gente maja", Title = "Buscamos",
                 Tags = new() { 4, 17, 26 }, Languages = new() { 0, 3 },
             };
-            var read = new AllianceStore.Profile();
-            AllianceProtocol.ReadRecruitment(AllianceProtocol.Recruitment(alliance, written, "Member-Three").Build(), read);
-
-            Assert.Equal(2, read.Recruitment);
+            var read = AllianceProtocol.RecruitmentInformation(alliance, written, "Member-Three");
+            Assert.Equal(SocialRecruitmentType.Manual, read.RecruitmentType);
             Assert.Equal(120, read.MinLevel);
-            Assert.Equal("Gente maja", read.Description);
+            Assert.Equal("Gente maja", read.Text);
             Assert.Equal("Buscamos", read.Title);
-            Assert.Equal(new[] { 4, 17, 26 }, read.Tags);
-            Assert.Equal(new[] { 0, 3 }, read.Languages);
+            Assert.Equal(new[] { 4, 17, 26 }, read.SelectedCriterion);
+            Assert.Equal(new[] { 0, 3 }, read.SelectedLanguages);
         }
 
         // ─── The member list, seen by the others ─────────────────────────────────
@@ -231,7 +232,7 @@ namespace Jondo.Unity.Tests.World
         /// <summary>A member gone (mby) is his character in f1, which is all fgv reads of it.</summary>
         [Fact]
         public void A_member_gone_is_his_character()
-            => Assert.Equal(new byte[] { 0x08, 0x84, 0xf8, 0xa9, 0x80, 0xa9, 0x19 }, AllianceProtocol.BuildMemberGone(870000000004));
+            => Assert.Equal(new byte[] { 0x08, 0x84, 0xf8, 0xa9, 0x80, 0xa9, 0x19 }, Payload(new AllianceMemberLeavingEvent(870000000004)));
 
         // ─── Invitations, name and emblem ────────────────────────────────────────
 
@@ -243,14 +244,15 @@ namespace Jondo.Unity.Tests.World
         public void Invitations_have_the_shape_the_client_reads()
         {
             var alliance = new AllianceStore.Alliance { Uuid = Guid.NewGuid().ToString(), Name = "Jondo Unidos", Tag = "JON" };
-            var mbs = ProtoMessage.Parse(AllianceProtocol.BuildInvited("Member-Three", alliance));
+            var mbs = ProtoMessage.Parse(Payload(new AllianceInvitedEvent("Member-Three", MapActorMessages.Alliance(alliance))));
             Assert.Equal("Member-Three", System.Text.Encoding.UTF8.GetString(mbs.Fields.Single(f => f.FieldNumber == 1).BytesValue));
             Assert.Equal(AllianceProtocol.Block(alliance).Build(), mbs.Fields.Single(f => f.FieldNumber == 2).BytesValue);
 
-            var mbq = ProtoMessage.Parse(AllianceProtocol.BuildInvitationForInviter("Member-One", "Member-Three",
-                                                                                  AllianceProtocol.InvitationSent));
+            var mbq = ProtoMessage.Parse(Payload(new AllianceInvitationStateRecruiterEvent("Member-One",
+                SocialGroupInvitationState.SocialGroupInvitationSent)));
+            Assert.DoesNotContain(mbq.Fields, f => f.FieldNumber == 2);
             Assert.Equal(1, mbq.Fields.Single(f => f.FieldNumber == 3).VarIntValue);
-            Assert.Equal(new byte[] { 0x08, 0x03 }, AllianceProtocol.BuildInvitationForInvited(AllianceProtocol.InvitationAccepted));
+            Assert.Equal(new byte[] { 0x08, 0x03 }, Payload(new AllianceInvitationStateRecruitedEvent(SocialGroupInvitationState.SocialGroupInvitationOk)));
         }
 
         /// <summary>
@@ -260,9 +262,9 @@ namespace Jondo.Unity.Tests.World
         [Fact]
         public void The_modification_opens_the_editor_in_its_mode()
         {
-            Assert.Equal(new byte[] { 0x10, 0x01 }, AllianceProtocol.BuildModificationStarted(name: true, emblem: false));
-            Assert.Equal(new byte[] { 0x08, 0x01 }, AllianceProtocol.BuildModificationStarted(name: false, emblem: true));
-            Assert.Empty(AllianceProtocol.BuildModificationResult(AllianceProtocol.CreationOk));
+            Assert.Equal(new byte[] { 0x10, 0x01 }, Payload(new AllianceModificationStartedEvent(false, true)));
+            Assert.Equal(new byte[] { 0x08, 0x01 }, Payload(new AllianceModificationStartedEvent(true, false)));
+            Assert.Empty(Payload(new AllianceModificationResultEvent(SocialGroupOperationResult.SocialGroupOperationOk)));
         }
 
         /// <summary>A potion's change stays: the new name and tag, or the new emblem.</summary>
@@ -299,12 +301,13 @@ namespace Jondo.Unity.Tests.World
         [Fact]
         public void The_creation_results_are_the_clients()
         {
-            Assert.Equal(1, AllianceProtocol.CreationInvalidName);
-            Assert.Equal(2, AllianceProtocol.CreationAlreadyInAlliance);
-            Assert.Equal(3, AllianceProtocol.CreationNameUsed);
-            Assert.Equal(6, AllianceProtocol.CreationRequirementUnmet);
-            Assert.Equal(8, AllianceProtocol.CreationInvalidTag);
-            Assert.Equal(9, AllianceProtocol.CreationTagUsed);
+            static byte[] Result(SocialGroupOperationResult result) => Payload(new AllianceCreationResultEvent(result));
+            Assert.Equal(new byte[] { 8, 1 }, Result(SocialGroupOperationResult.SocialGroupErrorNameInvalid));
+            Assert.Equal(new byte[] { 8, 2 }, Result(SocialGroupOperationResult.SocialGroupErrorAlreadyInGroup));
+            Assert.Equal(new byte[] { 8, 3 }, Result(SocialGroupOperationResult.SocialGroupErrorNameAlreadyExists));
+            Assert.Equal(new byte[] { 8, 6 }, Result(SocialGroupOperationResult.SocialGroupErrorRequirementUnmet));
+            Assert.Equal(new byte[] { 8, 8 }, Result(SocialGroupOperationResult.SocialGroupErrorTagInvalid));
+            Assert.Equal(new byte[] { 8, 9 }, Result(SocialGroupOperationResult.SocialGroupErrorTagAlreadyExists));
         }
     }
 }

@@ -86,7 +86,7 @@ namespace Jondo.Unity.Server.Handlers
         /// The biggest blow of each spell and weapon. During a cast the spell is the one cast, not the
         /// inner one its damage may hang from; a glyph's or a poison's is the spell that carries it.
         /// </summary>
-        private static void NoteBestHit(FightInstance fight, Fighter author, int spell, int amount, bool fromTurnTrigger)
+        private static void NoteBestHit(FightInstance fight, Fighter author, int spell, int amount, bool fromTurnTrigger, int weaponTemplate)
         {
             if (!HasLifetimeStatistics(author)) return;
             var numbers = fight.StatisticsOf(author.Id);
@@ -95,7 +95,7 @@ namespace Jondo.Unity.Server.Handlers
                 && fight.CastLanded is { } cast && cast.Caster == author.Id) spell = cast.Spell;
 
             if (spell > 0) Keep(numbers.BestSpellHits, spell);
-            else if (spell == Network.FightProtocol.HechizoCuerpoACuerpo && direct) Keep(numbers.BestWeaponHits, ArmaEquipada(author));
+            else if (spell == Network.FightProtocol.HechizoCuerpoACuerpo && direct) Keep(numbers.BestWeaponHits, weaponTemplate);
 
             void Keep(Dictionary<int, int> best, int key) => best[key] = Math.Max(best.GetValueOrDefault(key), amount);
         }

@@ -7,7 +7,6 @@ using System.Threading.Tasks;
 using Jondo.Unity.Server;
 using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Managers;
-using Jondo.Unity.Server.Network;
 using Jondo.Unity.World.Fights;
 using Microsoft.Data.Sqlite;
 using Xunit;
@@ -84,31 +83,19 @@ namespace Jondo.Unity.Tests.Combat
             var line = Assert.Single(weapon.WeaponLines);
             Assert.Equal((96, (int)ElementType.Water, 26, 32), line);
 
-            var session = GameSession.SinSocket();
-            session.State.CharacterId = Wielder;
-            using var scope = SessionContext.Push(session);
-            var hand = FightHandler.ArmaEnLaMano;
-            try
-            {
-                FightHandler.ArmaEnLaMano = _ => weapon;
-                var wielder = new Fighter { Id = Wielder, CellId = 300, CurrentHP = 1000, MaxHP = 1000,
-                    Chance = 1000, WaterDamage = 100 };
-                var enemy = new Fighter { Id = -1, CellId = 301, IsMonster = true, CurrentHP = 1000, MaxHP = 1000,
-                    WaterResPct = -10, NeutralResPct = 50 };
-                var fight = new FightInstance(4108, 990_004_108);
-                fight.AddPlayer(wielder);
-                fight.AddMonster(enemy);
-                wielder.CellId = 300;
-                enemy.CellId = 301;
+            var wielder = new Fighter { Id = Wielder, CellId = 300, CurrentHP = 1000, MaxHP = 1000,
+                Chance = 1000, WaterDamage = 100 };
+            var enemy = new Fighter { Id = -1, CellId = 301, IsMonster = true, CurrentHP = 1000, MaxHP = 1000,
+                WaterResPct = -10, NeutralResPct = 50 };
+            var fight = new FightInstance(4108, 990_004_108);
+            fight.AddPlayer(wielder);
+            fight.AddMonster(enemy);
+            wielder.CellId = 300;
+            enemy.CellId = 301;
 
-                await FightHandler.HurtAsync(null, fight, wielder, 0, 0, enemy, 301, critical);
+            await FightHandler.HurtAsync(null, fight, wielder, 0, 0, enemy, 301, critical, weapon: new(dagoulinantes, weapon));
 
-                Assert.InRange(1000 - enemy.CurrentHP, minDamage, maxDamage);
-            }
-            finally
-            {
-                FightHandler.ArmaEnLaMano = hand;
-            }
+            Assert.InRange(1000 - enemy.CurrentHP, minDamage, maxDamage);
         }
 
         private static IEnumerable<(string Road, string Effects)> BornAs(int gid)
@@ -128,37 +115,25 @@ namespace Jondo.Unity.Tests.Combat
         {
             var weapon = DatabaseManager.WeaponFromTemplate(gid, DatabaseManager.FreshEffectsOf(gid));
             Assert.NotNull(weapon);
-            var session = GameSession.SinSocket();
-            session.State.CharacterId = Wielder;
-            using var scope = SessionContext.Push(session);
-            var hand = FightHandler.ArmaEnLaMano;
-            try
+            var hero = new Fighter
             {
-                var hero = new Fighter
-                {
-                    Id = Wielder + 1, CellId = 300, MaxHP = 1000, CurrentHP = 750,
-                };
-                FightHandler.AssignAllyController(hero, Wielder);
-                var enemy = new Fighter
-                {
-                    Id = -1, CellId = 301, IsMonster = true, MaxHP = 1000, CurrentHP = 1000,
-                };
-                var fight = new FightInstance(4109, 990_004_108);
-                fight.AddPlayer(hero);
-                fight.AddMonster(enemy);
-                hero.CellId = 300;
-                enemy.CellId = 301;
-                FightHandler.ArmaEnLaMano = id => id == hero.Id ? weapon : null;
-
-                await FightHandler.HurtAsync(null, fight, hero, 0, 0, enemy, 301, critical);
-
-                Assert.InRange(1000 - enemy.CurrentHP, minDamage, maxDamage);
-                Assert.Equal(stealsLife, hero.CurrentHP > 750);
-            }
-            finally
+                Id = Wielder + 1, CellId = 300, MaxHP = 1000, CurrentHP = 750,
+            };
+            FightHandler.AssignAllyController(hero, Wielder);
+            var enemy = new Fighter
             {
-                FightHandler.ArmaEnLaMano = hand;
-            }
+                Id = -1, CellId = 301, IsMonster = true, MaxHP = 1000, CurrentHP = 1000,
+            };
+            var fight = new FightInstance(4109, 990_004_108);
+            fight.AddPlayer(hero);
+            fight.AddMonster(enemy);
+            hero.CellId = 300;
+            enemy.CellId = 301;
+
+            await FightHandler.HurtAsync(null, fight, hero, 0, 0, enemy, 301, critical, weapon: new(gid, weapon));
+
+            Assert.InRange(1000 - enemy.CurrentHP, minDamage, maxDamage);
+            Assert.Equal(stealsLife, hero.CurrentHP > 750);
         }
 
         [Fact]
@@ -167,40 +142,28 @@ namespace Jondo.Unity.Tests.Combat
             const int lance = 34331;
             var weapon = DatabaseManager.WeaponFromTemplate(lance, "[[96,0,20,20]]");
             Assert.NotNull(weapon);
-            var session = GameSession.SinSocket();
-            session.State.CharacterId = Wielder;
-            using var scope = SessionContext.Push(session);
-            var hand = FightHandler.ArmaEnLaMano;
-            try
+            var hero = new Fighter { Id = Wielder + 1, CellId = 288, MaxHP = 500, CurrentHP = 500, FlatDamage = 80 };
+            FightHandler.AssignAllyController(hero, Wielder);
+            var fight = new FightInstance(4109, 990_004_108);
+            fight.AddPlayer(hero);
+            hero.CellId = 288;
+
+            Fighter Target(long id, int cell)
             {
-                var hero = new Fighter { Id = Wielder + 1, CellId = 288, MaxHP = 500, CurrentHP = 500, FlatDamage = 80 };
-                FightHandler.AssignAllyController(hero, Wielder);
-                var fight = new FightInstance(4109, 990_004_108);
-                fight.AddPlayer(hero);
-                hero.CellId = 288;
-
-                Fighter Target(long id, int cell)
-                {
-                    var target = new Fighter { Id = id, IsMonster = true, MaxHP = 500, CurrentHP = 500 };
-                    fight.AddMonster(target);
-                    target.CellId = cell;
-                    return target;
-                }
-                var centre = Target(-1, 302);
-                var near = Target(-2, 317);
-                var far = Target(-3, 331);
-                FightHandler.ArmaEnLaMano = id => id == hero.Id ? weapon : null;
-
-                await FightHandler.HurtAsync(null, fight, hero, 0, 0, centre, centre.CellId);
-
-                Assert.Equal(400, centre.CurrentHP);
-                Assert.Equal(410, near.CurrentHP);
-                Assert.Equal(420, far.CurrentHP);
+                var target = new Fighter { Id = id, IsMonster = true, MaxHP = 500, CurrentHP = 500 };
+                fight.AddMonster(target);
+                target.CellId = cell;
+                return target;
             }
-            finally
-            {
-                FightHandler.ArmaEnLaMano = hand;
-            }
+            var centre = Target(-1, 302);
+            var near = Target(-2, 317);
+            var far = Target(-3, 331);
+
+            await FightHandler.HurtAsync(null, fight, hero, 0, 0, centre, centre.CellId, weapon: new(lance, weapon));
+
+            Assert.Equal(400, centre.CurrentHP);
+            Assert.Equal(410, near.CurrentHP);
+            Assert.Equal(420, far.CurrentHP);
         }
 
         /// <summary>
@@ -244,55 +207,41 @@ namespace Jondo.Unity.Tests.Combat
             var weapons = Catalogue();
             if (weapons.Count == 0) return;
             var failures = new List<string>();
-            var hand = FightHandler.ArmaEnLaMano;
-            var session = GameSession.SinSocket();
-            session.State.CharacterId = Wielder;
-            try
+            foreach (var weapon in weapons.Where(w => w.HitEffects.Count > 0))
             {
-                using (SessionContext.Push(session))
+                string effects = DatabaseManager.FreshEffectsOf(weapon.Gid);
+                var arma = DatabaseManager.WeaponFromTemplate(weapon.Gid, effects);
+                if (arma == null) continue;
+
+                var wielder = new Fighter
                 {
-                    foreach (var weapon in weapons.Where(w => w.HitEffects.Count > 0))
-                    {
-                        string effects = DatabaseManager.FreshEffectsOf(weapon.Gid);
-                        var arma = DatabaseManager.WeaponFromTemplate(weapon.Gid, effects);
-                        if (arma == null) continue;
-                        FightHandler.ArmaEnLaMano = _ => arma;
+                    Id = Wielder, Name = "W", CellId = 300, Level = 200, MaxHP = 5000, CurrentHP = 5000,
+                    MaxAP = 12, CurrentAP = 12, MaxMP = 6, CurrentMP = 6, Strength = 200, Intelligence = 200,
+                    Chance = 200, Agility = 200,
+                };
+                var monster = new Fighter
+                {
+                    Id = -1, Name = "M", IsMonster = true, CellId = 301, Level = 50, MaxHP = 50000, CurrentHP = 40000,
+                    MaxAP = 6, CurrentAP = 6, MaxMP = 3, CurrentMP = 3, MonsterId = 494,
+                };
+                var fight = new FightInstance(4107, 990_004_107);
+                fight.AddPlayer(wielder); wielder.CellId = 300;
+                fight.AddMonster(monster); monster.CellId = 301;
 
-                        var wielder = new Fighter
-                        {
-                            Id = Wielder, Name = "W", CellId = 300, Level = 200, MaxHP = 5000, CurrentHP = 5000,
-                            MaxAP = 12, CurrentAP = 12, MaxMP = 6, CurrentMP = 6, Strength = 200, Intelligence = 200,
-                            Chance = 200, Agility = 200,
-                        };
-                        var monster = new Fighter
-                        {
-                            Id = -1, Name = "M", IsMonster = true, CellId = 301, Level = 50, MaxHP = 50000, CurrentHP = 40000,
-                            MaxAP = 6, CurrentAP = 6, MaxMP = 3, CurrentMP = 3, MonsterId = 494,
-                        };
-                        var fight = new FightInstance(4107, 990_004_107);
-                        fight.AddPlayer(wielder); wielder.CellId = 300;
-                        fight.AddMonster(monster); monster.CellId = 301;
-
-                        try
-                        {
-                            // The damage first, as the fight deals it, and then the rest: a healing
-                            // wand's heal lands on whoever it hit, and would hide its blow.
-                            int before = monster.CurrentHP;
-                            await FightHandler.HurtAsync(null, fight, wielder, 0, 0, monster, 301);
-                            if (arma.WeaponLines.Count > 0 && monster.CurrentHP >= before)
-                                failures.Add($"{weapon.Gid}: {arma.WeaponLines.Count} damage line(s) and no damage, from {effects}");
-                            await FightHandler.WeaponSideLinesAsync(null, fight, wielder, monster, 301, false);
-                        }
-                        catch (Exception ex)
-                        {
-                            failures.Add($"{weapon.Gid}: {ex.GetType().Name} {ex.Message}");
-                        }
-                    }
+                try
+                {
+                    // The damage first, as the fight deals it, and then the rest: a healing
+                    // wand's heal lands on whoever it hit, and would hide its blow.
+                    int before = monster.CurrentHP;
+                    await FightHandler.HurtAsync(null, fight, wielder, 0, 0, monster, 301, weapon: new(weapon.Gid, arma));
+                    if (arma.WeaponLines.Count > 0 && monster.CurrentHP >= before)
+                        failures.Add($"{weapon.Gid}: {arma.WeaponLines.Count} damage line(s) and no damage, from {effects}");
+                    await FightHandler.WeaponSideLinesAsync(null, fight, wielder, monster, 301, false, arma);
                 }
-            }
-            finally
-            {
-                FightHandler.ArmaEnLaMano = hand;
+                catch (Exception ex)
+                {
+                    failures.Add($"{weapon.Gid}: {ex.GetType().Name} {ex.Message}");
+                }
             }
             Assert.True(failures.Count == 0, $"{failures.Count} problem(s):\n" + string.Join("\n", failures.Take(30)));
         }

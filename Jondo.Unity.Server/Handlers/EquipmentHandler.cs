@@ -129,7 +129,6 @@ namespace Jondo.Unity.Server.Handlers
         public static async Task<bool> MoveItemAsync(GameSession session, long uid, int position, bool sheet = true)
         {
             using var context = SessionContext.Push(session); // Item criteria and appearance still use the current character.
-            var stream = session.Stream!;
             int experienceBonus = Managers.CombatExperience.BonusPercent(session.State);
 
             // A bound item (items/bound.json) neither comes off nor leaves its slot to another.
@@ -328,7 +327,7 @@ namespace Jondo.Unity.Server.Handlers
             {
                 await CharacteristicsMessages.Live.SendAsync(session);
                 // Put on or taken off while placing for a fight, the fight starts with it.
-                await FightHandler.RefreshPlacementSheetAsync(stream);
+                await FightHandler.RefreshPlacementSheetAsync(session);
             }
             // An experience multiplier (2967) put on or taken off changes the hox's bonus.
             await ExperienceLimitHandler.BonusChangedAsync(session, experienceBonus);

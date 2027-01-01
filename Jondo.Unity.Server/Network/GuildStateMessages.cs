@@ -8,10 +8,11 @@ internal static class GuildStateMessages
 {
     internal static GuildInformation Information(GuildStore.Guild guild)
         => new(checked((int)guild.Id), guild.Name, guild.Level,
-            new GuildSocialInformation(new SocialEmblem(
-                guild.EmblemSymbol,
-                // Historical storage name: this is the background shape, not a color.
-                guild.EmblemSymbolColor, guild.EmblemBackground, guild.EmblemSymbolRgb)));
+            new GuildSocialInformation(Emblem(guild)));
+
+    // Historical storage name: EmblemSymbolColor is the background shape, not a color.
+    internal static SocialEmblem Emblem(GuildStore.Guild guild)
+        => new(guild.EmblemSymbol, guild.EmblemSymbolColor, guild.EmblemBackground, guild.EmblemSymbolRgb);
 
     /// <summary>
     /// Entry/identity updates use silent membership, not the joined popup. The old

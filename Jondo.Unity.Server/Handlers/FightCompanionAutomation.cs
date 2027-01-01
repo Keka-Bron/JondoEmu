@@ -175,11 +175,10 @@ public static partial class FightHandler
         var borrowed = actor.GrantedSpells.Select(spell => spell.Spell).ToHashSet();
         if (_controlledCharacters.TryGetValue(actor, out var participant))
         {
-            using var context = SessionContext.Push(participant.Session);
-            int net = RideCapture.SpellOfEquippedNet();
+            int net = RideCapture.SpellOfEquippedNet(participant.Session);
             if (net != 0) borrowed.Add(net);
-            borrowed.UnionWith(ItemLentSpells.OfWornItems().Select(spell => spell.Spell));
-            var (power, _) = LegendaryPets.PowerOfWornPet();
+            borrowed.UnionWith(ItemLentSpells.OfWornItems(participant.Session).Select(spell => spell.Spell));
+            var (power, _) = LegendaryPets.PowerOfWornPet(participant.Session);
             if (power != 0) borrowed.Add(power);
             if (GuildRaidEfedra.SpellsFor(actor.Id) is { } chess)
                 borrowed.UnionWith(chess.Select(spell => spell.Spell));
@@ -258,7 +257,7 @@ public static partial class FightHandler
                 if (action.Path.Count > 1)
                 {
                     if (!CompanionAiMayAct(fight, controller, stamp)) { stopped = true; return; }
-                    await WalkAsync(controller.Stream, fight, CompanionAiMovement(fight, action.Path));
+                    await WalkAsync(controller, fight, CompanionAiMovement(fight, action.Path));
                     if (!SameCompanionAiTurn(fight, stamp, checkSlot: false)) { stopped = true; return; }
                     // Summons/deaths may rebuild the timeline during our own native action.
                     // Keep the same announced turn, recording its new place before any next action.
@@ -276,7 +275,7 @@ public static partial class FightHandler
                 }
                 if (!CompanionAiMayAct(fight, controller, stamp)) { stopped = true; return; }
                 int before = actor.LanzadosEsteTurno.GetValueOrDefault(action.Spell.Id);
-                await CastAsync(controller.Stream, fight, action.TargetCell, action.Spell.Id);
+                await CastAsync(controller, fight, action.TargetCell, action.Spell.Id);
                 if (!SameCompanionAiTurn(fight, stamp, checkSlot: false)) { stopped = true; return; }
                 stamp = stamp with { Slot = fight.TurnSlot };
                 if (!CompanionAiMayAct(fight, controller, stamp)) { stopped = true; return; }
@@ -301,13 +300,13 @@ public static partial class FightHandler
             if (!CompanionAiMayAct(fight, controller, stamp)) return;
             if (path.Count > 1)
             {
-                await WalkAsync(controller.Stream, fight, CompanionAiMovement(fight, path));
+                await WalkAsync(controller, fight, CompanionAiMovement(fight, path));
                 if (!SameCompanionAiTurn(fight, stamp, checkSlot: false)) return;
                 stamp = stamp with { Slot = fight.TurnSlot };
             }
             // Disabling never ends the user's turn, even if OFF arrived during the final move.
             if (CompanionAiMayAct(fight, controller, stamp))
-                await PassTurnOfAsync(controller.Stream, fight);
+                await PassTurnAsync(controller, fight);
         });
     }
 

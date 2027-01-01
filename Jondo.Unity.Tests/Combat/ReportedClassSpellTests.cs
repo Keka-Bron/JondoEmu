@@ -89,7 +89,7 @@ namespace Jondo.Unity.Tests.Combat
 
                 int ap = xelor.CurrentAP;
                 using (SessionContext.Push(pipe.Session))
-                    await FightHandler.CastAsync(pipe.Session.Stream, fight, aim, Teleportation);
+                    await FightHandler.CastAsync(pipe.Session, fight, aim, Teleportation);
                 Assert.Equal(ap, xelor.CurrentAP);
                 Assert.Equal(from, xelor.CellId);
             }

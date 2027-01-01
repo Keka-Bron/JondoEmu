@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Reflection;
 using System.Text.Json;
 using System.Threading.Tasks;
 using Jondo.Unity.Launcher;
@@ -221,10 +220,6 @@ namespace Jondo.Unity.Tests.Quests
 
         // Exercise the real loot roll without closing a network combat fixture. Native client
         // validation separately plays the actual fights; this checks the table/criteria regression.
-        private static Dictionary<int, int> Loot(FightInstance fight)
-            => (Dictionary<int, int>)typeof(FightHandler).GetMethod("RollLoot", BindingFlags.NonPublic | BindingFlags.Static)!
-                .Invoke(null, new object?[] { fight, 0, null, null })!;
-
         [Theory]
         [InlineData(1063)]
         [InlineData(1064)]
@@ -288,7 +283,7 @@ namespace Jondo.Unity.Tests.Quests
                         Assert.Equal(100d, row.PercentDrop);
                     }
                     pipe.Session.State.CharacterLevel = 200;
-                    var loot = Loot(won);
+                    var loot = FightHandler.RollLoot(pipe.Session, won, 0);
                     Assert.Equal(2, loot[item]);
                     Assert.True(await Equipment.GiveAsync(pipe.Session, item, loot[item]));
                     await QuestWatcher.FightEndedAsync(pipe.Session, won, won: true);

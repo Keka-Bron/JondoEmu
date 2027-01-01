@@ -177,7 +177,7 @@ namespace Jondo.Unity.Server.Managers
                         previous = null;
                         if (PhantomHandler.CannotFight(id) || !Current()) continue;
                         Program.LogDebug($"[Aggression] Group {next.Group.MobId} jumps on {id} at cell {cell} of map {map}.");
-                        await FightHandler.InitiateFightFromMobCollision(session.Stream, next.Group, map);
+                        await FightHandler.InitiateFightFromMobCollision(session, next.Group, map);
                     }
                     finally { session.UnoCadaVez.Release(); }
                 }
@@ -291,7 +291,7 @@ namespace Jondo.Unity.Server.Managers
                             if (still == null || still.Group.MobId != threat.Group.MobId) return;
                             Program.LogDebug($"[Aggression] Group {still.Group.MobId} jumps on {characterId} " +
                                              $"at cell {now.CellId} of map {now.MapId}.");
-                            await FightHandler.InitiateFightFromMobCollision(session.Stream, still.Group, now.MapId);
+                            await FightHandler.InitiateFightFromMobCollision(session, still.Group, now.MapId);
                         }
                     }
                     finally

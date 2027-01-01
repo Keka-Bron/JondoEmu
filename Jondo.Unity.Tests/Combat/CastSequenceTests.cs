@@ -39,8 +39,10 @@ namespace Jondo.Unity.Tests.Combat
             Assert.Equal("080a102a1801", Hex(FightProtocol.BuildSequenceEnd(10, 42, FightProtocol.WeaponSequence)));
         }
 
-        [Fact]
-        public async Task A_weapon_blow_opens_and_closes_a_weapon_sequence_around_a_set_off_one()
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public async Task A_weapon_blow_opens_and_closes_a_weapon_sequence_around_a_set_off_one(bool changedSinceLogin)
         {
             const long account = 8_997_000_011;
             const long map = 191105026;
@@ -55,6 +57,12 @@ namespace Jondo.Unity.Tests.Combat
                 await using var pipe = await ClientPipe.OpenAsync(account, me, map, "Secuencia-Uno");
                 pipe.Session.State.CharacterLevel = 200;
                 pipe.Session.State.SetInventory(DatabaseManager.LoadInventory(me));
+                if (changedSinceLogin)
+                {
+                    // A distinct roll in the live slot must supply both the hit and its record.
+                    pipe.Session.State.EquipmentItems[123] = new Equipment.Item { Uid = 123, Position = 1,
+                        Template = 18017, Effects = { new Equipment.ItemEffect(96, 0, 40, 40) } };
+                }
 
                 var walk = MapManager.WalkableCells[map].OrderBy(c => c).ToList();
                 int mine = walk[walk.Count / 2];
@@ -66,8 +74,18 @@ namespace Jondo.Unity.Tests.Combat
                 fight.StartFight();
                 try
                 {
-                    using (SessionContext.Push(pipe.Session))
-                        await FightHandler.CastAsync(pipe.ToClient, fight, theirs, 0);
+                    var other = GameSession.SinSocket();
+                    other.State.CharacterId = me + 1;
+                    using (SessionContext.Push(other))
+                        await FightHandler.CastAsync(pipe.Session, fight, theirs, 0);
+
+                    if (changedSinceLogin)
+                    {
+                        var impact = Assert.Single(fight.StatisticsOf(me).BestWeaponHits);
+                        Assert.Equal(18017, impact.Key);
+                        Assert.Equal(4000 - fight.Buscar(-1).CurrentHP, impact.Value);
+                        Assert.True(impact.Value >= 40);
+                    }
 
                     var frames = new List<(string Op, byte[] Payload)>();
                     int depth = 0;

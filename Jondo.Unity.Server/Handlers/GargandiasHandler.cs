@@ -162,13 +162,14 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         /// <summary>The titan's room loaded by one the grate let through: his fight begins.</summary>
-        public static async Task OnMapLoadedAsync(NetworkStream stream, long mapId)
+        public static async Task OnMapLoadedAsync(GameSession session)
         {
-            if (mapId != Gargandias.GraogarmRoom || !_goingIn.TryRemove(SessionContext.State.CharacterId, out _)) return;
+            long mapId = session.MapId;
+            if (mapId != Gargandias.GraogarmRoom || !_goingIn.TryRemove(session.CharacterId, out _)) return;
             var group = MobSpawnManager.ComposeOffMap(new[] { (Gargandias.Titan, 0) });
             if (group == null || group.Members.Count == 0) return;
-            Console.WriteLine($"[Gargandias] {SessionContext.State.CharacterName} faces the titan.");
-            await FightHandler.InitiateFightFromMobCollision(stream, group, mapId, arenaMapId: Gargandias.Arena);
+            Console.WriteLine($"[Gargandias] {session.State.CharacterName} faces the titan.");
+            await FightHandler.InitiateFightFromMobCollision(session, group, mapId, arenaMapId: Gargandias.Arena);
         }
     }
 }

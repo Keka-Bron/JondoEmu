@@ -63,9 +63,9 @@ public sealed class AllianceRankFlowTests : IDisposable
             Assert.Equal(CharacterState.InRolePlay, social.State);
             Assert.Collection(a.Encoded, f => Assert.Equal(update, f.Content),
                 f => Assert.Equal(new[] { "Presence-Test", who.ToString() }, Assert.IsType<TextInformationEvent>(f.Content).Parameters));
-            await warned.Next(Op.Mbv);
-            await warned.Next(Op.Lqn);
-            await silent.Next(Op.Mbv);
+            await warned.NextEvent<AllianceMemberUpdateEvent>();
+            await warned.NextEvent<TextInformationEvent>();
+            await silent.NextEvent<AllianceMemberUpdateEvent>();
             await silent.Quiet();
         }
         finally { DatabaseManager.DeleteCharacter(who, account); }
@@ -88,7 +88,7 @@ public sealed class AllianceRankFlowTests : IDisposable
         }
         Assert.Equal("Gardien", Rank(await NextRanks(pipe), custom.Id).Name);
         // Membership precedes the typed notices; rank expectations remain semantic.
-        Assert.Equal(ConnectionProtocol.Push(Op.Mbz, AllianceProtocol.BuildMembership(alliance, custom.Id)), await Packet(pipe));
+        Assert.Equal(new AllianceMembershipEvent(custom.Id, MapActorMessages.Alliance(alliance)), await pipe.NextEvent<AllianceMembershipEvent>());
         // The sheet, with the tax collectors the minimap draws.
         var sheet = Assert.IsType<AllianceInsiderInformationEvent>(Codec.Decode(await Packet(pipe)).Content);
         Assert.Equal(alliance.Uuid, sheet.Information!.Uid);
@@ -121,15 +121,18 @@ public sealed class AllianceRankFlowTests : IDisposable
             Assert.Same(wrong, SessionContext.Actual);
         }
         Assert.Equal("Gardien", Rank(await NextRanks(pipe), custom.Id).Name);
-        Assert.Equal(ConnectionProtocol.Push(Op.Mbz, AllianceProtocol.BuildMembership(alliance, custom.Id)), await Packet(pipe));
+        Assert.Equal(new AllianceMembershipEvent(custom.Id, MapActorMessages.Alliance(alliance)), await pipe.NextEvent<AllianceMembershipEvent>());
         await Packet(pipe); // information
-        Assert.Equal(ConnectionProtocol.Push(Op.Mca, AllianceProtocol.BuildJoined(alliance, custom.Id)), await Packet(pipe));
-        await Packet(pipe); // banner
+        Assert.Equal(new AllianceJoinedEvent(custom.Id, MapActorMessages.Alliance(alliance)), await pipe.NextEvent<AllianceJoinedEvent>());
+        Assert.Equal(98, (await pipe.NextEvent<EmoteAddedEvent>()).EmoteId);
         await Packet(pipe); // message
         await Packet(pipe); // bulletin; invented character has no actor to redraw
         Assert.Collection(spy.Encoded,
             frame => Assert.IsType<AllianceRanksEvent>(frame.Content),
+            frame => Assert.IsType<AllianceMembershipEvent>(frame.Content),
             frame => Assert.IsType<AllianceInsiderInformationEvent>(frame.Content),
+            frame => Assert.IsType<AllianceJoinedEvent>(frame.Content),
+            frame => Assert.IsType<EmoteAddedEvent>(frame.Content),
             frame => Assert.IsType<AllianceMotdEvent>(frame.Content),
             frame => Assert.IsType<AllianceBulletinEvent>(frame.Content));
         await pipe.Quiet();
@@ -262,17 +265,15 @@ public sealed class AllianceRankFlowTests : IDisposable
         await using var member = await ClientPipe.OpenAsync(8_196_104, Member, 8_196_205, codec: memberCodec);
         using var context = SessionContext.Push(own.Session);
         using var turn = await own.Session.EnterTurnAsync();
-        await AllianceHandler.RanksAsync(own.ToClient);
+        await own.DispatchAsync(new AllianceRanksRequest());
         Assert.Equal(new[] { 1, 2, 3, 4 }, (await NextRanks(own)).Ranks.Select(rank => rank.Id));
         Assert.Empty(memberCodec.Encoded);
 
-        await AllianceHandler.CreateRankAsync(own.ToClient, ConnectionProtocol.Push(Op.Mbj,
-            Pb.New().Var(1, 91_001).Str(3, "Gardien").Var(4, 2).Build()));
+        await own.DispatchAsync(new AllianceRankCreationRequest(2, "Gardien", 91_001));
         var created = Assert.Single((await NextRanks(own)).Ranks, rank => rank.Name == "Gardien");
         Assert.Equal(new[] { 1, 2, created.Id, 3, 4 }, (await NextRanks(member)).Ranks.Select(rank => rank.Id));
 
-        await AllianceHandler.EditRankAsync(own.ToClient, ConnectionProtocol.Push(Op.Mbd,
-            Pb.New().Msg(1, Pb.New().Str(2, "Éclaireur").Msg(4, Pb.New().Var(2, 91_002)).Var(5, created.Id)).Build()));
+        await own.DispatchAsync(new AllianceRankUpdateRequest(new("Éclaireur", null, new(91_002, 0), created.Id)));
         foreach (var target in new[] { own, member })
         {
             var rank = Rank(await NextRanks(target), created.Id);
@@ -281,13 +282,11 @@ public sealed class AllianceRankFlowTests : IDisposable
             Assert.True(rank.PrivateInformation!.Modifiable);
         }
 
-        await AllianceHandler.SetRightsAsync(own.ToClient, ConnectionProtocol.Push(Op.Mbl,
-            Pb.New().Packed(2, new long[] { 3, 18, 3, int.MaxValue }).Var(3, created.Id).Build()));
+        await own.DispatchAsync(new AllianceRightsUpdateRequest([3, 18, 3, int.MaxValue], created.Id));
         foreach (var target in new[] { own, member })
             Assert.Equal(new[] { 3, 18 }, Rank(await NextRanks(target), created.Id).PrivateInformation!.Rights);
 
-        await AllianceHandler.ReorderRanksAsync(own.ToClient, ConnectionProtocol.Push(Op.Mbn,
-            Pb.New().Msg(1, Pb.New().Str(2, "Éclaireur").Msg(4, Pb.New().Var(2, 91_002).Var(3, 99)).Var(5, created.Id)).Build()));
+        await own.DispatchAsync(new AllianceRankUpdateAllRequest([new("Éclaireur", null, new(91_002, 99), created.Id)]));
         foreach (var target in new[] { own, member })
         {
             var snapshot = await NextRanks(target);
@@ -296,14 +295,14 @@ public sealed class AllianceRankFlowTests : IDisposable
         }
 
         AllianceStore.SetRank(Member, created.Id);
-        await AllianceHandler.RemoveRankAsync(own.ToClient, ConnectionProtocol.Push(Op.Mbk,
-            Pb.New().Var(1, 2).Var(2, created.Id).Build()));
+        await own.DispatchAsync(new AllianceRankDeletionRequest(created.Id, 2));
         foreach (var target in new[] { own, member }) Assert.DoesNotContain((await NextRanks(target)).Ranks, rank => rank.Id == created.Id);
-        Assert.Equal(ConnectionProtocol.Push(Op.Mbz, AllianceProtocol.BuildMembership(alliance, 2)), await Packet(member));
+        Assert.Equal(new AllianceMembershipEvent(2, MapActorMessages.Alliance(alliance)), await member.NextEvent<AllianceMembershipEvent>());
         Assert.Equal(2, AllianceStore.RankOf(Member));
         Assert.Equal(6, ownCodec.Encoded.Count);
-        Assert.Equal(5, memberCodec.Encoded.Count);
-        Assert.All(ownCodec.Encoded.Concat(memberCodec.Encoded), frame => Assert.IsType<AllianceRanksEvent>(frame.Content));
+        Assert.Equal(6, memberCodec.Encoded.Count);
+        Assert.All(ownCodec.Encoded.Concat(memberCodec.Encoded.Take(5)), frame => Assert.IsType<AllianceRanksEvent>(frame.Content));
+        Assert.IsType<AllianceMembershipEvent>(memberCodec.Encoded.Last().Content);
         await own.Quiet();
         await member.Quiet();
     }
@@ -316,8 +315,7 @@ public sealed class AllianceRankFlowTests : IDisposable
         var spy = new RecordingCodec();
         await using var member = await ClientPipe.OpenAsync(8_196_105, Member, 8_196_206, codec: spy);
         using var context = SessionContext.Push(member.Session);
-        await AllianceHandler.EditRankAsync(member.ToClient, ConnectionProtocol.Push(Op.Mbd,
-            Pb.New().Msg(1, Pb.New().Str(2, "Forbidden").Msg(4, Pb.New().Var(2, 91_002)).Var(5, 2)).Build()));
+        await member.DispatchAsync(new AllianceRankUpdateRequest(new("Forbidden", null, new(91_002, 0), 2)));
         var refusal = await member.NextEvent<TextInformationEvent>();
         Assert.Equal(TextInformationType.TextInformationError, refusal.MessageType);
         Assert.Equal(AllianceHandler.MissingRight, refusal.MessageId);
@@ -339,8 +337,7 @@ public sealed class AllianceRankFlowTests : IDisposable
         var spy = new RecordingCodec();
         await using var own = await ClientPipe.OpenAsync(8_196_106, Leader, 8_196_207, codec: spy);
         using var context = SessionContext.Push(own.Session);
-        await Assert.ThrowsAsync<SqliteException>(() => AllianceHandler.SetRightsAsync(own.ToClient,
-            ConnectionProtocol.Push(Op.Mbl, Pb.New().Packed(2, new long[] { 3, 18 }).Var(3, custom.Id).Build())));
+        await Assert.ThrowsAsync<SqliteException>(() => own.DispatchAsync(new AllianceRightsUpdateRequest([3, 18], custom.Id)));
         Assert.Empty(spy.Encoded);
         Assert.Empty(Rank(AllianceRankService.Live.Snapshot(alliance.Id), custom.Id).PrivateInformation!.Rights);
         await own.Quiet();
@@ -411,38 +408,44 @@ public sealed class AllianceRankFlowTests : IDisposable
             using var joiningTurn = await joining.Session.EnterTurnAsync();
             if (invitation)
             {
-                await AllianceHandler.InviteAsync(own.ToClient, ConnectionProtocol.Push(Op.Mbr, Pb.New().Var(1, who).Build()));
-                Assert.NotNull(ConnectionProtocol.ReadPayload(await Packet(own), Op.Mbq));
-                Assert.NotNull(ConnectionProtocol.ReadPayload(await Packet(joining), Op.Mbs));
-                using (SessionContext.Push(joining.Session))
-                    await AllianceHandler.AnswerInvitationAsync(joining.ToClient, ConnectionProtocol.Push(Op.Mbu, Pb.New().Var(1, 1).Build())).WaitAsync(TimeSpan.FromSeconds(5));
+                await own.DispatchAsync(new AllianceInvitationRequest(who));
+                Assert.Equal(SocialGroupInvitationState.SocialGroupInvitationSent, (await own.NextEvent<AllianceInvitationStateRecruiterEvent>()).InvitationState);
+                Assert.Equal("Rank-Leader", (await joining.NextEvent<AllianceInvitedEvent>()).RecruiterName);
+                await joining.DispatchAsync(new AllianceInvitationAnswerRequest(true)).WaitAsync(TimeSpan.FromSeconds(5));
+                Assert.Equal(SocialGroupInvitationState.SocialGroupInvitationOk, (await joining.NextEvent<AllianceInvitationStateRecruitedEvent>()).InvitationState);
+                Assert.Equal(SocialGroupInvitationState.SocialGroupInvitationOk, (await own.NextEvent<AllianceInvitationStateRecruiterEvent>()).InvitationState);
             }
             else
             {
                 AllianceStore.Apply(who, alliance.Id, "Ready");
-                await AllianceHandler.AnswerApplicationAsync(own.ToClient, ConnectionProtocol.Push(Op.Maf,
-                    Pb.New().Var(1, 1).Var(2, who).Build())).WaitAsync(TimeSpan.FromSeconds(5));
+                await own.DispatchAsync(new AllianceApplicationAnswerRequest(true, who)).WaitAsync(TimeSpan.FromSeconds(5));
+                Assert.True((await joining.NextEvent<AllianceApplicationResponseEvent>()).Accepted);
+                Assert.Equal(SocialApplicationState.ApplicationDeleted, (await own.NextEvent<AllianceApplicationModifiedEvent>()).State);
             }
             Assert.Same(own.Session, SessionContext.Actual);
-            var snapshot = await UntilRanks(joining);
+            var snapshot = await NextRanks(joining);
             Assert.Equal("Recrue", Rank(snapshot, AllianceStore.RankNewcomer).Name);
             Assert.Equal("Gardien", Rank(snapshot, custom.Id).Name);
-            Assert.Equal(ConnectionProtocol.Push(Op.Mbz, AllianceProtocol.BuildMembership(alliance, AllianceStore.RankNewcomer)), await Packet(joining));
+            Assert.Equal(AllianceStore.RankNewcomer, (await joining.NextEvent<AllianceMembershipEvent>()).RankId);
             var sheet = Assert.IsType<AllianceInsiderInformationEvent>(Codec.Decode(await Packet(joining)).Content);
             Assert.Equal(who, Assert.Single(sheet.Members).Information!.Id);
-            Assert.Equal(ConnectionProtocol.Push(Op.Mca, AllianceProtocol.BuildJoined(alliance, AllianceStore.RankNewcomer)), await Packet(joining));
-            Assert.Equal(ConnectionProtocol.Push(Op.Khi, AllianceProtocol.BuildEmote()), await Packet(joining));
+            Assert.Equal(AllianceStore.RankNewcomer, (await joining.NextEvent<AllianceJoinedEvent>()).RankId);
+            Assert.Equal(98, (await joining.NextEvent<EmoteAddedEvent>()).EmoteId);
             var redraw = Assert.IsType<GameRolePlayShowActorsEvent>(Codec.Decode(await Packet(joining)).Content);
             Assert.Equal(who, Assert.Single(redraw.Actors).ActorId);
             Assert.IsType<AllianceMotdEvent>(Codec.Decode(await Packet(joining)).Content);
             Assert.IsType<AllianceBulletinEvent>(Codec.Decode(await Packet(joining)).Content);
             await joining.Quiet();
 
-            Assert.Empty(ownCodec.Encoded);
+            Assert.Equal(who, (await own.NextEvent<AllianceMemberUpdateEvent>()).Member!.Information!.Id);
+            Assert.IsType<AllianceMemberUpdateEvent>(ownCodec.Encoded.Last().Content);
             // The joiner gets one redraw; map refreshes are encoded by each actual peer's codec.
-            Assert.Collection(joiningCodec.Encoded,
+            Assert.Collection(joiningCodec.Encoded.Skip(invitation ? 2 : 1),
                 frame => Assert.IsType<AllianceRanksEvent>(frame.Content),
+                frame => Assert.IsType<AllianceMembershipEvent>(frame.Content),
                 frame => Assert.IsType<AllianceInsiderInformationEvent>(frame.Content),
+                frame => Assert.IsType<AllianceJoinedEvent>(frame.Content),
+                frame => Assert.IsType<EmoteAddedEvent>(frame.Content),
                 frame => Assert.Equal(who, Assert.Single(Assert.IsType<GameRolePlayShowActorsEvent>(frame.Content).Actors).ActorId),
                 frame => Assert.IsType<AllianceMotdEvent>(frame.Content),
                 frame => Assert.IsType<AllianceBulletinEvent>(frame.Content));
@@ -468,12 +471,11 @@ public sealed class AllianceRankFlowTests : IDisposable
             pipe.Session.State.CharacterLevel = 200;
             using var context = SessionContext.Push(pipe.Session);
             Assert.True(await Equipment.GiveAsync(pipe.Session, AllianceHandler.AllianceGemTemplate, 1));
-            Assert.Equal(AllianceProtocol.CreationOk, await AllianceHandler.FoundAsync(pipe.ToClient, who,
-                "Rank founders", "RNK", 101, 202, 0x123456, 0, 0xabcdef));
+            await pipe.DispatchAsync(new AllianceCreationValidRequest(new(101, 202, 0x123456, 0xabcdef), "Rank founders", "RNK"));
             var prefix = new List<byte[]>();
             var snapshot = await UntilRanks(pipe, prefix);
-            Assert.Contains(prefix, packet => packet.AsSpan().SequenceEqual(ConnectionProtocol.Push(Op.Mch,
-                AllianceProtocol.BuildCreationResult(AllianceProtocol.CreationOk))));
+            Assert.Equal(SocialGroupOperationResult.SocialGroupOperationOk,
+                Assert.IsType<AllianceCreationResultEvent>(Codec.Decode(prefix.Last()).Content).Result);
             Assert.Equal(new[] { 1, 2, 3, 4 }, snapshot.Ranks.Select(rank => rank.Id));
             Assert.Equal(0, Equipment.HowMany(pipe.Session, AllianceHandler.AllianceGemTemplate));
             Assert.Single(spy.Encoded, frame => frame.Content is AllianceRanksEvent);
@@ -511,6 +513,6 @@ public sealed class AllianceRankFlowTests : IDisposable
             if (failure != null) throw failure;
             return Codec.Encode(frame);
         }
-        public GameFrame Decode(ReadOnlySpan<byte> frame) => throw new InvalidOperationException("No decoding expected.");
+        public GameFrame Decode(ReadOnlySpan<byte> frame) => Codec.Decode(frame);
     }
 }

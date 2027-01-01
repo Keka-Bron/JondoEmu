@@ -1,5 +1,6 @@
 using System.Linq;
 using Jondo.Unity.Server.Managers;
+using Jondo.Unity.Server.Network;
 using Jondo.Unity.World.Fights;
 using Xunit;
 using Xunit.Abstractions;
@@ -72,7 +73,10 @@ namespace Jondo.Unity.Tests.Combat
         [Fact]
         public void The_passive_is_at_the_level_s_grade_and_gives_every_telefrag_state()
         {
-            var known = FightSpellLayout.ForFight(5, 200, 0).Spells;
+            var session = GameSession.SinSocket();
+            session.State.Breed = 5;
+            session.State.CharacterLevel = 200;
+            var known = FightSpellLayout.ForFight(session).Spells;
             var (_, grade) = Assert.Single(ClassPassives.ForFight(5, known, 200), p => p.Spell == Pasivo);
             Assert.Equal(13, grade);
 

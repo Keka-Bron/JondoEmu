@@ -188,7 +188,7 @@ public sealed class HeroesFollowTests : IAsyncLifetime
             Assert.NotNull(fight.Buscar(_near));
             Assert.Null(fight.Buscar(_far));
             _seen.Clear();
-            using (SessionContext.Push(Master)) await FightHandler.LeavePlacementAsync(fight);
+            await FightHandler.LeavePlacementAsync(Master, fight);
             Assert.False(Master.State.IsInFight);
             Assert.Equal(Next, Master.MapId);
             Assert.Equal(near, At(_near));
@@ -211,7 +211,7 @@ public sealed class HeroesFollowTests : IAsyncLifetime
     {
         await LeaveFarBehindAsync();
         var fight = await OpenFightAsync(Next);
-        using (SessionContext.Push(Master)) await FightHandler.LeavePlacementAsync(fight);
+        await FightHandler.LeavePlacementAsync(Master, fight);
         Assert.False(Master.State.IsInFight);
         Assert.NotEqual(Next, Master.MapId);
         Assert.Equal(Master.MapId, At(_near).Map);
@@ -370,13 +370,12 @@ public sealed class HeroesFollowTests : IAsyncLifetime
     private async Task<FightInstance> OpenFightAsync(long map, ClientPipe? by = null)
     {
         var pipe = by ?? _pipe;
-        using var context = SessionContext.Push(pipe.Session);
         var group = new MobSpawnManager.MobGroup
         {
             MobId = -pipe.Session.CharacterId,
             Members = [new() { Monster = new() { Id = 0, Look = "{1}" }, Level = 10 }],
         };
-        await FightHandler.InitiateFightFromMobCollision(pipe.ToClient, group, map, arenaMapId: RealMap);
+        await FightHandler.InitiateFightFromMobCollision(pipe.Session, group, map, arenaMapId: RealMap);
         return Assert.IsType<FightInstance>(FightHandler.FightById(pipe.Session.State.FightId));
     }
 

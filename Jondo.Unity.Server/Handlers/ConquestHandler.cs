@@ -2,9 +2,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
-using System.Net.Sockets;
 using System.Threading.Tasks;
-using Jondo.Unity.Protocol;
 using Game = Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
@@ -221,7 +219,7 @@ namespace Jondo.Unity.Server.Handlers
             war.Fallen.Clear();
             if (winner != null)
             {
-                byte[] end = ConnectionProtocol.Push(Op.Mdz, KothProtocol.BuildEnd(winner));
+                var end = new Game.KothEndEvent(MapActorMessages.Alliance(winner));
                 foreach (var session in fighters) await session.SendAsync(end);
             }
             Conquests.End(war.SubAreaId);
@@ -581,9 +579,8 @@ namespace Jondo.Unity.Server.Handlers
         /// A tomb's «Resucitar» on the death popup, or «Liberar alma» on his menu (kug): his soul is
         /// freed. He is alive again (kup 0) at his save point, out of this conquest for good.
         /// </summary>
-        public static async Task FreeSoulAsync(NetworkStream stream)
+        public static async Task FreeSoulAsync(GameSession me)
         {
-            var me = SessionContext.Current;
             long id = me.State.CharacterId;
             var war = Conquests.All().FirstOrDefault(w => w.Fallen.ContainsKey(id));
             if (war == null) return;

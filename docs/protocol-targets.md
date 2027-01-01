@@ -84,22 +84,28 @@ Start the server with `./Jondo.Unity.Server/december-run.sh --headless`. It uses
 and forwards its arguments to the server. It honors `JONDO_CLIENT_EXECUTABLE` and otherwise picks up
 `../client/08-12-2026/Dofus.x64` if installed. A headless run does not require the client.
 
-To reproduce the four profile inputs, run from JondoEmu:
+To refresh Game from a Game-only Remap publication, run from JondoEmu:
 
 ```sh
-python3 Jondo.Unity.Protocol.Game.Wire/Import/retarget-remap.py --remap ../remap --build 08-12-2026
+python3 Jondo.Unity.Protocol.Game.Wire/Import/import-game.py --bindings-only \
+  --schema Jondo.Unity.Protocol.Game.Wire/Schemas/game-3.6.10.10.proto \
+  --mapping ../remap/out/11-08-2026/reports/mapping.json \
+  --bindings Jondo.Unity.Protocol.Game.Wire/Mappings/game-3.6.10.10.json
+python3 Jondo.Unity.Protocol.Game.Wire/Import/retarget-remap.py --remap ../remap --build 18-11-2026 --scope game
+python3 Jondo.Unity.Protocol.Game.Wire/Import/retarget-remap.py --remap ../remap --build 08-12-2026 --scope game
 ```
 
 The importer joins maintained bindings by reviewed message and field identity, retaining C# member and
-oneof case names. Run it with `--build 18-11-2026` to retarget August to November, then with
-`--build 08-12-2026` to retarget November to December. `Import/retarget-policy.json` lists the
-exceptions for each transition and protocol. The importer validates manifest stage completion and SHA-256 before writing. The December Game report
+oneof case names. Review corrections to existing C# member assignments explicitly before refreshing.
+Omit `--scope game` to retarget both protocols when both exports are published. `Import/retarget-policy.json`
+lists the local bindings and field exceptions for each transition. The retargeter validates manifest
+stage completion and SHA-256 before writing. The December Game report
 used for the initial import was `cd6e922510888caeca248cf0a9f15cfbb6335d6d4e2559668b759abe553f3d5b`; Connection is
 `eb8389ac34ed28e171b411a5a9b1ad450fe2828422219e24ea45600f2f44dda9`.
-December has 1057 typed Game message bindings plus four envelope roles, 117 Game enums, and 37 Connection
-messages and eight enums. Unprojected wire fields remain available for raw inspection.
+December has 1,579 typed Game message bindings plus four envelope roles and 171 Game enums.
+Unprojected wire fields remain available for raw inspection.
 
-Two December bindings were added by hand after the import, from what the 3.8.2.5 client reads and draws:
+Two December bindings are maintained as field supplements from what the 3.8.2.5 client reads and draws:
 `FightMark.MarkDataId` (`gfwi`, the row of the client's marks data that draws every mark except the prison
 glyph) and `FightMarkedCell.Color` (`gfvs`). A new import has to keep them.
 
@@ -129,7 +135,119 @@ them in, the fields. Where both named dictionaries already speak, theirs is the 
 `RawMessagesTests.It_agrees_with_the_named_messages` compares the three files.
 
 Run `JONDO_REMAP_CHECKOUT=../remap python3 -m unittest discover Jondo.Unity.Protocol.Game.Wire/Import`
-to rebuild both profiles in a temporary directory and compare their Game and Connection bindings and schemas.
+to rebuild both profiles in a temporary directory and compare their Game bindings and schemas.
+The test also compares Connection when both modern manifests register its mapping stage.
+
+### Alliance, conquest and recycling bindings
+
+[AllianceDispatch](../Jondo.Unity.Server/Network/AllianceDispatch.cs) claims 44 requests on each profile:
+32 core operations, five defence requests, three prism actions, soul release and three nugget operations.
+All require an authenticated character in the world. The listener is silent; application changes go to
+managers. Application pages use a timestamp cursor (default eight rows), while directory pages use a
+row offset (default 40). Facts carry ranks, including a present graphics block, and insider sheets carry
+social-member details. Each recipient encodes its own events without a UID.
+
+- The August combined editor (`0x6094ea0` → `0x5ebd4f0` → `0x5275ca0`) writes **tag text to field 2**
+  and **name to field 4** of `mcy`. The named request corrects the reversed raw reader.
+- `AllianceDirectory.OnEditApplication` (`0x5fcaac0`) constructs `mba`. The client sets the application
+  and alliance on `lzx` (`0x525fbd0`) and clears both on `mag` (`0x524fee0`). Explicit queries return the
+  pending application when present. World entry remains silent when none exists.
+- Missing notice rights send a typed error only to the editor. The published MOTD/bulletin bindings are
+  `mdf.gens`/`mco.geli` in August, `mdm.ghkt`/`mdw.ghmk` in November and `mgp.gjcr`/`mgf.gjbr` in December.
+  All use `SocialNoticeError` at field 1 (August receivers `0x524d060`/`0x5273d60`).
+  See [field omissions](populated-unmapped-fields.md#alliance-management).
+
+The three Game profiles gained 44 requests, 31 events, three common records and four enums.
+Tags below are local to each profile.
+
+| Profile | `SocialFight` defenders / attackers | Beneficiary character ID / quantity | Recycling items / owned / unowned subareas |
+| --- | --- | --- | --- |
+| 3.6.10.10 | `lgz` 1 / 2 | `meg` 2 / 3 | `kga` 1 / 4 / 6 |
+| 3.8.1.2 | `lhs` 4 / 1 | `mfb` 2 / 1 | `kgh` 5 / 4 / 2 |
+| 3.8.2.5 | `lpr` 2 / 5 | `mhw` 2 / 1 | `kfu` 4 / 5 / 2 |
+
+The default client passes tag 1 into the second list (`0x497ac10`), where `0x514c980` checks for
+the collector. The corrected `SocialFight` labels agree with the legacy defence writer. Distribution
+uses the repeated beneficiaries at tag 1 (`0x527bef0`); the recycling opening preserves the three
+collections read at `0x4e06c20` alongside the two percentages. `RecycleResultEvent` carries quantities.
+December translates preset moves `hkw` → `hmc`, removals `hli` → `hku`, and the optional attack
+value on collector dialogue `ion` tag 6 → `iop` tag 3, including explicit zero.
+
+**Alliance defence.** Opening the tab sends the requester a snapshot. All connected members receive
+fight changes, even after a silent close. The defended entity comes first: collector names are two
+base-36 IDs separated by a comma (breed `-5`); prisms use `3451` (breed `-2`). Each fighter selects
+the character-look case and leaves its nested complement unset. Join, leave and replace match the
+displayed kind, map and fight ID. On a full team the named defender leaves before the replacement joins.
+August `AllianceFightUi.PrepareOneFightData` (`0x6099120`) adds a timer only for phase 1. Jondo keeps
+its historical transition from `JoiningPhase` (deadline in milliseconds) to `PositioningPhase` (zero)
+when combat begins. The timer check alone does not distinguish the two non-countdown phases.
+
+**Prisms and conquest.** Incremental updates reuse the [world-list construction policy](populated-unmapped-fields.md#prism-list-construction-policy).
+Owners see the remaining count, including zero, and an inventory item even with an empty crystal slot;
+outsiders see neither. The owner's update precedes the one-slot `AlliancePrism` window (18 in August,
+17 on both modern profiles). Destruction removes the map actor before the world-list entry. Release
+restores life before return travel. `KothEndEvent` names the winner to fighters in the zone.
+
+**Nuggets.** Pot close is silent. The requester gets the balance after distribution or a rejected total.
+Failed deposits return their shares to the pot; only online recipients of successful deposits get the
+bank notice. Both recycling benches use workshop slot events and send quantities, alliance first in
+`RecycleResultEvent`, followed by notice 1706 with a pot or 1707 without. The shared move route owns
+the correlated acknowledgement on profiles that carry it.
+
+See [defence and delivery tests](../Jondo.Unity.Tests/World/CollectorPrismPresenceTests.cs),
+[conquest flows](../Jondo.Unity.Tests/World/ConquestTests.cs) and [recycling flows](../Jondo.Unity.Tests/Economy/RecyclingTests.cs).
+
+### Tax collectors
+
+[TaxCollectorDispatch](../Jondo.Unity.Server/Network/TaxCollectorDispatch.cs) claims twelve requests on all three
+profiles, including refusals and silent preset close. Attack (`hkc`) has no target field: the session's
+map selects the collector. Collection (`kbu`) requires its UID on that map. Talking uses the map actor ID.
+Placement and exchange closure publish the same typed collector snapshot used by the alliance sheet.
+Equipment and spell updates go to the editor; preset changes go to online alliance members.
+
+| Profile | Preset list / entry | Characteristics | Ordered spells | Preset UID |
+| --- | --- | --- | --- | --- |
+| 3.6.10.10 | `hlb` / `lfd` | 1 | 2 | 3 |
+| 3.8.1.2 | `hkn` / `lhq` | 1 | 2 | 3 |
+| 3.8.2.5 | `hlb` / `lfm` | 3 | 1 | 2 |
+
+The August collection receiver (`0x526f090`) reads the caller name, ID and pods at `0x526f644`,
+`0x526f638` and `0x526f630`. These come from the placer and the loot taken before removal. The
+harvester supplies `UserName`. `CollectorName` retains the historical UID: the client passes tag 3
+to two calls (`0x526f406`, `0x526f499`), which alone does not establish a display-name format.
+The [attack notification omission](populated-unmapped-fields.md#tax-collector-attack) is separate from
+the UID-bearing state update that follows it. The alliance defence list follows the rules above.
+See [collector message tests](../Jondo.Unity.Server.Tests/TaxCollectorMessagesTests.cs) and
+[session flows](../Jondo.Unity.Tests/World/TaxCollectorRequestTests.cs).
+
+### Guild raids
+
+[GuildRaidDispatch](../Jondo.Unity.Server/Network/GuildRaidDispatch.cs) claims all 24 requests on each
+profile. [RaidEntryMessages](../Jondo.Unity.Server/Network/RaidEntryMessages.cs) shares the same typed
+cards, running snapshots and state cases across world entry, requests and broadcasts. Purchase and
+join use the mapped optional group (August tags 3 and 2 respectively); the board treats zero or
+absence as the first group. Note edits, unblock and group moves only announce successful changes.
+
+The reviewed `RaidUnblockRequest` mappings bind `ParticipantKey` to tag 1 and `RaidUuid` to tag 2
+on `3.6.10.10` (`ida`). Both `3.8.1.2` (`icr`) and `3.8.2.5` (`hxw`) reverse those tags. The handler
+uses the named fields directly; `GuildRaidBoard.Unblock` checks captaincy and the block list.
+
+The invitation popup goes only to the invitee. On launch, participants receive `RunningRaidJoinedEvent`
+before the running board update so the tracking panel opens. Participants and authorized viewers
+receive tracking changes. Running and player stop requests are silent; ladder stop returns an empty
+correlated response. Session subscriptions end on world exit. Ladder listeners get the changed raid's
+ranking with their own guild's entry after completion.
+
+Only `PlayerRaidShowAndListenRequest` receives the player snapshot (`hxm`). The August client installs
+a constitution raid from `hzy` (`0x51ac2d0`) and clears its current raid on `hwv` (`0x51ac1d0`).
+Jondo sends these events to player listeners on purchase/join and departure/completion respectively;
+accepted invitations carry the player's raid in the answer. Claim replies carry the result, and the next
+player snapshot includes the persisted claims. Native refresh timing remains unverified.
+
+Following the [omission policy](populated-unmapped-fields.md#after-selection-omission-policy), outbound
+construction omits the former start UUID (`hxp` 1), timeout count (`icq` 2), inviter card (`ibo` 4)
+and claimed IDs (`hyj` 2). August properties 193993, 194442, 194354 and 194041 were indeterminate
+with incomplete caller coverage. This does not establish that they are decoys.
 
 ### Guilds and halls
 
@@ -525,8 +643,8 @@ offer. The marketplace broadcasts the click to the map instance and sends the wi
 only to the shopper. Beta omits its unbound storage-tags refresh here too.
 
 Both profiles send typed click replies with the house interior map ID, lottery prize UID,
-paddock ID and neutral prism recycling shares. The tax collector recycling window still needs
-its legacy writer for preloaded loot and subarea lists. Only the default build opens public bins:
+paddock ID and neutral prism recycling shares. The collector recycling window uses
+`ExchangeRecycleStartedEvent` with preloaded loot and both subarea lists. Only the default build opens public bins:
 `Trashbin` was removed in 3.8.
 Both profiles route the six bulk item-transfer requests (all, matching kinds, or selected UIDs,
 in either direction) through the requesting session. An accepted trade has first choice of the
@@ -534,7 +652,7 @@ buttons it supports, then an open chest or bin, then the account bank. Selected 
 whole stacks by UID. The inspected default client sender (`emq.zsv`, RVA `0x4e035c0`) fills only
 `kdd` field 1; the server does not interpret unmapped field 2 as quantities. Single-item moves
 and dialog closes likewise select the open window by session state on both targets. Trade readiness uses
-the mapped character ID. Bank kamas updates, guild chest tab-to-tab moves and founding confirmations retain legacy paths.
+the mapped character ID. Bank kamas updates and guild chest tab-to-tab moves retain legacy paths.
 
 All three profiles run the 16 breeding-window requests through the in-world session dispatcher.
 Window snapshots, ride transfers and rewards, gauge changes, mating previews and results, and

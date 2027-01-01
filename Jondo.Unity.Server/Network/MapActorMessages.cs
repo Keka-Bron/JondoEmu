@@ -119,16 +119,18 @@ internal static class MapActorMessages
         => new(colors.Select(value => checked((int)value)).ToArray(), 3, checked((int)bones),
             scales.Select(value => checked((int)value)).ToArray(), skins.Select(value => checked((int)value)).ToArray(), []);
 
-    internal static GameRolePlayShowActorsEvent NpcShown(Npcs.Spawn npc, long mapId)
+    internal static GameRolePlayShowActorsEvent NpcShown(GameSession viewer, Npcs.Spawn npc, long mapId)
     {
         Resolver? resolver = null;
-        return new([Npc(npc, mapId, ref resolver)]);
+        return new([Npc(viewer, npc, mapId, ref resolver)]);
     }
 
-    internal static ActorPositionInformation Npc(Npcs.Spawn npc, long mapId, ref Resolver? resolver)
+    internal static ActorPositionInformation Npc(GameSession viewer, Npcs.Spawn npc, long mapId, ref Resolver? resolver)
     {
+        // Quest markers still evaluate the current character's quest log and criteria.
+        using var context = ReferenceEquals(SessionContext.Actual, viewer) ? null : SessionContext.Push(viewer);
         var variant = npc.Variants.Count > 1
-            ? Npcs.VariantFor(npc, resolver ??= WorldEvents.Answering(GuildRaidManager.ResolverFor(GameState.CharacterId), new DateTimeOffset(Almanax.Clock())))
+            ? Npcs.VariantFor(npc, resolver ??= WorldEvents.Answering(GuildRaidManager.ResolverFor(viewer.CharacterId), new DateTimeOffset(Almanax.Clock())))
             : null;
         var look = NpcLook(variant?.Bones ?? npc.Bones, variant?.Skins ?? npc.Skins, variant?.Colors ?? npc.Colors, variant?.Scales ?? npc.Scales);
         // With what hangs from it: the pet at an NPC's feet, the rider on its back.

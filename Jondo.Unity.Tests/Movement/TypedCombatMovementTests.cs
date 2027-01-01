@@ -315,10 +315,7 @@ public sealed class TypedCombatMovementTests
         Assert.Same(taken, fight.Fight.CurrentFighter);
 
         taken.CurrentHP = 0;
-        var passes = typeof(FightHandler).GetMethod("TurnOfTheDeadPassesAsync", BindingFlags.Static | BindingFlags.NonPublic)!;
-        bool passed;
-        using (SessionContext.Push(pipe.Session))
-            passed = await (Task<bool>)passes.Invoke(null, [pipe.Session.Stream, fight.Fight])!;
+        bool passed = await FightHandler.TurnOfTheDeadPassesAsync(pipe.Session, fight.Fight);
         var events = pipe.Codec.Encoded.Select(f => f.Content).ToArray();
 
         Assert.True(passed);

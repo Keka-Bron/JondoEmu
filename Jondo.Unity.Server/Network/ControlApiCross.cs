@@ -23,9 +23,9 @@ namespace Jondo.Unity.Server.Network
         /// <summary>What a spell does to where a foe stands, as its effects at the caster's grade write it.</summary>
         private enum Displacement { None, Push, Pull, Swap }
 
-        private static Displacement DisplacementOf(Fighter caster, int spell)
+        private static Displacement DisplacementOf(GameSession session, Fighter caster, int spell)
         {
-            int grade = FightHandler.CastingGradeOf(caster, spell);
+            int grade = FightHandler.CastingGradeOf(session, caster, spell);
             foreach (var e in SpellEffects.De(spell, grade))
             {
                 // On foes, at once, on no condition: what the scenario can stage for sure.
@@ -59,7 +59,7 @@ namespace Jondo.Unity.Server.Network
             var tried = new HashSet<Displacement>();
             foreach (int spell in spells)
             {
-                var kind = DisplacementOf(me, spell);
+                var kind = DisplacementOf(session, me, spell);
                 if (kind == Displacement.None || tried.Contains(kind)) continue;
 
                 // Which states keep this kind of move from happening, as the client flags them.
@@ -118,7 +118,7 @@ namespace Jondo.Unity.Server.Network
             foreach (int spell in spells)
             {
                 if (played >= 3) break;
-                int grade = FightHandler.CastingGradeOf(me, spell);
+                int grade = FightHandler.CastingGradeOf(session, me, spell);
                 // A characteristic for some turns, at once, on no condition, on a foe or on the caster.
                 var lasting = SpellEffects.De(spell, grade).FirstOrDefault(e =>
                     e.Duration > 0 && e.Delay == 0 && (e.Triggers.Length == 0 || e.Triggers == "I") && !Gated(e.TargetMask) && e.EffectId is not (950 or 951 or 952)
@@ -160,7 +160,7 @@ namespace Jondo.Unity.Server.Network
         /// </summary>
         private static bool StageForMove(GameSession session, FightInstance fight, Fighter me, Fighter foe, int spell, Displacement kind)
         {
-            var reach = FightHandler.ReachOf(fight, me, spell);
+            var reach = FightHandler.ReachOf(session, fight, me, spell);
             int at = Math.Clamp(kind == Displacement.Pull ? 4 : 2, Math.Max(1, reach.Min), Math.Max(1, reach.Max));
             if (!ToOpenGround(session, fight, me, at + 3)) return false;
             var board = FightHandler.BoardOf(fight);

@@ -82,14 +82,14 @@ namespace Jondo.Unity.Server.Handlers
             if (await FleasterCacao.TryInvokeEnergyAsync(session, item.Template)) return;
 
             // The alliance's potions and the guild's: changing its name or its emblem opens the editor.
-            if (await AllianceHandler.TryUsePotionAsync(stream, item)) return;
+            if (await AllianceHandler.TryUsePotionAsync(session, item)) return;
             if (await GuildHandler.TryUsePotionAsync(session, item)) return;
 
             // A mimisymbic: its window opens, to turn a real item into an appearance one.
             if (await MimicryHandler.TryOpenAsync(session, item)) return;
 
             // A tax collector potion: one of the alliance's tax collectors where the user stands.
-            if (await TaxCollectorHandler.TryPlaceAsync(stream, item)) return;
+            if (await TaxCollectorHandler.TryPlaceAsync(session, item)) return;
 
             // An alliance prism: the subarea held by the alliance, the prism where the user stands.
             if (item.Template == 26142)
@@ -97,7 +97,7 @@ namespace Jondo.Unity.Server.Handlers
                 await NightmareInvestigation.RevealAnchorAsync(session, item);
                 return;
             }
-            if (await PrismHandler.TryPlaceAsync(stream, item)) return;
+            if (await PrismHandler.TryPlaceAsync(session, item)) return;
             if (await ConquestHandler.UseRolePotionAsync(session, item)) return;
 
             // A travel item: the recall potion, a city's, one's home, an ankla's choice.
@@ -198,7 +198,7 @@ namespace Jondo.Unity.Server.Handlers
                     var fightEffect = itemEffects.FirstOrDefault(e => e.EffectId == FightEffect && e.DiceSide > 0);
                     if (fightEffect != null && journey == null
                         && MobSpawnManager.ComposeOffMap(new[] { (fightEffect.DiceSide, Math.Max(1, fightEffect.DiceNum)) }) is { } foes)
-                        await FightHandler.InitiateFightFromMobCollision(stream, foes, SessionContext.State.MapId);
+                        await FightHandler.InitiateFightFromMobCollision(session, foes, session.MapId);
                 }
                 return;
             }

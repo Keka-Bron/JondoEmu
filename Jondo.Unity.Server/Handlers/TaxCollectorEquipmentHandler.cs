@@ -1,9 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Net.Sockets;
 using System.Threading.Tasks;
-using Jondo.Unity.Protocol;
+using Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 using Jondo.Unity.World.Fights;
@@ -42,32 +41,13 @@ namespace Jondo.Unity.Server.Handlers
     {
         // ─── What it is ─────────────────────────────────────────────────────────
 
-        /// <summary>Everything the lea carries of a tax collector beyond its place.</summary>
-        internal static TaxCollectorProtocol.Details DetailsOf(TaxCollectorStore.TaxCollector tc)
-        {
-            var items = TaxCollectorStore.Items(tc);
-            var equipment = TaxCollectorStore.EquipmentOf(tc);
-            return new TaxCollectorProtocol.Details
-            {
-                Pods = PodsOf(items),
-                Worth = WorthOf(items),
-                Equipment = equipment,
-                Spells = TaxCollectorStore.SpellsOf(tc),
-                Sheet = SheetOf(equipment),
-            };
-        }
-
-        /// <summary>A tax collector's lea, whole.</summary>
-        internal static Pb LeaOf(TaxCollectorStore.TaxCollector tc, AllianceStore.Alliance alliance)
-            => TaxCollectorProtocol.Information(tc, alliance, StateOf(tc), DetailsOf(tc));
-
-        internal static Jondo.Unity.Protocol.Game.TaxCollectorInformation AllianceSheetCollector(
+        internal static TaxCollectorInformation AllianceSheetCollector(
             TaxCollectorStore.TaxCollector tc, AllianceStore.Alliance alliance)
         {
             var items = TaxCollectorStore.Items(tc);
             var equipment = TaxCollectorStore.EquipmentOf(tc);
             var map = MapManager.GetMapInfo(tc.MapId);
-            return TaxCollectorMessages.Information(tc, alliance, (Jondo.Unity.Protocol.Game.TaxCollectorState)StateOf(tc),
+            return TaxCollectorMessages.Information(tc, alliance, StateOf(tc),
                 map?.PosX ?? 0, map?.PosY ?? 0, PodsOf(items), WorthOf(items), equipment,
                 TaxCollectorStore.SpellsOf(tc), SheetValues(equipment),
                 gid => Forgemagic.TemplateOf(gid)?.Type ?? 0, ItemEffectMessages.FromCatalogue);
@@ -105,8 +85,8 @@ namespace Jondo.Unity.Server.Handlers
         /// Its characteristics (lns), as the kub carries the player's: what the monster
         /// «Recaudador» is, its fight sheet, with what the equipment adds in the bonus column.
         /// </summary>
-        internal static List<Pb> SheetOf(IEnumerable<HavenBagStore.StoredItem> equipment)
-            => SheetValues(equipment).Select(value => TaxCollectorProtocol.Characteristic(value.Id, value.Base, value.Bonus)).ToList();
+        private static CharacterCharacteristic[] SheetOf(IEnumerable<HavenBagStore.StoredItem> equipment)
+            => SheetValues(equipment).Select(TaxCollectorMessages.Characteristic).ToArray();
 
         private static IEnumerable<(int Id, long Base, long Bonus)> SheetValues(IEnumerable<HavenBagStore.StoredItem> equipment)
         {
@@ -303,13 +283,12 @@ namespace Jondo.Unity.Server.Handlers
         // ─── Consulting ─────────────────────────────────────────────────────────
 
         /// <summary>«Consultar» (hkt { f1 uuid }): the tax collector whole, read-only (hkb).</summary>
-        public static async Task ConsultAsync(NetworkStream stream, byte[] payload)
+        public static async Task ConsultAsync(GameSession session, string taxCollectorUid)
         {
-            var (_, texts, _) = TaxCollectorProtocol.Read(ConnectionProtocol.ReadPayload(payload, Op.Hkt));
-            var tc = TaxCollectorStore.ByUuid(texts.GetValueOrDefault(1));
+            var tc = TaxCollectorStore.ByUuid(taxCollectorUid);
             var alliance = tc == null ? null : AllianceStore.ById(tc.AllianceId);
-            if (alliance == null || AllianceStore.AllianceOf(SessionContext.State.CharacterId)?.Id != alliance.Id) return;
-            await SendAsync(stream, Op.Hkb, TaxCollectorProtocol.BuildConsult(LeaOf(tc, alliance)));
+            if (alliance == null || AllianceStore.AllianceOf(session.CharacterId)?.Id != alliance.Id) return;
+            await session.SendAsync(new TaxCollectorUpdatesListeningConfirmationEvent(AllianceSheetCollector(tc, alliance)));
         }
 
         // ─── Modifying ──────────────────────────────────────────────────────────
@@ -319,28 +298,27 @@ namespace Jondo.Unity.Server.Handlers
         /// the members' (11), the exchange opens (kds); from elsewhere it is only consulted, and the
         /// window says to go and talk to it («ui.alliance.taxCollectorTalkToModify»).
         /// </summary>
-        public static async Task ModifyAsync(NetworkStream stream, byte[] payload)
+        public static async Task ModifyAsync(GameSession session, string taxCollectorUid)
         {
-            var me = SessionContext.State;
-            var (_, texts, _) = TaxCollectorProtocol.Read(ConnectionProtocol.ReadPayload(payload, Op.Ker));
-            var tc = TaxCollectorStore.ByUuid(texts.GetValueOrDefault(1));
+            var me = session.State;
+            var tc = TaxCollectorStore.ByUuid(taxCollectorUid);
             var alliance = tc == null ? null : AllianceStore.ById(tc.AllianceId);
             if (alliance == null || AllianceStore.AllianceOf(me.CharacterId)?.Id != alliance.Id) return;
 
             int right = tc.OwnerId == me.CharacterId ? ModifyOwn : ModifyMembers;
             if (!AllianceStore.HasRight(me.CharacterId, right))
             {
-                await SendAsync(stream, Op.Hla, TaxCollectorProtocol.BuildError(TaxCollectorProtocol.ErrorNoRights));
+                await session.SendAsync(new TaxCollectorErrorEvent(TaxCollectorErrorReason.TaxCollectorNoRights));
                 return;
             }
             if (tc.MapId != me.MapId || FightHandler.IsGroupFighting(tc.ContextId) || me.IsInFight)
             {
-                await SendAsync(stream, Op.Hkb, TaxCollectorProtocol.BuildConsult(LeaOf(tc, alliance)));
+                await session.SendAsync(new TaxCollectorUpdatesListeningConfirmationEvent(AllianceSheetCollector(tc, alliance)));
                 return;
             }
 
             me.TaxCollectorExchange = tc.Uuid;
-            await SendAsync(stream, Op.Kds, TaxCollectorProtocol.BuildModificationStarted(LeaOf(tc, alliance)));
+            await session.SendAsync(new ExchangeTaxCollectorEquipmentStartedEvent(AllianceSheetCollector(tc, alliance)));
         }
 
         /// <summary>The rights to modify one's own tax collectors and the members'.</summary>
@@ -351,9 +329,9 @@ namespace Jondo.Unity.Server.Handlers
         private const int ConfigureDefault = 8;
 
         /// <summary>The tax collector whose equipment this session has open, if it is still there and he by it.</summary>
-        private static TaxCollectorStore.TaxCollector OpenExchange()
+        private static TaxCollectorStore.TaxCollector OpenExchange(GameSession session)
         {
-            var me = SessionContext.State;
+            var me = session.State;
             if (string.IsNullOrEmpty(me.TaxCollectorExchange)) return null;
             var tc = TaxCollectorStore.ByUuid(me.TaxCollectorExchange);
             if (tc == null || tc.MapId != me.MapId)
@@ -369,58 +347,61 @@ namespace Jondo.Unity.Server.Handlers
         /// what was there goes back to the bag first --; -1 takes the item it wears off. False when
         /// no tax collector's equipment is open, so the next window in line gets it.
         /// </summary>
-        public static async Task<bool> MoveItemAsync(NetworkStream stream, int quantity, long uid)
+        public static async Task<bool> MoveItemAsync(GameSession session, int quantity, long uid)
         {
-            var tc = OpenExchange();
+            var tc = OpenExchange(session);
             if (tc == null) return false;
             if (uid <= 0 || quantity == 0) return true;
 
-            if (quantity > 0) await PutOnAsync(stream, tc, uid);
-            else await TakeOffAsync(stream, tc, uid);
-            await InventoryMessages.WeighAsync(SessionContext.Current);
+            if (quantity > 0) await PutOnAsync(session, tc, uid);
+            else await TakeOffAsync(session, tc, uid);
+            await InventoryMessages.WeighAsync(session);
             return true;
         }
 
-        private static async Task PutOnAsync(NetworkStream stream, TaxCollectorStore.TaxCollector tc, long uid)
+        private static async Task PutOnAsync(GameSession session, TaxCollectorStore.TaxCollector tc, long uid)
         {
-            var item = Equipment.ByUid(SessionContext.Current, uid);
+            var item = Equipment.ByUid(session, uid);
             if (item == null) return;
             int type = Forgemagic.TemplateOf(item.Template)?.Type ?? 0;
             if (!TaxCollectorProtocol.SlotOfType.ContainsKey(type)) return;
 
             var worn = TaxCollectorStore.EquipmentOf(tc).FirstOrDefault(i => (Forgemagic.TemplateOf(i.Gid)?.Type ?? 0) == type);
-            if (worn != null) await TakeOffAsync(stream, tc, worn.Uid);
+            if (worn != null) await TakeOffAsync(session, tc, worn.Uid);
 
-            long me = SessionContext.State.CharacterId;
+            long me = session.CharacterId;
             var deposit = StorageStacks.Put(TaxCollectorStore.EquipmentPlace(tc), me, uid, 1);
             if (deposit == null) return;
-            Equipment.Remove(SessionContext.Current, deposit.FromUid, deposit.Moved);
-            RefreshInventory(me);
-            await SessionContext.Current.SendAsync(InventoryMessages.StackRemaining(deposit.FromUid, deposit.LeftInBag));
-            await SendAsync(stream, Op.Hkh, TaxCollectorProtocol.BuildEquipmentChanged(tc.Uuid, true,
-                TaxCollectorProtocol.Worn(deposit.InStorage), SheetOf(TaxCollectorStore.EquipmentOf(tc))));
+            Equipment.Remove(session, deposit.FromUid, deposit.Moved);
+            RefreshInventory(session);
+            await session.SendAsync(InventoryMessages.StackRemaining(deposit.FromUid, deposit.LeftInBag));
+            await session.SendAsync(EquipmentChanged(tc, true, deposit.InStorage));
         }
 
-        private static async Task TakeOffAsync(NetworkStream stream, TaxCollectorStore.TaxCollector tc, long uid)
+        private static TaxCollectorEquipmentUpdateEvent EquipmentChanged(TaxCollectorStore.TaxCollector tc,
+            bool added, HavenBagStore.StoredItem item)
+            => new(tc.Uuid, added, TaxCollectorMessages.Worn(item, Forgemagic.TemplateOf(item.Gid)?.Type ?? 0,
+                ItemEffectMessages.FromCatalogue), SheetOf(TaxCollectorStore.EquipmentOf(tc)));
+
+        private static async Task TakeOffAsync(GameSession session, TaxCollectorStore.TaxCollector tc, long uid)
         {
-            long me = SessionContext.State.CharacterId;
+            long me = session.CharacterId;
             var place = TaxCollectorStore.EquipmentPlace(tc);
             var worn = StorageStacks.Find(place, uid);
             var withdrawal = worn == null ? null : StorageStacks.Take(place, me, uid, Math.Max(1, worn.Quantity));
             if (withdrawal == null) return;
-            Equipment.Add(SessionContext.Current, withdrawal.InBag.Uid, withdrawal.InBag.Gid, withdrawal.Moved, Equipment.Bag, withdrawal.InBag.Effects);
-            RefreshInventory(me);
-            await SessionContext.Current.SendAsync(withdrawal.Merged
+            Equipment.Add(session, withdrawal.InBag.Uid, withdrawal.InBag.Gid, withdrawal.Moved, Equipment.Bag, withdrawal.InBag.Effects);
+            RefreshInventory(session);
+            await session.SendAsync(withdrawal.Merged
                 ? InventoryMessages.StackRemaining(withdrawal.InBag.Uid, withdrawal.InBag.Quantity)
-                : new Jondo.Unity.Protocol.Game.ObjectAddedEvent(Jondo.Unity.Protocol.Game.ObjectOrigin.OriginUndefined,
+                : new ObjectAddedEvent(ObjectOrigin.OriginUndefined,
                     InventoryMessages.FromCatalogue.StoredItem(withdrawal.InBag)));
-            await SendAsync(stream, Op.Hkh, TaxCollectorProtocol.BuildEquipmentChanged(tc.Uuid, false,
-                TaxCollectorProtocol.Worn(worn), SheetOf(TaxCollectorStore.EquipmentOf(tc))));
+            await session.SendAsync(EquipmentChanged(tc, false, worn));
         }
 
-        private static void RefreshInventory(long characterId)
+        private static void RefreshInventory(GameSession session)
         {
-            try { GameState.SetInventory(DatabaseManager.LoadInventory(characterId)); }
+            try { session.State.SetInventory(DatabaseManager.LoadInventory(session.CharacterId)); }
             catch (Exception ex) { Console.WriteLine($"[TaxCollector] The inventory list could not be read again: {ex.Message}"); }
         }
 
@@ -435,8 +416,7 @@ namespace Jondo.Unity.Server.Handlers
 
             var alliance = tc == null ? null : AllianceStore.ById(tc.AllianceId);
             if (alliance != null)
-                await AllianceHandler.TellMembersAsync(alliance, ConnectionProtocol.Push(Op.Hjq,
-                    TaxCollectorProtocol.BuildAdded(LeaOf(tc, alliance))));
+                await AllianceHandler.TellMembersAsync(alliance, new TaxCollectorAddedEvent(AllianceSheetCollector(tc, alliance)));
             return true;
         }
 
@@ -444,49 +424,46 @@ namespace Jondo.Unity.Server.Handlers
         /// A spell set in a slot (hle { f1 uuid, f2 { f2 spell level, f3 slot } }), with its
         /// equipment open: one of the forty of the tax collectors, out of any other slot it was in.
         /// </summary>
-        public static async Task SetSpellAsync(NetworkStream stream, byte[] payload)
+        public static async Task SetSpellAsync(GameSession session, TaxCollectorOrderedSpellAddRequest request)
         {
-            var (_, texts, blocks) = TaxCollectorProtocol.Read(ConnectionProtocol.ReadPayload(payload, Op.Hle));
-            var tc = ModifiedOne(texts.GetValueOrDefault(1));
-            if (tc == null || !blocks.TryGetValue(2, out var lli)) return;
-            var (spellLevel, slot) = TaxCollectorProtocol.ReadSpell(lli);
-            if (!IsTaxCollectorSpell(spellLevel)) return;
-            await SpellsChangedAsync(stream, tc, WithSpell(TaxCollectorStore.SpellsOf(tc), slot, spellLevel));
+            var tc = ModifiedOne(session, request.TaxCollectorUid);
+            if (tc == null || request.AddedSpell is not { } spell || !ValidSpell(spell)) return;
+            await SpellsChangedAsync(session, tc, WithSpell(TaxCollectorStore.SpellsOf(tc), spell.SlotId, spell.SpellLevelId));
         }
 
+        private static bool ValidSpell(TaxCollectorOrderedSpell spell)
+            => spell.SlotId is >= 0 and < TaxCollectorStore.SpellSlots && IsTaxCollectorSpell(spell.SpellLevelId);
+
         /// <summary>A slot emptied (hjx { f1 uuid, f2 slot }).</summary>
-        public static async Task RemoveSpellAsync(NetworkStream stream, byte[] payload)
+        public static async Task RemoveSpellAsync(GameSession session, TaxCollectorOrderedSpellRemoveRequest request)
         {
-            var (numbers, texts, _) = TaxCollectorProtocol.Read(ConnectionProtocol.ReadPayload(payload, Op.Hjx));
-            var tc = ModifiedOne(texts.GetValueOrDefault(1));
+            var tc = ModifiedOne(session, request.TaxCollectorUid);
             if (tc == null) return;
             var spells = TaxCollectorStore.SpellsOf(tc);
-            spells.Remove((int)numbers.GetValueOrDefault(2));
-            await SpellsChangedAsync(stream, tc, spells);
+            spells.Remove(request.SlotId);
+            await SpellsChangedAsync(session, tc, spells);
         }
 
         /// <summary>A spell moved to another slot (hke { f1 to, f2 uuid, f3 from }, fgu.beuk).</summary>
-        public static async Task MoveSpellAsync(NetworkStream stream, byte[] payload)
+        public static async Task MoveSpellAsync(GameSession session, TaxCollectorOrderedSpellMoveRequest request)
         {
-            var (numbers, texts, _) = TaxCollectorProtocol.Read(ConnectionProtocol.ReadPayload(payload, Op.Hke));
-            var tc = ModifiedOne(texts.GetValueOrDefault(2));
+            var tc = ModifiedOne(session, request.TaxCollectorUid);
             if (tc == null) return;
-            await SpellsChangedAsync(stream, tc, Swapped(TaxCollectorStore.SpellsOf(tc),
-                                                         (int)numbers.GetValueOrDefault(3), (int)numbers.GetValueOrDefault(1)));
+            await SpellsChangedAsync(session, tc, Swapped(TaxCollectorStore.SpellsOf(tc), request.FromSlotId, request.ToSlotId));
         }
 
         /// <summary>The tax collector a spell request names, if it is the one this session is modifying.</summary>
-        private static TaxCollectorStore.TaxCollector ModifiedOne(string uuid)
+        private static TaxCollectorStore.TaxCollector ModifiedOne(GameSession session, string uuid)
         {
-            var tc = OpenExchange();
+            var tc = OpenExchange(session);
             return tc != null && tc.Uuid == uuid ? tc : null;
         }
 
-        private static async Task SpellsChangedAsync(NetworkStream stream, TaxCollectorStore.TaxCollector tc,
+        private static async Task SpellsChangedAsync(GameSession session, TaxCollectorStore.TaxCollector tc,
                                                      IReadOnlyDictionary<int, int> spells)
         {
             TaxCollectorStore.SetSpells(tc, spells);
-            await SendAsync(stream, Op.Hki, TaxCollectorProtocol.BuildSpells(tc.Uuid, TaxCollectorStore.SpellsOf(tc)));
+            await session.SendAsync(new TaxCollectorOrderedSpellUpdatedEvent(tc.Uuid, TaxCollectorMessages.Spells(TaxCollectorStore.SpellsOf(tc))));
         }
 
         // ─── The alliance's default tax collector ───────────────────────────────
@@ -495,61 +472,55 @@ namespace Jondo.Unity.Server.Handlers
         private static string PresetIdOf(AllianceStore.Alliance alliance) => alliance.Uuid;
 
         /// <summary>The tax collectors' tab or the personalization one opened (hjy): the preset (hlb).</summary>
-        public static async Task PresetsAsync(NetworkStream stream)
+        public static async Task PresetsAsync(GameSession session)
         {
-            var alliance = AllianceStore.AllianceOf(SessionContext.State.CharacterId);
+            var alliance = AllianceStore.AllianceOf(session.CharacterId);
             if (alliance == null) return;
-            await SendAsync(stream, Op.Hlb, TaxCollectorProtocol.BuildPresets(PresetIdOf(alliance),
-                TaxCollectorStore.PresetOf(alliance.Id), SheetOf(Array.Empty<HavenBagStore.StoredItem>())));
+            await session.SendAsync(new TaxCollectorPresetsEvent([new(SheetOf([]),
+                TaxCollectorMessages.Spells(TaxCollectorStore.PresetOf(alliance.Id)), PresetIdOf(alliance))]));
         }
 
         /// <summary>A spell set in the preset (hko { f1 { f2 spell level, f3 slot }, f4 preset }).</summary>
-        public static async Task SetPresetSpellAsync(NetworkStream stream, byte[] payload)
+        public static async Task SetPresetSpellAsync(GameSession session, TaxCollectorPresetSpellAddRequest request)
         {
-            var (_, texts, blocks) = TaxCollectorProtocol.Read(ConnectionProtocol.ReadPayload(payload, Op.Hko));
-            var alliance = PresetAlliance(texts.GetValueOrDefault(4));
-            if (alliance == null || !blocks.TryGetValue(1, out var lli)) return;
-            var (spellLevel, slot) = TaxCollectorProtocol.ReadSpell(lli);
-            if (!IsTaxCollectorSpell(spellLevel)) return;
-            await PresetChangedAsync(stream, alliance, WithSpell(TaxCollectorStore.PresetOf(alliance.Id), slot, spellLevel));
+            var alliance = PresetAlliance(session, request.PresetUid);
+            if (alliance == null || request.Spell is not { } spell || !ValidSpell(spell)) return;
+            await PresetChangedAsync(alliance, WithSpell(TaxCollectorStore.PresetOf(alliance.Id), spell.SlotId, spell.SpellLevelId));
         }
 
         /// <summary>A slot of the preset emptied (hli { f1 slot, f2 preset }).</summary>
-        public static async Task RemovePresetSpellAsync(NetworkStream stream, byte[] payload)
+        public static async Task RemovePresetSpellAsync(GameSession session, TaxCollectorPresetSpellRemoveRequest request)
         {
-            var (numbers, texts, _) = TaxCollectorProtocol.Read(ConnectionProtocol.ReadPayload(payload, Op.Hli));
-            var alliance = PresetAlliance(texts.GetValueOrDefault(2));
+            var alliance = PresetAlliance(session, request.PresetUid);
             if (alliance == null) return;
             var spells = TaxCollectorStore.PresetOf(alliance.Id);
-            spells.Remove((int)numbers.GetValueOrDefault(1));
-            await PresetChangedAsync(stream, alliance, spells);
+            spells.Remove(request.SlotId);
+            await PresetChangedAsync(alliance, spells);
         }
 
         /// <summary>A preset spell moved (hkw { f1 from, f2 preset, f3 to }, fgu.beup).</summary>
-        public static async Task MovePresetSpellAsync(NetworkStream stream, byte[] payload)
+        public static async Task MovePresetSpellAsync(GameSession session, TaxCollectorPresetSpellMoveRequest request)
         {
-            var (numbers, texts, _) = TaxCollectorProtocol.Read(ConnectionProtocol.ReadPayload(payload, Op.Hkw));
-            var alliance = PresetAlliance(texts.GetValueOrDefault(2));
+            var alliance = PresetAlliance(session, request.PresetUid);
             if (alliance == null) return;
-            await PresetChangedAsync(stream, alliance, Swapped(TaxCollectorStore.PresetOf(alliance.Id),
-                                                               (int)numbers.GetValueOrDefault(1), (int)numbers.GetValueOrDefault(3)));
+            await PresetChangedAsync(alliance, Swapped(TaxCollectorStore.PresetOf(alliance.Id), request.FromSlotId, request.ToSlotId));
         }
 
         /// <summary>The alliance whose preset a request names, if this character may set it.</summary>
-        private static AllianceStore.Alliance PresetAlliance(string presetId)
+        private static AllianceStore.Alliance PresetAlliance(GameSession session, string presetId)
         {
-            long me = SessionContext.State.CharacterId;
+            long me = session.CharacterId;
             var alliance = AllianceStore.AllianceOf(me);
             if (alliance == null || PresetIdOf(alliance) != presetId) return null;
             return AllianceStore.HasRight(me, ConfigureDefault) ? alliance : null;
         }
 
-        private static async Task PresetChangedAsync(NetworkStream stream, AllianceStore.Alliance alliance,
+        private static async Task PresetChangedAsync(AllianceStore.Alliance alliance,
                                                      IReadOnlyDictionary<int, int> spells)
         {
             TaxCollectorStore.SetPreset(alliance.Id, spells);
-            await AllianceHandler.TellMembersAsync(alliance, ConnectionProtocol.Push(Op.Hlh,
-                TaxCollectorProtocol.BuildPresetSpells(PresetIdOf(alliance), TaxCollectorStore.PresetOf(alliance.Id))));
+            await AllianceHandler.TellMembersAsync(alliance, new TaxCollectorPresetSpellUpdatedEvent(
+                PresetIdOf(alliance), TaxCollectorMessages.Spells(TaxCollectorStore.PresetOf(alliance.Id))));
         }
 
         // ─── What goes with it when it goes ─────────────────────────────────────

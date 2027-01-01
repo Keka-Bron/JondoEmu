@@ -45,7 +45,7 @@ namespace Jondo.Unity.Tests.Combat
                 Uid = 20, Template = 14961, Position = Equipment.CompanionSlot, Quantity = 1,
                 Effects = { new Equipment.ItemEffect(Companions.ItemEffect, 1, 0, 0) },
             });
-            using var context = SessionContext.Push(session);
+            using var context = SessionContext.Push(GameSession.SinSocket());
 
             var fight = new FightInstance(1, 1);
             fight.SetPlacementCells(new[] { 286, 298, 326 }, new[] { 411 });
@@ -55,7 +55,7 @@ namespace Jondo.Unity.Tests.Combat
             var joiner = new Fighter { Id = 20, Level = 50, MaxHP = 100, CurrentHP = 100 };
             Assert.True(fight.JoinTeam(joiner, FightInstance.Azules, FightHandler.MaxPeoplePerTeam));
 
-            var companion = FightHandler.AddCompanion(fight, joiner, -1);
+            var companion = FightHandler.AddCompanion(session, fight, joiner, -1);
 
             Assert.NotNull(companion);
             Assert.Equal(298, companion.CellId);

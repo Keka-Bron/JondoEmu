@@ -1,10 +1,8 @@
 # From one player to many
 
-> **Historical document.** The session plan of the first sections is already implemented and the
-> authoritative description of the current code lives in `sessions.md`; the eight-account launcher is
-> documented in `launcher.md`. This file is kept for the reasoning behind the phases still left,
-> above all truly multiplayer fights, but its statements about the absence of
-> `GameSession` or of broadcasts no longer describe the current state of the project.
+> **Historical plan.** For the current implementation, see [sessions and combat ownership](sessions.md)
+> and [the multi-account launcher](launcher.md). The phases and source line numbers below describe
+> the original migration plan.
 
 A plan for the emulator to hold several sessions at once: several clients connected, each one
 with its account and its character, seeing each other on the map and sharing the monsters; and a
@@ -17,11 +15,13 @@ diagnoses below are a historical snapshot, not current references.
 
 ## 0. About `sessions.md`
 
-`sessions.md` already describes the current implementation: `GameSession`, `SessionState`,
-`SessionContext`, the active registry, the per-map broadcasts, the per-socket serialisation and the
-real entry through port 5555. `launcher.md` completes the processes and accounts part. What follows
-explains why that model was chosen and keeps the plan for the multiplayer aspects that are still not
-finished.
+The temporary `GameState` façade proposed in phase 1 has been removed. Each `GameSession` owns
+its `SessionState`. Handlers pass the owner explicitly and save the state they changed.
+Some legacy services still use scoped `SessionContext` bindings.
+
+Multiplayer fights now share a `FightInstance` across participants. The controller, equipment
+owner, reward beneficiary and packet recipient can differ. See [combat ownership](sessions.md#combat-ownership)
+for the rules used by combat actions, delayed callbacks, settlement and spectator views.
 
 ---
 

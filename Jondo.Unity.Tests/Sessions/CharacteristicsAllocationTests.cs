@@ -141,7 +141,7 @@ public sealed class CharacteristicsAllocationTests
         var active = (System.Collections.Concurrent.ConcurrentDictionary<long, Jondo.Unity.World.Fights.FightInstance>)
             typeof(FightHandler).GetField("_activeFights", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)!
                 .GetValue(null)!;
-        using (SessionContext.Push(pipe.Session)) fight.AddPlayer(FightHandler.BuildPlayerFighter(fight));
+        fight.AddPlayer(FightHandler.BuildPlayerFighter(pipe.Session, fight));
         var fighter = fight.Buscar(owner)!;
         int initialStrength = fighter.Strength;
         pipe.Session.State.IsInFight = true;

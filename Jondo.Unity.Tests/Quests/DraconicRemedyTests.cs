@@ -125,7 +125,8 @@ public sealed class DraconicRemedyTests
     {
         Assert.Equal(new[] { 18257 }, RecurringCurses.Due());
         var fight = new FightInstance(9_100_786, Field);
-        FightHandler.BuildPlayerFighter(fight);
+        using (SessionContext.Push(GameSession.SinSocket()))
+            FightHandler.BuildPlayerFighter(p.Session, fight);
         Assert.Equal(1, Equipment.HowMany(p.Session, 18257));
         Assert.Empty(RecurringCurses.Due());                   // one at a time
 

@@ -859,9 +859,9 @@ the other 115 IDs are Detailed. IDs with established names use the shared
 `Jondo.Unity.Server.Stat` constants in `Characters/Stat.cs`; unidentified IDs remain numeric.
 The former capture-derived JSON and its startup loader
 are removed, along with the truncated, all-Detailed missing-file fallback. Duplicate
-definitions are rejected and the ID sequence is read-only. `TaxCollectorProtocol` uses
-the same registry, translating kinds to legacy fields only when serializing collector
-entries. Undeclared fighter-sheet IDs retain their Detailed representation.
+definitions are rejected and the ID sequence is read-only. `TaxCollectorMessages` uses
+the same registry for collector snapshots, equipment updates and preset characteristics.
+Undeclared fighter-sheet IDs retain their Detailed representation.
 
 Calculation keeps allocated points, scrolls, equipment/set/bonus-slot effects and
 alterations separate before semantic case construction. Detailed entries use `Base`,

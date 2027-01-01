@@ -395,11 +395,11 @@ public sealed partial class MapFightPresenceTests
         spectators[Id] = new([new(Person + 2, 0)]);
         try
         {
-            using (SessionContext.Push(own.Session))
-            {
-                await Invoke("SwitchOptionAsync", fight, Person, FightInstance.OptionHelp);
-                await Invoke("SwitchOptionAsync", fight, Person, FightInstance.OptionHelp);
-            }
+            own.Session.State.IsInFight = true;
+            using var context = SessionContext.Push(peer.Session);
+            var toggle = new FightOptionToggleRequest(FightOption.Unknown3);
+            await FightHandler.FightOptionAsync(own.Session, toggle);
+            await FightHandler.FightOptionAsync(own.Session, toggle);
             Assert.Equal(new[] { true, false }, own.Codec.Frames.Select(frame => Assert.IsType<FightOptionUpdateEvent>(frame.Content).State));
             Assert.Equal(own.Codec.Frames, watcher.Codec.Frames);
             Assert.Equal(ongoing ? 0 : 2, peer.Codec.Frames.Count);

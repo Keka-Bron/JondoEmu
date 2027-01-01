@@ -132,7 +132,7 @@ internal sealed class MapInformationMessages(IMapInformationSource source)
                     actors.Add(MapActorMessages.MonsterGroup(group));
             Jondo.Unity.World.Content.Criterion.Resolver? resolver = null;
             foreach (var npc in Npcs.Of(session.MapId))
-                if (Npcs.VisibleNow(npc)) actors.Add(MapActorMessages.Npc(npc, session.MapId, ref resolver));
+                if (Npcs.VisibleNow(npc)) actors.Add(MapActorMessages.Npc(session, npc, session.MapId, ref resolver));
             if (TaxCollectorStore.OnMap(session.MapId) is { } collector && !FightHandler.IsGroupFighting(collector.ContextId)
                 && AllianceStore.ById(collector.AllianceId) is { } collectorAlliance)
                 actors.Add(MapActorMessages.TaxCollector(collector, collectorAlliance));

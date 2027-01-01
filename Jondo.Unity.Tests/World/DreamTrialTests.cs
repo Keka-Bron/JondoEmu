@@ -210,6 +210,8 @@ namespace Jondo.Unity.Tests.World
             fight.AddPlayer(player);
             fight.AddMonster(new Fighter { Id = -1, TeamId = 1, CellId = 400, MaxHP = 4000, CurrentHP = 4000, IsMonster = true, MonsterId = 31, Level = 100 });
             Active[fight.FightId] = fight;
+            pipe.Session.State.IsInFight = true;
+            pipe.Session.State.FightId = fight.FightId;
             try
             {
                 fight.StartFight();
@@ -233,12 +235,9 @@ namespace Jondo.Unity.Tests.World
                 Assert.Contains(31795, player.Buffs.Actitudes);
                 Assert.NotEqual("{4933}", player.IncarnationLook);
 
-                using (SessionContext.Push(pipe.Session))
-                {
-                    var layout = FightSpellLayout.ForFight(1, 200, who);
-                    Assert.False(layout.WithWeapon);
-                    Assert.Equal(player.GrantedSpells.Select(g => g.Spell).OrderBy(s => s), layout.Spells.Select(s => s.Spell).OrderBy(s => s));
-                }
+                var layout = FightSpellLayout.ForFight(pipe.Session);
+                Assert.False(layout.WithWeapon);
+                Assert.Equal(player.GrantedSpells.Select(g => g.Spell).OrderBy(s => s), layout.Spells.Select(s => s.Spell).OrderBy(s => s));
             }
             finally
             {
@@ -260,6 +259,7 @@ namespace Jondo.Unity.Tests.World
             fight.AddMonster(new Fighter { Id = -1, TeamId = 1, CellId = 400, MaxHP = 4000,
                 CurrentHP = 4000, IsMonster = true, MonsterId = 31, Level = 100 });
             Active[fight.FightId] = fight;
+            pipe.Session.State.IsInFight = true;
             pipe.Session.State.FightId = fight.FightId;
             try
             {
@@ -270,8 +270,8 @@ namespace Jondo.Unity.Tests.World
                     await FightHandler.ProposeChoiceAsync(fight, player, 95);
                     var menu = await NextMenuAsync(pipe);
                     Assert.Equal(95, menu.SelectionId);
-                    await FightHandler.ConfirmAsync(pipe.ToClient);
-                    await FightHandler.ConfirmAsync(pipe.ToClient);
+                    await FightHandler.ConfirmAsync(pipe.Session, fight);
+                    await FightHandler.ConfirmAsync(pipe.Session, fight);
                     Assert.True(FightHandler.WaitsForChoice(who));
                     Assert.True(fight.TurnAwaitingConfirmation);
                     var entry = new GameEntryService(pipe.Session, new GameEntryBackend());

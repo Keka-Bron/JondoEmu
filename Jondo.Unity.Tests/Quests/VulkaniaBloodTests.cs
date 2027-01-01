@@ -69,7 +69,7 @@ public sealed class VulkaniaBloodTests
                 {
                     var drop = Assert.Single(DatabaseManager.GetMonsterDrops(monster, grade), d => d.ObjectId == item);
                     Assert.Equal(chance, drop.PercentDrop);
-                    bool CanDrop(int count) => FightHandler.SeLoLleva(fight, drop.ReceiverCriterion,
+                    bool CanDrop(int count) => FightHandler.SeLoLleva(session, fight, drop.ReceiverCriterion,
                         id => id == item ? count : 0, monster);
                     Assert.Equal(eligible, CanDrop(cap - 1));
                     Assert.False(CanDrop(cap));

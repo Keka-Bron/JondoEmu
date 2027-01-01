@@ -60,7 +60,7 @@ namespace Jondo.Unity.Tests.Combat
             try
             {
                 using (SessionContext.Push(wire.Session))
-                    await FightHandler.CastAsync(wire.Session.Stream, fight, cell, spell);
+                    await FightHandler.CastAsync(wire.Session, fight, cell, spell);
             }
             finally { active.TryRemove(fight.FightId, out _); }
         }

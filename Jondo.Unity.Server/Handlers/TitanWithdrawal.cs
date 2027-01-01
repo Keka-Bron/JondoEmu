@@ -52,7 +52,7 @@ public static partial class FightHandler
         && caster.TeamId == FightInstance.Azules && !caster.IsMonster && !caster.EsInvocado
         && caster.Buffs.TieneEstado(6398);
 
-    private static async Task OfferWithdrawalAsync(FightInstance fight)
+    private static async Task OfferWithdrawalAsync(GameSession controller, FightInstance fight)
     {
         var voters = Publico(fight).Where(s => fight.EquipoDe(s.CharacterId) == FightInstance.Azules
             && !fight.Gone.Contains(s.CharacterId)).DistinctBy(s => s.CharacterId).ToArray();
@@ -60,59 +60,52 @@ public static partial class FightHandler
         var vote = new WithdrawalVote(voters.Select(s => s.CharacterId), Environment.TickCount64);
         WithdrawalVotes.Add(fight, vote);
         PararElReloj(fight);
-        _ = ExpireWithdrawalAsync(fight, vote);
+        int turn = fight.TurnNumber;
+        _ = AfterDelayAsync(controller, fight, WithdrawalChoice.Duration * 1000, () =>
+        {
+            if (vote.Open && WithdrawalVotes.TryGetValue(fight, out var current) && current == vote)
+            {
+                vote.Expire();
+                if (fight.TurnNumber == turn) ResumeAfterChoice(controller, fight, vote);
+            }
+            return Task.CompletedTask;
+        });
         await ToEachAsync(voters.Select(s => s.CharacterId), ChoiceMessages.Offer(WithdrawalChoice) with { IsCancellable = false });
     }
 
     internal static bool WaitingForWithdrawal(FightInstance fight) =>
         WithdrawalVotes.TryGetValue(fight, out var vote) && vote.Open;
 
-    private static async Task ExpireWithdrawalAsync(FightInstance fight, WithdrawalVote vote)
-    {
-        try
-        {
-            await Task.Delay(TimeSpan.FromSeconds(WithdrawalChoice.Duration));
-            await InTurnAsync(fight, () =>
-            {
-                if (vote.Open)
-                {
-                    vote.Expire();
-                    ResumeAfterChoice(fight, vote);
-                }
-                return Task.CompletedTask;
-            });
-        }
-        catch (Exception ex) { Program.LogDebug($"[Gargandias] Choice timer: {ex.Message}"); }
-    }
-
-    private static void ResumeAfterChoice(FightInstance fight, WithdrawalVote vote)
+    private static void ResumeAfterChoice(GameSession session, FightInstance fight, WithdrawalVote vote)
     {
         var turn = fight.LastAnnouncedTurn;
         var current = fight.CurrentFighter;
         if (fight.State != FightState.Ongoing || fight.FinPendiente != 0 || current == null ||
             !turn.Announced || turn.FighterId != current.Id || turn.Round != fight.RoundNumber) return;
-        var owner = SessionRegistry.FindByCharacter(PlayerOf(current));
-        if (owner?.Stream == null || owner.State.FightId != fight.FightId) return;
-        using var context = SessionContext.Push(owner);
+        var owner = ClockOwner(session, fight, current);
         var now = DateTime.UtcNow;
         var shifted = turn.StartedUtc.AddMilliseconds(vote.Elapsed);
         var resumed = turn with { StartedUtc = shifted > now ? now : shifted };
         fight.LastAnnouncedTurn = resumed;
-        ArrancarElReloj(owner.Stream, fight, current, Math.Max(1, resumed.RemainingDeciseconds(DateTime.UtcNow)));
+        _ = RunTurnClockAsync(owner, fight, current, Math.Max(1, resumed.RemainingDeciseconds(DateTime.UtcNow)));
     }
 
     private static async Task AnswerWithdrawalAsync(GameSession session, FightInstance fight,
         WithdrawalVote vote, Game.ChoiceAnswerRequest answer)
     {
         if (ChoiceMessages.Position(WithdrawalChoice, answer) is not int position) return;
+        long voter = session.CharacterId;
         await InTurnAsync(fight, async () =>
         {
-            if (!ReferenceEquals(GetCurrentFight(), fight) || fight.State != FightState.Ongoing ||
+            if (!StillParticipating(session, voter, fight) || fight.State != FightState.Ongoing ||
                 fight.FinPendiente != 0 || !TempleFight(fight) || !fight.SigueVivo(FightInstance.Azules)) return;
-            if (!vote.Open) return;
-            if (vote.Answer(session.CharacterId, position, Environment.TickCount64))
+            if (!vote.Open || !WithdrawalVotes.TryGetValue(fight, out var current) || vote != current) return;
+            if (vote.Answer(voter, position, Environment.TickCount64))
+            {
+                using var context = SessionContext.Push(session);
                 await CheckFightOverAsync(session.Stream, fight, skipWaves: true);
-            else if (!vote.Open) ResumeAfterChoice(fight, vote);
+            }
+            else if (!vote.Open) ResumeAfterChoice(session, fight, vote);
         });
     }
 }

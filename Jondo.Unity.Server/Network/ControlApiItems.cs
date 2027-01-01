@@ -183,7 +183,7 @@ namespace Jondo.Unity.Server.Network
             var lines = RunInSession(session, async stream =>
             {
                 await FightHandler.TestKillAsync(stream, fight, victim, killer);
-                over = await FightHandler.TestSettleAfterAKillAsync(stream, fight);
+                over = await FightHandler.TestSettleAfterAKillAsync(session, fight);
             });
             return Bien(new { dead = !victim.IsAlive, over, lines });
         }

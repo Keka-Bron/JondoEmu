@@ -150,14 +150,15 @@ namespace Jondo.Unity.Tests.World
                 await using var pipe = await Economy.ClientPipe.OpenAsync(990000022, 990000023, 144445704);
                 using (SessionContext.Push(pipe.Session))
                 {
-                    Assert.False(await PrismHandler.TalkAsync(pipe.ToClient, 144445704, prism.ContextId - 1));
-                    Assert.True(await PrismHandler.TalkAsync(pipe.ToClient, 144445704, prism.ContextId));
-                    Assert.Equal(ConnectionProtocol.BuildNpcDialog(144445704, prism.ContextId), await pipe.Next(Jondo.Unity.Protocol.Op.Ioc));
-                    Assert.Empty(await pipe.Next(Jondo.Unity.Protocol.Op.Iot));
+                    int actor = checked((int)prism.ContextId);
+                    Assert.False(await PrismHandler.TalkAsync(pipe.Session, 144445704, actor - 1));
+                    await pipe.DispatchAsync(new NpcGenericActionRequest(Npcs.Talk, 144445704, actor));
+                    Assert.Equal(new NpcDialogCreationEvent(144445704, actor), await pipe.NextEvent<NpcDialogCreationEvent>());
+                    await pipe.NextEvent<PrismDialogQuestionEvent>();
                     Assert.Equal(prism.ContextId, pipe.Session.State.OpenActorDialogue);
 
-                    Assert.True(await TaxCollectorHandler.CloseTalkAsync(pipe.Session));
-                    await pipe.Next(Jondo.Unity.Protocol.Op.Kld);
+                    await pipe.DispatchAsync(new DialogLeaveRequest());
+                    Assert.Equal(DialogType.DialogDialog, (await pipe.NextEvent<DialogLeaveEvent>()).DialogType);
                 }
             }
             finally { PrismStore.Remove(prism); }

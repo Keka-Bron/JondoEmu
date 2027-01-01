@@ -175,16 +175,17 @@ namespace Jondo.Unity.Tests.World
 
             var player = GameSession.SinSocket();
             player.State.CharacterId = 9_100_300;
-            using (SessionContext.Push(player))
+            player.State.Breed = 1;
+            using (SessionContext.Push(GameSession.SinSocket()))
             {
                 Equipment.Add(player, 9_100_301, ReinforcedDragoturkeys, 2, Equipment.Bag, null);
-                Assert.Equal(0, RideCapture.SpellOfEquippedNet());
+                Assert.Equal(0, RideCapture.SpellOfEquippedNet(player));
 
                 Equipment.Remove(player, 9_100_301, 2);
                 Equipment.Add(player, 9_100_302, ReinforcedDragoturkeys, 2, RideCapture.ConsumableSlot, null);
-                Assert.Equal(32270, RideCapture.SpellOfEquippedNet());
+                Assert.Equal(32270, RideCapture.SpellOfEquippedNet(player));
 
-                var layout = FightSpellLayout.ForFight(1, 1, 0);
+                var layout = FightSpellLayout.ForFight(player);
                 Assert.Contains(layout.Spells, s => s.Spell == 32270);
                 var slot = Assert.Single(layout.Bar, b => b.Spell == 32270).Slot;
                 Assert.InRange(slot, 1, FightSpellLayout.SlotCount - 1);

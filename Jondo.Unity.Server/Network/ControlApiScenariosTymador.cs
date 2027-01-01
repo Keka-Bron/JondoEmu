@@ -194,8 +194,8 @@ namespace Jondo.Unity.Server.Network
                 if (foe != null && beside >= 0)
                 {
                     PutAt(session, fight, foe, beside);
-                    var lines = RunInSession(session, async stream => await FightHandler.TestWalkAsync(stream, fight, foe, first));
-                    lines.AddRange(RunInSession(session, async stream => await FightHandler.TestWalkAsync(stream, fight, foe, last)));
+                    var lines = RunInSession(session, _ => FightHandler.TestWalkAsync(session, fight, foe, first));
+                    lines.AddRange(RunInSession(session, _ => FightHandler.TestWalkAsync(session, fight, foe, last)));
                     int hits = lines.Count(l => l.Contains($"[Fight] {foe.Id} steps on glyph"));
                     var walks = lines.Where(l => l.Contains($"{foe.Id}") && (l.Contains("walk") || l.Contains("moves") || l.Contains("tackl")))
                                      .Select(l => l.Length > 140 ? l[^140..] : l);
@@ -244,14 +244,14 @@ namespace Jondo.Unity.Server.Network
                 {
                     PutAt(session, fight, me, beside);
                     int life = me.CurrentHP;
-                    RunInSession(session, async stream => await FightHandler.TestWalkAsync(stream, fight, me, into));
+                    RunInSession(session, _ => FightHandler.TestWalkAsync(session, fight, me, into));
                     sc.Check("the Tymador walking into his own wall is hurt", me.CurrentHP < life, $"life {life} -> {me.CurrentHP}");
                     FreshTurn(session, fight, me, keep: true);
                     PutAt(session, fight, me, beside);
                     CastAt(session, Ty.Kabum, me.CellId);
                     bool kabum = me.Buffs.TieneEstado(Managers.BombWalls.KabumState);
                     life = me.CurrentHP;
-                    RunInSession(session, async stream => await FightHandler.TestWalkAsync(stream, fight, me, into));
+                    RunInSession(session, _ => FightHandler.TestWalkAsync(session, fight, me, into));
                     sc.Check("under Kabúm he walks into it unhurt", kabum && me.CellId == into && me.CurrentHP == life,
                              $"Kabúm {(kabum ? "on" : "not on")}; on {me.CellId}; life {life} -> {me.CurrentHP}");
                 }
@@ -274,7 +274,7 @@ namespace Jondo.Unity.Server.Network
             PutAt(session, fight, foe, beside);
             if (foe.CellId != beside) { sc.Note($"foe {foe.Id} could not be put beside the wall"); return; }
             int life = foe.CurrentHP;
-            RunInSession(session, async stream => await FightHandler.TestWalkAsync(stream, fight, foe, into));
+            RunInSession(session, _ => FightHandler.TestWalkAsync(session, fight, foe, into));
             sc.Check(rule, foe.CellId == into && (foe.CurrentHP < life || !foe.IsAlive), $"foe {foe.Id} from {beside} to {foe.CellId}: life {life} -> {foe.CurrentHP}");
         }
 
@@ -476,7 +476,7 @@ namespace Jondo.Unity.Server.Network
                                             .DefaultIfEmpty(-1).First();
                     if (foe == null || beside < 0) { sc.Note("no foe or cell to walk into the wall"); break; }
                     PutAt(session, fight, foe, beside);
-                    var lines = RunInSession(session, async stream => await FightHandler.TestWalkAsync(stream, fight, foe, r.Between[1]));
+                    var lines = RunInSession(session, _ => FightHandler.TestWalkAsync(session, fight, foe, r.Between[1]));
                     var wallLines = lines.Where(l => Ty.ComboLine.Match(l) is { Success: true } m && long.Parse(m.Groups[1].Value) == me.Id).ToList();
                     if (highest <= 1)
                         sc.Check("a wall of Combo I bombs hits with no bonus", wallLines.Count == 0, wallLines.FirstOrDefault() ?? "no combo line");

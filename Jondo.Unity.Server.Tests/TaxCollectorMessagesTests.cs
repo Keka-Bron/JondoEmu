@@ -9,6 +9,27 @@ namespace Jondo.Unity.Server.Tests;
 public sealed class TaxCollectorMessagesTests
 {
     [Fact]
+    public async Task Before_world_entry_collector_requests_are_claimed_without_replies_or_legacy_fallback()
+    {
+        var codec = new GameCodec();
+        var session = new GameSession(codec, _ => throw new InvalidOperationException("Unexpected send"));
+        session.BindAccount(910021, 1);
+        session.State.CharacterId = 910022;
+        GameRequest[] requests = [
+            new TaxCollectorFightRequest(), new TaxCollectorCollectRequest(""),
+            new TaxCollectorUpdatesListenStartRequest(""), new ExchangeTaxCollectorEquipmentRequest(""),
+            new TaxCollectorOrderedSpellAddRequest("", null), new TaxCollectorOrderedSpellRemoveRequest("", 0),
+            new TaxCollectorOrderedSpellMoveRequest("", 0, 0), new TaxCollectorPresetsUpdatesListenStartRequest(),
+            new TaxCollectorPresetsUpdatesListenStopRequest(), new TaxCollectorPresetSpellAddRequest("", null),
+            new TaxCollectorPresetSpellRemoveRequest("", 0), new TaxCollectorPresetSpellMoveRequest("", 0, 0)
+        ];
+        foreach (var request in requests)
+            Assert.Equal(GameEntryResult.Handled, await GameNodeProxy.DispatchPacketAsync(session,
+                codec.Encode(new(request, -9)), new(session, new GameEntryBackend()),
+                () => throw new InvalidOperationException($"Legacy dispatch for {request.GetType().Name}")));
+    }
+
+    [Fact]
     public void Collector_snapshot_keeps_worn_effects_and_characteristic_cases_detached()
     {
         var collector = new TaxCollectorStore.TaxCollector

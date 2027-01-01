@@ -70,15 +70,16 @@ namespace Jondo.Unity.Server.Handlers
         /// The defeat, applied to the character of the session being served: the energy spent
         /// and stored, half his life missing from now on, and where he goes back to.
         /// </summary>
+        /// <param name="session">The defeated character, including for a scripted NPC death.</param>
         /// <param name="lostOn">The map of the world he lost on, never the fight's board.</param>
-        internal static DefeatOutcome ApplyDefeat(long lostOn = 0)
+        internal static DefeatOutcome ApplyDefeat(GameSession session, long lostOn = 0)
         {
-            long character = GameState.CharacterId;
+            long character = session.CharacterId;
             int energy = Energy.Of(character);
-            int lost = ServerSettings.Current.NoEnergyLoss ? 0 : DefeatPenalty.EnergyLost(GameState.CharacterLevel, energy);
+            int lost = ServerSettings.Current.NoEnergyLoss ? 0 : DefeatPenalty.EnergyLost(session.State.CharacterLevel, energy);
             Energy.Set(character, energy - lost);
 
-            int missing = DefeatPenalty.MissingLifeAfter(SessionContext.Current.Combat.GetPlayerMaxHp());
+            int missing = DefeatPenalty.MissingLifeAfter(session.Combat.GetPlayerMaxHp());
             RestingLife.Set(character, missing, DateTime.UtcNow);
 
             var (map, cell) = SavePointOf(character, lostOn);
@@ -106,16 +107,16 @@ namespace Jondo.Unity.Server.Handlers
         /// starts brings back the rest (RestingLife), as after a defeat. An incarnation fought
         /// with its own life, not his, and leaves his whole.
         /// </summary>
-        internal static int ApplyVictory(FightInstance fight)
+        internal static int ApplyVictory(GameSession session, FightInstance fight)
         {
-            long character = GameState.CharacterId;
+            long character = session.CharacterId;
             var fighter = fight?.Buscar(character);
             if (fighter == null || fighter.IncarnatedMonster != 0)
             {
                 RestingLife.Clear(character);
                 return 0;
             }
-            int missing = MissingLifeAfterWin(fighter, SessionContext.Current.Combat.GetPlayerMaxHp());
+            int missing = MissingLifeAfterWin(fighter, session.Combat.GetPlayerMaxHp());
             RestingLife.Set(character, missing, DateTime.UtcNow);
             Program.LogDebug($"[Fight] {character} won: {missing} life missing.");
             return missing;

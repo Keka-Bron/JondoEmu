@@ -83,7 +83,7 @@ namespace Jondo.Unity.Server.Handlers
             preset.Points[Stat.Agility] = state.StatAgility;
             preset.Points[Stat.Intelligence] = state.StatIntelligence;
 
-            preset.Spells = SpellsOf(FightSpellLayout.Current(state.Breed, state.CharacterLevel, owner.AccountId));
+            preset.Spells = SpellsOf(FightSpellLayout.Current(owner));
             return preset;
         }
 
@@ -291,7 +291,6 @@ namespace Jondo.Unity.Server.Handlers
         /// </summary>
         private static async Task EquipAsync(GameSession owner, string uuid, int requestUid)
         {
-            var stream = owner.Stream!;
             long accountId = owner.AccountId;
             var preset = CharacterPresets.Find(owner.CharacterId, uuid);
             var state = owner.State;
@@ -352,7 +351,7 @@ namespace Jondo.Unity.Server.Handlers
 
             await CharacteristicsMessages.Live.SendAsync(owner);
             // A build put on while placing for a fight: the fight starts with its points and items.
-            await FightHandler.RefreshPlacementSheetAsync(stream);
+            await FightHandler.RefreshPlacementSheetAsync(owner);
 
             // The outfit the build puts on, if it has one and it is not the one worn.
             var character = Character(owner);

@@ -41,7 +41,9 @@ namespace Jondo.Unity.Tests.Combat
             await using var wire = await PortalTests.Wire.Open(Hero);
             try
             {
-                using (SessionContext.Push(wire.Session)) await FightHandler.ConfirmAsync(wire.Session.Stream);
+                wire.Session.State.IsInFight = true;
+                wire.Session.State.FightId = fight.FightId;
+                await FightHandler.ConfirmAsync(wire.Session, fight);
 
                 // The test run is a server not started for the harness unless JONDO_TEST_KEY is
                 // set around it; either way the jzc carries what TurnDeciseconds decides.
@@ -65,12 +67,22 @@ namespace Jondo.Unity.Tests.Combat
         /// A client closed in the middle of its character's turn: the harness hour that turn was
         /// given no longer waits for it, the turn is cut to an ordinary one, and only his.
         /// </summary>
-        [Fact]
-        public async Task A_turn_whose_client_left_is_cut_to_an_ordinary_one()
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public async Task A_turn_whose_client_left_is_cut_to_an_ordinary_one(bool controlsHero)
         {
             var fight = new FightInstance(Leaver, 1);
             var hero = new Fighter { Id = Leaver, Breed = 8, MaxHP = 4000, CurrentHP = 4000, Level = 200, MaxAP = 7, CurrentAP = 7, MaxMP = 3, CurrentMP = 3 };
             var foe = new Fighter { Id = Monster, Breed = 8, MaxHP = 4000, CurrentHP = 4000, Level = 200, MaxAP = 7, CurrentAP = 7, MaxMP = 3, CurrentMP = 3 };
+            if (controlsHero)
+            {
+                hero.Id = Leaver + 100;
+                hero.IsPlayedAlly = true;
+                hero.DrivenBy = Leaver;
+                hero.Initiative = 1000;
+                fight.AddPlayer(new Fighter { Id = Leaver, Breed = 8, MaxHP = 4000, CurrentHP = 4000, Level = 200 });
+            }
             fight.AddPlayer(hero); fight.AddOpponent(foe);
             var (x, y) = MapGeometry.CellToPoint(300);
             hero.CellId = 300;
@@ -84,18 +96,21 @@ namespace Jondo.Unity.Tests.Combat
             await using var other = await PortalTests.Wire.Open(Stranger);
             try
             {
-                using (SessionContext.Push(wire.Session)) await FightHandler.ConfirmAsync(wire.Session.Stream);
+                wire.Session.State.IsInFight = true;
+                wire.Session.State.FightId = fight.FightId;
+                using var context = SessionContext.Push(other.Session);
+                await FightHandler.ConfirmAsync(wire.Session, fight);
                 // The turn as a test server gives it.
                 fight.LastAnnouncedTurn = fight.LastAnnouncedTurn with { Deciseconds = FightHandler.HarnessTurnDeciseconds };
                 var clock = fight.TurnTimerCts;
 
                 // Somebody else's client leaving changes nothing.
-                using (SessionContext.Push(other.Session)) await FightHandler.HisClientLeftAsync(other.Session);
+                await FightHandler.HisClientLeftAsync(other.Session);
                 Assert.Equal(FightHandler.HarnessTurnDeciseconds, fight.LastAnnouncedTurn.Deciseconds);
                 Assert.Same(clock, fight.TurnTimerCts);
 
-                using (SessionContext.Push(wire.Session)) await FightHandler.HisClientLeftAsync(wire.Session);
-                Assert.Equal(Leaver, fight.LastAnnouncedTurn.FighterId);
+                await FightHandler.HisClientLeftAsync(wire.Session);
+                Assert.Equal(hero.Id, fight.LastAnnouncedTurn.FighterId);
                 Assert.Equal(OrdinaryTurn, fight.LastAnnouncedTurn.Deciseconds);
                 Assert.NotNull(fight.TurnTimerCts);
                 Assert.NotSame(clock, fight.TurnTimerCts);

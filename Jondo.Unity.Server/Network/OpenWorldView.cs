@@ -385,7 +385,7 @@ internal static class OpenWorldView
                 actors.Add(MapActorMessages.MonsterGroup(group));
         Jondo.Unity.World.Content.Criterion.Resolver? resolver = null;
         foreach (var npc in Npcs.Of(map))
-            if (Npcs.VisibleNow(npc)) actors.Add(MapActorMessages.Npc(npc, map, ref resolver));
+            if (Npcs.VisibleNow(npc)) actors.Add(MapActorMessages.Npc(viewer, npc, map, ref resolver));
         return actors.Select(actor => actor with { ActorId = Alias(map, actor.ActorId) }).ToArray();
     }
 }

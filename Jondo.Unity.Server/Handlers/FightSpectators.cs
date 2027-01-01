@@ -277,15 +277,13 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         /// <summary>The rows of the end screen as one of the fight sees them, or, with no character, as whoever watched it does.</summary>
-        private static List<Network.FightProtocol.FightResult> EndScreenOf(FightInstance fight, bool azulGana, long yo = 0,
-            long xpGained = 0, Network.FightProtocol.Spoils spoils = null, bool gane = false)
+        internal static List<Network.FightProtocol.FightResult> EndScreenOf(FightInstance fight, bool azulGana, ViewerResult? viewer = null)
         {
-            spoils ??= new Network.FightProtocol.Spoils();
             var results = new List<Network.FightProtocol.FightResult>();
             foreach (var f in fight.Azul)
             {
                 if (f.EsInvocado || f.EsIlusion) continue;
-                results.Add(FinDe(f, azulGana, f.Id == yo, xpGained, spoils, gane, RewardOf(fight, f.Id)));
+                results.Add(FinDe(f, azulGana, viewer, RewardOf(fight, f.Id)));
             }
             int lastWave = fight.Rojo.Count == 0 ? 0 : fight.Rojo.Max(f => f.Wave);
             // A monster of the group brought back by another is still one of the group: Sylargh
@@ -294,7 +292,7 @@ namespace Jondo.Unity.Server.Handlers
             {
                 if (!f.BeatenAsGroupMember || f.EsIlusion) continue;
                 if (FellInAnEarlierWave(f, lastWave)) continue;
-                results.Add(FinDe(f, !azulGana, f.Id == yo, xpGained, spoils, gane, RewardOf(fight, f.Id)));
+                results.Add(FinDe(f, !azulGana, viewer, RewardOf(fight, f.Id)));
             }
 
             // An aggression between the cities: each one's honour, in the end screen's honour column.
@@ -357,29 +355,26 @@ namespace Jondo.Unity.Server.Handlers
         /// <summary>One spectator out: a placement's way out, jxa, kml, kmp and the map he was on.</summary>
         private static async Task SendSpectatorHomeAsync(GameSession me)
         {
-            using (SessionContext.Push(me))
-            {
-                var state = me.State;
-                long fightId = state.SpectatingFightId;
-                if (_spectators.TryGetValue(fightId, out var watching)) watching.TryRemove(me.CharacterId, out _);
-                bool boardShown = !state.SpectatorBoardPending, sawTheEnd = state.SpectatorSawTheEnd;
-                state.SpectatingFightId = 0;
-                state.SpectatorBoardPending = false;
-                state.SpectatorSawTheEnd = false;
-                state.FightId = 0;
-                BackToRoleplayMap();
+            var state = me.State;
+            long fightId = state.SpectatingFightId;
+            if (_spectators.TryGetValue(fightId, out var watching)) watching.TryRemove(me.CharacterId, out _);
+            bool boardShown = !state.SpectatorBoardPending, sawTheEnd = state.SpectatorSawTheEnd;
+            state.SpectatingFightId = 0;
+            state.SpectatorBoardPending = false;
+            state.SpectatorSawTheEnd = false;
+            state.FightId = 0;
+            BackToRoleplayMap(me);
 
-                // An end with no results is how the client knows that a spectator goes: it puts away
-                // the panel of the fighter in play, which stayed over the bar of whoever left before.
-                if (boardShown && !sawTheEnd) await me.SendAsync(new Game.FightEndEvent(null, [], [], 0, 0, null, 0));
-                await SendLeaveContextAsync(me);
-                await me.SendAsync(new Game.MapCurrentEvent(state.MapId));
-                await me.SendAsync(ServerTimeMessages.Snapshot());
-                // His own life and points again: after the end screen his bar kept those of the last fighter he saw.
-                await me.SendAsync(CharacteristicsMessages.Live.Snapshot(me));
-                await BackOnTheMapAsync(me);
-                Program.LogDebug($"[Fight] {state.CharacterName} stops watching fight #{fightId}.");
-            }
+            // An end with no results is how the client knows that a spectator goes: it puts away
+            // the panel of the fighter in play, which stayed over the bar of whoever left before.
+            if (boardShown && !sawTheEnd) await me.SendAsync(new Game.FightEndEvent(null, [], [], 0, 0, null, 0));
+            await SendLeaveContextAsync(me);
+            await me.SendAsync(new Game.MapCurrentEvent(me.MapId));
+            await me.SendAsync(ServerTimeMessages.Snapshot());
+            // His own life and points again: after the end screen his bar kept those of the last fighter he saw.
+            await me.SendAsync(CharacteristicsMessages.Live.Snapshot(me));
+            await BackOnTheMapAsync(me);
+            Program.LogDebug($"[Fight] {state.CharacterName} stops watching fight #{fightId}.");
         }
 
         // ─── The spectator window's lists ───────────────────────────────────────

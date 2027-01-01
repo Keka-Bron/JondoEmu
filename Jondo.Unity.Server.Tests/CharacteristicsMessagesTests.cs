@@ -1,4 +1,5 @@
 using Jondo.Unity.Protocol.Game;
+using Jondo.Unity.Protocol.Game.Wire;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 using Xunit;
@@ -200,7 +201,13 @@ public sealed class CharacteristicsMessagesTests
     [InlineData(96, 3, 7, "08601202100A")]
     [InlineData(999, 41, 7, "08E707220410293807")]
     public void Tax_collector_entries_use_the_shared_kinds_and_preserve_legacy_bytes(int id, long value, long bonus, string expected)
-        => Assert.Equal(Convert.FromHexString(expected), TaxCollectorProtocol.Characteristic(id, value, bonus).Build());
+    {
+        var codec = new GameCodec();
+        var update = new TaxCollectorEquipmentUpdateEvent("", false, null, [TaxCollectorMessages.Characteristic((id, value, bonus))]);
+        var entry = Convert.FromHexString(expected);
+        var bytes = codec.ReadEnvelope(codec.Encode(new(update))).Content.Value.ToByteArray();
+        Assert.Equal(new byte[] { 0x32, (byte)entry.Length }.Concat(entry), bytes);
+    }
 
     [Fact]
     public void Snapshot_is_detached_and_next_snapshot_reads_current_owner_state_and_sources()

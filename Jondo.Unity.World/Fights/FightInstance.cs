@@ -390,6 +390,10 @@ namespace Jondo.Unity.World.Fights
 
         public List<Fighter> TurnOrder { get; private set; } = new List<Fighter>();
         public int CurrentTurnIndex { get; private set; } = 0;
+        // A request queued behind the fight lock can identify its turn without reading
+        // the changing turn order. Rebuilding the order does not start another turn.
+        private int _turnNumber;
+        public int TurnNumber => Volatile.Read(ref _turnNumber);
         public Fighter CurrentFighter => PlayingAdditional?.Fighter ?? OnTheOrder;
 
         /// <summary>The fighter at the order's current place: the current one but for an additional turn (4059).</summary>
@@ -2136,6 +2140,7 @@ namespace Jondo.Unity.World.Fights
 
         public Fighter NextTurn()
         {
+            Interlocked.Increment(ref _turnNumber);
             CancelTurnTimer();
             StartsNewRound = false;
 

@@ -163,11 +163,8 @@ namespace Jondo.Unity.Tests.Combat
                 // Turns pass as the server passes them, his own among them.
                 for (int i = 0; i < 6 && fight.RoundNumber < 4; i++)
                 {
-                    using (SessionContext.Push(pipe.Session))
-                    {
-                        await FightHandler.PassTurnAsync(pipe.Session.Stream);
-                        await FightHandler.ConfirmAsync(pipe.Session.Stream);
-                    }
+                    await FightHandler.PassTurnAsync(pipe.Session, fight);
+                    await FightHandler.ConfirmAsync(pipe.Session, fight);
                     Assert.True(boss.Buffs.ActiveSpells.Any(h => h.Hechizo == Passive),
                                 $"the hook went in round {fight.RoundNumber}, turn of {fight.CurrentFighter?.Id}");
                 }

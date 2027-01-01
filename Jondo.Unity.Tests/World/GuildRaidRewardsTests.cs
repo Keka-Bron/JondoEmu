@@ -1,5 +1,5 @@
 using System;
-using System.Collections.Generic;
+using Jondo.Unity.Protocol.Game;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -38,11 +38,6 @@ namespace Jondo.Unity.Tests.World
             TestDatabases.ReleasePool(_file);
             try { File.Delete(_file); } catch (IOException) { }
         }
-
-        private static List<ProtoField> Fields(byte[] message) => ProtoMessage.Parse(message).Fields.ToList();
-
-        private static List<ProtoField> Inner(List<ProtoField> fields, int number)
-            => Fields(fields.First(f => f.FieldNumber == number && f.WireType == 2).BytesValue);
 
         /// <summary>The week opens at the measured weekly reset, Tuesday 05:00 UTC.</summary>
         [Fact]
@@ -102,30 +97,29 @@ namespace Jondo.Unity.Tests.World
         /// claimed {f2 the steps, f3 the raid}. Nothing at all for a player with no raid.
         /// </summary>
         [Fact]
-        public void The_player_s_raids_frame()
+        public async Task The_player_s_raids_frame()
         {
             var now = DateTimeOffset.UtcNow;
-            Assert.Empty(GuildRaidProtocol.BuildPlayerRaids(Array.Empty<GuildRaidBoard.Raid>(),
-                new Dictionary<int, long>(), null, null));
+            var empty = RaidEntryMessages.PlayerRaids(7001, now);
+            Assert.Empty(empty.WeeklyResults);
+            Assert.Empty(empty.FinishedRaids);
+            Assert.Null(empty.CurrentRaid);
+            Assert.Null(empty.ClaimedRewards);
 
             var guild = GuildStore.Create(7001, "Jondo", 165, 8, 16744448, 9476018);
             GuildStore.SpendGuildKamas(guild.Id, -1000);
             var raid = GuildRaidBoard.Purchase(7001, Raids.Gigalodon).Raid;
-            var frame = Fields(GuildRaidProtocol.BuildPlayerRaids(Array.Empty<GuildRaidBoard.Raid>(),
-                new Dictionary<int, long> { [Raids.Gigalodon] = 2000 }, raid, (Raids.Gigalodon, new List<int> { 38 })));
-
-            var result = Inner(Inner(frame, 3), 2);
-            Assert.Equal(new long[] { 38, 39 }, result.Where(f => f.FieldNumber == 1).Select(f => f.VarIntValue));
-            Assert.Equal(2000, result.Single(f => f.FieldNumber == 2).VarIntValue);
-
-            var current = Inner(frame, 4);
-            Assert.Equal(raid.Uuid, System.Text.Encoding.UTF8.GetString(current.Single(f => f.FieldNumber == 5).BytesValue));
-            Assert.Contains(current, f => f.FieldNumber == 3);
-            Assert.Equal("Jondo", System.Text.Encoding.UTF8.GetString(Inner(current, 1).Single(f => f.FieldNumber == 3).BytesValue));
-
-            var claimed = Inner(frame, 5);
-            Assert.Equal(38, claimed.Single(f => f.FieldNumber == 2).VarIntValue);
-            Assert.Equal(Raids.Gigalodon, claimed.Single(f => f.FieldNumber == 3).VarIntValue);
+            GuildRaidRewards.RecordRun(7001, Raids.Gigalodon, 2000, now);
+            await GuildRaidRewards.ClaimAsync(null, 7001, Raids.Gigalodon, now);
+            var frame = RaidEntryMessages.PlayerRaids(7001, now);
+            var result = frame.WeeklyResults[Raids.Gigalodon];
+            Assert.Equal(new[] { 38, 39 }, result.UnlockedRewardIds);
+            Assert.Equal(2000, result.BestScore);
+            Assert.Equal(raid.Uuid, frame.CurrentRaid!.RaidUuid);
+            Assert.IsType<PlayerRaidCaseInConstitution>(frame.CurrentRaid.State);
+            Assert.Equal("Jondo", frame.CurrentRaid.Guild!.Name);
+            Assert.Equal(new[] { 38, 39 }, frame.ClaimedRewards!.RewardIds);
+            Assert.Equal(Raids.Gigalodon, frame.ClaimedRewards.RaidId);
         }
 
         /// <summary>
@@ -149,10 +143,9 @@ namespace Jondo.Unity.Tests.World
             Assert.Equal(new[] { 38, 39, 40 }, GuildRaidRewards.Pending(7001, now));
             Assert.Single(GuildRaidBoard.FinishedOf(7002, now));
 
-            var steps = Fields(GuildRaidProtocol.BuildRunningFinished(60, 5500, null, false, new[] { 38, 39 }))
-                .Where(f => f.FieldNumber == 7).Select(f => Fields(f.BytesValue)).ToList();
-            Assert.Equal(new long[] { 38, 39 }, steps.Select(e => e.Single(f => f.FieldNumber == 1).VarIntValue));
-            Assert.All(steps, e => Assert.Equal(GuildRaidProtocol.RewardToClaim, e.Single(f => f.FieldNumber == 2).VarIntValue));
+            var steps = RaidEntryMessages.FinalScore(60, 5500, [], false, [38, 39]).RewardStates;
+            Assert.Equal(new[] { 38, 39 }, steps.Keys);
+            Assert.All(steps.Values, state => Assert.Equal(RaidRewardState.ToClaim, state));
         }
     }
 }

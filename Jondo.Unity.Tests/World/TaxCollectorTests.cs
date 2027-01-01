@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using Jondo.Unity.Protocol;
 using Jondo.Unity.Protocol.Game;
+using Jondo.Unity.Protocol.Game.Wire;
 using Jondo.Unity.Server;
 using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Managers;
@@ -40,6 +41,12 @@ namespace Jondo.Unity.Tests.World
         }
 
         private static byte[] Hex(string hex) => Convert.FromHexString(hex);
+
+        private static byte[] Body(GameEvent message)
+        {
+            var codec = new GameCodec();
+            return codec.ReadEnvelope(codec.Encode(new(message))).Content.Value.ToByteArray();
+        }
 
         /// <summary>«Alliance2», whose tax collector stands in the party search capture.</summary>
         private static readonly AllianceStore.Alliance Alliance2 = new()
@@ -140,7 +147,7 @@ namespace Jondo.Unity.Tests.World
         {
             Assert.Equal(Hex("08ad0310e8071a47120e088801100318cf983d28ce82f7071a0a416c6c69616e63652d33222430303030303030" +
                              "302d303030302d343030302d383030302d3030303030303030303030362a03414c33201428c801389cba01"),
-                         TaxCollectorProtocol.BuildDialog(AllianceThree, 429, 20, 23836));
+                         Body(new TaxCollectorDialogQuestionEvent(429, 1000, MapActorMessages.Alliance(AllianceThree), 20, 200, null, 23836)));
         }
 
         /// <summary>
@@ -161,7 +168,7 @@ namespace Jondo.Unity.Tests.World
             Assert.Equal("{7313|1762|8=16630094,7=1002575|115}",
                          TaxCollectorProtocol.LookString(AllianceThree, TaxCollectorProtocol.FightBones));
             Assert.Equal(Hex("0a08ce82f747cf98bd3810031891392a01733202e20d"),
-                         TaxCollectorProtocol.Look(AllianceThree, TaxCollectorProtocol.FightBones).Build());
+                         ConnectionProtocol.MonsterLook(TaxCollectorProtocol.LookString(AllianceThree, TaxCollectorProtocol.FightBones), false).Build());
         }
 
         /// <summary>The fight's rules: the kam's 5, the usual clock, no challenges and no loot table.</summary>
@@ -273,12 +280,10 @@ namespace Jondo.Unity.Tests.World
                 Id = 1, Uuid = "u", OwnerId = 9, OwnerName = "Owner", MapId = 5000, SubAreaId = 956,
                 FirstNameId = 84, LastNameId = 67, PlacedUtcS = 1786345052,
             };
-            var details = new TaxCollectorProtocol.Details
-            {
-                Pods = 160, Worth = 622691,
-                Spells = new Dictionary<int, int> { [0] = 64128, [1] = 64239 },
-            };
-            var fields = Fields(TaxCollectorProtocol.Information(tc, Alliance2, 0, details).Build());
+            var information = TaxCollectorMessages.Information(tc, Alliance2, TaxCollectorState.StateCollecting,
+                0, 0, 160, 622691, [], new Dictionary<int, int> { [0] = 64128, [1] = 64239 }, [],
+                _ => 0, ItemEffectMessages.FromCatalogue);
+            var fields = Fields(Field(Body(new TaxCollectorAddedEvent(information)), 1));
 
             Assert.Equal(84, fields.Numbers[4]);
             Assert.Equal(67, fields.Numbers[10]);
@@ -367,7 +372,7 @@ namespace Jondo.Unity.Tests.World
             Assert.Equal("Hero-Example", absences[0].WhoName);
             Assert.Empty(TaxCollectorStore.TakeAbsences(55));
 
-            var hkx = Fields(TaxCollectorProtocol.BuildAbsences(absences));
+            var hkx = Fields(Body(new TaxCollectorMovementsOfflineEvent(absences.Select(a => TaxCollectorMessages.Movement(a, 0, 0)).ToArray())));
             var first = Fields(hkx.Blocks[1][0]);
             Assert.Equal(77, first.Numbers[1]);
             Assert.Equal(109, first.Numbers[2]);
@@ -383,29 +388,30 @@ namespace Jondo.Unity.Tests.World
         [Fact]
         public void The_window_s_frames_have_the_client_s_shape()
         {
-            var lea = Pb.New().Var(1, 1);
-            Assert.Equal(Hex("12020801"), TaxCollectorProtocol.BuildConsult(lea));
-            Assert.Equal(Hex("0a020801"), TaxCollectorProtocol.BuildModificationStarted(lea));
+            var lea = new TaxCollectorInformation(1, [], null, 0, [], "", [], 0, default, 0, 0, "", null, null, 0, []);
+            Assert.Equal(Hex("12020801"), Body(new TaxCollectorUpdatesListeningConfirmationEvent(lea)));
+            Assert.Equal(Hex("0a020801"), Body(new ExchangeTaxCollectorEquipmentStartedEvent(lea)));
 
-            var hkh = Fields(TaxCollectorProtocol.BuildEquipmentChanged("u", true, Pb.New().Var(1, 5), null));
+            var item = new ObjectItemInventory(5, false, new(1, [], 1, 42, []));
+            var hkh = Fields(Body(new TaxCollectorEquipmentUpdateEvent("u", true, item, [])));
             Assert.Equal(1, hkh.Numbers[3]);
+            Assert.Equal(5, Number(hkh.Blocks[4][0], 1));
             Assert.Equal("u", System.Text.Encoding.UTF8.GetString(hkh.Blocks[5][0]));
-            Assert.False(Fields(TaxCollectorProtocol.BuildEquipmentChanged("u", false, Pb.New(), null)).Numbers.ContainsKey(3));
+            Assert.False(Fields(Body(new TaxCollectorEquipmentUpdateEvent("u", false, item, []))).Numbers.ContainsKey(3));
 
-            var spells = new Dictionary<int, int> { [0] = 64128 };
-            Assert.Equal(Hex("0a041080f5031a0175"), TaxCollectorProtocol.BuildSpells("u", spells));
-            Assert.Equal(Hex("0a0175120410" + "80f503"), TaxCollectorProtocol.BuildPresetSpells("u", spells));
-            Assert.Equal(Hex("0a09120410" + "80f5031a0175"), TaxCollectorProtocol.BuildPresets("u", spells, null));
+            var spells = TaxCollectorMessages.Spells(new Dictionary<int, int> { [0] = 64128 });
+            Assert.Equal(Hex("0a041080f5031a0175"), Body(new TaxCollectorOrderedSpellUpdatedEvent("u", spells)));
+            Assert.Equal(Hex("0a017512041080f503"), Body(new TaxCollectorPresetSpellUpdatedEvent("u", spells)));
+            Assert.Equal(Hex("0a0912041080f5031a0175"), Body(new TaxCollectorPresetsEvent([new([], spells, "u")])));
         }
 
         /// <summary>The spell requests read back: hle's lli, the slot of each.</summary>
         [Fact]
         public void The_spell_requests_are_read()
         {
-            var hle = Pb.New().Str(1, "u").Msg(2, TaxCollectorProtocol.Spell(3, 64136)).Build();
-            var (_, texts, blocks) = TaxCollectorProtocol.Read(hle);
-            Assert.Equal("u", texts[1]);
-            Assert.Equal((64136, 3), TaxCollectorProtocol.ReadSpell(blocks[2]));
+            var codec = new GameCodec();
+            var frame = codec.Encode(new(new TaxCollectorOrderedSpellAddRequest("u", new(64136, 3)), -1));
+            Assert.Equal(Hex("0a017512061088f5031803"), codec.ReadEnvelope(frame).Content.Value.ToByteArray());
         }
 
         /// <summary>The kinds of item it wears, by the slot they go in: the capture's chests in 5, saddlebags in 4.</summary>
@@ -492,7 +498,9 @@ namespace Jondo.Unity.Tests.World
         public void A_fighter_of_the_list_is_the_fighter_variant()
         {
             byte[] look = { 0x0a, 0x01, 0x02 };
-            var (numbers, blocks) = Fields(TaxCollectorProtocol.Fighter(-40001, "78,241", 200, look, TaxCollectorProtocol.FighterListMarker).Build());
+            var character = AllianceFightMessages.Fighter(-40001, "78,241", 200, TaxCollectorProtocol.FighterListMarker,
+                new([2], 0, 0, [], [], []));
+            var (numbers, blocks) = Fields(Field(Body(new AllianceFightFighterAddedEvent(character, null, Team.Defender)), 1));
             Assert.Equal(-40001, numbers[2]);
             var (_, entry) = Fields(Assert.Single(blocks[1]));
             Assert.False(entry.ContainsKey(6));
@@ -575,9 +583,9 @@ namespace Jondo.Unity.Tests.World
 
             var alliance = AllianceStore.Create(990000051, "Mazmorras", "MAZ", 1, 1, 1, 1, 1);
             Assert.False(room.Outdoor);
-            Assert.Equal(-1, TaxCollectorHandler.WhyNotHere(alliance, 990000051, room, 0));
+            Assert.Null(TaxCollectorHandler.WhyNotHere(alliance, 990000051, room, 0));
             var indoor = new MapInfo { MapId = 1, SubAreaId = entrance.SubAreaId, Outdoor = false };
-            Assert.Equal(TaxCollectorProtocol.ErrorCantHireHere, TaxCollectorHandler.WhyNotHere(alliance, 990000051, indoor, 0));
+            Assert.Equal(TaxCollectorErrorReason.TaxCollectorCantHireHere, TaxCollectorHandler.WhyNotHere(alliance, 990000051, indoor, 0));
 
             Assert.Equal(entrance.SubAreaId, TaxCollectorHandler.GroupOf(room.MapId, room.SubAreaId));
             Assert.Equal(entrance.SubAreaId, TaxCollectorHandler.GroupOf(entrance.MapId, entrance.SubAreaId));
@@ -599,9 +607,9 @@ namespace Jondo.Unity.Tests.World
 
             var alliance = AllianceStore.Create(990000052, "Incarnam", "INC", 1, 1, 1, 1, 1);
             var there = new MapInfo { MapId = IncarnamMap, SubAreaId = incarnam, Outdoor = true };
-            Assert.Equal(TaxCollectorProtocol.ErrorCantHireHere, TaxCollectorHandler.WhyNotHere(alliance, 990000052, there, 0));
+            Assert.Equal(TaxCollectorErrorReason.TaxCollectorCantHireHere, TaxCollectorHandler.WhyNotHere(alliance, 990000052, there, 0));
             var elsewhere = new MapInfo { MapId = BontaSquare, SubAreaId = bonta, Outdoor = true };
-            Assert.Equal(-1, TaxCollectorHandler.WhyNotHere(alliance, 990000052, elsewhere, 0));
+            Assert.Null(TaxCollectorHandler.WhyNotHere(alliance, 990000052, elsewhere, 0));
         }
 
         /// <summary>A zaap's map takes none: Astrub's, though it is outdoors.</summary>
@@ -616,7 +624,7 @@ namespace Jondo.Unity.Tests.World
 
             var alliance = AllianceStore.Create(990000053, "Zaaps", "ZAP", 1, 1, 1, 1, 1);
             var zaap = new MapInfo { MapId = AstrubZaap, SubAreaId = astrub, Outdoor = true };
-            Assert.Equal(TaxCollectorProtocol.ErrorCantHireHere, TaxCollectorHandler.WhyNotHere(alliance, 990000053, zaap, 0));
+            Assert.Equal(TaxCollectorErrorReason.TaxCollectorCantHireHere, TaxCollectorHandler.WhyNotHere(alliance, 990000053, zaap, 0));
         }
 
         /// <summary>

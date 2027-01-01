@@ -46,7 +46,7 @@ namespace Jondo.Unity.Tests.Quests
                 Assert.DoesNotContain(Book, pipe.Session.State.ElementsUsed);
                 Assert.False(pipe.Session.State.DocumentOpen);
             }
-            finally { FightHandler.LeaveFight(); }
+            finally { FightHandler.LeaveFight(pipe.Session); }
             pipe.Session.State.ElementsUsed.Add(-1914165); // the fight's win mark
             await pipe.DispatchAsync(request, entry);
             Assert.False(pipe.Session.State.IsInFight);

@@ -31,13 +31,12 @@ namespace Jondo.Unity.Server.Handlers
         /// </summary>
         public static async Task<bool> StartAsync(GameSession session, NpcFights.Fight fight, long mapId)
         {
-            using var scope = SessionContext.Push(session);
             // On a map in adventure mode a monster with an adventure grade stands at it, whatever
             // the row says: the engine's one rule (AdventureMode), as for the groups of the map.
             long board = fight.ArenaMapId != 0 ? fight.ArenaMapId : mapId;
             IReadOnlyList<(int Monster, int Grade)> AtHisLevel(IReadOnlyList<(int Monster, int Grade)> members)
                 => (fight.ByLevel
-                        ? members.Select(m => (m.Monster, MobSpawnManager.GradeForLevel(m.Monster, SessionContext.State.CharacterLevel))).ToList()
+                        ? members.Select(m => (m.Monster, MobSpawnManager.GradeForLevel(m.Monster, session.State.CharacterLevel))).ToList()
                         : members)
                    .Select(m => (m.Monster, AdventureMode.GradeOn(board, MobSpawnManager.GetMonsterData(m.Monster)) ?? m.Grade))
                    .ToList();
@@ -45,7 +44,7 @@ namespace Jondo.Unity.Server.Handlers
             var group = MobSpawnManager.ComposeOffMap(AtHisLevel(fight.DrawMonsters()));
             if (group == null) return false;
             group.WinItems = fight.WinItems;
-            long characterId = GameState.CharacterId;
+            long characterId = session.CharacterId;
             // The monster he fights as: the Entrenador of «Barnabé en el espacio».
             if (fight.Incarnates != 0)
                 FightHandler.IncarnateInNextFight(characterId, fight.Incarnates, fight.IncarnationGrade, fight.IncarnationInvulnerable,
@@ -57,8 +56,8 @@ namespace Jondo.Unity.Server.Handlers
                     fight.Waves.Select(w => w with { Monsters = AtHisLevel(w.Monsters), Allies = AtHisLevel(w.Allies) }).ToList());
             // And what the quest adds to it: the Yokai Nana lent, Kuatinbe's Pandasiman.
             if (!fight.Rules.IsEmpty) FightHandler.RulesInNextFight(characterId, fight.Rules);
-            long before = SessionContext.State.FightId;
-            await FightHandler.InitiateFightFromMobCollision(session.Stream, group, mapId,
+            long before = session.State.FightId;
+            await FightHandler.InitiateFightFromMobCollision(session, group, mapId,
                 arenaMapId: fight.ArenaMapId, allies: MobSpawnManager.ComposeMembers(AtHisLevel(fight.Allies)),
                 alliesMustLive: fight.AlliesMustLive,
                 winMapId: fight.WinMapId, winCellId: fight.WinCellId, winMarks: fight.Marks,
@@ -72,7 +71,7 @@ namespace Jondo.Unity.Server.Handlers
             FightHandler.TakeNextIncarnation(characterId);
             FightHandler.TakeNextWaves(characterId);
             FightHandler.TakeNextRules(characterId);
-            long started = SessionContext.State.FightId;
+            long started = session.State.FightId;
             if (started == 0 || started == before) return false;
             if (fight.Then != null)
                 _pending[characterId] = new Pending(started, fight.Then, fight.WinMapId != 0 ? fight.WinMapId : mapId, false);
@@ -88,7 +87,7 @@ namespace Jondo.Unity.Server.Handlers
         public static async Task<bool> TryElementAsync(GameSession session, long mapId, int elementId)
         {
             using var scope = SessionContext.Push(session);
-            var used = SessionContext.State.ElementsUsed;
+            var used = session.State.ElementsUsed;
             var fight = NpcFights.ForElement(mapId, elementId, used.Contains);
             if (fight == null) return false;
             if (!fight.BreaksOut(Random.Shared.Next))
@@ -96,7 +95,7 @@ namespace Jondo.Unity.Server.Handlers
                 await SpareAsync(session, fight, elementId);
                 return true;
             }
-            Console.WriteLine($"[ScriptedFight] Element {elementId} of {mapId} starts its fight for {SessionContext.State.CharacterName}.");
+            Console.WriteLine($"[ScriptedFight] Element {elementId} of {mapId} starts its fight for {session.State.CharacterName}.");
             // What it spends goes before the fight takes the character off the map, and comes back if none starts.
             int spent = await SpendAsync(session, fight);
             if (await StartAsync(session, fight, mapId)) return true;
@@ -114,8 +113,8 @@ namespace Jondo.Unity.Server.Handlers
                 if (await Equipment.GiveAsync(session, item, 1))
                     await session.SendAsync(InfoMessages.ItemChange(InfoMessages.ItemGained, 1, item));
             // The mark a win would have left: this is done as well.
-            if (fight.Marks != 0 && SessionContext.State.ElementsUsed.Add(fight.Marks))
-                DatabaseManager.RememberElement(SessionContext.State.CharacterId, fight.Marks);
+            if (fight.Marks != 0 && session.State.ElementsUsed.Add(fight.Marks))
+                DatabaseManager.RememberElement(session.CharacterId, fight.Marks);
             await session.SendAsync(InteractiveUseMessages.Ended(elementId));
         }
 
@@ -156,7 +155,7 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
 
-            var state = SessionContext.State;
+            var state = session.State;
             if (state.IsInFight || state.FightId != 0) return;
             // A guarded click was deliberately withheld while its fight was unresolved.
             // The victory mark is persisted by FightHandler, so this also recovers a
@@ -186,7 +185,7 @@ namespace Jondo.Unity.Server.Handlers
         public static async Task<bool> OnWalkedAsync(GameSession session, long mapId, IReadOnlyCollection<int> crossed)
         {
             using var scope = SessionContext.Push(session);
-            var state = SessionContext.State;
+            var state = session.State;
             if (state.IsInFight || state.FightId != 0) return false;
             var watch = NpcFights.ForWalk(mapId, crossed, state.ElementsUsed.Contains);
             if (watch == null || !watch.BreaksOut(Random.Shared.Next)) return false;

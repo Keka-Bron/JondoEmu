@@ -1,5 +1,6 @@
 ﻿using System.Collections.Generic;
 using System.Linq;
+using Jondo.Unity.Server.Network;
 
 namespace Jondo.Unity.Server.Managers
 {
@@ -28,50 +29,58 @@ namespace Jondo.Unity.Server.Managers
         /// the world and the jyy of the fight's start -- and adding the spell only to the first leaves it visible
         /// on the walking panel and missing exactly where it is needed.
         /// </remarks>
-        public static Layout Current(int breed, int level, long accountId)
+        public static Layout Current(GameSession session) => CurrentForBreed(session, session.State.Breed);
+
+        private static Layout CurrentForBreed(GameSession session, int breed)
         {
+            var state = session.State;
+            int level = state.CharacterLevel;
             // A bar never written is filled whole; one the player emptied stays empty. Asked before
             // PlaceNewlyUnlocked, which writes the bar's level.
-            bool neverWritten = SpellChoices.Bar.Count == 0 && SpellChoices.BarLevel == 0;
+            bool neverWritten = state.SpellBar.Count == 0 && state.SpellBarLevel == 0;
 
             // What a level-up unlocked goes on the saved bar before it is drawn.
-            SpellChoices.PlaceNewlyUnlocked(breed, level);
+            SpellChoices.PlaceNewlyUnlocked(session, breed, level);
 
             var knownSpells = new List<SpellTable.KnownSpell>(
-                SpellTable.KnownFor(breed, level, SpellChoices.Chosen,
-                                    LearnedSpells.For(Network.SessionContext.State.CharacterId, accountId)));
+                SpellTable.KnownFor(breed, level, state.ChosenSpells,
+                                    LearnedSpells.For(session.CharacterId, session.AccountId)));
 
             // And the spell the lineage a Beliade follows gives at its level.
-            foreach (var (spell, grade) in Lineages.CastableBy(Network.SessionContext.State.CharacterId, breed))
+            foreach (var (spell, grade) in Lineages.CastableBy(session.CharacterId, breed))
                 knownSpells.Add(new SpellTable.KnownSpell(-spell, spell, grade));
 
-            if (AdminSpells.Para(accountId))
+            if (AdminSpells.Para(session.AccountId))
             {
                 foreach (var (spell, grade) in AdminSpells.Granted)
                     knownSpells.Add(new SpellTable.KnownSpell(spell, spell, grade));
             }
 
-            return Build(knownSpells, SpellChoices.Bar, neverWritten);
+            return Build(knownSpells, state.SpellBar, neverWritten);
         }
 
         /// <summary>
         /// The bar of the fight: <see cref="Current"/>, and the spell the net of the combat
         /// consumables' slot gives for it (RideCapture), on the first free slot.
         /// </summary>
-        public static Layout ForFight(int breed, int level, long accountId)
+        public static Layout ForFight(GameSession session) => ForFight(session, session.State.Breed);
+
+        internal static Layout ForFight(GameSession session, int breed)
         {
+            long me = session.CharacterId;
+            int level = session.State.CharacterLevel;
             // A piece of Belladona's chess plays its move and the blessing, nothing else (GuildRaidEfedra).
-            if (GuildRaidEfedra.SpellsFor(Network.SessionContext.State.CharacterId) is { } chess)
-                return Build(chess.Select(s => new SpellTable.KnownSpell(s.Spell, s.Spell, s.Grade)).ToList(), null);
+            if (GuildRaidEfedra.SpellsFor(me) is { } chess)
+                return Build(chess.Select(s => new SpellTable.KnownSpell(s.Spell, s.Spell, s.Grade)).ToList(), new Dictionary<int, int>());
 
             // A character fighting as a monster casts its spells and what the fight gave him, one
             // per slot, with no class spell and no weapon (FightIncarnation).
-            long me = Network.SessionContext.State.CharacterId;
-            var incarnated = Handlers.FightHandler.FightOf(me)?.Buscar(me);
-            if (incarnated != null && incarnated.IncarnatedMonster != 0)
+            var fight = Handlers.FightHandler.FightOf(me);
+            var fighter = fight?.Buscar(me);
+            if (fighter != null && fighter.IncarnatedMonster != 0)
             {
                 var asMonster = new Layout { WithWeapon = false };
-                foreach (var (spell, grade) in Handlers.FightHandler.IncarnationCasts(incarnated))
+                foreach (var (spell, grade) in Handlers.FightHandler.IncarnationCasts(fighter))
                 {
                     if (asMonster.Spells.Any(s => s.Spell == spell)) continue;
                     asMonster.Bar.Add((asMonster.Spells.Count, spell));
@@ -80,34 +89,33 @@ namespace Jondo.Unity.Server.Managers
                 return asMonster;
             }
 
-            if (OsatopiaDeck.Active && OsatopiaDeck.Team(Network.SessionContext.Current) is { Length: > 0 } team)
+            if (OsatopiaDeck.Active && OsatopiaDeck.Team(session) is { Length: > 0 } team)
             {
                 var altered = OsatopiaDeck.Layout(team, level);
                 foreach (var skill in OsatopiaTrainers.Bar(breed,level))
                     AddOnFreeSlot(altered,skill.Spell,skill.Grade);
-                if (OsatopiaSeason.WornTreat(Network.SessionContext.Current) is { } treat)
+                if (OsatopiaSeason.WornTreat(session) is { } treat)
                     AddOnFreeSlot(altered,treat.Spell,1);
                 return altered;
             }
 
-            var layout = Current(breed, level, accountId);
-            if (Handlers.FightHandler.TempleFight(Handlers.FightHandler.FightOf(me)))
+            var layout = CurrentForBreed(session, breed);
+            if (Handlers.FightHandler.TempleFight(fight))
                 AddOnFreeSlot(layout, Handlers.FightHandler.WithdrawSpell, 1);
-            if (OsatopiaDeck.Active && OsatopiaSeason.WornTreat(Network.SessionContext.Current) is { } food)
+            if (OsatopiaDeck.Active && OsatopiaSeason.WornTreat(session) is { } food)
                 AddOnFreeSlot(layout,food.Spell,1);
-            int net = RideCapture.SpellOfEquippedNet();
+            int net = RideCapture.SpellOfEquippedNet(session);
             if (net != 0 && !layout.Spells.Any(s => s.Spell == net)) AddOnFreeSlot(layout, net, 1);
 
             // And what a worn item lends (ItemLentSpells): the Atrapapesadillas' own spell.
-            foreach (var (lent, lentGrade) in ItemLentSpells.OfWornItems())
+            foreach (var (lent, lentGrade) in ItemLentSpells.OfWornItems(session))
                 if (!layout.Spells.Any(s => s.Spell == lent)) AddOnFreeSlot(layout, lent, lentGrade);
 
             // And the worn legendary pet's power (LegendaryPets).
-            var (power, powerGrade) = LegendaryPets.PowerOfWornPet();
+            var (power, powerGrade) = LegendaryPets.PowerOfWornPet(session);
             if (power != 0 && !layout.Spells.Any(s => s.Spell == power)) AddOnFreeSlot(layout, power, powerGrade);
 
             // And what the fight gave him (3405): the Princesa's Encantamiento Floral.
-            var fighter = Handlers.FightHandler.FightOf(Network.SessionContext.State.CharacterId)?.Buscar(Network.SessionContext.State.CharacterId);
             foreach (var (spell, grade) in fighter?.GrantedSpells ?? new List<(int, int)>())
                 if (!layout.Spells.Any(s => s.Spell == spell)) AddOnFreeSlot(layout, spell, grade);
             return layout;

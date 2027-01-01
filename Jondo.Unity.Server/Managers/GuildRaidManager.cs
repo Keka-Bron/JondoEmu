@@ -3,11 +3,11 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
-using System.Net.Sockets;
 using System.Threading.Tasks;
 using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Network;
 using Jondo.Unity.World.Content;
+using Game = Jondo.Unity.Protocol.Game;
 
 namespace Jondo.Unity.Server.Managers
 {
@@ -165,18 +165,18 @@ namespace Jondo.Unity.Server.Managers
         /// A participant leaves the running raid for good (its panel's "leave"): out of it, back to
         /// where he was, and the others see him gone.
         /// </summary>
-        public static async Task<int> LeaveAsync(long characterId)
+        public static async Task<Game.RunningRaidLeaveResult> LeaveAsync(long characterId)
         {
             var raid = RunningOf(characterId);
-            if (raid == null || raid.HasLeft(characterId)) return GuildRaidProtocol.LeaveNotInRaid;
+            if (raid == null || raid.HasLeft(characterId)) return Game.RunningRaidLeaveResult.NotInRaid;
             var session = SessionRegistry.FindByCharacter(characterId);
-            if (session?.State.IsInFight == true) return GuildRaidProtocol.LeaveOccupied;
+            if (session?.State.IsInFight == true) return Game.RunningRaidLeaveResult.TargetIsOccupied;
 
             bool wasInside = raid.Has(characterId);
             raid.Leave(characterId);
             if (wasInside) await SendHomeAsync(characterId);
             await GuildRaidHandler.TellParticipantStateAsync(raid, characterId);
-            return 0;
+            return Game.RunningRaidLeaveResult.Success;
         }
 
         // ─── The goals and the score ───────────────────────────────────────────
@@ -442,11 +442,12 @@ namespace Jondo.Unity.Server.Managers
         /// chest's map and the one who took it fights it, the raid's others joining by its swords.
         /// Before, the raid simply ended there. Returns whether the fight started.
         /// </summary>
-        public static async Task<bool> StartGigalodonAsync(NetworkStream stream, long characterId, long mapId)
+        public static async Task<bool> StartGigalodonAsync(GameSession session, long mapId)
         {
+            long characterId = session.CharacterId;
             var raid = RaidOf(characterId);
             int monster = GigalodonMonster;
-            if (raid == null || raid.RaidId != Raids.Gigalodon || monster <= 0 || stream == null) return false;
+            if (raid == null || raid.RaidId != Raids.Gigalodon || monster <= 0 || session.Stream == null) return false;
             if (!raid.TryStartFinalFight(DateTimeOffset.UtcNow)) return false;
 
             MobSpawnManager.MobGroup? group = null;
@@ -454,7 +455,7 @@ namespace Jondo.Unity.Server.Managers
             {
                 group = MobSpawnManager.SpawnNamed(mapId, monster, 1);
                 if (group == null) return false;
-                await FightHandler.InitiateFightFromMobCollision(stream, group, mapId, 0,
+                await FightHandler.InitiateFightFromMobCollision(session, group, mapId, 0,
                     Jondo.Unity.World.Fights.FightRules.GigalodonEscape,
                     arenaMapId: MapManager.GetMapInfo(GigalodonArena) != null ? GigalodonArena : 0);
                 return IsGigalodonFight(characterId);
@@ -595,17 +596,14 @@ namespace Jondo.Unity.Server.Managers
         /// top -- its entry -- and the treasures he carried are lost (the guides). Returns the map
         /// he goes to, or 0 when this is no raid's loss.
         /// </summary>
-        public static async Task<long> DefeatedAsync(NetworkStream stream, long characterId, long fightMapId)
+        public static async Task<long> DefeatedAsync(GameSession session, long fightMapId)
         {
-            var raid = RaidOf(characterId);
+            var raid = RaidOf(session.CharacterId);
             var kind = raid == null ? null : Raids.Of(raid.RaidId);
             if (kind == null || kind.FloorOf(SubAreaOf(fightMapId)) == 0 || raid.RaidId != Raids.Gigalodon) return 0;
 
-            if (stream != null)
-            {
-                foreach (var (template, count) in RaidTreasures.InTheBag())
-                    await Equipment.TakeAsync(SessionContext.Current, template, count);
-            }
+            foreach (var (template, count) in RaidTreasures.InTheBag(session))
+                await Equipment.TakeAsync(session, template, count);
             return EntryMapOf(kind);
         }
 
@@ -819,28 +817,28 @@ namespace Jondo.Unity.Server.Managers
         /// The captain ends it early (its panel's "finish"), in a raid whose data allows it -- the
         /// Santuario; the Gigalodón ends by its clock or its chest.
         /// </summary>
-        public static async Task<GuildRaidProtocol.RunningResult> CloseAsync(long characterId)
+        public static async Task<Game.RunningRaidFinishResult> CloseAsync(long characterId)
         {
             var raid = RunningOf(characterId);
-            if (raid == null || raid.HasLeft(characterId)) return GuildRaidProtocol.RunningResult.NotInRaid;
-            if (GuildRaidCatalogue.Of(raid.RaidId)?.CanFinish != true) return GuildRaidProtocol.RunningResult.ImpossibleForThisRaid;
-            if (raid.CaptainId != characterId) return GuildRaidProtocol.RunningResult.NotCaptain;
+            if (raid == null || raid.HasLeft(characterId)) return Game.RunningRaidFinishResult.NotInRaid;
+            if (GuildRaidCatalogue.Of(raid.RaidId)?.CanFinish != true) return Game.RunningRaidFinishResult.ImpossibleForThisRaid;
+            if (raid.CaptainId != characterId) return Game.RunningRaidFinishResult.NotCaptain;
             await FinishAsync(raid, RaidInstance.Ending.Captain);
-            return GuildRaidProtocol.RunningResult.Done;
+            return Game.RunningRaidFinishResult.Success;
         }
 
         /// <summary>
         /// The captain starts it over (its panel's "restart"), where the raid's data allows it: the
         /// counters and goals at nothing, the whole time again, everyone inside back at the entry.
         /// </summary>
-        public static async Task<GuildRaidProtocol.RunningResult> RestartAsync(long characterId)
+        public static async Task<Game.RunningRaidRestartResult> RestartAsync(long characterId)
         {
             var raid = RunningOf(characterId);
-            if (raid == null || raid.HasLeft(characterId)) return GuildRaidProtocol.RunningResult.NotInRaid;
-            if (GuildRaidCatalogue.Of(raid.RaidId)?.CanRestart != true) return GuildRaidProtocol.RunningResult.ImpossibleForThisRaid;
-            if (raid.CaptainId != characterId) return GuildRaidProtocol.RunningResult.NotCaptain;
+            if (raid == null || raid.HasLeft(characterId)) return Game.RunningRaidRestartResult.NotInRaid;
+            if (GuildRaidCatalogue.Of(raid.RaidId)?.CanRestart != true) return Game.RunningRaidRestartResult.ImpossibleForThisRaid;
+            if (raid.CaptainId != characterId) return Game.RunningRaidRestartResult.NotCaptain;
             var board = GuildRaidBoard.Find(raid.Uuid);
-            if (board == null) return GuildRaidProtocol.RunningResult.FailedRestart;
+            if (board == null) return Game.RunningRaidRestartResult.FailedRestart;
 
             if (_clocks.TryRemove(raid.Id, out var clock))
             {
@@ -857,28 +855,28 @@ namespace Jondo.Unity.Server.Managers
                 await MoveAsync(SessionRegistry.FindByCharacter(member), entry, remember: false);
             }
             await GuildRaidHandler.TellRestartedAsync(board, raid);
-            return GuildRaidProtocol.RunningResult.Done;
+            return Game.RunningRaidRestartResult.Success;
         }
 
         /// <summary>
         /// Hands the running raid's captaincy to another participant (its panel, on a member): only
         /// the captain may, to someone connected who has not left.
         /// </summary>
-        public static async Task<GuildRaidProtocol.RunningCaptainResult> HandCaptaincyAsync(long characterId, long targetId)
+        public static async Task<Game.RunningRaidUpdateCaptainResult> HandCaptaincyAsync(long characterId, long targetId)
         {
             var raid = RunningOf(characterId);
-            if (raid == null || raid.HasLeft(characterId)) return GuildRaidProtocol.RunningCaptainResult.NotInRaid;
-            if (raid.CaptainId != characterId) return GuildRaidProtocol.RunningCaptainResult.NotCaptain;
+            if (raid == null || raid.HasLeft(characterId)) return Game.RunningRaidUpdateCaptainResult.NotInRaid;
+            if (raid.CaptainId != characterId) return Game.RunningRaidUpdateCaptainResult.NotCaptain;
             var board = GuildRaidBoard.Find(raid.Uuid);
             if (board == null || targetId == characterId || !board.Has(targetId))
-                return GuildRaidProtocol.RunningCaptainResult.InvalidTarget;
-            if (raid.HasLeft(targetId)) return GuildRaidProtocol.RunningCaptainResult.TargetHasLeft;
-            if (SessionRegistry.FindByCharacter(targetId) == null) return GuildRaidProtocol.RunningCaptainResult.TargetDisconnected;
+                return Game.RunningRaidUpdateCaptainResult.InvalidTarget;
+            if (raid.HasLeft(targetId)) return Game.RunningRaidUpdateCaptainResult.TargetHasLeftRaid;
+            if (SessionRegistry.FindByCharacter(targetId) == null) return Game.RunningRaidUpdateCaptainResult.TargetIsDisconnected;
 
             raid.CaptainId = targetId;
             GuildRaidBoard.HandCaptaincy(board, targetId);
             await GuildRaidHandler.TellRunningCaptainAsync(board, raid);
-            return GuildRaidProtocol.RunningCaptainResult.Done;
+            return Game.RunningRaidUpdateCaptainResult.Success;
         }
 
         // ─── The clock ──────────────────────────────────────────────────────────

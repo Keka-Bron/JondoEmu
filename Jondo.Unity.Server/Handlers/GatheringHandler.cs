@@ -463,7 +463,7 @@ namespace Jondo.Unity.Server.Handlers
 
                 // And maybe the resource's protector, which attacks there and then (ResourceProtectors).
                 using (SessionContext.Push(player))
-                    await ResourceProtectors.MayComeOutAsync(player.Stream, resource.ItemId, nivel);
+                    await ResourceProtectors.MayComeOutAsync(player, resource.ItemId, nivel);
 
                 Console.WriteLine($"[Jobs] Job {resource.JobId}: {cuantos} of {resource.ItemId}, " +
                                   $"+{(teaches ? awardXp : 0)} exp, level {nivel}" +

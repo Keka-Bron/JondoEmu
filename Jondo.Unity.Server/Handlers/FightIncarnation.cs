@@ -53,11 +53,13 @@ namespace Jondo.Unity.Server.Handlers
         /// </summary>
         public const int ChoiceSecondsWithoutDuration = 60;
 
-        private sealed record PendingChoice(long FightId, TravelData.Choice Shown)
+        private sealed class PendingChoice(FightInstance fight, TravelData.Choice shown)
         {
+            public FightInstance Fight { get; } = fight;
+            public TravelData.Choice Shown { get; } = shown;
             public long Deadline { get; } = Environment.TickCount64 +
-                (Shown.Duration > 0 ? Shown.Duration : ChoiceSecondsWithoutDuration) * 1000L;
-            public bool TurnHeld { get; set; }
+                (shown.Duration > 0 ? shown.Duration : ChoiceSecondsWithoutDuration) * 1000L;
+            public int? HeldTurn { get; set; }
         }
 
         /// <summary>The choices waiting for their answer, by the character they were put to.</summary>
@@ -290,7 +292,9 @@ namespace Jondo.Unity.Server.Handlers
                 shown = choice.Options.OrderBy(_ => dice.Next()).Take(ChoiceOptionsShown).ToList();
             }
             var proposed = new TravelData.Choice(choice.Id, choice.NameId, shown, choice.Duration);
-            _choices[who.Id] = new PendingChoice(fight.FightId, proposed);
+            long chooser = who.Id;
+            var pending = new PendingChoice(fight, proposed);
+            _choices[chooser] = pending;
 
             await ACadaUnoAsync(fight, async sesion =>
             {
@@ -300,13 +304,7 @@ namespace Jondo.Unity.Server.Handlers
             Program.LogDebug($"[Fight] Choice {choiceId} put to {who.Id}: options " +
                              string.Join(", ", shown.Select(o => o.Id)) + ".");
 
-            long chooser = who.Id;
-            var pending = _choices[chooser];
-            _ = Task.Run(async () =>
-            {
-                await Task.Delay((proposed.Duration > 0 ? proposed.Duration : ChoiceSecondsWithoutDuration) * 1000);
-                await MakeTheChoiceForAsync(chooser, pending);
-            });
+            _ = MakeTheChoiceForAsync(SessionRegistry.FindByCharacter(chooser), chooser, pending);
         }
 
         /// <summary>
@@ -315,26 +313,24 @@ namespace Jondo.Unity.Server.Handlers
         /// </summary>
         internal static async Task<bool> AnswerChoiceAsync(GameSession session, Game.ChoiceAnswerRequest answer)
         {
-            using var context = SessionContext.Push(session);
             long me = session.CharacterId;
-            if (GetCurrentFight() is { } temple && WithdrawalVotes.TryGetValue(temple, out var vote))
+            var fight = session.State.IsInFight ? FightById(session.State.FightId) : null;
+            if (fight != null && WithdrawalVotes.TryGetValue(fight, out var vote))
             {
-                await AnswerWithdrawalAsync(session, temple, vote, answer);
+                await AnswerWithdrawalAsync(session, fight, vote, answer);
                 return true;
             }
-            if (!_choices.ContainsKey(me)) return false;
+            if (!_choices.TryGetValue(me, out var pending)) return false;
 
             // A choice of a fight that is over is let go, and the kso is the ankla's.
-            var fight = GetCurrentFight();
-            if (fight == null || !_choices.TryGetValue(me, out var pending) || pending.FightId != fight.FightId)
+            if (fight != pending.Fight)
             {
-                _choices.TryRemove(me, out _);
+                _choices.TryRemove(new KeyValuePair<long, PendingChoice>(me, pending));
                 return false;
             }
             if (ChoiceMessages.Position(pending.Shown, answer) is not int place) return true;
-            await InTurnAsync(fight, () => ReferenceEquals(GetCurrentFight(), fight) &&
-                _choices.TryGetValue(me, out var still) && ReferenceEquals(still, pending)
-                ? ChooseAsync(session.Stream, fight, me, place) : Task.CompletedTask);
+            await InTurnAsync(fight, () => StillParticipating(session, me, fight) && fight.State == FightState.Ongoing && fight.FinPendiente == 0
+                ? ChooseAsync(session, pending, me, place) : Task.CompletedTask);
             return true;
         }
 
@@ -342,55 +338,32 @@ namespace Jondo.Unity.Server.Handlers
         /// The choice made for him: when its time is up, or when his turn comes and he has not
         /// answered. The first option shown, at random among them.
         /// </summary>
-        private static async Task MakeTheChoiceForAsync(long chooser, PendingChoice pending)
+        private static async Task MakeTheChoiceForAsync(GameSession? session, long chooser, PendingChoice pending)
         {
-            if (!_choices.TryGetValue(chooser, out var still) || !ReferenceEquals(still, pending)) return;
-            var sesion = SessionRegistry.FindByCharacter(chooser);
-            var fight = FightById(pending.FightId);
-            if (sesion?.Stream == null || fight == null)
-            {
-                _choices.TryRemove(chooser, out _);
-                return;
-            }
-
-            using (SessionContext.Push(sesion))
-            {
-                var turno = sesion.UnoCadaVez;
-                await turno.WaitAsync();
-                try
-                {
-                    int place = new Random().Next(pending.Shown.Options.Count);
-                    await InTurnAsync(fight, () =>
-                        _choices.TryGetValue(chooser, out var waiting) && ReferenceEquals(waiting, pending)
-                            ? ChooseAsync(sesion.Stream, fight, chooser, place) : Task.CompletedTask);
-                }
-                catch (Exception ex)
-                {
-                    Program.LogDebug($"[Fight] The choice made for {chooser} failed: {ex.Message}");
-                }
-                finally
-                {
-                    turno.Release();
-                }
-            }
+            int remaining = (int)Math.Max(0, pending.Deadline - Environment.TickCount64);
+            if (session == null) await Task.Delay(remaining);
+            else
+                await AfterDelayAsync(session, pending.Fight, remaining, () => session.CharacterId == chooser
+                    ? ChooseAsync(session, pending, chooser, Random.Shared.Next(pending.Shown.Options.Count)) : Task.CompletedTask);
+            // Even if the chooser left, only discard this exact menu.
+            _choices.TryRemove(new KeyValuePair<long, PendingChoice>(chooser, pending));
         }
 
         // The client confirms the animations before returning its hero selection.
         // Leave the turn unclaimed and release the fight lock while the menu is open.
-        private static bool WaitForHero(NetworkStream stream, FightInstance fight, Fighter who)
+        private static bool WaitForHero(FightInstance fight, Fighter who)
         {
-            if (!_choices.TryGetValue(who.Id, out var pending) || pending.FightId != fight.FightId
+            if (!_choices.TryGetValue(who.Id, out var pending) || pending.Fight != fight
                 || pending.Shown.Id != 95 || who.IncarnatedMonster != 8350 || who.IsBot
-                || SessionRegistry.FindByCharacter(who.Id)?.State.FightId != fight.FightId) return false;
+                || SessionRegistry.FindByCharacter(who.Id) is not { } chooser || !StillParticipating(chooser, who.Id, fight)) return false;
 
             long remaining = pending.Deadline - Environment.TickCount64;
             if (remaining <= 0) return false;
-            if (!pending.TurnHeld)
+            if (pending.HeldTurn != fight.TurnNumber)
             {
-                pending.TurnHeld = true;
-                // The normal choice timer needs a connected session. Keep the existing
-                // turn fallback for a player who disconnects with the menu open.
-                AwaitTheOthers(stream, fight, who.Id, (int)remaining + 100, "Hero choice");
+                pending.HeldTurn = fight.TurnNumber;
+                // A failed choice must not hold the turn indefinitely.
+                _ = AwaitTheOthersAsync(chooser, fight, (int)remaining + 100, "Hero choice");
             }
             return true;
         }
@@ -399,22 +372,23 @@ namespace Jondo.Unity.Server.Handlers
         /// Called on a turn's start: a choice still waiting for this fighter is made for him now,
         /// so that he never plays without what it gives. Under the fight's lock already.
         /// </summary>
-        private static async Task ChooseBeforeHisTurnAsync(NetworkStream stream, FightInstance fight, Fighter who)
+        private static Task ChooseBeforeHisTurnAsync(GameSession session, FightInstance fight, Fighter who)
         {
-            if (who == null || !_choices.TryGetValue(who.Id, out var pending) || pending.FightId != fight.FightId) return;
-            int place = new Random().Next(pending.Shown.Options.Count);
+            if (!_choices.TryGetValue(who.Id, out var pending) || pending.Fight != fight) return Task.CompletedTask;
 
             // In his own context, which his bar is drawn from; his session's lock is not taken under
             // the fight's, as ACadaUnoAsync does not.
-            var sesion = SessionRegistry.FindByCharacter(who.Id);
-            if (sesion?.Stream == null) { await ChooseAsync(stream, fight, who.Id, place); return; }
-            using (SessionContext.Push(sesion)) await ChooseAsync(sesion.Stream, fight, who.Id, place);
+            var chooser = SessionRegistry.FindByCharacter(who.Id);
+            if (chooser == null || !StillParticipating(chooser, who.Id, fight)) chooser = session;
+            return ChooseAsync(chooser, pending, who.Id, Random.Shared.Next(pending.Shown.Options.Count));
         }
 
         /// <summary>Applies the option at <paramref name="place"/> of the choice waiting for <paramref name="chooser"/>.</summary>
-        private static async Task ChooseAsync(NetworkStream stream, FightInstance fight, long chooser, int place)
+        private static async Task ChooseAsync(GameSession session, PendingChoice pending, long chooser, int place)
         {
-            if (!_choices.TryRemove(chooser, out var pending) || pending.FightId != fight.FightId) return;
+            var fight = pending.Fight;
+            if (!_choices.TryRemove(new KeyValuePair<long, PendingChoice>(chooser, pending))) return;
+            if (pending.HeldTurn is int held && held != fight.TurnNumber) return;
             if (place < 0 || place >= pending.Shown.Options.Count) place = 0;
             var option = pending.Shown.Options[place];
             var who = fight.Buscar(chooser);
@@ -432,10 +406,11 @@ namespace Jondo.Unity.Server.Handlers
             if (who.IncarnatedMonster != 0 && LookOfTheSpells(spell, grade) is { } look) who.IncarnationLook = look;
 
             Console.WriteLine($"[Fight] {who.Name} chooses option {option.Id} of choice {pending.Shown.Id}: spell {spell}, grade {grade}.");
-            await CastAsAttitudeAsync(stream, fight, who, spell, grade);
-            if (pending.TurnHeld && fight.TurnAwaitingConfirmation && fight.CurrentFighter?.Id == chooser
-                && ReferenceEquals(GetCurrentFight(), fight))
-                await ConfirmAsync(stream, everyoneAnswered: true);
+            using var context = SessionContext.Push(session); // The chosen spell can redraw the character's bar.
+            await CastAsAttitudeAsync(session.Stream, fight, who, spell, grade);
+            if (pending.HeldTurn == fight.TurnNumber && fight.TurnAwaitingConfirmation && fight.CurrentFighter == who
+                && fight.State == FightState.Ongoing && fight.FinPendiente == 0 && StillParticipating(session, chooser, fight))
+                await OpenTurnAsync(session, fight, who);
         }
 
         /// <summary>

@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Net.Sockets;
 using System.Threading.Tasks;
 using Jondo.Unity.Protocol;
 using Game = Jondo.Unity.Protocol.Game;
@@ -147,18 +146,18 @@ namespace Jondo.Unity.Server.Handlers
         /// The Treasure, at the hunter's grade, on the map he dug on: it summons its chests itself.
         /// Its ten grades go past the six a composed group is held to, so the grade is set after.
         /// </summary>
-        private static async Task FightTheTreasureAsync(NetworkStream stream, TreasureHunts.Hunt hunt)
+        private static async Task FightTheTreasureAsync(GameSession session)
         {
             var data = MobSpawnManager.GetMonsterData(TreasureFight.Treasure);
             if (data == null || data.Grades.Count == 0) return;
-            int grade = TreasureQuests.TreasureGrade(data.Grades.Select(g => g.Level).ToList(), SessionContext.State.CharacterLevel);
+            int grade = TreasureQuests.TreasureGrade(data.Grades.Select(g => g.Level).ToList(), session.State.CharacterLevel);
             var group = MobSpawnManager.ComposeOffMap(new[] { (TreasureFight.Treasure, grade) });
             if (group == null || group.Members.Count == 0) return;
             group.Members[0].GradeIndex = grade;
             group.Members[0].Level = data.Grades[grade].Level;
-            long mapId = SessionContext.State.MapId;
-            Console.WriteLine($"[Hunts] {SessionContext.State.CharacterName} digs up the Treasure (grade {grade + 1}) on {mapId}.");
-            await FightHandler.InitiateFightFromMobCollision(stream, group, mapId);
+            long mapId = session.MapId;
+            Console.WriteLine($"[Hunts] {session.State.CharacterName} digs up the Treasure (grade {grade + 1}) on {mapId}.");
+            await FightHandler.InitiateFightFromMobCollision(session, group, mapId);
         }
 
         /// <summary>A model's «Localizar una fisura»: its dimension's legendary hunt.</summary>
@@ -317,14 +316,14 @@ namespace Jondo.Unity.Server.Handlers
                     TreasureHunts.Save(hunt);
                     await session.SendAsync(TreasureHuntProtocol.Hunt(hunt));
                     if (hunt.Type == TreasureHunts.Classic || hunt.Legendary is >= 53 and <= 56)
-                        await FightTheTreasureAsync(session.Stream!, hunt);
-                    else await FightTheFissureAsync(session.Stream!, hunt);
+                        await FightTheTreasureAsync(session);
+                    else await FightTheFissureAsync(session, hunt);
                     return;
             }
         }
 
         /// <summary>The fissure and its company on the map one dug on, the fight opened at once.</summary>
-        private static async Task FightTheFissureAsync(NetworkStream stream, TreasureHunts.Hunt hunt)
+        private static async Task FightTheFissureAsync(GameSession session, TreasureHunts.Hunt hunt)
         {
             var legendary = LegendaryHunts.Of(hunt.Legendary);
             var dimension = TravelersTower.LegendaryOf(hunt.Legendary);
@@ -339,10 +338,10 @@ namespace Jondo.Unity.Server.Handlers
                 Console.WriteLine($"[Hunts] The fissure {legendary.Monster} could not be put together.");
                 return;
             }
-            long mapId = SessionContext.State.MapId;
-            Console.WriteLine($"[Hunts] {SessionContext.State.CharacterName} faces the fissure of hunt {hunt.Legendary} on {mapId}: " +
+            long mapId = session.MapId;
+            Console.WriteLine($"[Hunts] {session.State.CharacterName} faces the fissure of hunt {hunt.Legendary} on {mapId}: " +
                               string.Join(", ", members.Select(m => $"{m.Monster}#{m.Grade}")) + ".");
-            await FightHandler.InitiateFightFromMobCollision(stream, group, mapId);
+            await FightHandler.InitiateFightFromMobCollision(session, group, mapId);
         }
 
         /// <summary>
@@ -414,29 +413,30 @@ namespace Jondo.Unity.Server.Handlers
             chart.Id is >= 53 and <= 56
                 ? Jondo.Unity.World.Quests.RewardFormula.Experience(chart.Level, chart.Level, 1.05 * chart.XpRatio) : 0;
 
-        private static async Task TreasureFoughtAsync(NetworkStream stream, long who, bool won)
+        private static async Task TreasureFoughtAsync(GameSession session, bool won)
         {
+            long who = session.CharacterId;
             var hunt = TreasureHunts.Get(who, TreasureHunts.Classic);
             if (hunt == null || !hunt.ReadyToFight) return;
             if (won)
             {
                 TreasureHunts.End(who, TreasureHunts.Classic);
                 var kind = TreasureQuests.OfQuest(hunt.Quest);
-                if (kind != null) await Equipment.GiveAsync(SessionContext.Current, kind.Chest, 1);
-                Console.WriteLine($"[Hunts] {SessionContext.State.CharacterName} has beaten the Treasure.");
-                await SendFinishedAsync(SessionContext.Current, TreasureHunts.Classic);
+                if (kind != null) await Equipment.GiveAsync(session, kind.Chest, 1);
+                Console.WriteLine($"[Hunts] {session.State.CharacterName} has beaten the Treasure.");
+                await SendFinishedAsync(session, TreasureHunts.Classic);
                 return;
             }
             hunt.Retries--;
             if (hunt.Retries <= 0)
             {
-                await EndFailedHuntAsync(SessionContext.Current, hunt);
-                Console.WriteLine($"[Hunts] {SessionContext.State.CharacterName} has lost to the Treasure: the hunt is lost.");
-                await SendFinishedAsync(SessionContext.Current, TreasureHunts.Classic);
+                await EndFailedHuntAsync(session, hunt);
+                Console.WriteLine($"[Hunts] {session.State.CharacterName} has lost to the Treasure: the hunt is lost.");
+                await SendFinishedAsync(session, TreasureHunts.Classic);
                 return;
             }
             TreasureHunts.Save(hunt);
-            await SessionContext.Current.SendAsync(TreasureHuntProtocol.Hunt(hunt));
+            await session.SendAsync(TreasureHuntProtocol.Hunt(hunt));
         }
 
         private static async Task EndFailedHuntAsync(GameSession session, TreasureHunts.Hunt hunt)
@@ -459,9 +459,9 @@ namespace Jondo.Unity.Server.Handlers
         /// A fight over, for one who fought it: a fissure beaten gives its dimension's portal, and
         /// ends the hunt of whoever was after it, with its chest; lost, his hunt is lost.
         /// </summary>
-        public static async Task FightEndedAsync(NetworkStream stream, FightInstance fight, bool won)
+        public static async Task FightEndedAsync(GameSession session, FightInstance fight, bool won)
         {
-            long who = SessionContext.State.CharacterId;
+            long who = session.CharacterId;
             if (fight.Rojo.Any(m => m.MonsterId == TreasureFight.Treasure && !m.EsInvocado))
             {
                 // All four Ripate hunts end in the same treasure monster as an
@@ -472,19 +472,20 @@ namespace Jondo.Unity.Server.Handlers
                     && LegendaryHunts.Of(pirate.Legendary) is { } chart)
                 {
                     TreasureHunts.End(who, TreasureHunts.Legendary);
-                    await Equipment.GiveAsync(SessionContext.Current, won ? chart.Chest : chart.MapItem, 1);
+                    await Equipment.GiveAsync(session, won ? chart.Chest : chart.MapItem, 1);
                     if (won)
                     {
                         // This event has no step reward row. DPLN reports 2,625,000 at 200.
                         // Inferred lower brackets use the same scale on the chart level.
-                        long experience = SecondaryCharacters.WithMultiplier(PirateExperience(chart), SessionContext.State);
-                        await CharacterRewards.GiveExperienceAsync(stream, experience, limited: true);
+                        long experience = SecondaryCharacters.WithMultiplier(PirateExperience(chart), session.State);
+                        using var context = SessionContext.Push(session); // Legacy experience grant.
+                        await CharacterRewards.GiveExperienceAsync(session.Stream, experience, limited: true);
                         Console.WriteLine($"[Hunts] Pirate chart {chart.Id} pays {experience} experience.");
                     }
-                    await SendFinishedAsync(SessionContext.Current, TreasureHunts.Legendary);
+                    await SendFinishedAsync(session, TreasureHunts.Legendary);
                     return;
                 }
-                await TreasureFoughtAsync(stream, who, won);
+                await TreasureFoughtAsync(session, won);
                 return;
             }
             foreach (var monster in fight.Rojo)
@@ -501,10 +502,10 @@ namespace Jondo.Unity.Server.Handlers
                     var mine = TreasureHunts.Get(who, TreasureHunts.Legendary);
                     if (mine == null || mine.Legendary != legendary.Id || !mine.ReadyToFight) continue;
                     TreasureHunts.End(who, TreasureHunts.Legendary);
-                    await Equipment.GiveAsync(SessionContext.Current, won ? legendary.Chest : legendary.MapItem, 1);
-                    Console.WriteLine($"[Hunts] {SessionContext.State.CharacterName} has " + (won ? "beaten" : "lost to") +
+                    await Equipment.GiveAsync(session, won ? legendary.Chest : legendary.MapItem, 1);
+                    Console.WriteLine($"[Hunts] {session.State.CharacterName} has " + (won ? "beaten" : "lost to") +
                                       $" criminal {legendary.Monster} of legendary hunt {legendary.Id}.");
-                    await SendFinishedAsync(SessionContext.Current, TreasureHunts.Legendary);
+                    await SendFinishedAsync(session, TreasureHunts.Legendary);
                     return;
                 }
 
@@ -514,24 +515,24 @@ namespace Jondo.Unity.Server.Handlers
                     if (lost != null && lost.Legendary == legendary!.Id && lost.ReadyToFight)
                     {
                         TreasureHunts.End(who, TreasureHunts.Legendary);
-                        Console.WriteLine($"[Hunts] {SessionContext.State.CharacterName} has lost to {dimension.Name}'s fissure: the hunt is lost.");
-                        await SendFinishedAsync(SessionContext.Current, TreasureHunts.Legendary);
+                        Console.WriteLine($"[Hunts] {session.State.CharacterName} has lost to {dimension.Name}'s fissure: the hunt is lost.");
+                        await SendFinishedAsync(session, TreasureHunts.Legendary);
                     }
                     return;
                 }
 
                 if (!Alterations.Has(who, dimension.Alteration))
                 {
-                    await AlterationHandler.GainAsync(SessionContext.Current, dimension.Alteration);
-                    Console.WriteLine($"[Hunts] {SessionContext.State.CharacterName} has found {dimension.Name}'s fissure: its portal is open to him.");
+                    await AlterationHandler.GainAsync(session, dimension.Alteration);
+                    Console.WriteLine($"[Hunts] {session.State.CharacterName} has found {dimension.Name}'s fissure: its portal is open to him.");
                 }
 
                 var hunt = TreasureHunts.Get(who, TreasureHunts.Legendary);
                 if (hunt != null && hunt.Legendary == legendary!.Id && hunt.ReadyToFight)
                 {
                     TreasureHunts.End(who, TreasureHunts.Legendary);
-                    if (legendary.Chest > 0) await Equipment.GiveAsync(SessionContext.Current, legendary.Chest, 1);
-                    await SendFinishedAsync(SessionContext.Current, TreasureHunts.Legendary);
+                    if (legendary.Chest > 0) await Equipment.GiveAsync(session, legendary.Chest, 1);
+                    await SendFinishedAsync(session, TreasureHunts.Legendary);
                 }
                 return;
             }

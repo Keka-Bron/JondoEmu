@@ -266,7 +266,7 @@ namespace Jondo.Unity.Server.Network
             var foes = fight.Todos.Where(f => f.IsAlive && f.TeamId != me.TeamId && !f.EsInvocado).ToList();
             if (foes.Count < 2) { sc.Check("two foes to swap and to aim at", false, $"{foes.Count} foe(s)"); return; }
             bool Usable(int c, params Fighter[] allowed) => FreeCell(fight, c) || fight.Todos.Any(f => f.IsAlive && f.CellId == c && allowed.Contains(f));
-            int Cost(int spell) => DatabaseManager.GetSpellCombatData(spell, FightHandler.CastingGradeOf(me, spell))?.APCost ?? 0;
+            int Cost(int spell) => DatabaseManager.GetSpellCombatData(spell, FightHandler.CastingGradeOf(session, me, spell))?.APCost ?? 0;
             List<Fighter> Syncros() => fight.Todos.Where(f => f.IsAlive && f.EsInvocado && f.MonsterId == SyncroTemplate && f.TeamId == me.TeamId).ToList();
             int Boosts(Fighter syncro) => syncro.Buffs.Puestos.Count(b => b.EffectId == 1171);
             string Fd(Fighter f) => $"final damage {f.Buffs.De(FinalDamage, fight.RoundNumber):+0;-0;0}% ({Boosts(f)} x +200)";
@@ -471,7 +471,7 @@ namespace Jondo.Unity.Server.Network
             sc.Check("with no lance on the ground the Forgelance is Armado", Armed(), States());
 
             // «En cuanto se invoca a la lanza, este pierde el estado Armado y entra en el estado Desarmado.»
-            var reach = FightHandler.ReachOf(fight, me, JabalinaRayo);
+            var reach = FightHandler.ReachOf(session, fight, me, JabalinaRayo);
             int far = Math.Clamp(3, Math.Max(1, reach.Min), Math.Max(1, reach.Max));
             int spot = Enumerable.Range(0, 560).Where(c => FreeCell(fight, c) && MapGeometry.Distance(c, me.CellId) == far).DefaultIfEmpty(-1).First();
             CastAt(session, JabalinaRayo, spot);
@@ -490,7 +490,7 @@ namespace Jondo.Unity.Server.Network
                 .OrderBy(c => MapGeometry.Distance(c, me.CellId)).DefaultIfEmpty(-1).First();
             if (beside >= 0)
             {
-                RunInSession(session, async stream => await FightHandler.TestWalkAsync(stream, fight, me, beside));
+                RunInSession(session, _ => FightHandler.TestWalkAsync(session, fight, me, beside));
                 Pause();
                 sc.Check("walked to a cell beside its lance, the Forgelance is in reach of it (3589)", me.Buffs.TieneEstado(3589),
                          $"on {me.CellId} beside the lance on {lance.CellId}: {States()}");
@@ -552,7 +552,7 @@ namespace Jondo.Unity.Server.Network
                 {
                     PutAll(session, fight, (foe, beside));
                     life = foe.CurrentHP;
-                    RunInSession(session, async stream => await FightHandler.TestWalkAsync(stream, fight, foe, trapCell));
+                    RunInSession(session, _ => FightHandler.TestWalkAsync(session, fight, foe, trapCell));
                     Pause();
                     // «Las trampas se activan cuando una entidad cae ... en la casilla en cuestión.»
                     sc.Check("a foe walking onto the trap sets it off and is hurt", foe.CurrentHP < life, $"life {life} -> {foe.CurrentHP}");
@@ -674,7 +674,7 @@ namespace Jondo.Unity.Server.Network
             if (bamboo != null)
             {
                 FreshTurn(session, fight, me, keep: true);
-                int apBefore = me.CurrentAP, cost = DatabaseManager.GetSpellCombatData(Karcham, FightHandler.CastingGradeOf(me, Karcham))?.APCost ?? 1;
+                int apBefore = me.CurrentAP, cost = DatabaseManager.GetSpellCombatData(Karcham, FightHandler.CastingGradeOf(session, me, Karcham))?.APCost ?? 1;
                 CastAt(session, Karcham, bamboo.CellId);
                 sc.Check("carrying his own bamboo gives the AP back at once", me.Carrying == bamboo.Id && me.CurrentAP == apBefore - cost + 1,
                          $"carrying {me.Carrying}, AP {apBefore} -> {me.CurrentAP}, Karcham costs {cost}");
@@ -773,10 +773,10 @@ namespace Jondo.Unity.Server.Network
             //  el lanzador está lo bastante alejado de sus objetivos.»
             var spells = Managers.SpellTable.PairsOf(me.Breed).SelectMany(p => new[] { p.Base, p.Variant })
                                    .Where(sp => sp != 0 && Managers.SpellTable.GradeFor(sp, me.Level) > 0).ToList();
-            int withMinimum = spells.FirstOrDefault(sp => FightHandler.ReachOf(fight, me, sp).Min >= 2
-                                                          && Managers.SpellEffects.De(sp, FightHandler.CastingGradeOf(me, sp)).Any(e => e.EffectId >= 91 && e.EffectId <= 100));
+            int withMinimum = spells.FirstOrDefault(sp => FightHandler.ReachOf(session, fight, me, sp).Min >= 2
+                                                          && Managers.SpellEffects.De(sp, FightHandler.CastingGradeOf(session, me, sp)).Any(e => e.EffectId >= 91 && e.EffectId <= 100));
             if (withMinimum == 0) { sc.Note("no damage spell with a minimum range of two or more"); return; }
-            var reach = FightHandler.ReachOf(fight, me, withMinimum);
+            var reach = FightHandler.ReachOf(session, fight, me, withMinimum);
             FreshTurn(session, fight, me, keep: true);
             int beside = MapGeometry.GetNeighbors(me.CellId).Where(c => FreeCell(fight, c)).DefaultIfEmpty(-1).First();
             PutAll(session, fight, (foe, beside));
@@ -898,7 +898,7 @@ namespace Jondo.Unity.Server.Network
             int Cell(int k) => row[k - 1];
             int secondCentre = Along(Cell(5), side.Dx, side.Dy, 1);
             int landing = Along(Cell(5), -side.Dx, -side.Dy, 2);
-            var reach = FightHandler.ReachOf(fight, me, TrampaRepulsiva);
+            var reach = FightHandler.ReachOf(session, fight, me, TrampaRepulsiva);
             int sram = me.CellId;
             foreach (int centre in new[] { Cell(2), secondCentre })
             {
@@ -933,7 +933,7 @@ namespace Jondo.Unity.Server.Network
             if (!PutAll(session, fight, (foe, Cell(4)))) { sc.Check("the foe on the row by the first trap", false, $"foe on {foe.CellId}"); return; }
             if (pinned) GiveState(fight, me, foe, Indesplazable, 2);
             int life = foe.CurrentHP;
-            RunInSession(session, async stream => await FightHandler.TestWalkAsync(stream, fight, foe, Cell(3)));
+            RunInSession(session, _ => FightHandler.TestWalkAsync(session, fight, foe, Cell(3)));
             Pause();
             bool firstGone = !fight.Glifos.Contains(first), secondGone = !fight.Glifos.Contains(second);
             sc.Check("walking onto the first trap's arm sets it off and hurts him", firstGone && foe.CurrentHP < life,
@@ -1083,7 +1083,7 @@ namespace Jondo.Unity.Server.Network
             {
                 var family = new HashSet<int> { spell };
                 var queue = new Queue<(int Spell, int Grade)>();
-                queue.Enqueue((spell, FightHandler.CastingGradeOf(me, spell)));
+                queue.Enqueue((spell, FightHandler.CastingGradeOf(session, me, spell)));
                 while (queue.Count > 0 && family.Count < 40)
                 {
                     var (s1, g1) = queue.Dequeue();
@@ -1300,7 +1300,7 @@ namespace Jondo.Unity.Server.Network
             // The portals of this fight's earlier spells off the board: a scenario starts from none.
 RunInSession(session, _ => FightHandler.TestClearPortalsAsync(fight));
             ToOpenGround(session, fight, me, 4);
-            var reach = FightHandler.ReachOf(fight, me, PortalSpell);
+            var reach = FightHandler.ReachOf(session, fight, me, PortalSpell);
             int Free(int distance, params int[] not) => Enumerable.Range(0, 560)
                 .Where(c => FreeCell(fight, c) && fight.Portales.At(c) == null && !not.Contains(c) && MapGeometry.Distance(c, me.CellId) == distance)
                 .DefaultIfEmpty(-1).First();
@@ -1341,7 +1341,7 @@ RunInSession(session, _ => FightHandler.TestClearPortalsAsync(fight));
                     // laid through it just now.
                     var chain = fight.Portales.Chain(first, fight.OccupantOf);
                     int exit = chain.Count > 1 ? chain[chain.Count - 1].Cell : b;
-                    RunInSession(session, async stream => await FightHandler.TestWalkAsync(stream, fight, foe, a));
+                    RunInSession(session, _ => FightHandler.TestWalkAsync(session, fight, foe, a));
                     Pause();
                     sc.Check("walking onto a portal, he comes out of the chain's last one", foe.CellId == exit,
                              $"on {foe.CellId} (walked onto {a}, the chain ends on {exit})");
@@ -1433,7 +1433,7 @@ RunInSession(session, _ => FightHandler.TestClearPortalsAsync(fight));
             int Bonus() => me.Buffs.DelHechizo(Furor, SpellAspect.DanoBase, fight.RoundNumber);
             bool Strike()
             {
-                var reach = FightHandler.ReachOf(fight, me, Furor);
+                var reach = FightHandler.ReachOf(session, fight, me, Furor);
                 int at = Math.Clamp(1, Math.Max(1, reach.Min), Math.Max(1, reach.Max));
                 int spot = Enumerable.Range(0, 560).Where(c => FreeCell(fight, c) && MapGeometry.Distance(c, me.CellId) == at).DefaultIfEmpty(-1).First();
                 if (spot >= 0) PutAll(session, fight, (foe, spot));
@@ -1469,7 +1469,7 @@ RunInSession(session, _ => FightHandler.TestClearPortalsAsync(fight));
             FreshTurn(session, fight, me, keep: false, withoutSummons: true);
             ToOpenGround(session, fight, me, 3);
             string Mask() => me.Buffs.TieneEstado(Tank) ? "tank (98)" : me.Buffs.TieneEstado(Damage) ? "damage (99)" : me.Buffs.TieneEstado(Mobility) ? "mobility (100)" : "none";
-            var reach = FightHandler.ReachOf(fight, me, Coraza);
+            var reach = FightHandler.ReachOf(session, fight, me, Coraza);
             var foe = fight.Todos.Where(f => f.IsAlive && f.TeamId != me.TeamId && !f.EsInvocado)
                                  .OrderBy(f => MapGeometry.Distance(f.CellId, me.CellId)).FirstOrDefault();
             int CorazaCell()
@@ -1622,7 +1622,7 @@ RunInSession(session, _ => FightHandler.TestClearPortalsAsync(fight));
                 {
                     PutAt(session, fight, foe, beside);
                     int life = foe.CurrentHP;
-                    RunInSession(session, async stream => await FightHandler.TestWalkAsync(stream, fight, foe, into));
+                    RunInSession(session, _ => FightHandler.TestWalkAsync(session, fight, foe, into));
                     sc.Check("a foe walking into the wall is hurt", foe.CurrentHP < life,
                              $"foe {foe.Id} from {beside} to {foe.CellId}: life {life} -> {foe.CurrentHP}");
                 }

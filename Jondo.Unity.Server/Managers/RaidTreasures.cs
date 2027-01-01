@@ -45,12 +45,12 @@ namespace Jondo.Unity.Server.Managers
         }
 
         /// <summary>The treasures somebody is carrying right now, and how many of each.</summary>
-        public static Dictionary<int, int> InTheBag()
+        public static Dictionary<int, int> InTheBag(GameSession session)
         {
             var carried = new Dictionary<int, int>();
             foreach (int gid in Values.Keys)
             {
-                int many = Equipment.HowMany(SessionContext.Current, gid);
+                int many = Equipment.HowMany(session, gid);
                 if (many > 0) carried[gid] = many;
             }
 

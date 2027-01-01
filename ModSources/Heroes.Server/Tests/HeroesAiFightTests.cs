@@ -256,8 +256,7 @@ public sealed class HeroesAiFightTests(ITestOutputHelper output)
         Assert.False(FightHandler.FitsTheSummonLimit(fight, hero, 8070, 3));
         Assert.Same(summon, fight.CurrentFighter);
         int lifeBeforeSummon = enemy.CurrentHP;
-        using (SessionContext.Push(world.Pipe.Session))
-            await FightHandler.ConfirmAsync(world.Pipe.ToClient);
+        await FightHandler.ConfirmAsync(world.Pipe.Session, fight);
         fight.CancelTurnTimer();
         await FightHandler.RefreshCompanionAutomationAsync(world.Pipe.Session).WaitAsync(TimeSpan.FromSeconds(20));
         await world.AwaitTurnEnd(summon.Id);
@@ -402,7 +401,7 @@ public sealed class HeroesAiFightTests(ITestOutputHelper output)
         await FightHandler.RefreshCompanionAutomationAsync(world.Pipe.Session);
         Assert.Equal(before, hero.LanzadosEsteTurno.GetValueOrDefault(spell));
         using (SessionContext.Push(world.Pipe.Session))
-            await FightHandler.CastAsync(world.Pipe.ToClient, fight, enemy.CellId, spell);
+            await FightHandler.CastAsync(world.Pipe.Session, fight, enemy.CellId, spell);
         Assert.Equal(before + 1, hero.LanzadosEsteTurno.GetValueOrDefault(spell));
         Assert.True(enemy.CurrentHP < hp);
         Assert.InRange(hero.CurrentAP, 0, hero.MaxAP);

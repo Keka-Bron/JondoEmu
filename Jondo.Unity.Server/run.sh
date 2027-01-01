@@ -10,7 +10,6 @@ dotnet publish Jondo.Unity.Server/Jondo.Unity.Server.csproj \
     -c Release \
     -r linux-x64 \
     -p:SkipTests=true \
-    -p:EnableSingleFileAnalyzer=false \
     -p:IncludeSourceRevisionInInformationalVersion=false \
     -p:EnableSourceLink=false \
     --artifacts-path "$ARTIFACTS_DIR" \

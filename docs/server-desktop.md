@@ -15,20 +15,19 @@ sh Jondo.Unity.Server/run.sh
 The script publishes the server with tests skipped and executes the result.
 Arguments are forwarded; `sh Jondo.Unity.Server/run.sh --headless` runs without a desktop.
 
-For faster local edits, `run.sh`, `beta-run.sh` and `december-run.sh` skip
-single-file compatibility analysis. When running `dotnet` directly on either
-platform, pass the same flag before any `--` separator:
+To build or run directly on either platform:
 
 ```sh
-dotnet build Jondo.Unity.Server -p:EnableSingleFileAnalyzer=false
-dotnet run --project Jondo.Unity.Server -p:EnableSingleFileAnalyzer=false
-dotnet run --project Jondo.Unity.Server -p:EnableSingleFileAnalyzer=false -- --headless
+dotnet build Jondo.Unity.Server
+dotnet run --project Jondo.Unity.Server
+dotnet run --project Jondo.Unity.Server -- --headless
 ```
 
-The flag also works with a local `dotnet publish`. It keeps single-file
-packaging enabled but skips warnings such as `IL3000` for `Assembly.Location`.
-For final verification, CI and releases, omit the flag and allow a normal
-restore and build. The flag does not skip tests.
+The server skips single-file compatibility analysis by default, even with
+`-c Release`. Publishing still produces a single-file executable. The release
+workflow enables analysis when publishing. To check for warnings such as
+`IL3000` (`Assembly.Location`) locally, run
+`dotnet build Jondo.Unity.Server -p:JondoReleasePublish=true`.
 
 From an unpacked Linux server release:
 

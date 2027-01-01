@@ -65,13 +65,13 @@ public sealed class SandsOfTimeTests
         Assert.DoesNotContain(Seen(ReportRoom), n => n.NpcId == Chief);
 
         try { await Reply(p, Seen(ReportRoom).Single(n => n.NpcId == ElvisHir), 23173, 23172, 23171, 23170); Assert.True(p.Session.State.IsInFight); }
-        finally { FightHandler.LeaveFight(); }
+        finally { FightHandler.LeaveFight(p.Session); }
         Assert.True(log.ObjectiveDone(9224));
         Assert.False(log.ObjectiveDone(9225));
 
         At(p, ReportRoom);
         try { await Reply(p, Seen(ReportRoom).Single(n => n.NpcId == ElvisHir), 23174); Assert.True(p.Session.State.IsInFight); }
-        finally { FightHandler.LeaveFight(); }
+        finally { FightHandler.LeaveFight(p.Session); }
         Assert.Equal(Elvis, Assert.Single(NpcFights.For(ElvisHir, ReportRoom, 23174)!.Monsters).Monster);
     });
 

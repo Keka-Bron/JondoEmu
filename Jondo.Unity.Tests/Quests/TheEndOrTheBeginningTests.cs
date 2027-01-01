@@ -73,7 +73,7 @@ public sealed class TheEndOrTheBeginningTests
                 p.Session.State.OpenDialogueMessage = (int)NpcDialogues.For(norde, Destiny)!.Lines.Single(l => l.Choices.Any(c => c.Reply == reply)).Message;
                 p.Session.State.LastNpcReplies = new[] { (long)reply };
                 try { await NpcHandler.ReplyAsync(p.Session, new(reply)); }
-                finally { FightHandler.LeaveFight(); }
+                finally { FightHandler.LeaveFight(p.Session); }
                 Assert.True(log.ObjectiveDone(14687));
                 Assert.Contains(mark, DatabaseManager.LoadElementsUsed(Character));
                 Assert.Contains(mark, p.Session.State.ElementsUsed);

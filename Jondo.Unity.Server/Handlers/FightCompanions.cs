@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Jondo.Unity.Server.Managers;
+using Jondo.Unity.Server.Network;
 using Jondo.Unity.World.Fights;
 
 namespace Jondo.Unity.Server.Handlers
@@ -22,9 +23,9 @@ namespace Jondo.Unity.Server.Handlers
         /// The companion the character in session wears into the fight he is opening or joining,
         /// on a free cell of his side, with the id given. Null when he wears none, or it has no data.
         /// </summary>
-        internal static Fighter? AddCompanion(FightInstance fight, Fighter master, long id, bool allowInSolo = false)
+        internal static Fighter? AddCompanion(GameSession session, FightInstance fight, Fighter master, long id, bool allowInSolo = false)
         {
-            var companion = Companions.Worn();
+            var companion = Companions.Worn(session);
             if (companion == null) return null;
 
             var fighter = BuildCompanionFighter(companion, master, id);

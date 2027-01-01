@@ -33,8 +33,6 @@ namespace Jondo.Unity.Tests.World
             try { File.Delete(_file); } catch (IOException) { }
         }
 
-        private static List<ProtoField> Fields(byte[] message) => ProtoMessage.Parse(message).Fields.ToList();
-
         /// <summary>
         /// One position, a range of positions, or a share of the guilds that scored: the Gigalodón's
         /// first place is reward 2, places 4 to 10 reward 5, 11 to 50 reward 6, then the best half
@@ -75,19 +73,14 @@ namespace Jondo.Unity.Tests.World
             GuildStore.RecordRaidScore(other.Id, Raids.Gigalodon, 9000, now, 1_800_000);
             GuildStore.RecordRaidScore(jondo.Id, Raids.Gigalodon, 4000, now, 3_600_000);
 
-            var frame = Fields(GuildRaidProtocol.BuildRaidLadder(jondo.Id, now));
-            var thisWeek = frame.Where(f => f.FieldNumber == 1).Select(f => Fields(f.BytesValue))
-                                .Single(e => e.First(f => f.FieldNumber == 1).VarIntValue == Raids.Gigalodon);
-            var ladder = Fields(thisWeek.First(f => f.FieldNumber == 2).BytesValue);
-            Assert.Equal(2, ladder.First(f => f.FieldNumber == 1).VarIntValue);
-            var lines = ladder.Where(f => f.FieldNumber == 2).Select(f => Fields(f.BytesValue)).ToList();
-            Assert.Equal(new long[] { 1, 2 }, lines.Select(l => l.First(f => f.FieldNumber == 1).VarIntValue));
-            Assert.Equal(9000, lines[0].First(f => f.FieldNumber == 2).VarIntValue);
-            Assert.Equal(1_800_000, lines[0].First(f => f.FieldNumber == 4).VarIntValue);
-
-            var mine = frame.Where(f => f.FieldNumber == 4).Select(f => Fields(f.BytesValue)).Single();
-            Assert.Equal(Raids.Gigalodon, mine.First(f => f.FieldNumber == 1).VarIntValue);
-            Assert.Equal(2, Fields(mine.First(f => f.FieldNumber == 2).BytesValue).First(f => f.FieldNumber == 1).VarIntValue);
+            var frame = RaidEntryMessages.Ladders(jondo.Id, now);
+            var ladder = frame.CurrentLadders[Raids.Gigalodon];
+            Assert.Equal(2, ladder.RankedGuildCount);
+            Assert.Equal(new[] { 1, 2 }, ladder.Entries.Select(l => l.Position));
+            Assert.Equal(9000, ladder.Entries[0].Score);
+            Assert.Equal(1_800_000, ladder.Entries[0].Duration);
+            Assert.Equal(2, frame.CurrentGuildEntries[Raids.Gigalodon].Position);
+            Assert.Empty(frame.PreviousGuildEntries);
         }
 
         /// <summary>
@@ -148,10 +141,8 @@ namespace Jondo.Unity.Tests.World
             Assert.Equal(20, GuildStore.GuildOf(7001).Experience);
             Assert.Empty(await GuildRaidLadder.DeliverAsync(null, 7003, now));       // no guild, no score
 
-            var chat = Fields(GuildRaidProtocol.BuildLadderRewardsObtained(paid));
-            var entry = Fields(chat.Single(f => f.FieldNumber == 1).BytesValue);
-            Assert.Equal(Raids.Gigalodon, entry.Single(f => f.FieldNumber == 4).VarIntValue);
-            Assert.Equal(184, entry.Single(f => f.FieldNumber == 3).VarIntValue);
+            Assert.Equal(Raids.Gigalodon, paid.Single().RaidId);
+            Assert.Equal(184, Assert.Single(paid.Single().Reward.Ornaments));
         }
     }
 }

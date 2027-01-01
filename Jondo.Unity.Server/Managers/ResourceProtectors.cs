@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Net.Sockets;
 using System.Text.Json;
 using System.Threading.Tasks;
 using Microsoft.Data.Sqlite;
@@ -82,13 +81,13 @@ namespace Jondo.Unity.Server.Managers
         /// client of his own, called in his controller's session: the fight is opened there, and the
         /// companions' policy brings the gatherer in.
         /// </summary>
-        public static async Task MayComeOutAsync(NetworkStream stream, int resourceItem, int jobLevel)
+        public static async Task MayComeOutAsync(GameSession session, int resourceItem, int jobLevel)
         {
             if (!Comes(jobLevel, Dice)) return;
             int protector = ProtectorOf(resourceItem);
             var data = protector == 0 ? null : MobSpawnManager.GetMonsterData(protector);
             if (data == null || data.Grades.Count == 0) return;
-            if (SessionContext.State.IsInFight) return;
+            if (session.State.IsInFight) return;
 
             int grade = GradeFor(data.Grades.Select(g => g.Level).ToList(), jobLevel);
             var group = MobSpawnManager.ComposeOffMap(new[] { (protector, grade) });
@@ -96,10 +95,10 @@ namespace Jondo.Unity.Server.Managers
             group.Members[0].GradeIndex = grade;
             group.Members[0].Level = data.Grades[grade].Level;
 
-            long mapId = SessionContext.State.MapId;
-            Console.WriteLine($"[Jobs] {SessionContext.State.CharacterName}'s harvest of {resourceItem} brings out its " +
+            long mapId = session.MapId;
+            Console.WriteLine($"[Jobs] {session.State.CharacterName}'s harvest of {resourceItem} brings out its " +
                               $"protector {protector} (grade {grade + 1}) on {mapId}.");
-            await Handlers.FightHandler.InitiateFightFromMobCollision(stream, group, mapId);
+            await Handlers.FightHandler.InitiateFightFromMobCollision(session, group, mapId);
         }
 
         private static void Load()

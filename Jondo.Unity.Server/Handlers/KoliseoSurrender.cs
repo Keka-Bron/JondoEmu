@@ -2,7 +2,6 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
-using System.Net.Sockets;
 using System.Threading;
 using System.Threading.Tasks;
 using Jondo.Unity.Protocol;
@@ -100,10 +99,10 @@ namespace Jondo.Unity.Server.Handlers
         /// A ballot (lsp). The first yes of a team opens its vote, which counts the yes; a no
         /// closes it.
         /// </summary>
-        private static async Task SurrenderBallotAsync(NetworkStream stream, FightInstance fight, bool yes)
+        private static async Task SurrenderBallotAsync(GameSession session, FightInstance fight, bool yes)
         {
             if (fight == null || fight.KoliseoMode < 0 || fight.State != FightState.Ongoing) return;
-            long me = GameState.CharacterId;
+            long me = session.CharacterId;
             int team = fight.EquipoDe(me);
             if (team < 0 || fight.Gone.Contains(me)) return;
 
@@ -152,7 +151,7 @@ namespace Jondo.Unity.Server.Handlers
             await ToEachAsync(VotersOf(fight, FightInstance.Contrario(team)),
                 new Game.OpponentSurrenderEvent());
             Program.LogDebug($"[Koliseo] Team {team} gives up fight #{fight.FightId}.");
-            await FallTogetherAsync(stream, fight, fight.Bando(team), "giving up");
+            await FallTogetherAsync(session.Stream, fight, fight.Bando(team), "giving up");
         }
 
         /// <summary>The vote over, either way: its people told, its clock stopped.</summary>

@@ -125,7 +125,7 @@ namespace Jondo.Unity.Tests.Combat
             {
                 var fight = new FightInstance(1, 1);
                 var caster = Character(1, 0, 300);
-                var target = FightHandler.BuildPlayerFighter(fight);
+                var target = FightHandler.BuildPlayerFighter(session, fight);
                 target.CellId = Beside(caster.CellId, distance, 0);
                 fight.AddPlayer(caster);
                 fight.AddOpponent(target);

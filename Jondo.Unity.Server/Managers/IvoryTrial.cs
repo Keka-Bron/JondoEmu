@@ -40,7 +40,7 @@ internal sealed class IvoryTrial(int region, int level) : FightRules
             await session.SendAsync(InfoMessages.Notice(Handlers.CommandTexts.Get(state.Language, "ivory.trial_no")));
             return true;
         }
-        await Handlers.FightHandler.InitiateFightFromMobCollision(session.Stream, group, state.MapId,
+        await Handlers.FightHandler.InitiateFightFromMobCollision(session, group, state.MapId,
             arenaMapId: Arenas[i], rules: new IvoryTrial(i,tier), defeatFree: true, questFight: true, solo: true);
         return true;
     }

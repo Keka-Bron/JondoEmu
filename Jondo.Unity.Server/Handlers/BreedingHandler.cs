@@ -57,8 +57,6 @@ namespace Jondo.Unity.Server.Handlers
         /// <summary>A fuel's cap travels in hundreds: "+#3 (máx. #2)", 400 for an extract, up to 40,000.</summary>
         public const int FuelCapUnit = 100;
 
-        private static long Me => SessionContext.State.CharacterId;
-
         private static long NowMs => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
 
         // ─── Opening ─────────────────────────────────────────────────────────────────────
@@ -87,23 +85,23 @@ namespace Jondo.Unity.Server.Handlers
         /// <summary>hqx: the window is built and asks for its content.</summary>
         public static async Task WindowOpenedAsync(GameSession session)
         {
-            int paddock = OpenPaddock();
-            Stable.Advance(Me, paddock, NowMs);
-            var stable = BreedingMessages.RidesById(Stable.In(Me, Stable.StablePlace));
+            int paddock = OpenPaddock(session);
+            Stable.Advance(session.CharacterId, paddock, NowMs);
+            var stable = BreedingMessages.RidesById(Stable.In(session.CharacterId, Stable.StablePlace));
 #if JONDO_MODERN_PROTOCOL
-            await session.SendAsync(new PaddockBreedingContentEvent(BreedingMessages.Content(Me, paddock), new(stable)));
+            await session.SendAsync(new PaddockBreedingContentEvent(BreedingMessages.Content(session.CharacterId, paddock), new(stable)));
 #else
-            await session.SendAsync(new PaddockBreedingContentEvent(BreedingMessages.Content(Me, paddock), stable));
+            await session.SendAsync(new PaddockBreedingContentEvent(BreedingMessages.Content(session.CharacterId, paddock), stable));
 #endif
         }
 
         /// <summary>hue: the paddock tab is shown; it gets the paddocks and the one open.</summary>
         public static async Task PaddockTabShownAsync(GameSession session)
         {
-            int level = SessionContext.State.JobLevel(Breeding.BreederJob);
+            int level = session.State.JobLevel(Breeding.BreederJob);
             await session.SendAsync(new PaddockAccessibleListEvent(Breeding.Paddocks.ToDictionary(p => p.Id, p => Breeding.Opens(p, level))));
-            int paddock = OpenPaddock();
-            _watching[Me] = (session.Id, paddock);
+            int paddock = OpenPaddock(session);
+            _watching[session.CharacterId] = (session.Id, paddock);
             EnsureClock();
             // No snapshot here: the client answers the list with a select (hrl), and that reply carries
             // it. Sending one now as well put the same hrc twice on every opening of the tab.
@@ -114,10 +112,10 @@ namespace Jondo.Unity.Server.Handlers
         {
             var paddock = Breeding.PaddockOf(number);
             if (paddock == null) return;
-            if (!Breeding.Opens(paddock, SessionContext.State.JobLevel(Breeding.BreederJob))) return;
-            _openOn[Me] = paddock.Id;
-            if (_watching.TryGetValue(Me, out var watch) && watch.SessionId == session.Id)
-                _watching.TryUpdate(Me, (session.Id, paddock.Id), watch);
+            if (!Breeding.Opens(paddock, session.State.JobLevel(Breeding.BreederJob))) return;
+            _openOn[session.CharacterId] = paddock.Id;
+            if (_watching.TryGetValue(session.CharacterId, out var watch) && watch.SessionId == session.Id)
+                _watching.TryUpdate(session.CharacterId, (session.Id, paddock.Id), watch);
             await SendPaddockAsync(session, paddock.Id, requestUid);
         }
 
@@ -128,18 +126,18 @@ namespace Jondo.Unity.Server.Handlers
                 _watching.TryRemove(new KeyValuePair<long, (Guid, int)>(session.CharacterId, watch));
         }
 
-        private static int OpenPaddock()
-            => _openOn.TryGetValue(Me, out int paddock) ? paddock
-             : Breeding.PaddockOnMap(SessionContext.State.MapId)?.Id ?? Breeding.Paddocks.FirstOrDefault()?.Id ?? 1;
+        private static int OpenPaddock(GameSession session)
+            => _openOn.TryGetValue(session.CharacterId, out int paddock) ? paddock
+             : Breeding.PaddockOnMap(session.MapId)?.Id ?? Breeding.Paddocks.FirstOrDefault()?.Id ?? 1;
 
         /// <summary>Whether the character may move rides in and out of a paddock: on its map.</summary>
         public static bool OnPaddock(long mapId, int paddock) => Breeding.PaddockOf(paddock)?.MapId == mapId && mapId != 0;
 
         private static async Task SendPaddockAsync(GameSession session, int paddock, int requestUid)
         {
-            Stable.Advance(Me, paddock, NowMs);
+            Stable.Advance(session.CharacterId, paddock, NowMs);
             var state = OnPaddock(session.MapId, paddock) ? PaddockAccessState.FullAccess : PaddockAccessState.GaugeOnly;
-            var selected = new PaddockSelectedCaseSuccess(new(state, BreedingMessages.Content(Me, paddock)));
+            var selected = new PaddockSelectedCaseSuccess(new(state, BreedingMessages.Content(session.CharacterId, paddock)));
 #if JONDO_MODERN_PROTOCOL
             await session.SendAsync(new PaddockSelectedResponse(selected), requestUid);
 #else
@@ -150,18 +148,19 @@ namespace Jondo.Unity.Server.Handlers
         // ─── The rides ───────────────────────────────────────────────────────────────────
 
         /// <summary>The place a line is: the stable, or the paddock the window is open on.</summary>
-        private static int PlaceOf(PaddockLine line) => line == PaddockLine.Stable ? Stable.StablePlace : OpenPaddock();
+        private static int PlaceOf(GameSession session, PaddockLine line)
+            => line == PaddockLine.Stable ? Stable.StablePlace : OpenPaddock(session);
 
         private static int CapacityOf(int place) => place == Stable.StablePlace ? Breeding.StableSize : Breeding.RidesPerPaddock;
 
         /// <summary>Whether rides may go in or out of a place now: the stable always, a paddock only from its map.</summary>
-        private static bool CanUse(int place) => place == Stable.StablePlace || OnPaddock(SessionContext.State.MapId, place);
+        private static bool CanUse(GameSession session, int place) => place == Stable.StablePlace || OnPaddock(session.MapId, place);
 
         /// <summary>
-        /// �Action impossible. You are not authorised to interact with a paddock.� (info message 718, an
+        /// �Action impossible. You are not authorised to interact with a paddock.� (info message 718, an
         /// error). The client draws nothing for any result code of hur, hse or hsn (its hur handler sends
         /// all six to the same branch), so a ride refused off the paddock map needs this line to be explained.
-        /// The client's own �You must be on a paddock map to transfer mounts� (text 1183247) is a window
+        /// The client's own �You must be on a paddock map to transfer mounts� (text 1183247) is a window
         /// text, not an info message, so the server cannot send it.
         /// </summary>
         public const int NotAuthorisedOnPaddock = 718;
@@ -172,9 +171,9 @@ namespace Jondo.Unity.Server.Handlers
         public static async Task TransferFromBagAsync(GameSession session, PaddockRideInsertRequest request, int requestUid)
         {
             var (items, line) = request;
-            int place = PlaceOf(line);
-            bool usable = CanUse(place);
-            int room = usable ? CapacityOf(place) - Stable.In(Me, place).Count : 0;
+            int place = PlaceOf(session, line);
+            bool usable = CanUse(session, place);
+            int room = usable ? CapacityOf(place) - Stable.In(session.CharacterId, place).Count : 0;
 
             var added = new List<(long, Stable.StoredRide)>();
             var failed = new List<long>();
@@ -189,12 +188,12 @@ namespace Jondo.Unity.Server.Handlers
                 var ride = new Stable.StoredRide
                 {
                     Uid = uid,
-                    CharacterId = Me,
+                    CharacterId = session.CharacterId,
                     Place = place,
                     Gid = item.Template,
                     Effects = Rides.Normalized(item.Template, item.Effects, Random.Shared),
                 };
-                if (!DatabaseManager.DestroyCharacterItem(Me, uid, item.Quantity) || !Stable.Save(ride))
+                if (!DatabaseManager.DestroyCharacterItem(session.CharacterId, uid, item.Quantity) || !Stable.Save(ride))
                 {
                     failed.Add(uid);
                     continue;
@@ -204,13 +203,13 @@ namespace Jondo.Unity.Server.Handlers
                 added.Add((uid, ride));
                 room--;
             }
-            if (place != Stable.StablePlace && added.Count > 0) Stable.Advance(Me, place, NowMs);
+            if (place != Stable.StablePlace && added.Count > 0) Stable.Advance(session.CharacterId, place, NowMs);
             if (added.Count > 0) await InventoryMessages.WeighAsync(session);
             await session.SendAsync(new PaddockRideInsertResponse(added.ToDictionary(pair => checked((int)pair.Item1),
                 pair => new PaddockRideInsertData(BreedingMessages.Ride(pair.Item2), pair.Item2.Uid.ToString())),
                 failed.ToDictionary(uid => checked((int)uid), _ => PaddockRideInsertError.Unknown1)), requestUid);
             if (!usable && failed.Count > 0) await WarnOffPaddockAsync(session);
-            Console.WriteLine($"[Breeding] {SessionContext.State.CharacterName} puts {added.Count} ride(s) in place {place}" +
+            Console.WriteLine($"[Breeding] {session.State.CharacterName} puts {added.Count} ride(s) in place {place}" +
                               (failed.Count > 0 ? $", {failed.Count} refused." : "."));
         }
 
@@ -218,10 +217,10 @@ namespace Jondo.Unity.Server.Handlers
         public static async Task SendToBagAsync(GameSession session, PaddockRideReturnRequest request, int requestUid)
         {
             var (ids, line) = request;
-            int place = PlaceOf(line);
-            if (place != Stable.StablePlace) Stable.Advance(Me, place, NowMs);
-            var rides = Stable.In(Me, place);
-            bool usable = CanUse(place), offPaddock = false;
+            int place = PlaceOf(session, line);
+            if (place != Stable.StablePlace) Stable.Advance(session.CharacterId, place, NowMs);
+            var rides = Stable.In(session.CharacterId, place);
+            bool usable = CanUse(session, place), offPaddock = false;
             var results = new List<(string, bool)>();
             foreach (string id in ids.Distinct())
             {
@@ -239,10 +238,10 @@ namespace Jondo.Unity.Server.Handlers
         private static async Task<bool> ToBagAsync(GameSession session, Stable.StoredRide ride)
         {
             string effects = Forgemagic.Serialize(ride.Effects);
-            if (!DatabaseManager.InsertCharacterItem(ride.Uid, Me, ride.Gid, 1, Equipment.Bag, effects)) return false;
-            if (!Stable.Remove(Me, ride.Uid))
+            if (!DatabaseManager.InsertCharacterItem(ride.Uid, session.CharacterId, ride.Gid, 1, Equipment.Bag, effects)) return false;
+            if (!Stable.Remove(session.CharacterId, ride.Uid))
             {
-                DatabaseManager.DestroyCharacterItem(Me, ride.Uid, 1);
+                DatabaseManager.DestroyCharacterItem(session.CharacterId, ride.Uid, 1);
                 return false;
             }
             Equipment.Add(session, ride.Uid, ride.Gid, 1, Equipment.Bag, effects);
@@ -252,7 +251,7 @@ namespace Jondo.Unity.Server.Handlers
                 legacy.Effects.TryGetValue(effect.Effect, out int had);
                 legacy.Effects[effect.Effect] = had + (int)effect.Value;
             }
-            GameState.AddInventoryItem(legacy);
+            session.State.AddInventoryItem(legacy);
             await session.SendAsync(new ObjectAddedEvent(ObjectOrigin.Unknown3,
                 InventoryMessages.FromCatalogue.InventoryItem(Equipment.ByUid(session, ride.Uid)!, session.State.Language)));
             return true;
@@ -262,17 +261,17 @@ namespace Jondo.Unity.Server.Handlers
         public static async Task MoveAsync(GameSession session, PaddockRideMoveRequest request, int requestUid)
         {
             var (ids, line) = request;
-            int place = PlaceOf(line);
-            int paddock = OpenPaddock();
-            Stable.Advance(Me, paddock, NowMs);
-            var all = Stable.Of(Me);
+            int place = PlaceOf(session, line);
+            int paddock = OpenPaddock(session);
+            Stable.Advance(session.CharacterId, paddock, NowMs);
+            var all = Stable.Of(session.CharacterId);
             int room = CapacityOf(place) - all.Count(r => r.Place == place);
             var results = new List<(string, bool)>();
             bool offPaddock = false;
             foreach (string id in ids.Distinct())
             {
                 var ride = long.TryParse(id, out long uid) ? all.FirstOrDefault(r => r.Uid == uid) : null;
-                bool reachable = ride != null && CanUse(place) && CanUse(ride.Place);
+                bool reachable = ride != null && CanUse(session, place) && CanUse(session, ride.Place);
                 offPaddock |= ride != null && ride.Place != place && !reachable;
                 bool done = ride != null && ride.Place != place && room > 0 && reachable;
                 if (done)
@@ -299,7 +298,7 @@ namespace Jondo.Unity.Server.Handlers
         public static async Task RenameAsync(GameSession session, PaddockRideRenameRequest request, int requestUid)
         {
             string name = request.NewName.Trim();
-            var ride = FindRide(request.RideId);
+            var ride = FindRide(session, request.RideId);
             var result = ride == null ? PaddockRideRenameResult.Unknown1
                        : !IsValidName(name) ? PaddockRideRenameResult.InvalidName
                        : PaddockRideRenameResult.Success;
@@ -325,15 +324,15 @@ namespace Jondo.Unity.Server.Handlers
         /// <summary>hun: a gauge switched on.</summary>
         public static async Task EnableGaugeAsync(GameSession session, int gauge, int requestUid)
         {
-            int paddock = OpenPaddock();
-            Stable.Advance(Me, paddock, NowMs);
-            var gauges = Stable.GaugesOf(Me, paddock);
+            int paddock = OpenPaddock(session);
+            Stable.Advance(session.CharacterId, paddock, NowMs);
+            var gauges = Stable.GaugesOf(session.CharacterId, paddock);
             PaddockGaugeEnableCase result = new PaddockGaugeEnableCaseRefusal(PaddockGaugeEnableError.Unknown1);
             if (CanEnable(gauges.Active, gauge))
             {
                 gauges.Active.Add(gauge);
                 if (gauges.TickedMs <= 0) gauges.TickedMs = NowMs;
-                Stable.SaveGauges(Me, paddock, gauges);
+                Stable.SaveGauges(session.CharacterId, paddock, gauges);
                 result = new PaddockGaugeEnableCaseSuccess(new(gauges.Active.Select(BreedingMessages.Gauge).ToArray()));
             }
             await session.SendAsync(new PaddockGaugeEnableResponse(result), requestUid);
@@ -342,11 +341,11 @@ namespace Jondo.Unity.Server.Handlers
         /// <summary>hqw: a gauge switched off.</summary>
         public static async Task DisableGaugeAsync(GameSession session, int gauge, int requestUid)
         {
-            int paddock = OpenPaddock();
-            Stable.Advance(Me, paddock, NowMs);
-            var gauges = Stable.GaugesOf(Me, paddock);
+            int paddock = OpenPaddock(session);
+            Stable.Advance(session.CharacterId, paddock, NowMs);
+            var gauges = Stable.GaugesOf(session.CharacterId, paddock);
             bool was = gauges.Active.Remove(gauge);
-            if (was) Stable.SaveGauges(Me, paddock, gauges);
+            if (was) Stable.SaveGauges(session.CharacterId, paddock, gauges);
             await session.SendAsync(new PaddockGaugeDisableResponse(was ? PaddockGaugeDisableResult.Success : PaddockGaugeDisableResult.Unknown1), requestUid);
         }
 
@@ -371,12 +370,12 @@ namespace Jondo.Unity.Server.Handlers
         /// Fuel poured into a paddock's gauges: unit by unit, while each fills its gauge below its
         /// cap. What each item spends, by uid.
         /// </summary>
-        private static Dictionary<long, int> Pour(Stable.Gauges gauges, IReadOnlyDictionary<int, int> fuel)
+        private static Dictionary<long, int> Pour(GameSession session, Stable.Gauges gauges, IReadOnlyDictionary<int, int> fuel)
         {
             var used = new Dictionary<long, int>();
             foreach (var (uid, asked) in fuel)
             {
-                var item = Equipment.ByUid(SessionContext.Current, uid);
+                var item = Equipment.ByUid(session, uid);
                 if (item == null || item.Position != Equipment.Bag) continue;
                 var data = FuelOf(item.Template);
                 if (data is not { } f || f.Amount <= 0) continue;
@@ -395,15 +394,15 @@ namespace Jondo.Unity.Server.Handlers
         /// <summary>hub: fuel poured in, dropped on the paddock or from the fill window.</summary>
         public static async Task FillGaugesAsync(GameSession session, IReadOnlyDictionary<int, int> fuel)
         {
-            int paddock = OpenPaddock();
-            Stable.Advance(Me, paddock, NowMs);
-            var gauges = Stable.GaugesOf(Me, paddock);
+            int paddock = OpenPaddock(session);
+            Stable.Advance(session.CharacterId, paddock, NowMs);
+            var gauges = Stable.GaugesOf(session.CharacterId, paddock);
             if (fuel.Keys.Any(uid => Equipment.ByUid(session, uid) == null))
             {
                 await session.SendAsync(new PaddockGaugeValuesEvent(new PaddockGaugeValuesCaseRefusal(PaddockGaugeFillError.MissingItem)));
                 return;
             }
-            var used = Pour(gauges, fuel);
+            var used = Pour(session, gauges, fuel);
             if (used.Count == 0)
             {
                 await session.SendAsync(new PaddockGaugeValuesEvent(new PaddockGaugeValuesCaseRefusal(PaddockGaugeFillError.NoChange)));
@@ -412,18 +411,18 @@ namespace Jondo.Unity.Server.Handlers
             foreach (var (uid, count) in used) await SpendAsync(session, uid, count);
             await InventoryMessages.WeighAsync(session);
             if (gauges.TickedMs <= 0) gauges.TickedMs = NowMs;
-            Stable.SaveGauges(Me, paddock, gauges);
+            Stable.SaveGauges(session.CharacterId, paddock, gauges);
             await session.SendAsync(new PaddockGaugeValuesEvent(new PaddockGaugeValuesCaseSuccess(new(BreedingMessages.Values(gauges)))));
-            Console.WriteLine($"[Breeding] {SessionContext.State.CharacterName} pours {used.Values.Sum()} fuel unit(s) into paddock {paddock}.");
+            Console.WriteLine($"[Breeding] {session.State.CharacterName} pours {used.Values.Sum()} fuel unit(s) into paddock {paddock}.");
         }
 
         /// <summary>htl: what the fill window's fuel would do, previewed.</summary>
         public static async Task SimulateFuelAsync(GameSession session, IReadOnlyDictionary<int, int> fuel)
         {
-            int paddock = OpenPaddock();
-            Stable.Advance(Me, paddock, NowMs);
-            var gauges = Stable.GaugesOf(Me, paddock);
-            var used = Pour(gauges, fuel);
+            int paddock = OpenPaddock(session);
+            Stable.Advance(session.CharacterId, paddock, NowMs);
+            var gauges = Stable.GaugesOf(session.CharacterId, paddock);
+            var used = Pour(session, gauges, fuel);
 #if JONDO_MODERN_PROTOCOL
             var simulation = new PaddockGaugeSimulationData(BreedingMessages.Values(gauges));
 #else
@@ -442,7 +441,7 @@ namespace Jondo.Unity.Server.Handlers
             var item = Equipment.ByUid(session, uid);
             if (item == null || count <= 0) return;
             bool whole = count >= item.Quantity;
-            if (!DatabaseManager.DestroyCharacterItem(Me, uid, count)) return;
+            if (!DatabaseManager.DestroyCharacterItem(session.CharacterId, uid, count)) return;
             Equipment.Remove(session, uid, count);
             await session.SendAsync(InventoryMessages.StackRemaining(uid, whole ? 0 : item.Quantity));
         }
@@ -450,8 +449,8 @@ namespace Jondo.Unity.Server.Handlers
         // ─── Extraction, cloning and mating ──────────────────────────────────────────────
 
         /// <summary>A ride of the character's by the id the window knows it by, in the stable or a paddock.</summary>
-        private static Stable.StoredRide? FindRide(string id)
-            => long.TryParse(id, out long uid) ? Stable.Get(Me, uid) : null;
+        private static Stable.StoredRide? FindRide(GameSession session, string id)
+            => long.TryParse(id, out long uid) ? Stable.Get(session.CharacterId, uid) : null;
 
         /// <summary>hsv: rides extracted, destroyed for their species' resource.</summary>
         public static async Task ExtractAsync(GameSession session, IReadOnlyList<string> rideIds)
@@ -460,10 +459,10 @@ namespace Jondo.Unity.Server.Handlers
             var gone = new List<string>();
             foreach (string id in rideIds.Distinct())
             {
-                var ride = FindRide(id);
-                if (ride == null || (ride.Place != Stable.StablePlace && !CanUse(ride.Place))) continue;
+                var ride = FindRide(session, id);
+                if (ride == null || !CanUse(session, ride.Place)) continue;
                 if (Mating.ExtractionOf(ride) is not { } reward) continue;
-                if (!Stable.Remove(Me, ride.Uid)) continue;
+                if (!Stable.Remove(session.CharacterId, ride.Uid)) continue;
                 items[reward.Item] = (items.TryGetValue(reward.Item, out int had) ? had : 0) + reward.Quantity;
                 gone.Add(id);
             }
@@ -474,16 +473,16 @@ namespace Jondo.Unity.Server.Handlers
             }
             foreach (var (item, quantity) in items) await Equipment.GiveAsync(session, item, quantity);
             await session.SendAsync(new PaddockRideExtractResultEvent(new PaddockRideExtractCaseSuccess(new(items, gone))));
-            Console.WriteLine($"[Breeding] {SessionContext.State.CharacterName} extracts {gone.Count} ride(s).");
+            Console.WriteLine($"[Breeding] {session.State.CharacterName} extracts {gone.Count} ride(s).");
         }
 
         /// <summary>hqv: two rides cloned into one, the first's, in the stable.</summary>
         public static async Task CloneAsync(GameSession session, PaddockRideCloneRequest request, int requestUid)
         {
-            var a = FindRide(request.OriginalRideId);
-            var b = FindRide(request.SecondRideId);
+            var a = FindRide(session, request.OriginalRideId);
+            var b = FindRide(session, request.SecondRideId);
             var refusal = Mating.CheckClone(a, b);
-            if (refusal == Mating.CloneRefusal.None && !Stable.Remove(Me, b!.Uid)) refusal = Mating.CloneRefusal.Unknown;
+            if (refusal == Mating.CloneRefusal.None && !Stable.Remove(session.CharacterId, b!.Uid)) refusal = Mating.CloneRefusal.Unknown;
             if (refusal != Mating.CloneRefusal.None)
             {
                 await session.SendAsync(new PaddockRideCloneResponse(new PaddockRideCloneCaseRefusal((PaddockRideCloneError)refusal)), requestUid);
@@ -493,35 +492,35 @@ namespace Jondo.Unity.Server.Handlers
             a.Place = Stable.StablePlace;
             Stable.Save(a);
             await session.SendAsync(new PaddockRideCloneResponse(new PaddockRideCloneCaseSuccess(new(BreedingMessages.Ride(a), a.Uid.ToString()))), requestUid);
-            Console.WriteLine($"[Breeding] {SessionContext.State.CharacterName} clones ride {a.Uid} out of {b!.Uid}.");
+            Console.WriteLine($"[Breeding] {session.State.CharacterName} clones ride {a.Uid} out of {b!.Uid}.");
         }
 
         /// <summary>The mákina of the bag the mating tab holds, if any.</summary>
-        private static (Equipment.Item Item, Mating.Makina Makina)? MakinaIn(int? uid)
+        private static (Equipment.Item Item, Mating.Makina Makina)? MakinaIn(GameSession session, int? uid)
         {
             if (uid is null or < 0) return null;
-            var item = Equipment.ByUid(SessionContext.Current, uid.Value);
+            var item = Equipment.ByUid(session, uid.Value);
             if (item == null) return null;
             var makina = Mating.MakinaOf(item.Template);
             return makina == null ? null : (item, makina);
         }
 
-        private static long BreederExperience
-            => SessionContext.State.Jobs.TryGetValue(Breeding.BreederJob, out var progress) ? progress.Experience : 0;
+        private static long BreederExperience(GameSession session)
+            => session.State.Jobs.TryGetValue(Breeding.BreederJob, out var progress) ? progress.Experience : 0;
 
         /// <summary>hsa: what two rides would give, previewed in the mating tab.</summary>
         public static async Task PreviewMatingAsync(GameSession session, PaddockMatingPreviewRequest request)
         {
             var (first, second, makinaUid) = request;
-            var a = FindRide(first);
-            var b = FindRide(second);
+            var a = FindRide(session, first);
+            var b = FindRide(session, second);
             if (Mating.Check(a, b) != Mating.Refusal.None)
             {
                 await session.SendAsync(new PaddockMatingPreviewEvent(new PaddockMatingPreviewCaseRefusal(PaddockMatingPreviewError.Unknown1)));
                 return;
             }
-            var preview = Mating.PreviewOf(a!, b!, MakinaIn(makinaUid)?.Makina);
-            await session.SendAsync(new PaddockMatingPreviewEvent(new PaddockMatingPreviewCaseSuccess(BreedingMessages.Preview(preview, BreederExperience))));
+            var preview = Mating.PreviewOf(a!, b!, MakinaIn(session, makinaUid)?.Makina);
+            await session.SendAsync(new PaddockMatingPreviewEvent(new PaddockMatingPreviewCaseSuccess(BreedingMessages.Preview(preview, BreederExperience(session)))));
         }
 
         /// <summary>htu: two rides bred: their children in the stable, the parents sterile, the rewards given.</summary>
@@ -535,12 +534,12 @@ namespace Jondo.Unity.Server.Handlers
         public static async Task BreedAsync(GameSession session, PaddockMatingRequest request)
         {
             var (first, second, makinaUid) = request;
-            var a = FindRide(first);
-            var b = FindRide(second);
+            var a = FindRide(session, first);
+            var b = FindRide(session, second);
             var refusal = Mating.Check(a, b);
-            var makina = MakinaIn(makinaUid);
+            var makina = MakinaIn(session, makinaUid);
             var preview = refusal == Mating.Refusal.None ? Mating.PreviewOf(a!, b!, makina?.Makina) : null;
-            if (preview != null && Breeding.StableSize - Stable.In(Me, Stable.StablePlace).Count < preview.Children)
+            if (preview != null && Breeding.StableSize - Stable.In(session.CharacterId, Stable.StablePlace).Count < preview.Children)
                 refusal = Mating.Refusal.StableFull;
             if (refusal != Mating.Refusal.None || preview == null)
             {
@@ -561,7 +560,7 @@ namespace Jondo.Unity.Server.Handlers
                 var child = new Stable.StoredRide
                 {
                     Uid = DatabaseManager.NextItemUid(),
-                    CharacterId = Me,
+                    CharacterId = session.CharacterId,
                     Place = Stable.StablePlace,
                     Gid = ride.Item,
                     Effects = Mating.ChildOf(colour, a!, b!, CapacityOf(preview, dice), dice),
@@ -579,7 +578,7 @@ namespace Jondo.Unity.Server.Handlers
             if (preview.Experience > 0) await WorkshopHandler.GiveJobExperienceAsync(session, Breeding.BreederJob, preview.Experience);
             await session.SendAsync(new PaddockMatingResultEvent(new PaddockMatingResultCaseSuccess(new(tokens,
                 BreedingMessages.RidesById(children), preview.Experience, target, BreedingMessages.RidesById([a, b])))));
-            Console.WriteLine($"[Breeding] {SessionContext.State.CharacterName} breeds {a.Uid} and {b.Uid}: " +
+            Console.WriteLine($"[Breeding] {session.State.CharacterName} breeds {a.Uid} and {b.Uid}: " +
                               $"{children.Count} child(ren){(target ? ", the target generation" : "")}, {tokens} genetichas.");
         }
 

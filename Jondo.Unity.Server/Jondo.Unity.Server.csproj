@@ -21,6 +21,8 @@
     <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">$(NETCoreSdkRuntimeIdentifier)</RuntimeIdentifier>
     <SelfContained>false</SelfContained>
     <PublishSingleFile>true</PublishSingleFile>
+    <!-- Reserve expensive compatibility checks for release.yml publishes, including experimental builds. -->
+    <EnableSingleFileAnalyzer Condition="'$(JondoReleasePublish)' != 'true'">false</EnableSingleFileAnalyzer>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
   </PropertyGroup>
@@ -124,13 +126,18 @@
       <ProfileFlowFilter>$(ProfileFlowFilter)|FullyQualifiedName~World.GuildRequestTests|FullyQualifiedName~World.PlayerbotQuestTests</ProfileFlowFilter>
       <ProfileFlowFilter>$(ProfileFlowFilter)|FullyQualifiedName~Economy.DraconicRuneTests|FullyQualifiedName~A_choice_of_several|FullyQualifiedName~TypedMarkTests</ProfileFlowFilter>
       <ProfileServerFilter>$(ProfileServerFilter)|FullyQualifiedName~GuildDispatchTests|FullyQualifiedName~GuildPresenceTests|FullyQualifiedName~GuildLogbookTests</ProfileServerFilter>
-      <ProfileCodecFilter>$(ProfileCodecFilter)|FullyQualifiedName~InventoryBoxProtocolTests</ProfileCodecFilter>
+      <ProfileCodecFilter>$(ProfileCodecFilter)|FullyQualifiedName~InventoryBoxProtocolTests|FullyQualifiedName~RawMessagesTests</ProfileCodecFilter>
       <ProfileServerFilter>$(ProfileServerFilter)|FullyQualifiedName~InventoryBoxesMigrationTests</ProfileServerFilter>
       <ProfileFlowFilter>$(ProfileFlowFilter)|FullyQualifiedName~Economy.InventoryBoxTests</ProfileFlowFilter>
+      <ProfileFlowFilter>$(ProfileFlowFilter)|FullyQualifiedName~World.AllianceRequestTests|FullyQualifiedName~World.AllianceRankFlowTests|FullyQualifiedName~World.AllianceNoticeFlowTests|FullyQualifiedName~World.ShopAlliancePotionTests</ProfileFlowFilter>
+      <ProfileServerFilter>$(ProfileServerFilter)|FullyQualifiedName~AllianceDispatchTests</ProfileServerFilter>
+      <ProfileServerFilter>$(ProfileServerFilter)|FullyQualifiedName~TaxCollectorMessagesTests</ProfileServerFilter>
+      <ProfileFlowFilter>$(ProfileFlowFilter)|FullyQualifiedName~World.TaxCollectorRequestTests</ProfileFlowFilter>
+      <ProfileFlowFilter>$(ProfileFlowFilter)|FullyQualifiedName~World.CollectorPrismPresenceTests|FullyQualifiedName~World.PrismTests.Speaking_to_it|FullyQualifiedName~World.ConquestTests.A_crystal_pacifies|FullyQualifiedName~World.ConquestTests.A_prism_is_weakened|FullyQualifiedName~World.ConquestTests.The_fallen_are_tombs|FullyQualifiedName~Economy.RecyclingTests|FullyQualifiedName~Economy.AllianceNuggetsTests</ProfileFlowFilter>
       <GameTestFilter Condition="'$(JondoProtocolTarget)' == '3.8.2.5'">--filter &quot;FullyQualifiedName~DecemberProtocolTests|FullyQualifiedName~EnvelopeGeneratorTests|FullyQualifiedName~ShortcutStorageTests|FullyQualifiedName~ReviewedCandidateMappingsTests|$(ProfileCodecFilter)&quot;</GameTestFilter>
       <ServerTestFilter Condition="'$(JondoProtocolTarget)' == '3.8.2.5'">--filter &quot;FullyQualifiedName~DecemberProtocolTests|FullyQualifiedName~MovementDispatchTests|FullyQualifiedName~ShortcutRowsMigrationTests|FullyQualifiedName~ConnectionTests|FullyQualifiedName~GameEntryInitialMessagesTests|FullyQualifiedName~BreedingDispatchTests|$(ProfileServerFilter)&quot;</ServerTestFilter>
        <GameTestFilter Condition="'$(JondoProtocolTarget)' == '3.8.1.2'">--filter &quot;FullyQualifiedName~NovemberProtocolTests|FullyQualifiedName~EnvelopeGeneratorTests|FullyQualifiedName~ShortcutStorageTests|FullyQualifiedName~ReviewedCandidateMappingsTests|$(ProfileCodecFilter)&quot;</GameTestFilter>
-         <ServerTestFilter Condition="'$(JondoProtocolTarget)' == '3.8.1.2'">--filter &quot;FullyQualifiedName~NovemberProtocolTests|FullyQualifiedName~ShortcutRowsMigrationTests|FullyQualifiedName~TaxCollectorMessagesTests|FullyQualifiedName~KothProtocolTests|FullyQualifiedName~PhantomHandlerTests|FullyQualifiedName~MovementDispatchTests|FullyQualifiedName~InteractiveUseDispatchTests|FullyQualifiedName~ConnectionTests|FullyQualifiedName~GameTrafficTests|FullyQualifiedName~Production_sequence_keeps_both_room_dispatches|FullyQualifiedName~BreedingDispatchTests|$(ProfileServerFilter)&quot;</ServerTestFilter>
+         <ServerTestFilter Condition="'$(JondoProtocolTarget)' == '3.8.1.2'">--filter &quot;FullyQualifiedName~NovemberProtocolTests|FullyQualifiedName~ShortcutRowsMigrationTests|FullyQualifiedName~KothProtocolTests|FullyQualifiedName~PhantomHandlerTests|FullyQualifiedName~MovementDispatchTests|FullyQualifiedName~InteractiveUseDispatchTests|FullyQualifiedName~ConnectionTests|FullyQualifiedName~GameTrafficTests|FullyQualifiedName~Production_sequence_keeps_both_room_dispatches|FullyQualifiedName~BreedingDispatchTests|$(ProfileServerFilter)&quot;</ServerTestFilter>
     </PropertyGroup>
     <Message Text="[Tests] Running general, server and protocol tests before publishing..." Importance="high" Condition="'$(JondoProtocolTarget)' == ''" />
     <Message Text="[Tests] Running semantic protocol and transport tests for $(JondoProtocolTarget)..." Importance="high" Condition="'$(JondoProtocolTarget)' != ''" />

@@ -219,6 +219,9 @@ namespace Jondo.Unity.Server.Network
         public void LeaveWorld()
         {
             WatchingLobbyBoard = false;
+            State.ListeningPlayerRaids = false;
+            State.ListeningRaidLadder = false;
+            State.WatchedRunningRaid = null;
             QuestStateService.ClearProgress(this);
             State.LeaveMap();
             IsInWorld = false;

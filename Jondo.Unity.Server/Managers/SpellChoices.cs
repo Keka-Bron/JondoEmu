@@ -78,8 +78,9 @@ namespace Jondo.Unity.Server.Managers
             var pair = SpellTable.PairOf(spellId);
             if (pair == null) return false;
 
-            ChosenStore[pair.Id] = spellId;
-            Write("INSERT INTO CharacterSpellChoices (CharacterId, PairId, SpellId) VALUES ($c, $p, $s) " +
+            var state = SessionContext.State;
+            state.ChosenSpells[pair.Id] = spellId;
+            Write(state, "INSERT INTO CharacterSpellChoices (CharacterId, PairId, SpellId) VALUES ($c, $p, $s) " +
                   "ON CONFLICT(CharacterId, PairId) DO UPDATE SET SpellId = $s;",
                   ("$p", pair.Id), ("$s", spellId));
             return true;
@@ -99,9 +100,12 @@ namespace Jondo.Unity.Server.Managers
 
         /// <summary>Remembers which bar slot a spell ended up in.</summary>
         public static void PutInBar(int slot, int spellId)
+            => PutInBar(SessionContext.State, slot, spellId);
+
+        private static void PutInBar(SessionState state, int slot, int spellId)
         {
-            BarStore[slot] = spellId;
-            Write("INSERT INTO CharacterSpellBar (CharacterId, Slot, SpellId) VALUES ($c, $t, $s) " +
+            state.SpellBar[slot] = spellId;
+            Write(state, "INSERT INTO CharacterSpellBar (CharacterId, Slot, SpellId) VALUES ($c, $t, $s) " +
                   "ON CONFLICT(CharacterId, Slot) DO UPDATE SET SpellId = $s;",
                   ("$t", slot), ("$s", spellId));
         }
@@ -109,8 +113,9 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>Removes a spell from a bar slot.</summary>
         public static void RemoveFromBar(int slot)
         {
-            BarStore.Remove(slot);
-            Write("DELETE FROM CharacterSpellBar WHERE CharacterId = $c AND Slot = $t;",
+            var state = SessionContext.State;
+            state.SpellBar.Remove(slot);
+            Write(state, "DELETE FROM CharacterSpellBar WHERE CharacterId = $c AND Slot = $t;",
                   ("$t", slot));
         }
 
@@ -142,37 +147,39 @@ namespace Jondo.Unity.Server.Managers
         /// the level was kept gets, once, every spell it lacks: until then the bar put them all
         /// back each time it was drawn, so none had been taken off for good.
         /// </remarks>
-        public static void PlaceNewlyUnlocked(int breed, int level)
+        public static void PlaceNewlyUnlocked(GameSession session, int breed, int level)
         {
+            var state = session.State;
+            int previous = state.SpellBarLevel;
             // A level taken back down -- .level 1000 and then .level 200 -- takes the bar's level
             // with it, or the spells the next level-ups open would never be placed. The spells of
             // the levels left keep their slots: the bar is not touched.
-            if (level < BarLevel && level > 0)
+            if (level < previous && level > 0)
             {
-                SaveBarLevel(level);
+                SaveBarLevel(state, level);
                 return;
             }
-            if (level <= BarLevel) return;
+            if (level <= previous) return;
 
-            if (BarStore.Count > 0)
+            if (state.SpellBar.Count > 0)
             {
                 var alreadyOpen = new HashSet<int>();
-                var learned = LearnedSpells.OfSession();
-                if (BarLevel > 0)
-                    foreach (var spell in SpellTable.KnownFor(breed, BarLevel, ChosenStore, learned)) alreadyOpen.Add(spell.PairId);
+                var learned = LearnedSpells.For(session.CharacterId, session.AccountId);
+                if (previous > 0)
+                    foreach (var spell in SpellTable.KnownFor(breed, previous, state.ChosenSpells, learned)) alreadyOpen.Add(spell.PairId);
 
-                var onTheBar = new HashSet<int>(BarStore.Values);
-                foreach (var spell in SpellTable.KnownFor(breed, level, ChosenStore, learned))
+                var onTheBar = new HashSet<int>(state.SpellBar.Values);
+                foreach (var spell in SpellTable.KnownFor(breed, level, state.ChosenSpells, learned))
                 {
                     if (alreadyOpen.Contains(spell.PairId) || onTheBar.Contains(spell.SpellId)) continue;
-                    int slot = FirstFreeSlot();
+                    int slot = FirstFreeSlot(state.SpellBar);
                     if (slot < 0) break;
-                    PutInBar(slot, spell.SpellId);
+                    PutInBar(state, slot, spell.SpellId);
                     onTheBar.Add(spell.SpellId);
                 }
             }
 
-            SaveBarLevel(level);
+            SaveBarLevel(state, level);
         }
 
         /// <summary>
@@ -188,7 +195,7 @@ namespace Jondo.Unity.Server.Managers
             {
                 bool isIt = spell.SpellId == spellId || (pair != null && pair.Holds(spell.SpellId));
                 if (!isIt || BarStore.ContainsValue(spell.SpellId)) continue;
-                int slot = FirstFreeSlot();
+                int slot = FirstFreeSlot(BarStore);
                 if (slot >= 0) PutInBar(slot, spell.SpellId);
                 return;
             }
@@ -198,24 +205,24 @@ namespace Jondo.Unity.Server.Managers
         public static void PlaceOnAFreeSlot(int spellId)
         {
             if (BarStore.Count == 0 || BarStore.ContainsValue(spellId)) return;
-            int slot = FirstFreeSlot();
+            int slot = FirstFreeSlot(BarStore);
             if (slot >= 0) PutInBar(slot, spellId);
         }
 
         /// <summary>The level the bar has been given its spells up to, in the session and the base.</summary>
-        private static void SaveBarLevel(int level)
+        private static void SaveBarLevel(SessionState state, int level)
         {
-            SessionContext.State.SpellBarLevel = level;
-            Write("INSERT INTO CharacterSpellBarLevel (CharacterId, Level) VALUES ($c, $l) " +
+            state.SpellBarLevel = level;
+            Write(state, "INSERT INTO CharacterSpellBarLevel (CharacterId, Level) VALUES ($c, $l) " +
                   "ON CONFLICT(CharacterId) DO UPDATE SET Level = $l;",
                   ("$l", level));
         }
 
         /// <summary>The first slot of the bar with nothing in it.</summary>
-        private static int FirstFreeSlot()
+        private static int FirstFreeSlot(IReadOnlyDictionary<int, int> bar)
         {
             for (int slot = 0; slot < FightSpellLayout.SlotCount; slot++)
-                if (!BarStore.ContainsKey(slot)) return slot;
+                if (!bar.ContainsKey(slot)) return slot;
             return -1;
         }
 
@@ -224,15 +231,15 @@ namespace Jondo.Unity.Server.Managers
         /// finds it the same. It is only written the first time: if the player has already touched it, what
         /// rules is his.
         /// </summary>
-        public static void RememberBar(IEnumerable<(int Slot, int SpellId)> slots)
+        public static void RememberBar(SessionState state, IEnumerable<(int Slot, int SpellId)> slots)
         {
-            if (BarStore.Count > 0) return;
-            foreach (var (slot, spellId) in slots) PutInBar(slot, spellId);
+            if (state.SpellBar.Count > 0) return;
+            foreach (var (slot, spellId) in slots) PutInBar(state, slot, spellId);
         }
 
-        private static void Write(string sql, params (string Name, object Value)[] parameters)
+        private static void Write(SessionState state, string sql, params (string Name, object Value)[] parameters)
         {
-            long characterId = SessionContext.State.SpellChoicesCharacterId;
+            long characterId = state.SpellChoicesCharacterId;
             if (characterId == 0) return;
             try
             {

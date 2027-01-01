@@ -70,6 +70,29 @@ namespace Jondo.Unity.Server.Handlers
         /// <summary>Each fight's shares, from the moment it is decided to the last player's end.</summary>
         private static readonly ConcurrentDictionary<long, Dictionary<long, Reward>> _rewards = new();
 
+        // The planned share already includes bonuses and limits. Socketless participants
+        // earn the same levels and points; only connected players need the level-up packets.
+        private static bool ApplyFightExperience(SessionState state, long xp)
+        {
+            if (xp <= 0) return false;
+            state.Experience += xp;
+            int level = ExperienceTable.LevelForXp(state.Experience);
+            if (level <= state.CharacterLevel) return false;
+
+            int points = 5 * (Math.Min(level, MaxLevelWithPoints) - Math.Min(state.CharacterLevel, MaxLevelWithPoints));
+            state.CharacterRemainingPoints += points;
+            Program.LogDebug($"[Fight] Level up! {state.CharacterLevel} -> {level} (+{points} points).");
+            state.CharacterLevel = level;
+            return true;
+        }
+
+        private static void GiveFightKamas(SessionState state, long kamas)
+        {
+            if (kamas <= 0) return;
+            state.Kamas += kamas;
+            CharacterStatistics.Add(state.CharacterId, CharacterStatistics.FightKamas, kamas);
+        }
+
         /// <summary>
         /// One player's experience out of the monsters' gradeXp, alone or in a group: the
         /// client's own sum (<see cref="CombatExperience.Share"/>).
@@ -173,7 +196,7 @@ namespace Jondo.Unity.Server.Handlers
                 // Who walked out gave the fight up: his side's win is not his, nor a part of its kamas.
                 if (fight.Gone.Contains(fighter.Id)) continue;
                 if (!fight.HaGanado(fighter.Id) && dream?.Finished != true) continue;
-                var session = SessionToPay(fighter);
+                var session = SessionToPay(fight, fighter);
                 if (session != null) winners.Add((fighter, session));
             }
             if (winners.Count == 0) return;
@@ -199,11 +222,9 @@ namespace Jondo.Unity.Server.Handlers
             {
                 var (fighter, session) = winners[i];
                 var bonus = ChallengeHandler.BonusFor(session.State, extra);
-                Dictionary<int, int> loot;
                 var perfect = new List<RandomLoot.Drop>();
                 var own = new Dictionary<int, int>();
-                if (dream != null) using (SessionContext.Push(session)) loot = DreamLootOf(fight, dream);
-                else using (SessionContext.Push(session)) loot = RollLoot(fight, bonus.Drop, perfect, own);
+                var loot = dream != null ? DreamLootOf(session, fight, dream) : RollLoot(session, fight, bonus.Drop, perfect, own);
 
                 // A dream pays its own, the same to everyone. Elsewhere the group is the players of
                 // his side who are still in the fight -- standing or not --, not who walked out.
@@ -213,18 +234,17 @@ namespace Jondo.Unity.Server.Handlers
                     var levels = fight.Aliados(fighter.Id)
                         .Where(f => !f.IsMonster && !f.EsInvocado && !f.EsIlusion && !fight.Gone.Contains(f.Id))
                         .Select(f => f.Level).ToList();
-                    using (SessionContext.Push(session))
-                    {
-                        int wisdom = session.State.TotalWisdom + session.Combat.GetEquipBonus(Stat.Wisdom);
-                        xp = XpShare(xpBase, session.State.CharacterLevel, levels, strongest, monsterLevels, wisdom);
-                    }
+                    // Area-dependent Osatopia alterations still consult the bound character's map.
+                    using var context = SessionContext.Push(session);
+                    int wisdom = session.State.TotalWisdom + session.Combat.GetEquipBonus(Stat.Wisdom);
+                    xp = XpShare(xpBase, session.State.CharacterLevel, levels, strongest, monsterLevels, wisdom);
                     // His bonus and his items' in one factor, as the client's tooltip has them in one
                     // figure (CombatExperience.BonusPercent): 5 + the Dofus de la Fuente's 5 is × 1.10.
                     xp = CombatExperience.WithCharacterBonus(xp, CombatExperience.BonusPercent(session.State));
                     if (CombatExperience.FightsUnderOwnPrism(fighter.Id, fight.RoleplayMapId))
                         xp = CombatExperience.WithCharacterBonus(xp, CombatExperience.AlliancePrismBonusPercent);
                     xp = ServerSettings.WithBonus(ConElExtra(xp, bonus.Experience), ServerSettings.Current.ExperienceBonusPercent);
-                    using (SessionContext.Push(session)) xp = WithAlmanaxExperience(xp, paying, fight.RoleplayMapId, inDungeon);
+                    xp = WithAlmanaxExperience(session, xp, paying, fight.RoleplayMapId, inDungeon);
                     // An open anomaly's zone: its 120 % (AnomalyHandler.ZoneBonusAt).
                     int zoneBonus = AnomalyHandler.ZoneBonusAt(fight.RoleplayMapId);
                     if (zoneBonus > 0)
@@ -385,16 +405,12 @@ namespace Jondo.Unity.Server.Handlers
                 var payout = KoliseoRewards.Resolve(table, mode, league, estimate);
                 var loot = new Dictionary<int, int>();
                 if (payout.Ovatons > 0) loot[KoliseoRewards.Vitoricha] = payout.Ovatons;
-                long xp;
-                using (SessionContext.Push(session))
-                {
-                    xp = ExperienceLimit.ApplyFor(fighter.Id,
-                        Almanax.WithBonus(Almanax.BonusType.KoliseoExperience,
-                            SecondaryCharacters.WithMultiplier(KoliseoRewards.Experiencia(session.State.CharacterLevel, payout.XpBasisPoints), session.State), anywhere));
-                    if (payout.Tokens > 0)
-                        loot[KoliseoRewards.Kolicha] = (int)Almanax.WithBonus(Almanax.BonusType.KoliseoTokens,
-                            payout.Tokens, anywhere);
-                }
+                long xp = ExperienceLimit.ApplyFor(fighter.Id,
+                    Almanax.WithBonus(Almanax.BonusType.KoliseoExperience,
+                        SecondaryCharacters.WithMultiplier(KoliseoRewards.Experiencia(session.State.CharacterLevel, payout.XpBasisPoints), session.State), anywhere));
+                if (payout.Tokens > 0)
+                    loot[KoliseoRewards.Kolicha] = (int)Almanax.WithBonus(Almanax.BonusType.KoliseoTokens,
+                        payout.Tokens, anywhere);
                 // «Le Kolizéum ne rapporte pas d'expérience» on an Epic server: there is no life to lose in it.
                 if (EpicMode.Enabled) xp = 0;
                 plan[fighter.Id] = new Reward
@@ -411,11 +427,11 @@ namespace Jondo.Unity.Server.Handlers
         /// of the fight's experience raised by the bonus its day gives for it -- its race, this place,
         /// what the character in session wears.
         /// </summary>
-        internal static long WithAlmanaxExperience(long xp, IReadOnlyList<Fighter> paying, long mapId, bool inDungeon)
+        internal static long WithAlmanaxExperience(GameSession session, long xp, IReadOnlyList<Fighter> paying, long mapId, bool inDungeon)
         {
             long total = paying.Sum(m => (long)m.XpReward);
             if (xp <= 0 || total <= 0) return xp;
-            var worn = Equipment.WornTemplates(SessionContext.Current);
+            var worn = Equipment.WornTemplates(session);
             double raised = 0;
             foreach (var monster in paying)
             {
@@ -465,9 +481,10 @@ namespace Jondo.Unity.Server.Handlers
         /// bonus (<see cref="Dreams.LootOf"/>), the Jondo coin every monster pays on this server,
         /// and, when the fight finished the dream, the dream fragments of its waves.
         /// </summary>
-        private static Dictionary<int, int> DreamLootOf(FightInstance fight, DreamHandler.DreamPay dream)
+        private static Dictionary<int, int> DreamLootOf(GameSession session, FightInstance fight, DreamHandler.DreamPay dream)
         {
             // The winner's own letters -- a quest's Qa, Qo and PO -- are his, judged in his session.
+            using var context = SessionContext.Push(session);
             var loot = Dreams.LootOf(dream.Difficulty, dream.Row, dream.LootBonus, TirarPorcentaje,
                                      Managers.PlayerCriteria.ResolverFor(fight.RoleplayMapId), dream.Souvenir);
             void Add(int item, int count)

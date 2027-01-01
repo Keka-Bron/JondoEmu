@@ -138,6 +138,13 @@ explicit outbound policy applied to it. No new semantic names or bindings were
 invented for these fields. Unmigrated feature evidence below remains historical
 documentation rather than a requirement to add compatibility paths.
 
+## Tax collector attack
+
+The old August `hld` writer put the collector UUID in string tag **2**. MCP classified property
+**192889** as indeterminate (no use witness, incomplete native caller coverage). Following the
+[omission policy](#after-selection-omission-policy), `TaxCollectorAttackedEvent` sends coordinates
+and both name IDs only. The next `TaxCollectorStateUpdateEvent` identifies the collector by UID.
+
 ## Welcome-settings omission policy
 
 `ConnectionProtocol.SendWelcomeAsync` constructs `ServerSettingsEvent` directly
@@ -310,7 +317,7 @@ scalar names solely from the surrounding message name or builder parameter.
 | Owner / field | Non-default population evidence | Current finding |
 |---|---|---|
 | ServerSettingsEvent / `hoy`, tag **7**, int32 | **Historical code:** the removed `BuildHoy` wrote **200** unconditionally. | **Omitted** under the [welcome-settings policy](#welcome-settings-omission-policy). Native finding remains indeterminate; this is not an active remap task or a client-unused classification. |
-| SocialEmblem / `lld`, tag **4**, int32, in alliance identity | **Code:** `AllianceProtocol.Emblem` writes stored `AllianceStore.Alliance.EmblemBackgroundShape` when nonzero. Creation/modification readers can persist that slot. This is conditional code evidence, not an official-capture population claim. | The August contract represents tags 1/2/3/5; tag 4 remains unmapped. Renewed MCP classification is indeterminate with incomplete native caller coverage. Direct map actor construction omits it under the map construction policy below; standalone alliance serializers retain their own construction paths. |
+| SocialEmblem / `lld`, tag **4**, int32, in alliance identity | **Historical code:** `AllianceProtocol.Block` writes stored `AllianceStore.Alliance.EmblemBackgroundShape` when nonzero. This is conditional code evidence, not an official-capture population claim. | The August contract represents tags 1/2/3/5; tag 4 remains unmapped. Renewed MCP classification is indeterminate with incomplete native caller coverage. Typed [alliance management](#alliance-management), collectors, map actors, prisms and conquest winners omit it. |
 | QuestFinished / `idr.idq.idp`, tag **1**, int32; root path `3[*] → 1` | **Historical code:** the removed `QuestProtocol.BuildJournal` wrote **1** for each finished quest. Its capture description recorded the same shape; historical payload fixtures are retained in [`QuestStateContractTests`](../Jondo.Unity.Protocol.Game.Tests/QuestStateContractTests.cs). | **Omitted** under the [quest-journal construction policy](#quest-journal-construction-policy). Native finding remains indeterminate; the count-like interpretation is not a reviewed binding. |
 | ConfigurationEvent / `krj`, tag **1**, message | **Documented capture measurement:** the retired entry reconstruction contained the non-empty message `{1: 30, 2: 5, 3: 300}`. | **Unused/omit** under the [after-selection policy](#after-selection-omission-policy). Native finding remains indeterminate. The sibling guild configuration at tag 2 is constructed from server policy. |
 | InfiniteDreamMonster / `izg.izf.ize`, tag **3**, int32; root path `3[*] → 3` | **Historical code:** the retired bestiary writer populated it from the fighter's level. | Omitted from the typed snapshot. The inspected native conversion did not establish its individual use/meaning. |
@@ -545,9 +552,8 @@ only the reviewed semantic fields. In particular:
 These are explicit outbound omission/construction decisions for the migrated map
 path, not proven-unused native classifications or claims of lossless legacy-byte
 reproduction. They follow the handoff's omission rule for indeterminate values;
-population alone does not reopen a field-remapping task. The direct world prism list
-also follows this emblem policy. Other alliance, incremental prism, equipment/crystal
-and haven-bag feature serializers remain separate migration work.
+population alone does not reopen a field-remapping task. The world prism list, incremental
+prism events, crystal window refreshes and conquest winners follow this emblem policy.
 
 ## Prism-list construction policy
 
@@ -556,7 +562,7 @@ current prism/alliance stores through `PrismMessages`, using the owning session'
 codec. It deliberately omits `PrismLocalizedInformation` / `lhm` tag **5** (`gbbt`,
 property **202746**, backing field **277721**) under the indeterminate-field policy.
 
-- **Historical local population:** `PrismProtocol.Information` writes the alliance's
+- **Historical local population:** `PrismProtocol.Information` wrote the alliance's
   UUID at tag 5 for world lists and other prism information. This is producer evidence,
   not a semantic name or proof that the client consumes this duplicate string.
 - **Native review:** the **16 November 2026** `jondo-11-08-2026` MCP bootstrap confirms
@@ -641,6 +647,22 @@ Friend and acquaintance lists use the same export's semantic contracts. The
 source's populated fields are supplied directly. Bound fields without a source
 value are absent or default; the remaining unmapped fields stay raw-only. Targeted
 real-client acceptance and a new capture remain pending.
+
+## Alliance management
+
+Core requests and broadcasts share the world-entry projections. August field numbers below
+are historical evidence, not instructions to apply those numbers to other profiles.
+
+- `SocialEmblem` uses the background shape in tag 2 (historical `EmblemSymbolColor` column).
+  The combined editor sender `0x5275ca0` populates tags 1/2/3/5. New alliances initialize the
+  unbound tag 4 slot to zero; editing an existing emblem preserves that stored slot.
+- The old recruiter notification `mbq` wrote the inviter name at tag 2. Property 204926 was
+  indeterminate with incomplete native caller coverage. Send only the recruited name and
+  invitation state. The invitee still receives the recruiter name in `mbs`.
+- Member updates follow the same `SocialMember` contract as the insider sheet: account at
+  tag 4, enrollment at tag 10, no invented hours-since-last-connection from achievement points
+  at tag 1. The old optional tag 5 constant `-1` is omitted. The outer AvA role still uses `-1`
+  when absent. Directory facts use the rank case instead of the social-member case.
 
 ## Keeping the inventory reproducible
 

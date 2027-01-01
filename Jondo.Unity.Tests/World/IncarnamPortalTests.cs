@@ -79,7 +79,7 @@ namespace Jondo.Unity.Tests.World
 
                 await NpcHandler.ReplyAsync(pipe.Session, new(checked((int)reply)));
                 Assert.Equal(1, Number(await pipe.Next(Op.Kld), 1));
-                Assert.False(NpcHandler.IsDialogueOpen);
+                Assert.False(NpcHandler.IsDialogueOpen(pipe.Session));
                 if (crosses)
                 {
                     await pipe.Next(Op.Jsd);

@@ -32,6 +32,7 @@ namespace Jondo.Unity.Server.Managers
         public static void CastForFight(GameSession session)
         {
             if (session.Stream == null) return;
+            using var context = SessionContext.Push(session); // Quest criteria and QuestFollowers still use the bound character.
             foreach (int item in Due())
             {
                 if (!QuestFollowers.GiveAsync(session.Stream, item, 1).GetAwaiter().GetResult()) continue;
