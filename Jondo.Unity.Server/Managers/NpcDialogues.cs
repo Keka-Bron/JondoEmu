@@ -45,6 +45,7 @@ namespace Jondo.Unity.Server.Managers
             {
                 Read();
                 _giving.Clear();
+                _handedAfter.Clear();
                 _loaded = true;
             }
         }
@@ -58,6 +59,17 @@ namespace Jondo.Unity.Server.Managers
             return _giving.GetOrAdd(item, wanted => _dialogues.Rows.SelectMany(row => row.Value.Value.Lines).SelectMany(line => line.Choices)
                 .Where(choice => choice.Gives == wanted || choice.AlsoGives.Contains(wanted) || choice.GiftStacks.Any(gift => gift.Item == wanted))
                 .Select(choice => choice.Objectives().ToArray()).Where(ids => ids.Length > 0).ToArray());
+        }
+
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<(int, int), (int After, int Count)[]> _handedAfter = new();
+
+        /// <summary>Every reply that hands that item over for a quest: the objective it comes after (0, none) and how many.</summary>
+        internal static IReadOnlyList<(int After, int Count)> HandedAfter(int quest, int item)
+        {
+            Ensure();
+            return _handedAfter.GetOrAdd((quest, item), _ => _dialogues.Rows.SelectMany(row => row.Value.Value.Lines).SelectMany(line => line.Choices)
+                .Where(choice => choice.Quest == quest && choice.Gives == item)
+                .Select(choice => (choice.AfterObjective, Math.Max(1, choice.GivesCount))).ToArray());
         }
 
         private static void Ensure()

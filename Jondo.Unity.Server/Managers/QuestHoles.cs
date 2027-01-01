@@ -111,6 +111,7 @@ namespace Jondo.Unity.Server.Managers
                         || !gifts.All(FightHandler.StaysWithWinner)) continue;
                     // Of several, or of one he sells, only one not had at all: the rest may have come from somebody else.
                     if (gifts.Count > 1 || choice.BuysItem != 0) gifts.RemoveAll(item => Equipment.HowMany(session, item) > 0);
+                    if (gifts.Count == 1 && HasHis(session, log, choice.Quest, gifts[0])) continue;
                     var asking = gifts.SelectMany(item => Quests.AsksFor(session, item)).Where(one => choice.Quest == 0 || one.Quest == choice.Quest).ToList();
                     if (asking.Count == 0 || NpcHandler.ChoiceBlocker(session, choice, tree.NpcId) != null) continue;
                     if (asking.Any(one => WasOnTheWayTo(tree, line.Message, one.Quest, log))
@@ -118,6 +119,18 @@ namespace Jondo.Unity.Server.Managers
                 }
             }
             return null;
+        }
+
+        /// <summary>
+        /// Whether he carries as many of an item as those he has been to give between them: the ransom (1738) asks
+        /// for three jewels, one from each, and Shani Sings handed hers over again until he had the three.
+        /// </summary>
+        private static bool HasHis(GameSession session, QuestLog log, int quest, int item)
+        {
+            int has = Equipment.HowMany(session, item);
+            if (has == 0 || quest == 0) return false;
+            var handed = NpcDialogues.HandedAfter(quest, item);
+            return handed.All(one => one.After != 0) && has >= handed.Where(one => log.ObjectiveDone(one.After)).Sum(one => one.Count);
         }
 
         /// <summary>Whether a reply that began that quest, or did an objective of it, leads to a line with nothing else left to do on the way.</summary>

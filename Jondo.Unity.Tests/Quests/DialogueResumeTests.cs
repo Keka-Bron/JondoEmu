@@ -98,6 +98,34 @@ namespace Jondo.Unity.Tests.Quests
             Assert.NotEqual(AfterTheIngot, session.State.OpenDialogueMessage);
         });
 
+        /// <summary>The ransom (1738): a jewel from each of three, and not three from the first.</summary>
+        [Fact]
+        public Task Each_jewel_of_the_ransom_comes_from_its_own_giver() => TalkingAs(async session =>
+        {
+            const int shani = 4349, azra = 52, jewels = 17942, iou = 17941;
+            const long shop = 192937990, bank = 99356672;
+            InHand(session, 1738, 11047);
+            await Equipment.GiveAsync(session, iou, 3);
+            async Task FromAsync(int npc, long map, long hand, long take)
+            {
+                await TalkAsync(session, npc, map);
+                await SayAsync(session, hand);
+                // Left before taking it, and it is there on coming back.
+                await NpcHandler.CloseAsync(session);
+                await TalkAsync(session, npc, map);
+                Assert.Contains(take, session.State.LastNpcReplies);
+                await SayAsync(session, take);
+                await NpcHandler.CloseAsync(session);
+                await TalkAsync(session, npc, map);
+                Assert.DoesNotContain(take, session.State.LastNpcReplies);
+                await NpcHandler.CloseAsync(session);
+            }
+            await FromAsync(shani, shop, 37905, 37904);
+            Assert.Equal(1, Equipment.HowMany(session, jewels));
+            await FromAsync(azra, bank, 28657, 28656);
+            Assert.Equal(2, Equipment.HowMany(session, jewels));
+        });
+
         [Fact]
         public Task Who_chose_how_long_to_wait_is_not_asked_again() => TalkingAs(async session =>
         {
