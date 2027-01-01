@@ -22,17 +22,11 @@ public static class Stasis
 
     public static int Damage(int profile, int level) => (profile == 0 ? BossDamage : profile is 3 or 4 ? LongDamage : ShortDamage)[Clamp(level) - 1];
 
-    // Client states 7260-7262 share these thresholds. A zero pool stays at zero
-    // (the AP and MP effects each have their own positive-maximum condition).
-    public static int Points(int initial, int level) => initial <= 0 ? initial : initial + (level switch
-    {
-        >= 10 => 3, 9 => 2, >= 5 => 1, _ => 0
-    });
-
-    public static int Willpower(int level) => level switch
-    {
-        >= 8 => 30, >= 5 => 20, >= 3 => 10, _ => 0
-    };
+    /// <summary>
+    /// The state of the client that makes the monsters of a dungeon so, with a level for each of stasis: the same health and blows as above and, from the third on, their force of
+    /// will, their points, what they do to those who are called, and their standing firm once they have been moved. Who they call gets it from them.
+    /// </summary>
+    public static int StateOf(int profile) => profile == 0 ? 7262 : profile is 3 or 4 ? 7260 : 7261;
 
     /// <summary>The experience and the luck with what the monsters leave.</summary>
     public static int Gain(int level, bool competitive) => (competitive ? CompetitiveWinnings : Winnings)[Clamp(level) - 1];

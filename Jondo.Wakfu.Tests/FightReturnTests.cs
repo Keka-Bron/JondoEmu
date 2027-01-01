@@ -522,7 +522,7 @@ public sealed class FightReturnTests : IAsyncLifetime
         foreach (int _ in Enumerable.Range(0, 2))
             turns.Raw(8 * turns.Byte());
         turns.Raw(10 * turns.Byte());
-        return (state, turns.Byte());
+        return (state, (sbyte)turns.Byte());
     }
 
     [Fact]
@@ -557,7 +557,7 @@ public sealed class FightReturnTests : IAsyncLifetime
             // Only the player who just acted has acknowledged the end of the turn.
             await fight.DropAsync(active);
             Assert.Equal(0, await ReturnTimeAsync(active, played));
-            Assert.Equal((Between, 0), await TimelineAsync(played));
+            Assert.Equal((Between, -1), await TimelineAsync(played));
 
             // Losing the last outstanding acknowledgement releases the next turn immediately.
             await fight.DropAsync(other);
@@ -586,7 +586,7 @@ public sealed class FightReturnTests : IAsyncLifetime
             Assert.Equal((InTurn, 0), await TimelineAsync(first));
             await (turn == firstId ? first : second).SayAsync("FighterTurnEndRequest", WorldChannel, []);
             await first.WaitForAsync("FighterTurnEnd");
-            Assert.Equal((Between, 0), await TimelineAsync(first));
+            Assert.Equal((Between, -1), await TimelineAsync(first));
             await second.SayShownAsync();
             Assert.Equal(turn == firstId ? secondId : firstId, await TurnAsync(first));
             Assert.Equal((InTurn, 1), await TimelineAsync(first));

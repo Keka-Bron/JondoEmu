@@ -7,9 +7,10 @@ namespace Jondo.Wakfu.Server.Fights;
 /// <param name="cause">What set the effect off, when something did.</param>
 /// <param name="doer">Who does it for the client, when it is not the one it is for: a trap or a glyph.</param>
 /// <param name="asked">The effect that asks, for what goes by its own area.</param>
+/// <param name="putBy">Who put on the effect that asks, when it is not the one it is carried out by.</param>
 internal sealed class FightQuestions(
     Fight fight, Fighter caster, Fighter? target, Cell cell, FightSpell spell, int level, Happening? cause = null, bool viaGate = false,
-    IReadOnlyDictionary<Cell, int>? steps = null, Fighter? doer = null, SpellEffect? asked = null)
+    IReadOnlyDictionary<Cell, int>? steps = null, Fighter? doer = null, SpellEffect? asked = null, Fighter? putBy = null)
 {
     /// <summary>What a spell is among the things that hold effects.</summary>
     private const int StateContainer = 1, GroundContainer = 3, SpellContainer = 11, ItemContainer = 12, PassiveContainer = 25;
@@ -124,7 +125,9 @@ internal sealed class FightQuestions(
             "gettriggeringeffectcaster" => cause?.Caster?.Id ?? OfNobody,
             "gettriggerereffectcaster" => caster.Id,                               // its name says something else, but this is what it gives (ePO)
             "gettriggeringeffecttarget" => cause?.OutsideTarget?.Id ?? OfNobody,
-            "gettriggeringeffectcasterissameascaster" => Yes(cause?.Caster == caster),
+            // The only one that goes by who put the effect on and not by who carries it out (ePW of the client): the bombs of a rogue grow in the turn of the rogue,
+            // and with the other it was true of everybody, whose own creatures became bombs.
+            "gettriggeringeffectcasterissameascaster" => Yes(cause?.Caster == (putBy ?? caster)),
             "gettriggeringcontainertype" => cause?.Effect is null ? 0 : cause.State != 0 ? StateContainer : cause.OfGround ? GroundContainer
                 : cause.Spell is { IsPassive: true } ? PassiveContainer : cause.Spell is { IsItem: true } ? ItemContainer : SpellContainer,
             // Of the spell that is being cast, whatever each of its effects is; when none is, of what has happened.

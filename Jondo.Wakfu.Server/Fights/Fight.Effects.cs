@@ -36,10 +36,14 @@ public sealed partial class Fight
     }
 
     /// <summary>Leaves somebody with as much of something as another one has, or a share of it, and room for as much.</summary>
-    internal int CopyOnce(Fighter caster, Fighter target, SpellEffect effect, FighterStat stat, int share)
+    /// <param name="had">
+    /// What there was of it as the effect began to wait for what sets it off: the client works it out then (fbo.baV), "at its application". What an Osamodas calls is so as its
+    /// master was when the fight began, and not as it is when it comes: it does not come wounded.
+    /// </param>
+    internal int CopyOnce(Fighter caster, Fighter target, SpellEffect effect, FighterStat stat, int share, (int Now, int Most)? had = null)
     {
         int Share(int amount) => Blow.Percent(amount, share);
-        (int now, int most) = caster.Gauge(stat);
+        (int now, int most) = had ?? caster.Gauge(stat);
         (now, most) = (Share(now), stat is FighterStat.Health or FighterStat.WakfuPoints or FighterStat.ActionPoints or FighterStat.MovementPoints
             ? Share(most) : int.MaxValue);
         switch (stat)

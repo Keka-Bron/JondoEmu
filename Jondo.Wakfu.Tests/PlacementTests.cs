@@ -86,13 +86,16 @@ public sealed class PlacementTests
             WorldMonster[] monsters = [.. pack.Select((m, i) =>
                 new WorldMonster(-1 - i, challengers.KindOf(m.Breed)!, m.Level, placement.Start))];
             var enemies = challengers.Of(new MonsterGroup(1, area, monsters), run);
-            Assert.Equal(pack.Select(m => m.Health), enemies.Select(m => m.Health));
-            Assert.All(enemies, m => Assert.Equal(130, m.Strength));
 
             Challenger[] players = [.. Enumerable.Range(1, 3).Select(i =>
                 new Challenger(i, ActorKind.Player, 1, 245, placement.Start) { Health = 2500 })];
             var fight = new Fight(1, dungeons.FieldOf(area)!, players, enemies, new HandClock(),
                 _ => Task.CompletedTask, placement: placement);
+            // What they have of the stasis comes with the state of the client that they are in.
+            foreach (var enemy in fight.Fighters.Where(f => f.Team == 1))
+                new SpellRun(fight, enemy.Who.Passives.Single(passive => passive.Id == -Stasis.StateOf(run.Dungeon.StasisProfile))).Stand(enemy);
+            // The client cuts what is not whole and adds one by lot, as often as the part that it has cut (UU.bt): 89.6 is 89 or 90.
+            Assert.All(pack.Zip(fight.Fighters.Where(f => f.Team == 1)), each => Assert.InRange(each.Second.Health, each.First.Health, each.First.Health + 1));
             Assert.Equal(players.Length + pack.Length, fight.Fighters.Select(f => f.Cell).Distinct().Count());
             Assert.All(fight.Fighters, f => Assert.Contains((f.Cell.X, f.Cell.Y),
                 f.Team == 0 ? placement.Players : placement.Monsters));

@@ -202,6 +202,9 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
     public Cell Cell { get; set; } = cell;
     public int Direction { get; set; }
 
+    /// <summary>Whether it looks where it has walked to, having done nothing to anybody in its turn since.</summary>
+    internal bool HasWalkedLast { get; set; }
+
     public int Radius => Who.Radius;
 
     /// <summary>How many steps it can pay for (dbZ.ffV of the client).</summary>

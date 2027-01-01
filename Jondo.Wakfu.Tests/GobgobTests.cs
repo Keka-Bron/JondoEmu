@@ -141,9 +141,8 @@ public sealed class GobgobTests : IAsyncLifetime
             return;
         Gobgob gobgob = Mine;
         gobgob.Add(Tofu);
+        _has = new[] { (FighterStat.FireMastery, 200), (FighterStat.WaterMastery, 100), (FighterStat.MeleeMastery, 60), (FighterStat.DistanceMastery, 40), (FighterStat.FireResistance, 30), (FighterStat.Lock, 77) }.ToDictionary(each => each.Item1, each => each.Item2);    // from the beginning: it goes by what there was then
         (Fight fight, Fighter me, _, _, _) = await BeginAsync(folder, gobgob);
-        foreach (var (stat, amount) in new[] { (FighterStat.FireMastery, 200), (FighterStat.WaterMastery, 100), (FighterStat.MeleeMastery, 60), (FighterStat.DistanceMastery, 40), (FighterStat.FireResistance, 30), (FighterStat.Lock, 77) })
-            me.SetStat(stat, amount);
         await fight.CastAsync(_player, OwnGobgob, new Cell(0, 1, 0));
         await fight.CastAsync(_player, Summons, new Cell(1, 1, 0));
         Fighter helper = fight.Fighters.Single(each => each.Who.Breed == 1620), tofu = fight.Fighters.Single(each => each.Captive == 0);
@@ -152,6 +151,9 @@ public sealed class GobgobTests : IAsyncLifetime
         Assert.Equal([me, helper, tofu], fight.Order.Take(3));
         Assert.Equal(2, _told.OfType<EffectExecution>().Single(each => each.Kind == EffectAction.SummonCaptive).Summon!.TurnsAfter);
     }
+
+    /// <summary>What the Osamodas has of some things, other than what it would.</summary>
+    private Dictionary<FighterStat, int> _has = [];
 
     /// <summary>An Osamodas of level 100 against a creature and somebody nobody can beat, on its first turn.</summary>
     private async Task<(Fight Fight, Fighter Me, Fighter Prey, Fighter Other, HandClock Clock)> BeginAsync(string folder, Gobgob gobgob, int prey = Tofu, params int[] passives)
@@ -166,6 +168,8 @@ public sealed class GobgobTests : IAsyncLifetime
         var spells = new FightSpells(new SpellBook(folder), Monster.All(folder));
         Challenger me = all.Of(new WakfuCharacter(1, 1, "Belnador", GobgobHandler.Osamodas, [1, 2], place) { Experience = known + 1 }, _player);
         me = me with { Passives = [.. me.Passives.Where(each => each.Id < 0), .. spells.Of(passives, me.Level)], Initiative = 10_000 };
+        Func<FighterStat, int> own = me.Stat;
+        me = me with { Stat = which => _has.TryGetValue(which, out int amount) ? amount : own(which) };
         var clock = new HandClock();
         var fight = new Fight(1, new Arena(place, null), [me],
             [spells.Of(Monster.All(folder)[prey], 10, -2, place with { X = 3 }) with { Spells = [], MovementPoints = 0 }, new Challenger(-3, ActorKind.Monster, Dummy, 1, place with { X = 6 }) { Health = 1_000_000 }],
@@ -304,6 +308,25 @@ public sealed class GobgobTests : IAsyncLifetime
         await PassAsync(fight);
         clock.Advance(TimeSpan.FromMinutes(1));          // nobody plays it: its turn goes by
         Assert.False(prey.Id == fight.Current?.Id);
+    }
+
+    /// <summary>
+    /// What it calls is as its master was when the fight began: the client works that out then, and not as somebody comes. An Osamodas with 302 of its 479 points of health
+    /// called a creature with 151 of 240.
+    /// </summary>
+    [Fact]
+    public async Task What_a_wounded_master_calls_is_not_wounded()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        (Fight fight, Fighter me, _, _, _) = await BeginAsync(folder, Mine);
+        int whole = me.MostHealth, mastery = me.Stat(FighterStat.FireMastery);
+        me.SetHealth(whole * 6 / 10, most: false);
+        me.SetStat(FighterStat.FireMastery, mastery + 500);
+        await fight.CastAsync(_player, Summons, new Cell(0, 2, 0));
+        Fighter called = fight.Fighters.Single(each => each.Summoner == me);
+        Assert.Equal((Blow.Round(whole / 2f), Blow.Round(whole / 2f)), (called.Health, called.MostHealth));
+        Assert.True(called.Stat(FighterStat.FireMastery) < mastery + 500);
     }
 
     [Fact]

@@ -13,12 +13,26 @@ public sealed partial class Fight
     {
         Fighter? fighter = IsPlacing ? CanPlace(client) ? _fighters.Find(each => each.Id == who && each.Who.Client == client && !each.Gone) : null
             : Mine(client) is { } own && own.Id == who ? own : null;
-        if (fighter is not { Alive: true } || direction is not (1 or 3 or 5 or 7) || fighter.Direction == direction
+        if (fighter is not null)
+            Face(fighter, direction);
+    });
+
+    private void Face(Fighter fighter, int direction)
+    {
+        if (!fighter.Alive || direction is not (1 or 3 or 5 or 7) || fighter.Direction == direction
             || fighter.Has(FightProperty.CannotBeTurned) || fighter.Has(FightProperty.CannotTurnItself))
             return;
         fighter.Direction = direction;
         Tell(new FighterTurned(Id, NextNumber(), fighter.Id, direction));
-    });
+    }
+
+    /// <summary>Whoever the server plays, and has ended up walking away, looks at the nearest of its enemies before its turn ends: it gave them its back.</summary>
+    internal void LookAtThem(Fighter fighter)
+    {
+        if (!Over && fighter is { Present: true, HasWalkedLast: true }
+            && _fighters.Where(each => each.Team != fighter.Team && each.Present && each.Visible && each.CarriedBy is null).MinBy(fighter.DistanceTo) is { } enemy)
+            Face(fighter, Towards(fighter.Cell, NearestOf(enemy, fighter.Cell)));
+    }
 
     private bool _hitFromBehind;
 

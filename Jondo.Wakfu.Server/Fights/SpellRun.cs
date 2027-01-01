@@ -30,6 +30,9 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         /// <summary>The level of the spell, the state or whatever it is that all of it comes from.</summary>
         public int Container { get; init; } = Level;
 
+        /// <summary>What the caster had, as what is carried out now began to wait, of what it copies.</summary>
+        public (int Now, int Most)? Had { get; init; }
+
         /// <summary>Whether what is called may come to the cell of its caster, to take it up.</summary>
         public bool Beneath { get; init; }
 
@@ -123,8 +126,8 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
     {
         SpellEffect effect = waiting.Effect;
         var scene = new Scene(caster, target?.Cell ?? cause.Aimed!.Value.Cell, target, waiting.Level, null, waiting.Source, cause, waiting.From)
-            { Container = waiting.Container };
-        if ((!TestsEachCell(effect) && !Allows(effect, scene, target)) || !fight.Luck(effect.Chance.At(waiting.Level)))
+            { Container = waiting.Container, Had = waiting.Had };
+        if ((!TestsEachCell(effect) && !Allows(effect, scene, target, putBy: waiting.Caster)) || !fight.Luck(effect.Chance.At(waiting.Level)))
             return false;
         if (EffectAction.IsOnCells(effect))
             return OnCell(effect, scene, Deepest).Done;
@@ -250,6 +253,7 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         {
             Target = target, Level = scene.Level, Container = scene.Container, Source = scene.State, From = scene.From, EndsWithTurn = effect.EndsWithTurn, Run = this,
             Times = effect.Times.Whole(scene.Level),
+            Had = effect.Action == EffectAction.CopyOnce && ValueOf(effect, 0, scene.Level) is { } stat ? scene.Caster.Gauge((FighterStat)stat) : null,
             // Nobody is told of what only waits, but for what has something to draw from then on, such as the venom of an Arachnee. Ours: not for a row that has been
             // put out of use with a condition that never holds, as the one of the bombs of the Rogue; the client would draw it all the same.
             Shown = effect.DrawsFromTheStart && !Never.IsMatch(effect.Criterion) && !scene.IsOwn && (effect.StaysOnCaster ? scene.Caster : target).Who.Kind != ActorKind.Ground,
@@ -391,9 +395,10 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
             && !Has(EffectTargets.OnlySomethingElse);
     }
 
-    private bool Allows(SpellEffect effect, Scene scene, Fighter? target, IReadOnlyDictionary<Cell, int>? steps = null) =>
+    /// <param name="putBy">Who put on what had been waiting, when its row gives the part of the caster to somebody else.</param>
+    private bool Allows(SpellEffect effect, Scene scene, Fighter? target, IReadOnlyDictionary<Cell, int>? steps = null, Fighter? putBy = null) =>
         effect.Criterion.Length == 0
-        || Criterion.Holds(effect.Criterion, new FightQuestions(fight, scene.Caster, target, scene.Cell, spell, scene.Level, scene.Cause, steps: steps, doer: scene.Doer, asked: effect).Answer);
+        || Criterion.Holds(effect.Criterion, new FightQuestions(fight, scene.Caster, target, scene.Cell, spell, scene.Level, scene.Cause, steps: steps, doer: scene.Doer, asked: effect, putBy: putBy).Answer);
 
     // A group can start on an occupied fighter and then draw cells relative to that fighter.
     // Check geometry and the prospective target at each candidate, before the draw.
@@ -1007,7 +1012,7 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
                 target.SetWakfuPoints(Math.Max(0, amount), room);
                 return fight.ShowSet(caster, target, effect, target.WakfuPoints, room);
             case EffectAction.CopyOnce:
-                return fight.CopyOnce(caster, target, effect, (FighterStat)amount, ValueOf(effect, 1, scene.Level) ?? 100);
+                return fight.CopyOnce(caster, target, effect, (FighterStat)amount, ValueOf(effect, 1, scene.Level) ?? 100, scene.Had);
             case EffectAction.Capture:
                 fight.Capture(caster, target, effect);
                 return 0;
@@ -1119,14 +1124,15 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
             Shown = !scene.IsOwn && holder.Who.Kind != ActorKind.Ground,
         });
 
-    private const int ForceOfWill = 5227;
-
-    /// <summary>Each point lost gives willpower. At Stasis 5+ the dungeon monsters keep it for two turns.</summary>
+    /// <summary>
+    /// Each point that somebody loses gives it will for a turn, so that the next is harder to take. By the client (fao.d) it gives it to itself, and so the turn is its own:
+    /// it has it still as that one ends, which is when the state of a dungeon monster looks at it.
+    /// </summary>
     private int Hardens(SpellEffect effect, Scene scene, Fighter target, int lost)
     {
-        const int forEach = 10;
+        const int forceOfWill = 5227, forEach = 10;
         if (!effect.Has(EffectMark.GivesNoWill))
-            PutState(new SpellEffect((int)EffectExecution.NoRow, EffectAction.PutState, 0) { Values = [new(ForceOfWill, 0), new(forEach * lost, 0)] }, scene, target, ForceOfWill);
+            PutState(new SpellEffect((int)EffectExecution.NoRow, EffectAction.PutState, 0) { Values = [new(forceOfWill, 0), new(forEach * lost, 0)] }, scene with { Caster = target }, target, forceOfWill);
         return lost;
     }
 
@@ -1311,9 +1317,6 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         if (level <= 0 || (chance >= 0 && !fight.Luck(chance)) || spell.StateOf(id) is not { } state
             || target.Lasting.Exists(each => each.State?.Immunities.Contains(id) == true))
             return 0;
-        if (id == ForceOfWill && fight.DungeonRun is { Level: >= 5 } && target.Who.Kind == ActorKind.Monster &&
-            fight.Against?.Monsters.Any(monster => monster.Id == target.Id) == true)
-            state = state with { Turns = new PerLevel(2, 0) };
         var before = target.InState(id);
         if (before is not null)
         {

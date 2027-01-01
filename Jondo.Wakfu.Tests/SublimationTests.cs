@@ -321,11 +321,59 @@ public sealed class SublimationTests(ITestOutputHelper output) : IAsyncLifetime
     public void A_timeline_says_which_round_each_one_has_finished(short round, int current, bool between, int first, int second, int third)
     {
         var order = new WireReader(new FightTimeline(round, 9, [(10, 1), (20, 1), (30, 1)], current) { Between = between }.Pack());
-        const int header = sizeof(short) + sizeof(int) + 1 + sizeof(long), listed = 1 + 3 * sizeof(long);
-        order.Raw(header + 2 * listed);
+        order.Raw(sizeof(short) + sizeof(int) + 1 + sizeof(long));
+        foreach (int _ in Enumerable.Range(0, 2))
+            order.Raw(sizeof(long) * order.Byte());
         Assert.Equal(3, order.Byte());
         foreach (var (id, done) in new[] { (10L, first), (20L, second), (30L, third) })
             Assert.Equal((id, done), (order.Long(), (int)order.Short()));
+    }
+
+    /// <summary>What a removal gives goes with the next turn of who has lost the points; from the fifth stasis on the state of a dungeon monster gives as much again as that one ends, and it is two.</summary>
+    [Theory]
+    [InlineData(4, 10, "20 20 10 10 10 10 10")]
+    [InlineData(5, 20, "30 30 30 30 20 20 20")]
+    [InlineData(10, 30, "40 40 40 40 30 30 30")]
+    public async Task The_will_of_a_dungeon_monster_after_a_removal_lasts_longer(int stasis, int own, string after)
+    {
+        if (Client.Value is not { } client)
+            return;
+        var (fight, me, friend) = await TwoAsync(client.Spells.Being(Stasis.StateOf(1), stasis));
+        await PassAsync(fight, friend);
+        Assert.Equal(own, me.Stat(FighterStat.Willpower));
+        SpellEffect takes = SpellRunTests.Does(EffectAction.MovementPointsLoss, EffectTargets.InArea, 1) with { Marks = [(int)EffectMark.IgnoresWillpower] };
+        new SpellRun(fight, SpellRunTests.Spell(takes) with { StateOf = client.Book.State, EffectOf = client.Book.Effect }).Go(friend, me.Cell);
+        List<int> will = [me.Stat(FighterStat.Willpower)];
+        for (int turn = 0; turn < 6; turn++)
+        {
+            await PassAsync(fight, turn % 2 == 0 ? me : friend);
+            will.Add(me.Stat(FighterStat.Willpower));
+        }
+
+        Assert.Equal(after, string.Join(" ", will));
+    }
+
+    /// <summary>
+    /// The client puts its camera on whoever a timeline says is playing each time it gets one, and after every death it got one with who had just finished: the view
+    /// jumped there and came back. Between two turns nobody is, and this round goes on with who comes next.
+    /// </summary>
+    [Theory]
+    [InlineData(1, false, 1, "10 20 30", 2)]             // in the turn of the second one
+    [InlineData(1, true, -1, "30", 0)]                   // after it
+    [InlineData(2, true, -1, "", 0)]                     // and at the end of the round
+    [InlineData(-1, false, -1, "10 20 30", 2)]
+    [InlineData(-1, true, -1, "10 20 30", 2)]
+    public void Between_two_turns_nobody_is_playing(int current, bool between, int playing, string left, int place)
+    {
+        var order = new WireReader(new FightTimeline(3, 9, [(10, 1), (20, 1), (30, 1)], current) { Between = between, Waiting = [(40, 3, 2), (50, 4, 1)] }.Pack());
+        order.Raw(sizeof(short) + sizeof(int) + 1 + sizeof(long));
+        string Listed() => string.Join(" ", Enumerable.Range(0, order.Byte()).Select(_ => order.Long()).ToArray());
+        Assert.Equal((left, "10 20 30"), (Listed(), Listed()));
+        order.Raw((sizeof(long) + sizeof(short)) * order.Byte());
+        Assert.Equal(playing, (sbyte)order.Byte());
+        Assert.Equal(2, order.Byte());                   // those who may still be raised: in this round, by its place among who is left, and in the next one
+        Assert.Equal((40, 3, place, 0), (order.Long(), (int)order.Short(), order.Int(), (int)order.Short()));
+        Assert.Equal((50, 4, 1, 0), (order.Long(), (int)order.Short(), order.Int(), (int)order.Short()));
     }
 
     /// <summary>What a state brings is dated as the state is, for the icon is of the state and the date is read from what it brings (fdz.c).</summary>

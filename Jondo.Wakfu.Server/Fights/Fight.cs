@@ -753,7 +753,7 @@ public sealed partial class Fight
         Cell before = fighter.Cell;
         fighter.Cell = done[^1];
         if (!byGate)
-            fighter.Direction = Towards(done[^2], done[^1]);
+            (fighter.Direction, fighter.HasWalkedLast) = (Towards(done[^2], done[^1]), true);
         Tell(new FighterMove(Id, NextNumber(), fighter.Id, fighter.Direction, done) { Way = byGate ? FighterMove.ThroughGate : rides ? FighterMove.OnRails : FighterMove.Walking });
         Tell(EffectExecution.Spend(Id, NextNumber(), fighter.Id, lostAction, spent, 0));
         PutDown(fighter.CarriedBy);
@@ -880,7 +880,7 @@ public sealed partial class Fight
         FightSpell? before = Casting;
         (Casting, _setOff) = (spell, 0);
         if (target != fighter.Cell)
-            fighter.Direction = Towards(fighter.Cell, target);
+            (fighter.Direction, fighter.HasWalkedLast) = (Towards(fighter.Cell, target), false);
         Tell(spell.IsItem ? new FightItemUse(Id, NextNumber(), fighter.Id, spell.Id, spell.Level, target) { Critical = critical }
             : new SpellCast(Id, NextNumber(), fighter.Id, spell.Uid, spell.Id, spell.Level, target) { Critical = critical });
         if (!spell.IsItem)

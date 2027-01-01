@@ -86,9 +86,13 @@ public static class MonsterMind
 
     public static void Play(Fight fight, Fighter self)
     {
+        self.HasWalkedLast = false;
         Act(fight, self);
-        if (fight.Ball is null && fight.Game is not { Flees: true })
+        if (fight.Ball is not null)
+            return;
+        if (fight.Game is not { Flees: true })
             Settle(fight, self);
+        fight.LookAtThem(self);
     }
 
     private static void Act(Fight fight, Fighter self)
