@@ -1118,12 +1118,14 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
             Shown = !scene.IsOwn && holder.Who.Kind != ActorKind.Ground,
         });
 
-    /// <summary>Each point that somebody loses gives it will for a turn, so that the next is harder to take.</summary>
+    private const int ForceOfWill = 5227;
+
+    /// <summary>Each point lost gives willpower. At Stasis 5+ the dungeon monsters keep it for two turns.</summary>
     private int Hardens(SpellEffect effect, Scene scene, Fighter target, int lost)
     {
-        const int forceOfWill = 5227, forEach = 10;
+        const int forEach = 10;
         if (!effect.Has(EffectMark.GivesNoWill))
-            PutState(new SpellEffect((int)EffectExecution.NoRow, EffectAction.PutState, 0) { Values = [new(forceOfWill, 0), new(forEach * lost, 0)] }, scene, target, forceOfWill);
+            PutState(new SpellEffect((int)EffectExecution.NoRow, EffectAction.PutState, 0) { Values = [new(ForceOfWill, 0), new(forEach * lost, 0)] }, scene, target, ForceOfWill);
         return lost;
     }
 
@@ -1308,6 +1310,9 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         if (level <= 0 || (chance >= 0 && !fight.Luck(chance)) || spell.StateOf(id) is not { } state
             || target.Lasting.Exists(each => each.State?.Immunities.Contains(id) == true))
             return 0;
+        if (id == ForceOfWill && fight.DungeonRun is { Level: >= 5 } && target.Who.Kind == ActorKind.Monster &&
+            fight.Against?.Monsters.Any(monster => monster.Id == target.Id) == true)
+            state = state with { Turns = new PerLevel(2, 0) };
         var before = target.InState(id);
         if (before is not null)
         {

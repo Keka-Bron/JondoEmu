@@ -87,10 +87,7 @@ public sealed class CommunityTests
             await client.SayAsync("PlayerLanguage", 3, "fr"u8.ToArray());
             await client.WaitForAsync("ActorSpawnPhase");
             var npc = server.Parts.Residents.Find(9, 4399)!.Value.Id;
-            var walk = new WireWriter().Int(1);
-            new WalkPath(-3, 2, 0, [new Step(7, 0)]).Write(walk);
-            await client.SayAsync("WalkRequest", 3, walk.ToArray());
-            var talk = new WireWriter().Long(npc).Long(1).ToArray();
+            var talk = new WireWriter().Long(npc).Long(884).ToArray();
             await client.SayAsync("NpcActionRequest", 3, talk);
             var opened = await client.WaitForAsync("DialogOpen");
             Assert.Equal(4105, opened.Int());
@@ -142,6 +139,43 @@ public sealed class CommunityTests
             Assert.Equal(3972, (await client.WaitForAsync("DialogOpen")).Int());
             Assert.Equal(2, player.Quests.Progress[8764]);
             Assert.Equal(2, store.Storage.Items.Of(id).Where(item => item.Kind == 14168).Sum(item => item.Quantity));
+        }
+    }
+
+    [Fact]
+    public async Task The_tofu_scoreboard_pays_once_at_the_level_played_before_victory_xp()
+    {
+        if (MapTests.Client is not { } folder) return;
+        using var store = new CharacterStore();
+        await using var server = new WakfuServer(new WakfuSettings { Port = 0, Address = System.Net.IPAddress.Loopback },
+            new FakeAccounts(), store.Storage, _ => { }, new FixedDay());
+        server.UseClient(folder);
+        server.Start();
+        const string login = "scoreboard", name = "Liorane";
+        const int quest = 4063, tokens = 20752;
+        long id = store.Add(new WakfuCharacter(0, login.Length, name, 8, [], new Place(527, 8, 53, 0))
+            { IsNew = false, Experience = Experience.Of(51) })!.Id;
+        (FakeClient client, _) = await FakeClient.ArriveAsync(server.Port, login);
+        using (client)
+        {
+            await client.SayAsync("CharacterSelectionRequest", 2, new WireWriter().Long(id).LongText(name).ToArray());
+            await client.WaitForAsync("EnterWorld");
+            await client.SayAsync("PlayerLanguage", 3, "fr"u8.ToArray());
+            await client.WaitForAsync("ActorSpawnPhase");
+            await client.WaitForAsync("ActorSpawnPhase");
+            var player = server.Parts.Population.Everybody().Single(p => p.Character?.Id == id);
+            var quests = server.Parts.Quests;
+            Assert.True(await quests.StartAsync(player, quest));
+            Task Win(int dungeon, long fighter, int level) => quests.ClearedAsync(player, dungeon, false, true,
+                new FightFacts { Levels = new Dictionary<long, int> { [fighter] = level } });
+            await Win(90, id, 20);
+            await Win(27, id, 21);
+            await Win(27, id + 1, 20);
+            Assert.False(player.Quests!.Finished.ContainsKey(quest));
+            await Win(27, id, 20);
+            await Win(27, id, 20);
+            Assert.True(store.Storage.Quests.Of(id).Finished.ContainsKey(quest));
+            Assert.Equal(2, store.Storage.Items.Of(id).Where(item => item.Kind == tokens).Sum(item => item.Quantity));
         }
     }
 

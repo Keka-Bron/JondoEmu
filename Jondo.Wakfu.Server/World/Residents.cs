@@ -669,7 +669,7 @@ public sealed partial class Residents(NpcContent content, QuestHandler quests, A
         await quests.GiveHeroesAsync(client, deed, deed.When.Length > 0 ? deed.When : noteCriterion);
         await quests.DoneAsync(client, deed.Goals);
         if (deed.ShareHunt)
-            await quests.StartHuntAsync(client, deed.Quests, deed.OneOf);
+            await quests.StartHuntAsync(client, deed.Quests, deed.OneOf, noteCriterion);
         else
         {
             foreach (int quest in deed.Quests)
@@ -863,15 +863,13 @@ public sealed partial class Residents(NpcContent content, QuestHandler quests, A
             client.TowerConversation = (client.Character.Id, client.TalksTo with { Copy = place.Copy }, dialog);
         if (npc.Kind == 1709 && dialog == 2437)
             client.NeutralityOffer = (client.Character.Id, client.TalksTo with { Copy = place.Copy }, dialog);
-        if (npc.Kind == 4399 && npc.World == 9 && !client.IsSimulated)
+        if (npc.Kind == 4399 && npc.World == 9)
         {
             await quests.RenewAsync(client);
-            if (_dialogs.TryGetValue(4105, out var offer) && quests.QuestionsOf(client) is { } questions &&
+            if (!client.IsSimulated && _dialogs.TryGetValue(4105, out var offer) && quests.QuestionsOf(client) is { } questions &&
                 !questions.Has(3874) && questions.Holds(offer.When) && offer.Replies.Any(r => r.Id == 10270 && questions.Holds(r.Criterion)))
-            {
                 dialog = offer.Id;
-                client.ModuleOffer = (client.Character.Id, client.TalksTo with { Copy = place.Copy });
-            }
+            client.ModuleOffer = (client.Character.Id, client.TalksTo with { Copy = place.Copy }, dialog);
         }
         if (dialog is 1729 or 3212)
             client.Boarding = (client.Character.Id, client.TalksTo with { Copy = place.Copy }, dialog);
@@ -972,12 +970,15 @@ public sealed partial class Residents(NpcContent content, QuestHandler quests, A
             await client.SendAsync(new DialogStep(page));
             return;
         }
+        if (request.DialogId is 3972 or 4105)
+            allowed &= client.Character is { } who && module is { } pending && pending.Character == who.Id
+                && pending.Page == request.DialogId && who.Place.World == pending.At.World && who.Place.Copy == pending.At.Copy
+                // Mod'Ule action 884 is remote. The bag entrance is seven cells away.
+                && Scenery.IsAround(who.Place, pending.At)
+                && quests.QuestionsOf(client)?.Holds(_dialogs[request.DialogId].When) == true;
         if (request is { DialogId: 4105, ReplyId: 10270 })
         {
-            if (allowed && client.Character is { } who && module is { } pending && pending.Character == who.Id
-                && who.Place.World == pending.At.World && who.Place.Copy == pending.At.Copy
-                && Math.Abs(who.Place.X - pending.At.X) <= Earshot && Math.Abs(who.Place.Y - pending.At.Y) <= Earshot
-                && quests.QuestionsOf(client)?.Holds(_dialogs[4105].When) == true)
+            if (allowed)
                 await quests.StartAsync(client, 3874);
             await client.SendAsync(new DialogStep(DialogStep.End));
             return;
@@ -1014,6 +1015,6 @@ public sealed partial class Residents(NpcContent content, QuestHandler quests, A
         if (allowed)
             await quests.RepliedAsync(client, request.ReplyId, reply!.Criterion);
         if (allowed && content.Deeds.GetValueOrDefault(request.ReplyId) is { } deed)
-            await DoAsync(client, deed);
+            await DoAsync(client, deed, noteCriterion: deed.ShareHunt ? reply!.Criterion : "");
     }
 }

@@ -133,7 +133,7 @@ public sealed class PlayerQuestions(WakfuConnection client, QuestBook book, Ques
             "getachievementcategoryactivecount" => Of(first).Count(quest => log.Started.ContainsKey(quest.Id)),
             "getachievementcategorycompletecount" => Of(first).Count(quest => log.Finished.ContainsKey(quest.Id)),
             "getachievementcategorycount" => Of(first).Count(),
-            "getachievementcategorycanberesetcount" => Of(first).Count(quest => log.Started.ContainsKey(quest.Id) && Answer("canresetachievement", [new CriterionValue(quest.Id, null)]) != 0),
+            "getachievementcategorycanberesetcount" => Of(first).Count(quest => Answer("canresetachievement", [new CriterionValue(quest.Id, null)]) != 0),
             "hasstate" => Yes(StateOf(first) is { } state && (given.Count(each => each.Text is null) < 2 || state == (int)given[1].Number)),
             "hasstatefromlevel" => Yes(StateOf(first) is { } state && (given.Count(each => each.Text is null) < 2 || state >= (int)given[1].Number)),
             "getstatelevel" => StateOf(first) ?? Nothing,

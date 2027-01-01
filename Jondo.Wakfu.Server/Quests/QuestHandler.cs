@@ -470,7 +470,10 @@ public sealed partial class QuestHandler(
     private static bool Fits(Doer who, GoalContent how, FightFacts fight) => who.Client is var client &&
         (how.KillTerritories.Count == 0 || how.KillTerritories.Contains(fight.Territory))
         && (client.Run?.Level ?? 0) >= how.Stasis && (!how.Competitive || client.Run is { Competitive: true })
-        && (how.AtLevel == 0 || (who.Builds?.Current.LevelAt(who.Level) ?? who.Level) <= how.AtLevel)
+        // Victory XP can raise the character above the bracket before the goal is checked.
+        && (how.AtLevel == 0 || (fight.Levels is { } levels
+            ? levels.TryGetValue(who.Character.Id, out int played) && played <= how.AtLevel
+            : (who.Builds?.Current.LevelAt(who.Level) ?? who.Level) <= how.AtLevel))
         && (client.Run?.Stele?.Trials.Count ?? 0) >= how.Steles && (!how.AllAlive || fight.AllAlive)
         && (how.Minutes == 0 || fight.Lasted < TimeSpan.FromMinutes(how.Minutes)) && (how.Turns == 0 || fight.Rounds < how.Turns);
 
@@ -539,7 +542,9 @@ public sealed partial class QuestHandler(
     // ID order so a restart or a different order of the client tables cannot reroll it.
     internal static int DailyHunt(IEnumerable<Quest> options, DateTimeOffset now)
     {
-        var pool = options.Where(q => !q.When.Trim().Equals("False", StringComparison.OrdinalIgnoreCase))
+        // The journal retains an old Bow Meow scoreboard and the Dark Hurl captain.
+        // Neither has a matching dungeon in the installed client.
+        var pool = options.Where(q => q.Id is not (4065 or 4165) && !q.When.Trim().Equals("False", StringComparison.OrdinalIgnoreCase))
             .OrderBy(q => q.Id).ToArray();
         if (pool.Length == 0) return 0;
         var first = pool[0];
@@ -550,7 +555,7 @@ public sealed partial class QuestHandler(
     }
 
     /// <summary>Offer the daily target without replacing a hunter's existing assignment.</summary>
-    internal async Task StartHuntAsync(WakfuConnection client, IReadOnlyList<int> weekly, int category)
+    internal async Task StartHuntAsync(WakfuConnection client, IReadOnlyList<int> weekly, int category, string criterion)
     {
         if (Book is not { } book || category == 0)
             return;
@@ -559,10 +564,12 @@ public sealed partial class QuestHandler(
         foreach (Doer member in DoersOf(client))
         {
             await RenewAsync(member);                    // that of yesterday does not stand in the way
+            if (QuestionsOf(member) is not { } questions || !questions.Holds(criterion))
+                continue;
             foreach (int id in weekly)
                 if (book.Quests.TryGetValue(id, out var quest) && member.Level >= quest.Level)
                     await StartAsync(member, id);
-            if (QuestionsOf(member) is not { } questions || options.Any(q => questions.Has(q.Id)))
+            if (options.Any(q => questions.Has(q.Id)))
                 continue;
             if (book.Quests.TryGetValue(chosen, out var daily) && daily.Level <= member.Level && questions.Holds(daily.When))
                 await StartAsync(member, chosen);

@@ -84,6 +84,14 @@ public sealed class Challengers(
         {
             Health = Math.Max(1, Blow.TruncatedPercent(each.Health, Stasis.Health(run.Dungeon.StasisProfile, run.Level))),
             Strength = Stasis.Damage(run.Dungeon.StasisProfile, run.Level),
+            ActionPoints = Stasis.Points(each.ActionPoints, run.Level),
+            MovementPoints = Stasis.Points(each.MovementPoints, run.Level),
+            Stat = stat => stat switch
+            {
+                FighterStat.ActionPoints or FighterStat.MovementPoints => Stasis.Points(each.Stat(stat), run.Level),
+                FighterStat.Willpower => each.Stat(stat) + Stasis.Willpower(run.Level),
+                _ => each.Stat(stat)
+            },
             Passives = each.Breed == group.Area.Boss && run.Stele is { } stele ? [.. each.Passives, .. stele.Trials.Select(trial => spells.Being(trial.State, 1))] : each.Passives,
         }).Select(Hardened),
     ];

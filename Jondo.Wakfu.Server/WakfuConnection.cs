@@ -77,8 +77,8 @@ public sealed class WakfuConnection(TcpClient client, ProtocolProfile profile)
     internal (long Character, World.Place At, int Page)? TowerConversation { get; set; }
     internal (long Character, World.Place At, int Page)? NeutralityOffer { get; set; }
 
-    /// <summary>To whom, and where, the quest of the tears of Ogrest is being offered in a haven bag.</summary>
-    internal (long Character, World.Place At)? ModuleOffer { get; set; }
+    /// <summary>The open page of Mod'Ule in this haven bag.</summary>
+    internal (long Character, World.Place At, int Page)? ModuleOffer { get; set; }
 
     /// <summary>Who is about to take a ship, where, and by which reply: its client asks again before it leaves.</summary>
     internal (long Character, World.Place At, int Reply)? Boarding { get; set; }
