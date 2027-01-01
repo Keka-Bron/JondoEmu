@@ -239,6 +239,9 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
     // The parasite leaves its dead host. Keep its summon identity for the client and loot.
     internal bool ReleasedParasite => Who.Breed == 3837 && Summoner is { Who.Breed: 3813 or 3836, Alive: false };
 
+    // The second phase replaces the Ancient Egg, but retains the summon link on the wire.
+    internal bool IndependentSummon => ReleasedParasite || Who.Breed == 4211 && Summoner is { Who.Breed: 4400, Alive: false };
+
     /// <summary>Its place in the Gobgob it was called from; null for the others.</summary>
     public int? Captive { get; init; }
 

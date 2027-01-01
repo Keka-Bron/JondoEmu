@@ -200,7 +200,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         heroes.Joined = async client =>
         {
             await _builds.ArriveAsync(client);
-            await _quests.HarvestAsync(client);
+            await _quests.HeroesJoinedAsync(client);
             await TellHowToLeadAsync(client);
         };
         _builds.HeroesOf = heroes.With;

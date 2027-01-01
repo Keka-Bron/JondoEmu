@@ -102,6 +102,21 @@ public static class MonsterMind
             PlayBall(fight, self, ball);
             return;
         }
+        // The vault glob has three vulnerable turns. Its own spell criterion
+        // checks the shell's counter, so no separate AI timer is needed.
+        if (self.Who is { Kind: ActorKind.Monster, Breed: 3170 }
+            && self.Summoner is { Present: true, Who.Breed: 3121 } shell
+            && self.Castable.FirstOrDefault(s => s.Id == 4473) is { } restore
+            && fight.Cast(self, restore, shell.Cell))
+            return;
+        // Bilby Queen announces a sector for the next turn. Both spells cost
+        // four AP and set up the other one, so only resolve the opening state.
+        if (self.Who is { Kind: ActorKind.Monster, Breed: 2469 } && self.Summoner is null)
+        {
+            int sector = self.InState(2026) != null ? 3711 : self.InState(2025) != null ? 3670 : 0;
+            if (sector != 0 && self.Castable.FirstOrDefault(s => s.Id == sector) is { } dance)
+                fight.Cast(self, dance, self.Cell);
+        }
         if (self.Who is { Kind: ActorKind.Monster, Breed: 1259 or 4101 } && self.Summoner is null
             && self.Castable.Any(s => s.Id == 5791))
         {
@@ -183,6 +198,41 @@ public static class MonsterMind
                     && WalkTo(fight, self, next))
                     continue;
             }
+            // Recheck the flea ring after approaching, before spending AP on a bite.
+            if (self.Who is { Kind: ActorKind.Monster, Breed: 1816 } && self.Summoner is null
+                && self.Castable.FirstOrDefault(s => s.Id == 2784) is { } fleas
+                && fleas.Effects.FirstOrDefault() is { } ring && fight.CanCast(self, fleas, self.Cell, self.Cell)
+                && new SpellRun(fight, fleas).ProjectedTargets(self, self.Cell, ring).Any(f => f.Present && f.Visible)
+                && fight.Cast(self, fleas, self.Cell))
+            {
+                left--;
+                continue;
+            }
+            // The Shin Larva advances even when both spit spells are in range.
+            // Its 3x3 body hits the outer ring, including the four diagonal corners.
+            if (self.Who is { Kind: ActorKind.Monster, Breed: 2157 } && self.Summoner is null && !away
+                && self.Castable.FirstOrDefault(s => s.Id == 3099) is { } stomp)
+            {
+                var run = new SpellRun(fight, stomp);
+                int Hits(Cell at) => run.NetTargets(self, at, stomp.Effects);
+                if (Hits(self.Cell) > 0)
+                {
+                    if (fight.Cast(self, stomp, self.Cell))
+                    {
+                        left--;
+                        continue;
+                    }
+                }
+                else if (!moved && self.MovementPoints > 0 && !self.Has(FightProperty.DoesNotMove))
+                {
+                    moved = true;
+                    int Distance(Cell at) => enemies.Min(e => Arena.Distance(at, e.Cell, self.Radius + e.Radius));
+                    var step = Reachable(fight, self, careful: true)
+                        .MaxBy(s => (Hits(s.Cell), -Distance(s.Cell), s.Action, s.Movement));
+                    if (step?.Previous != null && WalkTo(fight, self, step))
+                        continue;
+                }
+            }
             var options = new Approaches();
             if (away && !moved && Farther(fight, self, enemies))
                 (moved, options) = (true, new Approaches());
@@ -263,6 +313,9 @@ public static class MonsterMind
         Cell Aim(Fighter other) => fight.NearestOf(other, self.Cell);
         foreach (FightSpell known in self.Castable)
         {
+            // His own state (7637) casts both as a turn begins: the cannon in every one (343633), and the deployment when it is armed (343621).
+            if (known.Id is 7638 or 7683 && self.Who is { Kind: ActorKind.Monster, Breed: 5400 } && self.Summoner is null)
+                continue;
             if (known.Others.Count == 0 && (!Limited(known) || known.PerTarget == 0 && !self.HasLeft(known, self.Cell)))
                 continue;
             // A group on the caster can strike its neighbours. Its centre stays on
@@ -398,7 +451,14 @@ public static class MonsterMind
     /// Whether a spell is still kept for later. The Last Rampart comes with the fury of the royal Gobballs, which the client gives them at half of their health or
     /// less (state 4404); without this they opened the fight with it, as with anything else they only have now and then.
     /// </summary>
-    private static bool IsTooSoon(Fighter self, int spell) => spell == LastRampart && 2L * self.Health > self.MostHealth;
+    // Chuchoku's state 7624 casts 3089 at TurnEnding every third round (342418/342419).
+    // Choosing it as an opening move spends its five-turn cooldown before that trigger.
+    private static bool IsTooSoon(Fighter self, int spell) => spell switch
+    {
+        LastRampart => 2L * self.Health > self.MostHealth,
+        3089 => self.Who.Breed == 2100 && self.InState(7624) is not null,
+        _ => false,
+    };
 
     /// <summary>How many turns a spell takes to be ready again for a boss to have it for the moments of its fight, and not for every turn.</summary>
     private const int Long = 3;

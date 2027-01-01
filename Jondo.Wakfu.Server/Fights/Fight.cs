@@ -1463,7 +1463,7 @@ public sealed partial class Fight
 
         // The alarm is an objective timer. Only the Raskaw guards keep the warehouse fight going.
         bool IsAlarm(Fighter who) => Arena.World == 953 && who.Team == 1 && who.Who.Breed == 3602;
-        bool Standing(int team) => _fighters.Any(each => each.Team == team && each.Present && (each.Summoner is null || each.ReleasedParasite || StaysForIt(each)) && !IsCryptGuardian(each) && !IsCrateCarrier(each) && !IsAlarm(each));
+        bool Standing(int team) => _fighters.Any(each => each.Team == team && each.Present && (each.Summoner is null || each.IndependentSummon || StaysForIt(each)) && !IsCryptGuardian(each) && !IsCrateCarrier(each) && !IsAlarm(each));
         if (_phase == FightPhase.Over)
             return false;
         // Resolve final round effects before deciding survival, without
