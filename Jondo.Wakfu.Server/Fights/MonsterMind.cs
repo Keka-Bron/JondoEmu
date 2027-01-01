@@ -98,6 +98,13 @@ public static class MonsterMind
             PlayBall(fight, self, ball);
             return;
         }
+        // The vault glob has three vulnerable turns. Its own spell criterion
+        // checks the shell's counter, so no separate AI timer is needed.
+        if (self.Who is { Kind: ActorKind.Monster, Breed: 3170 }
+            && self.Summoner is { Present: true, Who.Breed: 3121 } shell
+            && self.Castable.FirstOrDefault(s => s.Id == 4473) is { } restore
+            && fight.Cast(self, restore, shell.Cell))
+            return;
         // Bilby Queen announces a sector for the next turn. Both spells cost
         // four AP and set up the other one, so only resolve the opening state.
         if (self.Who is { Kind: ActorKind.Monster, Breed: 2469 } && self.Summoner is null)

@@ -9,6 +9,59 @@ namespace Jondo.Wakfu.Tests;
 
 public sealed class BossMindTests
 {
+    [Theory]
+    [InlineData(2, false, false)]
+    [InlineData(1, true, false)]
+    [InlineData(1, true, true)]
+    public void Vault_golem_releases_the_glob_only_at_one_health(int hp, bool exposed, bool reform)
+    {
+        if (MapTests.Client is not { } folder) return;
+        var origin = new Place(855, 0, 0, 0);
+        var kinds = Monster.All(folder);
+        var deck = new FightSpells(new SpellBook(folder), kinds);
+        var monster = deck.Of(kinds[3121], 150, -1, origin);
+        var player = new Challenger(1, ActorKind.Player, 1, 145, origin) { Health = 50000 };
+        var fight = new Fight(1, new Arena(origin, null), [monster], [player], new HandClock(), _ => Task.CompletedTask)
+            { Being = Challengers.From(folder).BeingIn, Lots = new Random(855) };
+        var shell = fight.Fighters[0];
+        shell.Cell = new Cell(0, 0, 0);
+        fight.Fighters[1].Cell = new Cell(3, 0, 0);
+        foreach (var passive in monster.Passives) new SpellRun(fight, passive).Stand(shell);
+        var hero = fight.Fighters[1];
+        var blow = Does(EffectAction.KnockOut, EffectTargets.InArea);
+        fight.Hurt(hero, shell, blow, hp == 1 ? shell.Health + 100 : shell.Health - hp,
+            new Happening(new HashSet<int>(), hero, shell) { Effect = blow });
+        Assert.Equal(hp, shell.Health);
+        fight.Raise(FightEvent.TurnStart, shell);
+        Assert.Equal(exposed, shell.InState(2982) != null);
+        Assert.Equal(!exposed, shell.InState(2969) != null);
+        Assert.Equal(exposed ? 1 : 0, fight.Fighters.Count(f => f.Who.Breed == 3170 && f.Present));
+        if (!exposed) return;
+        var glob = fight.Fighters.Single(f => f.Who.Breed == 3170);
+        Assert.Equal(1, glob.DistanceTo(shell));
+        Assert.Same(shell, glob.Summoner);
+        if (reform)
+        {
+            var restore = glob.Who.Spells.Single(s => s.Id == 4473);
+            for (int level = 1; level <= 4; level++)
+            {
+                Assert.Equal(level, shell.InState(2982)?.Level);
+                Assert.Equal(level == 4, fight.CanCast(glob, restore, glob.Cell, shell.Cell));
+                if (level < 4) fight.Raise(FightEvent.TurnStart, shell);
+            }
+            MonsterMind.Play(fight, glob);
+            Assert.False(glob.Alive);
+            Assert.True(shell.Health > 1);
+            Assert.Null(shell.InState(2982));
+            Assert.NotNull(shell.InState(2969));
+            Assert.NotNull(shell.InState(2988));
+            return;
+        }
+        fight.Kill(hero, glob, blow);
+        Assert.False(glob.Alive);
+        Assert.False(shell.Alive);
+    }
+
     [Fact]
     public void Royal_piwi_quilt_buffs_only_the_flock_inside_the_circle_at_every_stasis_level()
     {

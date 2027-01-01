@@ -278,6 +278,11 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
         // spell came to by the mark it has left on it: the Voodoll's Totemic Ritual, for the armor around the tree.
         if (who == EffectTargets.Anybody && scene.IsTurnedTo && !effect.Waits && AsksForMark.IsMatch(effect.Criterion) && !CanGo(scene.Target!))
             return fight.Fighters.Where(each => each.Present && CanGo(each));
+        // The vault glob's death is the trigger target, but the removal and kill
+        // inside its reaction belong to the shell that released it (state 2982).
+        if (effect.Id is 117417 or 117421 && scene.State?.Holder is { } shell
+            && scene.Cause?.OutsideTarget is { Who.Breed: 3170 } glob)
+            return glob.Summoner == shell && shell.Present && CanGo(shell) ? [shell] : [];
         // What says that it looks in some cells and has none to look in is for whoever it has come to: a state does all of its own to who is in it, and a group
         // to whom it has found, and neither looks for anybody (fdz.c, fcv.a and Qj.a of the client). The look of the Dragon Form of the Osamodas is so.
         if ((who == EffectTargets.Anybody || who == EffectTargets.InArea && effect.Area == AreaShape.Nothing) && scene.Target is { } given)
