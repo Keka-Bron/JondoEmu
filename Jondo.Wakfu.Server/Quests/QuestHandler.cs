@@ -498,8 +498,15 @@ public sealed partial class QuestHandler(
         await HarvestAsync(client);
         if (!client.SkipsStories)
             foreach (var hero in HeroesWith(client))
+            {
                 await OfferUlluAsync(hero);
+                if (client.Character?.Place.World == Astrub)
+                    await OfferTourAsync(hero);
+            }
     }
+
+    private async Task<bool> OfferTourAsync(Doer who) =>
+        Book?.Unlocked(TourOfAstrub, who.Quests) == true && await StartAsync(who, TourOfAstrub);
 
     private Task OfferUlluAsync(Doer who) =>
         who.Quests.Finished.ContainsKey(2170) && !who.Quests.Started.ContainsKey(LeavingAstrub)
@@ -529,7 +536,7 @@ public sealed partial class QuestHandler(
             return;
         // Tour of Astrub spans levels 10 to 35. Older journals only offered it at 35
         // and credited the rescue on the first conversation with Pappy Pal.
-        if (place.World == Astrub && Book?.Unlocked(TourOfAstrub, client.Quests) == true && await StartAsync(client, TourOfAstrub))
+        if (place.World == Astrub && await OfferTourAsync(client))
             return;
         // Older journals missed the Dark Rooms objective of the permanent Astrub achievement.
         if (place.World == Astrub && client.Quests.Finished.ContainsKey(2170)

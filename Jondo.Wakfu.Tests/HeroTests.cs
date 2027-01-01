@@ -155,6 +155,90 @@ public sealed partial class HeroTests : IAsyncLifetime
         }
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1721)]
+    [InlineData(1695)]
+    [InlineData(1708)]
+    [InlineData(5568)]
+    public async Task Astrub_tour_restores_party_history_before_Goultards_reply(int missing)
+    {
+        if (MapTests.Client is null) return;
+        long leader = Keep(Player, "Lanoria", 8, 100_000, new Place(527, 12, 156, 0));
+        long[] party = [leader, _first, _hero];
+        foreach (long id in party)
+        {
+            var log = new QuestLog();
+            _store.Save(Kept(id) with { Experience = Server.Data.Experience.Of(35) });
+            if (id != _hero || missing != 5568) log.Finished[5568] = 1;
+            foreach (int previous in new[] { 1721, 1695, 1708 })
+                if (id != _hero || previous != missing)
+                    log.Finished[previous == 1721 && id == _first ? 1726 : previous] = 2;
+            _store.Storage.Quests.Save(id, log);
+        }
+        using var client = await EnterAsync("one", leader, "Lanoria");
+        foreach (long id in party.Skip(1))
+        {
+            await client.SayAsync("HeroFollowRequest", WorldChannel, new WireWriter().Long(id).ToArray());
+            Assert.Equal(FollowerAnswer.Ok, (await client.WaitForAsync("FollowerAnswer")).Byte());
+        }
+        await SettleAsync(client);
+        foreach (long id in party)
+        {
+            var log = _store.Storage.Quests.Of(id);
+            if (id == _hero && missing == 5568)
+            {
+                Assert.DoesNotContain(5569, log.Started.Keys);
+                continue;
+            }
+            Assert.Contains(5569, log.Started.Keys);
+            foreach (var (quest, goal) in new[] { (1721, 11516), (1695, 11517), (1708, 11518) })
+                Assert.Equal(id != _hero || quest != missing, log.Goals.Contains(goal));
+            Assert.DoesNotContain(11519, log.Goals);
+        }
+        var goultard = NpcContent.Load(new WakfuSettings().ContentFolder).Npcs.Index()
+            .Single(pair => pair.Item.World == 527 && pair.Item.Kind == 4688);
+        await client.SayAsync("NpcActionRequest", WorldChannel, new WireWriter().Long(-1_000_001 - goultard.Index).Long(1).ToArray());
+        Assert.Equal(7142, (await client.WaitForAsync("DialogOpen")).Int());
+        long before = _store.Storage.Items.Kamas(Player);
+        for (int attempt = 0; attempt < 2; attempt++)
+        {
+            await client.SayAsync("DialogReplyRequest", WorldChannel, new WireWriter().Int(7142).Int(15246).ToArray());
+            await SettleAsync(client);
+            CheckRewards();
+        }
+        client.Dispose();
+        for (int wait = 0; wait < 100 && _server.Parts.Population.Everybody().Any(each => each.Account?.Id == Player); wait++)
+            await Task.Delay(20);
+        using var back = await EnterAsync("one", leader, "Lanoria");
+        CheckRewards();
+
+        void CheckRewards()
+        {
+            foreach (long id in party)
+            {
+                bool eligible = id != _hero || missing == 0;
+                Assert.Equal(eligible, _store.Storage.Quests.Of(id).Finished.ContainsKey(5569));
+                Assert.Equal(Server.Data.Experience.Of(35) + (eligible ? 57_690 : 0), Kept(id).Experience);
+            }
+            Assert.Equal(before + 500, _store.Storage.Items.Kamas(Player));
+            // The permit goes in shared storage but reward 10402 is per character.
+            Assert.Equal(missing == 0 ? 3 : 2, Of(Player).Belongings!.Count(32777));
+        }
+    }
+
+    [Fact]
+    public async Task Astrub_tour_waits_for_the_party_to_reach_Astrub()
+    {
+        if (MapTests.Client is null) return;
+        _store.Save(Kept(_first) with { Place = new Place(1094, -18, -91, 30) });
+        _store.Save(Kept(_hero) with { Place = Here });
+        _store.Storage.Quests.Save(_hero, new QuestLog { Finished = { [5568] = 1 } });
+        using var client = await EnterWithHeroAsync();
+        await SettleAsync(client);
+        Assert.DoesNotContain(5569, _store.Storage.Quests.Of(_hero).Started.Keys);
+    }
+
     /// <summary>Who comes into the game has with it the heroes it had when it left, told as when they were taken along, and none that it had left.</summary>
     [Fact]
     public async Task The_heroes_one_had_are_there_on_coming_back()
