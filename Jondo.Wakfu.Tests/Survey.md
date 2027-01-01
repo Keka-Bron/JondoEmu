@@ -94,3 +94,7 @@ For focused replays, set `JONDO_PLAY_STORIES` to a comma-separated list of quest
 ### Schnek Queen
 
 At Stasis 1–10, a two-character synthetic arena isolates the shield mechanic. Spell 6011 places glyph 1173. The first character ends a turn on it, transforms at the next turn start and casts 6007 at the nearest cell of the queen. The second character targets the same edge cell before and after the shield breaks. This checks damage immunity and removal without counting a dungeon clear.
+
+### Abraknelle
+
+The [dungeon 125](https://wakfuli.com/encyclopedia/dungeons/125) regression uses a synthetic arena at Stasis 1–10. It applies the effects of spell 6091 directly to zero, one or two characters, then resolves spell 6092. The ring hits targets one and two cells away and leaves the third cell untouched. Damage to the first character stays the same with a single mark and more than doubles with two. A separate directional test checks the shell's front, side and rear modifiers. These tests exercise effects independently of AI choices, AP costs and cooldowns.
