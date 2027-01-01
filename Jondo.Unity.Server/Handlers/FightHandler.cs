@@ -3141,9 +3141,11 @@ namespace Jondo.Unity.Server.Handlers
         /// Whether the fight is still one of his, for the work that waits on a clock. Whoever goes back to the
         /// character list in his own turn is no longer in the fight by his state, which is cleared so that he can come
         /// back to it, and the clock has to pass his turn all the same: the others were left waiting for good.
+        /// Whoever is in another fight by now has nothing to do with this one.
         /// </summary>
         private static bool StillHis(GameSession session, long characterId, FightInstance fight)
-            => session.CharacterId == characterId && ReferenceEquals(FightById(fight.FightId), fight) && IsParticipant(fight, characterId);
+            => (!session.State.IsInFight || session.State.FightId == fight.FightId) && session.CharacterId == characterId
+                && ReferenceEquals(FightById(fight.FightId), fight) && IsParticipant(fight, characterId);
 
         // Called under the fight turn, including when the placement clock readies the opener.
         private static async Task DeclareReadyAsync(FightInstance fight, long characterId)

@@ -139,10 +139,11 @@ public static partial class FightHandler
         => SessionRegistry.FindByCharacter(fighter.Id)
            ?? AttachedParticipant(fight, fighter);
 
+    /// <remarks>By the fight alone: when his player loses the connection he is no longer marked as in a fight, and his share is still his.</remarks>
     private static GameSession? AttachedParticipant(FightInstance fight, Fighter fighter)
         => _controlledCharacters.TryGetValue(fighter, out var participant)
            && participant.Session.CharacterId == fighter.Id
-           && participant.Session.State.IsInFight && participant.Session.State.FightId == fight.FightId
+           && participant.Session.State.FightId == fight.FightId
             ? participant.Session : null;
 
     /// <summary>
