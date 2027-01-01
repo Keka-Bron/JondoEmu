@@ -140,9 +140,17 @@ internal sealed partial class StoryPlayer : IDisposable
         await wire.WaitForAsync("ActorSpawnPhase");
         WakfuConnection me = server.Server.Parts.Population.Everybody().First(each => each.Character?.Id == id);
         var player = new StoryPlayer(book, server, wire, me, quest);
+        // Level reminders can finish during login, before the first survey ping.
+        foreach (var frame in wire.Heard.Where(frame => frame.Name == "QuestDone"))
+            player.RecordCompletion(new WireReader(frame.Body));
         await player.SettleAsync();
         await player.CommandAsync($".strength {Strong}");
         return player;
+    }
+
+    private void RecordCompletion(WireReader body)
+    {
+        if (body.Long() == _me.Character?.Id) _completions.Add(body.Int());
     }
 
     private async Task LeaveAsync()
@@ -302,7 +310,7 @@ internal sealed partial class StoryPlayer : IDisposable
                     if (_open > 0) _dialogs.Add(_open);
                     break;
                 case "QuestDone":
-                    if (body.Long() == _me.Character?.Id) _completions.Add(body.Int());
+                    RecordCompletion(body);
                     break;
             }
         }
