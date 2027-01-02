@@ -249,26 +249,28 @@ public sealed class GrowthTests
 
     /// <summary>
     /// Players' pictures of the islets of Bonta's Maritime Route: a precious stone on each rock and strawberries on the grass, that grow again by themselves.
-    /// The client draws thirty of those rocks in each of five worlds, and that grass in three of them.
+    /// The client draws thirty of those rocks in each of five worlds, and that grass in three of them; Brakmar has its own, with shoals beside it.
     /// </summary>
     [Fact]
     public async Task The_islets_of_the_maritime_routes_have_their_stones_and_their_strawberries()
     {
         if (MapTests.Client is not { } folder)
             return;
-        const int stones = 643, strawberry = 591, astrub = 527, amakna = 1134, sufokia = 1135, bonta = 1136, brakmar = 1137;
+        const int stones = 643, strawberry = 591, seaBoowolves = 616, astrub = 527, amakna = 1134, sufokia = 1135, bonta = 1136, brakmar = 1137;
         await using ResourceFields fields = FieldsOf(folder, new Population(), OreStands.In(new WakfuSettings().ContentFolder));
         GrowingResource[] Of(int world, int kind) => [.. fields.In(world).Where(each => each.Kind.Id == kind)];
         Assert.All(new[] { astrub, amakna, sufokia, bonta, brakmar }, world => Assert.Equal(30, Of(world, stones).Length));
-        Assert.All(new[] { amakna, sufokia, bonta }, world => Assert.InRange(Of(world, strawberry).Length, 30, 70));
-        Assert.All(new[] { astrub, brakmar }, world => Assert.Empty(Of(world, strawberry)));
+        Assert.All(new[] { amakna, sufokia, bonta, brakmar }, world => Assert.InRange(Of(world, strawberry).Length, 30, 70));
+        Assert.Empty(Of(astrub, strawberry));
+        Assert.All(new[] { (151, -28), (157, -24), (119, 57), (174, -44) }, cell => Assert.Contains(Of(brakmar, strawberry), each => (each.Place.X, each.Place.Y) == cell));
+        Assert.Equal(10, Of(brakmar, seaBoowolves).Length);
         Assert.All(new[] { (181, -49), (157, 175), (171, 97), (110, 222), (196, 165) }, cell => Assert.Contains(Of(bonta, strawberry), each => (each.Place.X, each.Place.Y) == cell));
         var maps = new WorldMaps(folder);
         GrowingResource[] all = [.. new[] { astrub, amakna, sufokia, bonta, brakmar }.SelectMany(world => Of(world, stones).Concat(Of(world, strawberry)))];
         Assert.All(all, each => Assert.True(maps.CanStand(each.Place) && maps.IsReached(each.Place), $"{each.Place}"));
 
         Assert.False(_rules.PlantsComeBack);
-        GrowingResource[] taken = [Of(bonta, strawberry)[0], Of(bonta, stones)[0]];
+        GrowingResource[] taken = [Of(bonta, strawberry)[0], Of(bonta, stones)[0], Of(brakmar, strawberry)[0], Of(brakmar, seaBoowolves)[0]];
         foreach (GrowingResource each in taken)
             await fields.LetGoAsync(each, taken: true);
         Assert.All(taken, each => Assert.Equal(Resource.Taken, each.Step));

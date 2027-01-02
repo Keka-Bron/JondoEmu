@@ -147,6 +147,19 @@
         [132, 111], [133, 110], [149, 126], [157, -73], [157, 172], [157, 175], [158, -72], [158, 170], [159, 174], [159, 180], [160, -76], [161, -75], [163, -75], [165, -75],
         [166, -68], [167, -74], [168, -73], [171, 92], [171, 97], [173, 108], [175, 94], [175, 106], [181, -49], [183, -47], [183, -45], [183, -15], [184, -49], [184, -46],
         [184, -14], [195, 202], [196, 165], [197, 200]
+      ] },
+    { "world": 1137, "resource": 591,
+      "why": "The grass of Brakmar's islets (54055 to 54060). Those of five islets, 16 plants, are where players' pictures of the official game show them. OURS: which cells of the other islets, one in forty as on the large islet of those pictures and one at least; and that they grow again by themselves, which is what players say.",
+      "cells": [
+        [76, 6], [78, 3], [78, 23], [83, 3], [86, 11], [87, 7], [91, 27], [94, 6], [94, 8], [95, 15], [98, -2], [98, 11], [99, -5], [99, -2],
+        [100, -2], [102, -2], [104, -7], [106, -3], [107, 0], [110, -17], [111, -10], [112, 0], [112, 10], [113, 9], [115, 62], [116, -11], [118, 12], [119, 57],
+        [120, -5], [122, 14], [123, -7], [138, 12], [140, 58], [148, -50], [149, -36], [150, -41], [151, -259], [151, -28], [151, -25], [152, -46], [153, -40], [153, -30],
+        [156, -22], [157, -271], [157, -39], [157, -24], [174, -44], [185, -140], [185, -136], [186, 67], [188, 45], [205, -246], [210, -251], [216, -21], [221, -26], [225, -3]
+      ] },
+    { "world": 1137, "resource": 616,
+      "why": "Shoals beside two islets of Brakmar's Maritime Route, where players' pictures of the official game show them, two with their name. The client neither marks nor draws them, and nothing tells of any on the other routes.",
+      "cells": [
+        [113, 70], [117, 71], [120, 69], [123, 55], [156, -18], [157, -19], [157, -32], [159, -35], [159, -20], [161, -23]
       ] }
   ]
 }
