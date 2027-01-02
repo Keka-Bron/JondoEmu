@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net6.0</TargetFramework>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+    <RootNamespace>DofusQoL.Client</RootNamespace>
+    <AssemblyName>DofusQoL.Client</AssemblyName>
+
+    <DofusClientDir Condition="'$(DofusClientDir)' == '' And '$(DOFUS_CLIENT_DIR)' != ''">$(DOFUS_CLIENT_DIR)</DofusClientDir>
+    <DofusClientDir Condition="'$(DofusClientDir)' == '' And Exists('C:\Program Files\JondoEmu\Cliente 3.6.10.11')">C:\Program Files\JondoEmu\Cliente 3.6.10.11</DofusClientDir>
+    <DofusClientDir Condition="'$(DofusClientDir)' == '' And Exists('$(MSBuildProjectDirectory)\..\..\..\Cliente 3.6.10.11')">$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)\..\..\..\Cliente 3.6.10.11'))</DofusClientDir>
+    <DofusClientDir Condition="'$(DofusClientDir)' == '' And Exists('$(MSBuildProjectDirectory)\..\..\..\Cliente 3.6.10.10')">$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)\..\..\..\Cliente 3.6.10.10'))</DofusClientDir>
+    <DofusClientDir Condition="'$(DofusClientDir)' == '' And Exists('C:\Program Files\JondoEmu\Dofus')">C:\Program Files\JondoEmu\Dofus</DofusClientDir>
+    <DofusClientDir Condition="'$(DofusClientDir)' == '' And Exists('C:\Program Files\JondoEmu\client')">C:\Program Files\JondoEmu\client</DofusClientDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="$(DofusClientDir)\MelonLoader\net6\*.dll">
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="$(DofusClientDir)\MelonLoader\Il2CppAssemblies\*.dll">
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Localization\*.json" />
+  </ItemGroup>
+
+  <Target Name="GuardarMod" AfterTargets="Build">
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(MSBuildProjectDirectory)" OverwriteReadOnlyFiles="true" />
+  </Target>
+
+  <Target Name="DesplegarMod" AfterTargets="Build"
+          Condition="'$(SkipModDeploy)' != 'true' And Exists('$(DofusClientDir)\Mods')">
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(DofusClientDir)\Mods"
+          OverwriteReadOnlyFiles="true" />
+    <Message Text="[Deploy] DofusQoL.Client.dll em $(DofusClientDir)\Mods." Importance="high" />
+  </Target>
+</Project>
