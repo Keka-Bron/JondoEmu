@@ -576,7 +576,7 @@ namespace Jondo.Unity.Server.Network
         /// <summary>
         /// Achievements granted by id, {"ids": [..]}: earned as the game earns them (saved, the
         /// client told, the map shown), so a quest line that asks for achievement points («Oa»)
-        /// can be played without earning a thousand of them first. Ids already held are skipped.
+        /// can be played without earning a thousand of them first. Ids he already holds himself are skipped.
         /// </summary>
         private static Respuesta TestAchievement(string cuerpo)
         {
@@ -597,9 +597,9 @@ namespace Jondo.Unity.Server.Network
 
             var unknown = ids.Where(id => Achievements.Book.Of(id) == null).ToList();
             if (unknown.Count > 0) return Mal(404, "achievements " + string.Join(",", unknown));
-            var granted = ids.Distinct().Where(id => !log.Has(id)).ToList();
+            var granted = ids.Distinct().Where(id => !log.HasHimself(id)).ToList();
             // Into the live log first: the announcement only notes who earned what is already there.
-            foreach (int id in granted) log.Restore(id, claimed: false);
+            foreach (int id in granted) log.Grant(id);
             var lines = RunInSession(session, _ => AchievementStateService.Live.AnnounceAsync(session, session, granted));
             return Bien(new { granted, points = log.Points, lines = lines.Where(l => l.Contains("[Achievements]")).ToList() });
         }

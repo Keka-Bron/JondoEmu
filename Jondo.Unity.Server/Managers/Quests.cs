@@ -221,7 +221,7 @@ namespace Jondo.Unity.Server.Managers
                 op => OsatopiaSeason.Enabled && op == "SC" ? 5 :
                       OsatopiaSeason.Enabled && op == "ST" ? 7 :
                       Almanax.Scalar(op) ?? facts.Scalar(op),
-                achievement => SessionContext.State.Achievements?.Has(achievement) ?? false,
+                achievement => SessionContext.State.Achievements?.HasHimself(achievement) ?? false,
                 (op, key, flag) => facts.Count(op, key, flag));
 
             int rows = 0;

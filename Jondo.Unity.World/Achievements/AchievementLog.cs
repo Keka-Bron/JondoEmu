@@ -128,7 +128,7 @@ namespace Jondo.Unity.World.Achievements
         {
             var objective = _book.ObjectiveOf(objectiveId);
             if (objective == null) return Answer.Unknown;
-            if (Has(objective.AchievementId)) return Answer.True;
+            if (HasHimself(objective.AchievementId)) return Answer.True;
 
             var facts = Facts();
             if (objective.Link != null) return StateOf(objective.Link, facts);
@@ -223,6 +223,9 @@ namespace Jondo.Unity.World.Achievements
 
         /// <summary>Not earned yet, or earned by another character of the account only.</summary>
         private bool Earnable(int achievementId) => !_earned.Contains(achievementId) || ByAnother(achievementId);
+
+        /// <summary>Earned by the owner whatever its objectives say, his reward still to take: for the test route.</summary>
+        public void Grant(int achievementId) => Earn(achievementId);
 
         /// <summary>Earned by the owner: another character's becomes his own, his reward still to take.</summary>
         private void Earn(int achievementId)

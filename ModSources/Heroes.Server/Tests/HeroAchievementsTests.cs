@@ -101,6 +101,8 @@ namespace Jondo.Unity.Tests.World
         public async Task The_silver_egg_is_taken_by_every_hero_who_has_earned_the_four_of_Astrub()
         {
             if (!File.Exists(Paths.AchievementsJson)) return;
+            // Another of the account has it already: that makes none of its objectives theirs.
+            Character("Primero", OfAstrub.Append(Silver).ToArray());
             long master = Character("Maestro", OfAstrub), ready = Character("Listo", OfAstrub), behind = Character("Detras", OfAstrub[..3]);
             await Playing(master, async pipe =>
             {
@@ -154,6 +156,8 @@ namespace Jondo.Unity.Tests.World
                 Assert.True(pipe.Session.State.Achievements!.Has(OfAstrub[0]));
                 var facts = new PlayerCriteria.Facts(pipe.Session.State, null, null, CouncilRoom, _ => 0);
                 Assert.Equal(Answer.False, Criterion.Evaluate("OA=" + OfAstrub[0], one => PlayerCriteria.Resolve(one, facts)));
+                // Nor for the quests that ask for one («Loud Aure Quiet», 2051, for the silver Dofus's).
+                Assert.False(Jondo.Unity.World.Quests.QuestCriterion.Judge("OA=" + OfAstrub[0], QuestEngine.Log!).Met);
                 return Task.CompletedTask;
             });
         }
