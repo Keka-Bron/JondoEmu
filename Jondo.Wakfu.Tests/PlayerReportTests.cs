@@ -71,7 +71,7 @@ public sealed class PlayerReportTests : IAsyncLifetime
 
     /// <summary>
     /// The client does not say which way the people look. By our rule it is where there is room in front of them, east when there is as much: cells to stand on in
-    /// a strip three wide and five deep, until a wall.
+    /// a strip three wide and five deep, until a wall. Only the sides from which the client can draw them count: nobody would see them from another.
     /// </summary>
     [Fact]
     public void Nobody_looks_at_a_wall_with_room_on_another_side()
@@ -105,10 +105,13 @@ public sealed class PlayerReportTests : IAsyncLifetime
             return room;
         }
 
-        Npc[] people = [.. NpcContent.Load(new WakfuSettings().ContentFolder).Npcs];
+        string content = new WakfuSettings().ContentFolder;
+        Npc[] people = [.. NpcContent.Load(content).Npcs];
         Assert.True(people.Length > 400);
+        var drawn = DrawnSides.Load(content);
+        IEnumerable<int> WaysOf(Npc npc) => new[] { 1, 3, 5, 7 }.Where(way => drawn.GetValueOrDefault(npc.Kind) is not { Length: > 0 } sides || sides.Contains((char)('0' + way)));
         Assert.DoesNotContain(people, npc => npc.Direction % 2 == 1 && !onPurpose.Contains((npc.World, npc.X, npc.Y))
-            && RoomTo(npc, npc.Direction) <= 2 && new[] { 1, 3, 5, 7 }.Max(way => RoomTo(npc, way)) >= 7);
+            && RoomTo(npc, npc.Direction) <= 2 && WaysOf(npc).Max(way => RoomTo(npc, way)) >= 7);
     }
 
     [Fact]
