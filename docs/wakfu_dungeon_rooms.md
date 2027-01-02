@@ -10,7 +10,7 @@ The cells of each side: **117 known**, 208 still drawn by us.
 To tell one: who is there, how many of each, and a picture of the placement of the fight in the tactical view, without names or chat. It goes in
 `content/wakfu/rooms.json`, which explains itself. This page is written by a tool from the content (`DungeonRoomsPageTests`), never by hand.
 
-<!-- content 759eb3bcdd1f4c50 -->
+<!-- content 230f475f29e90d71 -->
 
 | Dungeon | Level | Room | Who is there | The group comes from | The cells come from |
 |---|---|---|---|---|---|
@@ -33,8 +33,8 @@ To tell one: who is there, how many of each, and a picture of the placement of t
 | Neo Hoola Hoopiwi | 21 | 1 of 3 | Blue Piwi, Green Piwi, Red Piwi, Purple Piwi, Pink Piwi | players, of the old one | **drawn by us** |
 | Neo Hoola Hoopiwi | 21 | 2 of 3 | 2 × Pink Piwi, Red Piwi, Blue Piwi, Purple Piwi, Green Piwi | players, of the old one | **drawn by us** |
 | Neo Hoola Hoopiwi | 21 | 3 of 3, boss | **Neo Royal Piwi**, 2 × Pink Piwi, Red Piwi, Blue Piwi, Purple Piwi, Green Piwi | players, of the old one | **drawn by us** |
-| The Raised Vault | 21 | 1 of 3 | 2 × Skeleton Rat, 3 × Skeletal Gobball, Skeleton Guard | players | pictures of the game |
-| The Raised Vault | 21 | 2 of 3 | 2 × Skeleton Rat, 2 × Skeletal Gobball, 2 × Skeleton Guard | players | pictures, a few cells off |
+| The Raised Vault | 21 | 1 of 3 | 2 × Skeleton Rat, 2 × Skeletal Gobball, Skeleton Guard | players | pictures of the game |
+| The Raised Vault | 21 | 2 of 3 | 2 × Skeleton Rat, 2 × Skeletal Gobball, 2 × Skeleton Guard | players | pictures of the game |
 | The Raised Vault | 21 | 3 of 3, boss | **Morfor**, 2 × Skeleton Rat, 2 × Skeletal Gobball, Skeleton Guard | players | pictures of the game |
 | Treechnee Dungeon | 21 | 1 of 3 | Treechorn, Treechnid, 2 × Arachnee, Arachnee Embroiderer | players | pictures of the game |
 | Treechnee Dungeon | 21 | 2 of 3 | 2 × Treechorn, 2 × Treechnid, Arachnee, Arachnee Embroiderer | players | pictures of the game |

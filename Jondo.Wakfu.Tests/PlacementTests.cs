@@ -115,12 +115,13 @@ public sealed class PlacementTests
                 new Challenger(-1 - i, ActorKind.Monster, breed, 25, placement.Start) { Health = 100 })];
             var fight = new Fight(1, field, players, monsters, new HandClock(),
                 _ => Task.CompletedTask, placement: placement);
-            Assert.Equal(12, fight.Fighters.Select(f => f.Cell).Distinct().Count());
+            Assert.Equal(players.Length + area.Monsters.Count, fight.Fighters.Select(f => f.Cell).Distinct().Count());
             Assert.All(fight.Fighters, f => Assert.Contains((f.Cell.X, f.Cell.Y),
                 f.Team == 0 ? placement.Players : placement.Monsters));
             Assert.All(placement.Players.Concat(placement.Monsters), pos =>
                 Assert.NotNull(field.At(pos.X, pos.Y)));
-            Assert.All(field.All, c => Assert.Equal(placement.Room, plan.RoomOf(new Place(901, c.X, c.Y, c.Altitude))));
+            Assert.All(field.All.Where(cell => !field.IsApart(cell)), c => Assert.Equal(placement.Room, plan.RoomOf(new Place(901, c.X, c.Y, c.Altitude))));
+            Assert.InRange(field.All.Count(field.IsApart), 0, 1);        // one of the edge of the last room, on top of a stone
         }
     }
 
@@ -149,6 +150,38 @@ public sealed class PlacementTests
                 corner => Assert.Equal(FightGround.Outside, Told((ground.X + corner.Item1, ground.Y + corner.Item2))));
             Assert.Equal(arena.Count, ground.Cells.Count(cell => cell != FightGround.Outside));
             Assert.All(arena.All, cell => Assert.Equal(arena.IsEdge(cell), (Told((cell.X, cell.Y)) & FightGround.Edge) != 0));
+        }
+    }
+
+    /// <summary>
+    /// The three rooms of the Raised Vault, each read from two pictures of the game: how many cells, how many of its edge (the glyph that takes Putrefaction away, with five
+    /// cells inside the last room), where each side starts, and Morfor in the same cell whoever is with it.
+    /// </summary>
+    [Fact]
+    public void The_Raised_Vault_is_fought_on_the_ground_of_the_game()
+    {
+        if (MapTests.Client is not { } folder) return;
+        const int morfor = 3216;
+        var rooms = Load(folder).AreasOf(901).OrderBy(area => area.Placement!.Room).ToArray();
+        var dungeons = Load(folder);
+        (int, int, int, int)[] told = [(114, 31, 8, 6), (113, 27, 8, 7), (130, 34, 7, 7)];
+        foreach (var (area, those) in rooms.Zip(told))
+        {
+            Arena arena = dungeons.FieldOf(area)!;
+            Assert.NotNull(arena.Share(area.Placement!));
+            Assert.Equal(those, (arena.Count, arena.All.Count(arena.IsEdge), arena.All.Count(cell => arena.SideOf(cell) == 0), arena.All.Count(cell => arena.SideOf(cell) == 1)));
+        }
+
+        Arena last = dungeons.FieldOf(rooms[2])!;
+        Assert.All(new[] { (-43, -33), (-45, -32), (-45, -28), (-44, -28), (-43, -27) }, cell => Assert.True(last.IsEdge(last.At(cell.Item1, cell.Item2)!.Value)));
+        for (int seed = 0; seed < 20; seed++)
+        {
+            Placement placement = rooms[2].Placement!;
+            var fight = new Fight(1, dungeons.FieldOf(rooms[2])!, [new Challenger(1, ActorKind.Player, 1, 25, placement.Start) { Health = 100 }],
+                [.. rooms[2].Monsters.Select((breed, i) => new Challenger(-1 - i, ActorKind.Monster, breed, 25, placement.Start) { Health = 100 })], new HandClock(),
+                _ => Task.CompletedTask, placement: placement);
+            Cell its = fight.Fighters.Single(each => each.Who.Breed == morfor).Cell;
+            Assert.Equal((-48, -30), (its.X, its.Y));
         }
     }
 
@@ -378,7 +411,7 @@ public sealed class PlacementTests
     [InlineData(1087, 5, 6, 6)]
     [InlineData(1091, 5, 6, 7)]
     [InlineData(311, 5, 6, 7)]
-    [InlineData(901, 6, 6, 6)]
+    [InlineData(901, 5, 6, 6)]
     public void Early_dungeon_companies_fit_their_authored_starts(long world, int first, int second, int last)
     {
         if (MapTests.Client is not { } folder) return;

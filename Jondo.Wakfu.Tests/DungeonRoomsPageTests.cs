@@ -18,12 +18,15 @@ public sealed class DungeonRoomsPageTests
     private const string Told = "rooms.json", Groups = "dungeons.json", Cells = "placements.json";
     private static readonly JsonDocumentOptions Loose = new() { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true };
 
-    /// <summary>From where the tests run up to the root of the repository; from where they were written, when they are built somewhere else.</summary>
+    /// <summary>
+    /// From where the tests run up to the root of the repository; from where they were written, when they are built somewhere else. The root has docs/ beside the content:
+    /// a folder above the build with only a copy of the content, or a link to it, is not the repository.
+    /// </summary>
     private static string PageOf([System.Runtime.CompilerServices.CallerFilePath] string written = "")
     {
         foreach (string from in new[] { AppContext.BaseDirectory, Path.GetDirectoryName(written) ?? "" })
             for (DirectoryInfo? at = from.Length == 0 ? null : new(from); at is not null; at = at.Parent)
-                if (File.Exists(Path.Combine(at.FullName, "content", "wakfu", Told)))
+                if (File.Exists(Path.Combine(at.FullName, "content", "wakfu", Told)) && Directory.Exists(Path.Combine(at.FullName, "docs")))
                     return Path.Combine(at.FullName, "docs", "wakfu_dungeon_rooms.md");
         throw new DirectoryNotFoundException("the root of the repository is not above the tests");
     }
