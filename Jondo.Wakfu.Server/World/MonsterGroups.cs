@@ -242,19 +242,21 @@ public sealed class MonsterGroups : IAsyncDisposable
             return _groups.FirstOrDefault(group => group is { BodiesOf: null, Area: { Boss: not 0, Dungeon: > 0, Passing: false } } && group.Middle.IsWith(place));
     }
 
-    /// <summary>Somebody comes to a group in the place of one of its own; null when it cannot be, as in a fight.</summary>
+    /// <summary>Somebody comes to a group in the place of one of its own, or as one more at the side of the last of them; null when it cannot be, as in a fight.</summary>
     internal async Task<MonsterGroup?> ReplaceAsync(MonsterGroup group, int which, int kind, Guest guest)
     {
         List<(WakfuConnection, IToClient)> news = [];
         MonsterGroup now;
         lock (_gate)
         {
-            if (group.Fighting || which < 0 || which >= group.Monsters.Count || _kinds.GetValueOrDefault(kind) is not { } comes || !_groups.Contains(group))
+            if (group.Fighting || which < InterventionStone.OneMore || which >= group.Monsters.Count || _kinds.GetValueOrDefault(kind) is not { } comes || !_groups.Contains(group))
                 return null;
-            WorldMonster goes = group.Monsters[which];
+            bool more = which == InterventionStone.OneMore;
+            WorldMonster goes = group.Monsters[more ? ^1 : which];
+            Place stands = more ? Beside(goes.Place, [.. group.Monsters.Select(each => (each.Place.X, each.Place.Y))], IsFor, apart: 0) ?? goes.Place : goes.Place;
             int highest = Math.Max(comes.MinLevel, group.Area.MaxLevel > 0 ? Math.Min(comes.MaxLevel, group.Area.MaxLevel) : comes.MaxLevel);
-            var own = new WorldMonster(--_lastId, comes, _dice.Next(comes.MinLevel, highest + 1), goes.Home) { Direction = goes.Direction, Place = goes.Place };
-            now = new MonsterGroup(--_lastId, group.Area, [.. group.Monsters.Select((monster, at) => at == which ? own : monster)]) { Guests = [.. group.Guests, guest], Ordeal = group.Ordeal };
+            var own = new WorldMonster(--_lastId, comes, _dice.Next(comes.MinLevel, highest + 1), more ? stands : goes.Home) { Direction = goes.Direction, Place = stands };
+            now = new MonsterGroup(--_lastId, group.Area, more ? [.. group.Monsters, own] : [.. group.Monsters.Select((monster, at) => at == which ? own : monster)]) { Guests = [.. group.Guests, guest], Ordeal = group.Ordeal };
             Change(group, now, news);
         }
 

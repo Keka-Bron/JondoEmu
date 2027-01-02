@@ -2,9 +2,11 @@
   // The stones that add one boss more to the fight of a dungeon. From the client: where each stone is, what it asks for (stasis 2 or more, in the competitive mode), its key,
   // which dungeon each scene is of (by its prizes, all of them in the table of that boss), what each scene shows and how many levels a stone has.
   // From a player of the game: whoever has come stays when the fight is lost, with the stone as it was, until the dungeon is begun anew; so a key is never lost in vain and never
-  // comes back. And the one that goes is any of the group, by chance he believes, but never a boss.
+  // comes back. And the one that goes is any of the group, by chance he believes, but never a boss. Another player: nobody goes while the group is not full, which is
+  // eight with the boss; then the one that comes is one more.
   // These are OURS, until somebody tells how it is in the game: which of the group goes, and where the one that comes stands in the fight. It stands where the one that goes would
   // have been; its own cell, when it is known, is the "I" of that room in rooms.json. The other is changed here:
+  "full": 8,                 // from how many on, the boss with them, one goes for the one that comes; in the stones with a "givesWay" of their own, which the scene names, one always goes
   "givesWay": "last",        // who of the group goes for the one that comes: "first", "second" or "last", the boss never; where the scene of the client names one, the stone says it
   // "givesWay": who goes, by the scene. "tells": whom the scene asks for when the stone is used. "state": that of the boss, which goes up with each key where there are more levels
   // than one. "prizes": those of each level, with their other rarities; no prize falls before its level, nor in the dungeon of another stone of the same boss.

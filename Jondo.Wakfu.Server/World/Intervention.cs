@@ -10,6 +10,9 @@ public sealed record InterventionStone(long World, long Element, int Boss, int S
 {
     public const string First = "first", Second = "second", Last = "last", Guest = "guest";
 
+    /// <summary>Nobody of the group goes: the one that comes is one more.</summary>
+    public const int OneMore = -1;
+
     /// <summary>The state of the boss that goes up with each level; 0 when there is one level alone.</summary>
     public int State { get; init; }
 
@@ -36,11 +39,19 @@ public sealed record Interventions(IReadOnlyList<InterventionStone> Stones)
     public static Interventions Load(string? content) => content is not null && Path.Combine(content, "interventions.json") is var file && File.Exists(file)
         ? JsonSerializer.Deserialize<Interventions>(File.ReadAllText(file), Format) ?? new([]) : new([]);
 
-    /// <summary>Which of a group goes: never its boss, nor somebody that another stone has brought; -1 when there is nobody.</summary>
+    /// <summary>How many make a full group, the boss with them: whoever comes to one that is not full is added to it, and to a full one comes in the place of another. A player tells it.</summary>
+    public int Full { get; init; } = 8;
+
+    /// <summary>
+    /// Which of a group goes: never its boss, nor somebody that another stone has brought. Nobody does while the group is not full, unless the scene of the client
+    /// names one of it: then the group of the game is a full one, and ours is smaller only because nobody has told who is in it.
+    /// </summary>
     internal int WhoGoes(InterventionStone stone, MonsterGroup group)
     {
+        if (stone.GivesWay is null && group.Monsters.Count < Full)
+            return InterventionStone.OneMore;
         int[] may = [.. Enumerable.Range(0, group.Monsters.Count).Where(at => group.Monsters[at].Kind.Id != group.Area.Boss && group.Guests.All(guest => guest.Kind != group.Monsters[at].Kind.Id))];
-        return may.Length == 0 ? -1 : (stone.GivesWay ?? GivesWay) switch
+        return may.Length == 0 ? InterventionStone.OneMore : (stone.GivesWay ?? GivesWay) switch
         {
             InterventionStone.First => may[0],
             InterventionStone.Second => may[Math.Min(1, may.Length - 1)],

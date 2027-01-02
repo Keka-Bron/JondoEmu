@@ -86,7 +86,7 @@ public sealed class InterventionHandler(Scenery scenery, Population population, 
 
         try
         {
-            if (population.Monsters?.OfBoss(place) is not { Fighting: false } group || (!IsIn(stone, group) && _all.WhoGoes(stone, group) < 0)
+            if (population.Monsters?.OfBoss(place) is not { Fighting: false } group
                 || !await items.TakeAsync(client, uses.Item, Math.Max(1, uses.Quantity)))
                 return true;
             await BringAsync(client, place, stone, group);

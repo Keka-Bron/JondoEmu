@@ -81,7 +81,7 @@ public sealed class InterventionTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task For_a_key_the_last_of_the_group_gives_its_place_to_Anathar()
+    public async Task For_a_key_Anathar_comes_to_a_group_that_is_not_full_as_one_more()
     {
         if (MapTests.Client is null)
             return;
@@ -106,8 +106,9 @@ public sealed class InterventionTests : IAsyncLifetime
         await ActAsync(stone);
         Assert.Empty(await MomentAsync(client, scene, use));
         Assert.Equal((1, false), (Me.Belongings.Count(key), StateOf(stone).Usable));
-        Assert.Equal([.. before[..^1], Anathar], Kinds());                // the boss is the first
-        Assert.Equal(was.Monsters[^1].Place, Group.Monsters[^1].Place);
+        Assert.Equal([.. before, Anathar], Kinds());                      // the boss is the first
+        Assert.Equal(was.Monsters.Select(each => each.Place), Group.Monsters.SkipLast(1).Select(each => each.Place));
+        Assert.DoesNotContain(Group.Monsters[^1].Place, was.Monsters.Select(each => each.Place));
         await ActAsync(stone);                                            // it has one level alone
         Assert.Equal(1, Me.Belongings.Count(key));
 
@@ -117,7 +118,7 @@ public sealed class InterventionTests : IAsyncLifetime
         await ActAsync(stone);
         await Monsters.FreeAsync(with);
         Assert.Same(with, Group);
-        Assert.Equal([.. before[..^1], Anathar], Kinds());
+        Assert.Equal([.. before, Anathar], Kinds());
         await ActAsync(stone);
         Assert.Equal((1, false), (Me.Belongings.Count(key), StateOf(stone).Usable));
         Assert.True(Monsters.Take(with));
@@ -144,7 +145,7 @@ public sealed class InterventionTests : IAsyncLifetime
         {
             await ActAsync(stone);
             Assert.Equal(level, Assert.Single(await MomentAsync(client, scene, use)));
-            Assert.Equal([.. before[..^1], Harebourg], Kinds());
+            Assert.Equal([.. before, Harebourg], Kinds());
             FightSpell own = Assert.Single(Challengers.From(folder).Of(Group, Me.Run).Single(each => each.Breed == Harebourg).Passives, each => each.Id == -state);
             Assert.Equal(level, own.Level);
             // 27553 is a prize of the first level, 27551 of the second, 27554 of the third; 27433 is of the other factory, and 27558 is no prize of any.
@@ -261,15 +262,19 @@ public sealed class InterventionTests : IAsyncLifetime
     }
 
     [Theory]
-    [InlineData(null, 3)]
-    [InlineData(InterventionStone.First, 1)]
-    [InlineData(InterventionStone.Second, 2)]
-    public void The_boss_never_gives_its_place(string? who, int goes)
+    [InlineData(null, 8, 7)]
+    [InlineData(null, 7, InterventionStone.OneMore)]       // it is not full: one more
+    [InlineData(null, 4, InterventionStone.OneMore)]
+    [InlineData(InterventionStone.First, 8, 1)]
+    [InlineData(InterventionStone.Second, 8, 2)]
+    [InlineData(InterventionStone.Second, 4, 2)]           // the scene of the client names one: the group of the game is a full one
+    public void The_boss_never_gives_its_place_and_nobody_does_while_there_is_room(string? who, int size, int goes)
     {
         var stone = new InterventionStone(1, 1, 9, 1, 1, 1, [[1]]) { GivesWay = who };
-        var area = new MonsterArea(1, 0, 0, 1, 1, [7, 5, 5, 6]) { Boss = 7 };
+        int[] kinds = [7, .. Enumerable.Repeat(5, size - 2), 6];
+        var area = new MonsterArea(1, 0, 0, 1, 1, kinds) { Boss = 7 };
         WorldMonster Of(int kind, int at) => new(-1 - at, new Monster(kind, 1, 1, 1), 1, default);
-        var group = new MonsterGroup(-9, area, [.. new[] { 7, 5, 5, 6 }.Select(Of)]);
+        var group = new MonsterGroup(-9, area, [.. kinds.Select(Of)]);
         Assert.Equal(goes, new Interventions([stone]).WhoGoes(stone, group));
         Assert.Equal(-1, new Interventions([stone]).WhoGoes(stone, new MonsterGroup(-9, area, [Of(7, 0)])));
     }
