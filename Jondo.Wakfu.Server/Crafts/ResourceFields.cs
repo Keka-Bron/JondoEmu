@@ -84,7 +84,7 @@ public sealed class GrowingResource(Resource kind, Place place, int step)
         (isNew || ComesBack) && Scenery.IsAround(seer, Place) ? [Growth, new ResourceAppears(Sheet)] : [Growth];
 }
 
-/// <summary>Stands of ore of a world that the client draws without a mark in the ground, or spots whose mark fits several, and what we put in them.</summary>
+/// <summary>Stands of ore of a world that the client draws without a mark in the ground, or spots whose mark fits several, and what we put in them; also the crops of the islets, which grow again like an ore.</summary>
 public sealed record OreStands(long World, int Resource, IReadOnlyList<IReadOnlyList<int>> Cells)
 {
     private sealed record Stored(IReadOnlyList<OreStands>? Ores);
@@ -615,7 +615,7 @@ public sealed class ResourceFields : IAsyncDisposable
         foreach (OreStands stands in Unmarked.Where(each => each.World == world))
             foreach (IReadOnlyList<int> at in stands.Cells)
                 if (_all.TryGetValue(stands.Resource, out Resource? kind) && SpotAt(world, at[0], at[1]) is { } cell && kept.Add((cell.X, cell.Y)))
-                    field[(cell.X, cell.Y)] = Grown(kind, cell, luck);
+                    field[(cell.X, cell.Y)] = Grown(kind, cell, luck, comesBack: true);
     }
 
     /// <summary>A cell where there may be an ore or a shoal: one gets to it, or it is of the water and a line reaches it from a shore.</summary>
@@ -659,10 +659,10 @@ public sealed class ResourceFields : IAsyncDisposable
     }
 
     /// <summary>One that has been growing there by itself for some time.</summary>
-    private GrowingResource Grown(Resource kind, Place cell, Random luck)
+    private GrowingResource Grown(Resource kind, Place cell, Random luck, bool comesBack = false)
     {
         int[] steps = [.. kind.Steps.Keys.Where(step => step != Resource.Taken && step != kind.RareStep).DefaultIfEmpty(1)];
-        return new GrowingResource(kind, cell, steps[luck.Next(steps.Length)]) { GrowsAt = _clock.GetUtcNow() + Growing * luck.NextDouble(), Wild = GrowingResource.IsOfTheLand(kind.Kind) };
+        return new GrowingResource(kind, cell, steps[luck.Next(steps.Length)]) { GrowsAt = _clock.GetUtcNow() + Growing * luck.NextDouble(), Wild = !comesBack && GrowingResource.IsOfTheLand(kind.Kind) };
     }
 
     private List<GrowingResource> Plant(Dictionary<(int, int), GrowingResource> field, HashSet<(int, int)> kept, Place[] ground, Random luck, Resource kind, int count)
