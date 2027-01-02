@@ -160,7 +160,7 @@ public sealed record Challenger(long Id, int Kind, int Breed, int Level, World.P
 public static class FightProperty
 {
     public const int SkipsTurn = 1, Rooted = 3, KeepsMovement = 4, Stabilized = 11, CannotBeMoved = 56, UsesSummonerMastery = 81,
-        DoesNotMove = 88, CannotTeleport = 57, CannotBeTurned = 51, CannotTurnItself = 112, CannotCast = 95, CannotBeCarried = 70, CannotBeRaised = 66, CannotUseGates = 105, CannotComeNearer = 71;
+        DoesNotMove = 88, CannotTeleport = 57, CannotBeTurned = 51, CannotTurnItself = 112, CannotCast = 95, CannotBeCarried = 70, CannotBeRaised = 66, Invulnerable = 75, CannotUseGates = 105, CannotComeNearer = 71;
 
     /// <summary>What heals it hurts it (UNDEAD of the client).</summary>
     public const int Undead = 20;
@@ -556,7 +556,7 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
     public int Hurt(int amount, bool throughArmor = false)
     {
         // The Kelba carriers leave only when their escorts fall or they escape.
-        if (!Alive || amount <= 0 || CarriesConvoyCrate)
+        if (!Alive || amount <= 0 || CarriesConvoyCrate || Has(FightProperty.Invulnerable))
             return 0;
         int least = Lasting.Where(each => each.Effect.Action == EffectAction.LeastHealth).Select(each => each.Value).DefaultIfEmpty(0).Max();
         int stopped = throughArmor ? 0 : Math.Min(amount, Armor), taken = Math.Min(amount - stopped, Math.Max(0, Health - least));

@@ -102,6 +102,11 @@ public static class MonsterMind
             PlayBall(fight, self, ball);
             return;
         }
+        if (self.Who is { Kind: ActorKind.Monster, Breed: Fight.Witch })
+        {
+            fight.PlayWitch(self);
+            return;
+        }
         // The vault glob has three vulnerable turns. Its own spell criterion
         // checks the shell's counter, so no separate AI timer is needed.
         if (self.Who is { Kind: ActorKind.Monster, Breed: 3170 }

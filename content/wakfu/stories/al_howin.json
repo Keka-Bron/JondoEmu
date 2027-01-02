@@ -1,0 +1,45 @@
+{
+  "about": "Al Howin, from 16 October to 3 November: the pumpkwinned villagers, the witch and the Yokai. From the client: the dates, the talks and when each is offered, the cauldron of the cemetery with what it asks for and the state it gives, the door that only opens to who has it, what each monster leaves, what the witch says to who steps into her room (scenario 1455; its zone is the three cells before the gate, 16626, and one comes in beside it as well, so she sees the whole width) and how she is beaten, by her four effigies (Fight.Witch.cs). Ours: how many turns there are for that, and that the way out at the back of the lair is there once she has been beaten; where the villagers, the monsters and the witch are, and how many; and that the two stories come by themselves, for the client has nobody who gives them and its own words send one to the villagers and to Katrina.",
+  "calls": [631, 4289],
+  "npcs": [
+    {"name": "Pumpkwinned Villager, by the cemetery", "kind": 2073, "world": 527, "x": 58, "y": 66, "altitude": 0, "direction": 1, "dialog": 1897, "when": "IsAfter(16,10,2026,10,0,0) and IsBefore(3,11,2026,10,0,0)"},
+    {"name": "Pumpkwinned Villager, in the town", "kind": 2073, "world": 527, "x": 4, "y": 10, "altitude": 0, "direction": 1, "dialog": 1897, "when": "IsAfter(16,10,2026,10,0,0) and IsBefore(3,11,2026,10,0,0)"},
+    {"name": "Witch, in her lair", "kind": 2096, "world": 443, "x": -28, "y": 0, "altitude": 0, "direction": 1, "dialog": 0, "acts": {"660": {"fight": 2096, "won": {"goals": [1376], "notes": {"witchSeen": 0}}}}}
+  ],
+  "replies": {
+    "4030": 0,
+    "10798": 0,
+    "10807": 0
+  },
+  "starts": {
+    "10797": 4290
+  },
+  "ends": {
+    "4030": 1373
+  },
+  "deeds": {
+    "10798": {"takes": {"26349": 5}, "goals": [8917], "shareHandIn": true}
+  },
+  "snares": [
+    {"world": 443, "x": -24, "y": 0, "reach": 3, "alongPath": true, "when": "GetAchievementVariable(\"witchSeen\") != 1", "deed": {"notes": {"witchSeen": 1}, "scene": [1455, 11248], "cast": [2096, -1]}}
+  ],
+  "drops": {
+    "10375": "IsAchievementRunning(632) and not IsAchievementObjectiveComplete(1376)"
+  },
+  "reveals": [
+    {"element": 20180, "when": "IsAfter(16,10,2026,10,0,0) and IsBefore(3,11,2026,10,0,0)"},
+    {"element": 24700, "when": "IsAchievementObjectiveComplete(1376) or IsAchievementComplete(632)"}
+  ],
+  "goals": {
+    "1373": {},
+    "1450": {"act": [47]},
+    "1448": {"world": 443},
+    "1376": {},
+    "8917": {}
+  },
+  "areas": [
+    {"name": "Al Howin Gobballs, in the open fields north-west of the town", "world": 527, "x": -44, "y": -84, "radius": 12, "groups": 4, "smallest": 1, "biggest": 4, "maxLevel": 12, "during": "IsAfter(16,10,2026,10,0,0) and IsBefore(3,11,2026,10,0,0)", "monsters": [2048]},
+    {"name": "Al Howin Ghouls, by the cemetery", "world": 527, "x": 60, "y": 72, "radius": 10, "groups": 3, "smallest": 1, "biggest": 3, "maxLevel": 12, "during": "IsAfter(16,10,2026,10,0,0) and IsBefore(3,11,2026,10,0,0)", "monsters": [2754]},
+    {"name": "Yokai, around Katrina's camp", "world": 527, "x": -70, "y": -40, "radius": 12, "groups": 4, "smallest": 1, "biggest": 4, "maxLevel": 20, "during": "IsAfter(16,10,2026,10,0,0) and IsBefore(3,11,2026,10,0,0)", "monsters": [4851, 4852]}
+  ]
+}

@@ -86,7 +86,11 @@ public sealed class DeviceHandler(QuestHandler quests, ItemHandler items, Travel
         else if (travels.AtHand(client, asked.ElementId) is { Kind: ElementKind.Activable } element && ActionsOf(element) is { } actions && Works(client, element))
         {
             if (await UseAsync(client, element.Id, actions.FirstOrDefault(action => action.Id == ActionOf(element, asked.Action) && GroupsFor(client, action).Any()) ?? actions.FirstOrDefault(action => GroupsFor(client, action).Any())) is { } done)
+            {
                 await Did(client, element, done.Id);
+                await quests.ActedAsync(client, done.Id);
+            }
+
             await quests.UsedAsync(client, element.Id);
         }
     }

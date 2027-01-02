@@ -497,6 +497,9 @@ public sealed partial class QuestHandler(
         && (client.Run?.Stele?.Trials.Count ?? 0) >= how.Steles && (how.Guest.Count == 0 || fight.Guests?.Any(guest => how.Guest.Contains(guest.Kind)) == true) && (!how.AllAlive || fight.AllAlive)
         && (how.Minutes == 0 || fight.Lasted < TimeSpan.FromMinutes(how.Minutes)) && (how.Turns == 0 || fight.Rounds < how.Turns);
 
+    /// <summary>An action of the client has been done with something of the world.</summary>
+    public Task ActedAsync(WakfuConnection client, int action) => DoAsync(client, book => book.ByAct[action].Select(goal => (goal, 1)));
+
     public Task MergedAsync(WakfuConnection client, int item) => DoAsync(client, book => book.ByMerge[item].Select(goal => (goal, 1)));
 
     public Task EmotedAsync(WakfuConnection client, int emote) => DoAsync(client, book => book.ByEmote[emote].Select(goal => (goal, 1)));

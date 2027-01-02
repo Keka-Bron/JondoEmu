@@ -112,6 +112,11 @@ internal sealed partial class StoryPlayer : IDisposable
             await monsters.TurnFeastsAsync();
     }
 
+    /// <summary>What says the days of a quest: its own condition, or that of the one of the same feast which it comes after.</summary>
+    private static string DatesOf(StoryBook book, Quest quest, int depth = 3) => quest.When.Contains("IsAfter") || depth == 0 ? quest.When
+        : System.Text.RegularExpressions.Regex.Matches(quest.When, """IsAchievementComplete\((\d+)\)""").Select(each => book.Quests.Quests.GetValueOrDefault(int.Parse(each.Groups[1].Value)))
+            .OfType<Quest>().Where(before => before.Category == quest.Category && before.Id != quest.Id).Select(before => DatesOf(book, before, depth - 1)).FirstOrDefault(when => when.Contains("IsAfter")) ?? quest.When;
+
     /// <summary>Plays one quest with a character of its own.</summary>
     public static async Task<Played> PlayAsync(StoryBook book, StoryServer server, int quest)
     {
@@ -123,7 +128,7 @@ internal sealed partial class StoryPlayer : IDisposable
             int dated = quest;
             while (!book.Quests.Quests[dated].When.Contains("IsAfter", StringComparison.Ordinal) && QuestBook.Follows.TryGetValue(dated, out int earlier))
                 dated = earlier;
-            await TurnToItsDaysAsync(server, book.Quests.Quests[dated].When);
+            await TurnToItsDaysAsync(server, DatesOf(book, book.Quests.Quests[dated]));
             using StoryPlayer player = await EnterAsync(book, server, book.Quests.Quests[quest]);
             string failure = await player.PlayAsync();
             await player.LeaveAsync();
@@ -318,10 +323,12 @@ internal sealed partial class StoryPlayer : IDisposable
                     asks = true;
                     break;
                 case "SceneMoment":
-                    Assert.False(_inFight, "a scene begins before the client has closed its fight, and will never end");
                     body.Bool();
                     int moment = body.Int();
                     int scene = body.Int();
+                    if (_inFight && Fight.IsNotice(scene, moment))
+                        break;
+                    Assert.False(_inFight, "a scene begins before the client has closed its fight, and will never end");
                     bool mapped = _book.SceneEnds.TryGetValue((scene, moment), out int? end);
                     if (!mapped) end = moment;
                     if (end is { } signal)
@@ -1378,6 +1385,20 @@ internal sealed partial class StoryPlayer : IDisposable
                 await HuntAsync(null, area.World, $"level goal {goal.Id}");
             if (done())
                 return true;
+        }
+
+        foreach (int act in how.Act)
+        {
+            var found = _book.ActivableElements.FirstOrDefault(each => _book.Activables[StoryBook.NumberOf(each.Element)].Actions.Any(action => action.Id == act));
+            if (found.Element.Id == 0)
+                continue;
+            if (_book.Activables[StoryBook.NumberOf(found.Element)].Actions.First(action => action.Id == act) is { Item: not 0 } asks)
+                await ObtainAsync(asks.Item, Math.Max(1, asks.Quantity), depth);
+            await UseAsync(found.Element.Id, asked: act);
+            await SettleAsync();
+            if (done())
+                return true;
+            Try($"doing {act} with {found.Element.Id} did not do it");
         }
 
         foreach (int thing in how.Item.Take(2))

@@ -74,6 +74,9 @@ public sealed record GoalContent
     /// <summary>Using one of these things of the world.</summary>
     public IReadOnlyList<long> Use { get; init; } = [];
 
+    /// <summary>Having done one of these actions of the client with something of the world: for what can be used in more than one way.</summary>
+    public IReadOnlyList<int> Act { get; init; } = [];
+
     /// <summary>Using one of these items of the bags, as reading a book is.</summary>
     public IReadOnlyList<int> Item { get; init; } = [];
 

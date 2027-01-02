@@ -48,6 +48,7 @@ public sealed class QuestBook
         ByMerge = Look(goal => goal.Merge);
         ByGet = Look(goal => goal.Get);
         ByHold = Look(goal => goal.Hold.Keys);
+        ByAct = Look(goal => goal.Act);
         ByEmote = Look(goal => goal.Emote);
         ByDungeon = Look(goal => goal.Dungeon != 0 ? [goal.Dungeon] : []);
         ByQuest = Look(goal => goal.Quest != 0 ? [goal.Quest] : [.. goal.AnyQuest, .. goal.AllQuests]);
@@ -114,6 +115,7 @@ public sealed class QuestBook
     public ILookup<int, int> ByMerge { get; }
     public ILookup<int, int> ByGet { get; }
     public ILookup<int, int> ByHold { get; }
+    public ILookup<int, int> ByAct { get; }
     public ILookup<int, int> ByEmote { get; }
     public ILookup<int, int> ByQuest { get; }
     public ILookup<long, int> ByWorld { get; }
