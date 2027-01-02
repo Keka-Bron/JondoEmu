@@ -55,10 +55,21 @@ namespace Jondo.Unity.Server.Managers
         }
 
         /// <summary>
+        /// The same, out of the life he can have now. The wound was counted against the maximum his gear gave
+        /// him: with the gear off -- a transformation takes it --, less 2,192 of 470 read as -1722/470. So it is
+        /// all his life but one point, and what has come back since is added to that point, as his client counts
+        /// it. The wound itself stays as it was: with the gear on again he is as hurt as before.
+        /// </summary>
+        public static int MissingAt(long characterId, int maxLife, DateTime atUtc)
+            => _wounds.TryGetValue(characterId, out var wound)
+                ? Math.Max(0, Math.Min(wound.Missing, Math.Max(0, maxLife - 1)) - ConnectionProtocol.RegenerationTicksSince(wound.SinceUtc, atUtc))
+                : 0;
+
+        /// <summary>
         /// The life he enters a fight with: his maximum less what is still missing, and never
         /// less than one.
         /// </summary>
         public static int LifeAt(long characterId, int maxLife, DateTime atUtc)
-            => Math.Max(1, maxLife - Math.Min(MissingAt(characterId, atUtc), Math.Max(0, maxLife - 1)));
+            => Math.Max(1, maxLife - MissingAt(characterId, maxLife, atUtc));
     }
 }

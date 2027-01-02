@@ -81,10 +81,12 @@ namespace Jondo.Unity.Tests.World
 
             Assert.Equal(new[] { 4312, 4313, 4314, 4315, 4316 }, snapshot.MutantSpells.Select(spell => spell.SpellId).OrderBy(id => id));
             Assert.All(snapshot.MutantSpells, spell => Assert.Equal(SpellType.Unknown6, spell.SpellType));
+            Assert.False(snapshot.AsHuman);
             Assert.Equal(new SpellItem(1, 0, SpellType.Unknown2), snapshot.HumanSpells[0]);
             Assert.Same(wrong, SessionContext.Actual);
             own.State.EquipmentItems.Clear();
             Assert.Empty(SpellMessages.Live.Snapshot(own).MutantSpells);
+            Assert.True(SpellMessages.Live.Snapshot(own).AsHuman);
         }
 
         [Fact]

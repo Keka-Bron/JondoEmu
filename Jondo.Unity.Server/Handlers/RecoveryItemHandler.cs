@@ -105,7 +105,7 @@ namespace Jondo.Unity.Server.Handlers
 
             long character = me.CharacterId;
             var now = DateTime.UtcNow;
-            int missing = RestingLife.MissingAt(character, now);
+            int missing = RestingLife.MissingAt(character, session.Combat.GetPlayerMaxHp(), now);
             int energy = Energy.Of(character);
             // Today's Almanax may make them heal more: «las curas con consumibles (vida y energía)
             // aumenta un 100%».

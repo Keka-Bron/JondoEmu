@@ -407,7 +407,7 @@ public sealed class CharacteristicsMessagesTests
         public Alignments.Alignment Alignment(long characterId) { Read("alignment"); Characters.Add(characterId); return CurrentAlignment; }
         public int AlignmentQuestNumber(GameSession session) { Read("quests"); Owner(session); return 7; }
         public int Energy(long characterId) { Read("energy"); Characters.Add(characterId); return 8000; }
-        public int MissingLife(long characterId, DateTime atUtc) { Read("life"); Characters.Add(characterId); MissingAt.Add(atUtc); return MissingValue?.Invoke(atUtc) ?? 37; }
+        public int MissingLife(GameSession session, DateTime atUtc) { Read("life"); Characters.Add(session.CharacterId); MissingAt.Add(atUtc); return MissingValue?.Invoke(atUtc) ?? 37; }
     }
 
     private sealed class Clock(Func<DateTimeOffset> now) : TimeProvider

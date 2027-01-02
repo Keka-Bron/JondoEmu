@@ -72,9 +72,13 @@ namespace Jondo.Unity.Tests.Sessions
                 // companion's to earn and be paid for (#196).
                 var earned = companion.State.Achievements!.Earned.Except(new[] { each }).ToList();
                 Assert.Contains(3, earned);
-                // Told through his controller's codec, with the companion's credit and capped level.
-                Assert.Equal(earned.Count, codec.Frames.Count);
-                foreach (var frame in codec.Frames)
+                // Told through his controller's codec, with the companion's credit and capped level; and then the
+                // controller's list again, whose own 3 his client would take for the companion's (Ob).
+                Assert.Equal(earned.Count + 1, codec.Frames.Count);
+                var list = Assert.IsType<AchievementsEvent>(codec.Frames[^1].Content);
+                Assert.Equal(Controller, Assert.Single(list.AchievedAchievements, one => one.AchievementId == 3).AchievedBy);
+                Assert.Equal(RecordingCodec.Token, await Jondo.Protocol.NetworkMessage.ReadFrameAsync(pipe.FromServer).WaitAsync(TimeSpan.FromSeconds(5)));
+                foreach (var frame in codec.Frames.SkipLast(1))
                 {
                     var achievement = Assert.IsType<AchievementFinishedEvent>(frame.Content).Achievement!;
                     Assert.Contains(achievement.AchievementId, earned);
@@ -105,12 +109,49 @@ namespace Jondo.Unity.Tests.Sessions
                 // Looked at again, nothing new: no achievement is earned twice.
                 companion.State.AchievementLevelChecked = 0;
                 await Achievements.ForCompanionAsync(controller, companion);
-                Assert.Equal(earned.Count, codec.Frames.Count);
+                Assert.Equal(earned.Count + 1, codec.Frames.Count);
                 Assert.Equal(0, codec.Decodes);
                 await pipe.Quiet();
             }
             finally
             {
+                Forget();
+            }
+        }
+
+        /// <summary>
+        /// Where every character is paid, the client is given the list again when another of the account had it
+        /// before: with his entry there, it hides the items of the one who has just earned it until he comes in again.
+        /// </summary>
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public async Task The_list_goes_again_where_every_character_is_paid(bool oncePerAccount)
+        {
+            if (!File.Exists(Paths.WorldDb) || !File.Exists(Paths.AchievementsJson)) return;
+            Achievements.Load();
+            Forget();
+            var before = ServerSettings.Current;
+            var settings = before.Copy();
+            settings.AchievementRewardsOncePerAccount = oncePerAccount;
+            ServerSettings.UseForTests(settings);
+            try
+            {
+                var codec = new RecordingCodec();
+                await using var pipe = await ClientPipe.OpenAsync(Account, Controller, 1, codec: codec);
+                using (SessionContext.Push(pipe.Session)) Achievements.LoadFrom(Controller);
+                pipe.Session.State.Achievements!.Restore(3, true, Companion);
+                pipe.Session.State.CharacterLevel = 200;
+                await Achievements.AfterLevelAsync(pipe.Session);
+
+                Assert.Contains(codec.Frames, frame => frame.Content is AchievementFinishedEvent { Achievement.AchievementId: 3 });
+                var lists = codec.Frames.Select(frame => frame.Content).OfType<AchievementsEvent>().ToList();
+                if (oncePerAccount) { Assert.Empty(lists); return; }
+                Assert.Equal(Controller, Assert.Single(Assert.Single(lists).AchievedAchievements, one => one.AchievementId == 3).AchievedBy);
+            }
+            finally
+            {
+                ServerSettings.UseForTests(before);
                 Forget();
             }
         }

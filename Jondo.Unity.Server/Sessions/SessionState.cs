@@ -149,6 +149,13 @@ namespace Jondo.Unity.Server
         /// </summary>
         public DateTime RegenerationStartedUtc { get; set; }
 
+        /// <summary>
+        /// Back from a fight he fought as a monster, his bar goes once more when the client asks who is on the map.
+        /// The client applies a spell list later than it comes, and the bar at once: the one sent right behind the
+        /// list is drawn against the monster's spells, empty, and nothing draws it again.
+        /// </summary>
+        public bool SpellBarOwed { get; set; }
+
         // Combat State
         public bool IsInFight
         {

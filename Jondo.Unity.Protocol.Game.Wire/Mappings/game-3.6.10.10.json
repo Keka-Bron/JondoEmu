@@ -866,6 +866,7 @@
       "name": "SpellsEvent",
       "fields": {
         "fmse": "HumanSpells",
+        "fmsf": "AsHuman",
         "fmsg": "MutantSpells"
       },
       "oneofs": {},

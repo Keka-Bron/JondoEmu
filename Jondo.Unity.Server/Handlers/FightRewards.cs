@@ -393,7 +393,7 @@ namespace Jondo.Unity.Server.Handlers
             {
                 if (fighter.IsMonster || fighter.EsInvocado || fighter.EsIlusion) continue;
                 if (fight.Gone.Contains(fighter.Id) || !fight.HaGanado(fighter.Id)) continue;
-                var session = SessionRegistry.FindByCharacter(fighter.Id);
+                var session = SessionToPay(fight, fighter);
                 if (session == null) continue;
 
                 var anywhere = Almanax.Where.Anywhere;

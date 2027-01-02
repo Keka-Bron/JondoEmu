@@ -824,7 +824,7 @@ namespace Jondo.Unity.Server.Managers
         }
 
         /// <summary>Whether the rewards that say «Ob!» go to the first of the account only; on an Epic server each character has his own.</summary>
-        private static bool RewardsOncePerAccount => ServerSettings.Current.AchievementRewardsOncePerAccount && !EpicMode.Enabled;
+        internal static bool RewardsOncePerAccount => ServerSettings.Current.AchievementRewardsOncePerAccount && !EpicMode.Enabled;
 
         /// <summary>
         /// The achievements another character of the account earned before this one did, or that he has not:
@@ -894,7 +894,7 @@ namespace Jondo.Unity.Server.Managers
                 // The life and the energy he has left, and how many characters stand on his map: the
                 // spirits of «Terres sacrées» (2157) that only show to somebody at death's door.
                 "CL" => SessionContext.Current is { } living
-                    ? living.Combat.GetPlayerMaxHp() - RestingLife.MissingAt(S.CharacterId, DateTime.UtcNow) : null,
+                    ? RestingLife.LifeAt(S.CharacterId, living.Combat.GetPlayerMaxHp(), DateTime.UtcNow) : null,
                 "CE" => Energy.Of(S.CharacterId),
                 "MK" => SessionRegistry.OnMap(S.MapId).Count,
 

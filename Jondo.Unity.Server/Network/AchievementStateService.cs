@@ -9,6 +9,9 @@ internal interface IAchievementStateBackend
     IReadOnlyList<int> CheckEverything(GameSession source);
     void CreditAndSave(GameSession source, int achievementId, int level);
     Task NotifyMapAsync(GameSession source, AchievementFinishedInformationEvent message);
+
+    /// <summary>Whether what was just earned makes the recipient's client hide rewards he can still claim.</summary>
+    bool HidesRewards(GameSession source, GameSession recipient, IReadOnlyList<int> earned) => false;
 }
 
 /// <summary>Achievement delivery with separate credited owner and transport recipient.</summary>
@@ -44,6 +47,11 @@ internal sealed class AchievementStateService(IAchievementStateBackend backend)
             if (!state.IsInFight) await backend.NotifyMapAsync(source, information);
             Console.WriteLine($"[Achievements] {state.CharacterName} earns {achievementId}.");
         }
+
+        // The client now has two characters' entries of some of them, and hides the rewards once per account (Ob)
+        // from whoever plays. When they are his all the same, the list goes again, with what is his to claim.
+        if (backend.HidesRewards(source, recipient, earned) && backend.Snapshot(recipient) is { } list)
+            await recipient.SendAsync(list);
     }
 
     private sealed class LiveBackend : IAchievementStateBackend
@@ -61,6 +69,12 @@ internal sealed class AchievementStateService(IAchievementStateBackend backend)
             source.State.Achievements?.NoteLevel(achievementId, level);
             DatabaseManager.SaveAchievement(source.CharacterId, achievementId, claimed: false, level: level);
         }
+
+        /// <summary>A companion's beside his own, which he earned first or is paid as everybody; or his, where every character is paid.</summary>
+        public bool HidesRewards(GameSession source, GameSession recipient, IReadOnlyList<int> earned)
+            => recipient.State.Achievements is { } log && (recipient != source
+                ? earned.Any(log.HasHimself)
+                : !Achievements.RewardsOncePerAccount && earned.Any(log.Earlier.ContainsKey));
 
         public Task NotifyMapAsync(GameSession source, AchievementFinishedInformationEvent message)
             => SessionRegistry.BroadcastToMapAsync(source.MapId, message, source.Id);

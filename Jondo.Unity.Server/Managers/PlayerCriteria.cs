@@ -78,7 +78,7 @@ namespace Jondo.Unity.Server.Managers
                                   FollowedLineage: () => Lineages.FollowedBy(state.CharacterId, state.Breed),
                                   CharactersOnMap: map => SessionRegistry.OnMap(map).Count,
                                   CharactersOnCell: (map, cell) => SessionRegistry.OnMap(map).Count(one => one.State.CellId == cell),
-                                  Life: () => session.Combat.GetPlayerMaxHp() - RestingLife.MissingAt(state.CharacterId, DateTime.UtcNow));
+                                  Life: () => RestingLife.LifeAt(state.CharacterId, session.Combat.GetPlayerMaxHp(), DateTime.UtcNow));
             return condition => Resolve(condition, facts);
         }
 

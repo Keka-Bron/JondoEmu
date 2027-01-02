@@ -1416,7 +1416,11 @@ public enum SpellType
 #endif
 }
 
-public sealed record SpellsEvent(IReadOnlyList<SpellItem> HumanSpells, IReadOnlyList<SpellItem> MutantSpells) : GameEvent;
+/// <param name="AsHuman">
+/// Whether the character has his own spells: true in the 29 recorded lists with none of a monster, unset in the 17 of a transformation.
+/// A client told of a transformation and not of its end leaves his bar empty.
+/// </param>
+public sealed record SpellsEvent(IReadOnlyList<SpellItem> HumanSpells, IReadOnlyList<SpellItem> MutantSpells, bool AsHuman) : GameEvent;
 
 public sealed record StatedElement(int ElementId, int CellId, int State, bool OnCurrentMap);
 

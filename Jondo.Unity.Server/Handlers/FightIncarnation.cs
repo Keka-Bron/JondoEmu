@@ -245,6 +245,16 @@ namespace Jondo.Unity.Server.Handlers
             => fighter.IncarnationSpells.Concat(fighter.GrantedSpells.Where(g => !fighter.TakenSpells.Contains(g.Spell)));
 
         /// <summary>
+        /// The spells of the monster the character fights as, while he is in that fight; null for anybody else.
+        /// Every recorded fight of the kind opens by telling the client so, in the spell list's second part and
+        /// on the bar: one that is never told does not draw his own bar again when it ends.
+        /// </summary>
+        internal static IReadOnlyList<(int Spell, int Grade)>? SpellsAsMonster(GameSession session)
+            => session.State.IsInFight && FightOf(session.CharacterId)?.Buscar(session.CharacterId) is { IncarnatedMonster: not 0 } fighter
+                ? IncarnationCasts(fighter).DistinctBy(cast => cast.Spell).ToList()
+                : null;
+
+        /// <summary>
         /// The spells look of a guardian a choice gives: the monster whose spells are the ones the
         /// option's level gives for the fight (3405) -- the Jalató Real's «Cura Jalató», «Mordedura
         /// de Jalató Real» and «Coraza Lanuda» are the 147's three --, its look; null when none has
@@ -343,7 +353,7 @@ namespace Jondo.Unity.Server.Handlers
             int remaining = (int)Math.Max(0, pending.Deadline - Environment.TickCount64);
             if (session == null) await Task.Delay(remaining);
             else
-                await AfterDelayAsync(session, pending.Fight, remaining, () => session.CharacterId == chooser
+                await AfterDelayAsync(session, pending.Fight, remaining, _ => StillHis(session, chooser, pending.Fight)
                     // He may have lost the connection and come back while the menu was open.
                     ? ChooseAsync(SessionRegistry.FindByCharacter(chooser) ?? session, pending, chooser, Random.Shared.Next(pending.Shown.Options.Count)) : Task.CompletedTask);
             // Even if the chooser left, only discard this exact menu.

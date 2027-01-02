@@ -102,7 +102,7 @@ namespace Jondo.Unity.Server.Handlers
             // And the life or energy a bread gives on top.
             long character = me.CharacterId;
             var now = DateTime.UtcNow;
-            int missing = RestingLife.MissingAt(character, now);
+            int missing = RestingLife.MissingAt(character, session.Combat.GetPlayerMaxHp(), now);
             int energy = Energy.Of(character);
             var recovery = RecoveryItemHandler.RecoveryOf(effects.Where(e => e.EffectId is RecoveryItemHandler.LifeEffect
                                                                               or RecoveryItemHandler.EnergyEffect).ToList());

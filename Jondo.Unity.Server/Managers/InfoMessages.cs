@@ -80,6 +80,12 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>Online mutual contacts: the current account's count as one parameter.</summary>
         public const int OnlineMutualFriends = 197;
 
+        /// <summary>«{0} acaba de desconectarse, abandonará la partida dentro de {1} turno(s) si no se vuelve a conectar antes.» Goes with <see cref="Warning"/>.</summary>
+        public const int LostTheConnection = 182;
+
+        /// <summary>«Solo falta(n) {1} turno(s) para que {0} sea desconectado.» Info.</summary>
+        public const int TurnsUntilHeLeaves = 162;
+
         /// <summary>«{0} acaba de volver a conectarse al combate.» Goes with <see cref="Warning"/>.</summary>
         public const int BackInTheFight = 184;
 

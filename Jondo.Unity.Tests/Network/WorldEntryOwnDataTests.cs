@@ -103,7 +103,7 @@ namespace Jondo.Unity.Tests.Network
             var packets = new List<byte[]>();
             var session = new GameSession(Wire, packet => { packets.Add(packet); return Task.CompletedTask; });
             var opening = new MapEntryOpeningMessages(_ => false, _ => 0, _ => [], (_, _) => false, () => []);
-            var map = new GameEntryMapMessages(TimeProvider.System, () => 5, _ => new([], []),
+            var map = new GameEntryMapMessages(TimeProvider.System, () => 5, _ => new([], [], true),
                 _ => (new([], ShortcutBar.Spell), new([], ShortcutBar.General)));
 
             await map.SendAsync(session, opening, GameContext.RolePlay, 191105026);

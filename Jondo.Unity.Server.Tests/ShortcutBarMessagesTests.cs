@@ -132,7 +132,7 @@ public sealed class ShortcutBarMessagesTests
         using var scope = SessionContext.Push(wrong.Session);
         using var turn = await own.Session.EnterTurnAsync();
         var messages = new ShortcutBarMessages(backend);
-        var map = new GameEntryMapMessages(TimeProvider.System, () => 5, _ => new([], []), session =>
+        var map = new GameEntryMapMessages(TimeProvider.System, () => 5, _ => new([], [], true), session =>
         {
             // Populate on source access, after the opening sends have completed.
             backend.Layout.AddRange([(0, 0), (4, 71_002)]);
@@ -165,7 +165,7 @@ public sealed class ShortcutBarMessagesTests
         var failure = new IOException("shortcut source failed");
         var backend = new Backend(own.Session) { FailureStage = stage, Failure = failure };
         var service = new ShortcutBarMessages(backend);
-        var map = new GameEntryMapMessages(TimeProvider.System, () => 5, _ => new([], []), service.Snapshot);
+        var map = new GameEntryMapMessages(TimeProvider.System, () => 5, _ => new([], [], true), service.Snapshot);
 
         Assert.Same(failure, await Assert.ThrowsAsync<IOException>(() => map.SendAsync(own.Session,
             MapEntryOpeningMessagesTests.Empty, GameContext.RolePlay, 91_001)));

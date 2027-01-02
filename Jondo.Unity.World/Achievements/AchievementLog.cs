@@ -232,6 +232,7 @@ namespace Jondo.Unity.World.Achievements
         {
             if (ByAnother(achievementId))
             {
+                NoteEarlier(achievementId, _achievers[achievementId]);
                 _achievers[achievementId] = Owner;
                 _claimed.Remove(achievementId);
                 _levels.Remove(achievementId);

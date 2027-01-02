@@ -510,19 +510,18 @@ packed-list normalization. Real-client journal/tracker acceptance remains pendin
 
 ## Spell-book construction policy
 
-The `SpellsEvent` / `hms` conversion explicitly omits the unmapped root boolean at
-tag **2** (`fmsf`, property node **193043**) under the user's decision. The former
-`ConnectionProtocol.BuildSpellList` populated it unconditionally with `Var(2, 1)`;
-this is historical local-producer evidence. Bounded August native analysis found no
-positive business-use witness and reported incomplete native caller coverage. Its
-status remains **indeterminate**, rather than proven unused. The historical
-damage-preview hypothesis is not an established semantic meaning.
+The `SpellsEvent` / `hms` root boolean at tag **2** (`fmsf`; `fphx` in 3.8.1.2,
+`fqpq` in 3.8.2.5) is mapped as `AsHuman`. It was omitted while its meaning was
+indeterminate. The recordings settle it: it is true in all 29 spell lists that
+carry none of a monster, and unset in all 17 sent while the character is
+transformed. Without it a client that was told of a transformation does not draw
+the character's own bar again when it ends.
 
 `SpellItem` / `hmw` also has an unmapped boolean at tag **2** (`fmsq`, property node
 **193054**). It has a positive native-use witness through `Core.bf.nra` at RVA
 **`0x497a280`**. The former spell-list writer never populated it, so current direct
 construction retains its default **false**; no true-valued capability is claimed.
-Both findings are build-local to **jondo-11-08-2026**, verified through MCP bootstrap,
+Both fields were checked build-locally to **jondo-11-08-2026**, verified through MCP bootstrap,
 field references and decoy classification. `SpellMessages` constructs only the
 reviewed human/mutant lists, IDs, grades and opaque `SpellType` variants.
 

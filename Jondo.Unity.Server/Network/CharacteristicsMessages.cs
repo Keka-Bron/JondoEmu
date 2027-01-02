@@ -13,7 +13,7 @@ internal interface ICharacteristicsMessagesBackend
     Alignments.Alignment Alignment(long characterId);
     int AlignmentQuestNumber(GameSession session);
     int Energy(long characterId);
-    int MissingLife(long characterId, DateTime atUtc);
+    int MissingLife(GameSession session, DateTime atUtc);
 }
 
 /// <summary>Detached owner-state sheets shared by entry and gameplay refreshes.</summary>
@@ -115,7 +115,7 @@ internal sealed class CharacteristicsMessages(ICharacteristicsMessagesBackend ba
         {
             DateTime since = session.State.RegenerationStartedUtc;
             if (since == default) since = clock.GetUtcNow().UtcDateTime;
-            return -(long)backend.MissingLife(session.CharacterId, since);
+            return -(long)backend.MissingLife(session, since);
         }
         if (id == Stat.RemainingPoints) return session.State.CharacterRemainingPoints;
         // The base before strength's five a point (GivenByCharacteristics): the thousand, five a
@@ -152,6 +152,7 @@ internal sealed class CharacteristicsMessages(ICharacteristicsMessagesBackend ba
         public Alignments.Alignment Alignment(long characterId) => Alignments.Of(characterId);
         public int AlignmentQuestNumber(GameSession session) => Alignments.Level(session);
         public int Energy(long characterId) => Managers.Energy.Of(characterId);
-        public int MissingLife(long characterId, DateTime atUtc) => RestingLife.MissingAt(characterId, atUtc);
+        public int MissingLife(GameSession session, DateTime atUtc)
+            => RestingLife.MissingAt(session.CharacterId, session.Combat.GetPlayerMaxHp(), atUtc);
     }
 }

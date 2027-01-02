@@ -6,7 +6,7 @@ namespace Jondo.Unity.Server.Tests;
 
 public sealed class GameEntryMapMessagesTests
 {
-    internal static SpellsEvent EmptySpells(GameSession _) => new([], []);
+    internal static SpellsEvent EmptySpells(GameSession _) => new([], [], true);
     internal static (ShortcutBarContentEvent Spell, ShortcutBarContentEvent General) EmptyBars(GameSession _)
         => (new([], ShortcutBar.Spell), new([], ShortcutBar.General));
     internal static GameEntryMapMessages Default { get; } = new(TimeProvider.System, () => 5, EmptySpells, EmptyBars);
@@ -23,7 +23,7 @@ public sealed class GameEntryMapMessagesTests
         var own = new Recipient(send: frame => { sequence.Add(frame.Content); return Task.CompletedTask; });
         own.Session.State.MapId = 81_002; // The resolved entry map, not this earlier state, is authoritative.
         int reads = 0, snapshots = 0;
-        var spells = new SpellsEvent([new(3, 71_001, SpellType.Unknown1)], []);
+        var spells = new SpellsEvent([new(3, 71_001, SpellType.Unknown1)], [], true);
         var service = new GameEntryMapMessages(new Clock(() => Now), () => { reads++; return rate; }, session =>
         {
             Assert.Same(own.Session, session);

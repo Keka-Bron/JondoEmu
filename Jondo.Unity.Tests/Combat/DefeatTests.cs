@@ -68,6 +68,7 @@ namespace Jondo.Unity.Tests.Combat
         [Fact]
         public void Only_a_fight_against_monsters_costs()
         {
+            if (MapManager.GetMapInfo(TutorialCombatGate.GobballMap) == null) MapManager.Initialize();
             Assert.True(FightRules.ContraMonstruos.DefeatCosts);
             Assert.False(FightRules.Desafio.DefeatCosts);
             Assert.False(FightRules.Koliseo.DefeatCosts);
@@ -265,6 +266,36 @@ namespace Jondo.Unity.Tests.Combat
         {
             var fighter = new Fighter { Id = 1, CurrentHP = life, MaxHP = fightMax };
             Assert.Equal(missing, FightHandler.MissingLifeAfterWin(fighter, 1153));
+        }
+
+        /// <summary>
+        /// The wound was counted with his gear on, and a transformation takes it off: what is missing is never
+        /// more than all his life but one point, on the sheet, in a fight or for a bread. With the gear back, as before.
+        /// </summary>
+        [Fact]
+        public void A_wound_bigger_than_his_whole_life_leaves_him_one_point()
+        {
+            var session = GameSession.SinSocket();
+            try
+            {
+                using (SessionContext.Push(session))
+                {
+                    SetUpTheCaptureCharacter(session);
+                    var now = DateTime.UtcNow;
+                    session.State.RegenerationStartedUtc = now;
+                    RestingLife.Set(Loser, 2192, now);
+                    Assert.Equal(-1152, CharacteristicsMessages.Live.ValueOf(Stat.HitPointLoss, 200, session));
+                    Assert.Equal(1152, RestingLife.MissingAt(Loser, 1153, now));
+                    Assert.Equal(1, RestingLife.LifeAt(Loser, 1153, now));
+                    Assert.Equal(2192, RestingLife.MissingAt(Loser, 2600, now));
+
+                    // Sixty ticks later he has those on top of the point, and with the gear on is as hurt as he was.
+                    var later = now.AddMilliseconds(60 * 100 * ConnectionProtocol.RegenerationRateNow());
+                    Assert.Equal(61, RestingLife.LifeAt(Loser, 1153, later));
+                    Assert.Equal(2192 - 60, RestingLife.MissingAt(Loser, 2600, later));
+                }
+            }
+            finally { RestingLife.Clear(Loser); }
         }
 
         /// <summary>An ally who fell on the winning side comes back with one life point.</summary>

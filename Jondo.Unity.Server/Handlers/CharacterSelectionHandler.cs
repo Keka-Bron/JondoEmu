@@ -36,6 +36,10 @@ namespace Jondo.Unity.Server.Handlers
         /// nothing of a client's: no last visit, no last connection, no actor details for a map.
         /// </summary>
         internal static bool LoadForCompanion(long characterId)
+            => Managers.CharacterLoads.Alone(characterId, () => LoadWithoutClient(characterId), wait: false);
+
+        /// <summary>The same for whoever already holds the character (<see cref="Managers.CharacterLoads"/>).</summary>
+        internal static bool LoadWithoutClient(long characterId)
         {
             // A hero cannot bypass a paid remodel by being loaded through its controller.
             if (Managers.CharacterRemodel.NeedsSelection(characterId)) return false;
@@ -94,7 +98,8 @@ namespace Jondo.Unity.Server.Handlers
             Console.WriteLine($"[Game Node] Selected character {characterIdToLoad}.");
 
             // Release an active follower before loading the same character into the real session.
-            return Managers.CompanionSessions.SelectCharacter(characterIdToLoad, () => LoadSelected(characterIdToLoad));
+            return Managers.CompanionSessions.SelectCharacter(characterIdToLoad, 
+                () => Managers.CharacterLoads.Alone(characterIdToLoad, () => LoadSelected(characterIdToLoad)));
         }
 
         private static bool LoadSelected(long characterIdToLoad)

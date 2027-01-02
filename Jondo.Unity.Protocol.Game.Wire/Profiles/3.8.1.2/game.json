@@ -875,7 +875,8 @@
       "name": "SpellsEvent",
       "fields": {
         "fphv": "HumanSpells",
-        "fphw": "MutantSpells"
+        "fphw": "MutantSpells",
+        "fphx": "AsHuman"
       },
       "oneofs": {},
       "ignoredStableMembers": [],

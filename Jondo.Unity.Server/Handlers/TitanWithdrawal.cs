@@ -61,12 +61,12 @@ public static partial class FightHandler
         WithdrawalVotes.Add(fight, vote);
         PararElReloj(fight);
         int turn = fight.TurnNumber;
-        _ = AfterDelayAsync(controller, fight, WithdrawalChoice.Duration * 1000, () =>
+        _ = AfterDelayAsync(controller, fight, WithdrawalChoice.Duration * 1000, driver =>
         {
             if (vote.Open && WithdrawalVotes.TryGetValue(fight, out var current) && current == vote)
             {
                 vote.Expire();
-                if (fight.TurnNumber == turn) ResumeAfterChoice(controller, fight, vote);
+                if (fight.TurnNumber == turn) ResumeAfterChoice(driver, fight, vote);
             }
             return Task.CompletedTask;
         });

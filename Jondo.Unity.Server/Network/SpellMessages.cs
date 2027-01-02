@@ -13,6 +13,9 @@ internal interface ISpellMessagesBackend
         IReadOnlyCollection<int> learned);
     IReadOnlyList<(int Spell, int Grade)> AdministratorSpells();
     IReadOnlyList<(int Spell, int Grade)> MutationSpells(GameSession session);
+
+    /// <summary>Whether he is something else now: a monster may have no spell at all.</summary>
+    bool IsTransformed(GameSession session) => MutationSpells(session).Count > 0;
     IReadOnlyList<(int Spell, int Grade)> LineageSpells(long characterId, int breed) => [];
 }
 
@@ -43,9 +46,8 @@ internal sealed class SpellMessages(ISpellMessagesBackend backend)
         var mutant = backend.MutationSpells(session)
             .Select(spell => new SpellItem(spell.Grade, spell.Spell, SpellType.Unknown6)).ToArray();
 
-        // The former writer's unmapped root bool is omitted by explicit policy.
         // SpellItem's unmapped bool keeps its former default false. See the populated-field inventory.
-        return new(human.ToArray(), mutant);
+        return new(human.ToArray(), mutant, !backend.IsTransformed(session));
     }
 
     internal async Task RefreshAsync(GameSession session, Func<Task> sendBar)
@@ -67,8 +69,11 @@ internal sealed class SpellMessages(ISpellMessagesBackend backend)
             IReadOnlyCollection<int> learned) => SpellTable.KnownFor(breed, level, chosen, learned);
         public IReadOnlyList<(int Spell, int Grade)> AdministratorSpells() => AdminSpells.Granted;
         public IReadOnlyList<(int Spell, int Grade)> LineageSpells(long characterId, int breed) => Lineages.CastableBy(characterId, breed);
+        public bool IsTransformed(GameSession session)
+            => Handlers.FightHandler.SpellsAsMonster(session) != null || Mutations.Current(session) != null;
         public IReadOnlyList<(int Spell, int Grade)> MutationSpells(GameSession session)
         {
+            if (Handlers.FightHandler.SpellsAsMonster(session) is { } monster) return monster;
             var item = session.State.EquipmentItems.Values.FirstOrDefault(item => item.Position == Mutations.Slot);
             return item != null && Mutations.Of(item.Effects) is { } mutation ? Mutations.SpellsOf(mutation) : [];
         }

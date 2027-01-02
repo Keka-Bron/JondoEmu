@@ -201,6 +201,11 @@ internal sealed class GameEntryBackend : IGameEntryBackend
     {
         await MutationHandler.UpdateMapMutationAsync(session);
         await MapInformationService.Live.SendAsync(session, character);
+        if (session.State.SpellBarOwed)
+        {
+            session.State.SpellBarOwed = false;
+            await ShortcutBarMessages.Live.SendSpellAsync(session);
+        }
 #if !JONDO_MODERN_PROTOCOL
         await GroundItemHandler.ShowAsync(session);
 #endif
@@ -231,6 +236,8 @@ internal sealed class GameEntryBackend : IGameEntryBackend
             FightHandler.BackToRoleplayMap(session);
             session.State.IsInFight = false;
             session.State.FightId = 0;
+            // One still in its placement has no turn to run out: it opens without him.
+            if (FightHandler.FightOf(session.CharacterId) is { } fight) _ = FightHandler.LeftThePlacementAsync(session, fight);
         }
         else FightHandler.LeaveFight(session);
     }

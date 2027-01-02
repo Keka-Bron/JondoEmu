@@ -71,7 +71,7 @@ namespace Jondo.Unity.Server.Handlers
                                                                               or RecoveryItemHandler.EnergyEffect).ToList());
             long character = me.CharacterId;
             var now = DateTime.UtcNow;
-            int missing = RestingLife.MissingAt(character, now);
+            int missing = RestingLife.MissingAt(character, session.Combat.GetPlayerMaxHp(), now);
             int energy = Energy.Of(character);
             var (life, gained) = recovery == null ? (0, 0) : RecoveryItemHandler.WouldGive(recovery, missing, energy, Random.Shared);
 

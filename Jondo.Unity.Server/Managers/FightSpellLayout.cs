@@ -19,6 +19,12 @@ namespace Jondo.Unity.Server.Managers
 
             /// <summary>Whether the bar carries the weapon's entry: not for a monster one fights as.</summary>
             public bool WithWeapon { get; init; } = true;
+
+            /// <summary>
+            /// Whether these are a monster's he fights as, not his: they go as a summon's do (type 6, in every
+            /// recorded fight of the kind). Sent as his own, the client has no place left for his when it ends.
+            /// </summary>
+            public bool AsMonster { get; init; }
         }
 
         /// <summary>
@@ -79,7 +85,7 @@ namespace Jondo.Unity.Server.Managers
             var fighter = fight?.Buscar(me);
             if (fighter != null && fighter.IncarnatedMonster != 0)
             {
-                var asMonster = new Layout { WithWeapon = false };
+                var asMonster = new Layout { WithWeapon = false, AsMonster = true };
                 foreach (var (spell, grade) in Handlers.FightHandler.IncarnationCasts(fighter))
                 {
                     if (asMonster.Spells.Any(s => s.Spell == spell)) continue;

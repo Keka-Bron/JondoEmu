@@ -137,7 +137,8 @@ public static partial class FightHandler
 
     private static GameSession? SessionToPay(FightInstance fight, Fighter fighter)
         => SessionRegistry.FindByCharacter(fighter.Id)
-           ?? AttachedParticipant(fight, fighter);
+           ?? AttachedParticipant(fight, fighter)
+           ?? (_absentParticipants.TryGetValue(fighter, out var absent) ? absent.Session : null);
 
     /// <remarks>By the fight alone: when his player loses the connection he is no longer marked as in a fight, and his share is still his.</remarks>
     private static GameSession? AttachedParticipant(FightInstance fight, Fighter fighter)
@@ -177,16 +178,7 @@ public static partial class FightHandler
 
             try
             {
-                var reward = RewardOf(fight, fighter.Id);
-                if (reward != null)
-                {
-                    ApplyFightExperience(session.State, reward.Xp);
-                    GiveFightKamas(session.State, reward.Kamas);
-                    if (reward.Loot.Count > 0)
-                        EntregarBotin(session, reward.Loot, out _, reward.Perfect);
-                }
-                AchievementWatcher.FightEnded(session, fight, fight.HaGanado(fighter.Id));
-                ChallengeWatcher.RecordDoneFor(fight, fighter.Id);
+                SettleShare(session, fight, fighter);
                 session.State.IsInFight = false;
                 session.State.FightId = 0;
                 bool won = fight.SigueVivo(fighter.TeamId);
@@ -204,6 +196,19 @@ public static partial class FightHandler
                 Program.LogDebug($"[Fight] Participant {fighter.Id}'s settlement for #{fight.FightId} failed: {ex.Message}");
             }
         }
+    }
+
+    /// <summary>His share of the fight, the achievements it counts for and its challenges, in a session with no client.</summary>
+    private static void SettleShare(GameSession session, FightInstance fight, Fighter fighter)
+    {
+        if (RewardOf(fight, fighter.Id) is { } reward)
+        {
+            ApplyFightExperience(session.State, reward.Xp);
+            GiveFightKamas(session.State, reward.Kamas);
+            if (reward.Loot.Count > 0) EntregarBotin(session, reward.Loot, out _, reward.Perfect);
+        }
+        AchievementWatcher.FightEnded(session, fight, fight.HaGanado(fighter.Id));
+        ChallengeWatcher.RecordDoneFor(fight, fighter.Id);
     }
 
     /// <summary>

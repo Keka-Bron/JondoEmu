@@ -41,7 +41,8 @@ internal sealed class ShortcutBarMessages(IShortcutBarBackend backend)
     private sealed class LiveBackend : IShortcutBarBackend
     {
         public IReadOnlyList<int>? MutationSpells(GameSession session)
-            => Mutations.Current(session) is { } mutation ? Mutations.SpellsOf(mutation).Select(entry => entry.Spell).ToArray() : null;
+            => Handlers.FightHandler.SpellsAsMonster(session)?.Select(cast => cast.Spell).ToArray()
+               ?? (Mutations.Current(session) is { } mutation ? Mutations.SpellsOf(mutation).Select(entry => entry.Spell).ToArray() : null);
 
         public IReadOnlyList<(int Slot, int Spell)> SpellLayout(GameSession session)
             => FightSpellLayout.Current(session).Bar;

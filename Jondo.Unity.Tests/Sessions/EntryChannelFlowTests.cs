@@ -45,7 +45,7 @@ public sealed class EntryChannelFlowTests
         Assert.Equal(selected, ChatChannelMessages.Snapshot(own.Session.State).ActiveChannels);
         // The selection survives until map initialization, which no longer repeats it.
         var opening = new MapEntryOpeningMessages(_ => false, _ => 0, _ => [], (_, _) => false, () => []);
-        Assert.Equal(13, await new GameEntryMapMessages(TimeProvider.System, () => 5, _ => new([], []),
+        Assert.Equal(13, await new GameEntryMapMessages(TimeProvider.System, () => 5, _ => new([], [], true),
             _ => (new([], ShortcutBar.Spell), new([], ShortcutBar.General))).SendAsync(own.Session,
             opening, GameContext.RolePlay, own.Session.MapId));
         for (int i = 0; i < 12; i++)
