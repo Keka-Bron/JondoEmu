@@ -93,10 +93,8 @@ public sealed class MonsterGroups : IAsyncDisposable
     /// <summary>The sides from which the client can show the kinds that it has not drawn from them all.</summary>
     public IReadOnlyDictionary<int, string> Sides { get; init; } = new Dictionary<int, string>();
 
-    private const string Ways = "1357";
-
     /// <summary>Those of the four ways that a monster may look and still be seen.</summary>
-    internal string WaysOf(Monster kind) => Sides.GetValueOrDefault(kind.Id) is { } drawn && string.Concat(Ways.Where(drawn.Contains)) is { Length: > 0 } some ? some : Ways;
+    internal string WaysOf(Monster kind) => DrawnSides.WaysOf(Sides, kind.Id);
 
     /// <summary>Those that somebody at a place could meet, in its own copy of the world.</summary>
     internal IReadOnlyList<MonsterGroup> With(Place place, bool fighting = false)
@@ -263,7 +261,7 @@ public sealed class MonsterGroups : IAsyncDisposable
             WorldMonster goes = group.Monsters[more ? ^1 : which];
             Place stands = more ? Beside(goes.Place, [.. group.Monsters.Select(each => (each.Place.X, each.Place.Y))], IsFor, apart: 0) ?? goes.Place : goes.Place;
             int highest = Math.Max(comes.MinLevel, group.Area.MaxLevel > 0 ? Math.Min(comes.MaxLevel, group.Area.MaxLevel) : comes.MaxLevel);
-            var own = new WorldMonster(--_lastId, comes, _dice.Next(comes.MinLevel, highest + 1), more ? stands : goes.Home) { Direction = WaysOf(comes).Contains((char)('0' + goes.Direction)) ? goes.Direction : WaysOf(comes)[0] - '0', Place = stands };
+            var own = new WorldMonster(--_lastId, comes, _dice.Next(comes.MinLevel, highest + 1), more ? stands : goes.Home) { Direction = DrawnSides.Nearest(WaysOf(comes), goes.Direction), Place = stands };
             now = new MonsterGroup(--_lastId, group.Area, more ? [.. group.Monsters, own] : [.. group.Monsters.Select((monster, at) => at == which ? own : monster)]) { Guests = [.. group.Guests, guest], Ordeal = group.Ordeal };
             Change(group, now, news);
         }
@@ -790,7 +788,7 @@ public sealed class MonsterGroups : IAsyncDisposable
     internal void Stray(MonsterGroup group, List<(WakfuConnection, IToClient)> news)
     {
         WorldMonster monster = group.Monsters[_dice.Next(group.Monsters.Count)];
-        if (WaysOf(monster.Kind) != Ways)
+        if (WaysOf(monster.Kind) != DrawnSides.Ways)
             return;                                      // it would be left looking the way it went, and nobody would see it
         Place start = monster.Place, at = start;
         List<Step> steps = [];

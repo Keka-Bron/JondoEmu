@@ -815,7 +815,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _uses.UseClient(folder);
         _looks.UseClient(folder);
         _builds.Abilities = new AbilityBook(folder);
-        _world.Challengers = _companions.Challengers = _heroes.Challengers = _builds.Challengers = _fights.Challengers = Challengers.From(folder, _items.Effects!, _builds.Abilities);
+        _world.Challengers = _companions.Challengers = _heroes.Challengers = _builds.Challengers = _fights.Challengers = Challengers.From(folder, _items.Effects!, _builds.Abilities, DrawnSides.Load(_content));
         _fights.Challengers.HelpOf = _challenges.HelpOf;
         _fights.Challengers.LastingOf = _quests.LastingOf = _states.LastingOf;
         _fights.Challengers.TimesStronger = () => _settings.Rules().Hardcore ? WakfuRules.HardcoreFactor : 1;

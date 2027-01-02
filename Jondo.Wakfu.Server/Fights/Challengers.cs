@@ -66,11 +66,11 @@ public sealed class Challengers(
     /// <summary>The Multimen, the knights, those of the stories and the others: all the families the client keeps under that of its companions.</summary>
     private static readonly HashSet<int> _companionFamilies = [594, 600, 741, 744];
 
-    public static Challengers From(string clientFolder, ItemEffects? items = null, AbilityBook? abilities = null)
+    public static Challengers From(string clientFolder, ItemEffects? items = null, AbilityBook? abilities = null, IReadOnlyDictionary<int, string>? sides = null)
     {
         var book = new SpellBook(clientFolder);
         IReadOnlyDictionary<int, Monster> monsters = Monster.All(clientFolder);
-        return new(book, new FightSpells(book, monsters), Breed.All(clientFolder),
+        return new(book, new FightSpells(book, monsters) { Sides = sides ?? new Dictionary<int, string>() }, Breed.All(clientFolder),
             items ?? new ItemEffects(new ItemBook(clientFolder), book), abilities ?? new AbilityBook(clientFolder), monsters) { SpeedBonuses = Data.SpeedBonus.ForAll(clientFolder), Lineages = Lineage.All(clientFolder), Challenges = FightChallenges.From(clientFolder, new FightSpells(book, monsters)) };
     }
 

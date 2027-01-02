@@ -2,6 +2,7 @@ using System.IO.Compression;
 using System.Text.RegularExpressions;
 using Jondo.Wakfu.Server;
 using Jondo.Wakfu.Server.Data;
+using Jondo.Wakfu.Server.Fights;
 using Jondo.Wakfu.Server.Homes;
 using Jondo.Wakfu.Server.World;
 
@@ -13,7 +14,7 @@ namespace Jondo.Wakfu.Tests;
 /// </summary>
 public sealed partial class SidesTests
 {
-    private const string Table = DrawnSides.File, Ways = "1357";
+    private const string Table = DrawnSides.File, Ways = DrawnSides.Ways;
     private static readonly string Folder = new WakfuSettings().ContentFolder;
 
     private static (string Name, int Kind, int Side)[] People =>
@@ -56,6 +57,23 @@ public sealed partial class SidesTests
 
         Assert.Equal([1, 3], seen.Order());
         Assert.Equal(Ways, groups.WaysOf(kinds.Values.First(each => !groups.Sides.ContainsKey(each.Id))));
+    }
+
+    /// <summary>Nor does it in a fight, where everybody begins by looking at the other side.</summary>
+    [Theory]
+    [InlineData(1, 1)]
+    [InlineData(3, 3)]
+    [InlineData(5, 3)]
+    [InlineData(7, 1)]
+    public void A_fighter_drawn_from_few_sides_looks_the_nearest_way_it_has(int wanted, int looks)
+    {
+        const int amybia = 3022, drawnFromAll = 1;
+        if (MapTests.Client is not { } folder)
+            return;
+        IReadOnlyDictionary<int, Monster> kinds = Monster.All(folder);
+        var spells = new FightSpells(new SpellBook(folder), kinds) { Sides = DrawnSides.Load(Folder) };
+        Assert.Equal(looks, new Fighter(spells.Of(kinds[amybia], 200, -1, default), 1, default) { Direction = wanted }.Direction);
+        Assert.Equal(wanted, new Fighter(new Challenger(-1, 1, drawnFromAll, 1, default), 1, default) { Direction = wanted }.Direction);
     }
 
     [Fact]

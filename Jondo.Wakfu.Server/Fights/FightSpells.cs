@@ -8,6 +8,9 @@ namespace Jondo.Wakfu.Server.Fights;
 /// </summary>
 public sealed class FightSpells(SpellBook book, IReadOnlyDictionary<int, Monster>? monsters = null)
 {
+    /// <summary>The sides from which the client can show the kinds that it has not drawn from them all.</summary>
+    public IReadOnlyDictionary<int, string> Sides { get; init; } = new Dictionary<int, string>();
+
     /// <summary>How deep groups are followed; the client's own never go past a few.</summary>
     private const int Deepest = 6;
 
@@ -41,7 +44,7 @@ public sealed class FightSpells(SpellBook book, IReadOnlyDictionary<int, Monster
             Stat = Has,
             Properties = kind.FightProperties,
             WorldProperties = kind.WorldProperties,
-            Radius = kind.Radius, Height = kind.Height,
+            Radius = kind.Radius, Height = kind.Height, Ways = DrawnSides.WaysOf(Sides, kind.Id),
             Spells = OfMonster(kind, level),
             Passives =
             [

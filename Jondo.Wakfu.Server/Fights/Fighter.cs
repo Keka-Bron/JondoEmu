@@ -87,6 +87,9 @@ public sealed record Challenger(long Id, int Kind, int Breed, int Level, World.P
 {
     public string Name { get; init; } = "";
 
+    /// <summary>The ways it may look and still be seen.</summary>
+    public string Ways { get; init; } = DrawnSides.Ways;
+
     /// <summary>Nobody sees it in the world: it comes to the fight out of nowhere.</summary>
     public bool FromWave { get; init; }
 
@@ -203,7 +206,9 @@ public sealed class Fighter(Challenger who, int team, Cell cell)
     public int CarriesBy { get; set; }
     public Fighter? CarriedBy { get; set; }
     public Cell Cell { get; set; } = cell;
-    public int Direction { get; set; }
+
+    /// <summary>The way it looks, which is always one that its client can show.</summary>
+    public int Direction { get; set => field = Who.Ways == DrawnSides.Ways ? value : DrawnSides.Nearest(Who.Ways, value); }
 
     /// <summary>Whether it looks where it has walked to, having done nothing to anybody in its turn since.</summary>
     internal bool HasWalkedLast { get; set; }
