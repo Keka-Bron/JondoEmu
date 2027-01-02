@@ -424,6 +424,87 @@ namespace Jondo.Unity.Tests.Combat
             Assert.All(new[] { zuhul, player, joris }, f => Assert.False(f.Buffs.LlevaDelHechizo(33092)));
         }
 
+        /// <summary>
+        /// The shell's counter goes down by one with each blow of an ally, from V to I, and the fifth frees him
+        /// (Dofus pour les noobs, «Zuhul, gardien de la Source»). 33091 grade 2, which puts the number's state,
+        /// begins by taking off what its own spell left, and the blows grade 1 had counted went with it: the
+        /// counter stood at four for good.
+        /// </summary>
+        [Fact]
+        public async Task Five_blows_of_his_allies_free_the_one_zuhul_shut_in()
+        {
+            if (Row(33089, 1, EffectSupport.TriggerSpell) == null || Row(33090, 1, Counters.Open) == null || Row(33091, 2, EffectSupport.RemoveSpellEffects) == null) return;
+            var fight = new FightInstance(1, 243014150, TerraceBoard);
+            var zuhul = Fighter(-2, 1, ZuhulPost, 8427);
+            zuhul.GradeIndex = 5;
+            var player = Fighter(1, 0, 300);
+            player.CurrentHP = 4000;
+            var ally = Fighter(2, 0, Beside(300, 2, 0));
+            fight.AddOpponent(zuhul); fight.AddPlayer(player); fight.AddPlayer(ally);
+            await FightHandler.CastAtAsync(null, fight, zuhul, 33089, 1, ZuhulPost);
+            Assert.Equal(5, Counters.Of(player.Buffs, 33090, fight.RoundNumber));
+
+            var blow = new SpellEffect { EffectId = 97, EffectUid = 900103, DiceNum = 100, DiceSide = 100, Element = 1, TargetMask = "a,A" };
+            int[] shells = { 7228, 7229, 7230, 7231, 7232 };
+            for (int blows = 0; blows < 5; blows++)
+            {
+                Assert.Equal(5 - blows, Counters.Of(player.Buffs, 33090, fight.RoundNumber));
+                Assert.Equal(new[] { shells[blows] }, shells.Where(player.Buffs.TieneEstado));
+                Assert.True(player.Buffs.TieneEstado(7226));
+                await FightHandler.HurtAsync(null, fight, ally, 1, 1, player, player.CellId, tirada: new[] { blow });
+            }
+            Assert.Null(Counters.Of(player.Buffs, 33090, fight.RoundNumber));
+            Assert.DoesNotContain(shells.Append(7226), player.Buffs.TieneEstado);
+            Assert.DoesNotContain(player.Buffs.Puestos, row => row.HechizoOrigen is 33090 or 33091 or 33092);
+        }
+
+        /// <summary>
+        /// The Turquoise matrix shuts one character in: one at random beside Joris in the quests («Un vent de
+        /// liberté»), the one with the least life in the temple's fight, his sixth grade («Zuhul, gardien de la
+        /// Source»). Its row names every enemy player, and all of them were shut in.
+        /// </summary>
+        [Fact]
+        public async Task The_turquoise_matrix_shuts_one_character_in()
+        {
+            if (Row(33089, 1, EffectSupport.TriggerSpell) == null) return;
+            var chosen = new HashSet<long>();
+            foreach (int grade in new[] { 1, 5 })
+            for (int cast = 0; cast < 40; cast++)
+            {
+                var fight = new FightInstance(1, 243014150, TerraceBoard);
+                var zuhul = Fighter(-2, 1, ZuhulPost, 8427);
+                zuhul.GradeIndex = grade;
+                fight.AddOpponent(zuhul);
+                var players = Enumerable.Range(1, 4).Select(i => Fighter(i, 0, Beside(300, 2 * i, 0))).ToList();
+                players[2].CurrentHP = 1200;
+                foreach (var one in players) fight.AddPlayer(one);
+                await FightHandler.CastAtAsync(null, fight, zuhul, 33089, 1, ZuhulPost);
+                var shut = Assert.Single(players, one => one.Buffs.TieneEstado(7226));
+                if (grade == 5) Assert.Same(players[2], shut); else chosen.Add(shut.Id);
+            }
+            Assert.True(chosen.Count > 1, "always the same one");
+        }
+
+        /// <summary>
+        /// Zuhul's Typhoon (33060) strikes at the next turn whoever stood within three cells of its target when
+        /// it was cast, wherever they have gone since: the guide's words for the game as it is.
+        /// </summary>
+        [Fact]
+        public async Task The_typhoon_strikes_those_who_were_near_when_it_was_cast()
+        {
+            if (SpellEffects.De(33060, 2).FirstOrDefault(r => r.EffectId == 98 && r.Delay == 1) == null) return;
+            var fight = new FightInstance(1, 243014150, TerraceBoard);
+            var zuhul = Fighter(-2, 1, ZuhulPost, 8427);
+            var target = Fighter(1, 0, 300);
+            var near = Fighter(2, 0, Beside(300, 2, 0));
+            var far = Fighter(3, 0, Beside(300, 6, 0));
+            fight.AddOpponent(zuhul);
+            foreach (var one in new[] { target, near, far }) fight.AddPlayer(one);
+            await FightHandler.CastAtAsync(null, fight, zuhul, 33060, 2, target.CellId);
+            Assert.Contains(near.Buffs.Puestos, row => row.EffectId == 98);
+            Assert.DoesNotContain(far.Buffs.Puestos, row => row.EffectId == 98);
+        }
+
         // ─── 2187 ───
 
         /// <summary>

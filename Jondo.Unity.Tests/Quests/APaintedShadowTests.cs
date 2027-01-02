@@ -142,7 +142,7 @@ public sealed class APaintedShadowTests
         NpcSulks.Forget();
         using var db = new SqliteConnection(DatabaseManager.WorldConnectionString); db.Open();
         using var cmd = db.CreateCommand();
-        cmd.CommandText = "DELETE FROM CharacterQuests WHERE CharacterId=$c; DELETE FROM CharacterItems WHERE CharacterId=$c; DELETE FROM CharacterElements WHERE CharacterId=$c;";
+        cmd.CommandText = "DELETE FROM CharacterQuests WHERE CharacterId=$c; DELETE FROM CharacterItems WHERE CharacterId=$c; DELETE FROM CharacterElements WHERE CharacterId=$c; DELETE FROM CharacterTalksLeft WHERE CharacterId=$c;";
         cmd.Parameters.AddWithValue("$c", Character); cmd.ExecuteNonQuery();
     }
 }

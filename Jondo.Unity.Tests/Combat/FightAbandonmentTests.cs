@@ -1,3 +1,4 @@
+using System.Linq;
 using Jondo.Unity.Server.Network;
 using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.World.Fights;
@@ -111,24 +112,28 @@ namespace Jondo.Unity.Tests.Combat
         }
 
         [Fact]
-        public void The_rotation_drops_them_while_the_teams_keep_them()
+        public void They_keep_their_place_in_the_rotation_and_never_play_it()
         {
-            // Two lists and they are not the same list, which is the thing to get right. The turn
-            // rotation is rebuilt by Agrupar, which filters on IsAlive, so whoever abandons is
-            // gone from it and can never come up again. The CAROUSEL the client draws is built
-            // from the teams instead -- BuildTeams over Azul plus Rojo, which keep their dead --
-            // so the player stays on screen, greyed, and nobody else's slot renumbers.
+            // Nobody else's slot renumbers, in the rotation as in the teams: the real server's turn list keeps a
+            // fallen fighter where he was, marked, and the turns' numbers count him (FightInstance.BuildTurnOrder).
+            // He used to be taken out of it, and the others were interleaved again around the gap. What matters
+            // here is that his turn never comes. That one who gives up is kept like one who is killed rests on a
+            // single capture, where the list after his going brings him back in his own place, marked; no capture
+            // has a fight that goes on without him.
             var fight = new FightInstance(1, 1);
             var quitter = new Fighter { Id = 10, MaxHP = 100, CurrentHP = 100 };
             fight.AddPlayer(quitter);
+            fight.AddPlayer(new Fighter { Id = 11, MaxHP = 100, CurrentHP = 100 });
             fight.AddMonster(new Fighter { Id = -1, IsMonster = true, MaxHP = 100, CurrentHP = 100 });
             fight.StartFight();
+            var order = fight.TurnOrder.ToList();
 
             quitter.CurrentHP = 0;
-            fight.UpdateTurnOrder();
+            fight.RebuildTurnOrderOnFighterDeath();
 
-            Assert.DoesNotContain(fight.TurnOrder, f => f.Id == quitter.Id);
+            Assert.Equal(order, fight.TurnOrder);
             Assert.Contains(fight.Azul, f => f.Id == quitter.Id);
+            for (int turn = 0; turn < 6; turn++) Assert.NotEqual(quitter.Id, fight.NextTurn()!.Id);
         }
 
         [Fact]

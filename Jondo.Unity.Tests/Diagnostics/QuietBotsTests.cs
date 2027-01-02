@@ -1,4 +1,8 @@
+using System;
+using System.IO;
+using System.Linq;
 using System.Net;
+using System.Net.Sockets;
 using System.Threading.Tasks;
 using Jondo.Unity.Server;
 using Jondo.Unity.Server.Bots;
@@ -37,6 +41,35 @@ namespace Jondo.Unity.Tests.Diagnostics
             using (SessionContext.Push(bot)) Assert.True(ConsoleLogBuffer.Quiet);
 
             using (SessionContext.Push(GameSession.SinSocket())) Assert.False(ConsoleLogBuffer.Quiet);
+        }
+
+        /// <summary>
+        /// What a player says or does goes out to every bot around: told once, for him, and not once for each of
+        /// them. Out of the bots' flows nothing was quiet, and one line of chat was written two thousand times.
+        /// </summary>
+        [Fact]
+        public async Task A_frame_for_a_bot_is_not_told_whoever_sends_it()
+        {
+            var listener = new TcpListener(IPAddress.Loopback, 0);
+            listener.Start();
+            using var near = new TcpClient();
+            await near.ConnectAsync(IPAddress.Loopback, ((IPEndPoint)listener.LocalEndpoint).Port);
+            using var far = await listener.AcceptTcpClientAsync();
+            listener.Stop();
+            var player = new GameSession(near.GetStream());
+            var bots = Enumerable.Range(0, 20).Select(_ => new GameSession(near.GetStream()) { Quiet = true }).ToList();
+            byte[] frame = NetworkEnvelope.BuildGameNodePacket("type.ankama.com/zqbots", new byte[] { 0x08, 0x2A });
+
+            var told = new StringWriter();
+            var before = Console.Out;
+            Console.SetOut(TextWriter.Synchronized(told));
+            try
+            {
+                using var context = SessionContext.Push(player);
+                foreach (var one in bots.Append(player)) await one.SendAsync(frame);
+            }
+            finally { Console.SetOut(before); }
+            Assert.Single(told.ToString().Split('\n'), line => line.Contains("zqbots"));
         }
 
         [Fact]

@@ -87,9 +87,21 @@ namespace Jondo.Unity.Server
             {
                 var session = Network.SessionContext.Actual;
                 if (!QuietFlow.Value && session?.Quiet != true) return false;
-                long fight = session?.State.FightId ?? 0;
-                return fight == 0 || !Handlers.FightHandler.HasPeople(fight);
+                return !FightsPeople(session);
             }
+        }
+
+        /// <summary>
+        /// Whether a frame for this session is not to be told: a simulated player's, unless it fights somebody
+        /// real. Whoever sends it: a player's word or step goes out to every bot around in the player's own
+        /// flow, which is not quiet, and was told once for each of them.
+        /// </summary>
+        internal static bool QuietFor(Network.GameSession recipient) => recipient.Quiet && !FightsPeople(recipient);
+
+        private static bool FightsPeople(Network.GameSession? session)
+        {
+            long fight = session?.State.FightId ?? 0;
+            return fight != 0 && Handlers.FightHandler.HasPeople(fight);
         }
 
         public static void Initialize()

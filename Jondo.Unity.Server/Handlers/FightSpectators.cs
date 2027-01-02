@@ -216,13 +216,22 @@ namespace Jondo.Unity.Server.Handlers
         private static Game.FightEffectsRefreshEvent FightBuffSnapshot(FightInstance fight)
             => new(LiveBuffs(fight).Select(row => BoardEffect(row.Target, row.Buff)).ToArray());
 
-        private static Game.FightTurnListEvent FightTimeline(FightInstance fight)
+        /// <summary>
+        /// The fight's turn list. A fallen monster or player keeps his place in it, marked, and the turns' numbers
+        /// count him; a fallen summon leaves it.
+        /// </summary>
+        /// <param name="justFallen">Sent for a death: whoever has fallen since the last one is left out of it, and
+        /// comes back marked in the next, as the real server tells it.</param>
+        internal static Game.FightTurnListEvent FightTimeline(FightInstance fight, bool justFallen = false)
         {
             var turns = new List<Game.FightTurnEntity>();
             var extra = fight.AdditionalShown;
-            foreach (long id in CarouselOrder(fight))
+            var alive = CarouselOrder(fight);
+            var fallen = fight.State == FightState.Placement ? []
+                : fight.TurnOrder.Where(f => !f.IsAlive && !f.EsInvocado && (!justFallen || fight.FallenTold.Contains(f.Id))).Select(f => f.Id).ToHashSet();
+            foreach (long id in fight.TurnOrder.Select(f => f.Id).Where(id => fallen.Contains(id) || alive.Contains(id)).Concat(alive).Distinct())
             {
-                turns.Add(new Game.FightTurnEntityCaseWithFlag(new(false, id)));
+                turns.Add(new Game.FightTurnEntityCaseWithFlag(new(fallen.Contains(id), id)));
                 if (extra?.After != id) continue;
                 turns.Add(new Game.FightTurnEntityCaseWithAdditionalId(new(extra.Fighter.Id, extra.Id)));
                 extra = null;

@@ -52,14 +52,34 @@ namespace Jondo.Unity.Server.Managers
             return monster != 0 ? Has(monster) : row?.Kind == QuestBindingKind.Beat && row.NamesOneOf(Has);
         }
 
+        /// <summary>
+        /// What is asked as it was when that objective was in hand: with the journal of then
+        /// (<see cref="QuestLog.RewoundTo"/>) and the bag as it is, and failing that without what the quest hands
+        /// over from then on. Nowa's place asks that the character has him not along (PO!19653), and whoever
+        /// still had him, given after the visit that was missing, never found him there. The bag as it is goes
+        /// first: another NPC may ask to be shown one of those very items (826).
+        /// </summary>
+        private static T? AsItWas<T>(QuestLog log, int open, Func<T?> ask) where T : class
+        {
+            using var then = log.RewoundTo(open);
+            if (ask() is { } answer) return answer;
+            int quest = Quests.Book?.Step(Quests.Book.Objective(open)?.StepId ?? 0)?.QuestId ?? 0;
+            var later = NpcDialogues.HandedBy(quest).Where(one => !one.After.Any(log.ObjectiveDone)).Select(one => one.Item)
+                .Where(item => Equipment.HowMany(SessionContext.Current, item) > 0).ToHashSet();
+            if (later.Count == 0) return null;
+            using var without = Equipment.SupposingWithout(SessionContext.Current, later);
+            return ask();
+        }
+
+        private static bool HeldThen(QuestLog log, int open, Func<bool> ask) => AsItWas(log, open, () => ask() ? "yes" : null) != null;
+
         /// <summary>Whether a placement his later objectives hide is needed there for one left open.</summary>
         internal static bool StillWaits(Npcs.Spawn spawn, Func<bool> visible)
         {
             if (Quests.Log is not { } log) return false;
             foreach (int open in OwedBy(spawn.NpcId, log).ToList())
             {
-                using var then = log.RewoundTo(open);
-                if (visible()) return true;
+                if (HeldThen(log, open, visible)) return true;
             }
             return false;
         }
@@ -79,11 +99,10 @@ namespace Jondo.Unity.Server.Managers
                     var now = greeting.Choices.Concat(DialogueResume.Elsewhere(tree, greeting, tree.NpcId).Select(one => one.Choice));
                     if (LeadsTo(session, tree, now, open, mapId, log)) continue;
                 }
-                using var then = log.RewoundTo(open);
                 // Only where he stood then: in his cell he has no password to hear.
-                if (!Npcs.Of(mapId).Any(spawn => spawn.NpcId == tree.NpcId && Npcs.VisibleAsThingsStand(spawn))) continue;
-                foreach (var line in NpcHandler.OpeningsFor(tree).Select(one => one.Line).Append(tree.First()).OfType<DialogueLine>())
-                    if (LeadsTo(session, tree, line.Choices, open, mapId, log)) return (line, open);
+                if (AsItWas(log, open, () => !Npcs.Of(mapId).Any(spawn => spawn.NpcId == tree.NpcId && Npcs.VisibleAsThingsStand(spawn)) ? null
+                        : NpcHandler.OpeningsFor(tree).Select(one => one.Line).Append(tree.First()).OfType<DialogueLine>()
+                            .FirstOrDefault(line => LeadsTo(session, tree, line.Choices, open, mapId, log))) is { } said) return (said, open);
             }
             return null;
         }
@@ -181,8 +200,7 @@ namespace Jondo.Unity.Server.Managers
             if (open == 0 || session.State.Quests is not { } log || log.ObjectiveDone(open)) return false;
             long map = session.State.OpenDialogueMapId != 0 ? session.State.OpenDialogueMapId : session.MapId;
             if (NpcDialogues.For(npcId, map) is not { } tree) return false;
-            using var then = log.RewoundTo(open);
-            return NpcHandler.Blocker(session, choice, npcId) == null && LeadsTo(session, tree, new[] { choice }, open, map, log);
+            return HeldThen(log, open, () => NpcHandler.Blocker(session, choice, npcId) == null && LeadsTo(session, tree, new[] { choice }, open, map, log));
         }
 
         /// <summary>What was asked, or what it was when the objective the open talk is about was in hand.</summary>
@@ -191,8 +209,7 @@ namespace Jondo.Unity.Server.Managers
             if (ask() is { } now) return now;
             int open = SessionContext.State.DialogueBehind;
             if (open == 0 || SessionContext.State.Quests is not { } log || log.ObjectiveDone(open)) return null;
-            using var then = log.RewoundTo(open);
-            return ask();
+            return AsItWas(log, open, ask);
         }
 
         private static bool LeadsTo(GameSession session, NpcDialogue from, IEnumerable<DialogueChoice> choices, int open, long mapId, QuestLog log)

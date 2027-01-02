@@ -804,7 +804,7 @@ namespace Jondo.Unity.World.Fights
 
         public void UpdateTurnOrder()
         {
-            TurnOrder = BuildAlternatingTurnOrder();
+            TurnOrder = BuildTurnOrder();
         }
 
         /// <summary>
@@ -821,16 +821,18 @@ namespace Jondo.Unity.World.Fights
         public void RebuildTurnOrderKeepingCurrent()
         {
             var jugando = OnTheOrder;
-            TurnOrder = BuildAlternatingTurnOrder();
-
-            if (jugando != null && TurnOrder.Contains(jugando))
+            var before = TurnOrder;
+            var order = BuildTurnOrder();
+            // One who leaves the list in his own turn -- a summon that falls in it -- is still the one playing,
+            // behind whoever he had before him, until the turn is passed: without him the index pointed at the
+            // next one, who was passed over.
+            if (jugando != null && !order.Contains(jugando))
             {
-                RelocateTurn(jugando);
+                int behind = before.Take(before.IndexOf(jugando)).Select(f => order.IndexOf(f)).DefaultIfEmpty(-1).Max();
+                order.Insert(behind + 1, jugando);
             }
-            else if (CurrentTurnIndex >= TurnOrder.Count)
-            {
-                CurrentTurnIndex = TurnOrder.Count > 0 ? TurnOrder.Count - 1 : 0;
-            }
+            TurnOrder = order;
+            if (jugando != null) RelocateTurn(jugando);
         }
 
         /// <summary>
@@ -1942,6 +1944,15 @@ namespace Jondo.Unity.World.Fights
         private bool _blueOpened;
 
         /// <summary>
+        /// The places of the order, each with whoever heads it -- a fighter, his summons behind him --, from the
+        /// start of the fight on. Null before.
+        /// </summary>
+        private List<long>? _slots;
+
+        /// <summary>The fallen whose going the client has been told of with a turn list: from then on it names them, marked.</summary>
+        public HashSet<long> FallenTold { get; } = new();
+
+        /// <summary>
         /// The order is the one the fight starts with, whatever the initiatives do after.
         /// </summary>
         /// <remarks>
@@ -1959,6 +1970,48 @@ namespace Jondo.Unity.World.Fights
             _startingPlaces = new Dictionary<long, int>();
             for (int i = 0; i < TurnOrder.Count; i++) _startingPlaces[TurnOrder[i].Id] = i;
             _blueOpened = TurnOrder.Count > 0 && TurnOrder[0].TeamId == Azules;
+            _slots = Heads(TurnOrder);
+        }
+
+        /// <summary>Who heads each group of the sides, in the order given.</summary>
+        private List<long> Heads(List<Fighter> order)
+        {
+            var heads = Agrupar(Azul, OrderKey).Concat(Agrupar(Rojo, OrderKey)).Select(group => group[0].Id).ToHashSet();
+            return order.Select(f => f.Id).Where(heads.Contains).ToList();
+        }
+
+        /// <summary>
+        /// The order as it stands. Once the fight has started everybody keeps his place, dead or alive, and his
+        /// summons go behind him; whoever comes in later takes one behind the fighter he would follow with the
+        /// sides taking turns.
+        /// </summary>
+        /// <remarks>
+        /// The sides were interleaved again with the ones left at each death and each summon, and the others
+        /// moved: with a1 b1 a2 b2 b3, b1 falling in b2's turn made a2 play twice in the round. In the real
+        /// game's captures (the jzu sent after each death and each summon, over three hundred of them) nobody
+        /// left ever changes his place: a fallen monster or player keeps his, marked in the list, and the turns'
+        /// numbers (the jzc's f7) count him; only a fallen summon leaves.
+        /// </remarks>
+        private List<Fighter> BuildTurnOrder()
+        {
+            if (_slots == null) return BuildAlternatingTurnOrder();
+            var groups = Agrupar(Azul, OrderKey).Concat(Agrupar(Rojo, OrderKey)).ToDictionary(group => group[0].Id);
+            if (groups.Keys.Any(head => !_slots.Contains(head)))
+            {
+                long before = 0;
+                foreach (long head in Heads(BuildAlternatingTurnOrder()))
+                {
+                    if (!_slots.Contains(head)) _slots.Insert(_slots.IndexOf(before) + 1, head);
+                    before = head;
+                }
+            }
+            var order = new List<Fighter>();
+            foreach (long head in _slots)
+            {
+                if (groups.TryGetValue(head, out var group)) order.AddRange(group);
+                else if (Todos.FirstOrDefault(f => f.Id == head) is { IsAlive: false, EsInvocado: false } fallen) order.Add(fallen);
+            }
+            return order;
         }
 
         /// <summary>
@@ -2271,17 +2324,7 @@ namespace Jondo.Unity.World.Fights
         public bool RebuildTurnOrderOnFighterDeath()
         {
             var oldOrder = TurnOrder.ToList();
-            var currentFighter = OnTheOrder;
-            TurnOrder = BuildAlternatingTurnOrder();
-            if (currentFighter != null && TurnOrder.Contains(currentFighter))
-            {
-                RelocateTurn(currentFighter);
-            }
-            else if (TurnOrder.Count > 0)
-            {
-                CurrentTurnIndex = CurrentTurnIndex % TurnOrder.Count;
-            }
-
+            RebuildTurnOrderKeepingCurrent();
             return !oldOrder.SequenceEqual(TurnOrder);
         }
 

@@ -740,12 +740,25 @@ namespace Jondo.Unity.World.Fights
         }
 
         /// <summary>
+        /// Whether a row is what a spell left, for whoever takes that off. What has been added to a counter is the
+        /// counter's, whichever spell moved it: it goes with the spell that opened it and stays while that is there.
+        /// Zuhul's shell (33090) opens at five, 33091 grade 1 takes one off at each blow and its grade 2 begins by
+        /// taking off what 33091 left, to put the next number's state: the blows counted went too, and the counter
+        /// never went below four.
+        /// </summary>
+        private bool LeftBy(Buff row, int spell)
+        {
+            if (row.EffectId is not (Counters.Add or Counters.Take)) return row.HechizoOrigen == spell;
+            return row.Dado == spell || row.HechizoOrigen == spell && !_puestos.Exists(e => e.EffectId == Counters.Open && e.HechizoOrigen == row.Dado);
+        }
+
+        /// <summary>
         /// What a spell left before the given row number -- its earlier casts' rows, not the ones
         /// the cast under way has just put.
         /// </summary>
         public List<Buff> QuitarDelHechizoAntesDe(int hechizo, int numero)
         {
-            bool antes(Buff e) => e.HechizoOrigen == hechizo && e.Numero <= numero;
+            bool antes(Buff e) => LeftBy(e, hechizo) && e.Numero <= numero;
             var quitados = _puestos.FindAll(antes);
             _puestos.RemoveAll(antes);
             SeVan(quitados);
@@ -770,8 +783,8 @@ namespace Jondo.Unity.World.Fights
 
         public List<Buff> QuitarDelHechizo(int hechizo)
         {
-            var quitados = _puestos.FindAll(e => e.HechizoOrigen == hechizo);
-            _puestos.RemoveAll(e => e.HechizoOrigen == hechizo);
+            var quitados = _puestos.FindAll(e => LeftBy(e, hechizo));
+            foreach (var quitado in quitados) _puestos.Remove(quitado);
             SeVan(quitados);
             ActiveSpells.RemoveAll(e => e.Hechizo == hechizo);
 

@@ -4643,7 +4643,7 @@ namespace Jondo.Unity.Server.Managers
                     hitByIt = hitByIt.OrderBy(f => Jondo.Unity.World.Maps.MapGeometry.Distance(centre, f.CellId)).Take(1).ToList();
                 }
                 // Rows that reach more fighters than the official fight takes, the server choosing (ChosenTargets).
-                hitByIt = ChosenTargets.Narrow(spell, efecto, hitByIt);
+                hitByIt = ChosenTargets.Narrow(spell, efecto, hitByIt, caster);
 
                 foreach (var sobre in hitByIt)
                 {

@@ -89,7 +89,8 @@ namespace Jondo.Protocol
         /// </summary>
         public static Action<byte[]>? FrameTap;
 
-        public static async Task WriteFrameAsync(Stream? stream, byte[] payload)
+        /// <param name="untold">Left out of the console's log: it is for a simulated player.</param>
+        public static async Task WriteFrameAsync(Stream? stream, byte[] payload, bool untold = false)
         {
             if (stream == null) return;
             // A message this client's dictionary does not have is an empty frame: nothing to say.
@@ -110,7 +111,7 @@ namespace Jondo.Protocol
             // Log packet
             try
             {
-                string? typeUrl = Jondo.Unity.Server.Network.NetworkEnvelope.GetMessageTypeUrl(payload);
+                string? typeUrl = untold ? null : Jondo.Unity.Server.Network.NetworkEnvelope.GetMessageTypeUrl(payload);
                 if (typeUrl != null)
                 {
                     LogTrafficEnriched("Server -> Client", typeUrl, payload);

@@ -787,6 +787,71 @@ namespace Jondo.Unity.Tests.World
             }
         }
 
+        /// <summary>
+        /// «Treading on Eggshells» (1959) with everything done but the visit to Nowa, who is on his spot again for
+        /// it: for a hero taken in hand there as for his master, and for both when both lack it -- the talk is
+        /// then both's. And with Nowa still following the one in hand, whose place asks that he has him not.
+        /// </summary>
+        [Theory]
+        [InlineData("13851,13852,13853,13854,13855,13856", false)]
+        [InlineData("13851,13852,13854,13855,13856", false)]
+        [InlineData("13851,13852,13854,13855,13856", true)]
+        [InlineData("13851,13852", false)]
+        public async Task Nowa_is_back_for_the_hero_in_hand_who_was_left_with_the_visit_open(string mastersRow, bool along)
+        {
+            const long spot = 188744199;
+            const int quest = 1959, step = 2629, visit = 13853, nowa = 4379, password = 37056, follower = 19653;
+            QuestEngine.Load();
+            Npcs.Initialize();
+            MapManager.Initialize();
+            long actor = Assert.Single(Npcs.Of(spot), n => n.NpcId == nowa).ContextualId;
+            string tag = Guid.NewGuid().ToString("N")[..6];
+            long master = Character(Account + 41, "Cascara-" + tag, 8), hero = Character(Account + 41, "Yema-" + tag, 9);
+            DatabaseManager.SaveQuestProgress(master, new DatabaseManager.QuestRow(quest, step, mastersRow, false));
+            DatabaseManager.SaveQuestProgress(hero, new DatabaseManager.QuestRow(quest, step, "13851,13852,13854,13855,13856", false));
+            var codec = new Recording();
+            await using var pipe = await ClientPipe.OpenAsync(Account + 41, master, spot, "Cascara-" + tag, codec);
+            using var reading = new System.Threading.CancellationTokenSource();
+            var drain = Task.Run(async () =>
+            {
+                var buffer = new byte[65536];
+                try { while (!reading.IsCancellationRequested && await pipe.FromServer.ReadAsync(buffer, reading.Token) > 0) { } }
+                catch { }
+            });
+            try
+            {
+                using (SessionContext.Push(pipe.Session)) DatabaseManager.LoadCharacter(master);
+                pipe.Session.State.MapId = spot;
+                Assert.Equal("ok", _package.Groups.Connect(pipe.Session, hero));
+                if (along)
+                {
+                    var his = CompanionSessions.SessionOf(hero)!;
+                    using (SessionContext.Push(his)) Assert.True(await Equipment.GiveAsync(his, follower, 1));
+                }
+
+                int before = codec.Frames.Count;
+                Assert.Equal("ok", await _package.Groups.SwitchAsync(pipe.Session, hero));
+                var shown = Assert.Single(codec.Frames.Skip(before).Select(f => f.Content).OfType<MapComplementaryInformationEvent>());
+                Assert.Contains(shown.Actors, one => one.ActorId == actor);
+
+                using var context = SessionContext.Push(pipe.Session);
+                await NpcHandler.InteractAsync(pipe.Session, new NpcGenericActionRequest(Npcs.Talk, spot, checked((int)actor)));
+                Assert.Contains((long)password, pipe.Session.State.LastNpcReplies);
+                await NpcHandler.ReplyAsync(pipe.Session, new NpcDialogReplyRequest(password));
+                await NpcHandler.CloseAsync(pipe.Session);
+                Assert.True(pipe.Session.State.Quests!.Finished(quest));
+                var left = CompanionSessions.SessionOf(master)!.State.Quests!;
+                Assert.True(left.Finished(quest) || left.ObjectiveDone(visit));
+            }
+            finally
+            {
+                reading.Cancel();
+                _package.Groups.DisconnectAll(hero);
+                _package.Groups.DisconnectAll(master);
+                SessionRegistry.Unregister(pipe.Session);
+            }
+        }
+
         [Theory]
         [InlineData(true, false)]
         [InlineData(false, true)]

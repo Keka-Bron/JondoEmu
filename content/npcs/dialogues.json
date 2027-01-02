@@ -86067,12 +86067,11 @@
         {
           "message": 3534,
           "choices": [
-            { "reply": 77978 },
-            { "reply": 77979 }
+            { "reply": 77979, "teleport": 97256975, "cell": 290 }
           ]
         }
       ],
-      "why": "As the official server says it on this map, with no quest under way.",
+      "why": "As the official server says it on this map, with no quest under way, but for two things. The tunnel has no way out of its own, and whoever took the cart stayed in it: INFERRED, «Buscar una salida» (77979) goes to the mine where the exit room's passage leads (97261085/3113, measured: 97256975, cell 290), and not by that room, whose line congratulates on a won fight. «Lanzarte al ataque» (77978) is left out until it is known how many «Mineros oscuros agresivos» (8035) attack: it would start nothing.",
       "_source": "official server packet captures, 2026-11-17 to 11-21"
     },
   {

@@ -195,6 +195,39 @@ namespace Jondo.Unity.Tests.Quests
             }
         }
 
+        /// <summary>
+        /// And so he can with Nowa still following him, whom he handed over or never took to the militia: he was
+        /// kept off his spot for good, as his place asks that nobody has him along.
+        /// </summary>
+        [Theory]
+        [InlineData("13851,13852,13854")]
+        [InlineData("13851,13852,13854,13855,13856")]
+        public async Task Whoever_was_left_with_the_visit_open_can_make_it_with_Nowa_still_along(string done)
+        {
+            Prepare();
+            DatabaseManager.SaveQuestProgress(Character, new DatabaseManager.QuestRow(Quest, StepId, done, false));
+            await using var pipe = await ClientPipe.OpenAsync(Character, Character, NowaMap);
+            try
+            {
+                using var context = SessionContext.Push(pipe.Session);
+                pipe.Session.State.CharacterLevel = 30;
+                QuestEngine.LoadFrom(Character);
+                Assert.True(await QuestFollowers.GiveAsync(pipe.ToClient, Follower, 1));
+                var spot = Assert.Single(Npcs.Of(NowaMap), n => n.NpcId == Nowa);
+                Assert.True(Npcs.VisibleNow(spot));
+                await SayThePasswordAsync(pipe);
+                await NpcHandler.CloseAsync(pipe.Session);
+                Assert.True(QuestEngine.Log!.ObjectiveDone(Visit) || QuestEngine.Log.Finished(Quest));
+                Assert.Equal(done.Contains("13856"), QuestEngine.Log.Finished(Quest));
+                // The visit made, he is with the character and nowhere else.
+                Assert.False(Npcs.VisibleNow(spot));
+            }
+            finally
+            {
+                ClearCharacter();
+            }
+        }
+
         /// <summary>In his cell he has no password to hear: he hangs his head, whatever was left open.</summary>
         [Fact]
         public async Task In_his_cell_Nowa_does_not_go_back_to_the_password()

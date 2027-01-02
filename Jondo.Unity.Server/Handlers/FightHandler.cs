@@ -2776,7 +2776,8 @@ namespace Jondo.Unity.Server.Handlers
                 var author = (fight.CurrentFighter ?? quitter).Id;
                 quitter.CurrentHP = 0;
                 RecordLifetimeStatistics(fight, quitter, Managers.CharacterStatistics.FightOutcome.Abandoned);
-                var timeline = FightTimeline(fight);
+                var timeline = FightTimeline(fight, justFallen: true);
+                fight.FallenTold.Add(quitter.Id);
                 // A carry he was part of ends with him (FallsAsync), told to the others alone too.
                 var carrier = fight.Buscar(quitter.CarriedBy);
                 var load = fight.Buscar(quitter.Carrying);
@@ -8620,7 +8621,8 @@ namespace Jondo.Unity.Server.Handlers
         /// </summary>
         private static async Task ReenviarLaListaAsync(NetworkStream stream, FightInstance fight)
         {
-            await ATodosAsync(fight, FightTimeline(fight));
+            await ATodosAsync(fight, FightTimeline(fight, justFallen: true));
+            foreach (var fallen in fight.TurnOrder) if (!fallen.IsAlive) fight.FallenTold.Add(fallen.Id); else fight.FallenTold.Remove(fallen.Id);
         }
 
         /// <summary>

@@ -1067,8 +1067,29 @@ namespace Jondo.Unity.Server.Managers
             public void Dispose() => _supposed = _before;
         }
 
+        [ThreadStatic] private static (GameSession Session, IReadOnlySet<int> Items)? _without;
+
+        /// <summary>
+        /// As if the character carried none of these items, until disposed and on this thread only: what an NPC
+        /// would have said before they were handed over. Nothing may be awaited, given or taken meanwhile.
+        /// </summary>
+        internal static IDisposable SupposingWithout(GameSession session, IReadOnlySet<int> items)
+        {
+            var before = _without;
+            _without = (session, items);
+            return new Absence(before);
+        }
+
+        private sealed class Absence : IDisposable
+        {
+            private readonly (GameSession, IReadOnlySet<int>)? _before;
+            public Absence((GameSession, IReadOnlySet<int>)? before) => _before = before;
+            public void Dispose() => _without = _before;
+        }
+
         public static int HowMany(GameSession session, int template)
         {
+            if (_without is { } none && ReferenceEquals(none.Session, session) && none.Items.Contains(template)) return 0;
             int carried = Carried(session, template);
             return _supposed is { } supposed && ReferenceEquals(supposed.Session, session)
                    && supposed.Items.TryGetValue(template, out int lent) ? Math.Max(carried, lent) : carried;
