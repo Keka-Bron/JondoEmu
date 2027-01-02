@@ -548,6 +548,11 @@ public sealed partial class QuestHandler(
     {
         Place place = who.Character.Place;
         int level = who.Level;
+        foreach (var (quest, from, goals) in Book?.Owed ?? [])
+            if (quest.Level <= level && !who.Quests.Started.ContainsKey(quest.Id)
+                && (from.Any(id => who.Quests.Started.ContainsKey(id) || who.Quests.Finished.ContainsKey(id)) || goals.Any(who.Quests.Goals.Contains))
+                && await StartAsync(who, quest.Id))
+                return true;
         foreach (var (quest, at) in Book?.Around[place.World] ?? [])
             if (quest.Level <= level && Math.Max(Math.Abs(at.X - place.X), Math.Abs(at.Y - place.Y)) <= StartsWithin(quest, place.World)
                 && await StartAsync(who, quest.Id))
@@ -819,6 +824,8 @@ public sealed partial class QuestHandler(
                 await client.SendAsync(new SceneMoment(scene[0], scene[1]));
             if (ends)
                 await FinishAsync(client, quest, goal);
+            foreach (int next in book.AfterGoal[goal].Where(next => book.Quests[next].Level <= client.Level))
+                await StartAsync(client, next);
         }
     }
 

@@ -163,6 +163,12 @@ public sealed record QuestContent(
     /// </summary>
     public IReadOnlyList<int> Calls { get; init; } = [];
 
+    /// <summary>
+    /// The quest that each of these goes on from, for those whose own condition is only a level: the client tells it with a number in their names or with their words.
+    /// They come by themselves when that one ends, and not by walking past the place of their first goal.
+    /// </summary>
+    public IReadOnlyDictionary<int, int> Follows { get; init; } = new Dictionary<int, int>();
+
     /// <summary>What moves each count that no goal of ours moves by itself.</summary>
     public IReadOnlyDictionary<string, CounterContent> Counters { get; init; } = new Dictionary<string, CounterContent>();
 
@@ -188,7 +194,7 @@ public sealed record QuestContent(
                 Goals = Over(all.Goals, story.Goals), Starts = Over(all.Starts, story.Starts), Ends = Over(all.Ends, story.Ends), Counters = Over(all.Counters, story.Counters),
                 Supplies = Over(all.Supplies, story.Supplies),
                 Scenes = Over(all.Scenes, story.Scenes), Drops = Over(all.Drops, story.Drops),
-                DropLimits = Over(all.DropLimits, story.DropLimits), Calls = [.. all.Calls, .. story.Calls],
+                DropLimits = Over(all.DropLimits, story.DropLimits), Calls = [.. all.Calls, .. story.Calls], Follows = Over(all.Follows, story.Follows),
             };
         return all;
 

@@ -63,6 +63,8 @@ internal sealed class FightRewards(FightResult result)
     /// The kamas that each level of a beaten monster is worth, and how many levels above it one still gets any. The client only says that there are some ("It's
     /// also possible to get kamas", of the end of a fight) and has the column for them. By the blog of its makers and by its players it is about one for each level,
     /// "split among surviving party members", and none for those far above the monsters. How far is ours: the measure the quests of the guilds have for it.
+    /// Two sheets of the game, by players: larvae with six at level 20 gave 7 each, which is this, and neither stasis 6 nor the level of the run added anything; the
+    /// Sandyoptera of 155 with their boss gave 290 or more each, about half as much again as this. One of them does not tell why, so it is left as it is.
     /// </summary>
     internal const int KamasPerLevel = 1, KamasReach = 35;
 

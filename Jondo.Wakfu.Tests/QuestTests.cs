@@ -716,7 +716,7 @@ public sealed class QuestTests : IAsyncLifetime
             }
         }
 
-        Assert.Contains(book.Around.SelectMany(each => each), each => each.Quest.Id == 4693);     // one that comes up in the middle of a contract is on no board
+        Assert.Contains(4693, book.AfterGoal.SelectMany(each => each));     // one that comes up in the middle of a contract is on no board
         const int arrival = 5568, tour = 5569;
         var log = new QuestLog();
         Assert.False(book.Unlocked(tour, log));

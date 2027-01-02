@@ -268,7 +268,8 @@ public sealed class JourneyTests
                     log.Finished[1755] = 1;
                     log.Goals.Add(3836); // The village chief offers dialogue after his defeat.
                 }
-                if (quest == 1860) log.Finished[1749] = 1;
+                if (quest == 1860) log.Finished[1749] = log.Finished[1846] = 1; // 1846 follows 1749 by itself, and he would speak of it first.
+                if (quest == 1418) log.Finished[1462] = 1;                     // To land on this island, which follows 1249 too.
                 if (quest == 2713)
                 {
                     log.Finished[2692] = 1;

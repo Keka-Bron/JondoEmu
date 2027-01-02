@@ -999,7 +999,7 @@ internal sealed partial class StoryPlayer : IDisposable
         int before = after.Where(each => each.Contains(_quest.Id)).Select(each => each.Key).FirstOrDefault(each => !System.Text.RegularExpressions.Regex.IsMatch(_quest.When, $@"(not|!)\s*IsAchievementComplete\({each}\)"));
         if (!Holds(_quest.When) && !await ArrangeAsync(_quest.When, true, 0))
             Try($"it asks for {_quest.When}");
-        if (QuestBook.Follows.TryGetValue(_quest.Id, out int follows))
+        if (_book.Quests.Before(_quest.Id) is > 0 and var follows)
             Finish(follows);
         if (QuestBook.Waits.TryGetValue(_quest.Id, out int waits))
             Finish(waits);
@@ -1087,6 +1087,18 @@ internal sealed partial class StoryPlayer : IDisposable
             if (Started)
                 return true;
             Try($"it does not come after {before}{(Log.Started.Keys.Except(had).Where(each => _quest.When.Contains($"({each})")).ToArray() is { Length: > 0 } twins ? $": {string.Join(',', twins)} comes instead, only one of them can be had" : "")}");
+        }
+
+        // What another quest opens comes by itself, wherever one is, once what it asks for is done.
+        if (_book.Quests.Owed.Any(each => each.Quest == _quest) && _me.Character is { } here)
+        {
+            if (!Holds(_quest.When))
+                await ArrangeAsync(_quest.When, true, 0);
+            await quests.ArrivedAsync(_me);
+            await SettleAsync();
+            if (Started)
+                return true;
+            Try($"it does not come by itself at {here.Place.World} once {_quest.When} holds");
         }
 
         if (_book.Quests.Around.SelectMany(each => each).Where(each => each.Quest == _quest).Select(each => each.Place).ToArray() is [var place, ..])

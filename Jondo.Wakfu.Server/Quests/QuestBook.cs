@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
 using Jondo.Wakfu.Server.Data;
 
 namespace Jondo.Wakfu.Server.Quests;
@@ -64,16 +66,32 @@ public sealed class QuestBook
         foreach (var board in contracts.GroupBy(quest => quest.Category))
             foreach (Quest contract in board)
                 _lower[contract.Id] = [.. board.Where(each => each.ContractRank < contract.ContractRank).Select(each => each.Id)];
+        _before = content.Follows.Concat(Follows.Where(each => !content.Follows.ContainsKey(each.Key))).ToDictionary();
         After = quests.Values.Where(quest => !quest.StartsActive && !given.Contains(quest.Id))
             .SelectMany(quest => Named(quest.When).Select(before => (before, quest.Id)))
-            .Concat(Follows.Concat(ComesWith).Where(each => quests.ContainsKey(each.Key)).Select(each => (before: each.Value, Id: each.Key)))
+            .Concat(_before.Concat(ComesWith).Where(each => quests.ContainsKey(each.Key)).Select(each => (before: each.Value, Id: each.Key)))
             .Distinct().ToLookup(each => each.before, each => each.Id);
-        Around = quests.Values.Where(quest => !quest.StartsActive && quest.Kind is Quest.Main or Quest.Secondary && !given.Contains(quest.Id))
+        Quest[] alone = [.. quests.Values.Where(quest => !quest.StartsActive && quest.Kind is Quest.Main or Quest.Secondary && !given.Contains(quest.Id))];
+        Dictionary<int, int[]> owed = alone.Where(quest => !quest.Repeats && quest.Lasts == TimeSpan.Zero)
+            .Select(quest => (quest.Id, From: (int[])[.. Asked(quest.When), .. _before.TryGetValue(quest.Id, out int before) ? [before] : (int[])[]])).Where(each => each.From.Length > 0)
+            .ToDictionary(each => each.Id, each => each.From);
+        Owed = [.. owed.Select(each => (quests[each.Key], each.Value, (int[])[.. AskedGoals(quests[each.Key].When)]))];
+        AfterGoal = owed.SelectMany(each => AskedGoals(quests[each.Key].When).Select(goal => (goal, each.Key))).ToLookup(each => each.goal, each => each.Key);
+        Around = alone.Where(quest => !owed.ContainsKey(quest.Id))
             .Select(quest => (Quest: quest, First: quest.Goals.FirstOrDefault(goal => goal.Places.Count > 0))).Where(each => each.First is not null)
             .Select(each => (each.Quest, each.First!.Places[0])).ToLookup(each => each.Item2.World);
     }
 
-    /// <summary>The quests that nobody gives, by the world where they begin: they do when somebody comes to where their first goal is.</summary>
+    /// <summary>
+    /// The quests that nobody gives and that go on from others, with those and the goals of theirs that they ask for: they begin as soon as what they ask for holds, wherever one is. Who had already done the one
+    /// before when this was not so gets them on coming in.
+    /// </summary>
+    public IReadOnlyList<(Quest Quest, int[] From, int[] Goals)> Owed { get; }
+
+    /// <summary>Those of them that ask for a goal of another quest, by that goal.</summary>
+    public ILookup<int, int> AfterGoal { get; }
+
+    /// <summary>The quests that nobody gives and that go on from no other, by the world where they begin: they do when somebody comes to where their first goal is.</summary>
     public ILookup<long, (Quest Quest, (int X, int Y, int Altitude, long World) Place)> Around { get; }
 
     public IReadOnlyDictionary<int, Quest> Quests { get; }
@@ -144,7 +162,7 @@ public sealed class QuestBook
 
     /// <summary>Whether whatever a quest goes on from is done.</summary>
     public bool Unlocked(int id, QuestLog log) =>
-        (!Follows.TryGetValue(id, out int before) && !Waits.TryGetValue(id, out before) || log.Finished.ContainsKey(before))
+        (!_before.TryGetValue(id, out int before) && !Waits.TryGetValue(id, out before) || log.Finished.ContainsKey(before))
         && LowerRanks(id).All(log.Finished.ContainsKey);
 
     /// <summary>The quests that nobody gives and that ask for having finished another: they come by themselves after it.</summary>
@@ -154,6 +172,21 @@ public sealed class QuestBook
         Content.Goals.Where(goal => Goals.ContainsKey(goal.Key)).SelectMany(goal => of(goal.Value).Select(each => (each, goal.Key))).ToLookup(each => each.each, each => each.Key);
 
     /// <summary>The quests a condition asks to have been finished.</summary>
+    private readonly Dictionary<int, int> _before;
+
+    /// <summary>The quest that one goes on from without its condition saying so; 0 when there is none.</summary>
+    internal int Before(int id) => _before.GetValueOrDefault(id);
+
+    private static readonly Regex AskedQuest = new(@"(?<!\bnot\s+|!\s*)IsAchievementComplete\((\d+)", RegexOptions.Compiled);
+    private static readonly Regex AskedGoal = new(@"(?<!\bnot\s+|!\s*)IsAchievementObjectiveComplete\((\d+)", RegexOptions.Compiled);
+
+    private static IEnumerable<int> AskedGoals(string when) => AskedGoal.Matches(when).Select(found => int.Parse(found.Groups[1].ValueSpan, CultureInfo.InvariantCulture));
+
+    /// <summary>The quests that a condition asks to have done, and those whose goals it asks for. One that is only to be under way does not bring another by itself.</summary>
+    private IEnumerable<int> Asked(string when) =>
+        AskedQuest.Matches(when).Select(found => int.Parse(found.Groups[1].ValueSpan, CultureInfo.InvariantCulture))
+            .Concat(AskedGoals(when).Select(goal => OfGoal.GetValueOrDefault(goal)?.Id ?? 0)).Where(id => id != 0).Distinct();
+
     private static IEnumerable<int> Named(string when)
     {
         const string asked = "IsAchievementComplete(";
