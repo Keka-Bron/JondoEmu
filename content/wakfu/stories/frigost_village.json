@@ -1,0 +1,72 @@
+{
+  "about": "The Snowbound Village and the pickaxe of Chillberg Island. The client says nearly all of it: when each reply is offered, what each thing of the village asks for and gives, and what each quest follows from. Ours: that the bag in Inkama Jones's Cave holds the first part of the pickaxe and the pages of his diary. No table of the client says what is in it, but those pages tell that he took an ancient artifact out of the chest of the other cave and left with it at his belt, and that chest asks for this very part. And that the first of the chests opened with Chillberg's instruments after the samples are done holds the Strange Pickaxe, which the client only says was found while rummaging around in the frozen relics of the island; always, and once more for whoever has lost it.",
+  "replies": {
+    "4605": 2000,
+    "4596": 0,
+    "4597": 0,
+    "4651": 0
+  },
+  "starts": {
+    "4596": 1108,
+    "4652": 1215,
+    "4713": 1220
+  },
+  "deeds": {
+    "4597": {"takes": {"15862": 10}, "goals": [2041], "shareHandIn": true},
+    "4605": {"takes": {"15932": 1}, "goals": [2167], "shareHandIn": true},
+    "4651": {"takes": {"15983": 5}, "goals": [2176], "shareHandIn": true},
+    "4658": {"goals": [2178]}
+  },
+  "touches": [
+    {"element": 18081, "when": "not IsAchievementActive(1186) and GetRealLevel() >= 105", "deed": {"quests": [1186]}},
+    {"element": 18138, "when": "not IsAchievementActive(1216) and GetRealLevel() >= 105", "deed": {"gives": {"16477": 1}, "quests": [1216]}},
+    {"element": 18153, "when": "IsAchievementRunning(1197) and GetItemQuantity(15862) >= 1", "deed": {"takes": {"15862": 1}, "goals": [2157]}},
+    {"element": 18217, "when": "not IsAchievementActive(1206) and GetRealLevel() >= 100", "deed": {"gives": {"15934": 1, "16475": 1}, "quests": [1206]}},
+    {"element": 18235, "when": "IsAchievementRunning(1211) and GetItemQuantity(15934) >= 1", "deed": {"takes": {"15934": 1}, "gives": {"16077": 1}, "goals": [2171]}},
+    {"element": 18133, "when": "IsAchievementRunning(1213)", "deed": {"gives": {"15990": 1}, "goals": [2174]}},
+    {"element": 18143, "when": "IsAchievementRunning(1214) and GetItemQuantity(15990) >= 1", "deed": {"takes": {"15990": 1}, "goals": [2175]}},
+    {"element": 18166, "when": "IsAchievementComplete(1227) and not IsAchievementComplete(1685) and not IsAchievementObjectiveComplete(3168) and GetItemQuantity(17578) < 1 and GetItemQuantity(16073) >= 1", "deed": {"takes": {"16073": 1}, "gives": {"17578": 1}, "quests": [1685]}},
+    {"element": 18167, "when": "IsAchievementComplete(1227) and not IsAchievementComplete(1685) and not IsAchievementObjectiveComplete(3168) and GetItemQuantity(17578) < 1 and GetItemQuantity(16073) >= 1", "deed": {"takes": {"16073": 1}, "gives": {"17578": 1}, "quests": [1685]}},
+    {"element": 18168, "when": "IsAchievementComplete(1227) and not IsAchievementComplete(1685) and not IsAchievementObjectiveComplete(3168) and GetItemQuantity(17578) < 1 and GetItemQuantity(16073) >= 1", "deed": {"takes": {"16073": 1}, "gives": {"17578": 1}, "quests": [1685]}},
+    {"element": 18169, "when": "IsAchievementComplete(1227) and not IsAchievementComplete(1685) and not IsAchievementObjectiveComplete(3168) and GetItemQuantity(17578) < 1 and GetItemQuantity(16073) >= 1", "deed": {"takes": {"16073": 1}, "gives": {"17578": 1}, "quests": [1685]}},
+    {"element": 18170, "when": "IsAchievementComplete(1227) and not IsAchievementComplete(1685) and not IsAchievementObjectiveComplete(3168) and GetItemQuantity(17578) < 1 and GetItemQuantity(16073) >= 1", "deed": {"takes": {"16073": 1}, "gives": {"17578": 1}, "quests": [1685]}},
+    {"element": 18171, "when": "IsAchievementComplete(1227) and not IsAchievementComplete(1685) and not IsAchievementObjectiveComplete(3168) and GetItemQuantity(17578) < 1 and GetItemQuantity(16073) >= 1", "deed": {"takes": {"16073": 1}, "gives": {"17578": 1}, "quests": [1685]}},
+    {"element": 18172, "when": "IsAchievementComplete(1227) and not IsAchievementComplete(1685) and not IsAchievementObjectiveComplete(3168) and GetItemQuantity(17578) < 1 and GetItemQuantity(16073) >= 1", "deed": {"takes": {"16073": 1}, "gives": {"17578": 1}, "quests": [1685]}},
+    {"element": 18173, "when": "IsAchievementComplete(1227) and not IsAchievementComplete(1685) and not IsAchievementObjectiveComplete(3168) and GetItemQuantity(17578) < 1 and GetItemQuantity(16073) >= 1", "deed": {"takes": {"16073": 1}, "gives": {"17578": 1}, "quests": [1685]}},
+    {"element": 18174, "when": "IsAchievementComplete(1227) and not IsAchievementComplete(1685) and not IsAchievementObjectiveComplete(3168) and GetItemQuantity(17578) < 1 and GetItemQuantity(16073) >= 1", "deed": {"takes": {"16073": 1}, "gives": {"17578": 1}, "quests": [1685]}},
+    {"element": 18175, "when": "IsAchievementComplete(1227) and not IsAchievementComplete(1685) and not IsAchievementObjectiveComplete(3168) and GetItemQuantity(17578) < 1 and GetItemQuantity(16073) >= 1", "deed": {"takes": {"16073": 1}, "gives": {"17578": 1}, "quests": [1685]}},
+    {"element": 18196, "when": "IsAchievementComplete(1227) and not IsAchievementComplete(1685) and not IsAchievementObjectiveComplete(3168) and GetItemQuantity(17578) < 1 and GetItemQuantity(16073) >= 1", "deed": {"takes": {"16073": 1}, "gives": {"17578": 1}, "quests": [1685]}},
+    {"element": 18197, "when": "IsAchievementComplete(1227) and not IsAchievementComplete(1685) and not IsAchievementObjectiveComplete(3168) and GetItemQuantity(17578) < 1 and GetItemQuantity(16073) >= 1", "deed": {"takes": {"16073": 1}, "gives": {"17578": 1}, "quests": [1685]}},
+    {"element": 18198, "when": "IsAchievementComplete(1227) and not IsAchievementComplete(1685) and not IsAchievementObjectiveComplete(3168) and GetItemQuantity(17578) < 1 and GetItemQuantity(16073) >= 1", "deed": {"takes": {"16073": 1}, "gives": {"17578": 1}, "quests": [1685]}}
+  ],
+  "snares": [
+    {"world": 510, "x": 99, "y": 9, "reach": 3, "when": "IsAchievementRunning(1685) and not IsAchievementObjectiveComplete(3167)", "deed": {"goals": [3167]}}
+  ],
+  "uses": [
+    {"item": 15985, "when": "not IsAchievementActive(1217)", "deed": {"quests": [1217]}}
+  ],
+  "drops": {
+    "15985": "not IsAchievementActive(1217) and not IsAchievementObjectiveComplete(2178) and GetRealLevel() >= 105 and GetItemQuantity(15985) < 1",
+    "15987": "IsAchievementRunning(1216) and not IsAchievementObjectiveComplete(2177) and GetItemQuantity(15987) < 1"
+  },
+  "goals": {
+    "2041": {},
+    "2144": {"hold": {"15853": 5}},
+    "2145": {"get": [15856]},
+    "2148": {"item": [15856]},
+    "2157": {},
+    "2166": {"world": 520},
+    "2167": {},
+    "2168": {"get": [15932]},
+    "2171": {},
+    "2172": {"world": 526},
+    "2174": {},
+    "2175": {},
+    "2176": {},
+    "2178": {},
+    "2181": {"get": [15984]},
+    "2182": {"world": 522},
+    "3167": {},
+    "3168": {"use": [20081]}
+  }
+}

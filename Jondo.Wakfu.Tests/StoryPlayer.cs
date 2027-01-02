@@ -894,6 +894,12 @@ internal sealed partial class StoryPlayer : IDisposable
                 case Touch touch:
                     await UseAsync(touch.Element, asked: touch.Action);
                     break;
+                case ItemTouch use:
+                    await ObtainAsync(use.Item, 1, depth);
+                    if (_book.Items[use.Item].Actions is [var first, ..] && _me.Belongings!.Bags.SelectMany(bag => _me.Belongings.In(bag.Uid)).FirstOrDefault(each => each.Kind == use.Item) is { } held)
+                        await SayAsync("ItemUseRequest", new WireWriter().Int(first.Id).Long(held.Uid));
+                    await SettleAsync();
+                    break;
                 case (Npc npc, long action):
                     await AskAsync(npc, action != StoryBook.OfTalk ? action : _book.OffersOf(npc).OrderByDescending(offer => Holds(offer.When, npc)).First().Action);
                     break;
@@ -1160,6 +1166,17 @@ internal sealed partial class StoryPlayer : IDisposable
             return true;
         if (how is null && await HuntCountersAsync(goal, done))
             return true;
+        foreach (int chest in goal.Names.Select(name => _book.Quests.Content.Counters.GetValueOrDefault(name)).OfType<CounterContent>().SelectMany(each => each.Chest))
+            foreach (WorldElement element in _book.Chests[chest])
+            {
+                if (_book.ChestKinds.GetValueOrDefault(chest) is { Item: > 0 } asks)
+                    await ObtainAsync(asks.Item, asks.Quantity, depth);
+                await UseAsync(element.Id);
+                await SettleAsync();
+                if (done())
+                    return true;
+            }
+
         if (goal.Names.Select(name => _book.Quests.Content.Counters.GetValueOrDefault(name)).OfType<CounterContent>().Any())
             return await SkipAsync(goal, "counted");
         if (how is null && !_book.ToGoal[goal.Id].Any() && !_book.ByScript[goal.Id].Any() && !_book.Quests.Content.Ends.Values.Contains(goal.Id))
@@ -1305,6 +1322,28 @@ internal sealed partial class StoryPlayer : IDisposable
                 await HuntAsync(null, area.World, $"level goal {goal.Id}");
             if (done())
                 return true;
+        }
+
+        foreach (int thing in how.Item.Take(2))
+        {
+            await ObtainAsync(thing, 1, depth);
+            if (_me.Belongings!.Bags.SelectMany(bag => _me.Belongings.In(bag.Uid)).FirstOrDefault(each => each.Kind == thing) is { } own)
+                await (_book.Items[thing].Actions is [var first, ..]
+                    ? SayAsync("ItemUseRequest", new WireWriter().Int(first.Id).Long(own.Uid))
+                    : SayAsync("ItemEffectsRequest", new WireWriter().Long(own.Uid).Bool(false)));   // what is eaten or drunk
+            await SettleAsync();
+            if (done())
+                return true;
+            Try($"using {thing} did not do it");
+        }
+
+        foreach (var (thing, many) in how.Hold)
+        {
+            await ObtainAsync(thing, many, depth);
+            await SettleAsync();
+            if (done())
+                return true;
+            Try($"having {many} of {thing} did not do it");
         }
 
         foreach (int thing in how.Get.Take(2))

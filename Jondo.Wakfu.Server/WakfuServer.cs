@@ -358,6 +358,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _travels.MayTakeExit = (client, condition) => _quests.QuestionsOf(client)?.AllowsStoryExit(condition) ?? false;
         world.Parting = _residents.PartAsync;
         _devices.Story = _residents.TouchAsync;
+        _uses.Story = _residents.UsedItemAsync;
         _residents.ShowTouchAsync = _devices.ShowAsync;
         _scenery.Reveals = _residents.Reveals;
         _scenery.Stages(people.Reveals);

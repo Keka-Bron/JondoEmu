@@ -45,6 +45,7 @@ public sealed class QuestBook
         ByChallenge = Look(goal => goal.Challenge);
         ByMerge = Look(goal => goal.Merge);
         ByGet = Look(goal => goal.Get);
+        ByHold = Look(goal => goal.Hold.Keys);
         ByEmote = Look(goal => goal.Emote);
         ByDungeon = Look(goal => goal.Dungeon != 0 ? [goal.Dungeon] : []);
         ByQuest = Look(goal => goal.Quest != 0 ? [goal.Quest] : [.. goal.AnyQuest, .. goal.AllQuests]);
@@ -94,6 +95,7 @@ public sealed class QuestBook
     public ILookup<int, int> ByChallenge { get; }
     public ILookup<int, int> ByMerge { get; }
     public ILookup<int, int> ByGet { get; }
+    public ILookup<int, int> ByHold { get; }
     public ILookup<int, int> ByEmote { get; }
     public ILookup<int, int> ByQuest { get; }
     public ILookup<long, int> ByWorld { get; }
@@ -114,6 +116,8 @@ public sealed class QuestBook
         [1267] = 1266, [1268] = 1267, [1269] = 1268, [1270] = 1269, [1271] = 1270, [1272] = 1271,
         // The Occult Cult of the spring feast: the client only gives the dates, and each of its stories begins where the one before ends.
         [1711] = 1710, [1712] = 1711, [1713] = 1712, [1727] = 1713, [1728] = 1727, [1714] = 1728,
+        // The Snowbound Village: each of these begins with what the one before finds, by its own words, and the client only gives a level.
+        [1187] = 1186, [1188] = 1187, [1208] = 1207, [1221] = 1220,
         // La Mädrague, where each asks for the one before; the client has no word of who gives them.
         [2913] = 2893, [2915] = 2913, [2916] = 2915, [2901] = 2916,
     };

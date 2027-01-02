@@ -101,6 +101,9 @@ public sealed record GoalContent
     /// <summary>Getting one of these items, wherever it comes from.</summary>
     public IReadOnlyList<int> Get { get; init; } = [];
 
+    /// <summary>Having so many of this at once, by its number and how many; they stay with whoever has them.</summary>
+    public IReadOnlyDictionary<int, int> Hold { get; init; } = new Dictionary<int, int>();
+
     /// <summary>Making one thing out of many of these, or doing one of these things for others to see.</summary>
     public IReadOnlyList<int> Merge { get; init; } = [];
     public IReadOnlyList<int> Emote { get; init; } = [];

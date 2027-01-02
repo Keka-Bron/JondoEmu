@@ -49,6 +49,9 @@ public sealed partial class ItemUses(ItemHandler items, LooksHandler looks, Ques
     /// <summary>Takes somebody to where characters are made, with what it may change; see <see cref="LookChange"/>.</summary>
     public Func<WakfuConnection, int, Task> ChangeLook { get; set; } = (_, _) => Task.CompletedTask;
 
+    /// <summary>Told of each thing that has been used, for the stories.</summary>
+    public Func<WakfuConnection, int, Task> Story { get; set; } = (_, _) => Task.CompletedTask;
+
     /// <summary>What each kind of change lets one do, in the client's order: everything, the breed, the sex, the look, the colours and the name.</summary>
     private static readonly int[] Changes =
     [
@@ -119,6 +122,7 @@ public sealed partial class ItemUses(ItemHandler items, LooksHandler looks, Ques
         await quests.UsedItemAsync(client, kind.Id);
         if (action.Kind == Use.Merge)
             await quests.MergedAsync(client, kind.Id);
+        await Story(client, kind.Id);
     }
 
     /// <summary>What a use would do; null when it would do nothing, and then the item stays.</summary>

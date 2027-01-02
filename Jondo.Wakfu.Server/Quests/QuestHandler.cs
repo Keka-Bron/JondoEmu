@@ -540,7 +540,8 @@ public sealed partial class QuestHandler(
     internal Task GrantedAsync(WakfuConnection client, long owner, int item) =>
         item == CompensationToken && !client.SkipsStories
             ? StartAsync(client, CompensationQuest, id => id == owner)
-            : Book?.ByGet.Contains(item) == true ? DoAsync(DoersOf(client, id => id == owner), (book, _) => book.ByGet[item].Select(goal => (goal, 1))) : Task.CompletedTask;
+            : Book is { } all && (all.ByGet.Contains(item) || all.ByHold.Contains(item)) ? DoAsync(DoersOf(client, id => id == owner), (book, who) => book.ByGet[item]
+                .Concat(book.ByHold[item].Where(goal => who.Bags?.Count(item) >= content.Goals[goal].Hold[item])).Select(goal => (goal, 1))) : Task.CompletedTask;
 
     private async Task<bool> OfferNearbyAsync(Doer who)
     {
@@ -874,7 +875,8 @@ public sealed partial class QuestHandler(
             && World.YearOfEvents.Ahead(clock.GetUtcNow(), Rules().Calendar) is var ahead
             && !quest.IsTooLate(DateTimeOffset.FromUnixTimeMilliseconds(start) + ahead, clock.GetUtcNow() + ahead)));
 
-    internal async Task JuicySapAsync(WakfuConnection client, int chest, int item, string criterion)
+    /// <summary>A chest that is named after what is in it has given it: some counts want the chest, and not the thing.</summary>
+    internal async Task DrawnAsync(WakfuConnection client, int chest, int item, string criterion)
     {
         await GiveHeroesAsync(client, new World.Deed { Gives = new Dictionary<int, int> { [item] = 1 } }, criterion);
         await CountAsync(client, how => how.Chest.Contains(chest) ? 1 : 0);

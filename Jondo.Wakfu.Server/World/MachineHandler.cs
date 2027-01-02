@@ -272,8 +272,8 @@ public sealed class MachineHandler(ItemHandler items, QuestHandler quests, Trave
             await items.GiveAsync(client, own, own == Water ? Buckets : 1);
             if (id == 314)
                 await quests.WildWoolAsync(client, belongings.Count(own));
-            if (id == 318)
-                await quests.JuicySapAsync(client, id, own, chest.When);
+            if (id is 260 or 318)                        // the ice cores of Chillberg Island, and the sap
+                await quests.DrawnAsync(client, id, own, chest.When);
             if (own == Pebbles)
                 await Broke(client);
             return;

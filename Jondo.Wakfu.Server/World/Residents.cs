@@ -228,6 +228,11 @@ public sealed record Touch(long Element, string When, Deed Deed)
     public long World { get; init; }
 }
 
+/// <summary>What happens to whoever uses something of its bags, besides what the client has for it: some of them "launch a quest", by their own words.</summary>
+/// <param name="Item">Its number.</param>
+/// <param name="When">What has to hold once it is used, in the client's own words; the first one that does is the one that happens.</param>
+public sealed record ItemTouch(int Item, string When, Deed Deed);
+
 /// <summary>What our own content file says of them: where each one stands and what is said after each reply.</summary>
 public sealed record NpcContent(IReadOnlyList<Npc> Npcs, IReadOnlyDictionary<int, int> Replies, IReadOnlyList<int> Endings)
 {
@@ -236,6 +241,7 @@ public sealed record NpcContent(IReadOnlyList<Npc> Npcs, IReadOnlyDictionary<int
     public IReadOnlyList<Welcome> Welcomes { get; init; } = [];
     public IReadOnlyList<Snare> Snares { get; init; } = [];
     public IReadOnlyList<Touch> Touches { get; init; } = [];
+    public IReadOnlyList<ItemTouch> Uses { get; init; } = [];
     public IReadOnlyList<Find> Finds { get; init; } = [];
 
     public IReadOnlyList<Feat> Feats { get; init; } = [];
@@ -247,7 +253,7 @@ public sealed record NpcContent(IReadOnlyList<Npc> Npcs, IReadOnlyDictionary<int
 
     /// <summary>Every quest that any of that gives.</summary>
     public IReadOnlyCollection<int> Quests =>
-        [.. Deeds.Values.Concat(Welcomes.Select(each => each.Deed)).Concat(Snares.SelectMany(each => new[] { each.Deed, each.Wrong }.OfType<Deed>())).Concat(Touches.Select(each => each.Deed)).Concat(Feats.Select(each => each.Deed)).Concat(Npcs.SelectMany(npc => npc.Acts.Values)).Concat(Npcs.Select(npc => npc.OnTalk).OfType<Deed>()).SelectMany(deed => deed.All).SelectMany(deed => deed.Quests).Distinct()];
+        [.. Deeds.Values.Concat(Welcomes.Select(each => each.Deed)).Concat(Snares.SelectMany(each => new[] { each.Deed, each.Wrong }.OfType<Deed>())).Concat(Touches.Select(each => each.Deed)).Concat(Uses.Select(each => each.Deed)).Concat(Feats.Select(each => each.Deed)).Concat(Npcs.SelectMany(npc => npc.Acts.Values)).Concat(Npcs.Select(npc => npc.OnTalk).OfType<Deed>()).SelectMany(deed => deed.All).SelectMany(deed => deed.Quests).Distinct()];
 
     public static NpcContent Read(string file) =>
         JsonSerializer.Deserialize<NpcContent>(File.ReadAllText(file), JsonSerializerOptions.Web)
@@ -270,7 +276,7 @@ public sealed record NpcContent(IReadOnlyList<Npc> Npcs, IReadOnlyDictionary<int
                 all = new NpcContent([.. all.Npcs, .. (more.Npcs ?? []).Where(npc => !all.Npcs.Any(npc.IsWhere))], all.Replies.Concat((more.Replies ?? new Dictionary<int, int>()).Where(each => !all.Replies.ContainsKey(each.Key))).ToDictionary(), [.. all.Endings, .. more.Endings ?? []])
                 {
                     Deeds = all.Deeds.Concat(more.Deeds.Where(each => !all.Deeds.ContainsKey(each.Key))).ToDictionary(), Welcomes = [.. all.Welcomes, .. more.Welcomes],
-                    Snares = [.. all.Snares, .. more.Snares], Touches = [.. all.Touches, .. more.Touches], Finds = [.. all.Finds, .. more.Finds], Feats = [.. all.Feats, .. more.Feats], Growths = [.. all.Growths, .. more.Growths], Reveals = [.. all.Reveals, .. more.Reveals],
+                    Snares = [.. all.Snares, .. more.Snares], Touches = [.. all.Touches, .. more.Touches], Uses = [.. all.Uses, .. more.Uses], Finds = [.. all.Finds, .. more.Finds], Feats = [.. all.Feats, .. more.Feats], Growths = [.. all.Growths, .. more.Growths], Reveals = [.. all.Reveals, .. more.Reveals],
                 };
         return all;
     }
@@ -650,6 +656,13 @@ public sealed partial class Residents(NpcContent content, QuestHandler quests, A
             await ShowTouchAsync(client, element, action);
         await DoAsync(client, what.Deed, noteCriterion: what.When);
         return true;
+    }
+
+    /// <summary>A player has used something of its bags.</summary>
+    public async Task UsedItemAsync(WakfuConnection client, int item)
+    {
+        if (_dialogs.Count > 0 && content.Uses.FirstOrDefault(use => use.Item == item && quests.QuestionsOf(client)?.Holds(use.When) == true) is { } what)
+            await DoAsync(client, what.Deed, noteCriterion: what.When);
     }
 
     /// <param name="afterFight">Whether its client has still to close a fight, and sees nothing of the world until then.</param>

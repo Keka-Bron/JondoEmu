@@ -6,7 +6,7 @@ using Jondo.Wakfu.Server.World;
 namespace Jondo.Wakfu.Tests;
 
 /// <summary>What sets a deed of our stories off.</summary>
-internal enum Cause { Reply, Welcome, Snare, Touch, Act, Talk, Feat }
+internal enum Cause { Reply, Welcome, Snare, Touch, Use, Act, Talk, Feat }
 
 /// <summary>A way to something that a story does: what sets it off and what has to be so.</summary>
 /// <param name="What">The number of the reply, or the welcome, snare, touch, person with its action, or feat itself.</param>
@@ -26,6 +26,7 @@ internal sealed record Route(Cause Cause, object What, string When, Deed Leaf)
         Welcome welcome => $"coming to {welcome.World}",
         Snare snare => $"snare {snare.World} {snare.X} {snare.Y}{(snare.Emote > 0 ? $" emote {snare.Emote}" : "")}",
         Touch touch => $"element {touch.Element}",
+        ItemTouch use => $"using {use.Item}",
         (Npc npc, long action) => $"act {action} of {npc.Kind} at {npc.World} {npc.X} {npc.Y}",
         Feat feat => $"{feat.What} in {feat.World}",
         _ => Cause.ToString(),
@@ -84,6 +85,8 @@ internal sealed class StoryBook
             .SelectMany(each => (each.Step.Effect == ActivableEffect.Item ? [First(each.Step)] : lists.GetValueOrDefault(First(each.Step))?.Entries.Select(entry => entry.Item) ?? [])
                 .Select(item => (item, each.Element, When: Both(each.Group.When, each.Step.When)))).ToLookup(each => each.item, each => (each.Element, each.When));
 
+        Chests = all.Where(each => each.Element.Kind == ElementKind.LootChest).ToLookup(each => NumberOf(each.Element), each => each.Element);
+        ChestKinds = LootChest.All(client);
         Piles = all.Where(each => each.Element.Kind == ElementKind.LootChest && MachineHandler.Named.ContainsKey(NumberOf(each.Element))).ToLookup(each => MachineHandler.Named[NumberOf(each.Element)], each => each.Element);
         Recipes = Recipe.All(client).Values.SelectMany(recipe => recipe.Products.Select(product => (product.Item, recipe))).ToLookup(each => each.Item, each => each.recipe);
         Tables = CraftTable.All(client);
@@ -133,6 +136,10 @@ internal sealed class StoryBook
     /// <summary>What gives an item each time it is opened, and after a while gives it again.</summary>
     public ILookup<int, WorldElement> Piles { get; }
 
+    /// <summary>The chests of the worlds by their kind, and what each kind asks for.</summary>
+    public ILookup<int, WorldElement> Chests { get; }
+    public IReadOnlyDictionary<int, LootChest> ChestKinds { get; }
+
     /// <summary>The goals, and the notes of the server, that come of clearing or digging something out of the ground: in which world and by which action.</summary>
     public static IReadOnlyDictionary<string, (long World, int Collect)> Digs { get; } = new Dictionary<string, (long, int)>(StringComparer.OrdinalIgnoreCase)
     {
@@ -171,6 +178,7 @@ internal sealed class StoryBook
             .. people.Welcomes.Select(each => (Cause.Welcome, (object)each, "", each.Deed)),
             .. people.Snares.Select(each => (Cause.Snare, (object)each, each.When, each.Deed)),
             .. people.Touches.Select(each => (Cause.Touch, (object)each, each.When, each.Deed)),
+            .. people.Uses.Select(each => (Cause.Use, (object)each, each.When, each.Deed)),
             .. people.Npcs.SelectMany(npc => npc.Acts.Select(act => (Cause.Act, (object)(npc, act.Key), "", act.Value))),
             .. people.Npcs.Where(npc => npc.OnTalk is not null).Select(npc => (Cause.Talk, (object)(npc, OfTalk), "", npc.OnTalk!)),
             .. people.Feats.Select(each => (Cause.Feat, (object)each, each.When, each.Deed)),

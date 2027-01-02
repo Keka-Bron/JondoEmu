@@ -252,7 +252,7 @@ public sealed class StoryTests
                 Check(replies.Contains(reply) && (next == 0 || dialogs.ContainsKey(next)), $"reply {reply} to {next}");
             foreach (int reply in people.Deeds.Keys)
                 Check(replies.Contains(reply), $"reply {reply} does something");
-            foreach (Deed deed in people.Deeds.Values.Concat(people.Welcomes.Select(each => each.Deed)).Concat(people.Snares.Select(each => each.Deed)).Concat(people.Touches.Select(each => each.Deed)).Concat((people.Npcs ?? []).SelectMany(npc => npc.Acts.Values)).SelectMany(deed => deed.All))
+            foreach (Deed deed in people.Deeds.Values.Concat(people.Welcomes.Select(each => each.Deed)).Concat(people.Snares.Select(each => each.Deed)).Concat(people.Touches.Select(each => each.Deed)).Concat(people.Uses.Select(each => each.Deed)).Concat((people.Npcs ?? []).SelectMany(npc => npc.Acts.Values)).SelectMany(deed => deed.All))
             {
                 Check(deed.Goals.All(goals.Contains) && deed.Quests.All(quests.ContainsKey), $"goals {string.Join(',', deed.Goals)} quests {string.Join(',', deed.Quests)}");
                 Check(deed.Dialog == 0 || dialogs.ContainsKey(deed.Dialog), $"dialog {deed.Dialog}");
@@ -272,6 +272,8 @@ public sealed class StoryTests
                 Check(deed.Travel is not [var world, var x, var y, var altitude] || maps.CanStand(new Place(world, x, y, (short)altitude)), $"travel {string.Join(',', deed.Travel)}");
             }
 
+            foreach (ItemTouch use in people.Uses)
+                Check(items.Contains(use.Item) && use.When.Length > 0, $"using {use.Item}");
             foreach (Find find in people.Finds)
                 Check(find.Monsters.All(monsters.Contains) && items.Contains(find.Item) && find.Percent is > 0 and <= 100 && find.When.Length > 0, $"find {find.Item}");
             foreach (Snare snare in people.Snares)
