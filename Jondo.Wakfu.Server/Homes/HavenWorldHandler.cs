@@ -20,13 +20,14 @@ public sealed partial class HavenWorldHandler(
     private static readonly Place Outside = new(527, 93, -41, 8);
 
     /// <summary>The only one of the client's creatures with whom one manages a haven world, and the numbers of the model of the way out and of what takes items.</summary>
-    private const int Clerk = 2069, ExitModel = 16530, CollectorModel = 19119;
+    internal const int Clerk = 2069;
+    private const int ExitModel = 16530, CollectorModel = 19119;
     private const long ClerkId = -999_999, ExitId = -1, CollectorId = -2;
 
     /// <summary>The things of the buildings are numbered after them, below those of the gate.</summary>
     private const int MostParts = 16;
 
-    private const byte TowardsTheBridge = 3;
+    internal const byte TowardsTheBridge = 3;
 
     /// <summary>What the client says when it begins to look into something.</summary>
     private const int Opens = 12;

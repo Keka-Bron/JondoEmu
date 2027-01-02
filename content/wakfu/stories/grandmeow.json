@@ -1,7 +1,7 @@
 {
   "about": "What is seen in Grandmeow's House on the way of A Fateful Encounter, by the scene 1340 of the client: three rooms with Percedal, a film after each, and the door behind the boss, which leads outside another time, where the Nekark waits. Who is in each room is ours.",
   "npcs": [
-    {"name": "Nekark, outside Grandmeow's House", "kind": 4135, "world": 312, "x": 154, "y": 136, "altitude": -4, "direction": 5, "dialog": 0, "when": "IsAchievementRunning(5568) and not IsAchievementObjectiveComplete(11515)"},
+    {"name": "Nekark, outside Grandmeow's House", "kind": 4135, "world": 312, "x": 154, "y": 136, "altitude": -4, "direction": 3, "dialog": 0, "when": "IsAchievementRunning(5568) and not IsAchievementObjectiveComplete(11515)"},
     {"name": "Tentacle of the Nekark", "kind": 4133, "world": 312, "x": 150, "y": 132, "altitude": -4, "direction": 5, "dialog": 0, "when": "IsAchievementRunning(5568) and not IsAchievementObjectiveComplete(11515)"},
     {"name": "Second tentacle of the Nekark", "kind": 4133, "world": 312, "x": 155, "y": 129, "altitude": -4, "direction": 5, "dialog": 0, "when": "IsAchievementRunning(5568) and not IsAchievementObjectiveComplete(11515)"},
     {"name": "Third tentacle of the Nekark", "kind": 4133, "world": 312, "x": 154, "y": 140, "altitude": -4, "direction": 5, "dialog": 0, "when": "IsAchievementRunning(5568) and not IsAchievementObjectiveComplete(11515)"},

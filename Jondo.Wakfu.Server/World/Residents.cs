@@ -327,6 +327,8 @@ public sealed partial class Residents(NpcContent content, QuestHandler quests, A
     private static readonly Dictionary<int, int> _keepers = new() { [30] = 4862, [31] = 4863, [32] = 4864, [33] = 4865 };
 
     private const int KeeperOfNobody = 4862, Beside = 12;
+    internal const byte KeepersSide = 3;
+    internal static IEnumerable<int> Keepers => _keepers.Values.Append(KeeperOfNobody).Distinct();
 
     /// <summary>Puts in its place whoever looks after each territory, when nobody of ours is there.</summary>
     /// <param name="kinds">Who each protector is.</param>
@@ -349,7 +351,7 @@ public sealed partial class Residents(NpcContent content, QuestHandler quests, A
                 if (maps.Nearest(world, protector.X, protector.Y, Beside, cell => !all.Any(npc => npc.IsOn(cell))) is not { } place)
                     continue;
                 index = all.Count;
-                all.Add(new Npc("", own ?? _keepers.GetValueOrDefault(protector.Nation, KeeperOfNobody), world, place.X, place.Y, place.Altitude, 3, 0));
+                all.Add(new Npc("", own ?? _keepers.GetValueOrDefault(protector.Nation, KeeperOfNobody), world, place.X, place.Y, place.Altitude, KeepersSide, 0));
             }
 
             protectors.Add((world, new ProtectorSheet(protector.Id, protector.Nation, protector.Zone, FirstId - index)));
