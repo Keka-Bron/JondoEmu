@@ -15,11 +15,16 @@ internal sealed partial class Dofus2Fighter
         if (Double && Original != this) return Original.Own(stat);
         if (Player is { } player)
             return stat is "strength" or "intelligence" or "chance" or "agility" or "wisdom" ? player.Total(stat) : player.Gear.GetValueOrDefault(stat);
+        if (Bot?.Sheet is { } sheet) return sheet.Total(stat);
         if (Bot is { } bot) return stat == "power" ? bot.Power : 0;
         if (Kind is not { } kind) return 0;
         return stat switch
         {
             "power" => Power,
+            "strength" => Raised(Dofus2Monsters.GradeOf(kind, Grade).Blows?.Strength ?? 0),
+            "intelligence" => Raised(Dofus2Monsters.GradeOf(kind, Grade).Blows?.Intelligence ?? 0),
+            "chance" => Raised(Dofus2Monsters.GradeOf(kind, Grade).Blows?.Chance ?? 0),
+            "agility" => Raised(Dofus2Monsters.GradeOf(kind, Grade).Blows?.Agility ?? 0),
             "wisdom" => Math.Max(0, Dofus2Monsters.GradeOf(kind, Grade).Wisdom),
             "dodgeAp" => Dofus2Monsters.GradeOf(kind, Grade).ApDodge,
             "dodgeMp" => Dofus2Monsters.GradeOf(kind, Grade).MpDodge,
@@ -27,9 +32,26 @@ internal sealed partial class Dofus2Fighter
         };
     }
 
-    // The client's data gives no monster an agility: theirs only counts here, never in their blows.
+    /// <summary>
+    /// A character's summons are the stronger the higher its level, by as much as they are tougher (SummonAt). The level of
+    /// those of a class is the spell's, 1 to 6: with nothing else to go by, INFERRED, it is the level of who calls that counts.
+    /// </summary>
+    private int Raised(int characteristic) => Summoner is { Strengthens: true } master
+        ? Math.Max(characteristic + characteristic * master.Level / 100,
+                   Dofus2Monsters.GradeOf(Kind!, Grade).Blows is { Guessed: true } ? Dofus2MonsterCharacteristics.OfLevel(master.Level) : 0)
+        // So many times as hard (Dofus2Rules.Hardcore) is so many times the characteristic besides the power it gets.
+        : characteristic * (100 + Power) / 100;
+
+    /// <summary>A monster, or what one calls: not what a character or a simulated player has with it.</summary>
+    public bool Wild => Summoner is { } master ? master.Wild : Kind is not null;
+
+    /// <summary>Its summons are the stronger for its level: a character's, and those of whoever copies one.</summary>
+    public bool Strengthens => Kind is null || Kind.Race == Dofus2Dopeuls.Race;
+
+    // Not the one of their blows: that one is brought to the level they have here.
     private int TackleAgility => Double && Original != this ? Original.TackleAgility
         : Player is { } player ? player.Total("agility")
+        : Bot?.Sheet is { } sheet ? sheet.Total("agility")
         : Kind is { } kind ? Dofus2Monsters.GradeOf(kind, Grade).Agility ?? Level
         : Level;
 

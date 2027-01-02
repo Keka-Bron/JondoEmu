@@ -55,12 +55,12 @@ internal sealed partial class Dofus2Fight
         caster.Ap -= spell.ApCost;
         WasCast(caster, spell.SpellId);
         if (cell != caster.Cell) caster.Direction = Dofus2Maps.Direction(caster.Cell, cell);
-        bool failure = spell.CriticalFailure > 0 && Random.Shared.Next(Math.Max(2, spell.CriticalFailure - Stat(caster, "fumble"))) == 0;
+        bool failure = spell.CriticalFailure > 0 && Dofus2Effects.Dice.Next(Math.Max(2, spell.CriticalFailure - Stat(caster, "fumble"))) == 0;
         // A failed cast counts neither for the spell's interval nor for its casts in the turn: the client keeps
         // count of the others only (FightSequenceFrame), and would go on offering a spell refused here.
         if (!failure) caster.Note(spell, At(cell));
         bool critical = !failure && spell.CriticalHit > 0 && spell.Criticals.Count > 0
-                        && Random.Shared.Next(Math.Max(2, spell.CriticalHit - Stat(caster, "critical"))) == 0;
+                        && Dofus2Effects.Dice.Next(Math.Max(2, spell.CriticalHit - Stat(caster, "critical"))) == 0;
         int sequence = SequenceOf(spell);
         // FightSpellCastCriticalEnum: 1 normal, 2 critical hit, 3 critical failure.
         uint outcome = (uint)(failure ? 3 : critical ? 2 : 1);
@@ -98,13 +98,25 @@ internal sealed partial class Dofus2Fight
 
     private const int Corruption = 59, Weakened = 42;
 
+    /// <summary>It goes off at once or one, two or three turns later, the harder the later, its text says: its rows are the four ways, one of which comes out.</summary>
+    internal const int Rekop = 114;
+
+    private static List<Dofus2EffectRow> OfOneTurn(List<Dofus2EffectRow> rows)
+    {
+        var turns = rows.Select(r => r.Duration).Distinct().ToList();
+        int turn = turns[Dofus2Effects.Dice.Next(turns.Count)];
+        return [.. rows.Where(r => r.Duration == turn)
+            .Select(r => turn == 0 ? r : r with { Rule = new Dofus2RowRule(Dofus2Trigger.Delayed, 0, turn, null, -1, false) })];
+    }
+
     /// <summary>What a spell does on a cell; one that comes from a mark starts from the mark's middle, not from its author.</summary>
     private void Apply(Dofus2Fighter caster, Dofus2SpellLevel spell, int cell, bool critical, List<NetworkMessage> messages, Dofus2Mark? mark = null)
     {
         // Every row looks at where the fighters stood when the spell landed, not where its other rows left them.
         int from = mark?.Cell ?? caster.Cell;
         _sidestepped.Clear();
-        var rows = Rows(Dofus2Effects.Draw(Dofus2Effects.RowsOf(spell, critical), Random.Shared.Next));
+        var rows = Rows(Dofus2Effects.Draw(Dofus2Effects.RowsOf(spell, critical), Dofus2Effects.Dice.Next));
+        if (spell.SpellId == Rekop) rows = OfOneTurn(rows);
         var stood = _fighters.Where(f => f.Alive).ToLookup(f => f.Cell);
         var returned = mark is null ? Returned(caster, spell, rows, cell, messages) : null;
         // A pulse drives its caster's own movement points into the blow (Púlsar).
@@ -386,6 +398,8 @@ internal sealed partial class Dofus2Fight
             Heal(caster, target, effect switch
             {
                 143 => healed,
+                // What a boss comes in with heals by the number its text gives, whatever its characteristics.
+                _ when caster.Kind is not null && _setOff.Count > 0 => healed,
                 1109 => target.MaxLife * healed / 100,
                 _ => healed * (100 + Math.Max(0, Stat(caster, "intelligence"))) / 100 + Stat(caster, "heal") + Worn(caster, spellId, Dofus2SpellBoosts.Heal),
             }, messages);
@@ -425,7 +439,7 @@ internal sealed partial class Dofus2Fight
 
     /// <summary>What the caster's items add to that very spell.</summary>
     private static int Worn(Dofus2Fighter caster, int spellId, uint type) =>
-        spellId == 0 ? 0 : caster.Player?.SpellBoosts.Sum(spellId, type) ?? 0;
+        spellId == 0 ? 0 : (caster.Player?.SpellBoosts ?? caster.Bot?.Sheet?.Boosts)?.Sum(spellId, type) ?? 0;
 
     private static string ElementOf(int element) => element switch { 96 => "water", 97 => "earth", 98 => "air", 99 => "fire", _ => "neutral" };
 
@@ -508,6 +522,8 @@ internal sealed partial class Dofus2Fight
             Vanish(target.Summoner!, [target], messages);
             return 0;
         }
+        // What a monster and whatever it calls take from their foes is as much of it as the operator wants.
+        if (source.Team != target.Team && source.Wild) amount = Math.Max(1, (int)((long)amount * Dofus2Rules.Current.MonsterStrengthPercent / 100));
         int shield = Math.Min(target.Shield, amount);
         int loss = Math.Min(amount - shield, target.Life);
         int eroded = Math.Min(loss * Math.Clamp(target.Bonus("erosion"), 0, 100) / 100, target.MaxLife - 1);
@@ -633,7 +649,7 @@ internal sealed partial class Dofus2Fight
         double dodge = Math.Max(1, Stat(target, "wisdom") / 10.0 + Stat(target, ap ? "dodgeAp" : "dodgeMp"));
         for (int i = 0; i < amount && left > 0; i++)
         {
-            if (Random.Shared.NextDouble() >= Math.Clamp(0.5 * attack / dodge * left / max, 0.1, 0.9)) continue;
+            if (Dofus2Effects.Dice.NextDouble() >= Math.Clamp(0.5 * attack / dodge * left / max, 0.1, 0.9)) continue;
             taken++;
             left--;
         }
@@ -838,7 +854,7 @@ internal sealed partial class Dofus2Fight
         if (target.Cell != start) SetOff(target, Dofus2Trigger.Pushed, messages);
         if (!arrived || row.EffectId != 5 || push.BlockedCells <= 0) return;
         // Stopped short: each cell left over hurts, more the higher the pusher's level.
-        int damage = (8 + Random.Shared.Next(1, 9) * caster.Level / 50) * push.BlockedCells + Stat(caster, "pushDamage");
+        int damage = (8 + Dofus2Effects.Dice.Next(1, 9) * caster.Level / 50) * push.BlockedCells + Stat(caster, "pushDamage");
         var wall = push.BlockerCell >= 0 ? At(push.BlockerCell) : null;
         Lose(caster, target, damage - Stat(target, "pushResist"), messages);
         if (wall is not null) Lose(caster, wall, damage / 2 - Stat(wall, "pushResist"), messages);

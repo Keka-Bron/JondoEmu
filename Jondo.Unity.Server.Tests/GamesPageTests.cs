@@ -73,7 +73,7 @@ public sealed class GamesPageTests : IDisposable
         Click(page, "Game.flash");
         foreach (var (name, value) in new (string, decimal)[]
         {
-            ("Xp", 110), ("JobXp", 120), ("Drop", 130), ("Kamas", 140), ("CharacterSlots", 7), ("MaxAp", 11), ("MaxMp", 5),
+            ("Xp", 110), ("JobXp", 120), ("Drop", 130), ("Kamas", 140), ("CharacterSlots", 7), ("MaxAp", 11), ("MaxMp", 5), ("MonsterStrength", 65),
             ("StartingLevel", 60), ("StartingKamas", 5000),
         }) Find<NumericUpDown>(page, name).Value = value;
         Assert.False(Find<NumericUpDown>(page, "Chance").IsEffectivelyEnabled);
@@ -91,7 +91,7 @@ public sealed class GamesPageTests : IDisposable
         {
             ExperienceBonusPercent = 110, JobExperienceBonusPercent = 120, DropBonusPercent = 130, KamasBonusPercent = 140, CharactersPerAccount = 7,
             MaxActionPoints = 11, MaxMovementPoints = 5, StartingLevel = 60, StartingKamas = 5000, RandomLoot = true, RandomLootChancePercent = 25.5,
-            NoEnergyLoss = true, Hardcore = true, EventMonsters = true, EventMonsterChance = 80, Nowel = EventMode.Off, Vulkania = EventMode.Auto,
+            NoEnergyLoss = true, Hardcore = true, MonsterStrengthPercent = 65, EventMonsters = true, EventMonsterChance = 80, Nowel = EventMode.Off, Vulkania = EventMode.Auto,
             SimulatedPlayers = true, SimulatedPlayersMax = 45, WelcomeMessage = "Hello",
         };
         Assert.Equal(wanted, _flash.Current);

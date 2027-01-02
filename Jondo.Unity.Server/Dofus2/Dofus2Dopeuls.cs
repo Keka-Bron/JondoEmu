@@ -19,6 +19,9 @@ internal static class Dofus2Dopeuls
 {
     private const string Tag = "dopeuls";
 
+    /// <summary>The temples' dopeuls in MonsterRaces.d2o.</summary>
+    public const int Race = 18;
+
     /// <summary>"One against fifteen": every temple's dopeul, each one an objective (Quests.d2o).</summary>
     public const int Round = 470;
 
@@ -27,6 +30,8 @@ internal static class Dofus2Dopeuls
 
     /// <summary>When the dopeuls are fit again: every day at seven, GMT+1 (the 2.6 changelog).</summary>
     private static readonly TimeSpan Morning = TimeSpan.FromHours(6);
+
+    private static readonly string[] Characteristics = ["strength", "intelligence", "chance", "agility"];
 
     private sealed record Bout(long Fought, long Won);
 
@@ -72,12 +77,36 @@ internal static class Dofus2Dopeuls
     {
         if (player.Fight is not null || (quest > 0 && !Rested(player, monster)) || Dofus2Monsters.Kind(monster) is not { Grades.Count: > 0 } kind) return;
         int grade = ResourceProtectors.GradeFor(kind.Grades.Select(g => g.Level).ToList(), player.Level);
-        if (Dofus2Monsters.Ambush(player.MapId, player.CellId, kind, grade) is not { } group) return;
+        if (Dofus2Monsters.Ambush(player.MapId, player.CellId, quest > 0 ? MatchedTo(kind, grade, player.Level, Characteristics.Max(player.Total)) : kind, quest > 0 ? 0 : grade) is not { } group) return;
         if (quest > 0) await Dofus2Quests.StartAsync(player, quest, again: true);
         await Dofus2Fight.StartAsync(player, group);
         if (player.Fight is not { } fight) return;
         _training.AddOrUpdate(player, new Training(quest, monster, fight));
         Store(player, monster, new Bout(Now, Of(player).GetValueOrDefault(monster)?.Won ?? 0));
+    }
+
+    /// <summary>
+    /// The dopeul of that grade (the client has one every twenty levels, with its life, points and spells) as its
+    /// opponent finds it: of that one's level, with the life between the two grades it falls in. Its characteristics are
+    /// those of a dopeul of the level or, when it has more, the best of its opponent's: INFERRED from a double being a match for whoever it copies.
+    /// </summary>
+    internal static Dofus2MonsterKind MatchedTo(Dofus2MonsterKind kind, int grade, int opponent, int most)
+    {
+        var (own, next) = (kind.Grades[grade], kind.Grades[Math.Min(grade + 1, kind.Grades.Count - 1)]);
+        int level = Math.Max(own.Level, opponent);
+        double way = next.Level > own.Level ? (double)(level - own.Level) / (next.Level - own.Level) : 0;
+        int Of(Func<Dofus2MonsterCharacteristics, int> which) => Math.Max(most, own.Blows is { } blows ? which(blows) * level / Math.Max(1, own.Level) : 0);
+        return kind with
+        {
+            Grades =
+            [
+                own with
+                {
+                    Level = level, Life = own.Life + (int)Math.Round((next.Life - own.Life) * way),
+                    Blows = new(level, Of(b => b.Strength), Of(b => b.Intelligence), Of(b => b.Chance), Of(b => b.Agility)),
+                },
+            ],
+        };
     }
 
     /// <summary>A fight is over and the character is back on its map: a training fight that was won ends its quest.</summary>

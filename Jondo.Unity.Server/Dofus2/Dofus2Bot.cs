@@ -162,9 +162,10 @@ internal sealed partial class Dofus2Bot(int number)
         // Of every level, so that there is somebody for everybody; the points it brings are spent in the world.
         int level = _dice.Next(1, Dofus2Experience.MaxLevel + 1);
         if (born) Dofus2Roster.SetLevel(character, level);
-        if (Choose(character) is { } row) level = Math.Max(1, row.Level);
+        var row = Choose(character);
+        if (row is not null) level = Math.Max(1, row.Level);
         if (Dofus2BotKit.PlaceFor(level, _dice) is { } place) Dofus2Roster.SetPlace(character, place.Map, place.Cell);
-        Dofus2BotKit.Pack(character, level, _element, _dice);
+        Dofus2BotKit.Pack(character, row?.Breed ?? 8, level, _element, _dice);
         _grown = true;
     }
 

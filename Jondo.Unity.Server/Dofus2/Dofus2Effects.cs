@@ -51,17 +51,30 @@ internal sealed class Dofus2Buff
 internal readonly record struct Dofus2EffectRow(int EffectId, int DiceNum, int DiceSide, int Value, int Duration,
                                                 int Random, char Shape, int Size, int MinSize, int Mask)
 {
+    /// <summary>Rows with a chance and the same number here come out together, on one draw; 0, each on its own.</summary>
+    public int Group { get; init; }
+
     /// <summary>What the content says of it besides (Dofus2Triggers.Ruled).</summary>
     public Dofus2RowRule? Rule { get; init; }
 
+    /// <summary>What its dice give in the long run.</summary>
+    public double Average => DiceSide > DiceNum ? (DiceNum + DiceSide) / 2.0 : DiceNum;
+
     /// <summary>A roll of its dice; a row with no second number always gives the first.</summary>
-    public int Roll() => DiceSide > DiceNum ? System.Random.Shared.Next(DiceNum, DiceSide + 1) : DiceNum;
+    public int Roll() => DiceSide > DiceNum ? Dofus2Effects.Dice.Next(DiceNum, DiceSide + 1) : DiceNum;
 }
 
 /// <summary>What the effects of the 2.x client's spells are, by effect id: the same for every class and monster.</summary>
 internal static class Dofus2Effects
 {
     public const int CasterOnly = 32768;
+
+    private static readonly AsyncLocal<Random?> _loaded = new();
+
+    /// <summary>What a fight is thrown with. A test gives its own, of a seed, to play the same one again.</summary>
+    internal static Random Dice => _loaded.Value ?? Random.Shared;
+
+    internal static void Load(int? seed) => _loaded.Value = seed is { } known ? new Random(known) : null;
 
     /// <summary>
     /// The effects that change a stat, with the id the client's StatBuff knows them by (it changes its own copy of
@@ -133,7 +146,7 @@ internal static class Dofus2Effects
         int Int(string key) => row.GetValueOrDefault(key) is { } value ? Convert.ToInt32(value) : 0;
         var (shape, size, minSize) = Dofus2SpellRows.Zone(row.GetValueOrDefault("rawZone") as string);
         return new(Int("effectId"), Int("diceNum"), Int("diceSide"), Int("value"), Int("duration"), Int("random"),
-            (char)shape, size, minSize, Int("targetId"));
+            (char)shape, size, minSize, Int("targetId")) { Group = Int("group") };
     }
 
     /// <summary>
@@ -172,14 +185,20 @@ internal static class Dofus2Effects
         int total = rows.Sum(r => Math.Max(0, r.Random));
         if (total == 0) return rows;
         int draw = next(Math.Max(100, total));
+        int group = 0;
         var drawn = new List<Dofus2EffectRow>();
         foreach (var row in rows)
         {
             if (row.Random <= 0) { drawn.Add(row); continue; }
-            if (draw >= 0 && draw < row.Random) drawn.Add(row);
+            if (draw >= 0 && draw < row.Random)
+            {
+                drawn.Add(row);
+                group = row.Group;
+            }
             draw -= row.Random;
         }
-        return drawn;
+        // A number says which go together: the Kwakwa's state and the weakness that comes with it.
+        return group == 0 ? drawn : [.. rows.Where(r => r.Random <= 0 || r.Group == group)];
     }
 
     /// <summary>

@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using Jondo.Dofus2.Protocol;
 
 namespace Jondo.Unity.Server.Dofus2;
@@ -18,10 +17,6 @@ internal static class Dofus2BotKit
     ];
 
     public const int Vitality = 11;
-
-    /// <summary>The slots it dresses, each with the super type of what goes there; the second ring's is the first one's again.</summary>
-    private static readonly (int Slot, int SuperType)[] Wardrobe =
-        [(0, 1), (Dofus2Weapons.Slot, 2), (2, 3), (3, 4), (4, 3), (5, 5), (6, 10), (7, 11)];
 
     /// <summary>Worn things this many levels below it are changed for better ones.</summary>
     private const int Outgrown = 20;
@@ -47,8 +42,24 @@ internal static class Dofus2BotKit
     }
 
     /// <summary>
-    /// What came with its level: the points go to its element, with a part for its life, and to that element's spells;
-    /// then it puts on what it brought to wear. The client sends the same, a request each.
+    /// The elements its class can live by at a level: those it has about as many spells to hit with as of its best one. One
+    /// that only goes in diagonal counts for less than half: with a foe beside it there is no throwing it.
+    /// </summary>
+    public static IReadOnlyList<Element> ElementsOf(int breed, int level)
+    {
+        const double inDiagonal = 0.4;
+        var hits = Dofus2Spells.Known(breed, level).Select(id => Dofus2Spells.Level(id, 1)!)
+            .Select(s => (Counts: s.InDiagonal && !s.InLine ? inDiagonal : 1,
+                          Of: Dofus2Effects.RowsOf(s, false).Select(r => Dofus2Effects.DamageElement(r.EffectId)).ToHashSet())).ToList();
+        var counts = Elements.Select(e => (Element: e, Spells: hits.Where(h => e.Damages.Any(h.Of.Contains)).Sum(h => h.Counts))).ToList();
+        double most = counts.Max(c => c.Spells);
+        if (most == 0) return Elements;
+        return [.. counts.Where(c => c.Spells * 2 >= most).Select(c => c.Element)];
+    }
+
+    /// <summary>
+    /// What came with its level: the points go to its element, with a part for its life, and to that element's spells.
+    /// The client sends the same, a request each.
     /// </summary>
     public static IEnumerable<NetworkMessage> Growth(Dofus2Player me, Element element)
     {
@@ -56,19 +67,30 @@ internal static class Dofus2BotKit
         if (health > 0) yield return new StatsUpgradeRequestMessage { StatId = Vitality, BoostPoint = (uint)health };
         if (points > health) yield return new StatsUpgradeRequestMessage { StatId = (uint)element.Stat, BoostPoint = (uint)(points - health) };
 
-        int left = me.Progress.SpellsPoints;
-        var spells = Dofus2Belongings.SpellsOf(me).OrderByDescending(id => Dofus2Spells.Level(id, 1)!.Damages.Any(d => element.Damages.Contains(d.EffectId))).ToList();
-        foreach (int id in spells)
+        foreach (var (id, level) in SpellPlan(Dofus2Belongings.SpellsOf(me), me.Level, element, me.Progress.SpellsPoints, me.Progress.SpellLevel))
+            for (int has = me.Progress.SpellLevel(id); has < level; has++) yield return new SpellUpgradeRequestMessage { SpellId = (uint)id };
+    }
+
+    /// <summary>
+    /// The level of each of its spells for so many points: those of its element to the top first, then what does not hit,
+    /// then the rest. A level costs as many points as the one before it is.
+    /// </summary>
+    public static Dictionary<int, int> SpellPlan(IReadOnlyList<int> spells, int characterLevel, Element element, int points, Func<int, int>? has = null)
+    {
+        var plan = spells.ToDictionary(id => id, id => has?.Invoke(id) ?? 1);
+        foreach (int id in spells.OrderBy(Rank).ThenByDescending(id => Dofus2Spells.Level(id, 1)!.MinPlayerLevel))
         {
-            int top = Math.Min(Dofus2Spells.LevelCount(id), me.Level >= 100 ? 6 : 5);
-            for (int level = me.Progress.SpellLevel(id); level < top && left >= level && Dofus2Spells.Level(id, level + 1)!.MinPlayerLevel <= me.Level; level++)
-            {
-                yield return new SpellUpgradeRequestMessage { SpellId = (uint)id };
-                left -= level;
-            }
+            int top = Math.Min(Dofus2Spells.LevelCount(id), characterLevel >= 100 ? 6 : 5);
+            while (plan[id] < top && points >= plan[id] && Dofus2Spells.Level(id, plan[id] + 1)!.MinPlayerLevel <= characterLevel) points -= plan[id]++;
         }
-        foreach (var (item, slot) in ToWear(me))
-            yield return new ObjectSetPositionMessage { ObjectUID = (uint)item.Uid, Position = (uint)slot, Quantity = 1 };
+        return plan;
+
+        int Rank(int id)
+        {
+            var hits = Dofus2Effects.RowsOf(Dofus2Spells.Level(id, 1)!, false).Select(r => Dofus2Effects.DamageElement(r.EffectId)).Where(e => e != 0).ToList();
+            bool bombs = Dofus2Effects.RowsOf(Dofus2Spells.Level(id, 1)!, false).Any(r => r.EffectId is 1008 or 1009);
+            return hits.Any(element.Damages.Contains) ? 0 : bombs || hits.Count == 0 ? 1 : 2;
+        }
     }
 
     // ----- where it appears -----------------------------------------------------------------------------------
@@ -97,60 +119,28 @@ internal static class Dofus2BotKit
 
     // ----- what it wears and eats -----------------------------------------------------------------------------
 
-    /// <summary>What a slot can take, once for all: things of a set, that ask for nothing but a level.</summary>
-    private static readonly ConcurrentDictionary<int, List<Dofus2ItemTemplate>> Choices = new();
-
-    private static List<Dofus2ItemTemplate> ChoicesOf(int superType) => Choices.GetOrAdd(superType, type => Dofus2Items.All
-        .Where(t => t.SuperType == type && t.ItemSetId > 0 && t.Criteria.Length == 0 && t.Level > 0 && (type != 2 || t.Weapon is not null))
-        .OrderBy(t => t.Level).ToList());
-
-    /// <summary>What the item gives of an element, and a little for whatever else it gives.</summary>
-    private static double ScoreOf(Dofus2ItemTemplate item, string stat) => item.Effects.Sum(e => Dofus2Stats.StatOf(e.EffectId) switch
-    {
-        { Sign: < 0 } => 0,
-        { Stat: var name } when name == stat => e.Max,
-        { Stat: "ap" or "mp" } => 60,
-        { Stat: "vitality" } => e.Max / 4.0,
-        { Stat: "wisdom" or "damage" or "range" } => e.Max / 2.0,
-        _ => 0,
-    });
-
     /// <summary>
-    /// Empties the bag of what it picked up the time before, gives it something of its level for each slot whose item it
-    /// has outgrown, and food. It puts them on itself, once in the world.
+    /// Empties the bag of what it picked up the time before, dresses it anew for its level (Dofus2BotDress) when it has
+    /// outgrown what it wears, and gives it food. It is out of the world: it comes in with all of it on.
     /// </summary>
-    public static void Pack(long characterId, int level, Element element, Random dice)
+    public static void Pack(long characterId, int breed, int level, Element element, Random dice)
     {
         var bag = Dofus2Items.Load(characterId);
         foreach (var loot in bag.Where(i => i.Position == Dofus2Items.Bag).ToList()) Dofus2Items.Consume(loot);
-        foreach (var (slot, superType) in Wardrobe)
+        var worn = bag.Where(i => i.Position != Dofus2Items.Bag && i.Quantity > 0).ToList();
+        int newest = worn.Select(i => Dofus2Items.Template(i.Gid)?.Level ?? 0).DefaultIfEmpty(0).Max();
+        if (worn.Count < Fewest || newest < level - Outgrown)
         {
-            var worn = bag.FirstOrDefault(i => i.Position == slot);
-            if (worn is not null && Dofus2Items.Template(worn.Gid) is { } now && now.Level >= level - Outgrown) continue;
-            var fitting = ChoicesOf(superType).Where(t => t.Level <= level && t.Level >= level - Outgrown && bag.All(i => i.Gid != t.Id || i.Quantity == 0))
-                .OrderByDescending(t => ScoreOf(t, element.Name)).Take(5).ToList();
-            if (fitting.Count > 0) Dofus2Items.Give(characterId, bag, fitting[dice.Next(fitting.Count)].Id, 1);
+            foreach (var old in worn) Dofus2Items.Consume(old);
+            foreach (var item in Dofus2BotDress.Of(breed, level, element, dice))
+                bag.Add(Dofus2Items.Insert(characterId, item.Gid, 1, item.Position, item.Effects));
         }
         foreach (var food in new[] { FoodFor(level), Tonic.Value })
             if (food is not null) Dofus2Items.Give(characterId, bag, food.Id, FoodCount);
     }
 
-    /// <summary>What lies in the bag to be worn, and the free slot, or the outgrown item's, that it goes to.</summary>
-    public static List<(Dofus2Item Item, int Slot)> ToWear(Dofus2Player player)
-    {
-        var plan = new List<(Dofus2Item, int)>();
-        var bag = player.Inventory.Where(i => i.Position == Dofus2Items.Bag).ToList();
-        foreach (var (slot, superType) in Wardrobe)
-        {
-            var next = bag.FirstOrDefault(i => Dofus2Items.Template(i.Gid) is { } t && t.SuperType == superType && t.Level <= player.Level);
-            if (next is null) continue;
-            var worn = player.Inventory.FirstOrDefault(i => i.Position == slot);
-            if (worn is not null && Dofus2Items.Template(worn.Gid)?.Level >= Dofus2Items.Template(next.Gid)!.Level) continue;
-            bag.Remove(next);
-            plan.Add((next, slot));
-        }
-        return plan;
-    }
+    /// <summary>With fewer things on than these it was dressed before there was anything better.</summary>
+    private const int Fewest = 9;
 
     private static int Gives(Dofus2ItemTemplate item, int effect) => item.Lines.Where(l => l.Id == effect).Select(l => Math.Max(l.Num, l.Value)).FirstOrDefault();
 

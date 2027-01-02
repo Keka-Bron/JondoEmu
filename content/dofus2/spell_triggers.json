@@ -105,6 +105,8 @@
   {"spell": 3060, "rows": [{"effect": 950, "turns": 4, "to": "A", "state": 40, "on": ["stateOn"]}], "why": "The later client gives the same row this trigger, delay and target; the 2.07 mask names nobody or both sides."},
   {"spell": 3107, "rows": [{"effect": 952, "to": "A"}], "why": "The later client gives the same row this trigger, delay and target; the 2.07 mask names nobody or both sides. It undoes the invulnerability of 3113."},
   {"spell": 3113, "rows": [{"effect": 105, "on": ["melee"]}], "why": "The later client gives the same row this trigger, delay and target; the 2.07 mask names nobody or both sides."},
+  {"spell": 2892, "rows": [{"effect": 406, "to": "a"}, {"effect": 1039, "to": "a"}, {"effect": 1048, "to": "C"}], "why": "The 2.07 text: a shield for the ally, and for a time less life for the caster. The rows name nobody."},
+  {"spell": 2919, "rows": [{"effect": 406, "to": "a"}, {"effect": 1039, "to": "a"}, {"effect": 1048, "to": "a"}], "why": "The 2.07 text: a shield for the allied target, and for a time less life for it. The rows name nobody: a dopeul took four fifths of its foe's life with it."},
   {"spell": 3294, "rows": [{"effect": 145, "on": ["fire"]}], "why": "The 2.07 text says it waits; which row waits for what is INFERRED from the later client's rows of the same spell."}
  ]
 }

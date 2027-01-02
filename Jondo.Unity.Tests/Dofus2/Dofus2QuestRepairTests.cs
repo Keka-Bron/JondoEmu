@@ -241,6 +241,8 @@ public sealed class Dofus2QuestRepairTests
         player.CellId = Dofus2Maps.NearestWalkable(player.MapId, 300);
         await Dofus2Fight.StartAsync(player, Dofus2Monsters.Ambush(player.MapId, player.CellId, [(Dofus2Monsters.Kind(drop.Monsters.First())!, 1)])!);
         var fight = Assert.IsType<Dofus2Fight>(player.Fight);
+        // The monster may go first, and it would be the end of somebody of the first level.
+        fight.Board.First(f => f.Player == player).Shield = 1_000_000;
         await fight.HandleAsync(player, new GameFightReadyMessage { IsReady = true });
         await fight.WinAsync(player);
         for (int wait = 0; wait < 100 && player.Fight is not null; wait++) await Task.Delay(50);

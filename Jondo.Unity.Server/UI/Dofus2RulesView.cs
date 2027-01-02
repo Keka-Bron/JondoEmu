@@ -31,7 +31,9 @@ internal sealed class Dofus2RulesView(Language language, GameSettings<Dofus2Rule
             Whole("MaxAp", null, r.MaxActionPoints, 0, 30, 1, v => Edited = Edited with { MaxActionPoints = (int)v }),
             Whole("MaxMp", "CapHint", r.MaxMovementPoints, 0, 20, 1, v => Edited = Edited with { MaxMovementPoints = (int)v }),
             Toggle("NoEnergy", "NoEnergyHint", r.NoEnergyLoss, v => Edited = Edited with { NoEnergyLoss = v }),
-            Toggle("Hardcore", "HardcoreBlowsHint", r.Hardcore, v => Edited = Edited with { Hardcore = v })));
+            Toggle("Hardcore", "HardcoreBlowsHint", r.Hardcore, v => Edited = Edited with { Hardcore = v }),
+            Number("MonsterStrength", "MonsterStrengthHint", r.MonsterStrengthPercent, Dofus2Rules.LeastStrength, Dofus2Rules.MostStrength, 5, "%",
+                v => Edited = Edited with { MonsterStrengthPercent = (int)v })));
         yield return ("Start", () => Card("StartingBonuses",
             Whole("StartingLevel", null, r.StartingLevel, 1, Dofus2Rules.MostLevel, 1, v => Edited = Edited with { StartingLevel = (int)v }),
             Whole("StartingKamas", "StartingKamasHint", r.StartingKamas, 0, 1_000_000_000, 1000, v => Edited = Edited with { StartingKamas = v })));

@@ -8,7 +8,11 @@ using Microsoft.Data.Sqlite;
 namespace Jondo.Unity.Server.Dofus2;
 
 /// <summary>A character the Kolizeum puts in a team when there are not enough players: it fights on its own.</summary>
-internal sealed record Dofus2ArenaBot(int Id, string Name, int Breed, int Level, int Power, IReadOnlyList<int> Spells, EntityLook Look);
+internal sealed record Dofus2ArenaBot(int Id, string Name, int Breed, int Level, int Power, IReadOnlyList<int> Spells, EntityLook Look)
+{
+    /// <summary>Its points, spells and clothes; without one it has only the power and the spells above, at level 1.</summary>
+    public Dofus2BotSheet? Sheet { get; init; }
+}
 
 /// <summary>
 /// The 2.07 Kolizeum: three against three, registered alone (the client's pvpArena window, PvpArenaTypeEnum
@@ -344,10 +348,10 @@ internal static class Dofus2Arena
         bool female = Random.Shared.Next(2) == 1;
         string name = string.Concat(Enumerable.Range(0, Random.Shared.Next(2, 4)).Select(_ => Syllables[Random.Shared.Next(Syllables.Length)]));
         name = char.ToUpperInvariant(name[0]) + name[1..];
-        // Its characteristic points all go to its damage, as a player's would.
-        int power = 5 * (level - 1);
-        return new Dofus2ArenaBot(Interlocked.Increment(ref _botIds), name, breed, level, power, DamageSpells(breed, level),
-            Dofus2Looks.Character(breed, female, default));
+        int id = Interlocked.Increment(ref _botIds);
+        var elements = Dofus2BotKit.ElementsOf(breed, level);
+        var sheet = new Dofus2BotSheet(breed, level, elements[Random.Shared.Next(elements.Count)], Random.Shared);
+        return new Dofus2ArenaBot(id, name, breed, level, 0, DamageSpells(breed, level), sheet.Look(female)) { Sheet = sheet };
     }
 
     /// <summary>A class's spells that hurt, open at that level.</summary>

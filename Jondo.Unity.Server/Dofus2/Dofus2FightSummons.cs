@@ -77,7 +77,7 @@ internal sealed partial class Dofus2Fight
             if (Dofus2Monsters.Kind(row.DiceNum) is not { } kind) return;
             var g = Dofus2Monsters.GradeOf(kind, row.DiceSide);
             // A character's summons are the tougher the higher its level: so many percent more life as it has levels.
-            int life = caster.Kind is null ? g.Life + g.Life * caster.Level / 100 : g.Life;
+            int life = caster.Strengthens ? g.Life + g.Life * caster.Level / 100 : g.Life;
             var bomb = row.EffectId == PutsBomb ? Dofus2Monsters.Bomb(kind.Id) : null;
             if (bomb is not null) life = BombLife(g.Grade, caster.Level);
             summon = new Dofus2Fighter

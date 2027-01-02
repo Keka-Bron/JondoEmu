@@ -205,13 +205,19 @@ internal sealed partial class Dofus2Fight
 
     private void AddBot(Dofus2ArenaBot bot, int team)
     {
-        int life = 50 + 5 * (bot.Level - 1) + bot.Power / 2;
-        _fighters.Add(new Dofus2Fighter
+        _fighters.Add(FighterOf(bot, team, FreeCell(team)));
+    }
+
+    internal static Dofus2Fighter FighterOf(Dofus2ArenaBot bot, int team, int cell)
+    {
+        var sheet = bot.Sheet;
+        int life = sheet?.Life ?? 50 + 5 * (bot.Level - 1) + bot.Power / 2, ap = sheet?.ActionPoints ?? 6, mp = sheet?.MovementPoints ?? 3;
+        return new Dofus2Fighter
         {
-            Id = bot.Id, Team = team, Bot = bot, Level = bot.Level, Look = bot.Look,
-            Cell = FreeCell(team), Direction = team == 0 ? 1 : 5,
-            Life = life, MaxLife = life, Ap = 6, MaxAp = 6, Mp = 3, MaxMp = 3, Initiative = bot.Level,
-        });
+            Id = bot.Id, Team = team, Bot = bot, Level = bot.Level, Look = bot.Look, Cell = cell, Direction = team == 0 ? 1 : 5,
+            Life = life, MaxLife = life, Ap = ap, MaxAp = ap, Mp = mp, MaxMp = mp, Initiative = sheet?.Initiative ?? bot.Level,
+            Resist = sheet?.Resist ?? default,
+        };
     }
 
     /// <summary>To every player there, and to whoever watches; then what the challenges had to say of it.</summary>

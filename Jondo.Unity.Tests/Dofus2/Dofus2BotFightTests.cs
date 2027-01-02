@@ -51,7 +51,7 @@ public sealed class Dofus2BotFightTests(ITestOutputHelper output)
         long character = Dofus2Roster.Create(account, char.ToUpperInvariant(name[0]) + name[1..], breed, 0, [-1, -1, -1, -1, -1], start);
         Assert.NotEqual(0, character);
         Dofus2Roster.SetLevel(character, level);
-        Dofus2BotKit.Pack(character, level, element, new Random(breed * 1000 + level));
+        Dofus2BotKit.Pack(character, breed, level, element, new Random(breed * 1000 + level));
         long map = Dofus2Interactives.Zaaps[0].Map;
         using var seat = await MsgsSeat.ComeAsync(map, character: character);
         var me = seat.Player;

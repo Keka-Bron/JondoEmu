@@ -1,10 +1,7 @@
 using System.Collections;
 using System.Collections.Concurrent;
-using System.Text.Json;
 using Jondo.Dofus2.Data;
 using Jondo.Dofus2.Protocol;
-using Jondo.Unity.Server.Managers;
-using Microsoft.Data.Sqlite;
 
 namespace Jondo.Unity.Server.Dofus2;
 
@@ -32,7 +29,8 @@ internal sealed record Dofus2MonsterKind(int Id, EntityLook Look, IReadOnlyList<
 
     /// <summary>The spells it casts at a grade.</summary>
     public List<Dofus2SpellLevel> SpellsAt(int grade) =>
-        [.. Spells.Where(s => s.Levels.Count > 0)
+        // Level 0: a spell that grade has not got.
+        [.. Spells.Where(s => s.Levels.Count > 0 && s.Levels[Math.Clamp(grade, 1, s.Levels.Count) - 1] > 0)
                   .Select(s => Dofus2Spells.Level(s.Spell, s.Levels[Math.Clamp(grade, 1, s.Levels.Count) - 1]))
                   .OfType<Dofus2SpellLevel>()];
 }
@@ -47,6 +45,9 @@ internal sealed record Dofus2MonsterGrade(int Grade, int Level, int Life, int Ac
     /// <summary>What it holds and gets away with. The 2.x client has none for monsters: it is the one of the same
     /// monster in the world base, and nothing for those that are gone from it.</summary>
     public int? Agility { get; init; }
+
+    /// <summary>What raises its blows; null, nothing does.</summary>
+    public Dofus2MonsterCharacteristics? Blows { get; init; }
 }
 
 /// <summary>A group of monsters standing on a role-play map.</summary>
@@ -127,43 +128,17 @@ internal static class Dofus2Monsters
     private static readonly ConcurrentDictionary<long, List<Dofus2MonsterGroup>> Groups = new();
     private static int _nextId = 1000;
 
-    /// <summary>The agility of each grade of the world base's monsters.</summary>
-    private static Dictionary<int, List<int>> ReadAgilities()
-    {
-        var agilities = new Dictionary<int, List<int>>();
-        try
-        {
-            using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
-            connection.Open();
-            using var command = connection.CreateCommand();
-            command.CommandText = "SELECT Id, Grades FROM Monsters WHERE Grades IS NOT NULL AND Grades <> ''";
-            using var reader = command.ExecuteReader();
-            while (reader.Read())
-            {
-                using var json = JsonDocument.Parse(reader.GetString(1));
-                if (!json.RootElement.TryGetProperty("Array", out var grades)) continue;
-                agilities[reader.GetInt32(0)] = [.. grades.EnumerateArray()
-                    .Select(g => g.TryGetProperty("agility", out var agility) && agility.TryGetInt32(out int value) ? Math.Max(0, value) : 0)];
-            }
-        }
-        catch (SqliteException error)
-        {
-            Dofus2Log.Warn("2.x monsters", $"no agilities for the tackles: {error.Message}");
-        }
-        return agilities;
-    }
-
     public static void Open(string clientFolder)
     {
         var common = Path.Combine(clientFolder, "data", "common");
         var kinds = new Dictionary<int, Dofus2MonsterKind>();
         var incarnam = new List<Dofus2MonsterKind>();
         var spells = ReadSpells();
-        var agilities = ReadAgilities();
+        var characteristics = Dofus2MonsterCharacteristics.Read();
         foreach (var monster in D2oFile.Open(Path.Combine(common, "Monsters.d2o")).ReadAll())
         {
             int id = Convert.ToInt32(monster["id"]);
-            var agility = agilities.GetValueOrDefault(id) ?? [];
+            var own = characteristics.GetValueOrDefault(id) ?? [];
             var grades = ((IList)monster["grades"]!).Cast<Dictionary<string, object?>>().Select((g, i) => new Dofus2MonsterGrade(
                 Convert.ToInt32(g["grade"]), Convert.ToInt32(g["level"]), Convert.ToInt32(g["lifePoints"]),
                 Convert.ToInt32(g["actionPoints"]), Convert.ToInt32(g["movementPoints"]),
@@ -171,8 +146,11 @@ internal static class Dofus2Monsters
                 Convert.ToInt32(g["waterResistance"]), Convert.ToInt32(g["neutralResistance"]), Convert.ToInt64(g["gradeXp"]))
             {
                 Wisdom = Convert.ToInt32(g["wisdom"]), ApDodge = Convert.ToInt32(g["paDodge"]), MpDodge = Convert.ToInt32(g["pmDodge"]),
-                Agility = agility.Count == 0 ? null : agility[Math.Min(i, agility.Count - 1)],
+                Agility = own.Count == 0 ? null : own[Math.Min(i, own.Count - 1)].Agility,
+                Blows = Dofus2MonsterCharacteristics.At(own, i, Convert.ToInt32(g["level"])),
             }).ToList();
+            // Some come with grades nobody filled in, without life or points: they would fall, or stand there, at the first turn.
+            if (grades.Any(g => g.Life > 1 && g.ActionPoints > 0)) grades.RemoveAll(g => g.Life <= 0 || g.ActionPoints <= 0);
             if (grades.Count == 0) continue;
             var kind = new Dofus2MonsterKind(id, Dofus2Looks.Parse(monster["look"] as string ?? ""), grades,
                                              monster.TryGetValue("canTackle", out var tackle) && tackle is true)
@@ -322,6 +300,11 @@ internal static class Dofus2Monsters
 
     /// <summary>The monsters whose own spells are known; the others punch.</summary>
     public static IEnumerable<int> WithSpells => _kinds.Values.Where(k => k.Spells.Count > 0).Select(k => k.Id);
+
+    /// <summary>The monsters somebody can meet in the fields, in a lair, in Incarnam or in a dungeon's rooms.</summary>
+    internal static IReadOnlyCollection<int> Meetable => [.. _roster.Values.SelectMany(r => r.Select(m => m.Kind.Id))
+        .Concat(_lairs.SelectMany(at => at.Select(l => l.Kind.Id))).Concat(_incarnam.Select(k => k.Id))
+        .Concat(Dofus2Dungeons.All.SelectMany(d => d.Rooms.SelectMany(r => r.Monsters.Select(m => m.Kind.Id)))).Distinct()];
 
     /// <summary>The Rogue's bomb a monster is, if it is one.</summary>
     public static Dofus2BombKind? Bomb(int monster) => _bombs.GetValueOrDefault(monster);

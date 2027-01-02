@@ -124,7 +124,7 @@ internal sealed partial class Dofus2Fight
     {
         if (spell.SpellId == Dofus2Spells.Punch || At(cell) is not { } target || target.Team == caster.Team) return null;
         if (!rows.Any(r => Dofus2Effects.DamageElement(r.EffectId) != 0 || r.EffectId is 84 or 101 or 168)) return null;
-        if (!target.Buffs.Any(b => b.EffectId == Reflects && b.On == Dofus2Trigger.None && spell.Level <= b.Row.DiceSide && Random.Shared.Next(100) < b.Row.Value)) return null;
+        if (!target.Buffs.Any(b => b.EffectId == Reflects && b.On == Dofus2Trigger.None && spell.Level <= b.Row.DiceSide && Dofus2Effects.Dice.Next(100) < b.Row.Value)) return null;
         messages.Add(new GameActionFightReflectSpellMessage { ActionId = Reflects, SourceId = caster.Id, TargetId = target.Id });
         return target;
     }
@@ -134,7 +134,7 @@ internal sealed partial class Dofus2Fight
     {
         foreach (var bet in target.Buffs.Where(b => b.EffectId == Doubles))
         {
-            if (Random.Shared.Next(100) >= bet.Row.Value)
+            if (Dofus2Effects.Dice.Next(100) >= bet.Row.Value)
             {
                 Heal(caster, target, damage * bet.Row.DiceSide, messages);
                 return null;
@@ -167,7 +167,7 @@ internal sealed partial class Dofus2Fight
         if (_sidestepped.TryGetValue(target, out bool away)) return away;
         if (_casting != attacker || attacker == target || from != attacker.Cell || Dofus2Maps.Distance(from, target.Cell) != 1) return false;
         if (target.Buffs.FirstOrDefault(b => b.EffectId == Sidesteps && b.On == Dofus2Trigger.None) is not { } step) return false;
-        away = Random.Shared.Next(100) < step.Row.DiceNum;
+        away = Dofus2Effects.Dice.Next(100) < step.Row.DiceNum;
         _sidestepped[target] = away;
         if (away) Push(target, target, new Dofus2EffectRow(6, -step.Row.DiceSide, 0, 0, 0, 0, 'P', 0, 0, 0), from, target.Cell, messages);
         return away;

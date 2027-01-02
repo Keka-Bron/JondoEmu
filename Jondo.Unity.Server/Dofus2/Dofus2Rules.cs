@@ -37,6 +37,9 @@ internal sealed record Dofus2Rules
     /// <summary>Monsters twice their size, with three times their life, that hurt three times as much.</summary>
     public bool Hardcore { get; init; }
 
+    /// <summary>The share of its blows that a monster's foe loses, in percent: theirs at 100. On top of Hardcore, and never their life.</summary>
+    public int MonsterStrengthPercent { get; init; } = 100;
+
     /// <summary>Besides what is theirs, monsters can leave something picked at random around their level.</summary>
     public bool RandomLoot { get; init; }
     public double RandomLootChancePercent { get; init; } = 10;
@@ -64,7 +67,7 @@ internal sealed record Dofus2Rules
     public bool SimulatedPlayers { get; init; }
     public int SimulatedPlayersMax { get; init; } = 20;
 
-    public const int MostLevel = 200, HardcoreFactor = 3, HardcoreScale = 200;
+    public const int MostLevel = 200, HardcoreFactor = 3, HardcoreScale = 200, LeastStrength = 25, MostStrength = 300;
 
     public Dofus2Rules Sound() => this with
     {
@@ -74,6 +77,7 @@ internal sealed record Dofus2Rules
         KamasBonusPercent = Math.Clamp(KamasBonusPercent, 0, 10_000),
         MaxActionPoints = Math.Clamp(MaxActionPoints, 0, 30),
         MaxMovementPoints = Math.Clamp(MaxMovementPoints, 0, 20),
+        MonsterStrengthPercent = Math.Clamp(MonsterStrengthPercent, LeastStrength, MostStrength),
         RandomLootChancePercent = double.IsFinite(RandomLootChancePercent) ? Math.Clamp(RandomLootChancePercent, 0, 100) : 10,
         CharactersPerAccount = Math.Clamp(CharactersPerAccount, 1, 20),
         StartingLevel = Math.Clamp(StartingLevel, 1, MostLevel),
