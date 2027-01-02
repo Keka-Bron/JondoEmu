@@ -13,6 +13,9 @@ public readonly record struct Ordeal(int Health, int Rounds, long Damage)
     public IReadOnlyList<IReadOnlyList<int>>? States { get; init; }
     public IReadOnlyList<IReadOnlyList<int>>? OwnStates { get; init; }
 
+    /// <summary>The spells of the client that each of the player's side is lent for it.</summary>
+    public IReadOnlyList<int>? Lends { get; init; }
+
     /// <summary>Whether it is won by a blow from behind, which is the hardest one, and by no other.</summary>
     public bool FromBehind { get; init; }
 

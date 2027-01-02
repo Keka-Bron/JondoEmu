@@ -534,7 +534,7 @@ public sealed partial class FightHandler(
             friends.Add(challengers.Of(new WorldMonster(group.Id, friend, friend.MinLevel, character.Place)) with { FromWave = true });
         }
         await BeginAsync(new Fight(
-            Interlocked.Increment(ref _lastId), arena, [challengers.With(challengers.Of(character, client, client.Builds), group.Ordeal.OwnStates ?? []) is var me ? me with { Place = At(me.Place, 0) } : me, .. friends],
+            Interlocked.Increment(ref _lastId), arena, [challengers.Sent(challengers.Of(character, client, client.Builds), group.Ordeal) is var me ? me with { Place = At(me.Place, 0) } : me, .. group.Ordeal.Lends is { Count: > 0 } ? friends.Select(each => each.Kind == ActorKind.Player ? challengers.Sent(each, group.Ordeal) : each) : friends],
             [.. challengers.Of(group, run).OrderByDescending(monster => monster.Id == target).Select((monster, which) => challengers.With(monster, group.Ordeal.States ?? []) with { Place = At(monster.Place, which + 1) })],
             clock, EndAsync, startsInPlace: starts is not null, placement: placement, drawnOnce: drawnOnce)
             { Log = log, Elsewhere = Ask, Bonuses = challengers.SpeedBonuses, BonusOf = challengers.SpeedBonus,

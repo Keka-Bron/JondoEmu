@@ -1,7 +1,23 @@
 {
-  "about": "What the client has somebody hand over in so many words, and was left in the bags: as many as the condition of the reply asks for, all or none, once, and each hero its own. What is only shown to somebody is not here: the amulet and the wand to Mishell, the amulet to Jenry. Nor is the Imperfect Kel'Dwa that Otomai is brought with its inhibitors (3375): the client does not tell whether he keeps it, so it stays with the player. Laura Craft takes the tears and the tails of Beware: Gorila with the last reply, which asks for both: the tears end 11309, and its deed gives the tails for 11308, unless they had been given already.",
+  "about": "What the client has somebody hand over in so many words, and was left in the bags: as many as the condition of the reply asks for, all or none, once, and each hero its own. What is only shown to somebody is not here: the amulet and the wand to Mishell, the amulet to Jenry. Nor is the Imperfect Kel'Dwa that Otomai is brought with its inhibitors (3375): the client does not tell whether he keeps it, so it stays with the player. Laura Craft takes the tears and the tails of Beware: Gorila with the last reply, which asks for both: the tears end 11309, and its deed gives the tails for 11308, unless they had been given already. The hundred Souper-Glou of Turquoise Season X may be of any kind, one reply for each.",
   "deeds": {
-    "14760": {"goals": [11308]}
+    "14760": {"goals": [11308]},
+    "15377": {"takes": {"20605": 100}, "goals": [11607], "shareHandIn": true},
+    "15378": {"takes": {"20606": 100}, "goals": [11607], "shareHandIn": true},
+    "15379": {"takes": {"21115": 100}, "goals": [11607], "shareHandIn": true},
+    "15380": {"takes": {"21116": 100}, "goals": [11607], "shareHandIn": true},
+    "15381": {"takes": {"21117": 100}, "goals": [11607], "shareHandIn": true},
+    "15382": {"takes": {"21118": 100}, "goals": [11607], "shareHandIn": true},
+    "15383": {"takes": {"21119": 100}, "goals": [11607], "shareHandIn": true},
+    "15384": {"takes": {"21120": 100}, "goals": [11607], "shareHandIn": true},
+    "15385": {"takes": {"21121": 100}, "goals": [11607], "shareHandIn": true},
+    "15386": {"takes": {"21122": 100}, "goals": [11607], "shareHandIn": true},
+    "15387": {"takes": {"21123": 100}, "goals": [11607], "shareHandIn": true},
+    "15388": {"takes": {"21124": 100}, "goals": [11607], "shareHandIn": true},
+    "15389": {"takes": {"21125": 100}, "goals": [11607], "shareHandIn": true},
+    "15390": {"takes": {"27886": 100}, "goals": [11607], "shareHandIn": true},
+    "15391": {"takes": {"29041": 100}, "goals": [11607], "shareHandIn": true},
+    "15392": {"takes": {"31808": 100}, "goals": [11607], "shareHandIn": true}
   },
   "goals": {
     "1714": {"items": {"20678": 150}, "individualHandIn": true},

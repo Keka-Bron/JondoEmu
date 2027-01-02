@@ -113,11 +113,11 @@ internal sealed partial class SpellRun(Fight fight, FightSpell spell, bool criti
             Run(effect, new Scene(caster, cell, null, spell.Level), deep);
     }
 
-    /// <summary>What a passive spell does by being there. The client puts it on by itself, so it is not told of it.</summary>
+    /// <summary>What a passive spell does by being there. The client puts it on by itself, so it is not told of it, unless the spell is one of ours.</summary>
     public void Stand(Fighter fighter)
     {
         foreach (SpellEffect effect in spell.Effects)
-            Run(effect, new Scene(fighter, fighter.Cell, fighter, spell.Level, IsOwn: true), Deepest);
+            Run(effect, new Scene(fighter, fighter.Cell, fighter, spell.Level, IsOwn: !spell.IsOurs), Deepest);
     }
 
     /// <summary>Carries out what was waiting, on whom it says; false when a condition or the lot says no.</summary>

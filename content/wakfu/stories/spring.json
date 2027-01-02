@@ -1,0 +1,26 @@
+{
+  "about": "Ours: the spring feast (Spring Has Sprung), from 17 February to 10 March by the client's own dates. The client tells the whole story of the Occult Cult: what each asks for, the pages, the actions of the Grand Master (487 before he is beaten, 496 after) and of the Abomination (488, only with the Eternal Firecracker), who drops the tube and the powder, and the description of the event, which puts the Spring Gobballs and the Cult in Astrub and Katrina at the hunters' camp. Of our own: where in Astrub they walk; that the first quest comes by itself, as nobody gives it; that the Abomination waits where the client marks it, beside the Grand Master's place (its mark says world 546, where there is nothing at those cells); and that the firecracker is spent only when it is beaten.",
+  "calls": [1710],
+  "starts": {"9462": 3101, "9467": 3102},
+  "replies": {"6011": 2525, "6013": 2526, "6086": 0},
+  "areas": [
+    {"name": "Spring Gobballs, in the fields west of the town", "world": 527, "x": -75, "y": -66, "radius": 12, "groups": 4, "smallest": 1, "biggest": 4, "maxLevel": 12, "during": "IsAfter(17,02,2026,10,0,0) and IsBefore(10,03,2026,10,0,0)", "monsters": [2869]},
+    {"name": "Spring Gobballs, by the farms", "world": 527, "x": -43, "y": -58, "radius": 10, "groups": 3, "smallest": 1, "biggest": 4, "maxLevel": 12, "during": "IsAfter(17,02,2026,10,0,0) and IsBefore(10,03,2026,10,0,0)", "monsters": [2869]},
+    {"name": "Occult Cult, on the road to the hunters' camp", "world": 527, "x": -62, "y": -52, "radius": 10, "groups": 3, "smallest": 1, "biggest": 3, "maxLevel": 20, "during": "IsAfter(17,02,2026,10,0,0) and IsBefore(10,03,2026,10,0,0)", "monsters": [2876, 2877, 2878, 2879]},
+    {"name": "Occult Cult, north of the town", "world": 527, "x": -55, "y": -85, "radius": 12, "groups": 3, "smallest": 1, "biggest": 3, "maxLevel": 20, "during": "IsAfter(17,02,2026,10,0,0) and IsBefore(10,03,2026,10,0,0)", "monsters": [2876, 2877, 2878, 2879]},
+    {"name": "Occult Cult, east of the town", "world": 527, "x": -20, "y": -54, "radius": 10, "groups": 2, "smallest": 1, "biggest": 3, "maxLevel": 20, "during": "IsAfter(17,02,2026,10,0,0) and IsBefore(10,03,2026,10,0,0)", "monsters": [2876, 2877, 2878, 2879]}
+  ],
+  "npcs": [
+    {"name": "Incarnated Abomination, in the Grand Master's hall", "kind": 2880, "world": 747, "x": -118, "y": -9, "altitude": 0, "direction": 3, "dialog": 0, "when": "IsAchievementRunning(1714)", "acts": {"488": {"when": "GetItemQuantity(18022) >= 1", "fight": 2880, "lends": [4121], "won": {"takes": {"18022": 1}, "goals": [3248]}}}}
+  ],
+  "goals": {
+    "3248": {},
+    "3302": {"get": [18020]},
+    "3321": {"get": [18021]},
+    "3303": {"items": {"18020": 1, "18021": 1}, "individualHandIn": true}
+  },
+  "deeds": {
+    "5907": {"fight": 2881, "won": {"goals": [3246]}},
+    "6013": {"when": "IsAchievementObjectiveComplete(3303) and GetItemQuantity(18022) < 1", "gives": {"18022": 1}}
+  }
+}

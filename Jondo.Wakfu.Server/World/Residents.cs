@@ -82,7 +82,7 @@ public sealed record Deed
     public int SceneDurationMs { get; init; }
     public bool OnlyMissing { get; init; }
 
-    /// <summary>Each eligible hero must surrender its own quest items to receive the story notes.</summary>
+    /// <summary>Each hero that could say or do the same has to hand over its own, and only then has its goals and its notes.</summary>
     public bool ShareHandIn { get; init; }
     public int AttackGroup { get; init; }
     public bool CheckArrival { get; init; }
@@ -122,6 +122,9 @@ public sealed record Deed
     public IReadOnlyList<IReadOnlyList<int>> States { get; init; } = [];
     public IReadOnlyList<IReadOnlyList<int>> OwnStates { get; init; } = [];
     public bool FromBehind { get; init; }
+
+    /// <summary>The spells of the client that the player is lent for that fight, when it is won with something it has been given.</summary>
+    public IReadOnlyList<int> Lends { get; init; } = [];
 
     /// <summary>The monster kind fighting alongside the player, if any.</summary>
     public int Ally { get; init; }
@@ -667,7 +670,7 @@ public sealed partial class Residents(NpcContent content, QuestHandler quests, A
                 await GiveAsync(client, item, missing);
         }
         await quests.GiveHeroesAsync(client, deed, deed.When.Length > 0 ? deed.When : noteCriterion);
-        await quests.DoneAsync(client, deed.Goals);
+        await quests.DoneAsync(client, deed.Goals, deed.ShareHandIn ? who => who == client.Character?.Id : null);
         if (deed.ShareHunt)
             await quests.StartHuntAsync(client, deed.Quests, deed.OneOf, noteCriterion);
         else
@@ -760,7 +763,7 @@ public sealed partial class Residents(NpcContent content, QuestHandler quests, A
             && MonstersHere(player.Place).FirstOrDefault(group => group.Monsters[0].Kind.Id == deed.AttackGroup) is { } target)
             await AttackAsync(client, target.Monsters[0].Id);
         if (deed.Fight != 0)
-            await MeetAsync(client, [deed.Fight, .. deed.With], new Fights.Ordeal(deed.Health, deed.Rounds, deed.Damage) { States = deed.States, OwnStates = deed.OwnStates, FromBehind = deed.FromBehind, Starts = deed.Starts, Ally = deed.Ally, Ground = deed.Ground }, AfterAsync);
+            await MeetAsync(client, [deed.Fight, .. deed.With], new Fights.Ordeal(deed.Health, deed.Rounds, deed.Damage) { States = deed.States, OwnStates = deed.OwnStates, Lends = deed.Lends, FromBehind = deed.FromBehind, Starts = deed.Starts, Ally = deed.Ally, Ground = deed.Ground }, AfterAsync);
         if (deed.Puzzle is { } puzzle)
             await PlayAsync(client, puzzle, AfterAsync);
 
@@ -1015,6 +1018,6 @@ public sealed partial class Residents(NpcContent content, QuestHandler quests, A
         if (allowed)
             await quests.RepliedAsync(client, request.ReplyId, reply!.Criterion);
         if (allowed && content.Deeds.GetValueOrDefault(request.ReplyId) is { } deed)
-            await DoAsync(client, deed, noteCriterion: deed.ShareHunt ? reply!.Criterion : "");
+            await DoAsync(client, deed, noteCriterion: deed.ShareHunt || deed.ShareHandIn ? reply!.Criterion : "");
     }
 }

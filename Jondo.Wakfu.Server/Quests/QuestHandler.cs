@@ -540,7 +540,7 @@ public sealed partial class QuestHandler(
     internal Task GrantedAsync(WakfuConnection client, long owner, int item) =>
         item == CompensationToken && !client.SkipsStories
             ? StartAsync(client, CompensationQuest, id => id == owner)
-            : Task.CompletedTask;
+            : Book?.ByGet.Contains(item) == true ? DoAsync(DoersOf(client, id => id == owner), (book, _) => book.ByGet[item].Select(goal => (goal, 1))) : Task.CompletedTask;
 
     private async Task<bool> OfferNearbyAsync(Doer who)
     {
@@ -835,6 +835,8 @@ public sealed partial class QuestHandler(
             foreach (var (name, value) in deed.Notes)
                 who.Quests.Variables[name] = value;
             store.Save(who.Character.Id, who.Quests);
+            if (who.IsHero)
+                await DoAsync(who, _ => deed.Goals.Select(goal => (goal, 1)));
         }
     }
 

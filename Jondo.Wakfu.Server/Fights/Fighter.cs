@@ -6,6 +6,9 @@ namespace Jondo.Wakfu.Server.Fights;
 /// <summary>A spell as a fighter has it, with the numbers of its level.</summary>
 public sealed record FightSpell(long Uid, int Id, int Level, int Cost, int MinRange, int MaxRange, IReadOnlyList<SpellEffect> Effects)
 {
+    /// <summary>Whether the client has no such spell, and has to be told of all it does.</summary>
+    public bool IsOurs { get; init; }
+
     public Element? Element { get; init; }
 
     /// <summary>Finds the effects inside another.</summary>

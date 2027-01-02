@@ -99,6 +99,19 @@ public sealed class FightSpells(SpellBook book, IReadOnlyDictionary<int, Monster
         return With(new FightSpell(-state, -state, level, 0, 0, 0, [puts]));
     }
 
+    /// <summary>What lends a spell of the client to whoever has it for the whole fight, as a passive spell of its own.</summary>
+    public FightSpell Lending(int spell)
+    {
+        const int anyRow = 289818, always = -1, inTheBar = 3, ofItsOwnLevel = -1;
+        var lends = new SpellEffect(anyRow, EffectAction.LendSpell, 0)
+        {
+            Area = AreaShape.Point, Targets = EffectTargets.Caster, Chance = new PerLevel(100, 0), MaxLevel = short.MaxValue, Turns = new PerLevel(always, 0),
+            Values = [new PerLevel(inTheBar, 0), new PerLevel(-1, 0), new PerLevel(spell, 0), new PerLevel(ofItsOwnLevel, 0)],
+        };
+        long own = -1_000_000L - spell;                  // away from those of the states
+        return With(new FightSpell(own, (int)own, 1, 0, 0, 0, [lends])) with { IsOurs = true };
+    }
+
     /// <summary>What an area of the ground does when nobody has left it there with a spell.</summary>
     public FightSpell? Ground(int area) => book.Area(area) is null ? null : With(new FightSpell(area, area, 0, 0, 0, 0, []));
 

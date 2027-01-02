@@ -16,6 +16,9 @@ internal sealed partial class StoryPlayer
     /// <summary>Whether the fight that comes has to be lost.</summary>
     private bool _loses;
 
+    /// <summary>Whether what it fights for only counts at some level, so that it may not grow to win.</summary>
+    private bool _atItsLevel;
+
     /// <summary>After how many rounds it gives up finding out how somebody can be hurt.</summary>
     private const int Patience = 24, MostFights = 80;
     private int _fights;
@@ -282,7 +285,7 @@ internal sealed partial class StoryPlayer
             foreach (var key in enemies) _losses[key] = _losses.GetValueOrDefault(key) + 1;
             _notes.Add($"lost fight {_fights} after {fight.Round} rounds");
             Try($"beaten in {fight.Round} rounds by {string.Join(',', fight.Fighters.Where(each => each.Team == 1).Select(each => each.Who.Breed))} at level {Experience.LevelAt(_me.Character!.Experience)}");
-            if (!sanctuary && fight.Game is not { Kitchen: > 0 } && Experience.LevelAt(_me.Character.Experience) < StrongLevel)
+            if (!_atItsLevel && !sanctuary && fight.Game is not { Kitchen: > 0 } && Experience.LevelAt(_me.Character.Experience) < StrongLevel)
             {
                 _notes.Add($"level {StrongLevel} to win a fight");
                 _me.Character = _me.Character with { Experience = Experience.Of(StrongLevel) };
@@ -452,6 +455,17 @@ internal sealed partial class StoryPlayer
                 if (me.Cell != from) return true;
             }
         }
+        // What it is lent for the fight takes something off the other one, and no blow does anything before. Nobody casts what the client has not been told of.
+        foreach (FightSpell lent in me.Lasting.Where(each => each.Shown).Select(each => each.Lends).OfType<FightSpell>().ToList())
+        {
+            int[] ends = [.. lent.Effects.Where(effect => effect.Action == EffectAction.TakeState && effect.Values.Count > 0).Select(effect => (int)effect.Values[0].Base)];
+            if (fight.Fighters.FirstOrDefault(each => each.Team != me.Team && each.Present && ends.Any(state => each.InState(state) is not null)) is not { } covered)
+                continue;
+            foreach (Cell at in fight.Arena.All.Where(cell => Arena.Distance(cell, covered.Cell) <= 2 && Arena.Distance(cell, me.Cell) > 2).OrderBy(cell => Arena.Distance(cell, covered.Cell)))
+                if (await PlayAsync(fight, me, lent, at))
+                    return true;
+        }
+
         List<Fighter> foes = [.. fight.Fighters.Where(each => each.Team != me.Team && each.Alive && each.CarriedBy is null).OrderBy(each => _inVain.GetValueOrDefault((fight.Id, each.Id))).ThenBy(each => Arena.Distance(me.Cell, each.Cell))]; // first those that can be hurt
         FightSpell[] spells = [.. me.Castable.Where(spell => spell.Hurts && !spell.IsItem).OrderByDescending(spell => spell.Power)];
         // Nodkokos explode on their own countdown. Stay near Koko to draw them

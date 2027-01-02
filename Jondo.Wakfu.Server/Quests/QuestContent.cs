@@ -98,6 +98,9 @@ public sealed record GoalContent
     /// <summary>Or having ended all of these, in whatever order.</summary>
     public IReadOnlyList<int> AllQuests { get; init; } = [];
 
+    /// <summary>Getting one of these items, wherever it comes from.</summary>
+    public IReadOnlyList<int> Get { get; init; } = [];
+
     /// <summary>Making one thing out of many of these, or doing one of these things for others to see.</summary>
     public IReadOnlyList<int> Merge { get; init; } = [];
     public IReadOnlyList<int> Emote { get; init; } = [];

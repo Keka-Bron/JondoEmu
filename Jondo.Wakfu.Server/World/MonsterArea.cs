@@ -24,6 +24,10 @@ public sealed record MonsterArea(long World, int X, int Y, int Radius, int Group
     public int Ally { get; init; }
     public string AllyWhen { get; init; } = "";
     public string When { get; init; } = "";
+
+    /// <summary>The days it is there, in the client's words of dates, when it is only for a feast; empty is always.</summary>
+    public string During { get; init; } = "";
+
     /// <summary>In a story room the encounter is visible only during its step.</summary>
     public bool Staged { get; init; }
     public int Smallest { get; init; } = 1;

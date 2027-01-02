@@ -206,6 +206,10 @@ public sealed class Challengers(
     public Challenger With(Challenger who, IReadOnlyList<IReadOnlyList<int>> states) =>
         states.Count == 0 ? who : who with { Passives = [.. who.Passives, .. states.Select(state => spells.Being(state[0], state[1]))] };
 
+    /// <summary>A player's own in a fight of a story: the states it comes in, and what it is lent to win with.</summary>
+    public Challenger Sent(Challenger who, Ordeal ordeal) => With(who, ordeal.OwnStates ?? []) is var ready && ordeal.Lends is { Count: > 0 } lent
+        ? ready with { Passives = [.. ready.Passives, .. lent.Select(spells.Lending)] } : ready;
+
     public Challenger Of(WakfuCharacter character, WakfuConnection client, CharacterBuilds? builds = null)
     {
         Breed breed = breeds[character.Breed];

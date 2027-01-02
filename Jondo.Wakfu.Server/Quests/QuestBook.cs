@@ -44,6 +44,7 @@ public sealed class QuestBook
         ByMake = Look(goal => goal.Make);
         ByChallenge = Look(goal => goal.Challenge);
         ByMerge = Look(goal => goal.Merge);
+        ByGet = Look(goal => goal.Get);
         ByEmote = Look(goal => goal.Emote);
         ByDungeon = Look(goal => goal.Dungeon != 0 ? [goal.Dungeon] : []);
         ByQuest = Look(goal => goal.Quest != 0 ? [goal.Quest] : [.. goal.AnyQuest, .. goal.AllQuests]);
@@ -92,6 +93,7 @@ public sealed class QuestBook
     public ILookup<int, int> ByMake { get; }
     public ILookup<int, int> ByChallenge { get; }
     public ILookup<int, int> ByMerge { get; }
+    public ILookup<int, int> ByGet { get; }
     public ILookup<int, int> ByEmote { get; }
     public ILookup<int, int> ByQuest { get; }
     public ILookup<long, int> ByWorld { get; }
@@ -109,7 +111,9 @@ public sealed class QuestBook
     internal static IReadOnlyDictionary<int, int> Follows { get; } = new Dictionary<int, int> { [5569] = 5568, [2711] = 2710, [2715] = 2714, [2771] = 2770, [2927] = 2771, [1617] = 1616, [1618] = 1617, [1631] = 1618, [1632] = 1631, [1620] = 1632, [1621] = 1620, [1622] = 1621, [1623] = 1622, [1677] = 1623, [1678] = 1677, [1679] = 1678,
         // Bilbiza has only a level condition in the client. The show follows the trials on the island.
         [1261] = 1260, [1262] = 1261, [1263] = 1262, [1264] = 1263, [1266] = 1264,
-        [1267] = 1266, [1268] = 1267, [1269] = 1268, [1270] = 1269, [1271] = 1270, [1272] = 1271
+        [1267] = 1266, [1268] = 1267, [1269] = 1268, [1270] = 1269, [1271] = 1270, [1272] = 1271,
+        // The Occult Cult of the spring feast: the client only gives the dates, and each of its stories begins where the one before ends.
+        [1711] = 1710, [1712] = 1711, [1713] = 1712, [1727] = 1713, [1728] = 1727, [1714] = 1728,
     };
 
     /// <summary>

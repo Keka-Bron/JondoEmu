@@ -1,3 +1,4 @@
+using Jondo.Wakfu.Protocol.Wire;
 using Jondo.Wakfu.Server;
 using Jondo.Wakfu.Server.Data;
 using Jondo.Wakfu.Server.Items;
@@ -94,5 +95,43 @@ public sealed partial class HeroTests
         }
 
         Assert.True(wrong.Count == 0, string.Join("\n", wrong));
+    }
+    /// <summary>The hundred Souper-Glou of the season may be of any kind, and a hero gives its own: talking to Aguabrial was enough, for everybody has the quest.</summary>
+    [Fact]
+    public async Task Each_brings_a_hundred_of_one_kind_to_Aguabrial()
+    {
+        if (MapTests.Client is null)
+            return;
+        const int page = 7222, basic = 15378, souper = 20606, coarse = 20605, goal = 11607, quest = 5650, aguabrial = 5258;
+        using FakeClient client = await EnterWithHeroAsync();
+        WakfuConnection owner = Of(Player);
+        QuestHandler handler = _server.Parts.Quests;
+        Belongings own = owner.Belongings!;
+        await handler.TalkedAsync(owner, aguabrial);
+        Assert.DoesNotContain(goal, owner.Quests!.Goals);
+
+        own.Add(souper, 99, out _);
+        own.Add(coarse, 1, out _);
+        Has(_hero).Add(souper, 99, out _);
+        await SayAsync();
+        Assert.Equal((false, false, 99, 99), State());                                  // a hundred, but not of one kind
+        own.Add(souper, 2, out _);
+        await SayAsync();
+        Assert.Equal((true, false, 1, 99), State());                                    // the hero, with one less, has not done it
+
+        owner.Quests.Forget(handler.Book!.Quests[quest]);
+        own.Add(souper, 99, out _);
+        Has(_hero).Add(souper, 1, out _);
+        await SayAsync();
+        Assert.Equal((true, true, 0, 0), State());
+        Assert.Equal(1, own.Count(coarse));
+
+        (bool, bool, int, int) State() => (handler.LogOf(_first).Goals.Contains(goal), handler.LogOf(_hero).Goals.Contains(goal), own.Count(souper), Has(_hero).Count(souper));
+
+        async Task SayAsync()
+        {
+            await client.SayAsync("DialogReplyRequest", WorldChannel, new WireWriter().Int(page).Int(basic).ToArray());
+            await SettleAsync(client);
+        }
     }
 }

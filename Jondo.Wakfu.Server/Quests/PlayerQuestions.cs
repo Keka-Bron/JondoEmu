@@ -227,6 +227,14 @@ public sealed class PlayerQuestions(WakfuConnection client, QuestBook book, Ques
             ? Seconds(new DateTime(Math.Clamp(At(2), 1, 9999), Math.Clamp(At(1), 1, 12), Math.Clamp(At(0), 1, last)).AddHours(At(3)).AddMinutes(At(4)).AddSeconds(At(5))) : 0;
     }
 
+    /// <summary>Whether some days are on, when that is all that a condition asks.</summary>
+    internal static bool IsTime(string criterion, DateTime day) => Criterion.Holds(criterion, (name, given) => name switch
+    {
+        "isafter" => Yes(Seconds(day) >= Date(given)),
+        "isbefore" => Yes(Seconds(day) <= Date(given)),
+        _ => 0,
+    });
+
     private static double Seconds(DateTime time) => (time - DateTime.UnixEpoch).TotalSeconds;
 
     private static double Yes(bool value) => value ? 1 : 0;

@@ -532,8 +532,47 @@ public sealed class MonsterGroups : IAsyncDisposable
         List<(WakfuConnection, IToClient)> news = [];
         lock (_gate)
         {
-            if (Gather(area, 0) is { } group)
+            if (IsOn(area) && Gather(area, 0) is { } group)
                 Show(group, news);
+        }
+
+        await Population.TellAsync(news);
+    }
+
+    /// <summary>The date the world goes by, for the areas that are only there during a feast.</summary>
+    internal Func<DateTime> Today { get; init; } = () => DateTime.UtcNow;
+
+    private static readonly TimeSpan BetweenFeasts = TimeSpan.FromMinutes(1);
+
+    /// <summary>The areas of a feast whose monsters have been put where they live.</summary>
+    private readonly HashSet<MonsterArea> _feasts = new(ReferenceEqualityComparer.Instance);
+    private DateTimeOffset _feastsAt;
+
+    private bool IsOn(MonsterArea area) => area.During.Length == 0 || Quests.PlayerQuestions.IsTime(area.During, Today());
+
+    /// <summary>A feast that begins brings its monsters to the worlds where somebody has been, and one that is over takes them away, but those who are fighting.</summary>
+    internal async Task TurnFeastsAsync()
+    {
+        List<(WakfuConnection, IToClient)> news = [];
+        lock (_gate)
+        {
+            _feastsAt = _clock.GetUtcNow() + BetweenFeasts;
+            foreach (MonsterArea area in _areas.SelectMany(each => each).Where(each => each.During.Length > 0))
+                if (!IsOn(area))
+                {
+                    _feasts.Remove(area);
+                    foreach (MonsterGroup group in _groups.Where(each => !each.Fighting && ReferenceEquals(each.Area, area)).ToList())
+                    {
+                        Hide(group, news);
+                        _groups.Remove(group);
+                        foreach (WorldMonster monster in group.Monsters)
+                            _byActor.Remove(monster.Id);
+                    }
+                }
+                else if (_filled.Contains((area.World, 0)) && _feasts.Add(area))
+                    for (int count = 0; count < area.Groups; count++)
+                        if (Gather(area, 0) is { } group)
+                            Show(group, news);
         }
 
         await Population.TellAsync(news);
@@ -549,8 +588,12 @@ public sealed class MonsterGroups : IAsyncDisposable
             Drop(old);
         if (copy == 0) RestoreLiving(world);
         foreach (MonsterArea area in _areas[world].Select(area => Dungeons?.InItsRoom(area) ?? area).Concat(Dungeons?.AreasOf(world).Where(area => area.Order == 0) ?? []).Concat(Territories?.AreasOf(world) ?? []))
+        {
+            if (!IsOn(area) || area.During.Length > 0 && (copy != 0 || !_feasts.Add(area)))
+                continue;
             for (int count = 0; count < area.Groups; count++)
                 Gather(area, copy);
+        }
     }
 
     private void Drop((long World, long Copy) old)
@@ -724,6 +767,8 @@ public sealed class MonsterGroups : IAsyncDisposable
                         if (!group.Fighting && group.BodiesOf is null && _dice.Next(3) == 0 && group.Watchers.Any(watcher => !IsFighting(watcher)))
                             Stray(group, news);
                 await Population.TellAsync(news);
+                if (_clock.GetUtcNow() >= _feastsAt)
+                    await TurnFeastsAsync();
             }, _stop.Token);
         }
         catch (OperationCanceledException)

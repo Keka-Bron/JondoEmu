@@ -713,7 +713,9 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _residents.FromAfar = kinds.Values.SelectMany(kind => kind.Actions.Where(action => !action.Near).Select(action => (kind.Id, (long)action.Id))).ToHashSet();
         var dungeons = new Dungeons(folder, _walks.Maps, kinds, _content);
         var territories = new Territories(folder, _walks.Maps, kinds, dungeons);
-        _population.Monsters = new MonsterGroups(_walks.Maps, kinds, dungeons.InChambers(MonsterArea.Load(_content))) { Holds = _scenery.Holds, IsFighting = _fights.IsFighting, Dungeons = dungeons, Territories = territories, LivingStore = _living,
+        _population.Monsters = new MonsterGroups(_walks.Maps, kinds, dungeons.InChambers(MonsterArea.Load(_content)))
+        {
+            Today = () => Jondo.Wakfu.Server.World.YearOfEvents.At(_clock.GetUtcNow().UtcDateTime, _settings.Rules().Calendar), Holds = _scenery.Holds, IsFighting = _fights.IsFighting, Dungeons = dungeons, Territories = territories, LivingStore = _living,
             Beaten = async group =>
             {
                 await _doors.BeatenAsync(group);

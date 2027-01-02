@@ -98,6 +98,20 @@ internal sealed partial class StoryPlayer : IDisposable
 
     public void Dispose() => _wire.Dispose();
 
+    /// <summary>A quest that is only there on some days is played on them: some days after they begin.</summary>
+    private static async Task TurnToItsDaysAsync(StoryServer server, string when)
+    {
+        if (System.Text.RegularExpressions.Regex.Match(when, @"IsAfter\([^)]*\)\s*and\s*IsBefore\([^)]*\)") is not { Success: true, Value: var days })
+            return;
+        DateTimeOffset now = server.Clock.GetUtcNow();
+        bool IsOn(int ahead) => PlayerQuestions.IsTime(days, Server.World.YearOfEvents.At(now.AddDays(ahead).UtcDateTime, default));
+        if (IsOn(0) || Enumerable.Range(1, 366).FirstOrDefault(IsOn) is not (> 0 and var first))
+            return;
+        server.Clock.Ahead += TimeSpan.FromDays(first + (IsOn(first + 2) ? 2 : 0));
+        if (server.Server.Parts.Population.Monsters is { } monsters)
+            await monsters.TurnFeastsAsync();
+    }
+
     /// <summary>Plays one quest with a character of its own.</summary>
     public static async Task<Played> PlayAsync(StoryBook book, StoryServer server, int quest)
     {
@@ -105,6 +119,7 @@ internal sealed partial class StoryPlayer : IDisposable
         var before = server.Clock.Ahead;
         try
         {
+            await TurnToItsDaysAsync(server, book.Quests.Quests[quest].When);
             using StoryPlayer player = await EnterAsync(book, server, book.Quests.Quests[quest]);
             string failure = await player.PlayAsync();
             await player.LeaveAsync();
@@ -1231,6 +1246,7 @@ internal sealed partial class StoryPlayer : IDisposable
         }
 
         bool plain = how is { Stasis: 0, Competitive: false, Steles: 0 };
+        _atItsLevel = how.AtLevel > 0;
         if (how.Kill.Count > 0 && plain || how.Dungeon != 0 && plain)
         {
             int wanted = goal.Wanted is > 0 and var said ? said : how.Times;
@@ -1285,6 +1301,15 @@ internal sealed partial class StoryPlayer : IDisposable
                 await HuntAsync(null, area.World, $"level goal {goal.Id}");
             if (done())
                 return true;
+        }
+
+        foreach (int thing in how.Get.Take(2))
+        {
+            await ObtainAsync(thing, _me.Belongings!.Count(thing) + 1, depth);
+            await SettleAsync();
+            if (done())
+                return true;
+            Try($"getting {thing} did not do it");
         }
 
         foreach (int part in how.Merge.Take(3))
