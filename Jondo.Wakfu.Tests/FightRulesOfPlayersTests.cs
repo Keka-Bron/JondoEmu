@@ -143,25 +143,54 @@ public sealed class FightRulesOfPlayersTests : IAsyncLifetime
         Assert.Equal(hours[^1], me.Cell);
     }
 
+    /// <summary>
+    /// The first lesson of the dojo, with the state of the client the bag is in (7884): nothing from in front of it, five from the side and all it has
+    /// from behind, whatever the blow is; the client paints the ground by itself when it is told of its effects, and the player keeps its own spells.
+    /// </summary>
     [Fact]
-    public void In_the_lesson_of_positions_only_a_blow_from_behind_wins()
+    public async Task In_the_lesson_of_positions_a_blow_is_worth_nothing_five_or_a_hundred()
     {
-        SpellEffect blow = SpellRunTests.Does(EffectKind.FireDamage, SpellRunTests.Enemy, 500);
-        FightSpell hit = SpellRunTests.Spell(blow);
-        var group = new MonsterGroup(-2, new MonsterArea(1, 0, 0, 0, 0, [1]), []) { Ordeal = new Ordeal { FromBehind = true } };
-        Fight fight = Against(Me() with { ActionPoints = 40, Spells = [hit] }, Bag(100), group);
+        if (MapTests.Client is not { } folder)
+            return;
+        const int paints = 353145, cleans = 353151;
+        Deed deed = NpcContent.Load(new WakfuSettings().ContentFolder).Deeds[13322];
+        var spells = new FightSpells(new SpellBook(folder), Monster.All(folder));
+        FightSpell hit = SpellRunTests.Spell(SpellRunTests.Does(EffectKind.FireDamage, SpellRunTests.Enemy, 40));
+        var group = new MonsterGroup(-2, new MonsterArea(1, 0, 0, 0, 0, [1]), []) { Ordeal = new Ordeal { Says = deed.Says } };
+        Fight fight = Against(Me() with { ActionPoints = 40, Spells = [hit] }, Bag(100) with { Passives = [.. deed.States.Select(state => spells.Being(state[0], state[1]))] }, group);
+        Assert.Empty(deed.OwnStates);
+        await fight.StartAsync();
+        await fight.ReadyAsync(_player, true);
         (Fighter me, Fighter bag) = (fight.Fighters[0], fight.Fighters[1]);
+        for (int shown = 0; fight.Current != me && shown < 4; shown++)
+            await fight.ShownAsync(_player);
+        Assert.Contains(_told.OfType<EffectExecution>(), each => each.EffectUid == paints);
+        Assert.Equal((bag.Id, 24170), (Assert.Single(_told.OfType<FighterSays>()).FighterId, _told.OfType<FighterSays>().First().Text));
+        await PassAsync(fight);                          // it is painted once, and again for whoever lost the connection
+        Assert.Equal((2, 1), (fight.Round, _told.OfType<EffectExecution>().Count(each => each.EffectUid == paints)));
+        await fight.DropAsync(_player);
+        await fight.ReturnAsync(_player);
+        Assert.Equal(2, _told.OfType<EffectExecution>().Count(each => each.EffectUid == paints));
+
         (me.Cell, bag.Cell, bag.Direction) = (new Cell(2, 0, 0), new Cell(3, 0, 0), 5);
-        foreach (Cell from in new[] { new Cell(2, 0, 0), new Cell(3, 1, 0) }) // in front of it and at its side
+        foreach (var (from, left) in new[] { (new Cell(2, 0, 0), 100), (new Cell(3, 1, 0), 95), (new Cell(4, 0, 0), 0) })
         {
             me.Cell = from;
             Assert.True(fight.Cast(me, hit, bag.Cell));
-            Assert.Equal(1, bag.Health);
+            Assert.Equal(left, bag.Health);
         }
 
-        me.Cell = new Cell(4, 0, 0);
-        Assert.True(fight.Cast(me, hit, bag.Cell));
-        Assert.False(bag.Alive);
+        Assert.Contains(_told.OfType<EffectExecution>(), each => each.EffectUid == cleans);
+
+        _told.Clear();                                   // the same when it is given up, which the state does not see
+        Fight other = Against(Me() with { Spells = [hit] }, Bag(100) with { Passives = [.. deed.States.Select(state => spells.Being(state[0], state[1]))] }, group);
+        await other.StartAsync();
+        await other.ReadyAsync(_player, true);
+        await other.LeaveAsync(_player);
+        Assert.True(_told.FindIndex(each => each is EffectExecution { EffectUid: cleans }) is > 0 and var at && at < _told.FindIndex(each => each is FightEnd));
+        var writer = new WireWriter();
+        new FighterSays(1, 2, 7, 24170, false).Write(writer);
+        Assert.Equal(25, writer.ToArray().Length);      // the three numbers of every action, and then who, what and whether it waits
     }
 
     /// <summary>From an exact diagonal the client looks along x or y by the quarter (aBO.bp), and what is laid at -1,-1 of the target comes back on the line.</summary>

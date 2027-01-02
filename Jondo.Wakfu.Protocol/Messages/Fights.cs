@@ -480,6 +480,18 @@ public sealed record FighterTurned(int FightId, int Number, long FighterId, int 
     }
 }
 
+/// <summary>A fighter says something: over its head, and in the chat under its name (aUZ of the client).</summary>
+/// <param name="Text">Which of the client's own texts of fights it is (content.47).</param>
+/// <param name="Waits">Whether the client stops for a moment before it shows what comes next.</param>
+public sealed record FighterSays(int FightId, int Number, long FighterId, int Text, bool Waits) : FightAction(FightId, Number)
+{
+    public override void Write(WireWriter writer)
+    {
+        base.Write(writer);
+        writer.Long(FighterId).Int(Text).Bool(Waits);
+    }
+}
+
 /// <summary>A fighter walks; the first cell is where it was.</summary>
 public sealed record FighterMove(int FightId, int Number, long FighterId, int Direction, IReadOnlyList<Cell> Path)
     : FightAction(FightId, Number)

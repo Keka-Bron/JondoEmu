@@ -59,6 +59,10 @@ public sealed partial class Arena
                 Piece();
             }
 
+        // Of a square that is told as such the edge is its outer row, and not what is beside something in the middle: behind the drums of the dojo the client lights the whole row.
+        if (reach > 0 && whole is null)
+            _edge = [.. _ground.Keys.Where(cell => Math.Abs(cell.Item1 - cx) == far || Math.Abs(cell.Item2 - cy) == far)];
+
         if (pieces.Values.Distinct().Count() > 1)
             _apart = [.. pieces.GroupBy(each => each.Value).OrderByDescending(piece => piece.Count()).ThenBy(piece => piece.Key).Skip(1).SelectMany(piece => piece.Select(each => each.Key))];
 

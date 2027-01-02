@@ -23,9 +23,31 @@ public sealed partial class Fight
     /// <summary>Has the clients play what an effect is only there to show, on somebody or on a cell.</summary>
     internal void Play(Fighter caster, Fighter? target, SpellEffect effect, Cell cell, IReadOnlyList<(int Field, long Value)>? detail = null)
     {
-        if (effect.Script > 0 || effect.PlaysOnce)
-            Tell(new EffectExecution(Id, NextNumber(), effect.Action, effect.Id, caster.Id, target is null || target.Who.Kind == ActorKind.Ground ? EffectExecution.Nobody : target.Id, 0)
-                { At = cell, Detail = detail ?? [], SetOff = effect.Waits });
+        if (effect.Script <= 0 && !effect.PlaysOnce)
+            return;
+        var played = new EffectExecution(Id, NextNumber(), effect.Action, effect.Id, caster.Id, target is null || target.Who.Kind == ActorKind.Ground ? EffectExecution.Nobody : target.Id, 0)
+            { At = cell, Detail = detail ?? [], SetOff = effect.Waits };
+        Tell(played);
+        if (effect.Script is PaintsTheGround or CleansTheGround)
+            _painted = effect.Script == PaintsTheGround ? played : null;
+    }
+
+    /// <summary>The two scripts of the client that colour the ground around somebody by the side it is seen from, and that take the colours away.</summary>
+    private const int PaintsTheGround = 4142960, CleansTheGround = 4142961;
+
+    /// <summary>
+    /// The colours that are on the ground. They are no area and the client keeps them by itself, and the state of the first lesson of the dojo (7884) puts them
+    /// only once: whoever comes back with a client that has just begun is told of them again.
+    /// </summary>
+    private EffectExecution? _painted;
+
+    /// <summary>The state takes its colours away when whoever has it falls. A fight that is given up ends before that, and they would stay in the client on the floor of the next one.</summary>
+    private void CleanTheGround()
+    {
+        const long cleans = 353151;
+        if (_painted is { } colours)
+            Tell(colours with { Number = NextNumber(), EffectUid = cleans });
+        _painted = null;
     }
 
     /// <summary>Tells of a characteristic that is so much from now on.</summary>
@@ -95,7 +117,6 @@ public sealed partial class Fight
             amount = Blow.AfterBlock(amount);
             hit.IsAlso(FightEvent.BlockedBlow);
         }
-        amount = InLesson(caster, target, amount);
         int taken = target.Hurt(amount, effect.Has(EffectMark.ThroughArmor));
         // The client is told the whole blow, and keeps by itself the health that cannot be taken (fju.of): so it still counts, and sets off what it does, at one.
         bool scores = target == Scored;

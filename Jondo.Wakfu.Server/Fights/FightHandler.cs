@@ -565,7 +565,7 @@ public sealed partial class FightHandler(
         foreach (MonsterGroup group in come)
         {
             // Those that the server plays only know how to hit.
-            Ordeal asked = client.IsSimulated ? how with { States = null, OwnStates = null, FromBehind = false } : how;
+            Ordeal asked = client.IsSimulated ? how with { States = null, OwnStates = null, Says = 0 } : how;
             (group.After, group.Health, group.Ordeal) = (after, how.Health, asked);
             await AttackAsync(client, group.Monsters[0].Id);
             if (!group.Fighting)

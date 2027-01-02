@@ -18,6 +18,7 @@
     "FighterTurnEnd": { "opcode": 12174, "class": "cyQ" },
     "FighterMove": { "opcode": 13106, "class": "cyL" },
     "FighterTurned": { "opcode": 13247, "class": "cyH" },
+    "FighterSays": { "opcode": 13509, "class": "cyN" },
     "SpellCast": { "opcode": 12518, "class": "cyW" },
     "SpellCastNotice": { "opcode": 13079, "class": "cyX" },
     "SpellHistory": { "opcode": 12178, "class": "cyu" },

@@ -343,7 +343,7 @@ internal sealed partial class StoryPlayer
     {
         if (fight.Fighters.FirstOrDefault(f => f.Team != me.Team && f.Present && f.Who.Breed == 5466) is { } bag)
         {
-            if (fight.Against?.Ordeal.FromBehind == true && !Blow.IsFromBehind(me, bag))
+            if (bag.InState(7884) is not null && !Blow.IsFromBehind(me, bag))
             {
                 var rear = Ways(fight, me.Cell, me.MovementPoints, fight.IsFree).Values
                     .Where(p => p.Count > 1 && Fight.Towards(bag.Cell, p[^1]) == (bag.Direction + 4) % 8)

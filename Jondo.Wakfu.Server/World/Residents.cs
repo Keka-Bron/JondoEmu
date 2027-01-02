@@ -121,10 +121,10 @@ public sealed record Deed
     public int Rounds { get; init; }
     public long Damage { get; init; }
 
-    /// <summary>The states of the client the monsters and the player come in to that fight, and whether only a blow from behind wins it.</summary>
+    /// <summary>The states of the client the monsters and the player come in to that fight, and what the first of them says of how it is won.</summary>
     public IReadOnlyList<IReadOnlyList<int>> States { get; init; } = [];
     public IReadOnlyList<IReadOnlyList<int>> OwnStates { get; init; } = [];
-    public bool FromBehind { get; init; }
+    public int Says { get; init; }
 
     /// <summary>The spells of the client that the player is lent for that fight, when it is won with something it has been given.</summary>
     public IReadOnlyList<int> Lends { get; init; } = [];
@@ -782,7 +782,7 @@ public sealed partial class Residents(NpcContent content, QuestHandler quests, A
             && MonstersHere(player.Place).FirstOrDefault(group => group.Monsters[0].Kind.Id == deed.AttackGroup) is { } target)
             await AttackAsync(client, target.Monsters[0].Id);
         if (deed.Fight != 0)
-            await MeetAsync(client, [deed.Fight, .. deed.With], new Fights.Ordeal(deed.Health, deed.Rounds, deed.Damage) { States = deed.States, OwnStates = deed.OwnStates, Lends = deed.Lends, FromBehind = deed.FromBehind, Starts = deed.Starts, Ally = deed.Ally, Ground = deed.Ground }, AfterAsync);
+            await MeetAsync(client, [deed.Fight, .. deed.With], new Fights.Ordeal(deed.Health, deed.Rounds, deed.Damage) { States = deed.States, OwnStates = deed.OwnStates, Lends = deed.Lends, Says = deed.Says, Starts = deed.Starts, Ally = deed.Ally, Ground = deed.Ground }, AfterAsync);
         if (deed.Puzzle is { } puzzle)
             await PlayAsync(client, puzzle, AfterAsync);
 

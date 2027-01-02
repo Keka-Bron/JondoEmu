@@ -34,19 +34,6 @@ public sealed partial class Fight
             Face(fighter, Towards(fighter.Cell, NearestOf(enemy, fighter.Cell)));
     }
 
-    private bool _hitFromBehind;
-
-    /// <summary>The guide of the lesson about positions asks for a blow "in the right area of effect to deal maximum damage": it is from behind.</summary>
-    private int InLesson(Fighter caster, Fighter target, int amount)
-    {
-        if (Against?.Ordeal.FromBehind != true || target.Team == caster.Team || target.Team == 0)
-            return amount;
-        if (!Blow.IsFromBehind(caster, target))
-            return Math.Min(amount, target.Health - 1);
-        _hitFromBehind = true;
-        return amount;
-    }
-
     /// <summary>What a Xelor pays to go from one hour of its dial to another: "for a single WP", whatever way there is between.</summary>
     private const int DialCost = 1;
 

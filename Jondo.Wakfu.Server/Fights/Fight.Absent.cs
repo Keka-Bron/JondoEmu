@@ -128,6 +128,12 @@ public sealed partial class Fight
             Carried = [.. _fighters.Where(each => each is { Alive: true, Carries: not null }).Select(each => (each.Id, each.Carries!.Id, each.CarriesBy))],
         }, only: client);
         TellChallenges(only: client);
+        if (_painted is { } colours)
+        {
+            Tell(colours with { Number = NextNumber() }, only: client);
+            Tell(new FightActionsEnd(Id), only: client);     // the client keeps what it is told of until then
+        }
+
         foreach (Fighter mine in _fighters.Where(each => each.Who.Client == client && !each.Gone))
         {
             var (last, now) = mine.CastsBy(Round);

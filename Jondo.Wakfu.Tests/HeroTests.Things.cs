@@ -736,7 +736,7 @@ public sealed partial class HeroTests
     {
         if (MapTests.Client is null)
             return;
-        const int principles = 5143, right = 1102, wrong = 1103;
+        const int principles = 5143;
         _store.Save(Kept(_first) with { Place = new Place(1388, 0, -17, 0) });
         foreach (long id in new[] { _first, _hero })
             _store.Storage.Quests.Save(id, new QuestLog { Started = { [principles] = 1 }, Goals = [10606, .. goal == 10574 ? Array.Empty<int>() : [10574]] });
@@ -747,14 +747,12 @@ public sealed partial class HeroTests
         await client.WaitForAsync("FightCreationEnd");
         Fight fight = _server.Parts.Fights.Of(me)!;
         Assert.Equal(_first, Assert.Single(fight.Fighters, each => each.Team == 0).Id);
-        // The mat in the middle of the dojo and what goes round it, with the bag on its middle and the player three cells in front.
+        // The mat in the middle of the dojo and what goes round it, with the bag on its middle and the player three cells in front, as in the two videos of the game.
         Assert.Equal((-5, 5, -18, -8), (fight.Arena.All.Min(cell => cell.X), fight.Arena.All.Max(cell => cell.X), fight.Arena.All.Min(cell => cell.Y), fight.Arena.All.Max(cell => cell.Y)));
         Assert.Equal([(0, -10), (0, -13)], fight.Fighters.Select(each => (each.Cell.X, each.Cell.Y)));
         await client.SayAsync("FightReadyRequest", WorldChannel, new WireWriter().Bool(true).ToArray());
+        await client.WaitForAsync("FighterSays");        // the bag, as the round begins
         await client.WaitForAsync("FighterTurnStart");
-        if (lesson.FromBehind)                           // the cell behind the bag, and those from where it is not hit well
-            Assert.Equal((1, 3), (fight.Zones.Count(zone => zone.Row.Id == right), fight.Zones.Count(zone => zone.Row.Id == wrong)));
-
         await WinAsync();
         await client.WaitForAsync("FightReport");
         await SettleAsync(client);

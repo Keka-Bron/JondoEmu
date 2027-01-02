@@ -16,8 +16,8 @@ public readonly record struct Ordeal(int Health, int Rounds, long Damage)
     /// <summary>The spells of the client that each of the player's side is lent for it.</summary>
     public IReadOnlyList<int>? Lends { get; init; }
 
-    /// <summary>Whether it is won by a blow from behind, which is the hardest one, and by no other.</summary>
-    public bool FromBehind { get; init; }
+    /// <summary>What the first of them says of how it is won, of the client's own texts of fights (content.47); 0 is nothing. Only a lesson has it.</summary>
+    public int Says { get; init; }
 
     /// <summary>The monster kind fighting alongside the player, if any.</summary>
     public int Ally { get; init; }
@@ -26,7 +26,7 @@ public readonly record struct Ordeal(int Health, int Rounds, long Damage)
     /// Whether it is a lesson, which says how it has to be won: whoever takes it does so alone, for the client's states give the
     /// spells and the points of the lesson to that one only. The heroes that are with it learn what it learns all the same.
     /// </summary>
-    internal bool IsLesson => FromBehind || OwnStates is { Count: > 0 };
+    internal bool IsLesson => Says != 0 || OwnStates is { Count: > 0 };
 
     /// <summary>The cells where it begins, the player's first and then those of the others; what some of them ask for cannot be done from anywhere.</summary>
     public IReadOnlyList<IReadOnlyList<int>>? Starts { get; init; }

@@ -1058,18 +1058,13 @@ public sealed partial class Fight
     private Fighter? Mine(WakfuConnection client) => OwnsTurn(client) && !IsAbsent(client) ? Current : null;
 
     /// <summary>
-    /// The lesson about positions shows where to hit from: the cell behind the bag with one mark and the other three beside it
-    /// with another, the same that the client's state 4339 leaves around whoever has it.
+    /// The bag of a lesson says how it is won. The client has the words and not when they are said, and what is seen of the game has no order to it, now in the
+    /// first round and now in the third: here it is in the first one and in every other one after it, for who does not find out.
     /// </summary>
-    private void MarkSides()
+    private void SayTheLesson()
     {
-        const int right = 1102, wrong = 1103;
-        if (_fighters.Find(each => each.Team == 1) is not { } bag || _fighters[0].Who.Spells.FirstOrDefault() is not { } spell
-            || spell.AreaOf(right) is not { } good || spell.AreaOf(wrong) is not { } bad)
-            return;
-        var run = new SpellRun(this, spell);
-        foreach (Cell cell in Arena.Around(bag.Cell).ToList())
-            Leave(run, Puzzle.Marking, Towards(bag.Cell, cell) == (bag.Direction + 4) % 8 ? good : bad, bag, cell, 1, 0, null, null);
+        if (Against?.Ordeal.Says is > 0 and var text && _round % 2 == 1 && _fighters.Find(each => each.Team == 1 && each.Present) is { } bag)
+            Tell(new FighterSays(Id, NextNumber(), bag.Id, text, false));
     }
 
     private void Begin()
@@ -1093,8 +1088,6 @@ public sealed partial class Fight
         if (_puzzle is { Mark: > 0 } && _fighters[0].Who.Passives is [.., var game] && game.AreaOf(_puzzle.Mark) is { } mark)
             foreach (IReadOnlyList<int> cell in _puzzle.Targets.Concat(_puzzle.Fetch))
                 Leave(new SpellRun(this, game), Puzzle.Marking, mark, _fighters[0], Puzzle.At(cell), 1, 0, null, null);
-        if (Against?.Ordeal.FromBehind == true)
-            MarkSides();
         if (_puzzle is { Kitchen: > 0 })
             OpenKitchen();
         if (_puzzle is { Bworkball: > 0 })
@@ -1164,6 +1157,7 @@ public sealed partial class Fight
         AgeOfTheFallen();
         Tell(new FightActionsEnd(Id));
         Broadcast(FightEvent.RoundStart);
+        SayTheLesson();
         ShowScore(again: true);
         if (_round == 1 && _puzzle is { Kitchen: 1 })
             Tell(new SceneMoment(1719, 14916));
@@ -1466,7 +1460,7 @@ public sealed partial class Fight
         }
 
         if (_phase == FightPhase.Going && Against?.Ordeal is { } ordeal && _fighters.Exists(each => each.Team == 0 && each.Present && each.Summoner is null)
-            && (ordeal.Rounds > 0 && _round > ordeal.Rounds || ordeal.Damage > 0 && _fighters.Where(each => each.Team == 1).Sum(each => each.Suffered) >= ordeal.Damage || ordeal.FromBehind && _hitFromBehind))
+            && (ordeal.Rounds > 0 && _round > ordeal.Rounds || ordeal.Damage > 0 && _fighters.Where(each => each.Team == 1).Sum(each => each.Suffered) >= ordeal.Damage))
         {
             End(winner: 0);
             return true;
@@ -1506,6 +1500,7 @@ public sealed partial class Fight
             Tell(new SceneMoment(shown.Scene, shown.Hides));
         SettleChallenges(won: winner == 0);
         LeaveBehind();
+        CleanTheGround();
         ILookup<bool, Fighter> sides = _fighters.Where(fighter => fighter.Summoner is null).ToLookup(fighter => fighter.Team == winner && !fighter.Gone);
         Tell(new FightEnd(Id, NextNumber(), [.. sides[true].Select(each => each.Id)], [.. sides[false].Select(each => each.Id)]), outside: true);
         Tell(new FightActionsEnd(Id));
