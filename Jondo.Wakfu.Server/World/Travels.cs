@@ -214,6 +214,9 @@ public sealed partial class Travels(WorldEntry worlds, WalkHandler walks, Scener
     public Task ThroughAsync(WakfuConnection client, int teleporter) => _teleporters.GetValueOrDefault(teleporter)?.Exits.FirstOrDefault() is { } exit
         ? LandAsync(client, new Place(exit.World, exit.X, exit.Y, (short)exit.Altitude)) : Task.CompletedTask;
 
+    /// <summary>Takes somebody to another place, as a door would.</summary>
+    internal Task GoToAsync(WakfuConnection client, Place place) => LandAsync(client, place);
+
     /// <summary>Whether the account of somebody can play dungeons in the competition yet.</summary>
     public Func<WakfuCharacter, bool> Competes { get; set; } = _ => true;
 

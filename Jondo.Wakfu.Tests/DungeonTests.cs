@@ -323,6 +323,10 @@ public sealed class DungeonTests : IAsyncLifetime
         await _server.Parts.Population.Monsters.BeatenAsync(first[0]);
         Assert.Equal((23896L, (short)0), ChangeOf(await client.WaitForAsync("ElementChanges")));
         Assert.False(_server.Doors.StateOf(before, new WorldElements(folder).Of(Larvas)[23896])!.Visible);   // the client has no picture of it open
+        // One is taken to the other side of it at once, and can go back and through it on foot.
+        Assert.Equal(1, plan.RoomOf(side.Character.Place));
+        await client.SayAsync("VicinityChatRequest", WorldChannel, new WireWriter().Text($".goto {Larvas} -19 0").ToArray());
+        await Until(() => side.Character.Place == before);
         await WalkAsync(client, before, 4);
         await Until(() => side.Character.Place.X == -23);
 
@@ -480,6 +484,102 @@ public sealed class DungeonTests : IAsyncLifetime
         Assert.False(HasOpen(1087, 26874));              // three states, all with the same picture
         Assert.False(HasOpen(515, 18072));               // only one state
         Assert.False(HasOpen(909, 24171));               // nothing at all
+    }
+
+    /// <summary>
+    /// After a room is won, those who are in the dungeon go on to the next one by themselves, each when its client is out of the fight and on a cell of its own, and nobody while
+    /// another one is in a fight. From the room of the boss nobody goes anywhere.
+    /// </summary>
+    [Fact]
+    public async Task Once_a_room_is_won_everybody_goes_on_to_the_next_one()
+    {
+        const long treechnee = 1091;
+        if (MapTests.Client is not { } folder)
+            return;
+        using FakeClient client = await EnterAsync(folder, treechnee, competitive: false);
+        WakfuConnection side = _server.Parts.Population.Everybody().Single();
+        long id = _store.Add(new WakfuCharacter(0, "other".Length, "Selmaris", 8, [1, 2], new Place(546, -49, 18, -1)) { IsNew = false, Experience = Experience.Of(15) })!.Id;
+        (FakeClient another, _) = await FakeClient.ArriveAsync(_server.Port, "other");
+        using FakeClient second = another;
+        await second.SayAsync("CharacterSelectionRequest", Channel, new WireWriter().Long(id).LongText("Selmaris").ToArray());
+        await second.WaitForAsync("EnterWorld");
+        await second.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+        await Until(() => _server.Parts.Population.Everybody().Count() == 2);
+        WakfuConnection friend = _server.Parts.Population.Everybody().Single(each => each != side);
+        await Until(() => !friend.AwaitingWorldLoad);
+        friend.Character = friend.Character! with { Place = side.Character!.Place };
+
+        MonsterGroups monsters = _server.Parts.Population.Monsters!;
+        DungeonPlan plan = monsters.Dungeons!.PlanOf(treechnee)!;
+        int RoomOf(WakfuConnection who) => plan.RoomOf(who.Character!.Place);
+        MonsterGroup In(int room) => monsters.With(side.Character!.Place).Single(group => group.Area.Room == room);
+        Assert.Equal((0, 0), (RoomOf(side), RoomOf(friend)));
+
+        // One of them fights, and is not taken anywhere until its client has closed the fight.
+        await _server.Parts.Fights.AttackAsync(side, In(0).Monsters[0].Id);
+        await client.WaitForAsync("FightCreationEnd");
+        Fight fight = _server.Parts.Fights.Of(side)!;
+        const System.Reflection.BindingFlags inside = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+        var does = typeof(Fight).GetMethod("DoAsync", inside, [typeof(Action)])!;
+        await (Task)does.Invoke(fight, [(Action)(() => typeof(Fight).GetMethod("End", inside)!.Invoke(fight, [0]))])!;
+        await client.WaitForAsync("FightReport");
+        await Until(() => RoomOf(friend) == 1);
+        Assert.Equal(0, RoomOf(side));
+        await client.SayAsync("FightLeft", WorldChannel, []);
+        await Until(() => RoomOf(side) == 1);
+        Assert.NotEqual(side.Character!.Place, friend.Character!.Place);
+        Assert.DoesNotContain(side.Character.Place, In(1).Monsters.Select(each => each.Place));
+
+        // While somebody is in a fight, nobody goes; once it is over, all of them.
+        var really = _server.Doors.IsFighting;
+        _server.Doors.IsFighting = who => who == friend;
+        await monsters.BeatenAsync(In(1));
+        Assert.Equal((1, 1), (RoomOf(side), RoomOf(friend)));
+        _server.Doors.IsFighting = really;
+        await _server.Doors.GoOnAsync(friend);
+        Assert.Equal((2, 2), (RoomOf(side), RoomOf(friend)));
+
+        // Whoever walks back is left where it wants to be, and so are all when the boss is beaten.
+        friend.Character = friend.Character with { Place = plan.Door!.Value with { Copy = side.Character.Place.Copy } };
+        await _server.Doors.GoOnAsync(friend);
+        Assert.Equal(0, RoomOf(friend));
+        Place there = side.Character.Place;
+        await monsters.BeatenAsync(In(plan.Last));
+        Assert.Equal((there, 0), (side.Character.Place, RoomOf(friend)));
+    }
+
+    /// <summary>
+    /// From the first room to that of the boss one goes on without walking in every dungeon, but for two: in that of the Foggernauts the rooms are done in any order (and it is one of
+    /// the few whose scene has not the moment for it), and after the first one of the Elite Riktus there are two doors, and it is the player who chooses.
+    /// </summary>
+    [Fact]
+    public void From_each_room_there_is_one_to_go_on_to()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        Dungeons dungeons = Load(folder);
+        List<long> stuck = [];
+        int gone = 0;
+        foreach (Dungeon dungeon in dungeons.All.Where(each => dungeons.AreasOf(each.World).Select(area => area.Room).Distinct().Count() > 1))
+        {
+            DungeonPlan plan = dungeons.PlanOf(dungeon.World)!;
+            HashSet<int> beaten = [];
+            int room = dungeons.AreasOf(dungeon.World)[0].Room;
+            while (beaten.Add(room) && room != plan.Last && plan.After(room, beaten) is var (next, gate))
+            {
+                Place[] stand = [.. plan.Beyond(gate, next).Take(6)];
+                Assert.Equal(6, stand.Distinct().Count());
+                Assert.All(stand, cell => Assert.Equal(next.Id, plan.RoomOf(cell)));
+                room = next.Id;
+                gone++;
+            }
+
+            if (room != plan.Last)
+                stuck.Add(dungeon.World);
+        }
+
+        Assert.Equal([301, 1373], stuck.Order());
+        Assert.Equal(168, gone);
     }
 
     [Theory]

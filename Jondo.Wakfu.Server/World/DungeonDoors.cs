@@ -24,6 +24,10 @@ public sealed class DungeonDoors(Scenery scenery, Population population, Action<
         /// <summary>The altar is there, and somebody has used it.</summary>
         public bool Altar { get; set; }
         public bool Called { get; set; }
+
+        /// <summary>Those who have still to be taken on to the next room, and where that is.</summary>
+        public HashSet<long> GoingOn { get; } = [];
+        public (DungeonRoom Room, DungeonGate Gate)? Next { get; set; }
     }
 
     private readonly Lock _gate = new();
@@ -131,6 +135,51 @@ public sealed class DungeonDoors(Scenery scenery, Population population, Action<
             await TellAsync(client, news);
     }
 
+    /// <summary>Whether somebody is in a fight; whether its client has come out of the last one and shows the world; whether it may be taken somewhere else now.</summary>
+    public Func<WakfuConnection, bool> IsFighting { get; set; } = _ => false;
+    public Func<WakfuConnection, bool> HasComeOut { get; set; } = _ => true;
+    public Func<WakfuConnection, bool> MayGo { get; set; } = _ => true;
+
+    /// <summary>Whether somebody meets the condition that the client has for a way out.</summary>
+    public Func<WakfuConnection, string, bool> Meets { get; set; } = (_, _) => true;
+
+    /// <summary>Whether nothing is in the way on a cell.</summary>
+    public Func<WakfuConnection, Place, bool> IsFree { get; set; } = (_, _) => true;
+
+    public Func<WakfuConnection, Place, Task> TakeAsync { get; set; } = (_, _) => Task.CompletedTask;
+
+    /// <summary>
+    /// Once a room has been beaten, those who are in the dungeon are taken on to the next one, with no need to walk: a player tells it of the game, and 103 scenes of the client have
+    /// the moment for it ("Deplace le joueur vers la salle suivante"), with nothing in it, so it is the server that does it. Nobody goes while any of them is in a
+    /// fight, and each one goes when its own client is out of the last one. Ours: that it is by a jump and at once, and the cells, by the door that leads there.
+    /// </summary>
+    public async Task GoOnAsync(WakfuConnection from)
+    {
+        if (from.Character is not { Place: { Copy: not 0 } place } || Dungeons?.PlanOf(place.World) is not { } plan)
+            return;
+        WakfuConnection[] here = [.. population.Everybody().Where(client => client.Character?.Place.IsWith(place) == true).OrderBy(client => client.Character?.Id)];
+        if (here.Any(IsFighting))
+            return;
+        foreach (WakfuConnection client in here.Where(HasComeOut))
+        {
+            (DungeonRoom Room, DungeonGate Gate) next;
+            lock (_gate)
+            {
+                Stay stay = StayOf(place);
+                if (client.Character is not { } character || !stay.GoingOn.Remove(character.Id) || stay.Next is not { } known || plan.RoomOf(character.Place) is >= 0 and var room && plan.Rooms[room].Groups > 0 && !stay.Beaten.Contains(room))
+                    continue;                            // it is already where there is still somebody to beat
+                next = known;
+            }
+
+            if (!MayGo(client))
+                continue;
+            HashSet<(int, int)> taken = [.. population.Everybody().Where(other => other != client && other.Character?.Place.IsWith(place) == true).Select(other => (other.Character!.Place.X, other.Character.Place.Y)),
+                .. population.Monsters?.With(place).SelectMany(group => group.Monsters).Select(monster => (monster.Place.X, monster.Place.Y)) ?? []];
+            if (plan.Beyond(next.Gate, next.Room).Select(cell => cell with { Copy = place.Copy }).Where(cell => !taken.Contains((cell.X, cell.Y)) && IsFree(client, cell)).Select(cell => (Place?)cell).FirstOrDefault() is { } stands)
+                await TakeAsync(client, stands);
+        }
+    }
+
     /// <summary>A fight begins in a room: whoever has to do more in it than to win is told so.</summary>
     public async Task BegunAsync(MonsterGroup group)
     {
@@ -175,6 +224,19 @@ public sealed class DungeonDoors(Scenery scenery, Population population, Action<
                 && population.Everybody().Any(client => client.Character?.Place.IsWith(place) == true && client.Run is { Competitive: true });
         });
         log($"room {area.Room} of dungeon {area.Dungeon} is done: {string.Join(", ", changed)}");
+        WakfuConnection[] here = [.. population.Everybody().Where(client => client.Character?.Place.IsWith(place) == true)];
+        if (here.Length == 0)
+            return;
+        lock (_gate)
+        {
+            Stay stay = StayOf(place);
+            stay.GoingOn.Clear();
+            stay.Next = plan.After(area.Room, stay.Beaten, gate => Keeps(place, gate), gate => gate.Criterion.Length == 0 || Meets(here[0], gate.Criterion));
+            if (stay.Next is not null)
+                stay.GoingOn.UnionWith(here.Select(client => client.Character?.Id ?? 0));
+        }
+
+        await GoOnAsync(here[0]);
     }
 
     /// <summary>Does something that may open or shut some of what there is in a copy, and shows it to those who are there.</summary>

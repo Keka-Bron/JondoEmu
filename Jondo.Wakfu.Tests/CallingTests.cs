@@ -375,10 +375,13 @@ public sealed class CallingTests : IAsyncLifetime
 
     private MonsterGroup[] In(int room) => [.. Monsters.With(Me.Character!.Place, fighting: true).Where(group => group.Area is { Passing: false } area && area.Room == room)];
 
+    /// <summary>What waits in a room is beaten, and the player comes back to where it was: it is taken on to the next room, and what these tests use is in this one.</summary>
     private async Task BeatAsync(int room)
     {
+        Place was = Me.Character!.Place;
         foreach (MonsterGroup group in In(room))
             await Monsters.BeatenAsync(group);
+        Me.Character = Me.Character with { Place = was };
     }
 
     private ElementState? StateOf(long world, long id)

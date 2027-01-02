@@ -24,6 +24,12 @@ public sealed record DungeonGate(int Id, int From, int To, bool Always)
     /// <summary>One goes back through it as well.</summary>
     public bool BothWays { get; init; }
 
+    /// <summary>Where a teleporter leaves one inside; null for the doors, which are walked through.</summary>
+    public Place? Landing { get; init; }
+
+    /// <summary>What the client asks of whoever goes through a teleporter, by its own condition; empty lets anybody through.</summary>
+    public string Criterion { get; init; } = "";
+
     /// <summary>Two teleporters on the same cell: they are never both there.</summary>
     internal bool IsRivalOf(DungeonGate other) => other.Id != Id && other.From == From && this is { Always: false, Elements: [{ Kind: ElementKind.Teleporter } own] }
         && other is { Always: false, Elements: [{ Kind: ElementKind.Teleporter } theirs] } && (own.X, own.Y) == (theirs.X, theirs.Y);
@@ -111,6 +117,58 @@ public sealed class DungeonPlan
                 return false;
             // A door inside a room closes nothing, and one with nobody in it opens when all that could be beaten so far has been.
             return next == room || (Rooms[room].Groups > 0 ? beaten.Contains(room) : rooms.All(each => Rooms[each].Groups == 0 || beaten.Contains(each)));
+        }
+    }
+
+    /// <summary>
+    /// Where one goes on to from a room that has been beaten: the nearest one, by gates that are open, where there is still somebody to beat, and the gate that leads
+    /// into it. What is as near and is but another way in from outside does not count.
+    /// </summary>
+    /// <param name="lets">Whether one may go through a gate that is open.</param>
+    /// <returns>Null from the last room, when there is none, and when it is for the player to choose among some that are as near.</returns>
+    public (DungeonRoom Room, DungeonGate Gate)? After(int room, IReadOnlySet<int> beaten, Func<DungeonGate, bool?>? keeps = null, Func<DungeonGate, bool>? lets = null)
+    {
+        if (room == Last)
+            return null;
+        HashSet<int> open = Open(beaten, keeps).Gates, seen = [room];
+        for (List<int> here = [room]; here.Count > 0;)
+        {
+            List<(int Room, DungeonGate Gate)> beyond = [.. here.SelectMany(from => Gates.Where(gate => open.Contains(gate.Id) && lets?.Invoke(gate) != false)
+                .Select(gate => (Room: gate.From == from ? gate.To : gate.BothWays && gate.To == from ? gate.From : -1, Gate: gate))).Where(each => each.Room >= 0 && !seen.Contains(each.Room)).DistinctBy(each => each.Room)];
+            if (beyond.Where(each => Rooms[each.Room].Groups > 0 && !beaten.Contains(each.Room)).ToList() is { Count: > 0 } found)
+            {
+                if (found.Count > 1)
+                    found.RemoveAll(each => Entrances.Contains(each.Room));
+                return found.Count == 1 ? (Rooms[found[0].Room], found[0].Gate) : null;
+            }
+
+            here = [.. beyond.Select(each => each.Room)];
+            seen.UnionWith(here);
+        }
+
+        return null;
+    }
+
+    /// <summary>The cells of a room where those who come by a gate stand, the nearest to it first, each on its own.</summary>
+    public IEnumerable<Place> Beyond(DungeonGate gate, DungeonRoom room)
+    {
+        HashSet<(int X, int Y)> shut = [.. gate.Cells];
+        List<Place> first = gate.Landing is { } landing ? [landing] : [.. room.Cells.Keys.Where(cell => shut.Any(door => Math.Abs(door.X - cell.X) + Math.Abs(door.Y - cell.Y) == 1))];
+        if (first.Count > 1)
+        {
+            // In the middle of a wide door, and not at its end.
+            var (x, y) = ((first.Min(cell => cell.X) + first.Max(cell => cell.X)) / 2.0, (first.Min(cell => cell.Y) + first.Max(cell => cell.Y)) / 2.0);
+            first = [first.MinBy(cell => Math.Abs(cell.X - x) + Math.Abs(cell.Y - y))];
+        }
+
+        HashSet<Place> seen = [.. first];
+        for (Queue<Place> next = new(first); next.TryDequeue(out Place at);)
+        {
+            yield return at;
+            foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
+                foreach (Place beside in room.Cells.Keys.Where(cell => cell.X == at.X + dx && cell.Y == at.Y + dy && Math.Abs(cell.Altitude - at.Altitude) <= Climb))
+                    if (seen.Add(beside))
+                        next.Enqueue(beside);
         }
     }
 
@@ -295,17 +353,20 @@ public sealed class DungeonPlan
                 {
                     IReadOnlyList<TeleporterExit> exits = exitsOf(stair);
                     int to = -1;
-                    if (exits.FirstOrDefault(exit => exit.World == _world) is { } inside)
+                    Place? landing = null;
+                    var inside = exits.FirstOrDefault(exit => exit.World == _world);
+                    if (inside is not null)
                     {
                         if (Near(inside.X, inside.Y, inside.Altitude) is not { } there)
                             continue;
                         Flood(there, steps + 1);
                         to = RoomAt(there);
+                        landing = there;
                     }
                     else if (exits.Count == 0)
                         continue;
 
-                    _gates.Add(new DungeonGate(_gates.Count, room, to, IsOpen(stair)) { Elements = [stair] });
+                    _gates.Add(new DungeonGate(_gates.Count, room, to, IsOpen(stair)) { Elements = [stair], Landing = landing, Criterion = inside?.Criterion ?? "" });
                 }
         }
 

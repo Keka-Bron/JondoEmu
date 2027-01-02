@@ -351,6 +351,10 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _quests.GivenByPeople = people.Quests;
         _residents = new Residents(people, _quests, log) { TeachAsync = _crafts.TeachAsync, Clock = clock ?? DefaultClock };
         _travels.IsHeld = _residents.IsPlaying;
+        (_doors.IsFighting, _doors.HasComeOut, _doors.TakeAsync) = (_fights.IsFighting, client => !_fights.IsShowingFight(client), _travels.GoToAsync);
+        _doors.MayGo = client => !_residents.IsPlaying(client) && !client.AwaitingWorldLoad && !_fights.IsDead(client);
+        _doors.Meets = (client, condition) => _travels.MayTakeExit(client, condition);
+        _doors.IsFree = (client, place) => !_walks.TakenUp(client, place)(new Jondo.Wakfu.Protocol.Messages.Cell(place.X, place.Y, place.Altitude));
         _travels.StoryExitAsync = _residents.TryExitAsync;
         _travels.JumpedAsync = _residents.JumpedAsync;
         (_travels.HasStoryReturn, _travels.HasStoryIn) = (_residents.HasStoryReturn, _residents.HasStoryIn);
@@ -761,6 +765,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
             await _residents.OutOfFightAsync(client);
             await _guilds.TellEffectsAsync(client);
             await _states!.AgainAsync(client);
+            await _doors.GoOnAsync(client);
         };
         _quests.MonstersIn = _population.Monsters.Count;
         _fights.CameOut = (client, who, won, fell, kind) => _states!.Fought(client, who, won, fell, FightQuestions.ModelOf(kind));
