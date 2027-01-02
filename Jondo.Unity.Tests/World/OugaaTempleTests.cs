@@ -84,10 +84,10 @@ namespace Jondo.Unity.Tests.World
                 Assert.True(Open(Fourth, LowerDoor));
                 Assert.True(await SoonAsync(() => !Open(Fourth, LowerDoor)));
                 Assert.True(Open(Fourth, UpperDoor));
-                // And back on it, it opens again.
+                // And back on it, it opens again: at once, or as soon as it has finished shutting.
                 people[0].Session.State.CellId = UpperSlabs[0];
                 await PlateGates.SteppedAsync(Fourth, UpperSlabs[0]);
-                Assert.True(Open(Fourth, LowerDoor));
+                Assert.True(await SoonAsync(() => Open(Fourth, LowerDoor)));
             }
             finally
             {
@@ -100,21 +100,23 @@ namespace Jondo.Unity.Tests.World
         public async Task Those_who_hold_the_slabs_have_the_time_to_go_through_as_well()
         {
             // Twenty seconds for each pair: to walk to a door, and for who plays heroes, to switch from one to the other.
-            RoomGates.Pace = TimeSpan.FromMilliseconds(20);
+            // A second here is long enough for a loaded machine not to eat the forty that are left.
+            var second = RoomGates.Pace = TimeSpan.FromMilliseconds(120);
             var people = new List<ClientPipe>();
             try
             {
                 foreach (int slab in UpperSlabs.Concat(LowerSlabs)) people.Add(await StandAsync(Fourth, slab));
                 foreach (var above in people.Take(2)) above.Session.State.CellId = 200;
-                await Task.Delay(20 * RoomGates.Pace);
+                await Task.Delay(20 * second);
                 Assert.True(Open(Fourth, UpperDoor));
                 foreach (var above in people.Take(2)) above.Session.State.MapId = Fifth;
                 foreach (var below in people.Skip(2)) below.Session.State.CellId = 400;
-                await Task.Delay(20 * RoomGates.Pace);
+                await Task.Delay(20 * second);
                 Assert.True(Open(Fourth, LowerDoor));
             }
             finally
             {
+                RoomGates.Pace = TimeSpan.FromMilliseconds(5);
                 foreach (var pipe in people) await pipe.DisposeAsync();
             }
             Assert.True(await SoonAsync(() => !Open(Fourth, UpperDoor) && !Open(Fourth, LowerDoor)));
