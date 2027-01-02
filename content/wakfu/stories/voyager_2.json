@@ -1,8 +1,8 @@
 {
-  "about": "Ours: The Voyager, chapter 2: the contracts of Srambad, the Enutrof bank and the chest of the voyagers in Enurado.",
+  "about": "Ours: The Voyager, chapter 2: the contracts of Srambad, the Enutrof bank and the chest of the voyagers in Enurado. The wiseman lives inside that chest: the client marks his goal (4044) at its door, says that he locked himself in, and has a room there, with his bed and his portal, whose door opens with the I.D.S. once 1998 is done. Ours: the cell of the room, and that the door of the chest gives that I.D.S. again to who has done 1998 and has none, for the client gives it only until 2000 and he would be left outside.",
   "npcs": [
     {"name": "Enurado Banker, at the front desk", "kind": 3119, "world": 858, "x": 2, "y": -5, "altitude": 0, "direction": 1, "dialog": 0, "dialogs": [2630, 2632, 2634]},
-    {"name": "Wiseman of Enurado, by the chest", "kind": 3509, "world": 853, "x": -34, "y": -122, "altitude": 0, "direction": 3, "dialog": 0, "dialogs": [2635, 2637, 2640]}
+    {"name": "Wiseman of Enurado, in his room inside the chest", "kind": 3509, "world": 855, "x": -6, "y": -200, "altitude": 31, "direction": 1, "dialog": 0, "dialogs": [2635, 2637, 2640]}
   ],
   "replies": {
     "6312": 2625,
@@ -69,6 +69,7 @@
     "6350": {"when": "IsAchievementRunning(1990)", "takes": {"18597": 1}, "goals": [4029]},
     "6353": {"when": "IsAchievementRunning(1990)", "takes": {"18597": 1}, "goals": [4029]},
     "6356": {"when": "IsAchievementRunning(1990)", "takes": {"18597": 1}, "goals": [4029]},
+    "6455": {"when": "IsAchievementRunning(1999)", "goals": [4044]},
     "6329": {"when": "IsAchievementRunning(2000)", "goals": [4056]},
     "6335": {"goals": [4061]}
   },
@@ -78,8 +79,8 @@
     "6331": 2003
   },
   "touches": [
-    {"element": 22416, "when": "IsAchievementRunning(1996)", "deed": {"goals": [4036]}},
-    {"element": 22416, "when": "IsAchievementRunning(1999)", "deed": {"goals": [4044]}}
+    {"element": 22416, "when": "IsAchievementRunning(1996)", "deed": {"goals": [4036], "travel": [855, -1, 0, 0]}},
+    {"element": 22416, "when": "IsAchievementComplete(1998) and GetItemQuantity(18582) < 1", "deed": {"gives": {"18582": 1}, "travel": [855, -1, 0, 0]}}
   ],
   "goals": {
     "4026": {},
@@ -89,6 +90,7 @@
     "4032": {"talk": [3106]},
     "4035": {},
     "4036": {},
+    "4044": {},
     "4056": {}
   }
 }
