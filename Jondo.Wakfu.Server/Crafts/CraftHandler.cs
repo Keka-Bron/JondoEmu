@@ -518,7 +518,7 @@ public sealed partial class CraftHandler(IWakfuCrafts store, ItemHandler items, 
         await LearnAsync(client, collect.Craft, local.Experience(CraftExperience.Gain(LevelOf(client, collect.Craft), collect.Level, collect.Ratio)));
         if (cut && local.Effect(planting: false) is { } law)
             await Citizenship(client, local.Nation, law);
-        if (cut)
+        if (cut && WakfuGauge.Counts(resource))
             await Weighs(client, WakfuGauge.Destroys);
         await quests.CollectedAsync(client, resource.Kind);
         await quests.GatheredAsync(client, collect.Id, resource.Place);

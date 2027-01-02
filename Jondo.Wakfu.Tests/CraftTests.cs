@@ -184,6 +184,47 @@ public sealed class CraftTests : IAsyncLifetime
         Assert.Equal(210, _store.Storage.Crafts.Of(3)[Farmer]);
     }
 
+    /// <summary>A player's report: fishing and mining raised the stasis of the character, and so did all that was gathered in a haven bag. In the client only plants and wildlife are life.</summary>
+    [Theory]
+    [InlineData(ResourceKind.Crop, WakfuGauge.Destroys)]
+    [InlineData(ResourceKind.Ore, 0)]
+    [InlineData(ResourceKind.Fish, 0)]
+    public async Task Only_what_is_alive_gives_stasis_when_it_is_taken(ResourceKind sort, int change)
+    {
+        if (MapTests.Client is not { } client)
+            return;
+        var maps = new WorldMaps(client);
+        IReadOnlyDictionary<int, Monster> kinds = Monster.All(client);
+        await using var fields = new ResourceFields(client, maps, new WorldElements(client), new Territories(client, maps, kinds, new Dungeons(client, maps, kinds)), new Population());
+        // Each in its cell with the same step as in the server, which has made them with the same lot; taken whole, which is what moves the gauge.
+        Collect? Whole(GrowingResource resource) => resource.Kind.Steps[resource.Step].FirstOrDefault(each => each is { Next: 0, Item: 0 } && each.When.Length == 0);
+        Place? Beside(GrowingResource resource) => new[] { (1, 0), (-1, 0), (0, 1), (0, -1) }.Select(side => fields.FloorAt(resource.Place with { X = resource.Place.X + side.Item1, Y = resource.Place.Y + side.Item2 })).FirstOrDefault(each => each is not null);
+        GrowingResource there = fields.In(527).First(each => each.Kind.Kind == sort && Whole(each) is not null && Beside(each) is not null);
+        Collect gives = Whole(there)!;
+        _store.Storage.Crafts.Add(3, gives.Craft, CraftExperience.Of(gives.Level));
+        long id = _store.Add(new WakfuCharacter(0, 3, "Belnador", 8, [1, 2], Beside(there)!.Value) { IsNew = false })!.Id;
+        (FakeClient me, _) = await FakeClient.ArriveAsync(_server.Port, "one");
+        using FakeClient arrived = me;
+        await me.SayAsync("CharacterSelectionRequest", Channel, new WireWriter().Long(id).LongText("Belnador").ToArray());
+        await me.WaitForAsync("EnterWorld");
+        await me.SayAsync("PlayerLanguage", WorldChannel, "en"u8.ToArray());
+        await me.WaitForAsync("ResourcesAppear");
+        await me.SayAsync("CollectRequest", WorldChannel, new ProtoWriter().Number(1, gives.Id).Number(2, there.Place.X).Number(3, there.Place.Y).ToArray());
+        await me.WaitForAsync("CollectStarts");
+        _clock.Ahead += TimeSpan.FromMilliseconds(gives.Milliseconds);
+        await me.SayAsync("OccupationEndRequest", WorldChannel, new WireWriter().Byte(OccupationEndRequest.Done).Short(Occupation.Collecting).ToArray());
+        await me.WaitForAsync("CraftExperienceGain");
+        await me.SayAsync("ServerPingRequest", WorldChannel, new WireWriter().Byte(1).Int(1).Long(0).ToArray());
+        await me.WaitForAsync("PingResult");
+        Assert.Equal(change, (int)(_store.Storage.Traits.Of(id, Trait.Gauge) ?? 0));
+        Assert.Equal(change != 0, me.Heard.Any(each => each.Name == "WakfuGaugeNow"));
+
+        // The same crop in a haven bag, which is somebody's own copy of its world; but not in another own place, such as a ranch.
+        GrowingResource At(Place place) => new(there.Kind, place, there.Step);
+        Assert.Equal(change != 0, WakfuGauge.Counts(At(there.Place)));
+        Assert.False(WakfuGauge.Counts(At(new Place(Server.Homes.HavenBag.World, 1, 1, 0) { Copy = -id })));
+    }
+
     /// <summary>Trees that have all been taken are still a sort of their territory: its client shuts the window of a clan member who has no sort at all.</summary>
     [Fact]
     public async Task A_territory_keeps_its_sorts_of_resource_when_there_are_none_left()
