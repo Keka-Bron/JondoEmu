@@ -115,6 +115,10 @@ public sealed partial class Fight
         }
         if (!startsInPlace && puzzle is null && !_drawn && placement is { FirstMonster: > 0 })
             PlaceDefenders(placement);
+        // Where nobody has a cell of its own, any of them begins in any of the cells told for its side: of fifteen in one room, three pictures of the game have them in three ways.
+        if (!startsInPlace && puzzle is null && !_drawn && placement is { FirstMonster: 0, Leader: 0, Own.Count: 0 } && _fighters.Where(each => each.Team == 1).ToArray() is var all && all.All(each => each.Radius == 0))
+            foreach (var (fighter, cell) in all.Zip(Arena.All.Where(cell => Arena.SideOf(cell) == 1).OrderBy(_ => Random.Shared.Next())))
+                fighter.Cell = cell;
         if (!startsInPlace && puzzle is null && !_drawn && placement is { Guest: > 0, Meddler: { } its })
             PlaceGuest(placement.Guest, its);
         foreach (Fighter fighter in _fighters)

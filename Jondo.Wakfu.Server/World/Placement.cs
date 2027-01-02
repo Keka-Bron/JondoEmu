@@ -27,6 +27,8 @@ public sealed record Placement(long World, int Room, bool Exact, IReadOnlyList<(
     /// <param name="big">Whether it takes more than one cell: where nobody has told its own, it is the first that has room for it (Fight.Take), which is always the same too.</param>
     internal Placement With(int breed, bool big)
     {
+        if (Roams)
+            return this;
         if (big && !IsTold && FirstMonster == 0)
             return this with { Leader = breed };
         if (FirstMonster != 0 || Monsters.Count == 0)
@@ -58,6 +60,9 @@ public sealed record Placement(long World, int Room, bool Exact, IReadOnlyList<(
 
     /// <summary>What goes along the edge, by the numbers of the client's areas, where the ground is told.</summary>
     public int EdgeArea { get; init; }
+
+    /// <summary>Whether its boss begins in any cell of its side, as the others do: it has been seen in more than one.</summary>
+    public bool Roams { get; init; }
 
     /// <summary>The middle of the ground, or of the cells of both sides when that is all that is known.</summary>
     public (int X, int Y) Middle => MiddleOf(Ground is { } ground ? [.. ground] : [.. Players, .. Monsters]);
@@ -126,7 +131,8 @@ public sealed record Placement(long World, int Room, bool Exact, IReadOnlyList<(
                     : new Placement(each.GetProperty("world").GetInt64(), each.GetProperty("room").GetInt32(), each.GetProperty("exact").GetBoolean(),
                         Cells(each, "players"), Cells(each, "monsters"))) with
                 {
-                    FirstMonster = each.TryGetProperty("firstMonster", out var breed) ? breed.GetInt32() : 0
+                    FirstMonster = each.TryGetProperty("firstMonster", out var breed) ? breed.GetInt32() : 0,
+                    Roams = each.TryGetProperty("roams", out var roams) && roams.GetBoolean()
                 });
         }
 

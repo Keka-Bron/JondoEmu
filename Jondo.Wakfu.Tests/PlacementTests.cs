@@ -185,6 +185,53 @@ public sealed class PlacementTests
         }
     }
 
+    /// <summary>
+    /// The rooms of the Treechnee Dungeon and of Hoola Hoopiwi that are read from pictures of the game: how many cells, how many of the edge (Mud), and where each side starts. Treechnell is on
+    /// the same cell in both pictures of its room; the Royal Piwi is not, and begins on any of its side.
+    /// </summary>
+    [Fact]
+    public void Treechnee_and_Hoola_Hoopiwi_are_fought_on_the_ground_of_the_game()
+    {
+        if (MapTests.Client is not { } folder) return;
+        const int treechnell = 4107, royal = 1187;
+        var dungeons = Load(folder);
+        foreach (var (world, room, all, edge, players, monsters) in Told)
+        {
+            MonsterArea area = dungeons.AreasOf(world).Single(each => each.Placement!.Room == room);
+            Arena arena = dungeons.FieldOf(area)!;
+            Assert.NotNull(arena.Share(area.Placement!));
+            Assert.Equal((world, room, all, edge, players, monsters),
+                (world, room, arena.Count, arena.All.Count(arena.IsEdge), arena.All.Count(cell => arena.SideOf(cell) == 0), arena.All.Count(cell => arena.SideOf(cell) == 1)));
+        }
+
+        HashSet<(int X, int Y)> Seen(long world, int boss)
+        {
+            MonsterArea area = dungeons.AreasOf(world).Single(each => each.Boss == boss);
+            Placement placement = area.Placement!;
+            return [.. Enumerable.Range(0, 60).Select(seed => new Fight(1, dungeons.FieldOf(area)!, [new Challenger(1, ActorKind.Player, 1, 25, placement.Start) { Health = 100 }],
+                [.. area.Monsters.Select((breed, i) => new Challenger(-1 - i, ActorKind.Monster, breed, 25, placement.Start) { Health = 100 })], new HandClock(), _ => Task.CompletedTask,
+                placement: placement).Fighters.Single(each => each.Who.Breed == boss).Cell).Select(cell => (cell.X, cell.Y))];
+        }
+
+        // The five of the first room of the Treechnee begin in any of its fifteen cells.
+        MonsterArea first = dungeons.AreasOf(1091).Single(each => each.Placement!.Room == 0);
+        HashSet<(int X, int Y)> taken = [.. Enumerable.Range(0, 60).SelectMany(_ => new Fight(1, dungeons.FieldOf(first)!, [new Challenger(1, ActorKind.Player, 1, 25, first.Placement!.Start) { Health = 100 }],
+            [.. first.Monsters.Select((breed, i) => new Challenger(-1 - i, ActorKind.Monster, breed, 25, first.Placement!.Start) { Health = 100 })], new HandClock(), _ => Task.CompletedTask,
+            placement: first.Placement).Fighters.Where(each => each.Team == 1)).Select(each => (each.Cell.X, each.Cell.Y))];
+        Assert.Equal(first.Placement!.Monsters.Order(), taken.Order());
+        Assert.Equal((28, 7), Assert.Single(Seen(1091, treechnell)));
+        Assert.Superset(new HashSet<(int X, int Y)> { (13, 14), (12, 6) }, Seen(311, royal));
+    }
+
+    private static readonly (long World, int Room, int All, int Edge, int Players, int Monsters)[] Told =
+    [
+        (1091, 0, 177, 34, 14, 15),
+        (1091, 1, 157, 22, 13, 12),
+        (1091, 2, 163, 29, 15, 12),
+        (311, 0, 146, 37, 9, 6),
+        (311, 2, 224, 49, 10, 7),
+    ];
+
     /// <summary>Each ground that is told cell by cell is that of its room and is had whole, however long, with what no step gets to; and there each one stands in a cell of its side, the boss in its own.</summary>
     [Fact]
     public void Every_ground_told_is_had_whole()

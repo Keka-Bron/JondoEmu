@@ -10,7 +10,7 @@ The cells of each side: **117 known**, 208 still drawn by us.
 To tell one: who is there, how many of each, and a picture of the placement of the fight in the tactical view, without names or chat. It goes in
 `content/wakfu/rooms.json`, which explains itself. This page is written by a tool from the content (`DungeonRoomsPageTests`), never by hand.
 
-<!-- content 230f475f29e90d71 -->
+<!-- content be61e8f88b773745 -->
 
 | Dungeon | Level | Room | Who is there | The group comes from | The cells come from |
 |---|---|---|---|---|---|

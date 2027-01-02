@@ -31,7 +31,7 @@ public sealed class RoomTests
                     wrong.Add($"{area.Name}: not the same");
                 if (area.Boss != 0 && area.Together && area.Monsters.Count(kind => kind == area.Boss) != 1)
                     wrong.Add($"{area.Name}: {area.Monsters.Count(kind => kind == area.Boss)} bosses");
-                if (area.Boss != 0 && area.Placement is { } told && told.Leader != area.Boss)
+                if (area.Boss != 0 && area.Placement is { Roams: false } told && told.Leader != area.Boss)
                     wrong.Add($"{area.Name}: the boss anywhere");
             }
         }
@@ -124,8 +124,8 @@ public sealed class RoomTests
             Assert.True(area.Monsters.Count < 3 || others.Count > area.Monsters.Count, area.Name);      // the others begin in any of theirs
         }
 
-        // And so where they are known, whether somebody has told which is his or not.
-        foreach (MonsterArea area in dungeons.All.SelectMany(dungeon => dungeons.AreasOf(dungeon.World)).Where(area => area is { Placement: not null, Boss: not 0 }))
+        // And so where they are known, whether somebody has told which is his or not; but for the one that has been seen on more than one.
+        foreach (MonsterArea area in dungeons.All.SelectMany(dungeon => dungeons.AreasOf(dungeon.World)).Where(area => area is { Placement.Roams: false, Boss: not 0 }))
         {
             HashSet<Cell> his = [];
             for (int run = 0; run < 4; run++)
