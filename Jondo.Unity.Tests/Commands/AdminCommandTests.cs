@@ -187,7 +187,8 @@ namespace Jondo.Unity.Tests.Commands
         public void Command_list_uses_one_accepted_spelling_per_language(string language, string dream, string forge, string combat)
         {
             var groups = CommandHandler.CommandGroups(language);
-            var names = groups.SelectMany(group => group.Commands).ToArray();
+            // Other tests put a mod's commands in and take them out meanwhile.
+            var names = groups.Where(group => group.Category != "Mods").SelectMany(group => group.Commands).ToArray();
             Assert.Contains(dream, names);
             Assert.Contains(forge, names);
             Assert.Single(names.Where(n => new[] { ".sueno", ".sueño", ".dream", ".reve" }.Contains(n)));

@@ -161,7 +161,44 @@ namespace Jondo.Unity.Server
         private const int SqliteBusy = 5;
         private const int SqliteLocked = 6;
 
+        /// <summary>
+        /// What was being written when the server was cut short is still beside the database, to be undone (a rollback
+        /// journal, 776) or finished (a WAL without its index, 264), and only who may write can do it. Read only,
+        /// every start failed here until the next reinstall.
+        /// </summary>
+        private static bool WasCutShort(SqliteException problem)
+            => problem.SqliteExtendedErrorCode is SqliteReadOnlyRollback or SqliteReadOnlyRecovery;
+
+        private const int SqliteReadOnlyRollback = 776;
+        private const int SqliteReadOnlyRecovery = 264;
+
+        /// <summary>SQLite puts a database right by itself on its first read by somebody who may write.</summary>
+        private static void Recover(string source)
+        {
+            using var connection = new SqliteConnection(new SqliteConnectionStringBuilder
+            {
+                DataSource = source,
+                Mode = SqliteOpenMode.ReadWrite,
+                Pooling = false,
+            }.ToString());
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = "SELECT COUNT(*) FROM sqlite_master;";
+            command.ExecuteScalar();
+        }
+
         private static void BackupOne(string source, string destination)
+        {
+            try { CopyOne(source, destination); }
+            catch (SqliteException cut) when (WasCutShort(cut))
+            {
+                Console.WriteLine($"[SQLite] {Path.GetFileName(source)} was left half written when the server was closed: putting it right.");
+                Recover(source);
+                CopyOne(source, destination);
+            }
+        }
+
+        private static void CopyOne(string source, string destination)
         {
             var sourceBuilder = new SqliteConnectionStringBuilder
             {

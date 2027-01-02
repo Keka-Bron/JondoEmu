@@ -82,6 +82,52 @@ namespace Jondo.Unity.Tests.Security
             }
         }
 
+        /// <summary>
+        /// A server closed in the middle of a write leaves what has to be undone beside the database, and the copy, which
+        /// only read, could not: «attempt to write a readonly database», and it did not start again.
+        /// </summary>
+        [Fact]
+        public void A_database_cut_short_in_a_write_is_put_right_and_copied()
+        {
+            string root = TemporaryDirectory();
+            try
+            {
+                string live = CreateDatabase(root, "live.db", "before"), cut = Path.Combine(root, "world.db");
+                using (var writer = new SqliteConnection("Pooling=False;Data Source=" + live.Replace('\\', '/')))
+                {
+                    writer.Open();
+                    void Run(string sql) { using var command = writer.CreateCommand(); command.CommandText = sql; command.ExecuteNonQuery(); }
+                    // So small a cache has to write to the file before the end of the transaction.
+                    Run("PRAGMA journal_mode=DELETE; PRAGMA cache_size=1; BEGIN IMMEDIATE; UPDATE Sample SET Value = 'half';");
+                    Run("CREATE TABLE Filler (Value BLOB);");
+                    for (int row = 0; row < 200; row++) Run("INSERT INTO Filler VALUES (randomblob(3000));");
+                    foreach (string end in new[] { "", "-journal" })
+                    {
+                        using var from = new FileStream(live + end, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+                        using var to = File.Create(cut + end);
+                        from.CopyTo(to);
+                    }
+                    Run("ROLLBACK;");
+                }
+                Assert.True(new FileInfo(cut + "-journal").Length > 512);
+
+                var backup = DatabaseBackups.Create(new[] { cut }, Path.Combine(root, "backups"));
+
+                foreach (string database in new[] { backup.Files.Single(), cut })
+                {
+                    using var connection = new SqliteConnection("Pooling=False;Data Source=" + database.Replace('\\', '/'));
+                    connection.Open();
+                    using var query = connection.CreateCommand();
+                    query.CommandText = "SELECT Value || (SELECT COUNT(*) FROM sqlite_master) FROM Sample;";
+                    Assert.Equal("before1", query.ExecuteScalar());
+                }
+            }
+            finally
+            {
+                Directory.Delete(root, true);
+            }
+        }
+
         [Fact]
         public void Rotation_keeps_only_the_newest_complete_sets()
         {
