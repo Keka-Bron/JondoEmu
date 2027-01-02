@@ -51,6 +51,8 @@
     "6328": 0,
     "6329": 2639,
     "6330": 2642,
+    "6331": 0,
+    "6335": 2642,
     "6336": 0,
     "6334": 0,
     "6458": 0
@@ -67,11 +69,13 @@
     "6350": {"when": "IsAchievementRunning(1990)", "takes": {"18597": 1}, "goals": [4029]},
     "6353": {"when": "IsAchievementRunning(1990)", "takes": {"18597": 1}, "goals": [4029]},
     "6356": {"when": "IsAchievementRunning(1990)", "takes": {"18597": 1}, "goals": [4029]},
-    "6329": {"when": "IsAchievementRunning(2000)", "goals": [4056]}
+    "6329": {"when": "IsAchievementRunning(2000)", "goals": [4056]},
+    "6335": {"goals": [4061]}
   },
   "starts": {
     "6341": 1990,
-    "6342": 1989
+    "6342": 1989,
+    "6331": 2003
   },
   "touches": [
     {"element": 22416, "when": "IsAchievementRunning(1996)", "deed": {"goals": [4036]}},
@@ -79,6 +83,7 @@
   ],
   "goals": {
     "4026": {},
+    "4061": {},
     "4029": {},
     "4030": {"talk": [3106]},
     "4032": {"talk": [3106]},

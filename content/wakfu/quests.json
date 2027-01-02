@@ -4108,7 +4108,7 @@
     "nbPwakItemUse11380": {"item": [11380]},
     "nbPwakItemUse19313": {"item": [19313]},
     "nbQuestDDCH0WakfuRecolted": {"anyKill": true},
-    "nbQuestDDCH2WakfuRecolted": {"anyKill": true},
+    "nbQuestDDCH2WakfuRecolted": {"anyKill": true, "levels": [135, 155]},
     "nbRubisRecolted": {"collect": [243, 444]},
     "nbSeason01AchievementCompleted": {"category": [957]},
     "nbSeason02AchievementCompleted": {"category": [958]},

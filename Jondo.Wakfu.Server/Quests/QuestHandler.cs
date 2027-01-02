@@ -426,7 +426,8 @@ public sealed partial class QuestHandler(
             foreach (Doer who in DoersOf(client))
                 Remember(all, who, Beaten(all, who));
         await DoAsync(client, (book, who) => Beaten(book, who).GroupBy(goal => goal).Select(goal => (goal.Key, goal.Count())));
-        await CountAsync(client, how => how.AnyKill ? kinds.Count : kinds.Count(how.Kill.Contains), who => fight.GuildKillsOf(who.Character.Id));
+        await CountAsync(client, how => how is { AnyKill: true, Levels: [var least, var most] } && fight.Beaten is { } levels ? levels.Count(level => level >= least && level <= most)
+            : how.AnyKill ? kinds.Count : kinds.Count(how.Kill.Contains), who => fight.GuildKillsOf(who.Character.Id));
         foreach (Doer who in DoersOf(client))
             await OfferUlluAsync(who);
         await DoAsync(client, (book, who) => book.ByLevel.Where(goal => content.Goals[goal].Level <= who.Level).Select(goal => (goal, 1)));

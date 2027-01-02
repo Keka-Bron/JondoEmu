@@ -139,6 +139,9 @@ public sealed record CounterContent
 
     /// <summary>Whatever monster, thing made, challenge of a territory or boss of a dungeon; or only bosses at their own level.</summary>
     public bool AnyKill { get; init; }
+
+    /// <summary>With that, the lowest and the highest level of those that count; any when it says nothing.</summary>
+    public IReadOnlyList<int> Levels { get; init; } = [];
     public bool AnyMade { get; init; }
     public bool AnyChallenge { get; init; }
     public bool AnyBoss { get; init; }

@@ -30,6 +30,16 @@
    "altitude": 19,
    "direction": 1,
    "dialog": 2615
+  },
+  {
+   "name": "Sage of the Present, in the Xelorium",
+   "kind": 3509,
+   "world": 923,
+   "x": 21,
+   "y": 10,
+   "altitude": -39,
+   "direction": 1,
+   "dialog": 3052
   }
  ],
  "replies": {
@@ -210,6 +220,16 @@
   }
  ],
  "goals": {
+  "4812": {
+   "talk": [
+    3509
+   ]
+  },
+  "5014": {
+   "talk": [
+    3509
+   ]
+  },
   "4821": {
    "talk": [
     3404

@@ -38,7 +38,9 @@ internal sealed partial class StoryPlayer
         const int maxHunts = 10;
         int budget = maxHunts;
         var counters = from name in goal.Names
-                       let kills = _book.Quests.Content.Counters.GetValueOrDefault(name)?.Kill
+                       let how = _book.Quests.Content.Counters.GetValueOrDefault(name)
+                       let kills = how is { AnyKill: true, Levels: [var least, var most] }
+                           ? (IReadOnlyList<int>)[.. _book.Areas.SelectMany(area => area.Monsters).Distinct().Where(kind => _book.Monsters[kind].MinLevel >= least && _book.Monsters[kind].MaxLevel <= most)] : how?.Kill
                        where kills is { Count: > 0 }
                        orderby Log.Variables.GetValueOrDefault(name),
                            _book.Areas.Any(area => area.Monsters.Any(kills.Contains)) descending,
