@@ -124,6 +124,9 @@ public sealed class WakfuConnection(TcpClient client, ProtocolProfile profile)
     /// <summary>Where the last one it has talked to is.</summary>
     public World.Place TalksTo { get; set; }
 
+    /// <summary>The states of whom it talks to, by their levels.</summary>
+    public IReadOnlyDictionary<int, int> TargetStates { get; set; } = new Dictionary<int, int>();
+
     /// <summary>The emote it is doing; null when none.</summary>
     public int? Emote { get; set; }
 

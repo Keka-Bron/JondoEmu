@@ -29,6 +29,9 @@ public sealed record Npc(string Name, int Kind, long World, int X, int Y, short 
     /// <summary>What it says instead when something of ours holds; the first one that does.</summary>
     public IReadOnlyList<Saying> Says { get; init; } = [];
 
+    /// <summary>The states of the client it is in, each with its level: what can be done with somebody, or answered to it, may ask for them.</summary>
+    public IReadOnlyDictionary<int, int> States { get; init; } = new Dictionary<int, int>();
+
     internal bool IsOn(Place cell) => (World, X, Y) == (cell.World, cell.X, cell.Y);
 
     /// <summary>Whether it is the same one as another, about the same place.</summary>
@@ -65,8 +68,18 @@ public sealed record Deed
     /// <summary>What it leaves noted of the player, by names of ours, for the conditions of others: they ask with <c>GetAchievementVariable("name")</c>.</summary>
     public IReadOnlyDictionary<string, long> Notes { get; init; } = new Dictionary<string, long>();
 
+    /// <summary>What is left to chance: a note gets a number from one to this one, unless it has one already.</summary>
+    public IReadOnlyDictionary<string, int> Lots { get; init; } = new Dictionary<string, int>();
+
+    /// <summary>The states of the client that the player gets, at that level or at the next one when it has it already, and those that it loses.</summary>
+    public IReadOnlyDictionary<int, int> Raises { get; init; } = new Dictionary<int, int>();
+    public IReadOnlyList<int> Sheds { get; init; } = [];
+
     /// <summary>What begins to be said, by nobody there; 0 is nothing.</summary>
     public int Dialog { get; init; }
+
+    /// <summary>The kind of people who say it, when the client does not know it.</summary>
+    public int Speaker { get; init; }
 
     /// <summary>A moment of a scene of the client: the number of the scene and that of the moment.</summary>
     public IReadOnlyList<int> Scene { get; init; } = [];
@@ -236,11 +249,17 @@ public sealed record Touch(long Element, string When, Deed Deed)
 /// <param name="When">What has to hold once it is used, in the client's own words; the first one that does is the one that happens.</param>
 public sealed record ItemTouch(int Item, string When, Deed Deed);
 
+/// <summary>What is said next by the number that a note has, the first one for one; without a note, any of them.</summary>
+public sealed record Pages(string Note, IReadOnlyList<int> Dialogs);
+
 /// <summary>What our own content file says of them: where each one stands and what is said after each reply.</summary>
 public sealed record NpcContent(IReadOnlyList<Npc> Npcs, IReadOnlyDictionary<int, int> Replies, IReadOnlyList<int> Endings)
 {
     /// <summary>What happens with each reply, besides what is said next.</summary>
     public IReadOnlyDictionary<int, Deed> Deeds { get; init; } = new Dictionary<int, Deed>();
+
+    /// <summary>The replies to which what is said next goes by a note of the player.</summary>
+    public IReadOnlyDictionary<int, Pages> Pages { get; init; } = new Dictionary<int, Pages>();
     public IReadOnlyList<Welcome> Welcomes { get; init; } = [];
     public IReadOnlyList<Snare> Snares { get; init; } = [];
     public IReadOnlyList<Touch> Touches { get; init; } = [];
@@ -278,7 +297,7 @@ public sealed record NpcContent(IReadOnlyList<Npc> Npcs, IReadOnlyDictionary<int
             if (Read(file) is var more)
                 all = new NpcContent([.. all.Npcs, .. (more.Npcs ?? []).Where(npc => !all.Npcs.Any(npc.IsWhere))], all.Replies.Concat((more.Replies ?? new Dictionary<int, int>()).Where(each => !all.Replies.ContainsKey(each.Key))).ToDictionary(), [.. all.Endings, .. more.Endings ?? []])
                 {
-                    Deeds = all.Deeds.Concat(more.Deeds.Where(each => !all.Deeds.ContainsKey(each.Key))).ToDictionary(), Welcomes = [.. all.Welcomes, .. more.Welcomes],
+                    Deeds = all.Deeds.Concat(more.Deeds.Where(each => !all.Deeds.ContainsKey(each.Key))).ToDictionary(), Pages = all.Pages.Concat(more.Pages.Where(each => !all.Pages.ContainsKey(each.Key))).ToDictionary(), Welcomes = [.. all.Welcomes, .. more.Welcomes],
                     Snares = [.. all.Snares, .. more.Snares], Touches = [.. all.Touches, .. more.Touches], Uses = [.. all.Uses, .. more.Uses], Finds = [.. all.Finds, .. more.Finds], Feats = [.. all.Feats, .. more.Feats], Growths = [.. all.Growths, .. more.Growths], Reveals = [.. all.Reveals, .. more.Reveals],
                 };
         return all;
@@ -423,6 +442,7 @@ public sealed partial class Residents(NpcContent content, QuestHandler quests, A
         List<SpawnedActor> added = [.. current.Except(previous).Select(i => Spawn((i, _npcs[i])))];
         if (added.Count > 0)
             await client.SendAsync(new ActorSpawn(added));
+        await TellStatesAsync(client, current.Except(previous));
     }
 
     public async Task ArriveAsync(WakfuConnection client)
@@ -432,7 +452,18 @@ public sealed partial class Residents(NpcContent content, QuestHandler quests, A
         List<SpawnedActor> here = [.. visible.Select(index => Spawn((index, _npcs[index])))];
         if (_dialogs.Count > 0 && here.Count > 0)
             await client.SendAsync(new ActorSpawn(here));
+        await TellStatesAsync(client, visible);
         await WelcomeAsync(client);
+    }
+
+    /// <summary>How a client is told of a state that somebody is in, with its level.</summary>
+    internal Func<long, int, int, Protocol.Messages.WorldEffect>? StateOn { get; set; }
+
+    private async Task TellStatesAsync(WakfuConnection client, IEnumerable<int> who)
+    {
+        foreach (int index in who.Where(_ => StateOn is not null))
+            foreach (var (state, level) in _npcs[index].States)
+                await client.SendAsync(StateOn!(FirstId - index, state, level));
     }
 
     /// <summary>What it was playing is over, wherever it was.</summary>
@@ -705,6 +736,12 @@ public sealed partial class Residents(NpcContent content, QuestHandler quests, A
             await quests.NoteHandInAsync(client, deed, noteCriterion);
         else if (deed.Notes.Count > 0)
             quests.Note(client, deed.Notes, noteCriterion);
+        if (deed.Lots.Where(lot => client.Quests?.Variables.GetValueOrDefault(lot.Key) is 0 or null).ToDictionary(lot => lot.Key, lot => 1L + Random.Shared.Next(lot.Value)) is { Count: > 0 } drawn)
+            quests.Note(client, drawn, noteCriterion);
+        foreach (var (state, level) in deed.Raises)
+            await RaiseStateAsync(client, state, level);
+        if (deed.Sheds.Count > 0)
+            await TakeStatesAsync(client, [.. deed.Sheds]);
         if (deed.GivesUp)
             await GiveUpAsync(client);
         if (afterFight)
@@ -714,6 +751,10 @@ public sealed partial class Residents(NpcContent content, QuestHandler quests, A
     }
 
     internal Func<WakfuConnection, Task> GiveUpAsync { get; set; } = _ => Task.CompletedTask;
+
+    /// <summary>Puts a player in a state of the client at a level, or at the next one when it is in it, and takes it out of some.</summary>
+    internal Func<WakfuConnection, int, int, Task> RaiseStateAsync { get; set; } = (_, _, _) => Task.CompletedTask;
+    internal Func<WakfuConnection, int[], Task> TakeStatesAsync { get; set; } = (_, _) => Task.CompletedTask;
     internal Func<WakfuConnection, long, Task> AttackAsync { get; set; } = (_, _) => Task.CompletedTask;
     internal Func<Place, IReadOnlyList<MonsterGroup>> MonstersHere { get; set; } = _ => [];
 
@@ -739,8 +780,8 @@ public sealed partial class Residents(NpcContent content, QuestHandler quests, A
     }
 
     /// <summary>Who of those around says something, when it is the word of a kind of people: without one the client shows nothing.</summary>
-    private long SpeakerOf(WakfuConnection client, int dialog) =>
-        _dialogs.GetValueOrDefault(dialog)?.Voice is not (null or 0) and { } kind && client.Character is { Place: var place }
+    private long SpeakerOf(WakfuConnection client, int dialog, int told = 0) =>
+        (told != 0 ? told : _dialogs.GetValueOrDefault(dialog)?.Voice) is not (null or 0) and { } kind && client.Character is { Place: var place }
             && _npcs.Index().Where(npc => npc.Item.Kind == kind && npc.Item.World == place.World && Visible(client, npc.Item))
                 .OrderBy(npc => Math.Max(Math.Abs(npc.Item.X - place.X), Math.Abs(npc.Item.Y - place.Y))).Select(npc => (int?)npc.Index).FirstOrDefault() is { } index ? FirstId - index : 0;
 
@@ -755,7 +796,11 @@ public sealed partial class Residents(NpcContent content, QuestHandler quests, A
             await RefreshAsync(client);
         }
         if (deed.Dialog != 0)
-            await client.SendAsync(new DialogOpen(deed.Dialog, SpeakerOf(client, deed.Dialog)));
+        {
+            long speaker = SpeakerOf(client, deed.Dialog, deed.Speaker);
+            client.TargetStates = speaker != 0 ? _npcs[(int)(FirstId - speaker)].States : new Dictionary<int, int>();
+            await client.SendAsync(new DialogOpen(deed.Dialog, speaker));
+        }
         if (deed.Travel is [var world, var x, var y, var altitude])
         {
             var from = client.Character?.Place;
@@ -861,6 +906,7 @@ public sealed partial class Residents(NpcContent content, QuestHandler quests, A
         client.NeutralityOffer = null;
         client.TowerConversation = null;
         client.TalksTo = new Place(npc.World, npc.X, npc.Y, npc.Altitude);
+        client.TargetStates = npc.States;
         if (npc.Acts.TryGetValue(action, out Deed? act))
         {
             await DoAsync(client, act);
@@ -1014,6 +1060,17 @@ public sealed partial class Residents(NpcContent content, QuestHandler quests, A
             foreach (int craft in offer == 0 ? crafts : [])
                 await TeachAsync(client, craft);
             await quests.RepliedAsync(client, request.ReplyId);
+            return;
+        }
+
+        if (allowed && content.Pages.GetValueOrDefault(request.ReplyId) is { } pages)
+        {
+            // What it costs, and what it draws, come before what is said, which goes by it.
+            if (content.Deeds.GetValueOrDefault(request.ReplyId) is { } price)
+                await DoAsync(client, price);
+            long at = pages.Note.Length == 0 ? 1 + Random.Shared.Next(pages.Dialogs.Count) : client.Quests?.Variables.GetValueOrDefault(pages.Note) ?? 0;
+            await client.SendAsync(new DialogStep(at >= 1 && at <= pages.Dialogs.Count ? pages.Dialogs[(int)at - 1] : DialogStep.End));
+            await quests.RepliedAsync(client, request.ReplyId, reply!.Criterion);
             return;
         }
 

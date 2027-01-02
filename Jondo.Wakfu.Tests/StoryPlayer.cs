@@ -564,6 +564,7 @@ internal sealed partial class StoryPlayer : IDisposable
         ("getinstanceid", _) => to.World,
         ("getx", [{ Text: "target" }]) => to.X,
         ("gety", [{ Text: "target" }]) => to.Y,
+        ("hasstate", [var state, var level, { Text: "target" }]) => to.States.TryGetValue((int)state.Number, out int has) && has == (int)level.Number ? 1 : 0,
         _ => now.Answer(name, given),
     };
 
@@ -680,6 +681,10 @@ internal sealed partial class StoryPlayer : IDisposable
         foreach (Reveal reveal in _book.People.Reveals.Where(each => each.Element == element && !Holds(each.When)).Take(1).ToList())
             if (_book.People.Reveals.Count(each => each.Element == element) == 1 && !await ArrangeAsync(reveal.When, false, 1))
                 Try($"element {element} is only there when {reveal.When}");
+        if (_book.People.Touches.FirstOrDefault(each => each.Element == element && goal != 0 && each.Deed.Goals.Contains(goal)) is { } way)
+            await ComeToAsync(way);
+        if (_book.People.Touches.FirstOrDefault(each => each.Element == element && Holds(each.When)) is { Deed.Speaker: not 0 and var guard })
+            await PastTheGuardAsync(guard);
         await GoBesideAsync(where.World, from?.X ?? where.Element.X, from?.Y ?? where.Element.Y);
         if (Here.World != where.World)
         {
@@ -734,6 +739,45 @@ internal sealed partial class StoryPlayer : IDisposable
             await Task.Delay(30);                        // and what comes of it is done by another hand
             await SettleAsync();
         }
+    }
+
+    /// <summary>A door that asks for having come by another one: that one is used first.</summary>
+    private async Task ComeToAsync(Touch door)
+    {
+        foreach (System.Text.RegularExpressions.Match asks in System.Text.RegularExpressions.Regex.Matches(door.When, """GetAchievementVariable\("(\w+)"\) == (\d+)"""))
+            if (long.Parse(asks.Groups[2].Value) is var number && Log.Variables.GetValueOrDefault(asks.Groups[1].Value) != number
+                && _book.People.Touches.FirstOrDefault(each => each != door && each.Deed.Notes.TryGetValue(asks.Groups[1].Value, out long noted) && noted == number) is { } before)
+            {
+                await ComeToAsync(before);
+                await UseAsync(before.Element, asked: before.Action);
+            }
+    }
+
+    /// <summary>A guard of the airlocks is dealt with by his weakness: what he takes, who has to be paid for him, or what he is told.</summary>
+    private async Task PastTheGuardAsync(int kind)
+    {
+        const int charm = 2, eliminate = 3, slipPast = 4, savhanna = 4043, skrapur = 4042;
+        if (_book.People.Npcs.FirstOrDefault(each => each.Kind == kind && each.World == Here.World && Holds(each.When)) is not { } guard)
+            return;
+        int weakness = guard.States.Values.Single();
+        await CommandAsync(".kamas 110000");
+        if (weakness is charm or eliminate)
+        {
+            (int who, long talk, int reply) = weakness == charm ? (savhanna, 766L, 9003) : (skrapur, 765L, 9001);
+            if (!await AskAsync(_book.People.Npcs.First(each => each.Kind == who && each.World == guard.World), talk) || !await SayAsync(reply))
+                Try($"{who} does not sell it");
+        }
+
+        if (weakness is charm or eliminate or slipPast)
+            await AskAsync(guard, weakness switch { charm => 775, eliminate => 773, _ => 785 });
+        else if (await AskAsync(guard, weakness == 1 ? 786 : 787))
+            await SayAsync(weakness == 1 ? guard.States.Keys.Single() switch { 4344 => 8800, 4345 => 8801, _ => 8803 } : 8796);
+        await PingAsync();
+        _server.Clock.Advance(TimeSpan.FromSeconds(21));                                       // the longest of the scenes
+        await Task.Delay(30);
+        await SettleAsync();
+        if (Holds(guard.When))
+            Try($"the guard with weakness {weakness} is still there");
     }
 
     /// <summary>Plant only seeds still present in the bags. Failed rolls can also consume a seed.</summary>

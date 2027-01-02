@@ -751,6 +751,9 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _challenges.Done = client => _residents.DoneAsync(client, "challenge");
         _residents.MonstersHere = place => _population.Monsters?.With(place) ?? [];
         _residents.MeetAsync = _fights.MeetAsync;
+        _residents.StateOn = (actor, state, level) => _states!.On(actor, state, level);
+        _residents.RaiseStateAsync = (client, state, level) => _states!.RaiseAsync(client, state, level);
+        _residents.TakeStatesAsync = (client, states) => _states!.TakeAsync(client, states);
         _residents.AttackAsync = _fights.AttackAsync;
         _residents.PlayAsync = _fights.PuzzleAsync;
         _fights.Back = async client =>

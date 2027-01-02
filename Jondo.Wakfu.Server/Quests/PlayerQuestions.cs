@@ -16,6 +16,9 @@ public sealed class PlayerQuestions(WakfuConnection client, QuestBook book, Ques
     private int? StateOf(int id) => Hero is { } hero ? LastingOf(hero.Character.Id).Where(each => each.State == id).Select(each => (int?)each.Level).FirstOrDefault()
         : client.States.TryGetValue(id, out var state) ? state.Level : null;
 
+    /// <summary>The same of whom it talks to, when that is who is asked about.</summary>
+    private int? StateIn(int id, string? whose) => whose != Target ? StateOf(id) : client.TargetStates.TryGetValue(id, out int level) ? level : null;
+
     /// <summary>Whether it is of a guild, which a hero may be without whoever leads it.</summary>
     internal bool InGuild { get; init; } = client.Guild.Id != 0;
     internal Func<bool> OgrestDown { get; init; } = () => false;
@@ -134,8 +137,8 @@ public sealed class PlayerQuestions(WakfuConnection client, QuestBook book, Ques
             "getachievementcategorycompletecount" => Of(first).Count(quest => log.Finished.ContainsKey(quest.Id)),
             "getachievementcategorycount" => Of(first).Count(),
             "getachievementcategorycanberesetcount" => Of(first).Count(quest => Answer("canresetachievement", [new CriterionValue(quest.Id, null)]) != 0),
-            "hasstate" => Yes(StateOf(first) is { } state && (given.Count(each => each.Text is null) < 2 || state == (int)given[1].Number)),
-            "hasstatefromlevel" => Yes(StateOf(first) is { } state && (given.Count(each => each.Text is null) < 2 || state >= (int)given[1].Number)),
+            "hasstate" => Yes(StateIn(first, text) is { } state && (given.Count(each => each.Text is null) < 2 || state == (int)given[1].Number)),
+            "hasstatefromlevel" => Yes(StateIn(first, text) is { } state && (given.Count(each => each.Text is null) < 2 || state >= (int)given[1].Number)),
             "getstatelevel" => StateOf(first) ?? Nothing,
             "ishero" => Yes(Hero is not null),
             "isinhavenbag" => Yes(character.Place.World == HavenBag),

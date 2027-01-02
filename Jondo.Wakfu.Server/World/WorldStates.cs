@@ -273,6 +273,25 @@ public sealed partial class WorldStates(Population population)
 
     private static int LevelOf(SpellEffect puts, int level) => puts.Values.Count > 1 ? Math.Max(1, puts.Values[1].Whole(level)) : 1;
 
+    /// <summary>What a client is told for somebody who is not a player to be in a state.</summary>
+    internal WorldEffect On(long actor, int state, int level)
+    {
+        var told = new EffectExecution(0, 0, EffectAction.State, AnyRow, actor, actor, state) { Uid = Interlocked.Increment(ref _lastUid) };
+        return new WorldEffect(told with { State = EffectExecution.StateOf(state, level), Origin = (EffectOrigin.World, 1) });
+    }
+
+    /// <summary>Puts a state at a level, or at the one after that which it has: by itself it might add both up.</summary>
+    public async Task RaiseAsync(WakfuConnection client, int state, int level)
+    {
+        if (client.States.TryGetValue(state, out WorldState? there))
+        {
+            level = there.Level + 1;
+            await TakeAsync(client, state);
+        }
+
+        await PutAsync(client, state, AnyRow, level, keeps: true);
+    }
+
     /// <param name="putBy">The row of the client's table of effects that puts it.</param>
     /// <param name="keeps">Whether it is still there for who goes and comes back, as what has been drunk or eaten.</param>
     public async Task PutAsync(WakfuConnection client, int state, int putBy, int level = 1, bool keeps = false) =>
