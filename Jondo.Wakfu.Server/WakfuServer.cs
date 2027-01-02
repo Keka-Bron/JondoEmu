@@ -717,7 +717,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         var territories = new Territories(folder, _walks.Maps, kinds, dungeons);
         _population.Monsters = new MonsterGroups(_walks.Maps, kinds, dungeons.InChambers(MonsterArea.Load(_content)))
         {
-            Today = () => Jondo.Wakfu.Server.World.YearOfEvents.At(_clock.GetUtcNow().UtcDateTime, _settings.Rules().Calendar), Holds = _scenery.Holds, IsFighting = _fights.IsFighting, Dungeons = dungeons, Territories = territories, LivingStore = _living,
+            Today = () => Jondo.Wakfu.Server.World.YearOfEvents.At(_clock.GetUtcNow().UtcDateTime, _settings.Rules().Calendar), Holds = _scenery.Holds, IsFighting = _fights.IsFighting, Dungeons = dungeons, Territories = territories, LivingStore = _living, Sides = DrawnSides.Load(_content),
             Beaten = async group =>
             {
                 await _doors.BeatenAsync(group);

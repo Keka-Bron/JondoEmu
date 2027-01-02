@@ -8,7 +8,6 @@
   </PropertyGroup>
   <ItemGroup>
     <None Update="story_baseline.json" CopyToOutputDirectory="PreserveNewest" />
-    <None Update="drawn_sides.json" CopyToOutputDirectory="PreserveNewest" />
     <Using Include="Xunit" />
     <ProjectReference Include="..\Jondo.Wakfu.Server\Jondo.Wakfu.Server.csproj" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
