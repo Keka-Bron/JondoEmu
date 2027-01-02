@@ -39,9 +39,6 @@
     {"element": 18197, "when": "IsAchievementComplete(1227) and not IsAchievementComplete(1685) and not IsAchievementObjectiveComplete(3168) and GetItemQuantity(17578) < 1 and GetItemQuantity(16073) >= 1", "deed": {"takes": {"16073": 1}, "gives": {"17578": 1}, "quests": [1685]}},
     {"element": 18198, "when": "IsAchievementComplete(1227) and not IsAchievementComplete(1685) and not IsAchievementObjectiveComplete(3168) and GetItemQuantity(17578) < 1 and GetItemQuantity(16073) >= 1", "deed": {"takes": {"16073": 1}, "gives": {"17578": 1}, "quests": [1685]}}
   ],
-  "snares": [
-    {"world": 510, "x": 99, "y": 9, "reach": 3, "when": "IsAchievementRunning(1685) and not IsAchievementObjectiveComplete(3167)", "deed": {"goals": [3167]}}
-  ],
   "uses": [
     {"item": 15985, "when": "not IsAchievementActive(1217)", "deed": {"quests": [1217]}}
   ],
@@ -66,7 +63,7 @@
     "2178": {},
     "2181": {"get": [15984]},
     "2182": {"world": 522},
-    "3167": {},
-    "3168": {"use": [20081]}
+    "3167": {"world": 510},
+    "3168": {"use": [20084]}
   }
 }
