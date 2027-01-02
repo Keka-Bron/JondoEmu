@@ -9,6 +9,8 @@
 // For example: { "world": 902, "room": 2, "monsters": [[2048, 3], [2049, 2]], "corner": [-18, -5], "ground": [".ooooo.", "o-M-M-o", "o--x--o", "o-P-P-o", ".ooooo."] }
 //   "own"       the cells where only one kind begins, and all of it that there is room for: [the number of the kind, x, y].
 //   "laid"      what lies on the ground from the first turn on: [the number of the client's area, x, y].
+//   "drawn"     states of the client that are the rules of the fight with the boss: he is in each of them at its first level or at its second, by lot for each group that comes.
+//   "roams"     true where the boss begins on any cell of his side, as the others do.
 //   "exact"     false where the sides and the shape of each are sure and the whole may be a few cells off.
 //   "from"      who tells it, for the page of the rooms: "wiki" is wakfu.wiki.gg; without it, a player has told it to us. "why" is where, and since when it says so.
 //   "cellsFrom", "cellsWhy"  the same of the cells, when they come from somewhere else than who waits there. Those of the wiki are read cell by cell by us from its pictures
@@ -1544,6 +1546,28 @@
         ".ooooooooooooooo."
       ],
       "cellsFrom": "wiki", "cellsWhy": "Bitter-Hammer Dungeon, tactical picture of room 3: https://wakfu.wiki.gg/wiki/Bitter-Hammer_Dungeon as seen on 2027-01-01; the boss takes nine cells, all of them red: B is the one in their middle" },
+    // The Mineral Tower. On the first turn Agony (state 5294) calls the four crystals, each to one of the cells with the area 1282, whichever: so they are always on the same four and change places.
+    // Her state is another rule for each of 5279, 5280 and 5281, at its first level or at its second: the client's scene 2441 draws them when one goes in, and they do not change while that copy lasts.
+    { "world": 1159, "room": 1, "roams": true,
+      "corner": [19, -6], "ground": [
+        "..oooooooo...",
+        ".o--------o..",
+        "o--P--P-P--o.",
+        "o---P---P---o",
+        "o--------P--o",
+        "o-----------o",
+        "o-----------o",
+        "o-----------o",
+        "o-----------o",
+        ".o-------M--o",
+        "..o-M-M-----o",
+        "...o----M---x",
+        "...o-M----M-x",
+        "....ooo----o.",
+        ".......oooo.."
+      ],
+      "laid": [[1282, 22, -3], [1282, 22, 3], [1282, 29, -2], [1282, 29, 4]], "drawn": [5279, 5280, 5281],
+      "cellsWhy": "The Mineral Tower of level 36 in the tactical view, and two pictures of other fights, by a player; its two raised blocks fix it on the client's map. Agony is on another cell in each. The two x at the lower edge are floor in the picture and not in the client's map" },
     { "world": 1372, "room": 1,
       "corner": [-9, -22], "exact": false, "ground": [
         "..........oo....",
@@ -1596,7 +1620,7 @@
         "..o---M-----P---o..",
         ".o---M--------P-Po.",
         "o------------P----o",
-        "o---M---B---M-----o",
+        "o--IM---B---M-----o",
         "o------------P----o",
         ".o---M--------P-Poo",
         "..o---M-----P---o..",

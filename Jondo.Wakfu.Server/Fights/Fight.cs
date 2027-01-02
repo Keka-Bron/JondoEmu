@@ -106,7 +106,26 @@ public sealed partial class Fight
         int own = leader != 0 ? defenders.ToList().FindIndex(each => each.Kind == ActorKind.Monster && each.Breed == leader) : -1;
         if (own > 0)
             Take([defenders[own]], 1, second, authored: placement is not null && !_drawn && puzzle is null);
-        Take(defenders.Where((_, at) => !startsInPlace && (own <= 0 || at != own)).ToList(), 1, second, authored: placement is not null && !_drawn && puzzle is null);
+        // So does a big one that a stone has brought: the others stand around it.
+        int big = !startsInPlace && puzzle is null && !_drawn && placement is { Guest: > 0, Meddler: not null } ? defenders.ToList().FindIndex(each => each.Kind == ActorKind.Monster && each.Breed == placement.Guest && each.Radius > 0) : -1;
+        if (big >= 0 && (Arena.At(placement!.Meddler!.Value.X, placement.Meddler.Value.Y) is not { } centre || !HasRoom(new Fighter(defenders[big], 1, centre), centre)))
+            big = -1;
+        if (big >= 0)
+        {
+            var guest = new Fighter(defenders[big], 1, Arena.At(placement!.Meddler!.Value.X, placement.Meddler.Value.Y)!.Value);
+            foreach (Cell part in guest.Body(guest.Cell).Select(part => Arena.At(part.X, part.Y)).OfType<Cell>())
+                Arena.Give(part, null);
+            Arena.Give(guest.Cell, 1);
+            _fighters.Add(guest);
+        }
+
+        Take(defenders.Where((_, at) => !startsInPlace && (own <= 0 || at != own) && at != big).ToList(), 1, second, authored: placement is not null && !_drawn && puzzle is null);
+        if (big >= 0)
+        {
+            Fighter guest = _fighters.First(each => each.Who == defenders[big]), leading = _fighters.FirstOrDefault(each => own > 0 && each.Who == defenders[own]) ?? guest;
+            _fighters.Remove(guest);
+            _fighters.Insert(_fighters.Count(each => each.Team == 0) + (own > 0 && leading != guest && big < own ? big + 1 : big), guest);
+        }
         if (own > 0)
         {
             Fighter owner = _fighters[attackers.Count];

@@ -102,7 +102,7 @@ public sealed record Placement(long World, int Room, bool Exact, IReadOnlyList<(
         return new Placement(world, room, !each.TryGetProperty("exact", out JsonElement exact) || exact.GetBoolean(), [.. cells['P']], [.. cells['B'], .. cells['M']])
         {
             IsTold = cells['B'].Any(), Ground = cells.SelectMany(same => same).ToHashSet(), Edge = cells['o'].ToHashSet(), Meddler = cells['I'].Select(cell => ((int X, int Y)?)cell).FirstOrDefault(),
-            Own = each.TryGetProperty("own", out JsonElement own) ? Three(own) : [],
+            Own = each.TryGetProperty("own", out JsonElement own) ? Three(own) : [], Roams = each.TryGetProperty("roams", out JsonElement roams) && roams.GetBoolean(),
         };
     }
 

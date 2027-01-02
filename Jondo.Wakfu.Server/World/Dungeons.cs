@@ -244,7 +244,7 @@ public sealed class Dungeons
                 {
                     Field = FieldIn(plan, room, placement?.Start ?? spot, placement?.Middle),
                     Name = $"Dungeon {dungeon.Id}, {areas.Count + 1}", Dungeon = dungeon.Id, Boss = last ? boss : 0, Border = _edges.GetValueOrDefault(world)?.In(areas.Count(area => area.Boss == 0), last) ?? 0, Room = room.Id, Order = at, Placement = placement,
-                    Laid = [.. last ? _laid[world].Select(thing => (thing.Area, thing.X, thing.Y)) : [], .. its?.Laid ?? []],
+                    Laid = [.. last ? _laid[world].Select(thing => (thing.Area, thing.X, thing.Y)) : [], .. its?.Laid ?? []], Drawn = its?.Drawn ?? [],
                     Ground = GroundAround(plan, room, spot), Within = cell => plan.RoomOf(cell) == room.Id,
                     Smallest = last ? Math.Min(WithBoss, others.Length + 1) : FewestTogether,
                     Biggest = last ? Math.Min(WithBoss, others.Length + 1) : MostTogether,

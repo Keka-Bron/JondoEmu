@@ -285,6 +285,33 @@ public sealed class InterventionTests : IAsyncLifetime
 
     private WorldElement Element(long stone) => new WorldElements(MapTests.Client!).Of(Me.Character!.Place.World)[stone];
 
+    /// <summary>Cire Momore takes nine cells in the Deathburn Dungeon: two pictures of the game have him on the same ones, with the others around him and the boss on its own.</summary>
+    [Fact]
+    public void Cire_Momore_stands_where_the_game_has_him_in_the_Deathburn_Dungeon()
+    {
+        if (MapTests.Client is not { } folder)
+            return;
+        const int momore = 5416, saniss = 5382;
+        var kinds = Monster.All(folder);
+        var dungeons = new Dungeons(folder, new WorldMaps(folder), kinds, new WakfuSettings().ContentFolder);
+        MonsterArea area = dungeons.AreasOf(1372)[^1];
+        Placement told = area.Placement!.WithGuest(momore);
+        var spells = new FightSpells(new SpellBook(folder), kinds);
+        for (int turn = 0; turn < area.Monsters.Count; turn++)
+        {
+            int[] side = [.. area.Monsters.Skip(1).Take(turn), momore, .. area.Monsters.Skip(1 + turn).SkipLast(1)];
+            side = [saniss, .. side];
+            var fight = new Fight(1, dungeons.FieldOf(area)!, [new Challenger(1, ActorKind.Player, 1, 50, told.Start) { Health = 100 }],
+                [.. side.Select((kind, at) => spells.Of(kinds[kind], 50, -1 - at, told.Start))], new HandClock(), _ => Task.CompletedTask, placement: told);
+            Fighter[] theirs = [.. fight.Fighters.Skip(1)];
+            Assert.Equal(side, theirs.Select(each => each.Who.Breed));
+            Assert.Equal((25, -22), theirs.Where(each => each.Who.Breed == momore).Select(each => (each.Cell.X, each.Cell.Y)).Single());
+            Assert.Equal((30, -22), theirs.Where(each => each.Who.Breed == saniss).Select(each => (each.Cell.X, each.Cell.Y)).Single());
+            var bodies = theirs.SelectMany(each => each.Body(each.Cell)).ToArray();
+            Assert.Equal(bodies.Length, bodies.Distinct().Count());
+        }
+    }
+
     private async Task ActAsync(long stone, bool look = false) => Assert.True(await _server.Interventions.UseAsync(Me, Element(stone),
         Activable.All(MapTests.Client!)[int.Parse(Element(stone).Parameter)].Actions[look ? 0 : 1].Id));
 

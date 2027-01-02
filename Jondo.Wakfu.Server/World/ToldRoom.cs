@@ -10,6 +10,9 @@ internal sealed record ToldRoom(IReadOnlyList<int> Monsters, Placement? Cells)
     /// <summary>What lies on its ground from the first turn on: the client's area, and where.</summary>
     public IReadOnlyList<(int Area, int X, int Y)> Laid { get; init; } = [];
 
+    /// <summary>The states that are the rules of the fight with its boss, each at one of its two levels by lot.</summary>
+    public IReadOnlyList<int> Drawn { get; init; } = [];
+
     /// <summary>All of them, by the world of their dungeon and their place in it: 1 is the first group one gets to, and that of the boss is the last.</summary>
     public static IReadOnlyDictionary<(long World, int Room), ToldRoom> Load(string? contentFolder)
     {
@@ -26,6 +29,7 @@ internal sealed record ToldRoom(IReadOnlyList<int> Monsters, Placement? Cells)
                 each.TryGetProperty("ground", out _) ? Placement.Drawn(each, world, room) : null)
             {
                 Laid = each.TryGetProperty("laid", out JsonElement laid) ? Placement.Three(laid) : [],
+                Drawn = each.TryGetProperty("drawn", out JsonElement drawn) ? [.. drawn.EnumerateArray().Select(state => state.GetInt32())] : [],
             });
         }
 

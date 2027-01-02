@@ -69,6 +69,9 @@ public sealed class MonsterGroup(long id, MonsterArea area, IReadOnlyList<WorldM
     /// <summary>How the fight against it is won besides leaving nobody.</summary>
     public Fights.Ordeal Ordeal { get; set; }
 
+    /// <summary>The states that have been drawn for its boss, and at which level each: the same for as long as the group is there, whoever loses against it.</summary>
+    public IReadOnlyList<(int State, int Level)> Rules { get; init; } = [];
+
     /// <summary>Who has come to it by the stones of its dungeon.</summary>
     public IReadOnlyList<Guest> Guests { get; internal set; } = [];
 

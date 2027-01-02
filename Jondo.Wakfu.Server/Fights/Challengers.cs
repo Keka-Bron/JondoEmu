@@ -80,7 +80,8 @@ public sealed class Challengers(
     /// <param name="run">The dungeon the fight is in, which makes them harder or easier.</param>
     public IReadOnlyList<Challenger> Of(MonsterGroup group, DungeonRun? run = null) =>
     [
-        .. group.Monsters.Select(Of).Select(each => Raised(each, group.Guests)).Select(each => group.Health > 0 ? each with { Health = group.Health } : each).Select(each => run is null ? each : each with
+        .. group.Monsters.Select(Of).Select(each => Raised(each, group.Guests)).Select(each => group.Health > 0 ? each with { Health = group.Health } : each)
+            .Select(each => group.Rules.Count == 0 || each.Breed != group.Area.Boss ? each : each with { Passives = [.. group.Rules.Select(rule => spells.Being(rule.State, rule.Level)), .. each.Passives] }).Select(each => run is null ? each : each with
         {
             Passives =
             [

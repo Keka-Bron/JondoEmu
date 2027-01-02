@@ -15,6 +15,11 @@
   "bosses": [
     { "world": 1418, "boss": 5650 }
   ],
+  // Doors inside a dungeon that only open for a thing they keep, which the client's table of what the "element" does names: that of the Mineral Tower of level 36, for an
+  // Imperfect Feca Incantation. "shown" and "opened" are the moments of its scene that draw it shut and that take that away.
+  "keyed": [
+    { "world": 1159, "element": 33366, "doors": [33367, 33368], "scene": 2441, "shown": 21140, "opened": 21822 }
+  ],
   // Where a boss waits, when the far end of its room is not it. Rushu: in the scene of the client that brings him in (2479, 21697) he leaps down from the
   // ledge of his throne to this cell, and the fight is there; the far end of his room is that ledge, where nobody sees him.
   "stands": [
@@ -210,7 +215,7 @@
     { "world": 1296, "rooms": [[5239, 5239, 5238, 5238, 5238, 5240, 5240, 5240], [5241, 5239, 5239, 5238, 5238, 5238, 5240, 5240]] },
     { "world": 1369, "rooms": [[5374, 5374, 5374, 5375, 5375, 5373, 5373], [5376, 5374, 5374, 5375, 5375, 5375, 5373, 5373]] },
     { "world": 1371, "rooms": [[5385, 5385, 5386, 5386, 5387, 5387, 5387], [5385, 5385, 5385, 5386, 5386, 5386, 5387, 5387], [5388, 5385, 5385, 5385, 5386, 5386, 5387, 5387]] },
-    { "world": 1372, "rooms": [[5381, 5381, 5379, 5379, 5379, 5380, 5380], [5381, 5381, 5379, 5379, 5379, 5380, 5380, 5380], [5382, 5380, 5380, 5379, 5379, 5381, 5381, 5381]] },
+    { "world": 1372, "rooms": [[5381, 5381, 5379, 5379, 5379, 5380, 5380], [5381, 5381, 5381, 5379, 5379, 5380, 5380, 5380], [5382, 5380, 5380, 5379, 5379, 5381, 5381, 5381]] },
     { "world": 1373, "rooms": [[5397, 5397, 5398, 5398, 5398, 5399, 5399], [5397, 5397, 5398, 5398, 5398, 5399, 5399], [5397, 5397, 5397, 5398, 5398, 5399, 5399], [5400, 5397, 5397, 5398, 5398, 5398, 5399, 5399]] },
     { "world": 1416, "rooms": [[5623, 5623, 5623, 5624, 5624, 5624, 5625, 5625], [5626, 5623, 5623, 5623, 5624, 5624, 5625, 5625]] },
     { "world": 1493, "rooms": [[5925, 5925, 5927, 5927, 5934, 5934, 5926, 5926], [5928, 5925, 5927, 5927, 5934, 5934, 5926, 5926]] },

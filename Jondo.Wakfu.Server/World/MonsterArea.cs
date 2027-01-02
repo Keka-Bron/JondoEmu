@@ -115,6 +115,10 @@ public sealed record MonsterArea(long World, int X, int Y, int Radius, int Group
     [JsonIgnore]
     public IReadOnlyList<(int Area, int X, int Y)> Laid { get; init; } = [];
 
+    /// <summary>The states its boss is in at the first level or at the second, by lot for each group that comes: they are the rules of that fight.</summary>
+    [JsonIgnore]
+    public IReadOnlyList<int> Drawn { get; init; } = [];
+
     /// <summary>The cells its monsters never leave; null when they only keep near their place.</summary>
     [JsonIgnore]
     public Func<Place, bool>? Within { get; init; }

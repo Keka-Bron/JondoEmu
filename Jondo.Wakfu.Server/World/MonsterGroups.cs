@@ -262,7 +262,7 @@ public sealed class MonsterGroups : IAsyncDisposable
             Place stands = more ? Beside(goes.Place, [.. group.Monsters.Select(each => (each.Place.X, each.Place.Y))], IsFor, apart: 0) ?? goes.Place : goes.Place;
             int highest = Math.Max(comes.MinLevel, group.Area.MaxLevel > 0 ? Math.Min(comes.MaxLevel, group.Area.MaxLevel) : comes.MaxLevel);
             var own = new WorldMonster(--_lastId, comes, _dice.Next(comes.MinLevel, highest + 1), more ? stands : goes.Home) { Direction = DrawnSides.Nearest(WaysOf(comes), goes.Direction), Place = stands };
-            now = new MonsterGroup(--_lastId, group.Area, more ? [.. group.Monsters, own] : [.. group.Monsters.Select((monster, at) => at == which ? own : monster)]) { Guests = [.. group.Guests, guest], Ordeal = group.Ordeal };
+            now = new MonsterGroup(--_lastId, group.Area, more ? [.. group.Monsters, own] : [.. group.Monsters.Select((monster, at) => at == which ? own : monster)]) { Guests = [.. group.Guests, guest], Ordeal = group.Ordeal, Rules = group.Rules };
             Change(group, now, news);
         }
 
@@ -670,7 +670,7 @@ public sealed class MonsterGroups : IAsyncDisposable
             });
         }
 
-        var group = new MonsterGroup(--_lastId, area, monsters);
+        var group = new MonsterGroup(--_lastId, area, monsters) { Rules = [.. area.Drawn.Select(state => (state, _dice.Next(1, 3)))] };
         _groups.Add(group);
         foreach (WorldMonster monster in monsters)
             _byActor[monster.Id] = group;

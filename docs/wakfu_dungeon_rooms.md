@@ -5,12 +5,12 @@ cells to start from; the client does not say which. Those that come from the wik
 its pictures of the tactical view. What nobody has told yet is **drawn by us**, once for each room, and stays so until somebody tells the real one.
 
 **138 dungeons, 325 rooms.** Who is there: **205 known**, 120 still drawn by us.
-The cells of each side: **117 known**, 208 still drawn by us.
+The cells of each side: **118 known**, 207 still drawn by us.
 
 To tell one: who is there, how many of each, and a picture of the placement of the fight in the tactical view, without names or chat. It goes in
 `content/wakfu/rooms.json`, which explains itself. This page is written by a tool from the content (`DungeonRoomsPageTests`), never by hand.
 
-<!-- content be61e8f88b773745 -->
+<!-- content 658fdbf5b01806a6 -->
 
 | Dungeon | Level | Room | Who is there | The group comes from | The cells come from |
 |---|---|---|---|---|---|
@@ -40,7 +40,7 @@ To tell one: who is there, how many of each, and a picture of the placement of t
 | Treechnee Dungeon | 21 | 2 of 3 | 2 × Treechorn, 2 × Treechnid, Arachnee, Arachnee Embroiderer | players | pictures of the game |
 | Treechnee Dungeon | 21 | 3 of 3, boss | **Treechnell**, Treechorn, 2 × Treechnid, Arachnee, 2 × Arachnee Embroiderer | players | pictures of the game |
 | Deathburn Dungeon | 36 | 1 of 3 | 2 × Tombstomp, 3 × Burned Bwork, 2 × Infernyob | players | the wiki (wakfu.wiki.gg), a few cells off |
-| Deathburn Dungeon | 36 | 2 of 3 | 2 × Tombstomp, 3 × Burned Bwork, 3 × Infernyob | players | the wiki (wakfu.wiki.gg) |
+| Deathburn Dungeon | 36 | 2 of 3 | 3 × Tombstomp, 2 × Burned Bwork, 3 × Infernyob | players | the wiki (wakfu.wiki.gg) |
 | Deathburn Dungeon | 36 | 3 of 3, boss | **Hark Saniss, the Last Giant**, 2 × Infernyob, 2 × Burned Bwork, 3 × Tombstomp | players | the wiki (wakfu.wiki.gg), a few cells off |
 | Neo Royal Pasturizer | 36 | 1 of 3 | Moofly, 3 × Moogrroon, 2 × Moogrr | players, of the old one | **drawn by us** |
 | Neo Royal Pasturizer | 36 | 2 of 3 | 2 × Moofly, 3 × Moogrroon, 2 × Moogrr | players, of the old one | **drawn by us** |
@@ -56,7 +56,7 @@ To tell one: who is there, how many of each, and a picture of the placement of t
 | The Hill Hazize | 36 | 4 of 6 | 3 × Mine Crackler, 3 × Ancestral Mine Crackler, Mine Crackrock | players | **drawn by us** |
 | The Hill Hazize | 36 | 5 of 6 | 3 × Crackler, 2 × Ancestral Crackler, 3 × Crackrock | players | **drawn by us** |
 | The Hill Hazize | 36 | 6 of 6, boss | **Royal Crackler**, 2 × Crackrock, 2 × Crackler, 2 × Ancestral Crackler | players | **drawn by us** |
-| The Mineral Tower | 36 | 1 of 1, boss | **Unearthed Agony**, Emeraldin, Jadarmed, Agatank | players | **drawn by us** |
+| The Mineral Tower | 36 | 1 of 1, boss | **Unearthed Agony**, Emeraldin, Jadarmed, Agatank | players | players |
 | The Royal Pasturizer | 36 | 1 of 3 | Moofly, 3 × Moogrroon, 2 × Moogrr | players | the wiki (wakfu.wiki.gg) |
 | The Royal Pasturizer | 36 | 2 of 3 | 2 × Moofly, 3 × Moogrroon, 2 × Moogrr | players | the wiki (wakfu.wiki.gg) |
 | The Royal Pasturizer | 36 | 3 of 3, boss | **Royal Moogrr**, 2 × Moofly, 2 × Moogrroon, 2 × Moogrr | players | the wiki (wakfu.wiki.gg) |
