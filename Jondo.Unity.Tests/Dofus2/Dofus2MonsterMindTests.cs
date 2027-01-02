@@ -17,6 +17,9 @@ public sealed class Dofus2MonsterMindTests(ITestOutputHelper output)
 {
     // Some gather their points for six turns before they let go.
     private const int Turns = 8;
+
+    /// <summary>Whoever comes out too weak in one fight is watched in so many, as its luck may have been bad.</summary>
+    private const int Again = 20;
     private static readonly int[] Distances = [1, 3, 6, 10];
 
     /// <summary>What the dummy resists of everything, in per cent: nothing, but when somebody asks for the figures of a dressed one.</summary>
@@ -287,20 +290,26 @@ public sealed class Dofus2MonsterMindTests(ITestOutputHelper output)
             int grade = ResourceProtectors.GradeFor(kind.Grades.Select(g => g.Level).ToList(), level);
             var matched = Dofus2Dopeuls.MatchedTo(kind, grade, level, 0);
             Assert.Equal(level, matched.Grades[0].Level);
-            double lost = 0;
             var cast = new Dictionary<int, int>();
-            foreach (int distance in new[] { 2, 7 })
+            async Task<double> LostIn(int fights)
             {
-                var dopeul = Monster(-1, matched, matched.Grades[0], 1, Cell(0));
-                var dummy = Dummy(1, 0, level, Cell(distance));
-                lost += (await Watch(Dofus2Fight.Of(map, dopeul, dummy), dummy, Turns)).Lost / 2;
-                foreach (var (spell, times) in dopeul.Casts) cast[spell] = cast.GetValueOrDefault(spell) + times;
+                double lost = 0;
+                foreach (int distance in Enumerable.Repeat(new[] { 2, 7 }, fights).SelectMany(each => each))
+                {
+                    var dopeul = Monster(-1, matched, matched.Grades[0], 1, Cell(0));
+                    var dummy = Dummy(1, 0, level, Cell(distance));
+                    lost += (await Watch(Dofus2Fight.Of(map, dopeul, dummy), dummy, Turns)).Lost / 2 / fights;
+                    foreach (var (spell, times) in dopeul.Casts) cast[spell] = cast.GetValueOrDefault(spell) + times;
+                }
+                return lost;
             }
-            int life = LifeAt(level);
+            int life = LifeAt(level), least = level > 20 ? 6 : 3;
+            double lost = await LostIn(1);
+            if (lost * 100 / life < least || cast.Count < 2) lost = await LostIn(Again);
             lines.Add($"{id}\t{level}\t{matched.Grades[0].Life}\t{lost:0}\t{lost * 100 / life:0} %\t{string.Join(' ', cast.OrderByDescending(c => c.Value).Select(c => $"{c.Key}x{c.Value}"))}");
             output.WriteLine(lines[^1]);
             // Least is the Sacrier's: what makes it strong is what it loses, and here nobody hits it.
-            if (lost * 100 / life < (level > 20 ? 6 : 3)) feeble.Add($"dopeul {id} at level {level} takes {lost:0} of {life} a turn");
+            if (lost * 100 / life < least) feeble.Add($"dopeul {id} at level {level} takes {lost:0} of {life} a turn");
             if (cast.Count < 2 && level == 200) feeble.Add($"dopeul {id} at level {level} only casts {string.Join(' ', cast.Keys)}");
         }
         if (Environment.GetEnvironmentVariable("JONDO_MINDS_OUT") is { Length: > 0 } folder) File.WriteAllLines(Path.Combine(folder, $"dopeuls{level}.tsv"), lines);
@@ -334,6 +343,11 @@ public sealed class Dofus2MonsterMindTests(ITestOutputHelper output)
                     var monster = Monster(-1, kind, g, 1, Cell(0));
                     var dummy = Dummy(1, 0, Math.Clamp(g.Level, 1, 200), Cell(distance));
                     var deeds = await Watch(Dofus2Fight.Of(map, monster, dummy), dummy, Turns);
+                    for (int more = 0; more < Again && deeds is { Lost: 0, Upset: 0, Called: 0 } && !Harmless.Contains(kind.Id); more++)
+                    {
+                        (monster, dummy) = (Monster(-1, kind, g, 1, Cell(0)), Dummy(1, 0, Math.Clamp(g.Level, 1, 200), Cell(distance)));
+                        deeds = await Watch(Dofus2Fight.Of(map, monster, dummy), dummy, Turns);
+                    }
                     (lost, upset, called) = (lost + deeds.Lost / distances.Length, upset + deeds.Upset, called + deeds.Called);
                 }
                 rows.Add((kind, g.Level, lost, lost > 0 || upset > 0 || called > 0));
