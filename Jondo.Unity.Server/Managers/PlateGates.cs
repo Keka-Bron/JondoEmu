@@ -289,6 +289,7 @@ namespace Jondo.Unity.Server.Managers
         /// </summary>
         public static async Task SteppedAsync(long mapId, int cell)
         {
+            await RoomGates.SteppedAsync(mapId, cell);
             // Either floor can be the last one filled.
             foreach (var linked in Load().Values)
             {

@@ -22527,6 +22527,8 @@
     {"map": 106434562, "npc": 4819, "cell": 398, "orientation": 3, "why": "The exit room of dungeon 113: Foweman Mihopia: «Sapwisti ! Vous êtes piwe qu'une cwise de foie pouw les Waddicts !» (34956) and «Quitter la Fonderie des Waddicts.» (45185). INFERRED cell: open floor, in front of where the winners stand."},
     {"map": 106961920, "npc": 772, "cell": 216, "remove": true, "why": "Krunchie stands on 231, where the guide's picture of the exit shows him."},
     {"map": 72089600, "npc": 784, "cell": 247, "orientation": 3, "why": "The Dragon Pig's labyrinth (subarea 200): Fwed in the room of the slabs (3221). Cell read off the guide's picture (antre-du-dragon-cochon), laid over the client's drawing of the map; the client leaves it unwalkable."},
-    {"map": 72092676, "npc": 784, "cell": 277, "orientation": 3, "why": "The Dragon Pig's labyrinth (subarea 200): Fwed before the den's door, in the middle room [4,35] (3223). Cell read off the guide's picture (antre-du-dragon-cochon), laid over the client's drawing of the map; the client leaves it unwalkable."}
+    {"map": 72092676, "npc": 784, "cell": 277, "orientation": 3, "why": "The Dragon Pig's labyrinth (subarea 200): Fwed before the den's door, in the middle room [4,35] (3223). Cell read off the guide's picture (antre-du-dragon-cochon), laid over the client's drawing of the map; the client leaves it unwalkable."},
+    {"map": 34472452, "npc": 783, "cell": 259, "orientation": 3, "why": "The exit room of dungeon 53: Lorkos on beating the Minotot (3213). INFERRED cell: the one cell the client leaves unwalkable in the middle of the open floor, as in the exit rooms whose NPC the guides show."},
+    {"map": 203165698, "npc": 5318, "cell": 367, "orientation": 3, "why": "The exit room of dungeon 118: Servitude (38919, 50670). INFERRED cell: the one cell the client leaves unwalkable in the middle of the open floor."}
   ]
 }

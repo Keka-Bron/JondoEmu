@@ -288,6 +288,29 @@ public sealed class HeroesFollowTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task In_a_room_the_party_leaves_in_halves_he_goes_on_alone_and_those_left_there_still_count()
+    {
+        await Groups.SetFollowAsync(Master, false);
+        await GoTo(Room);
+        DungeonManager.Get(Dungeon)!.ApartRooms.UnionWith([Room, SecondRoom]);
+        Assert.Equal((Room, Room), (At(_near).Map, At(_far).Map));
+
+        await GoTo(SecondRoom);
+        Assert.Equal((SecondRoom, Room, Room), (Master.MapId, At(_near).Map, At(_far).Map));
+        Assert.Equal(new[] { _near, _far }.Order(), CompanionPresence.On(Room).Select(hero => hero.Character.Id).Order());
+
+        // Taken in hand where he was left, the one played before stays in the other room.
+        Assert.Equal("ok", await Groups.SwitchAsync(Master, _near));
+        Assert.Equal((Room, SecondRoom), (Master.MapId, At(_master).Map));
+        Assert.Contains(_master, CompanionPresence.On(SecondRoom).Select(hero => hero.Character.Id));
+
+        // Following, they all go on together as everywhere.
+        await Groups.SetFollowAsync(Master, true);
+        await GoTo(SecondRoom);
+        Assert.Equal((SecondRoom, SecondRoom), (At(_master).Map, At(_far).Map));
+    }
+
+    [Fact]
     public async Task A_dungeons_fight_that_moves_him_on_moves_those_beside_him()
     {
         await Groups.SetFollowAsync(Master, false);

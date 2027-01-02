@@ -37,6 +37,7 @@ namespace Jondo.Unity.Server.Managers
             Managers.SourceMemoryFlames.Forget();
             Managers.PlateGates.Forget();
             Managers.MazeDoors.Forget();
+            Managers.RoomGates.Forget();
             Managers.InteractiveTriggers.Forget();
             Managers.DimensionDungeons.Forget();
             Managers.ClosedBorders.Forget();

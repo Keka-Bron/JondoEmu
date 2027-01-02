@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Jondo.Unity.Server;
@@ -142,19 +143,25 @@ namespace Jondo.Unity.Tests.Combat
     /// map at all, so the client had nowhere to draw him.
     /// </remarks>
     [Collection("MapManager")]
-    public class ReturnFromFightCellTests
+    public sealed class ReturnFromFightCellTests : IDisposable
     {
         // The smithy's real walkable cells, from datos/map_walkable_cells.json: 34 of them, none
         // below 244. Reproduced as the two facts the bug turns on rather than all 34.
         private const long Smithy = 153355264;
 
+        private readonly Dictionary<long, IReadOnlySet<int>> _real = MapManager.WalkableCells;
+
         public ReturnFromFightCellTests()
         {
-            MapManager.WalkableCells = new Dictionary<long, IReadOnlySet<int>>
+            // The other maps stay, for the tests that run meanwhile, and this one is given back. With the smithy alone,
+            // and left so, no dungeon had a room: whoever asked next for Elmer's expeditions found none.
+            MapManager.WalkableCells = new Dictionary<long, IReadOnlySet<int>>(_real)
             {
                 [Smithy] = new HashSet<int> { 244, 258, 259, 273, 287, 299, 300, 314, 328, 414 },
             };
         }
+
+        public void Dispose() => MapManager.WalkableCells = _real;
 
         [Fact]
         public void The_smithy_has_no_cell_189()

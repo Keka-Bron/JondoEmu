@@ -508,6 +508,7 @@ namespace Jondo.Unity.Server.Handlers
         {
             var dungeon = DungeonManager.OfRoom(room);
             if (dungeon == null) return 0;
+            if (won) RoomGates.Won(room, characterId);
 
             // A boss room chosen in another dungeon's transition room belongs to that run: a win ends
             // it, a defeat keeps the choice to make again and sends the party back to its door.

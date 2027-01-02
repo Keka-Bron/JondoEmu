@@ -49,6 +49,12 @@ The trigger element may itself be a target for its lever animation. Existing pla
 are gates of this same system, moved by whoever crosses them: a room has one pair of opposite doors open at a time, and
 whoever comes in by a pair shuts it and opens the other. Its passages are made from the grid. The Dragon Pig's is there.
 
+`content/maps/room_gates.json` (`RoomGates`) writes the gates a dungeon's party opens, before doors that are used: with
+`slabs`, while somebody stands on each of them (a player, simulated or not, or a hero, also one left there) and
+`shutsAfter` seconds more; without, from a win in the room until none of the winners is in it. The Great Ougaa's Temple
+has both. Its rooms are `apart` in `content/world/dungeons.json`: heroes who stay where they are do not pass its doors
+with their master.
+
 ---
 
 ## 1. What an interactive element is

@@ -14,6 +14,7 @@
     "on (DungeonManager.Dungeon.EmptyRooms). «alone»: room -> the monsters fought there, all of them",
     "and nobody else (DungeonManager.Dungeon.AloneRooms). «lingering»: the rooms not to stay in, the",
     "curse that warns whoever comes in and the curses earned by the seconds spent there (LingeringRooms).",
+    "«apart»: the rooms a party goes on from in halves, each by its own door: whoever's heroes stay leaves them there.",
     "«doorMap»: the map where its keeper takes the keys, when it is not the entrance: the Dragon Pig's den, whose labyrinth is between the two.",
     "",
     "«_overrides»: sparse patches of catalogue entries, field by field (DungeonOverrideContent). 46,",
@@ -1052,6 +1053,34 @@
       ]
     },
     "why": "The Snowfoux Den as the game has it: its four fight rooms (First to Fourth Room), whose last leads to the transition room where Givrihaltès (1385) offers the two boss fights (dungeons 9007 and 9008, dungeon_exits.json). Dofus pour les noobs, «Tanière Givrefoux»: «Une fois que vous avez terminé la salle 4, vous arrivez dans une salle de transition où vous pouvez choisir entre affronter Tengu Givrefoux seul ou Tengu et Fuji Givrefoux ensemble». The catalogue chained eleven rooms, the Path and the Exit to the Petrified Forest first, and the boss fight always brought Tengu, Fuji, Yomi and Kami together. The rooms are the den's Maho, Soryo, Yokai, Yomi and Kami Snowfoux. The guardian keeps the door at the entrance (key 11178 or the keyring). INFERRED: the Throne Room (59516928) as the transition room, the old boss room the two new Snowfoux Den maps replaced."
+  },
+  "22": {
+    "name": "Templo del Gran Ugah",
+    "minLevel": 170,
+    "optimalLevel": 180,
+    "difficulty": 3,
+    "entrance": 181146624,
+    "exit": 181146624,
+    "rooms": [182327297, 182326273, 182325249, 182324225, 182323201, 182322177, 182323203, 182322179, 182190081, 182191105, 182192129],
+    "bosses": [1159],
+    "keyring": 1,
+    "required": [
+      [9247, 1]
+    ],
+    "achievements": [55, 542, 756, 6224, 757, 6011],
+    "lobby": 1,
+    "autoGroup": 1,
+    "empty": [182324225],
+    "next": {
+      "182325249": 182325249,
+      "182323201": 182322177,
+      "182322177": 182190081,
+      "182323203": 182322179,
+      "182322179": 182190081
+    },
+    "apart": [182325249, 182324225, 182323201, 182322177, 182323203, 182322179],
+    "door": 1,
+    "why": "The Great Ougaa's Temple goes on in two halves (Dofus pour les noobs, «Temple du Grand Ougah»): the winners of the Third Room stay in it and take its two doors, two at least by each; the Fourth Room has no fight but the slabs that open the other bank's gate (maps/room_gates.json); behind the gates two lots of two rooms are fought at the same time, the Fifth and Sixth and the Fifth II and Sixth II, and both halves meet in the Seventh. So four characters at least. The catalogue had the eleven rooms in a row. The catalogue fields are the catalogue's."
   },
   "21": {
     "name": "Mazmorra de los Herreros",

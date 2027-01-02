@@ -151,6 +151,7 @@ internal sealed partial class CharacterWorld : ICharacterWorld, ICompanionWorld,
 
     public GroupPlace PlaceOf(long mapId)
         => Merkasako.IsHavenBag(mapId) || Houses.IsInterior(mapId) ? GroupPlace.Private
+            : DungeonManager.IsApart(mapId) ? GroupPlace.Open
             : DungeonManager.IsRoom(mapId) || Expeditions.IsExpeditionRoom(mapId) || AnomalyPlaces.ByRoom(mapId) != null
                 || Dreams.IsDreamMap(mapId) || GuildRaidManager.IsRaidMap(mapId) ? GroupPlace.Together
             : GroupPlace.Open;

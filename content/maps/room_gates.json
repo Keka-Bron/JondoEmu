@@ -1,0 +1,18 @@
+{
+  "_comment": [
+    "The gates of a dungeon's room that the party itself opens (RoomGates). They stand before doors whose passages are in",
+    "interactives/teleports.json; a door is used only while its gate is open.",
+    "",
+    "  element     the gate, drawn shut (0) or open (1)",
+    "  door        the cell of the door it shuts",
+    "  slabs       the cells to be held, each by somebody: a player, simulated or not, or a hero. Without them, whoever",
+    "              wins the room opens the gate, until none of the winners is there any more",
+    "  shutsAfter  the seconds it still stands open once nobody keeps it so"
+  ],
+  "gates": [
+    {"map": 182325249, "element": 510857, "door": 191, "shutsAfter": 5, "why": "Temple of the Great Ougaa (22), the Third Room: the client's world graph lets through the door 510950 with MI=510857,1. «Une fois arrivé dans la salle 3 vous devez diviser votre team en 2», at least two characters by each door (Dofus pour les noobs). INFERRED: that the win opens it."},
+    {"map": 182325249, "element": 510861, "door": 307, "shutsAfter": 5, "why": "The other door of the Third Room, 510951, with MI=510861,1."},
+    {"map": 182324225, "element": 510854, "door": 121, "slabs": [413, 440], "shutsAfter": 60, "why": "Temple of the Great Ougaa (22), the Fourth Room: the client's world graph lets through the door 510948 with MI=510854,1. «Il y a deux dalles de part et d'autre et il suffit de placer un personnage sur chacune des 4 dalles pour ouvrir les 2 grilles», each side the other's (Dofus pour les noobs). The client's map draws one and the same slab (gfx 13530) four times: 241 and 268 on the upper bank, 413 and 440 on the lower. INFERRED: the sixty seconds."},
+    {"map": 182324225, "element": 510851, "door": 237, "slabs": [241, 268], "shutsAfter": 60, "why": "The gate of the lower bank, before the door 510949, with MI=510851,1: held open from the upper bank's slabs."}
+  ]
+}

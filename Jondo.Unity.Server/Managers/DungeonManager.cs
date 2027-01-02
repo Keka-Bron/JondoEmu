@@ -119,6 +119,12 @@ namespace Jondo.Unity.Server.Managers
             public long DoorMapId { get; set; }
 
             /// <summary>
+            /// The rooms a party goes through in halves («apart»), each by a door of its own: the Great Ougaa's from the
+            /// Third to the Sixth. Whoever's heroes stay where they are leaves them there as he would outside.
+            /// </summary>
+            public HashSet<long> ApartRooms { get; } = new();
+
+            /// <summary>
             /// What has to be in the bag to get in: item id and how many. 126 of the 187 ask for
             /// something.
             /// </summary>
@@ -1177,6 +1183,12 @@ namespace Jondo.Unity.Server.Managers
                         }
                     }
 
+                    if (authored && entry.Value.TryGetProperty("apart", out var apart) && apart.ValueKind == JsonValueKind.Array)
+                    {
+                        foreach (var room in apart.EnumerateArray())
+                            if (room.TryGetInt64(out long map)) dungeon.ApartRooms.Add(map);
+                    }
+
                     if (authored && entry.Value.TryGetProperty("next", out var nextRooms) && nextRooms.ValueKind == JsonValueKind.Object)
                     {
                         foreach (var room in nextRooms.EnumerateObject())
@@ -1366,6 +1378,9 @@ namespace Jondo.Unity.Server.Managers
         }
 
         public static bool IsRoom(long mapId) => _byRoom.ContainsKey(mapId);
+
+        /// <summary>Whether a party may go on from that room in halves (<see cref="Dungeon.ApartRooms"/>).</summary>
+        public static bool IsApart(long mapId) => OfRoom(mapId)?.ApartRooms.Contains(mapId) == true;
 
         /// <summary>
         /// The dungeon whose entrance is a lobby inside it: a map of the same subarea as its rooms,

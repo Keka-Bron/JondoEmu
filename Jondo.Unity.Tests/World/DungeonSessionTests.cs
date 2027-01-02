@@ -17,7 +17,8 @@ public sealed class DungeonSessionTests
     {
         if (!DungeonManager.IsLoaded) DungeonManager.Initialize();
         _dungeon = DungeonManager.Get(8)!;
-        if (MapManager.GetMapInfo(_dungeon.FirstRoom) == null) MapManager.Initialize();
+        // Always: the maps are read once, and this puts back whatever a test before this one left in their place.
+        MapManager.Initialize();
     }
 
     [Fact]

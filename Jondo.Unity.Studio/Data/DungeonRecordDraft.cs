@@ -20,9 +20,9 @@ namespace Jondo.Unity.Studio.Data
         };
         private static readonly string[] Authored =
         {
-            "door", "bossAlone", "empty", "next", "hub", "alone", "lingering", "colours", "why",
+            "door", "bossAlone", "empty", "next", "hub", "alone", "lingering", "colours", "apart", "why",
         };
-        private static readonly HashSet<string> Lists = new(StringComparer.Ordinal) { "rooms", "bosses", "empty" };
+        private static readonly HashSet<string> Lists = new(StringComparer.Ordinal) { "rooms", "bosses", "empty", "apart" };
         private static readonly HashSet<string> Strings = new(StringComparer.Ordinal) { "name", "why" };
         private static readonly HashSet<string> Objects = new(StringComparer.Ordinal)
             { "required", "quarry", "roster", "next", "hub", "alone", "lingering", "colours" };

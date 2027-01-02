@@ -37,7 +37,7 @@ internal static class DungeonCompany
             using var leaving = await companion.TryEnterTurnAsync(TimeSpan.FromSeconds(5));
             return leaving != null && Together(companion, leader) && await DungeonHandler.LeaveAsync(companion);
         }
-        if (companion.MapId == room) return false;
+        if (companion.MapId == room) return await TakeSlabAsync(companion, leader);
 
         if (companion.State.CharacterLevel < dungeon.MinLevel
             || ZaapTravelHandler.ClosedToLevel(DatabaseManager.SubAreaOfMap(dungeon.EntranceMapId), companion.State.CharacterLevel))
@@ -57,6 +57,23 @@ internal static class DungeonCompany
         if (GuildRaidManager.ClosedFloorNotice(companion.CharacterId, room, companion.State.Language) != null) return true;
         if (await TeleportHandler.ToMapAsync(companion, room, leader.State.CellId) < 0) return true;
         DungeonProgress.SetRoom(companion.CharacterId, dungeon, room);
+        return true;
+    }
+
+    /// <summary>
+    /// In a room whose gates want somebody on each slab (<see cref="RoomGates"/>) it takes one, on whichever side: put
+    /// there as it is put in the room. False where there is none for it, and it stands beside the leader.
+    /// </summary>
+    private static async Task<bool> TakeSlabAsync(GameSession companion, GameSession leader)
+    {
+        long room = companion.MapId;
+        int slab = RoomGates.SlabFor(room, companion.CharacterId);
+        if (slab < 0) return false;
+        if (slab == companion.State.CellId) return true;
+        using (var turn = await companion.TryEnterTurnAsync(TimeSpan.FromSeconds(5)))
+            if (turn == null || !companion.IsInWorld || companion.State.IsInFight || companion.MapId != room || leader.MapId != room
+                || !Together(companion, leader) || await TeleportHandler.ToMapAsync(companion, room, slab) < 0) return true;
+        await PlateGates.SteppedAsync(room, companion.State.CellId);
         return true;
     }
 

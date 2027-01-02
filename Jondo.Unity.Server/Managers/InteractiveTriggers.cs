@@ -103,7 +103,7 @@ internal static class InteractiveTriggers
                 var written = InteractiveTriggerContent.Parse(File.Exists(path) ? File.ReadAllText(path) : """{"triggers":[]}""",
                     File.Exists(gatesPath) ? File.ReadAllText(gatesPath) : """{"gates":[]}""");
                 var doors = MazeDoors.Doors();
-                var engine = new Engine(written with { Targets = written.Targets.Concat(doors.Select(d => d.Target)).ToArray() },
+                var engine = new Engine(written with { Targets = written.Targets.Concat(doors.Select(d => d.Target)).Concat(RoomGates.Targets()).ToArray() },
                     doors.Where(d => d.OpenFirst).Select(d => d.Target));
                 ValidatePlateConflicts(engine.Definitions, PlateGates.On);
                 return _engine = engine;

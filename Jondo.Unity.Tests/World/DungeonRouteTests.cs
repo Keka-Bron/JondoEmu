@@ -141,11 +141,9 @@ namespace Jondo.Unity.Tests.World
         {
             [31] = "the Kralove's lair: the client has no room after his, and no source names anybody",
             [49] = "the Royal Rainbow Blop: his room is the last of the enclave, whose entrance the win leads to",
-            [53] = "the Minotot: the client has an exit room (34472452) and nobody's words for it",
             [76] = "King Nidas stays in his own room, a map of the dungeon, which the map panel leaves",
             [108] = "Bethel's tower: a livid heart to click and a door (DungeonExitRooms.DoorsOf)",
             [109] = "Solar's tower: a livid heart to click and a door (DungeonExitRooms.DoorsOf)",
-            [118] = "the Shackles of Tyranny: the client has an exit room (203165698) and no template has words for leaving it",
             [163] = "the Bzupervisor's Checkpoint: the client has no room after his, and Big Bzzulky keeps the door outside",
             [9009] = "the Jellith Dimension's exit room has its magic door, drawn as a zaap (472856), and cells that lead out",
             [9010] = "the same", [9011] = "the same", [9012] = "the same", [9013] = "the same",
