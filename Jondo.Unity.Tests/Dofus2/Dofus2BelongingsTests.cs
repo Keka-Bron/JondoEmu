@@ -221,7 +221,7 @@ public sealed class Dofus2BelongingsTests
         await one.Ask(new ShortcutBarAddRequestMessage { BarType = 0, Shortcut = new ShortcutObjectItem { Slot = 3, ItemUID = (int)bread.Uid, ItemGID = NutBread } });
         await one.Ask(new ShortcutBarAddRequestMessage { BarType = 0, Shortcut = new ShortcutSmiley { Slot = 4, SmileyId = 1 } });
         await one.Ask(new ShortcutBarAddRequestMessage { BarType = 0, Shortcut = new ShortcutEmote { Slot = 5, EmoteId = 1 } });
-        var told = await one.Ask(new ShortcutBarAddRequestMessage { BarType = 0, Shortcut = new ShortcutObjectItem { Slot = 6, ItemUID = 1, ItemGID = NutBread } });
+        var told = await one.Ask(new ShortcutBarAddRequestMessage { BarType = 0, Shortcut = new ShortcutObjectItem { Slot = 6, ItemUID = (int)bread.Uid + 1, ItemGID = NutBread } });
         Assert.IsType<ShortcutBarAddErrorMessage>(Assert.Single(told));
         told = await one.Ask(new ShortcutBarAddRequestMessage { BarType = 1, Shortcut = new ShortcutSpell { Slot = 6, SpellId = 1 } });
         Assert.IsType<ShortcutBarAddErrorMessage>(Assert.Single(told));
