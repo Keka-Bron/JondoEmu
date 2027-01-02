@@ -26,6 +26,9 @@ public static class Loot
     internal static Monster As(Monster kind, IReadOnlyList<Guest>? guests) => guests?.FirstOrDefault(guest => guest.Kind == kind.Id) is { Barred.Count: > 0 } guest
         ? kind with { Drops = [.. kind.Drops.Where(drop => !guest.Barred.Contains(drop.Item))] } : kind;
 
+    /// <summary>What a kind leaves with the steles of its dungeon as they are.</summary>
+    internal static Monster As(Monster kind, AwakeSteles? steles) => steles?.Of(kind) ?? kind;
+
     /// <summary>Each thing by its own luck, better by a hundredth for each point of prospecting.</summary>
     /// <param name="gain">What the place makes of the luck, in hundredths.</param>
     /// <param name="shared">How the tries that are for all of a side are shared; without it all are for this one.</param>

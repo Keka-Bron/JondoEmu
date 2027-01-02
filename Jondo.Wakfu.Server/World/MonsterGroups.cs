@@ -110,6 +110,9 @@ public sealed class MonsterGroups : IAsyncDisposable
 
     /// <summary>Told of a group that is gone for good, and of a copy of a world that is.</summary>
     public Func<MonsterGroup, Task> Beaten { get; set; } = _ => Task.CompletedTask;
+
+    /// <summary>A fight with a group has been lost, and it stays where it was.</summary>
+    public Func<MonsterGroup, Task> Lost { get; set; } = _ => Task.CompletedTask;
     public Action<long, long> Dropped { get; set; } = (_, _) => { };
 
     /// <summary>The group of a monster somebody wants to attack; null when it is no monster of ours or it is taken.</summary>
@@ -239,6 +242,7 @@ public sealed class MonsterGroups : IAsyncDisposable
         }
 
         await Population.TellAsync(news);
+        await Lost(group);
     }
 
     /// <summary>The group of the boss of a copy of a dungeon; null once it has been beaten.</summary>

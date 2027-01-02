@@ -149,7 +149,7 @@ public sealed class DungeonPlan
         return null;
     }
 
-    /// <summary>The cells of a room where those who come by a gate stand, the nearest to it first, each on its own.</summary>
+    /// <summary>The cells of a room where those who come by a gate stand, each on its own: those of its open ground first, from the nearest to the gate on.</summary>
     public IEnumerable<Place> Beyond(DungeonGate gate, DungeonRoom room)
     {
         HashSet<(int X, int Y)> shut = [.. gate.Cells];
@@ -161,15 +161,18 @@ public sealed class DungeonPlan
             first = [first.MinBy(cell => Math.Abs(cell.X - x) + Math.Abs(cell.Y - y))];
         }
 
+        ILookup<(int, int), Place> floor = room.Cells.Keys.ToLookup(cell => (cell.X, cell.Y));
+        List<Place> all = [.. first];
         HashSet<Place> seen = [.. first];
-        for (Queue<Place> next = new(first); next.TryDequeue(out Place at);)
-        {
-            yield return at;
+        for (int at = 0; at < all.Count; at++)
             foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
-                foreach (Place beside in room.Cells.Keys.Where(cell => cell.X == at.X + dx && cell.Y == at.Y + dy && Math.Abs(cell.Altitude - at.Altitude) <= Climb))
+                foreach (Place beside in floor[(all[at].X + dx, all[at].Y + dy)].Where(cell => Math.Abs(cell.Altitude - all[at].Altitude) <= Climb))
                     if (seen.Add(beside))
-                        next.Enqueue(beside);
-        }
+                        all.Add(beside);
+
+        // On open ground, with floor all around: in a passage behind a door the client draws its walls over whoever stands there.
+        bool IsOpen(Place cell) => Enumerable.Range(0, 9).All(way => floor[(cell.X + way / 3 - 1, cell.Y + way % 3 - 1)].Any(other => Math.Abs(other.Altitude - cell.Altitude) <= Climb) && !shut.Contains((cell.X + way / 3 - 1, cell.Y + way % 3 - 1)));
+        return all.OrderBy(cell => IsOpen(cell) ? 0 : 1);
     }
 
     /// <summary>The gaps that nothing of the client's map closes, by world: ours, for the few dungeons where one could walk around a door.</summary>
@@ -184,13 +187,14 @@ public sealed class DungeonPlan
 
     /// <param name="landings">Where those who come from outside land.</param>
     /// <param name="exitsOf">Where a teleporter leads.</param>
+    /// <param name="locks">What else shuts a way, besides its doors: what one opens them with, where that stands in the gap.</param>
     internal static DungeonPlan Of(Dungeon dungeon, WorldMaps maps, IReadOnlyCollection<WorldElement> elements, Func<WorldElement, IReadOnlyList<TeleporterExit>> exitsOf,
-        IReadOnlyList<Place> landings, IReadOnlyList<(int X, int Y)> gaps)
+        IReadOnlyList<Place> landings, IReadOnlyList<(int X, int Y)> gaps, IReadOnlyList<long>? locks = null)
     {
         DungeonPlan Make(bool hidden)
         {
             var plan = new DungeonPlan { Dungeon = dungeon };
-            new Builder(plan, maps, elements, exitsOf, gaps, hidden).Make(landings);
+            new Builder(plan, maps, elements, exitsOf, gaps, locks ?? [], hidden).Make(landings);
             return plan;
         }
 
@@ -199,7 +203,7 @@ public sealed class DungeonPlan
         return plan.Rooms.Any(room => room.Groups > 1) && Make(hidden: true) is var other && other.Rooms.Count > 0 && other.Rooms.All(room => room.Groups <= 1) ? other : plan;
     }
 
-    private sealed class Builder(DungeonPlan plan, WorldMaps maps, IReadOnlyCollection<WorldElement> elements, Func<WorldElement, IReadOnlyList<TeleporterExit>> exitsOf, IReadOnlyList<(int X, int Y)> gaps, bool hidden)
+    private sealed class Builder(DungeonPlan plan, WorldMaps maps, IReadOnlyCollection<WorldElement> elements, Func<WorldElement, IReadOnlyList<TeleporterExit>> exitsOf, IReadOnlyList<(int X, int Y)> gaps, IReadOnlyList<long> locks, bool hidden)
     {
         private readonly long _world = plan.Dungeon.World;
         private readonly Dictionary<(int, int), List<short>> _floor = [];
@@ -239,7 +243,7 @@ public sealed class DungeonPlan
         private void Barriers()
         {
             List<WorldElement> left = [.. elements.Where(element => element is { Blocks: true, Kind: ElementKind.Door or ElementKind.Trigger or ElementKind.StopTrigger or ElementKind.ZoneTrigger }
-                || hidden && element is { Kind: ElementKind.Door, State: not 0 })];
+                || hidden && element is { Kind: ElementKind.Door, State: not 0 } || locks.Contains(element.Id))];
             while (left.Count > 0)
             {
                 List<WorldElement> one = [left[0]];

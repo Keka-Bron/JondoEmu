@@ -15,14 +15,34 @@
   "bosses": [
     { "world": 1418, "boss": 5650 }
   ],
-  // Doors inside a dungeon that only open for a thing they keep, which the client's table of what the "element" does names: that of the Mineral Tower of level 36, for an
-  // Imperfect Feca Incantation. "shown" and "opened" are the moments of its scene that draw it shut and that take that away.
+  // Doors inside a dungeon that only open for a thing they keep: a Feca Incantation, a key or a potion, which the client's table of what the "locks" do names, and which a Handyman
+  // makes of what other bosses leave. KeyedDoorsTests sees that each of them can really be had. "doors" is what shuts the way, the lock too where it stands in it; "shown" is the moment
+  // of the scene that draws it shut, "opened" the one for when it opens, and "entered" the one for who comes when it is open already. "after" is the state of the lock once it is open:
+  // 0 is how the client draws those doors open; that the two pedestals go on to their state 2 is ours.
+  // The Trool Academy and the Miss Ugly Tower ask for one too, but it is for their boss to come, not for a door: that is not done.
   "keyed": [
-    { "world": 1159, "element": 33366, "doors": [33367, 33368], "scene": 2441, "shown": 21140, "opened": 21822 }
+    { "world": 360, "locks": [33383, 33384], "doors": [33383, 33384, 33385, 33386, 33387, 33388, 33389], "scene": 1432, "shown": 11986, "opened": 22007 },
+    { "world": 365, "locks": [33390], "doors": [33390], "scene": 1407, "shown": 10873, "shownTells": ["0", "0"], "opened": 22008 },
+    { "world": 545, "locks": [33395], "doors": [33391, 33392, 33393, 33394, 33395], "scene": 1569, "shown": 12250, "opened": 22013, "openedTells": ["boss"] },
+    { "world": 704, "locks": [33340], "doors": [33319, 33320, 33321], "scene": 1641, "shown": 13162, "opened": 21756, "openedTells": ["lock"], "after": 2 },
+    { "world": 795, "locks": [33343], "doors": [33343], "scene": 2205, "entered": 21768, "opened": 21769, "after": 0 },
+    { "world": 816, "locks": [33342], "doors": [33342], "scene": 2206, "entered": 21778, "opened": 21779, "after": 0 },
+    { "world": 1092, "locks": [33398, 33399], "doors": [33398, 33399], "scene": 2192, "shown": 17896, "opened": 22015 },
+    { "world": 1129, "locks": [33339], "doors": [33339], "scene": 2499, "entered": 21759, "opened": 21760, "after": 0 },
+    { "world": 1159, "locks": [33366], "doors": [33366, 33367, 33368], "scene": 2441, "shown": 21140, "opened": 21822 },
+    { "world": 1204, "locks": [33371], "doors": [33369, 33370, 33371], "scene": 2442, "shown": 21183, "opened": 21823 },
+    { "world": 1256, "locks": [33362], "doors": [33363, 33364, 33365], "scene": 2378, "entered": 20401, "opened": 21809 },
+    { "world": 1294, "locks": [33372], "doors": [33372, 33373, 33374], "scene": 2443, "shown": 21195, "shownTells": ["boss"], "opened": 21824 },
+    { "world": 1399, "locks": [34824], "doors": [34824], "scene": 2550, "entered": 22549, "opened": 22550, "after": 0 },
+    { "world": 1403, "locks": [34842], "doors": [34835, 34836, 34837, 34838, 34840], "scene": 2567, "shown": 22741, "opened": 22747, "after": 2 },
+    { "world": 1453, "locks": [35328], "doors": [35328], "scene": 2689, "entered": 23763, "opened": 23764, "after": 0 },
+    { "world": 1457, "locks": [35293], "doors": [35294, 35295, 35296], "scene": 2691, "entered": 23796, "opened": 23804 }
   ],
   // Where a boss waits, when the far end of its room is not it. Rushu: in the scene of the client that brings him in (2479, 21697) he leaps down from the
   // ledge of his throne to this cell, and the fight is there; the far end of his room is that ledge, where nobody sees him.
+  // The Dragon Pig: when his door opens, the scene (1569, 22013) has him walk to this cell, and its client leaves him there.
   "stands": [
+    { "world": 545, "x": -1, "y": -45 },
     { "world": 1332, "x": -49, "y": 7 },
     { "world": 1435, "x": -2, "y": -19 }
   ],

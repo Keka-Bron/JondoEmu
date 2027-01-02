@@ -104,6 +104,7 @@ internal sealed partial class StoryPlayer
                 continue;
             }
 
+            await UnlockAsync();
             // In those that go room by room one gets to whoever is asked for after the others.
             if (Dungeons.StoryMaps.Contains(area.World) && kinds is not null)
                 foreach (MonsterGroup before in monsters.With(Here).Where(group => group.Area is { Passing: false } own && own.Room < area.Room).OrderBy(group => group.Area.Room).ToList())
@@ -127,6 +128,17 @@ internal sealed partial class StoryPlayer
         }
 
         return false;
+    }
+
+    /// <summary>Opens the door of the dungeon it is in, with the thing that it asks for, when it has one.</summary>
+    private async Task UnlockAsync()
+    {
+        if (_server.Server.Keyed.Asks(_me) is null)
+            return;
+        WorldElement element = _server.Server.Parts.Scenery.Elements!.Of(Here.World)[KeyedDoor.Load(new WakfuSettings().ContentFolder)[Here.World].Locks[0]];
+        ActivableAction opens = Activable.All(MapTests.Client!)[int.Parse(element.Parameter)].Actions[0];
+        await _server.Server.Items.GiveAsync(_me, opens.Item, opens.Quantity);
+        await _server.Server.Keyed.UseAsync(_me, element, opens.Id);
     }
 
     /// <summary>Uses the stone of intervention of the dungeon it is in, with its key, in the competitive mode.</summary>

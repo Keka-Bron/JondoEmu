@@ -273,6 +273,11 @@ internal static class Texts
         "Le passage reste fermé tant que les monstres de cette salle ne sont pas vaincus.", "A passagem fica fechada até que os monstros desta sala sejam vencidos.",
         "Проход закрыт, пока не побеждены монстры этого зала.");
 
+    /// <summary>A door that only opens for a thing, by the name that the client has for it.</summary>
+    public static string DoorAsks(string language, string item) => string.Format(In(language,
+        "This door is shut. What opens it: {0}.", "Esta puerta está cerrada. Lo que la abre: {0}.", "Cette porte est fermée. Ce qui l'ouvre : {0}.",
+        "Esta porta está fechada. O que a abre: {0}.", "Эта дверь закрыта. Её открывает: {0}."), item);
+
     public static string NoGroundToFight(string language) => In(language,
         "There is no open ground between the two of you to fight on. Come nearer, or try from another side.",
         "No hay terreno despejado entre los dos para combatir. Acércate más o prueba desde otro lado.",

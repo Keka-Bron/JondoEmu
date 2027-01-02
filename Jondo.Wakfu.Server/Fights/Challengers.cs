@@ -81,7 +81,8 @@ public sealed class Challengers(
     public IReadOnlyList<Challenger> Of(MonsterGroup group, DungeonRun? run = null) =>
     [
         .. group.Monsters.Select(Of).Select(each => Raised(each, group.Guests)).Select(each => group.Health > 0 ? each with { Health = group.Health } : each)
-            .Select(each => group.Rules.Count == 0 || each.Breed != group.Area.Boss ? each : each with { Passives = [.. group.Rules.Select(rule => spells.Being(rule.State, rule.Level)), .. each.Passives] }).Select(each => run is null ? each : each with
+            .Select(each => group.Rules.Count == 0 || each.Breed != group.Area.Boss ? each : each with { Passives = [.. group.Rules.Select(rule => spells.Being(rule.State, rule.Level)), .. each.Passives] })
+            .Select(each => group.Steles is not { Awake: > 0 } steles || each.Breed != group.Area.Boss ? each : each with { Passives = [.. each.Passives, .. steles.States.Select(state => spells.Being(state, 1))] }).Select(each => run is null ? each : each with
         {
             Passives =
             [

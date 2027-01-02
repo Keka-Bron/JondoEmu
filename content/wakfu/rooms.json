@@ -1569,7 +1569,7 @@
       "laid": [[1282, 22, -3], [1282, 22, 3], [1282, 29, -2], [1282, 29, 4]], "drawn": [5279, 5280, 5281],
       "cellsWhy": "The Mineral Tower of level 36 in the tactical view, and two pictures of other fights, by a player; its two raised blocks fix it on the client's map. Agony is on another cell in each. The two x at the lower edge are floor in the picture and not in the client's map" },
     { "world": 1372, "room": 1,
-      "corner": [-9, -22], "exact": false, "ground": [
+      "corner": [-10, -25], "ground": [
         "..........oo....",
         ".........o--o...",
         "...ooooxxo--o...",
@@ -1589,7 +1589,7 @@
         ".....-oo----o...",
         "........oooo...."
       ],
-      "cellsFrom": "wiki", "cellsWhy": "Deathburn Dungeon, tactical picture of room 1: https://wakfu.wiki.gg/wiki/Deathburn_Dungeon as seen on 2027-01-01; the floor of the hall is the same all over, so the whole may be a few cells off" },
+      "cellsFrom": "wiki", "cellsWhy": "Deathburn Dungeon, tactical picture of room 1: https://wakfu.wiki.gg/wiki/Deathburn_Dungeon as seen on 2027-01-01; where it is goes by a picture of a player, by the dead hand and the pillar on its lower edge in the map of the client" },
     { "world": 1372, "room": 2,
       "corner": [8, -59], "ground": [
         ".oooooooooooo.",
@@ -1610,7 +1610,7 @@
       ],
       "cellsFrom": "wiki", "cellsWhy": "Deathburn Dungeon, tactical picture of room 2: https://wakfu.wiki.gg/wiki/Deathburn_Dungeon as seen on 2027-01-01" },
     { "world": 1372, "room": 3,
-      "corner": [22, -31], "exact": false, "ground": [
+      "corner": [22, -31], "ground": [
         "........ooo........",
         ".......o---o.......",
         "......o-----o......",
@@ -1631,7 +1631,7 @@
         ".......o---o.......",
         "........ooo........"
       ],
-      "cellsFrom": "wiki", "cellsWhy": "Deathburn Dungeon, tactical picture of room 3: https://wakfu.wiki.gg/wiki/Deathburn_Dungeon as seen on 2027-01-01; the boss takes nine cells, all of them red: B is the one in their middle; the floor of the hall is the same all over, so the whole may be a few cells off" },
+      "cellsFrom": "wiki", "cellsWhy": "Deathburn Dungeon, tactical picture of room 3: https://wakfu.wiki.gg/wiki/Deathburn_Dungeon as seen on 2027-01-01; the boss takes nine cells, all of them red: B is the one in their middle; where it is goes by a picture of a player, by the two standing stones in the map of the client" },
     { "world": 1493, "room": 1,
       "corner": [-35, -29], "ground": [
         "...oooooooo.....",

@@ -144,6 +144,12 @@ public sealed partial class FightHandler(
     /// <summary>A fight against a group begins.</summary>
     public Func<MonsterGroup, Task> Begun { get; set; } = _ => Task.CompletedTask;
 
+    /// <summary>Why the way to a group is shut, where it is not for the monsters of the room.</summary>
+    public Func<WakfuConnection, string?> WhyShut { get; set; } = _ => null;
+
+    /// <summary>What the steles woken with Powder make of the fight with a group, as they are when it begins.</summary>
+    internal Func<MonsterGroup, AwakeSteles?> StelesOf { get; set; } = _ => null;
+
     public Func<WakfuConnection, MonsterGroup, bool> MayHunt { get; set; } = (_, _) => true;
 
     /// <summary>Somebody has gone against monsters that live there.</summary>
@@ -415,7 +421,7 @@ public sealed partial class FightHandler(
         if (!MayHunt(client, group))
         {
             if (group.Area.Dungeon > 0)                  // the client has no words for it, and a click that does nothing tells nobody why
-                await StaffCommands.SayAsync(client, Texts.RoomNotDone(client.Language));
+                await StaffCommands.SayAsync(client, WhyShut(client) ?? Texts.RoomNotDone(client.Language));
             return;
         }
 
@@ -533,6 +539,7 @@ public sealed partial class FightHandler(
             // The group has its own unique id, distinct from each monster's.
             friends.Add(challengers.Of(new WorldMonster(group.Id, friend, friend.MinLevel, character.Place)) with { FromWave = true });
         }
+        group.Steles = StelesOf(group);
         await BeginAsync(new Fight(
             Interlocked.Increment(ref _lastId), arena, [challengers.Sent(challengers.Of(character, client, client.Builds), group.Ordeal) is var me ? me with { Place = At(me.Place, 0) } : me, .. group.Ordeal.Lends is { Count: > 0 } ? friends.Select(each => each.Kind == ActorKind.Player ? challengers.Sent(each, group.Ordeal) : each) : friends],
             [.. challengers.Of(group, run).OrderByDescending(monster => monster.Id == target).Select((monster, which) => challengers.With(monster, group.Ordeal.States ?? []) with { Place = At(monster.Place, which + 1) })],
@@ -836,7 +843,7 @@ public sealed partial class FightHandler(
         // Ours: the client has what each rift gives of its region, and not when. Each player that has beaten a wave draws once, as it ends.
         IEnumerable<(int Item, int Quantity)> ofTheRift = fight is { RiftBattle: { } rift, WavesBeaten: > 0 } && winner.Who.IsPlayer && LootLists.GetValueOrDefault(rift.Materials) is { } materials
             ? materials.Draw(Random.Shared) : [];
-        foreach (var (item, rolled) in Loot.Of(beaten.Select(monster => Loot.As(MimicLoot?.Of(monster.Kind, monster.Level, run) ?? monster.Kind, fight.Against?.Guests)), winner.Stat(FighterStat.Prospecting) + fight.Met.Prospecting + (stele?.Bonus ?? 0), Random.Shared,
+        foreach (var (item, rolled) in Loot.Of(beaten.Select(monster => Loot.As(Loot.As(MimicLoot?.Of(monster.Kind, monster.Level, run) ?? monster.Kind, fight.Against?.Guests), fight.Against?.Steles)), winner.Stat(FighterStat.Prospecting) + fight.Met.Prospecting + (stele?.Bonus ?? 0), Random.Shared,
                      FightRewards.LootRate(winner, run, fight.RewardPercent) * better / 100, run, boss, fight.NextWave is not null, shared, fight.Score, item => quests.MayFall(client, owner, item)).Concat(ofThePlace).Concat(ofTheRift))
         {
             int quantity = quests.LimitDrop(client, owner, item, rolled);

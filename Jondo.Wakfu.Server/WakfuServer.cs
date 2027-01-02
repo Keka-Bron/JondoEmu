@@ -42,6 +42,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
     private readonly Scenery _scenery = new();
     private readonly DungeonDoors _doors;
     private KeyedDoors? _keyed;
+    private PowderSteles? _powder;
     private readonly CallingHandler _callings;
     private readonly InterventionHandler _interventions;
     private readonly OfferingHandler _openOfferings;
@@ -238,7 +239,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
                 await callings.LookAsync(client, opens);
         };
         (_challenges.RiftsChanged, _crafts.Wants, _quests.TakesPart) = (offerings.ChangedAsync, _challenges.StillWants, _challenges.TakesPart);
-        _scenery.Gated = (place, element) => callings.StateOf(place, element) ?? _interventions!.StateOf(place, element) ?? _keyed?.StateOf(place, element) ?? offerings.StateOf(place, element) ?? doors.StateOf(place, element);
+        _scenery.Gated = (place, element) => callings.StateOf(place, element) ?? _interventions!.StateOf(place, element) ?? _keyed?.StateOf(place, element) ?? _powder?.StateOf(place, element) ?? offerings.StateOf(place, element) ?? doors.StateOf(place, element);
         _walks.IsOpen = doors.Lets;
         _fights.ShutAt = doors.ShutAt;
         _travels.IsOpen = (client, element) => doors.Lets(client, element) || _scenery.Reveals(client, element.Id);
@@ -316,10 +317,17 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _devices.Browsed[ElementKind.Stele] = (client, opens) => opens ? steles.ShowAsync(client) : Task.CompletedTask;
         new ArtisanHandler(storage.Crafts, _population, log).AddTo(_handlers);
         _interventions = new InterventionHandler(_scenery, _population, _items, _devices, log) { TellAsync = _fights.TellAfterwardsAsync };
-        _travels.StasisChanged = _interventions.StasisChangedAsync;
+        _powder = new PowderSteles(_scenery, _population, _items, _devices, log);
+        _fights.StelesOf = _powder.For;
+        _travels.StasisChanged = async place =>
+        {
+            await _interventions.StasisChangedAsync(place);
+            await _powder.StasisChangedAsync(place);
+        };
         _keyed = new KeyedDoors(_scenery, _population, _items, _devices, doors, log);
         world.Arrivals.Add(_keyed.ArriveAsync);
-        _devices.Machines = async (client, element, action) => await doors.LibraryAsync(client, element, action, _items) || await _callings.UseAsync(client, element, _devices.ActionOf(element, action)) || await _interventions!.UseAsync(client, element, _devices.ActionOf(element, action)) || await _keyed.UseAsync(client, element, _devices.ActionOf(element, action)) || await _ranches.GoAsync(client, element, action) || await machines.UseAsync(client, element, action) || await _pacts!.UseAsync(client, element, action) || await _battles!.UseAsync(client, element, action) || await _havens.UseAsync(client, element, action) || await _prisons!.UseAsync(client, element);
+        (_fights.WhyShut, _walks.WhyShut) = (_keyed.Asks, _keyed.Asks);
+        _devices.Machines = async (client, element, action) => await doors.LibraryAsync(client, element, action, _items) || await _callings.UseAsync(client, element, _devices.ActionOf(element, action)) || await _interventions!.UseAsync(client, element, _devices.ActionOf(element, action)) || await _keyed.UseAsync(client, element, _devices.ActionOf(element, action)) || await _powder.UseAsync(client, element, _devices.ActionOf(element, action)) || await _ranches.GoAsync(client, element, action) || await machines.UseAsync(client, element, action) || await _pacts!.UseAsync(client, element, action) || await _battles!.UseAsync(client, element, action) || await _havens.UseAsync(client, element, action) || await _prisons!.UseAsync(client, element);
         _devices.RiftBegins = _fights.EnterRiftAsync;
         machines.MayEnter = _fights.MayEnterRiftAsync;
         _devices.MeetAsync = _fights.MeetAsync;
@@ -686,6 +694,8 @@ public sealed partial class WakfuServer : IAsyncDisposable
     internal PactHandler Pacts => _pacts;
 
     internal DungeonDoors Doors => _doors;
+    internal KeyedDoors Keyed => _keyed!;
+    internal PowderSteles Steles => _powder!;
     internal CallingHandler Callings => _callings;
     internal InterventionHandler Interventions => _interventions;
     internal Residents Residents => _residents;
@@ -730,13 +740,16 @@ public sealed partial class WakfuServer : IAsyncDisposable
                 await _doors.BeatenAsync(group);
                 await _callings.BeatenAsync(group);
                 await _interventions.BeatenAsync(group);
+                await _powder!.BeatenAsync(group);
             },
+            Lost = group => _powder!.LostAsync(group),
             Dropped = (world, copy) =>
             {
                 _doors.Forget(world, copy);
                 _callings.Forget(world, copy);
                 _interventions.Forget(world, copy);
                 _keyed?.Forget(world, copy);
+                _powder?.Forget(world, copy);
             },
         };
         var fields = new ResourceFields(folder, _walks.Maps, _scenery.Elements!, territories, _population, _clock) { Ground = _ground, OfQuests = NpcContent.Load(_content).Growths, Unmarked = OreStands.In(_content), Hatched = _population.Monsters.HatchAsync, TemperatureAt = _weather.TemperatureAt, RainAt = _weather.RainAt, Rules = _settings.Rules, HasSquareOf = _scenery.HasSquareOf };
@@ -787,6 +800,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
         _callings.UseClient(folder, _content, fields);
         _interventions.UseClient(_content);
         _keyed?.UseClient(_content);
+        _powder?.UseClient(_content);
         OpenFair(_walks.Maps!, fields);
         _openOfferings.UseClient(folder);
         _challenges.UseClient(folder, _content, territories, fields);

@@ -131,6 +131,7 @@ public sealed class MineralTowerTests : IAsyncLifetime
         await UseAsync();
         await SettleAsync();
         Assert.False(_server.Parts.Fights.MayHunt(me, group));
+        Assert.Equal("This door is shut. What opens it: Imperfect Feca Incantation.", _server.Keyed.Asks(me));
         Assert.True(_server.Doors.StateOf(me.Character.Place, things[33367])!.Blocks);
 
         await _server.Items.GiveAsync(me, Incantation, 2);
@@ -138,6 +139,7 @@ public sealed class MineralTowerTests : IAsyncLifetime
         await SettleAsync();
         Assert.Equal(1, me.Belongings!.Count(Incantation));
         Assert.True(_server.Parts.Fights.MayHunt(me, group));
+        Assert.Null(_server.Keyed.Asks(me));
         Assert.False(_server.Doors.StateOf(me.Character.Place, things[33367])!.Blocks);
         await UseAsync();                                                  // it is open already
         await SettleAsync();

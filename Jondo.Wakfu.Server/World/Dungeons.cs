@@ -35,6 +35,7 @@ public sealed class Dungeons
     private readonly ConcurrentDictionary<long, Lazy<DungeonPlan>> _plans = new();
     private readonly ConcurrentDictionary<long, IReadOnlyList<MonsterArea>> _areas = new();
     private readonly IReadOnlyDictionary<long, IReadOnlyList<(int X, int Y)>> _gaps;
+    private readonly IReadOnlyDictionary<long, KeyedDoor> _keyed;
     private readonly ILookup<long, Placement> _placements;
     private readonly IReadOnlyDictionary<long, (int X, int Y)[]> _chambers;
     private readonly IReadOnlyDictionary<(long World, int Room), ToldRoom> _rooms;
@@ -43,6 +44,7 @@ public sealed class Dungeons
     public Dungeons(string clientFolder, WorldMaps maps, IReadOnlyDictionary<int, Monster> kinds, string? contentFolder = null)
     {
         _gaps = DungeonPlan.Gaps(contentFolder);
+        _keyed = KeyedDoor.Load(contentFolder);
         _bosses = Bosses(contentFolder);
         Rooms told = Told(contentFolder);
         _companies = (told.Groups ?? []).Concat(told.Drawn ?? []).ToDictionary(company => company.World);
@@ -202,7 +204,7 @@ public sealed class Dungeons
         IEnumerable<long> outside = elements.SelectMany(ExitsOf).Select(exit => (long)exit.World).Prepend(dungeon.Entry).Where(world => !_byWorld.ContainsKey(world) && _maps.Exists(world)).Distinct();
         Place[] landings = [.. outside.SelectMany(world => _elements.Of(world).Values).Where(element => element is { Kind: ElementKind.Teleporter, Visible: true, Usable: true })
             .Select(ExitsOf).Select(exits => exits.FirstOrDefault(exit => exit.World == dungeon.World)).OfType<TeleporterExit>().Select(exit => new Place(exit.World, exit.X, exit.Y, (short)exit.Altitude)).Distinct()];
-        return DungeonPlan.Of(dungeon, _maps, elements, ExitsOf, landings, _gaps.GetValueOrDefault(dungeon.World) ?? []);
+        return DungeonPlan.Of(dungeon, _maps, elements, ExitsOf, landings, _gaps.GetValueOrDefault(dungeon.World) ?? [], _keyed.GetValueOrDefault(dungeon.World)?.Doors);
     }
 
     /// <summary>Where the monsters of a world are, if it is a dungeon; the boss is in the last place.</summary>

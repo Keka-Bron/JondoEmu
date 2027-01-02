@@ -72,6 +72,9 @@ public sealed class MonsterGroup(long id, MonsterArea area, IReadOnlyList<WorldM
     /// <summary>The states that have been drawn for its boss, and at which level each: the same for as long as the group is there, whoever loses against it.</summary>
     public IReadOnlyList<(int State, int Level)> Rules { get; init; } = [];
 
+    /// <summary>What the steles of its dungeon that are woken with Powder make of the fight with it; null where there is none.</summary>
+    internal AwakeSteles? Steles { get; set; }
+
     /// <summary>Who has come to it by the stones of its dungeon.</summary>
     public IReadOnlyList<Guest> Guests { get; internal set; } = [];
 

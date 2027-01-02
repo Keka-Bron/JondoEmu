@@ -18,6 +18,9 @@ public sealed class WalkHandler(
     /// <summary>Whether nothing that is shut stands in the way.</summary>
     public Func<WakfuConnection, IReadOnlyList<Place>, bool> IsOpen { get; set; } = (_, _) => true;
 
+    /// <summary>Why a way is shut, where it is not for the monsters of the room.</summary>
+    public Func<WakfuConnection, string?> WhyShut { get; set; } = _ => null;
+
     public Func<WakfuConnection, Task> Walked { get; set; } = _ => Task.CompletedTask;
 
     /// <summary>What the client draws together; without its folder everything is.</summary>
@@ -64,7 +67,7 @@ public sealed class WalkHandler(
             await client.SendAsync(
                 new ActorTeleport(character.Id, character.Place.X, character.Place.Y, character.Place.Altitude));
             if (!open)
-                await StaffCommands.SayAsync(client, Texts.RoomNotDone(client.Language));
+                await StaffCommands.SayAsync(client, WhyShut(client) ?? Texts.RoomNotDone(client.Language));
             return;
         }
 

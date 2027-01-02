@@ -1,0 +1,37 @@
+{
+  // The steles of the dungeons of one room, four in each, woken with Powder. All of it is the client's: what each costs and from which stasis on is in its table of what thing 1444 does (from 10
+  // Powder in the Mineral Tower of 36 to 125 in that of 201); "look" and "use" are the moments of the scene of the dungeon, which have the prizes by how many are awake: they are added to
+  // what the boss may leave, so without steles it leaves none of them. Which scene is of which dungeon goes by those prizes, all of them in the table of its boss or of who is with it. Of the
+  // two of the Wa Wabbit and the two of Pandora, which have the same prizes, the later one is of the Neo dungeon: ours. Necroworld has four as well, that the client's map hides and its scene calls old.
+  // "states": what each stone puts on the boss, by the texts "stele.state.description". Which stone is the first one is ours: they go by their numbers, which is also the order they stand in.
+  // "counts": the states of the boss that count them, each of which gives every player 20 of prospecting and 20 of wisdom (state 6154).
+  "counts": [4025, 4026, 4027, 6552],
+  "steles": [
+    { "world": 154, "elements": [34628, 34629, 34630, 34631], "states": [7849, 7850, 7851, 7852], "scene": 2538, "look": 22398, "use": 22399, "tellsState": true,
+      "prizes": [[30924, 27083], [30913, 27083], [30923, 27083], [30922, 27083]] },  // Miss Ugly Tower
+    { "world": 483, "elements": [33357, 33358, 33359, 33360], "states": [1862, 1860, 7235, 7237], "scene": 1562, "look": 21793, "use": 21794, "tellsState": true,
+      "prizes": [[23398, 23402, 27083], [29905, 29912, 27083], [29906, 29914, 27083], [29908, 29910, 27083]] },  // Trool Academy
+    { "world": 704, "elements": [33322, 33323, 33324, 33325], "states": [7244, 7245, 7246, 7247], "scene": 1641, "look": 21807, "use": 21752, "tellsState": true,
+      "prizes": [[29864, 29856, 27083], [29861, 29854, 27083], [29852, 29863, 27083], [29858, 29866, 27083]] },  // Supervillains' Lair
+    { "world": 795, "elements": [33344, 33345, 33346, 33347], "states": [7210, 7211, 7212, 7213], "scene": 2205, "look": 21776, "use": 21773, "tellsState": true,
+      "prizes": [[29891, 23220, 27083], [29892, 18400, 27083], [29894, 27281, 27083], [23221, 29889, 27083]] },  // Tormentor Pit
+    { "world": 816, "elements": [33353, 33354, 33355, 33356], "states": [7214, 7215, 7216, 7217], "scene": 2206, "look": 21783, "use": 21784, "tellsState": true,
+      "prizes": [[29821, 29822, 29823, 27083], [29824, 29825, 29826, 27083], [29827, 29828, 18460, 27083], [29829, 29830, 18452, 27083]] },  // Flaxhid's Sanctuary
+    { "world": 1129, "elements": [33349, 33350, 33351, 33352], "states": [7242, 7243, 7238, 7241], "scene": 2499, "look": 21799, "use": 21764, "tellsState": true,
+      "prizes": [[21280, 21269, 29922], [21284, 21276, 29918], [21222, 21265, 29916], [21272, 29920, 21206]] },  // Kali's Lair
+    { "world": 1159, "elements": [32725, 32726, 32727, 32734], "states": [6548, 6549, 6550, 6551], "scene": 2441, "look": 21168, "use": 21171,
+      "prizes": [[24305, 24307, 24308, 24310], [24324, 24325, 24328, 24330], [24312, 24313, 24315, 24333], [24326, 24327, 24311, 24314]] },  // The Mineral Tower of 36
+    { "world": 1204, "elements": [32746, 32747, 32748, 32749], "states": [6553, 6554, 6555, 6556], "scene": 2442, "look": 21189, "use": 21190,
+      "prizes": [[24731, 24732, 24715, 24721], [24716, 24717, 24723, 24737], [24719, 24720, 24722, 24734], [24735, 24736, 24724, 24725]] },  // The Mineral Tower of 186
+    { "world": 1256, "elements": [32188, 32189, 32190, 33361], "states": [6120, 6121, 6122, 6146], "scene": 2378, "look": 21813, "use": 21814,
+      "prizes": [[27123, 27278, 27083], [27141, 27277, 27083], [27138, 27279, 27083], [27028, 27276, 27083]] },  // Forbidden City
+    { "world": 1294, "elements": [32737, 32738, 32739, 32740], "states": [6575, 6576, 6577, 6578], "scene": 2443, "look": 21201, "use": 21202,
+      "prizes": [[28064, 28076, 28091, 28088], [28067, 28078, 28092, 28089], [28070, 28080, 28093, 28097], [28073, 28082, 28094, 28090]] },  // The Mineral Tower of 201
+    { "world": 1399, "elements": [34661, 34662, 34663, 34664], "states": [8167, 8168, 8169, 8170], "scene": 2550, "look": 22555, "use": 22556, "tellsState": true,
+      "prizes": [[22759, 17321, 27083], [22758, 22763, 27083], [17317, 17322, 27083], [17318, 17332, 27083]] },  // The Wa's Fowtwess
+    { "world": 1453, "elements": [35330, 35331, 35332, 35333], "states": [8167, 8168, 8169, 8170], "scene": 2689, "look": 23767, "use": 23768, "tellsState": true,
+      "prizes": [[22759, 17321, 27083], [22758, 22763, 27083], [17317, 17322, 27083], [17318, 17332, 27083]] },  // Neo Wa's Fowtwess
+    { "world": 1457, "elements": [35324, 35325, 35326, 35327], "states": [6120, 6121, 6122, 6146], "scene": 2691, "look": 23808, "use": 23809,
+      "prizes": [[27123, 27278, 27083], [27141, 27277, 27083], [27138, 27279, 27083], [27028, 27276, 27083]] },  // Neo Forbidden City
+  ]
+}

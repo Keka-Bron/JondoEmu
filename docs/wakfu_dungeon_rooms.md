@@ -10,7 +10,7 @@ The cells of each side: **118 known**, 207 still drawn by us.
 To tell one: who is there, how many of each, and a picture of the placement of the fight in the tactical view, without names or chat. It goes in
 `content/wakfu/rooms.json`, which explains itself. This page is written by a tool from the content (`DungeonRoomsPageTests`), never by hand.
 
-<!-- content 658fdbf5b01806a6 -->
+<!-- content 1883a88de5c30a06 -->
 
 | Dungeon | Level | Room | Who is there | The group comes from | The cells come from |
 |---|---|---|---|---|---|
@@ -39,9 +39,9 @@ To tell one: who is there, how many of each, and a picture of the placement of t
 | Treechnee Dungeon | 21 | 1 of 3 | Treechorn, Treechnid, 2 × Arachnee, Arachnee Embroiderer | players | pictures of the game |
 | Treechnee Dungeon | 21 | 2 of 3 | 2 × Treechorn, 2 × Treechnid, Arachnee, Arachnee Embroiderer | players | pictures of the game |
 | Treechnee Dungeon | 21 | 3 of 3, boss | **Treechnell**, Treechorn, 2 × Treechnid, Arachnee, 2 × Arachnee Embroiderer | players | pictures of the game |
-| Deathburn Dungeon | 36 | 1 of 3 | 2 × Tombstomp, 3 × Burned Bwork, 2 × Infernyob | players | the wiki (wakfu.wiki.gg), a few cells off |
+| Deathburn Dungeon | 36 | 1 of 3 | 2 × Tombstomp, 3 × Burned Bwork, 2 × Infernyob | players | the wiki (wakfu.wiki.gg) |
 | Deathburn Dungeon | 36 | 2 of 3 | 3 × Tombstomp, 2 × Burned Bwork, 3 × Infernyob | players | the wiki (wakfu.wiki.gg) |
-| Deathburn Dungeon | 36 | 3 of 3, boss | **Hark Saniss, the Last Giant**, 2 × Infernyob, 2 × Burned Bwork, 3 × Tombstomp | players | the wiki (wakfu.wiki.gg), a few cells off |
+| Deathburn Dungeon | 36 | 3 of 3, boss | **Hark Saniss, the Last Giant**, 2 × Infernyob, 2 × Burned Bwork, 3 × Tombstomp | players | the wiki (wakfu.wiki.gg) |
 | Neo Royal Pasturizer | 36 | 1 of 3 | Moofly, 3 × Moogrroon, 2 × Moogrr | players, of the old one | **drawn by us** |
 | Neo Royal Pasturizer | 36 | 2 of 3 | 2 × Moofly, 3 × Moogrroon, 2 × Moogrr | players, of the old one | **drawn by us** |
 | Neo Royal Pasturizer | 36 | 3 of 3, boss | **Neo Royal Moogrr**, 2 × Moofly, 2 × Moogrroon, 2 × Moogrr | players, of the old one | **drawn by us** |
