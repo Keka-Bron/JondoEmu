@@ -35,8 +35,9 @@ public sealed class GameNodeDispatchTests
         pipe.Start(LegacyRequest());
         if (scenario == "handled")
             Assert.Equal(new PongEvent(false), Assert.IsType<PongEvent>(Wire.Decode(await pipe.Next()).Content));
-        // A frame that a newer client's dictionary cannot read is written down as rejected and goes no further.
-        else if (scenario == "unhandled" || !RawMessages.Available)
+        // With a newer client's dictionary, a request that has a typed shape and does not fit it is written down as
+        // rejected and goes no further; one without a typed shape is still the raw handlers' business.
+        else if (scenario == "unhandled" || !RawMessages.Available || GameBindings.StableName(Wire.ReadEnvelope(LegacyRequest()).Alias) is null)
             Assert.Equal(ConnectionProtocol.UriPrefix + Letters("mdq"), Wire.ReadEnvelope(await pipe.Next()).Content.TypeUrl);
         await pipe.Finish();
         Assert.Equal(1, codec.Decodes);
