@@ -228,7 +228,8 @@ public sealed class StoryTests
         IReadOnlyDictionary<int, Dialog> dialogs = Dialog.All(client);
         HashSet<int> replies = [.. dialogs.Values.SelectMany(dialog => dialog.Replies).Select(reply => reply.Id)];
         // The stands of the jellies in the Gelax Show, where nobody walks: the client's own scene lights each of them there (scenario 1575).
-        HashSet<(long, int, int, int)> stands = [(554, -7, 4, 1), (554, -5, 4, 1), (554, -3, 4, 1)];
+        // And the little stage of Gnat in Astrub, which is where the client's own goal (5894) looks for him.
+        HashSet<(long, int, int, int)> stands = [(554, -7, 4, 1), (554, -5, 4, 1), (554, -3, 4, 1), (527, 5, -12, 2)];
         List<string> wrong = [];
         foreach (string file in NpcContent.Stories(Shipped))
         {

@@ -37,7 +37,7 @@ public sealed class RoomTests
         }
 
         Assert.True(wrong.Count == 0, string.Join("\n", wrong));
-        Assert.Equal(324, one.All.Sum(dungeon => one.AreasOf(dungeon.World).Count));
+        Assert.Equal(325, one.All.Sum(dungeon => one.AreasOf(dungeon.World).Count));
         // All the kinds of a dungeon are somewhere in it: there are quests that ask for each.
         HashSet<long> known = [.. JsonDocument.Parse(File.ReadAllText(Path.Combine(new WakfuSettings().ContentFolder!, "dungeons.json")), new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true })
             .RootElement.GetProperty("groups").EnumerateArray().Select(each => each.GetProperty("world").GetInt64()), .. ToldRoom.Load(new WakfuSettings().ContentFolder).Keys.Select(each => each.World)];

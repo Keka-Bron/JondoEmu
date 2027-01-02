@@ -119,7 +119,11 @@ internal sealed partial class StoryPlayer : IDisposable
         var before = server.Clock.Ahead;
         try
         {
-            await TurnToItsDaysAsync(server, book.Quests.Quests[quest].When);
+            // One that goes after another has the days of that one, though it only says the other.
+            int dated = quest;
+            while (!book.Quests.Quests[dated].When.Contains("IsAfter", StringComparison.Ordinal) && QuestBook.Follows.TryGetValue(dated, out int earlier))
+                dated = earlier;
+            await TurnToItsDaysAsync(server, book.Quests.Quests[dated].When);
             using StoryPlayer player = await EnterAsync(book, server, book.Quests.Quests[quest]);
             string failure = await player.PlayAsync();
             await player.LeaveAsync();

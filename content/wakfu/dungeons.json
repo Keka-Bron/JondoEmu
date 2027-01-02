@@ -230,6 +230,10 @@
   // The Celestial Prairies of the Ochre season: the client has the map, its doors, its key (33075) and the dates it is open, but no
   // row for it among the dungeons. Who is in it goes by its quests ("Defeat the Celestial Gobball in the dungeon") and by their family (1160).
   "unlisted": [
-    { "id": 9146, "level": 51, "entry": 235, "world": 146, "rooms": 4, "monsters": [5890, 5895, 5896, 5897, 5898, 5899, 5891] }
+    { "id": 9146, "level": 51, "entry": 235, "world": 146, "rooms": 4, "monsters": [5890, 5895, 5896, 5897, 5898, 5899, 5891] },
+    // The Märine Pälace of the summer, the same: map, doors, key (20390), dates and goals ("Complete the Märine Pälace Dungeon") but no row. Four yards behind
+    // their doors and the lair of the Bläck Skäte, which one goes down to once the slabs are trodden in order (stories/madrague.json), so the
+    // fights of the yards are for whoever wants them and only that of the lair has to be won. Its number is ours. Nobody has told who stood in the lair: it is drawn, as the other rooms of which nothing is known.
+    { "id": 9075, "level": 50, "entry": 458, "world": 1075, "rooms": 1, "monsters": [4018, 4019, 4020, 4022] }
   ]
 }

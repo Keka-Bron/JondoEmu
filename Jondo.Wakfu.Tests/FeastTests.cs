@@ -30,6 +30,37 @@ public sealed class FeastTests
     public void Donalangelo_keeps_the_powder_and_the_tube() =>
         Assert.Equal([18020, 18021], QuestContent.Load(new WakfuSettings().ContentFolder).Goals[3303].Items.Keys.Order());
 
+    /// <summary>The slabs of the Märine Pälace go in the order of Sister Kate's scribbles, which the client has as a picture: a fish bone, a ring, a shovel, a shell, a castle and a star.</summary>
+    [Fact]
+    public void The_slabs_of_the_palace_open_the_way_in_the_order_of_the_scribbles()
+    {
+        const int palace = 1075, wayDown = 26689;
+        long[] order = [26654, 26653, 26657, 26652, 26656, 26655];
+        NpcContent content = NpcContent.Load(new WakfuSettings().ContentFolder);
+        long trodden = 0;
+        bool Holds(string when) => Criterion.Holds(when, (_, given) => trodden);
+        bool IsOpen() => Holds(content.Reveals.Single(each => each.Element == wayDown).When);
+        void Tread(long slab) => trodden = content.Snares.FirstOrDefault(each => each.World == palace && each.Zone == slab && Holds(each.When))?.Deed.Notes.Values.Single() ?? trodden;
+
+        Assert.Equal(order.Order(), content.Snares.Where(each => each.World == palace && each.Zone != 0).Select(each => each.Zone).Distinct().Order());
+        foreach (long slab in order)
+        {
+            Assert.False(IsOpen());
+            Tread(slab);
+            Tread(slab);                                                 // staying on one does no harm
+        }
+
+        Assert.True(IsOpen());
+        foreach (long wrong in order.Skip(3))
+        {
+            trodden = 0;
+            Tread(order[0]);
+            Tread(order[1]);
+            Tread(wrong);
+            Assert.Equal(0, trodden);
+        }
+    }
+
     [Fact]
     public async Task The_spring_feast_comes_and_goes_with_its_days()
     {

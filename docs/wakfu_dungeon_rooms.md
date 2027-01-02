@@ -4,8 +4,8 @@ Every room of every dungeon, who waits in it in this server, and where that come
 cells to start from; the client does not say which. Those that come from the wiki are of wakfu.wiki.gg: who is there, from its pages; the cells, read one by one from
 its pictures of the tactical view. What nobody has told yet is **drawn by us**, once for each room, and stays so until somebody tells the real one.
 
-**137 dungeons, 324 rooms.** Who is there: **205 known**, 119 still drawn by us.
-The cells of each side: **117 known**, 207 still drawn by us.
+**138 dungeons, 325 rooms.** Who is there: **205 known**, 120 still drawn by us.
+The cells of each side: **117 known**, 208 still drawn by us.
 
 To tell one: who is there, how many of each, and a picture of the placement of the fight in the tactical view, without names or chat. It goes in
 `content/wakfu/rooms.json`, which explains itself. This page is written by a tool from the content (`DungeonRoomsPageTests`), never by hand.
@@ -60,6 +60,7 @@ To tell one: who is there, how many of each, and a picture of the placement of t
 | The Royal Pasturizer | 36 | 1 of 3 | Moofly, 3 × Moogrroon, 2 × Moogrr | players | the wiki (wakfu.wiki.gg) |
 | The Royal Pasturizer | 36 | 2 of 3 | 2 × Moofly, 3 × Moogrroon, 2 × Moogrr | players | the wiki (wakfu.wiki.gg) |
 | The Royal Pasturizer | 36 | 3 of 3, boss | **Royal Moogrr**, 2 × Moofly, 2 × Moogrroon, 2 × Moogrr | players | the wiki (wakfu.wiki.gg) |
+| Märine Pälace | 50 | 1 of 1, boss | **Bläck Skäte**, Mimi Skäte, Bubble Skäte, Imperiäl Skäte | **drawn by us** | **drawn by us** |
 | Bitter-Hammer Dungeon | 51 | 1 of 3 | 2 × Hemmyr, 2 × Burrumbrilla, 3 × Axshield | players | the wiki (wakfu.wiki.gg) |
 | Bitter-Hammer Dungeon | 51 | 2 of 3 | 3 × Hemmyr, 3 × Burrumbrilla, 2 × Axshield | players | the wiki (wakfu.wiki.gg), a few cells off |
 | Bitter-Hammer Dungeon | 51 | 3 of 3, boss | **Joel the Golem**, 3 × Hemmyr, 2 × Burrumbrilla, 2 × Axshield | players | the wiki (wakfu.wiki.gg) |

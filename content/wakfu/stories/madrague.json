@@ -1,0 +1,52 @@
+{
+  "about": "Ours: La Mädrague, the beach of the summer, from 27 July to 31 August by the client's own dates. The client tells it all: what Gnat and Sister Kate say and when, the bottles of the four nations with their goals, the key and the compass that the door of the Märine Pälace asks for, and what each skäte drops. Ours are where the skätes are on the beach of Bilbiza, for the client only says that they come from there and hate visitors; and that Gnat and Sister Kate are there while it lasts.",
+  "calls": [2893],
+  "replies": {"8638": 3461, "8642": 3469, "8793": 3517, "8765": 3509, "8766": 3510},
+  "areas": [
+    {"name": "Skätes, on the beach before the Märine Pälace", "world": 458, "x": -60, "y": -20, "radius": 14, "groups": 5, "smallest": 1, "biggest": 4, "during": "IsAfter(27,07,2027,10,0,0) and IsBefore(31,08,2027,10,0,0)", "maxLevel": 36, "monsters": [4018, 4019, 4020]},
+    {"name": "Skätes, in the first western yard of the Märine Pälace", "world": 1075, "x": -14, "y": -24, "radius": 4, "groups": 1, "smallest": 3, "biggest": 4, "maxLevel": 36, "monsters": [4018, 4019, 4020]},
+    {"name": "Skätes, in the first eastern yard of the Märine Pälace", "world": 1075, "x": 20, "y": -29, "radius": 4, "groups": 1, "smallest": 3, "biggest": 4, "maxLevel": 36, "monsters": [4018, 4019, 4020]},
+    {"name": "Skätes, in the second eastern yard of the Märine Pälace", "world": 1075, "x": 19, "y": -47, "radius": 4, "groups": 1, "smallest": 3, "biggest": 4, "maxLevel": 36, "monsters": [4018, 4019, 4020]},
+    {"name": "Sänd Cästle, in the second western yard of the Märine Pälace", "world": 1075, "x": -30, "y": -50, "radius": 4, "groups": 1, "together": true, "maxLevel": 39, "monsters": [4021, 4018, 4019, 4020]}
+  ],
+  "npcs": [
+    {"name": "Gnat, Meridia of Shells", "kind": 4016, "world": 527, "x": 5, "y": -12, "altitude": 2, "direction": 3, "dialog": 3454, "when": "IsAfter(27,07,2027,10,0,0) and IsBefore(31,08,2027,10,0,0)"},
+    {"name": "Sister Kate", "kind": 4032, "world": 1075, "x": 3, "y": -6, "altitude": -3, "direction": 3, "dialog": 3508, "when": "IsAfter(27,07,2027,10,0,0) and IsBefore(31,08,2027,10,0,0)"}
+  ],
+  "snares": [
+    {"world": 1075, "x": 0, "y": 0, "reach": 1, "arriving": true, "when": "GetAchievementVariable(\"madragueSlabs\") > 0", "deed": {"notes": {"madragueSlabs": 0}}},
+    {"world": 1075, "zone": 26654, "when": "GetAchievementVariable(\"madragueSlabs\") == 0", "deed": {"notes": {"madragueSlabs": 1}}},
+    {"world": 1075, "zone": 26654, "when": "GetAchievementVariable(\"madragueSlabs\") > 0 and GetAchievementVariable(\"madragueSlabs\") < 6 and GetAchievementVariable(\"madragueSlabs\") != 0 and GetAchievementVariable(\"madragueSlabs\") != 1", "deed": {"notes": {"madragueSlabs": 1}}},
+    {"world": 1075, "zone": 26653, "when": "GetAchievementVariable(\"madragueSlabs\") == 1", "deed": {"notes": {"madragueSlabs": 2}}},
+    {"world": 1075, "zone": 26653, "when": "GetAchievementVariable(\"madragueSlabs\") > 0 and GetAchievementVariable(\"madragueSlabs\") < 6 and GetAchievementVariable(\"madragueSlabs\") != 1 and GetAchievementVariable(\"madragueSlabs\") != 2", "deed": {"notes": {"madragueSlabs": 0}}},
+    {"world": 1075, "zone": 26657, "when": "GetAchievementVariable(\"madragueSlabs\") == 2", "deed": {"notes": {"madragueSlabs": 3}}},
+    {"world": 1075, "zone": 26657, "when": "GetAchievementVariable(\"madragueSlabs\") > 0 and GetAchievementVariable(\"madragueSlabs\") < 6 and GetAchievementVariable(\"madragueSlabs\") != 2 and GetAchievementVariable(\"madragueSlabs\") != 3", "deed": {"notes": {"madragueSlabs": 0}}},
+    {"world": 1075, "zone": 26652, "when": "GetAchievementVariable(\"madragueSlabs\") == 3", "deed": {"notes": {"madragueSlabs": 4}}},
+    {"world": 1075, "zone": 26652, "when": "GetAchievementVariable(\"madragueSlabs\") > 0 and GetAchievementVariable(\"madragueSlabs\") < 6 and GetAchievementVariable(\"madragueSlabs\") != 3 and GetAchievementVariable(\"madragueSlabs\") != 4", "deed": {"notes": {"madragueSlabs": 0}}},
+    {"world": 1075, "zone": 26656, "when": "GetAchievementVariable(\"madragueSlabs\") == 4", "deed": {"notes": {"madragueSlabs": 5}}},
+    {"world": 1075, "zone": 26656, "when": "GetAchievementVariable(\"madragueSlabs\") > 0 and GetAchievementVariable(\"madragueSlabs\") < 6 and GetAchievementVariable(\"madragueSlabs\") != 4 and GetAchievementVariable(\"madragueSlabs\") != 5", "deed": {"notes": {"madragueSlabs": 0}}},
+    {"world": 1075, "zone": 26655, "when": "GetAchievementVariable(\"madragueSlabs\") == 5", "deed": {"notes": {"madragueSlabs": 6}}},
+    {"world": 1075, "zone": 26655, "when": "GetAchievementVariable(\"madragueSlabs\") > 0 and GetAchievementVariable(\"madragueSlabs\") < 6 and GetAchievementVariable(\"madragueSlabs\") != 5 and GetAchievementVariable(\"madragueSlabs\") != 6", "deed": {"notes": {"madragueSlabs": 0}}}
+  ],
+  "reveals": [
+    {"element": 26699, "when": "IsAfter(27,07,2027,10,0,0) and IsBefore(31,08,2027,10,0,0)"},
+    {"element": 26701, "when": "IsAfter(27,07,2027,10,0,0) and IsBefore(31,08,2027,10,0,0)"},
+    {"element": 26703, "when": "IsAfter(27,07,2027,10,0,0) and IsBefore(31,08,2027,10,0,0)"},
+    {"element": 26704, "when": "IsAfter(27,07,2027,10,0,0) and IsBefore(31,08,2027,10,0,0)"},
+    {"element": 26689, "world": 1075, "when": "GetAchievementVariable(\"madragueSlabs\") == 6"}
+  ],
+  "goals": {
+    "5989": {"talk": [4032]},
+    "5901": {"items": {"20413": 10}},
+    "5906": {"items": {"20414": 10}},
+    "5999": {"kill": [4022]}
+  },
+  "deeds": {
+    "8640": {"quests": [2898, 2899, 2900]},
+    "8662": {"quests": [2903]},
+    "8767": {"when": "GetItemQuantity(20486) < 1", "gives": {"20486": 1}},
+    "8795": {"travel": [458, -63, -30, 0]},
+    "8794": {"when": "GetItemQuantity(20486) < 1", "gives": {"20486": 1}}
+  },
+  "ends": {"8724": 5894, "8727": 5988, "8729": 5990, "8639": 5901, "8666": 5906, "8794": 6034}
+}

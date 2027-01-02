@@ -114,6 +114,8 @@ public sealed class QuestBook
         [1267] = 1266, [1268] = 1267, [1269] = 1268, [1270] = 1269, [1271] = 1270, [1272] = 1271,
         // The Occult Cult of the spring feast: the client only gives the dates, and each of its stories begins where the one before ends.
         [1711] = 1710, [1712] = 1711, [1713] = 1712, [1727] = 1713, [1728] = 1727, [1714] = 1728,
+        // La Mädrague, where each asks for the one before; the client has no word of who gives them.
+        [2913] = 2893, [2915] = 2913, [2916] = 2915, [2901] = 2916,
     };
 
     /// <summary>
