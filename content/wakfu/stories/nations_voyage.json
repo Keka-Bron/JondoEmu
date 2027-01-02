@@ -1,0 +1,23 @@
+{
+  "about": "Nations, chapter 1: the crossing to Mount Zinit on The Black Purr, as the client's scripts 2015, 2018 and 2016 tell it. Albatrocious first, with Hully Looya at one's side; then pirates; then a storm. The client no longer has the maps where that happened (290, 303 and 304), but it has the ship (571), with the same deck. Ours: how many come and where they stand, which the scripts do not say, and how long each scene lasts.",
+  "areas": [
+    {"name": "The Black Purr, first leg", "world": 571, "x": 3, "y": -2, "radius": 1, "groups": 1, "staged": true, "maxLevel": 15, "together": true, "monsters": [3771, 3771], "when": "IsAchievementRunning(2684) and GetAchievementVariable(\"zinitSea\") == 1", "ally": 3781, "allyWhen": "IsAchievementRunning(2684) and GetAchievementVariable(\"zinitSea\") == 1"},
+    {"name": "The Black Purr, pirates", "world": 571, "x": 3, "y": -2, "radius": 1, "groups": 1, "staged": true, "maxLevel": 15, "together": true, "monsters": [3783, 3784], "when": "IsAchievementRunning(2684) and GetAchievementVariable(\"zinitSea\") == 2"},
+    {"name": "The Black Purr, in the storm", "world": 571, "x": 3, "y": -2, "radius": 1, "groups": 1, "staged": true, "maxLevel": 15, "together": true, "monsters": [3770, 3769, 3769], "when": "IsAchievementRunning(2684) and GetAchievementVariable(\"zinitSea\") == 3"}
+  ],
+  "snares": [
+    {"world": 571, "x": -2, "y": -3, "reach": 3, "arriving": true, "when": "IsAchievementRunning(2684) and GetAchievementVariable(\"zinitSea\") == 1", "deed": {"scene": [2015, 15992], "sceneDurationMs": 7000, "then": {"scene": [2015, 15993], "castGroup": 3771, "cast": [3771, 3771], "sceneDurationMs": 3500, "then": {"attackGroup": 3771}}}},
+    {"world": 571, "x": -2, "y": -3, "reach": 3, "arriving": true, "when": "IsAchievementRunning(2684) and GetAchievementVariable(\"zinitSea\") == 2", "deed": {"scene": [2018, 16007], "sceneDurationMs": 7000, "then": {"scene": [2018, 16008], "castGroup": 3783, "cast": [3783, 3784], "sceneDurationMs": 5000, "then": {"attackGroup": 3783}}}},
+    {"world": 571, "x": -2, "y": -3, "reach": 3, "arriving": true, "when": "IsAchievementRunning(2684) and GetAchievementVariable(\"zinitSea\") == 3", "deed": {"scene": [2016, 15998], "sceneDurationMs": 7000, "then": {"scene": [2016, 15999], "castGroup": 3770, "cast": [3770, 3769, 3769], "sceneDurationMs": 3000, "then": {"attackGroup": 3770}}}},
+    {"world": 980, "x": 1, "y": -2, "reach": 4, "arriving": true, "when": "IsAchievementRunning(2684) and GetAchievementVariable(\"zinitSea\") == 4", "deed": {"notes": {"zinitSea": 5}, "scene": [2021, 16066], "cast": [3801]}}
+  ],
+  "feats": [
+    {"world": 571, "what": "fight", "monsters": [3771], "when": "IsAchievementRunning(2684) and GetAchievementVariable(\"zinitSea\") == 1", "deed": {"notes": {"zinitSea": 2}, "scene": [2015, 15995], "sceneDurationMs": 6500, "then": {"travel": [571, -2, -3, 8], "anew": true}}},
+    {"world": 571, "what": "fight", "monsters": [3783, 3784], "when": "IsAchievementRunning(2684) and GetAchievementVariable(\"zinitSea\") == 2", "deed": {"notes": {"zinitSea": 3}, "scene": [2018, 16010], "sceneDurationMs": 4500, "then": {"travel": [571, -2, -3, 8], "anew": true}}},
+    {"world": 571, "what": "fight", "monsters": [3770, 3769], "when": "IsAchievementRunning(2684) and GetAchievementVariable(\"zinitSea\") == 3", "deed": {"notes": {"zinitSea": 4}, "scene": [2016, 16001], "sceneDurationMs": 4500, "then": {"travel": [980, 1, -2, 0]}}}
+  ],
+  "deeds": {
+    "7954": {"notes": {"zinitSea": 1}, "travel": [571, -2, -3, 8]},
+    "7956": {"when": "IsAchievementRunning(2684) and GetAchievementVariable(\"zinitSea\") < 4", "notes": {"zinitSea": 1}, "travel": [571, -2, -3, 8], "instead": {"travel": [980, 1, -2, 0]}}
+  }
+}

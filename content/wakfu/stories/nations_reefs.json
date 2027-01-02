@@ -1,10 +1,12 @@
 {
-  "about": "Mount Zinit, chapter 1. The three heaps on the same reef cover the portals until the shore group is defeated.",
+  "about": "Mount Zinit, chapter 1. The three heaps on the same reef cover the portals until the shore group is defeated. The client's script of the reefs (2021) has a fight in each of its three rooms; who stands in the two of the other side, and where, is ours.",
   "areas": [
-    {"name": "Rocky reef", "world": 980, "x": -13, "y": -34, "radius": 1, "groups": 1, "staged": true, "maxLevel": 15, "together": true, "monsters": [3766,3767,3768], "when": "IsAchievementRunning(2687) and GetAchievementVariable(\"zinitShore\") == 0"}
+    {"name": "Rocky reef", "world": 980, "x": -13, "y": -34, "radius": 1, "groups": 1, "staged": true, "maxLevel": 15, "together": true, "monsters": [3766,3767,3768], "when": "IsAchievementRunning(2687) and GetAchievementVariable(\"zinitShore\") == 0"},
+    {"name": "Ethereal reef, on the way in", "world": 980, "x": 138, "y": -18, "radius": 3, "groups": 1, "smallest": 2, "biggest": 3, "maxLevel": 15, "monsters": [3766,3767]},
+    {"name": "Ethereal reef, on the way out", "world": 980, "x": 130, "y": -55, "radius": 3, "groups": 1, "smallest": 2, "biggest": 3, "maxLevel": 15, "monsters": [3766,3767]}
   ],
   "feats": [
-    {"world": 980, "what": "fight", "monsters": [3766,3767,3768], "when": "IsAchievementRunning(2687) and GetAchievementVariable(\"zinitShore\") == 0", "deed": {"notes": {"zinitShore": 1}}}
+    {"world": 980, "what": "fight", "monsters": [3768], "when": "IsAchievementRunning(2687) and GetAchievementVariable(\"zinitShore\") == 0", "deed": {"notes": {"zinitShore": 1}}}
   ],
   "reveals": [
     {"world": 980, "element": 25421, "when": "IsAchievementRunning(2687) and GetAchievementVariable(\"zinitShore\") == 0"},

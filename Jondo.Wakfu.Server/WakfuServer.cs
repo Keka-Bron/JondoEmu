@@ -379,6 +379,7 @@ public sealed partial class WakfuServer : IAsyncDisposable
             await _residents.EmotedAsync(client, emote);
         };
         _residents.TravelAsync = (client, place) => world.TravelAsync(client, place);
+        _residents.CopyAfter = world.Copies.After;
         _residents.AddTo(_handlers);
         _pacts = new PactHandler(storage.Pacts, _items, _scenery, _population, clock ?? DefaultClock, log)
         {

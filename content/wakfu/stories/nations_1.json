@@ -1,5 +1,5 @@
 {
-  "about": "Ours: Nations, chapter 1. The Hullcatz take the player to the reefs; the client's own portals lead from there to the beach.",
+  "about": "Ours: Nations, chapter 1. The Hullcatz take the player to the reefs (nations_voyage.json); the client's own portals lead from there to the beach.",
   "npcs": [
     {"name": "Astrubian Mercenary, at the mercenary post", "kind": 3275, "world": 527, "x": 12, "y": 48, "altitude": 8, "direction": 3, "dialog": 2805},
     {"name": "Hunter of the Astrub Sewers", "kind": 5818, "world": 546, "x": -8, "y": 14, "altitude": 0, "direction": 1, "dialog": 3561},
@@ -20,8 +20,6 @@
     "6753": 5311
   },
   "deeds": {
-    "7954": {"travel": [980, 1, -2, 0]},
-    "7956": {"travel": [980, 1, -2, 0]},
     "7973": {"travel": [527, 106, -20, 2]},
     "6753": {"scene": [2031, 16090]}
   },

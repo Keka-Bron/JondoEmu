@@ -93,6 +93,9 @@ public sealed record Deed
     /// <summary>Where it takes the player: world, x, y and altitude.</summary>
     public IReadOnlyList<int> Travel { get; init; } = [];
 
+    /// <summary>Whether that world is another one of its kind although one comes from the same: its client loads it again, without what the scenes had put in it.</summary>
+    public bool Anew { get; init; }
+
     /// <summary>Whether the player gives itself up to the nation whose prison it is in.</summary>
     public bool GivesUp { get; init; }
 
@@ -462,6 +465,9 @@ public sealed partial class Residents(NpcContent content, QuestHandler quests, A
     /// <summary>Takes a player somewhere else at once.</summary>
     public Func<WakfuConnection, Place, Task> TravelAsync { get; set; } = (_, _) => Task.CompletedTask;
 
+    /// <summary>The copy of a world that comes after that of a place.</summary>
+    internal Func<Place, long> CopyAfter { get; set; } = _ => 0;
+
     /// <summary>Among those of a scene, the player.</summary>
     private const int Myself = -1;
 
@@ -751,7 +757,7 @@ public sealed partial class Residents(NpcContent content, QuestHandler quests, A
         if (deed.Travel is [var world, var x, var y, var altitude])
         {
             var from = client.Character?.Place;
-            await TravelAsync(client, new Place(world, x, y, (short)altitude));
+            await TravelAsync(client, new Place(world, x, y, (short)altitude) { Copy = deed.Anew && from is { } left ? CopyAfter(left) : 0 });
             // An in-instance jump sends only a teleport, so no client arrival packet follows it.
             if (client.Character is { Place: var to } && from?.IsWith(to) == true && from != to)
             {

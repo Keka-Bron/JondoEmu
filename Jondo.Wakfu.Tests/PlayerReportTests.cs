@@ -218,4 +218,97 @@ public sealed class PlayerReportTests : IAsyncLifetime
         await client.SayAsync("NpcActionRequest", WorldChannel, new WireWriter().Long(-1_000_001 - pandora).Long(1).ToArray());
         Assert.Equal(offers, (await client.WaitForAsync("DialogOpen")).Int());
     }
+
+    /// <summary>
+    /// The crossing to Mount Zinit, as the client's scripts tell it: three stretches on the same ship, each with who comes aboard, and then the reefs. The ship is
+    /// another one each time: the cats that a script puts on it stay until its world is loaded again.
+    /// </summary>
+    [Fact]
+    public async Task The_crossing_to_Mount_Zinit_has_its_three_fights_on_the_ship()
+    {
+        if (MapTests.Client is null)
+            return;
+        const int ship = 571, reefs = 980, journey = 2684, port = 3206, letsGo = 7954, arrives = 15992;
+        const byte world = WorldChannel;
+        (FakeClient me, long id) = await EnterAsync(new Place(527, 110, -18, 0), 40, log =>
+        {
+            log.Started[2676] = log.Finished[2675] = log.Started[2675] = 1;
+            log.Goals.UnionWith([8330, 8331, 8332, 8333, 8334, 8336]);
+        });
+        using FakeClient client = me;
+        await client.WaitForAsync("ActorSpawnPhase");
+        WakfuConnection player = _server.Parts.Population.Everybody().Single(each => each.Account?.Id == 3);
+        int skipper = NpcContent.Load(new WakfuSettings().ContentFolder).Npcs.Index().Single(pair => pair.Item.World == 527 && pair.Item.Dialog == 1729).Index;
+        await client.SayAsync("NpcActionRequest", world, new WireWriter().Long(-1_000_001 - skipper).Long(1).ToArray());
+        await client.WaitForAsync("DialogOpen");
+        await client.SayAsync("DialogReplyRequest", world, new WireWriter().Int(1729).Int(7990).ToArray());
+        await client.WaitForAsync("DialogStep");
+        await client.SayAsync("DialogReplyRequest", world, new WireWriter().Int(port).Int(letsGo).ToArray());
+        HashSet<long> ships = [];
+        foreach (var (scene, sails, come, over, seconds, kinds, allies) in new (int, int, int, int, double[], int[], int)[]
+            {
+                (2015, arrives, 15993, 15995, [7, 3.5, 6.5], [3771, 3771], 1),
+                (2018, 16007, 16008, 16010, [7, 5, 4.5], [3783, 3784], 0),
+                (2016, 15998, 15999, 16001, [7, 3, 4.5], [3769, 3769, 3770], 0),
+            })
+        {
+            await client.WaitForAsync("EnterWorld");
+            await client.SayAsync("PlayerLanguage", world, "en"u8.ToArray());
+            await ShownAsync(client, scene, sails);
+            Assert.Equal(ship, player.Character!.Place.World);
+            Assert.True(player.Character.Place.Copy != 0 && ships.Add(player.Character.Place.Copy));
+            await PassAsync(seconds[0]);
+            await ShownAsync(client, scene, come);
+            await PassAsync(seconds[1]);
+            await client.WaitForAsync("FightCreationEnd");
+            Fight fight = _server.Parts.Fights.Of(player)!;
+            Assert.Equal(kinds, fight.Fighters.Where(each => each.Team == 1).Select(each => each.Who.Breed).Order());
+            Assert.Equal(1 + allies, fight.Fighters.Count(each => each.Team == 0));
+            foreach (int side in new[] { 0, 1 })
+                Assert.True(fight.Arena.All.Count(cell => fight.Arena.SideOf(cell) == side) >= 6, $"too little room for side {side}");
+            await WinAsync(fight);
+            await client.WaitForAsync("FightReport");
+            await client.SayAsync("FightLeft", world, []);
+            await ShownAsync(client, scene, over);
+            await PassAsync(seconds[2]);
+        }
+
+        await client.WaitForAsync("EnterWorld");
+        await client.SayAsync("PlayerLanguage", world, "en"u8.ToArray());
+        await ShownAsync(client, 2021, 16066);
+        Assert.Equal(reefs, player.Character!.Place.World);
+        Assert.Contains(journey, player.Quests!.Started.Keys);
+
+        async Task PassAsync(double time)
+        {
+            await Task.Delay(50);                       // for whoever has just been shown something to begin to wait
+            _clock.Advance(TimeSpan.FromSeconds(time));
+        }
+
+        static async Task ShownAsync(FakeClient client, int scene, int moment)
+        {
+            while (true)
+            {
+                WireReader shown = await client.WaitForAsync("SceneMoment");
+                shown.Byte();
+                if ((shown.Int(), shown.Int()) == (moment, scene))
+                    return;
+            }
+        }
+
+        static Task WinAsync(Fight fight)
+        {
+            const System.Reflection.BindingFlags any = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public;
+            return (Task)typeof(Fight).GetMethod("DoAsync", any)!.Invoke(fight, [() =>
+            {
+                foreach (Fighter monster in fight.Fighters.Where(each => each.Team == 1).ToList())
+                {
+                    monster.Fall();
+                    typeof(Fight).GetMethod("Dies", any)!.Invoke(fight, [monster, monster, false]);
+                }
+
+                typeof(Fight).GetMethod("Finish", any)!.Invoke(fight, [false]);
+            }])!;
+        }
+    }
 }

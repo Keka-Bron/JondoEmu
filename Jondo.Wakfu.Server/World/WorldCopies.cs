@@ -23,6 +23,12 @@ public sealed class WorldCopies
     /// <summary>Where one comes in to a world that is made anew; null when it is not known.</summary>
     public Func<long, Place?> DoorOf { get; set; } = _ => null;
 
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<(long World, long Copy), long> _after = [];
+
+    /// <summary>The copy that those who leave one for the next leg of the same voyage go into, the same for all its party; whoever comes from the common one gets its own.</summary>
+    public long After(Place left) =>
+        left.Copy == 0 ? Interlocked.Increment(ref _made) : _after.GetOrAdd((left.World, left.Copy), _ => Interlocked.Increment(ref _made));
+
     /// <summary>
     /// The place with its copy: where it already is, where its party is, where it was if it has only been in its own
     /// bag or out of the game, or a new one. Whoever leaves a dungeon by its door finds it new when it comes back.
