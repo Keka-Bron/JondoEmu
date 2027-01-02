@@ -129,7 +129,7 @@ namespace Jondo.Unity.Server.Handlers
             if (alliance == null) return;
             await PrismHandler.BroadcastChangedAsync(prism);
             if (!FightHandler.IsGroupFighting(prism.ContextId))
-                await SessionRegistry.BroadcastToMapAsync(prism.MapId, MapActorMessages.PrismShown(prism, alliance), fightId: 0);
+                await PrismHandler.ShowOnMapAsync(prism, alliance);
         }
 
         // ─── Weakened ───────────────────────────────────────────────────────────

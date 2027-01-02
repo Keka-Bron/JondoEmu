@@ -156,13 +156,13 @@ internal static class MapActorMessages
             new RolePlayActorCaseTaxCollectorActor(new(new(Alliance(alliance), collector.LastNameId, collector.Uuid,
                 collector.OwnerId, collector.FirstNameId), 0)));
 
-    internal static GameRolePlayShowActorsEvent PrismShown(PrismStore.Prism prism, AllianceStore.Alliance alliance)
-        => new([Prism(prism, alliance)]);
+    internal static GameRolePlayShowActorsEvent PrismShown(PrismStore.Prism prism, AllianceStore.Alliance alliance, bool own = false)
+        => new([Prism(prism, alliance, own)]);
 
-    internal static ActorPositionInformation Prism(PrismStore.Prism prism, AllianceStore.Alliance alliance)
+    internal static ActorPositionInformation Prism(PrismStore.Prism prism, AllianceStore.Alliance alliance, bool own = false)
         => Roleplay(prism.ContextId, prism.CellId, prism.Direction,
             MonsterMessages.Look(PrismProtocol.LookString(alliance), false),
-            new RolePlayActorCasePrismActor(PrismMessages.Live.State(prism, alliance)));
+            new RolePlayActorCasePrismActor(PrismMessages.Live.OnTheMap(prism, alliance, own)));
 
     internal static ActorPositionInformation? Portal(DimensionPortals.Portal portal)
     {

@@ -304,6 +304,14 @@ namespace Jondo.Unity.Server.Network
             return sent;
         }
 
+        /// <summary>The same where not everybody is told the same; whoever sees the map from the next one gets <paramref name="neighbours"/>.</summary>
+        internal static async Task BroadcastToMapAsync(long mapId, Func<GameSession, GameEvent> message, GameEvent neighbours,
+                                                       Guid? exceptSessionId = null, long? fightId = null)
+        {
+            await SendToAsync(MapRecipients(mapId, exceptSessionId, fightId, speakerAccountId: 0), target => target.SendAsync(message(target)));
+            await OpenWorldView.ForwardAsync(mapId, neighbours, fightId);
+        }
+
         private static GameSession[] MapRecipients(long mapId, Guid? exceptSessionId, long? fightId, long speakerAccountId)
             // Whoever blocked or ignores the speaker does not hear him.
             => OnMap(mapId)

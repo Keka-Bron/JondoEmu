@@ -107,7 +107,8 @@ public sealed class CollectorPrismPresenceTests : IDisposable
                     Assert.Equal(TaxCollectorStore.OnMap(Map)!.Uuid, Assert.IsType<TaxCollectorAddedEvent>(codec.Frames[3].Content).TaxCollector!.Uid);
                 }
                 Assert.Equal(prism ? new[] { "typed-show", nameof(PrismAddOrUpdateEvent) } : new[] { "typed-show" }, peer.Labels);
-                Assert.Same(codec.Frames[2].Content, peer.Codec.Frames[0].Content);
+                if (prism) OwnAndForeign(codec.Frames[2], peer.Codec.Frames[0]);
+                else Assert.Same(codec.Frames[2].Content, peer.Codec.Frames[0].Content);
                 Assert.Equal(prism ? new[] { nameof(PrismAddOrUpdateEvent) } : [], fighter.Labels);
                 Assert.Equal(prism ? new[] { nameof(PrismAddOrUpdateEvent) } : [], elsewhere.Labels);
             }
@@ -162,7 +163,8 @@ public sealed class CollectorPrismPresenceTests : IDisposable
         }
         Assert.Equal(actorId, Show(own.Codec.Frames[^1]).ActorId);
         Assert.Equal(actorId, Show(Assert.Single(peer.Codec.Frames)).ActorId);
-        Assert.Same(own.Codec.Frames[^1].Content, peer.Codec.Frames[0].Content);
+        if (prism) OwnAndForeign(own.Codec.Frames[^1], peer.Codec.Frames[0]);
+        else Assert.Same(own.Codec.Frames[^1].Content, peer.Codec.Frames[0].Content);
         Assert.Empty(broken.Packets);
         Assert.Single(broken.Codec.Frames);
         Assert.Empty(fighter.Packets);
@@ -257,8 +259,7 @@ public sealed class CollectorPrismPresenceTests : IDisposable
         Assert.Equal(PrismState.Protected, state.State);
         Assert.Equal(next, state.NextEvolutionDate);
         Assert.Equal(prism.PlacedUtcMs / 1000, state.PlacementDate);
-        Assert.Null(state.CristalNumberLeft);
-        Assert.Null(state.Cristal);
+        OwnAndForeign(own.Codec.Frames[1], peer.Codec.Frames[1]);
         var active = (ConcurrentDictionary<long, FightInstance>)typeof(FightHandler)
             .GetField("_activeFights", BindingFlags.NonPublic | BindingFlags.Static)!.GetValue(null)!;
         var fight = new FightInstance(7_966_002, Map) { DefenderLeaderId = prism.ContextId };
@@ -407,6 +408,19 @@ public sealed class CollectorPrismPresenceTests : IDisposable
     private static void SetMap(int area) => MapManager.Maps[Map] = new() { MapId = Map, SubAreaId = area, Outdoor = true };
     private static Task<byte[]> Read(ClientPipe pipe)
         => Jondo.Protocol.NetworkMessage.ReadFrameAsync(pipe.FromServer).WaitAsync(TimeSpan.FromSeconds(5));
+    /// <summary>The prism on the map: its alliance's own carries its crystals and no alliance, which is how the client knows it; anybody else's, its alliance alone.</summary>
+    private static void OwnAndForeign(GameFrame own, GameFrame foreign)
+    {
+        var ours = Assert.IsType<RolePlayActorCasePrismActor>(Roleplay(Show(own)).ActorCase).Value;
+        Assert.Null(ours.AllianceInformation);
+        Assert.NotNull(ours.CristalNumberLeft);
+        Assert.NotNull(ours.Cristal);
+        var theirs = Assert.IsType<RolePlayActorCasePrismActor>(Roleplay(Show(foreign)).ActorCase).Value;
+        Assert.NotNull(theirs.AllianceInformation);
+        Assert.Null(theirs.CristalNumberLeft);
+        Assert.Null(theirs.Cristal);
+    }
+
     private static ActorPositionInformation Show(GameFrame frame)
     {
         Assert.Null(frame.Uid);

@@ -92,6 +92,22 @@ namespace Jondo.Unity.Tests.World
         }
 
         /// <summary>
+        /// Its own alliance's prism stands on the map without the alliance and with its crystal slot: that is how the
+        /// client tells it from somebody else's, and offers to put a crystal in it instead of attacking it.
+        /// </summary>
+        [Fact]
+        public void One_s_own_prism_on_the_map_says_no_alliance()
+        {
+            var prism = new PrismStore.Prism { Id = PrismStore.ContextBase + 20001, CellId = 300, Direction = 1, PlacedUtcMs = 1784886505835, CrystalsUsed = 1 };
+            var actor = Assert.Single(MapActorMessages.PrismShown(prism, Alliance2, own: true).Actors);
+            var state = Assert.IsType<RolePlayActorCasePrismActor>(Assert.IsType<ActorInformationCaseRolePlayActor>(
+                actor.ActorInformation!.ActorCase).Value.ActorCase).Value;
+            Assert.Null(state.AllianceInformation);
+            Assert.Equal(PrismProtocol.MaxCrystals - 1, state.CristalNumberLeft);
+            Assert.Equal(PrismCristalType.NoCristal, state.Cristal!.Type);
+        }
+
+        /// <summary>
         /// Its look: the prism monster's bones and first colour, the symbol's prism skin (2673 for
         /// symbol 104, matched by texture), and the emblem's colours as 9 and 10 -- the capture's.
         /// </summary>

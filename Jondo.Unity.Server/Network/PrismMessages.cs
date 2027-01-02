@@ -41,6 +41,13 @@ internal sealed class PrismMessages(ItemEffectMessages effects, Func<int, IReadO
             },
             prism.PlacedUtcMs / 1000, MapActorMessages.Alliance(alliance), own ? Crystal(prism) : null);
 
+    /// <summary>
+    /// The prism standing on its map. The client takes one with no alliance for its own alliance's, and only on that
+    /// one offers «Añadir un cristal» and the teleport; with the alliance told it is somebody else's, to attack.
+    /// </summary>
+    internal PrismInformation OnTheMap(PrismStore.Prism prism, AllianceStore.Alliance alliance, bool own)
+        => own ? State(prism, alliance, own: true) with { AllianceInformation = null } : State(prism, alliance);
+
     private PrismCristal Crystal(PrismStore.Prism prism)
     {
         // Owners require both the inventory wrapper and its item even without a crystal.

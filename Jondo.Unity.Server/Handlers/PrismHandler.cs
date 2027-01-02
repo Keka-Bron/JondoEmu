@@ -93,9 +93,8 @@ namespace Jondo.Unity.Server.Handlers
             if (priority != null) Conquests.TakePriority(map.SubAreaId);
             await ItemUseHandler.SpendOneAsync(session, item.Uid);
 
-            var shown = MapActorMessages.PrismShown(prism, alliance);
-            await session.SendAsync(shown);
-            await SessionRegistry.BroadcastToMapAsync(prism.MapId, shown, session.Id, fightId: 0);
+            await session.SendAsync(MapActorMessages.PrismShown(prism, alliance, own: true));
+            await ShowOnMapAsync(prism, alliance, session);
             await BroadcastChangedAsync(prism);
 
             Program.LogDebug($"[Prism] {me.CharacterName} places a prism of «{alliance.Name}» in subarea " +
@@ -174,6 +173,16 @@ namespace Jondo.Unity.Server.Handlers
             await session.SendAsync(new NpcDialogCreationEvent(mapId, contextId));
             await session.SendAsync(new PrismDialogQuestionEvent());
             return true;
+        }
+
+        /// <summary>The prism drawn for whoever is on its map: its alliance's as their own, the others' as somebody else's.</summary>
+        internal static Task ShowOnMapAsync(PrismStore.Prism prism, AllianceStore.Alliance alliance, GameSession? except = null)
+        {
+            var theirs = MapActorMessages.PrismShown(prism, alliance);
+            var ours = MapActorMessages.PrismShown(prism, alliance, own: true);
+            var members = AllianceStore.Members(alliance.Id).Select(m => m.CharacterId).ToHashSet();
+            return SessionRegistry.BroadcastToMapAsync(prism.MapId, viewer => members.Contains(viewer.CharacterId) ? ours : theirs,
+                theirs, except?.Id, fightId: 0);
         }
 
         /// <summary>
@@ -432,7 +441,7 @@ namespace Jondo.Unity.Server.Handlers
                 attackersWon ? PrismAttackResult.AttackersWin : PrismAttackResult.DefendersWin,
                 PrismMessages.Live.Localized(prism, alliance, own: true)));
             if (!attackersWon)
-                await SessionRegistry.BroadcastToMapAsync(prism.MapId, MapActorMessages.PrismShown(prism, alliance), fightId: 0);
+                await ShowOnMapAsync(prism, alliance);
         }
 
         /// <summary>A prism gone: off its map (kmu) and off the world's list (iew).</summary>

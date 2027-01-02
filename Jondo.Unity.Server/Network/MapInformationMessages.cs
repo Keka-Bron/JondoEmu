@@ -138,7 +138,7 @@ internal sealed class MapInformationMessages(IMapInformationSource source)
                 actors.Add(MapActorMessages.TaxCollector(collector, collectorAlliance));
             if (PrismStore.OnMap(session.MapId) is { } prism && !FightHandler.IsGroupFighting(prism.ContextId)
                 && AllianceStore.ById(prism.AllianceId) is { } prismAlliance)
-                actors.Add(MapActorMessages.Prism(prism, prismAlliance));
+                actors.Add(MapActorMessages.Prism(prism, prismAlliance, own: AllianceStore.AllianceOf(session.CharacterId)?.Id == prismAlliance.Id));
             foreach (var portal in DimensionPortals.OnMap(session.MapId))
                 if (MapActorMessages.Portal(portal) is { } actor) actors.Add(actor);
 #if !JONDO_MODERN_PROTOCOL
