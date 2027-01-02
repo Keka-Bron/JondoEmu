@@ -334,7 +334,7 @@ internal static class ServerSettingsTexts
             "Les limitées : au premier du compte, comme le jeu officiel, ou à tous, héros compris, ce qu'il ne fait pas. Les Dofus n'en dépendent pas.",
             "As limitadas: ao primeiro da conta, como o jogo oficial, ou a todos, heróis incluídos, o que ele não faz. Os Dofus não dependem disto.",
             "Ограниченные: первому на аккаунте, как в официальной игре, или всем, включая героев, чего в ней нет. Дофусы от этого не зависят."),
-        ["RewardsOncePerAccount"] = ("Una vez por cuenta", "Once per account", "Une fois par compte", "Uma vez por conta", "Один раз на аккаунт"),
+        ["RewardsOncePerAccount"] = ("Una vez por cuenta", "Once per account", "Une fois par compte", "Uma vez por conta", "Раз на аккаунт"),
         ["RewardsEveryCharacter"] = ("Cada personaje", "Every character", "Chaque personnage", "Cada personagem", "Каждому персонажу"),
         ["RequireZaap"] = ("Descubrir los zaaps", "Discover the zaaps", "Découvrir les zaaps", "Descobrir os zaaps", "Открывать заапы"),
         ["LinkedServer"] = ("Segundo servidor clásico", "Second classic server", "Deuxième serveur classique", "Segundo servidor clássico", "Второй классический сервер"),
