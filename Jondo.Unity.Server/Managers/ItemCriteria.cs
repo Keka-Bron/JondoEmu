@@ -137,7 +137,7 @@ namespace Jondo.Unity.Server.Managers
             public bool ObjectivePending(int objectiveId) => Character.ObjectivePending(objectiveId);
 
             public bool AchievementDone(int achievementId)
-                => _lenient == Lenient.Achievements || (S.Achievements?.Has(achievementId) ?? false);
+                => _lenient == Lenient.Achievements || (S.Achievements?.HasHimself(achievementId) ?? false);
 
             public long? Scalar(string op)
             {

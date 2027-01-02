@@ -344,7 +344,7 @@ namespace Jondo.Unity.Tests.Content
         // ─── Paying ───────────────────────────────────────────────────────────────
 
         [Fact]
-        public void A_reward_for_not_having_been_paid_yet_pays_once()
+        public void A_reward_once_per_account_goes_to_the_first_who_earned_it()
         {
             if (!Available) return;
 
@@ -361,8 +361,12 @@ namespace Jondo.Unity.Tests.Content
             Assert.True(log.MarkClaimed(1045));
             Assert.False(log.MarkClaimed(1045));
 
-            var after = log.Payout(1045, 190);
-            Assert.DoesNotContain((14927, 1), after.Items);
+            // Another of the account earned it before: his are the items, and the rest is everybody's.
+            var second = log.Payout(1045, 190, earnedByAnother: id => id == 1045);
+            Assert.DoesNotContain((14927, 1), second.Items);
+            Assert.True(second.ForAnother);
+            Assert.Equal((before.Experience, before.Kamas), (second.Experience, second.Kamas));
+            Assert.False(before.ForAnother);
         }
 
         [Fact]

@@ -191,9 +191,10 @@ rounding differences of the server against the client: it adds the two halves be
 it multiplies the bonus with more precision than a float. With the client's rounding it would come out 26 and 544
 where the captures say 27 and 545.
 
-**Rewards with a condition.** 1,060 say `Ob!<the achievement itself>`: it cannot be «does not have it»,
-because whoever claims has it, so it is read as «has not been paid yet» (INFERRED; in Ankama it is
-the account, here the character). It is judged before marking it claimed. `PO!10207` is «does not have that
+**Rewards with a condition.** 1,063 ask `Ob!`, 1,060 of them about the achievement itself. The client's
+`AchievementAccountCriterion` is true when another character of the account has it, so they are once per
+account: the first to earn it is paid. The setting `AchievementRewardsOncePerAccount` (`false`) pays them to
+every character instead. `OA` is the character's own achievements. `PO!10207` is «does not have that
 item». What cannot be judged is not paid.
 
 **Items**, to the bag. **Attitudes**, learnt with `khi`. **Titles and ornaments** are

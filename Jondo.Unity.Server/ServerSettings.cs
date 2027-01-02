@@ -198,6 +198,12 @@ namespace Jondo.Unity.Server
         /// False preserves the free wardrobe and the independent EarnKoliseoOrnaments option.</summary>
         public bool EarnTitlesAndOrnaments { get; set; }
 
+        /// <summary>
+        /// The achievement rewards that say «Ob!» (1,063: nearly all the items of dungeons, monsters and events) go to
+        /// the first character of the account that earns them, as in the official game. False: to every character.
+        /// </summary>
+        public bool AchievementRewardsOncePerAccount { get; set; } = true;
+
         /// <summary>3.6 standings only. Remote world id to absolute local path of a trusted SQLite
         /// snapshot with Characters, KoliseoRatings and KoliseoSeasons. Opened read-only.</summary>
         public Dictionary<int,string> KoliseoPeerDatabases { get; set; } = new();

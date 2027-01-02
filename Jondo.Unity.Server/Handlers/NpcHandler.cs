@@ -1574,6 +1574,26 @@ namespace Jondo.Unity.Server.Handlers
             await StartSharedQuestAsync(session, shared, choice.StartsQuest, completed);
         }
 
+        /// <summary>
+        /// The words that end an achievement count for the companions beside him who lack nothing else of it: the
+        /// silver egg is taken by all those who have earned the four of Astrub, each his own. Not a reply that
+        /// chooses a gift, costs something or takes him elsewhere: that is for each to say.
+        /// </summary>
+        private static Task ShareAchievementMarkAsync(GameSession session, DialogueChoice choice)
+        {
+            bool onlyWords = SharedReply.Effects(choice) == Jondo.Unity.ServerMods.QuestReplyEffects.Marks && choice.Unmarks.Count == 0 && choice.TeleportsTo == 0 && choice.TeleportPassage == 0
+                && choice.Gives == 0 && choice.GivesKamas == 0 && choice.AlsoGives.Count == 0 && choice.GiftStacks.Count == 0 && choice.GivesOneOf.Count == 0;
+            if (!onlyWords) return Task.CompletedTask;
+            int npc = session.State.OpenDialogueNpcId;
+            return QuestSharing.ShareQuestActionAsync(session, async companion =>
+            {
+                if (!Managers.Achievements.LacksOnly(companion, choice.Marks) || ChoiceBlocker(companion, choice, npc) != null) return;
+                companion.State.ElementsUsed.Add(choice.Marks);
+                DatabaseManager.RememberElement(companion.CharacterId, choice.Marks);
+                await Managers.Achievements.AfterMarkAsync(companion, choice.Marks);
+            });
+        }
+
         /// <summary>A quest the reply starts, for the companions: <paramref name="another"/> is one it hands over beside its own.</summary>
         private static async Task StartSharedQuestAsync(GameSession session, SharedReply shared, int quest, bool completed, bool another = false)
         {
@@ -2123,6 +2143,7 @@ namespace Jondo.Unity.Server.Handlers
                 if (elegidaAhora.Marks == Managers.AerafalAuspices.LastAudience)
                     await Managers.AerafalAuspices.RewardAsync(session);
                 await Managers.NightmareInvestigation.AfterMarkAsync(session, elegidaAhora.Marks);
+                await ShareAchievementMarkAsync(session, elegidaAhora);
             }
 
             // The marks the reply wipes («unmarks»), and who was there by them leaves.

@@ -350,8 +350,9 @@ namespace Jondo.Unity.Server.Managers
                     if (!facts.SoulStoneFight.Value) return Compare(0, op, value);
                     bool? arenaFight = IsBontaOrBrakmarArena(facts.MapId);
                     return arenaFight.HasValue ? Compare(arenaFight.Value ? 1 : 0, op, value) : Answer.Unknown;
+                // OA is his own, as the client has it: it only counts those the character in play achieved.
                 case "OA":
-                    return facts.State?.Achievements == null ? Answer.Unknown : Truth(facts.State.Achievements.Has((int)value), op);
+                    return facts.State?.Achievements == null ? Answer.Unknown : Truth(facts.State.Achievements.HasHimself((int)value), op);
                 // Oa is the achievement points, the score the player card shows: Viejunuco hears out
                 // «La grève de la fin» (1512) only from a character with 3000 of them.
                 case "Oa":

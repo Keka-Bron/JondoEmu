@@ -143,35 +143,21 @@ namespace Jondo.Unity.Tests.Content
             Assert.True(own.Check(made.Id).Earned);
         }
 
-        [Fact]
-        public void Ovaton_milestones_pay_once_without_changing_league_rewards()
-        {
-            if (!Available) return;
-            var book = new AchievementCatalogue();
-            var milestones = book.InCategory(153);
-            Assert.Equal(9, milestones.Count);
-            Assert.All(milestones, a => Assert.True(book.PaysItemsOncePerAccount(a.Id)));
-            Assert.NotEmpty(book.InCategory(152));
-            Assert.All(book.InCategory(152), a => Assert.False(book.PaysItemsOncePerAccount(a.Id)));
-        }
-
         /// <summary>
-        /// The items of the Donjons, Monstres, Événements and seasonal Ovaton achievements are paid once per account,
-        /// the rest -- the quests' Dofus among them -- to every character (#196).
+        /// Once per account is what the reward itself says (Ob!): all the items of the Donjons, Monstres, Événements
+        /// and seasonal Ovaton achievements but one trophy's, and none of the quests' Dofus (#196).
         /// </summary>
         [Fact]
-        public void Items_once_per_account_are_those_of_dungeons_monsters_and_events()
+        public void The_items_once_per_account_are_those_whose_reward_says_so()
         {
             if (!Available) return;
-
             var book = new AchievementCatalogue();
-            foreach (int root in new[] { 3, 25, 9 })
-            {
-                var under = book.All().First(a => book.RootCategoryOf(a.CategoryId) == root && a.CategoryId != root);
-                Assert.True(book.PaysItemsOncePerAccount(under.Id), $"{under.Id} in {under.CategoryId} under {root}");
-            }
-            var quest = book.All().First(a => book.RootCategoryOf(a.CategoryId) == 8);
-            Assert.False(book.PaysItemsOncePerAccount(quest.Id));
+            bool Limited(AchievementReward reward) => reward.Criterion.Contains("Ob!");
+            var items = book.All().SelectMany(a => a.Rewards.Where(r => r.Items.Count > 0).Select(r => (Achievement: a, Reward: r))).ToList();
+            var each = items.Where(one => (one.Achievement.CategoryId == 153 || book.RootCategoryOf(one.Achievement.CategoryId) is 3 or 25 or 9) && !Limited(one.Reward));
+            Assert.Equal(new[] { 980 }, each.Select(one => one.Achievement.Id).Distinct());
+            Assert.All(items.Where(one => one.Achievement.Id == 1679), one => Assert.False(Limited(one.Reward)));
+            Assert.NotEmpty(items.Where(one => one.Achievement.Id == 1679));
         }
 
         [Fact]

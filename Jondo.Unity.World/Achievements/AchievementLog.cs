@@ -116,6 +116,12 @@ namespace Jondo.Unity.World.Achievements
 
         public bool Has(int achievementId) => _earned.Contains(achievementId);
 
+        /// <summary>
+        /// Whether the owner achieved it himself, whoever else of his account did: what the criterion
+        /// OA asks (the client only adds to its list those the character in play achieved).
+        /// </summary>
+        public bool HasHimself(int achievementId) => Has(achievementId) && !ByAnother(achievementId);
+
         /// <summary>Whether an achievement objective is currently complete, or cannot be judged.</summary>
         /// <remarks>An already earned achievement keeps its objectives complete even if their facts later change.</remarks>
         public Answer ObjectiveState(int objectiveId)
@@ -169,6 +175,13 @@ namespace Jondo.Unity.World.Achievements
             Restore(achievementId, claimed);
             if (achievedBy != 0) _achievers.TryAdd(achievementId, achievedBy);
         }
+
+        /// <summary>Notes another character of the account who achieved before the owner one the owner has too.</summary>
+        public void NoteEarlier(int achievementId, long characterId) => _earlier.TryAdd(achievementId, characterId);
+
+        /// <summary>The ones another character of the account achieved before the owner, and who: what Ob asks on the client.</summary>
+        public IReadOnlyDictionary<int, long> Earlier => _earlier;
+        private readonly Dictionary<int, long> _earlier = new();
 
         /// <summary>Notes which character achieved one, when it is earned now.</summary>
         public void Credit(int achievementId, long characterId)
@@ -518,17 +531,19 @@ namespace Jondo.Unity.World.Achievements
         /// would be judged against whatever the caller happened to pass in, and the half-built
         /// state in the middle of a cascade is exactly when that matters.
         /// </remarks>
-        private IQuestFacts Facts() => new WithBadges(_facts, this);
+        private IQuestFacts Facts(Func<int, bool>? earnedByAnother = null) => new WithBadges(_facts, this, earnedByAnother);
 
         private sealed class WithBadges : IQuestFacts
         {
             private readonly IQuestFacts _inner;
             private readonly AchievementLog _log;
+            private readonly Func<int, bool>? _earnedByAnother;
 
-            public WithBadges(IQuestFacts inner, AchievementLog log)
+            public WithBadges(IQuestFacts inner, AchievementLog log, Func<int, bool>? earnedByAnother)
             {
                 _inner = inner;
                 _log = log;
+                _earnedByAnother = earnedByAnother;
             }
 
             public int Level => _inner.Level;
@@ -540,17 +555,17 @@ namespace Jondo.Unity.World.Achievements
             // OA is the owner's own: «Jalamute» (806) is the three Royal Gobball ones (OA=718, 719,
             // 523), and read off the account's list a new character of an account that has them
             // earned it on its first login, its reward his to take.
-            public bool AchievementDone(int achievementId) => _log.Has(achievementId) && !_log.ByAnother(achievementId);
+            public bool AchievementDone(int achievementId) => _log.HasHimself(achievementId);
 
             // Oa is "achievement points", and the log is the one that knows those.
             public long? Scalar(string op) => op == "Oa" ? _log.Points : _inner.Scalar(op);
 
-            // Ob guards 1,063 rewards, 1,060 of them with the achievement's own id: "Ob!1045" on
-            // a reward of 1045. It cannot mean "has it" — whoever claims has it — so it is read as
-            // "has already been paid for it". INFERRED: on Ankama's server it is the account; here
-            // achievements are per character, so it is this character, and the reward pays once.
+            // Ob guards 1,063 rewards, 1,060 of them with the achievement's own id: "Ob!1045" on a
+            // reward of 1045. The client's AchievementAccountCriterion is true when ANOTHER character
+            // of the account has it, so those rewards are once per account. Whoever pays says who
+            // has it; with nobody asked, every character is paid.
             public long? Count(string op, long key, string flag)
-                => op == "Ob" ? (_log.WasClaimed((int)key) ? 1 : 0) : _inner.Count(op, key, flag);
+                => op == "Ob" ? (_earnedByAnother?.Invoke((int)key) == true ? 1 : 0) : _inner.Count(op, key, flag);
         }
 
         // ─── Paying ───────────────────────────────────────────────────────────────
@@ -560,13 +575,13 @@ namespace Jondo.Unity.World.Achievements
         /// </summary>
         /// <remarks>
         /// A reward that cannot be judged is <b>not</b> paid: letting an unreadable condition
-        /// through hands over an item nobody earned. Asked before the achievement is marked paid,
-        /// because <c>Ob!&lt;itself&gt;</c> is the commonest condition there is.
+        /// through hands over an item nobody earned.
         /// </remarks>
-        public bool Owed(AchievementReward reward)
+        /// <param name="earnedByAnother">What Ob asks: whether another character of the account earned this one.</param>
+        public bool Owed(AchievementReward reward, Func<int, bool>? earnedByAnother = null)
         {
             if (reward.Criterion.Length == 0) return true;
-            var facts = Facts();
+            var facts = Facts(earnedByAnother);
             return Criterion.Evaluate(reward.Criterion, condition => JudgeOne(condition, facts))
                    == Content.Answer.True;
         }
@@ -576,7 +591,7 @@ namespace Jondo.Unity.World.Achievements
         /// judged, experience and kamas worked out with the client's formula, the experience
         /// with the character's bonus (<paramref name="bonusPercent"/>, f1 − 100 of the hox).
         /// </summary>
-        public AchievementPayout Payout(int achievementId, int playerLevel, int bonusPercent = 0)
+        public AchievementPayout Payout(int achievementId, int playerLevel, int bonusPercent = 0, Func<int, bool>? earnedByAnother = null)
         {
             var payout = new AchievementPayout();
             var achievement = _book.Of(achievementId);
@@ -584,7 +599,11 @@ namespace Jondo.Unity.World.Achievements
 
             foreach (var reward in achievement.Rewards)
             {
-                if (!Owed(reward)) continue;
+                if (!Owed(reward, earnedByAnother))
+                {
+                    payout.ForAnother |= reward.Items.Count > 0 && earnedByAnother != null && Owed(reward);
+                    continue;
+                }
 
                 payout.Experience += RewardFormula.Experience(playerLevel, achievement.Level, reward.ExperienceRatio,
                                                               1.0, bonusPercent);
@@ -608,6 +627,9 @@ namespace Jondo.Unity.World.Achievements
         public long Experience { get; set; }
         public long Kamas { get; set; }
         public long GuildPoints { get; set; }
+
+        /// <summary>Some of its items were another character's of the account, who earned it before.</summary>
+        public bool ForAnother { get; set; }
         public List<(int Item, int Count)> Items { get; } = new List<(int, int)>();
         public List<int> Emotes { get; } = new List<int>();
         public List<int> Titles { get; } = new List<int>();

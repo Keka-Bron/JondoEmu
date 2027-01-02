@@ -165,6 +165,7 @@ namespace Jondo.Unity.Server.Managers
                 // Paid or not as the achiever's own row says: another character's claim is not his.
                 bool claimed = group.Any(r => r.CharacterId == achiever && r.Claimed);
                 log.Restore(group.Key, claimed, achiever);
+                if (achiever == characterId && group.First().CharacterId is var first && first != characterId) log.NoteEarlier(group.Key, first);
                 log.NoteLevel(group.Key, group.Where(r => r.CharacterId == achiever).Select(r => r.Level).FirstOrDefault());
                 rows++;
             }
@@ -190,6 +191,11 @@ namespace Jondo.Unity.Server.Managers
         /// The list mft carries: every achievement of the account, sorted, each with the character
         /// that achieved it, the unpaid ones with the level.
         /// </summary>
+        /// <remarks>
+        /// The official list has one that two characters achieved twice, one entry each: with the entry of whoever was
+        /// before him, the client does not show as his the rewards once per account (Ob). Where every character
+        /// is paid, his own entry is the only one.
+        /// </remarks>
         public static List<(int Achievement, long AchievedBy, int UnclaimedLevel)> ListOf(AchievementLog log, long characterId, int level)
         {
             var list = new List<(int, long, int)>();
@@ -200,6 +206,7 @@ namespace Jondo.Unity.Server.Managers
                 // character's own for one earned before that was kept.
                 int earnedAt = log.LevelOf(id);
                 list.Add((id, by != 0 ? by : characterId, log.WasClaimed(id) ? 0 : LevelOnTheWire(earnedAt > 0 ? earnedAt : level)));
+                if (RewardsOncePerAccount && log.Earlier.TryGetValue(id, out long earlier)) list.Add((id, earlier, 0));
             }
 
             return list;
@@ -755,30 +762,21 @@ namespace Jondo.Unity.Server.Managers
                 owed.AddRange(log.Unclaimed().Where(Mine).OrderBy(i => i));
             }
 
-            // For categories that pay items once per account, those
-            // another character of it has already taken are not paid again.
-            HashSet<int>? takenByOthers = null;
-            bool ItemsTaken(int id)
-            {
-                if (EpicMode.Enabled || !_book.PaysItemsOncePerAccount(id)) return false;
-                takenByOthers ??= DatabaseManager.LoadAccountAchievements(session.AccountId)
-                    .Where(r => r.Claimed && r.CharacterId != state.CharacterId)
-                    .Select(r => r.Achievement).ToHashSet();
-                return takenByOthers.Contains(id);
-            }
+            // The rewards that say «Ob!» are once per account unless the server's settings give them to every character.
+            HashSet<int>? earnedByOthers = null;
+            bool EarnedByAnother(int id) => RewardsOncePerAccount
+                && (earnedByOthers ??= EarnedBefore(DatabaseManager.LoadAccountAchievements(session.AccountId), state.CharacterId)).Contains(id);
 
             bool levelled = false;
             foreach (int id in owed)
             {
-                // Judged before it is marked paid: "Ob!<itself>" is the commonest reward condition.
                 // With the character's experience bonus, which the client adds to what its window
                 // shows: «Primer tiempo» is 115 there and in the capture, 110 without it.
                 // At the level it was earned at, as the window shows it: «Segundo tiempo», earned at
                 // level 1 by leaving the tutorial, shows 115 there and not the 241 of level 2.
                 int earnedAt = log.LevelOf(id);
                 var payout = log.Payout(id, earnedAt > 0 ? earnedAt : state.CharacterLevel,
-                                        CombatExperience.BonusPercent(state));
-                bool itemsTaken = ItemsTaken(id);
+                                        CombatExperience.BonusPercent(state), EarnedByAnother);
                 bool wave = OsatopiaSeason.Enabled && TemporisWaves.IsBadge(id);
                 if (wave && Forgemagic.TemplateOf(20763) == null)
                 {
@@ -794,9 +792,9 @@ namespace Jondo.Unity.Server.Managers
                 await CharacterRewards.GiveKamasAsync(stream, payout.Kamas);
                 levelled |= await CharacterRewards.GiveExperienceAsync(stream, payout.Experience);
 
-                if (itemsTaken && payout.Items.Count > 0)
-                    Console.WriteLine($"[Achievements] The items of {id} were taken by another character of the account: not paid again.");
-                foreach (var (item, count) in itemsTaken ? new List<(int, int)>() : payout.Items)
+                if (payout.ForAnother)
+                    Console.WriteLine($"[Achievements] Another character of the account earned {id} before: its items once per account are not paid again.");
+                foreach (var (item, count) in payout.Items)
                 {
                     if (!await Equipment.GiveAsync(session, item, Math.Max(1, count)))
                     {
@@ -809,12 +807,12 @@ namespace Jondo.Unity.Server.Managers
                 if (payout.Experience > 0 || payout.Kamas > 0) CharacterRewards.Save();
 
                 await session.SendAsync(new Jondo.Unity.Protocol.Game.AchievementRewardResultEvent(true, id));
-                if (wave && !itemsTaken)
+                if (wave && !payout.ForAnother)
                     await session.SendAsync(InfoMessages.Notice(Handlers.CommandTexts.Get(state.Language, "temporis.reward",
                         id, payout.Items.Where(i => i.Item == 20763).Sum(i => i.Count))));
 
                 Console.WriteLine($"[Achievements] {state.CharacterName} claims {id}: {payout.Experience} " +
-                                  $"experience, {payout.Kamas} kamas, {(itemsTaken ? 0 : payout.Items.Count)} item(s), " +
+                                  $"experience, {payout.Kamas} kamas, {payout.Items.Count} item(s), " +
                                   $"{payout.Emotes.Count} attitude(s)" +
                                   (payout.Titles.Count + payout.Ornaments.Count > 0
                                       ? $", {payout.Titles.Count} title(s) and {payout.Ornaments.Count} ornament(s) that are already offered to everybody."
@@ -823,6 +821,37 @@ namespace Jondo.Unity.Server.Managers
 
             await OsatopiaTrack.CheckAsync(session);
             if (levelled) await AfterLevelAsync(session);
+        }
+
+        /// <summary>Whether the rewards that say «Ob!» go to the first of the account only; on an Epic server each character has his own.</summary>
+        private static bool RewardsOncePerAccount => ServerSettings.Current.AchievementRewardsOncePerAccount && !EpicMode.Enabled;
+
+        /// <summary>
+        /// The achievements another character of the account earned before this one did, or that he has not:
+        /// whoever was first takes what is once per account. The rows come in the order they were earned.
+        /// </summary>
+        internal static HashSet<int> EarnedBefore(IEnumerable<(long CharacterId, int Achievement, bool Claimed, int Level)> rows, long characterId)
+        {
+            var own = new HashSet<int>();
+            var others = new HashSet<int>();
+            foreach (var row in rows)
+            {
+                if (row.CharacterId == characterId) own.Add(row.Achievement);
+                else if (!own.Contains(row.Achievement)) others.Add(row.Achievement);
+            }
+            return others;
+        }
+
+        /// <summary>
+        /// Whether a mark is all this character lacks of an achievement: the four of Astrub are his own, and only
+        /// Rathrosk's silver egg («D'Incarnam à Astrub», 1679) is left.
+        /// </summary>
+        internal static bool LacksOnly(GameSession session, int mark)
+        {
+            if (_book is not { } book || session.State.Achievements is not { } log || session.State.ElementsUsed.Contains(mark)) return false;
+            string asked = "Ue=" + mark;
+            return book.WaitingOn("Ue", mark).Any(id => !log.HasHimself(id) && book.Of(id) is { } achievement
+                && achievement.Objectives.All(one => one.Criterion.Split('&').Contains(asked) || log.ObjectiveState(one.Id) == World.Content.Answer.True));
         }
 
         // ─── Tallies ──────────────────────────────────────────────────────────────

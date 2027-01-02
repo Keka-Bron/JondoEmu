@@ -295,6 +295,7 @@ See [Server desktop and Linux deployment](docs/server-desktop.md) for requiremen
   | Epic server | Permanent death against monsters, triple gains and a faster way back up ([docs/epic-server.md](docs/epic-server.md)) |
   | Hardcore mode | Monsters at twice their size, with three times their life and characteristics |
   | Dying costs no energy | A lost fight keeps the energy |
+  | Achievement rewards | The limited ones, once per account as in the official game (default), or to every character |
   | Random loot | See below |
   | Welcome message | A line in the chat on coming into the world |
   | Simulate players | Jondobot-Xx bots of a random class, each over its own connection: they walk, fight monsters, gather, go to the Koliseo and accept every duel; how many are in varies under the maximum chosen. Three of every five go to the [cities' war](#%EF%B8%8F-cities-war) |

@@ -64,7 +64,11 @@ internal sealed class ServerSettingsView : SettingsForm
             Number("MaxAp", null, s.MaxActionPoints, 0, 30, 1, "", v => s.MaxActionPoints = (int)v),
             Number("MaxMp", "CapHint", s.MaxMovementPoints, 0, 20, 1, "", v => s.MaxMovementPoints = (int)v),
             Toggle("NoEnergy", "NoEnergyHint", s.NoEnergyLoss, v => s.NoEnergyLoss = v),
-            Toggle("Hardcore", "HardcoreHint", s.Hardcore, v => s.Hardcore = v));
+            Toggle("Hardcore", "HardcoreHint", s.Hardcore, v => s.Hardcore = v),
+            Toggle("KoliseoOrnaments", "KoliseoOrnamentsHint", s.EarnKoliseoOrnaments, v => s.EarnKoliseoOrnaments = v),
+            Toggle("EarnedWardrobe", "EarnedWardrobeHint", s.EarnTitlesAndOrnaments, v => s.EarnTitlesAndOrnaments = v),
+            Choice("AchievementRewards", null, [(true, "RewardsOncePerAccount"), (false, "RewardsEveryCharacter")],
+                s.AchievementRewardsOncePerAccount, v => s.AchievementRewardsOncePerAccount = v), CardHint("AchievementRewardsHint"));
         var tactical = Toggle("EpicTactical", "EpicTacticalHint", s.EpicServer.TacticalFightDeath, v => Epic(s.EpicServer with { TacticalFightDeath = v }));
         var epicDeath = Toggle("EpicDeath", "EpicDeathHint", s.EpicServer.PermanentDeath,
             v => { Epic(s.EpicServer with { PermanentDeath = v }); tactical.IsEnabled = s.EpicServer.Enabled && v; });
@@ -125,8 +129,6 @@ internal sealed class ServerSettingsView : SettingsForm
             Row("OsatopiaRotation", "OsatopiaRotationHint", rotation),
             Number("CharacterSlots", "CharacterSlotsHint", s.CharacterSlots, 1, 20, 1, "", v => s.CharacterSlots = (int)v),
             Number("LinkedServer", "LinkedServerHint", s.LinkedClassicServerId, 0, 294, 1, "", v => s.LinkedClassicServerId = (int)v),
-            Toggle("KoliseoOrnaments", "KoliseoOrnamentsHint", s.EarnKoliseoOrnaments, v => s.EarnKoliseoOrnaments = v),
-            Toggle("EarnedWardrobe", "EarnedWardrobeHint", s.EarnTitlesAndOrnaments, v => s.EarnTitlesAndOrnaments = v),
             Toggle("RuneThreshold", "RuneThresholdHint", s.EstimateNaturalRuneThreshold, v => s.EstimateNaturalRuneThreshold = v),
             Toggle("RequireZaap", "RequireZaapHint", s.RequireZaapDiscovery, v => s.RequireZaapDiscovery = v),
             Toggle("OpenWorld", "OpenWorldHint", s.OpenWorld, v => s.OpenWorld = v, out var openWorld));
